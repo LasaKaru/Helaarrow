@@ -44,8 +44,25 @@ export const DEFAULT_BINDINGS: Bindings = {
 const PAD_BUTTONS: Partial<Record<Action, number[]>> = {
   jump: [0], dodge: [1], interact: [2], crow: [3],
   melee: [5], aim: [6], draw: [7], pause: [9],
-  sprint: [10], camera: [11], ability1: [4], inventory: [8],
+  sprint: [10], camera: [11], map: [8],
   ink1: [12], ink2: [15], ink3: [13], ink4: [14],
+};
+
+/** LB (button 4) held: a second layer for powers, items and the emote wheel. */
+export const PAD_LB = 4;
+const PAD_LAYER: Partial<Record<Action, number[]>> = {
+  ability1: [2], ability2: [3], ability3: [1], ultimate: [0],
+  item1: [14], item2: [12], item3: [15], emote: [13],
+  shoulder: [11], melee: [5], aim: [6], draw: [7], sprint: [10], pause: [9], map: [8],
+};
+
+/** On-screen glyphs for gamepad prompts (Xbox naming; Steam Deck uses the same layout). */
+export const PAD_GLYPHS: Partial<Record<Action, string>> = {
+  jump: 'A', dodge: 'B', interact: 'X', crow: 'Y', melee: 'RB', aim: 'LT', draw: 'RT', pause: 'Menu',
+  sprint: 'L3', camera: 'R3', map: 'View', ink1: 'D↑', ink2: 'D→', ink3: 'D↓', ink4: 'D←',
+  ability1: 'LB+X', ability2: 'LB+Y', ability3: 'LB+B', ultimate: 'LB+A',
+  item1: 'LB+D←', item2: 'LB+D↑', item3: 'LB+D→', emote: 'LB+D↓', shoulder: 'LB+R3',
+  inventory: 'Menu', journal: 'Menu', forward: 'L-stick', back: 'L-stick', left: 'L-stick', right: 'L-stick',
 };
 
 export function keyLabel(code: string): string {
@@ -83,6 +100,10 @@ export class Input implements InputLike {
   private mouseDY = 0;
   private padMove = { x: 0, y: 0 };
   private padLook = { x: 0, y: 0 };
+  /** Raw right stick (emote wheel, map panning). */
+  readonly padStick = { x: 0, y: 0 };
+  /** LB layer currently held. */
+  padLayer = false;
   private captureCb: ((code: string) => void) | null = null;
   usingGamepad = false;
   pointerLocked = false;
@@ -183,11 +204,13 @@ export class Input implements InputLike {
       this.padMove.y += -my;
       this.padLook.x += lx;
       this.padLook.y += ly;
-      for (const [action, idxs] of Object.entries(PAD_BUTTONS) as [Action, number[]][]) {
-        for (const i of idxs) {
-          const b = pad.buttons[i];
-          if (b && (b.pressed || b.value > 0.4)) this.padDown.add(action);
-        }
+      this.padStick.x = lx;
+      this.padStick.y = ly;
+      const held = (i: number): boolean => { const b = pad.buttons[i]; return !!b && (b.pressed || b.value > 0.4); };
+      const layer = held(PAD_LB);
+      this.padLayer = layer;
+      for (const [action, idxs] of Object.entries(layer ? PAD_LAYER : PAD_BUTTONS) as [Action, number[]][]) {
+        for (const i of idxs) if (held(i)) this.padDown.add(action);
       }
       if (Math.abs(mx) + Math.abs(my) + Math.abs(lx) + Math.abs(ly) > 0 || this.padDown.size > 0) this.usingGamepad = true;
       break;

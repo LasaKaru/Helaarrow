@@ -451,6 +451,13 @@ export class Compass {
 }
 
 // --- Full map ---------------------------------------------------------------------------------------------
+export interface MapScreenHandle {
+  el: HTMLElement;
+  dispose(): void;
+  /** Gamepad: pan (stick, -1..1), zoom (+ in / - out), and drop a waypoint at the centre. */
+  pad(mx: number, my: number, zoom: number, place: boolean, dt: number): void;
+}
+
 export interface MapScreenActions {
   close(): void;
   setWaypoint(p: [number, number] | null): void;
@@ -469,7 +476,7 @@ const LEGEND: [MarkerKind, string][] = [
 export function mapScreen(
   zone: ZoneDef, base: HTMLCanvasElement, getMarkers: () => MapMarker[], center: [number, number],
   waypoint0: [number, number] | null, actions: MapScreenActions,
-): { el: HTMLElement; dispose(): void } {
+): MapScreenHandle {
   const canvas = h('canvas', { class: 'worldmap-canvas' });
   const legend = h('div', { class: 'map-legend' }, ...LEGEND.map(([kind, label]) => {
     const c = h('canvas', { width: 22, height: 22 });
@@ -484,6 +491,7 @@ export function mapScreen(
   let cx = center[0], cz = center[1];
   let scale = 1.4; // px per metre
   let waypoint = waypoint0;
+  let padUsed = false;
   const ctx = canvas.getContext('2d')!;
   let raf = 0;
   const draw = (): void => {
@@ -519,6 +527,16 @@ export function mapScreen(
         ctx.fillStyle = INK;
         ctx.fillText(m.label, x, y - 12);
       }
+    }
+    if (padUsed) {
+      ctx.strokeStyle = RED;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 10, H / 2);
+      ctx.lineTo(W / 2 + 10, H / 2);
+      ctx.moveTo(W / 2, H / 2 - 10);
+      ctx.lineTo(W / 2, H / 2 + 10);
+      ctx.stroke();
     }
     if (waypoint) {
       const [x, y] = toScreen(waypoint[0], waypoint[1]);
@@ -576,5 +594,21 @@ export function mapScreen(
     scale = Math.min(6, Math.max(0.35, scale * (e.deltaY > 0 ? 0.88 : 1.14)));
   }, { passive: false });
   raf = requestAnimationFrame(draw);
-  return { el, dispose: () => cancelAnimationFrame(raf) };
+  return {
+    el,
+    dispose: () => cancelAnimationFrame(raf),
+    pad: (mx, my, zoom, place, dt) => {
+      if (mx || my || zoom || place) padUsed = true;
+      const speed = 420 / scale;
+      cx -= mx * speed * dt;
+      cz += my * speed * dt;
+      if (zoom) scale = Math.min(6, Math.max(0.35, scale * Math.exp(zoom * dt * 1.6)));
+      if (place) {
+        const near = waypoint && Math.hypot(waypoint[0] - cx, waypoint[1] - cz) * scale < 14;
+        waypoint = near ? null : [cx, cz];
+        actions.setWaypoint(waypoint);
+        actions.click();
+      }
+    },
+  };
 }

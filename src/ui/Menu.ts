@@ -1,6 +1,6 @@
 import { h } from './dom';
 import type { Settings, Quality } from '../game/Settings';
-import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS } from '../core/Input';
+import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import type { PlayerLook } from '../../shared/protocol';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
@@ -123,6 +123,14 @@ export class Menu {
 
   private button(label: string, fn: () => void, cls = ''): HTMLButtonElement {
     return h('button', { class: `btn ${cls}`, onclick: () => { this.actions.click(); fn(); } }, label);
+  }
+
+  /** Gamepad B / Esc in sub-menus: go back one screen. Returns false at the top level. */
+  goBack(): boolean {
+    if (this.screen === 'title' || this.screen === 'pause' || this.screen === 'none' || this.screen === 'end') return false;
+    if (this.screen === 'inventory' || this.screen === 'journal' || this.screen === 'map') return false;
+    this.show(this.screen === 'zones' || this.screen === 'coop' ? 'title' : this.returnTo);
+    return true;
   }
 
   private back(to: Screen): HTMLButtonElement {
@@ -402,8 +410,13 @@ export class Menu {
     render();
     return h('div', { class: 'panel wide' },
       h('h2', { text: 'Controls' }),
-      h('p', { class: 'lead', text: 'Click a binding, then press a key or mouse button (Esc cancels). Gamepads work out of the box: RT draw, LT aim, A jump, B dodge, X interact, Y crow, D-pad inks.' }),
+      h('p', { class: 'lead', text: 'Click a binding, then press a key or mouse button (Esc cancels).' }),
       list,
+      h('h3', { text: 'Gamepad & Steam Deck' }),
+      h('p', { class: 'lead small', text: 'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.' }),
+      h('div', { class: 'pad-grid' }, ...(Object.keys(ACTION_LABELS) as Action[])
+        .filter((a) => PAD_GLYPHS[a] && !['back', 'left', 'right', 'inventory', 'journal'].includes(a))
+        .map((a) => h('div', { class: 'bind-row' }, h('span', { text: a === 'forward' ? 'Move' : ACTION_LABELS[a] }), h('b', { class: 'pad-glyph', text: PAD_GLYPHS[a]! })))),
       h('div', { class: 'stack row-end' },
         this.button('Reset to defaults', () => {
           this.settings.bindings = structuredClone(DEFAULT_BINDINGS);

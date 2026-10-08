@@ -257,8 +257,8 @@ export class Hud {
   }
 
   /** Consumable quick-bar (keys 5–7) and Ink Shard balance. */
-  setInventory(shards: number, herb: number, vial: number, tea: number): void {
-    const html = `<span class="${herb ? '' : 'none'}"><b>5</b>🌿${herb}</span><span class="${vial ? '' : 'none'}"><b>6</b>🧪${vial}</span><span class="${tea ? '' : 'none'}"><b>7</b>🍵${tea}</span>`;
+  setInventory(shards: number, herb: number, vial: number, tea: number, keys: string[] = ['5', '6', '7']): void {
+    const html = `<span class="${herb ? '' : 'none'}"><b>${keys[0]}</b>🌿${herb}</span><span class="${vial ? '' : 'none'}"><b>${keys[1]}</b>🧪${vial}</span><span class="${tea ? '' : 'none'}"><b>${keys[2]}</b>🍵${tea}</span>`;
     if (this.quick.innerHTML !== html) this.quick.innerHTML = html;
     const t = `◆ ${shards}`;
     if (this.shards.textContent !== t) this.shards.textContent = t;

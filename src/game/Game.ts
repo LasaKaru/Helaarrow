@@ -25,7 +25,7 @@ import { ULT_KILLS, type AbilityId } from '../../shared/abilities';
 /** What the Scribe's merchant sells at reclaimed banners. */
 const SHOP_STOCK = ['herb', 'vial', 'tea', 'bow-dunu', 'bow-swift', 'quiver-lacquer', 'charm-lotus', 'charm-feather', 'bow-colossus', 'charm-elephant'];
 import { CameraRig } from '../player/CameraRig';
-import { Input, keyLabel, type Action } from '../core/Input';
+import { Input, keyLabel, PAD_GLYPHS, type Action } from '../core/Input';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
 import { Menu } from '../ui/Menu';
@@ -43,7 +43,7 @@ import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
 import { Tutorial, type TutorialStats } from './Tutorial';
-import { buildMapBase, mapScreen, type MapMarker } from '../ui/MapView';
+import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
 import { MISSIONS } from '../../shared/missions';
 import { clamp, damp, smoothstep, TAU } from '../core/math';
@@ -90,7 +90,7 @@ export class Game implements GameContext {
   tutorial!: Tutorial;
   private dialogOpen = false;
   private mapBase: { zone: ZoneId; canvas: HTMLCanvasElement } | null = null;
-  private mapView: { dispose(): void } | null = null;
+  private mapView: MapScreenHandle | null = null;
   /** Player-placed waypoint from the world map. */
   waypoint: [number, number] | null = null;
   private introMusic = 0;
@@ -1077,9 +1077,18 @@ export class Game implements GameContext {
     }
     const playing = this.state === 'playing';
     if (!playing && this.menu.visible && this.input.usingGamepad) {
-      if (this.input.pressed('ink1')) this.menu.navigate(-1);
-      if (this.input.pressed('ink3')) this.menu.navigate(1);
-      if (this.input.pressed('jump')) this.menu.activate();
+      if (this.menu.current === 'map' && this.mapView) {
+        // Map: left stick pans, triggers zoom, A drops a waypoint, B closes.
+        const mv = this.input.move();
+        const zoom = (this.input.isDown('draw') ? 1 : 0) - (this.input.isDown('aim') ? 1 : 0);
+        this.mapView.pad(mv.x, mv.y, zoom, this.input.pressed('jump'), realDt);
+        if (this.input.pressed('dodge')) this.resume();
+      } else {
+        if (this.input.pressed('ink1') || this.input.pressed('ink4')) this.menu.navigate(-1);
+        if (this.input.pressed('ink3') || this.input.pressed('ink2')) this.menu.navigate(1);
+        if (this.input.pressed('jump')) this.menu.activate();
+        if (this.input.pressed('dodge') && !this.menu.goBack() && this.state === 'paused' && ['pause', 'inventory', 'journal'].includes(this.menu.current)) this.resume();
+      }
     }
     let dt = this.state === 'paused' && !this.net ? 0 : realDt;
     if (this.hitStopT > 0) {
@@ -1106,7 +1115,10 @@ export class Game implements GameContext {
       }
       if (this.input.pressed('shoulder')) this.cam.shoulder *= -1;
       const look = this.input.look(realDt);
-      if (this.social.wheelOpen) this.social.steerWheel(look.x, look.y);
+      if (this.social.wheelOpen) {
+        if (this.input.usingGamepad) this.social.aimWheel(this.input.padStick.x, this.input.padStick.y);
+        else this.social.steerWheel(look.x, look.y);
+      }
       else if (!this.social.chatOpen) {
         this.applyAimAssist(look, realDt);
         this.cam.look(look.x, look.y);
@@ -1277,7 +1289,7 @@ export class Game implements GameContext {
       } else this.reviveT = 0;
     } else if (p.vehicle) {
       this.reviveT = 0;
-      prompt = `<b>[${this.keyFor('interact')}]</b> Get out · <b>Space</b> handbrake · <b>Shift</b> boost · <b>F</b> horn`;
+      prompt = `<b>[${this.keyFor('interact')}]</b> Get out · <b>${this.keyFor('jump')}</b> handbrake · <b>${this.keyFor('sprint')}</b> boost · <b>${this.keyFor('melee')}</b> horn`;
       if (this.input.pressed('interact')) p.exitVehicle();
       else if (this.input.pressed('melee')) this.audio.horn2();
     } else {
@@ -1344,7 +1356,7 @@ export class Game implements GameContext {
   }
 
   private keyFor(action: Action): string {
-    if (this.input.usingGamepad && action === 'interact') return 'X';
+    if (this.input.usingGamepad) return PAD_GLYPHS[action] ?? '—';
     return keyLabel(this.settings.bindings[action][0] ?? '') || '?';
   }
 
@@ -1401,8 +1413,8 @@ export class Game implements GameContext {
     this.hud.setVitals((p.health / p.maxHealth) * 100, (p.stamina / p.maxStamina) * 100, (p.ink / p.maxInk) * 100, p.inkId, dt);
     this.hud.setKills(this.siege.kills, this.enemyLabel(true));
     const inv = this.inventory;
-    this.hud.setInventory(inv.shards, inv.count('herb'), inv.count('vial'), inv.count('tea'));
-    this.hud.setPowers(this.powers.hudState(), (['ability1', 'ability2', 'ability3', 'ultimate'] as const).map((a) => keyLabel(this.settings.bindings[a][0] ?? '')));
+    this.hud.setInventory(inv.shards, inv.count('herb'), inv.count('vial'), inv.count('tea'), [this.keyFor('item1'), this.keyFor('item2'), this.keyFor('item3')]);
+    this.hud.setPowers(this.powers.hudState(), (['ability1', 'ability2', 'ability3', 'ultimate'] as const).map((a) => this.keyFor(a)));
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
     this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {

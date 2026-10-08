@@ -123,6 +123,13 @@ export class Social {
     this.refreshWheel();
   }
 
+  /** Gamepad: point the right stick at a slot (absolute direction). */
+  aimWheel(x: number, y: number): void {
+    if (Math.hypot(x, y) < 0.35) return;
+    this.wheelX = this.wheelY = 0;
+    this.steerWheel(x * 0.25, y * 0.25);
+  }
+
   /** Close the wheel and return the chosen slot (or -1). */
   closeWheel(): number {
     this.wheelOpen = false;

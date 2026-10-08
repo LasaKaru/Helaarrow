@@ -367,3 +367,5 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .tut-text { font: 14px/1.4 var(--ui); }
 .tutorial kbd, .dialog kbd { display: inline-block; min-width: 1.6em; text-align: center; font: 600 12px var(--ui); padding: 1px 5px; margin: 0 2px; border: 2px solid var(--ink); border-bottom-width: 3px; background: var(--paper); border-radius: 4px; }
 @keyframes tut-in { from { opacity: 0; transform: skewX(-3deg) translateX(-30px); } }
+.pad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; }
+.pad-glyph { font-family: var(--brush); letter-spacing: 0.05em; background: var(--ink); color: var(--paper); padding: 1px 8px; border-radius: 10px; font-weight: 400; }
