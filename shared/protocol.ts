@@ -83,6 +83,8 @@ export interface WorldSnapshot {
   mode: string;
   /** Zone id (see shared/zones.ts). */
   zone?: number;
+  /** Endless Siege curses in play (README §6.4). */
+  curses?: string[];
 }
 
 export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder', 'bwave', 'bbone', 'bpool', 'bline', 'bleap', 'bphase', 'storm', 'react'] as const;

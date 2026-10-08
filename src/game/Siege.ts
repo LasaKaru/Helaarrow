@@ -6,6 +6,7 @@ import type { SiteRow, WorldSnapshot } from '../../shared/protocol';
 import type { EnemyManager } from '../ai/EnemyManager';
 import type { GameContext, TargetInfo } from './context';
 import { TAU } from '../core/math';
+import { CURSES, curseEffects, omenAfterWave, rollCurse, type CurseDef } from '../../shared/modifiers';
 
 export type GameMode = 'campaign' | 'endless';
 export type Phase = 'explore' | 'siege' | 'boss' | 'victory';
@@ -27,6 +28,8 @@ export interface SiegeEvents {
   onBossSpawn(): void;
   onVictory(): void;
   onSiteChanged(): void;
+  /** Endless Siege: an Omen (curse) fell after a wave. */
+  onOmen?(curse: CurseDef): void;
 }
 
 /**
@@ -42,6 +45,9 @@ export class Siege {
   private bossId = -1;
   private roamTimer = 8;
   private bossAddsAt = [0.75, 0.5, 0.25];
+
+  /** Endless Siege curses in play (README §6.4). */
+  readonly curses: string[] = [];
 
   constructor(
     private readonly ctx: GameContext,
@@ -89,7 +95,19 @@ export class Siege {
   }
 
   private queueWave(s: SiteState): void {
+    // Endless Siege: every third wave an Omen adds a stacking curse (README §6.4).
+    if (this.mode === 'endless' && omenAfterWave(s.wave)) {
+      const c = rollCurse(this.curses, Math.floor(Math.random() * 1e9));
+      if (c) {
+        this.curses.push(c.id);
+        this.events.onOmen?.(c);
+      }
+    }
+    const ce = curseEffects(this.curses);
     const plan = wavePlan(s.wave, this.playerCount(), this.mode === 'endless' ? Math.floor(s.wave / 3) : s.id);
+    plan.grunts = Math.round(plan.grunts * ce.count);
+    plan.throwers = Math.round(plan.throwers * ce.count);
+    plan.brutes += ce.extraBrutes;
     const q: EnemyKind[] = [];
     for (let i = 0; i < plan.grunts; i++) q.push(EnemyKind.Grunt);
     for (let i = 0; i < plan.throwers; i++) q.splice(Math.floor(Math.random() * (q.length + 1)), 0, EnemyKind.Thrower);
@@ -235,6 +253,7 @@ export class Siege {
       boss: this.boss,
       phase: this.phase,
       mode: this.mode,
+      curses: this.curses.length ? [...this.curses] : undefined,
     };
   }
 
@@ -262,6 +281,14 @@ export class Siege {
     const phase = w.phase as Phase;
     if (phase !== this.phase) changed = true;
     this.phase = phase;
+    // Curses mirrored from the host; announce new ones.
+    for (const id of Array.isArray(w.curses) ? w.curses : []) {
+      if (typeof id !== 'string' || this.curses.includes(id)) continue;
+      const c = CURSES.find((x) => x.id === id);
+      if (!c) continue;
+      this.curses.push(id);
+      this.events.onOmen?.(c);
+    }
     return { changed, captured, waveStarted };
   }
 }

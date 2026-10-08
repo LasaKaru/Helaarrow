@@ -68,6 +68,7 @@ export class Hud {
 
   private readonly weatherChip: HTMLDivElement;
   private readonly comboEl: HTMLDivElement;
+  private readonly omenChip: HTMLDivElement;
   private readonly levelFill: HTMLDivElement;
   private readonly levelText: HTMLSpanElement;
   private levelKey = '';
@@ -137,7 +138,8 @@ export class Hud {
     this.minimap = new Minimap(this.root);
     this.weatherChip = h('div', { class: 'weather-chip hidden' });
     this.comboEl = h('div', { class: 'combo hidden' });
-    this.root.append(this.weatherChip, this.comboEl);
+    this.omenChip = h('div', { class: 'omen-chip hidden' });
+    this.root.append(this.weatherChip, this.comboEl, this.omenChip);
     this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
@@ -249,6 +251,15 @@ export class Hud {
     void this.comboEl.offsetWidth;
     this.comboEl.classList.add('pop');
     this.comboEl.innerHTML = `<b>INK COMBO ×${count}</b><span style="color:${color}">${name}</span>`;
+  }
+
+  /** Endless Siege curses in play and the score multiplier. */
+  setOmens(text: string | null, tip = ''): void {
+    this.omenChip.classList.toggle('hidden', !text);
+    if (text && this.omenChip.textContent !== text) {
+      this.omenChip.textContent = text;
+      this.omenChip.title = tip;
+    }
   }
 
   /** Small weather chip under the minimap. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BossDirector, Hazards } from './Boss';
 import { MARK_TIME, react, type ReactionDef } from '../../shared/reactions';
+import { curseEffects } from '../../shared/modifiers';
 import { MASKS, packMask, unpackMask } from '../../shared/masks';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
@@ -63,6 +64,8 @@ export class EnemyManager {
   static weather = { burnDecay: 1, sight: Infinity, wet: false };
   /** Host hero skill bonuses on marks and reactions (README §5.7). */
   static skill = { markTime: 0, reactionDamage: 1 };
+  /** Endless Siege curse effects (README §6.4), set by the game from the siege. */
+  static curse = curseEffects([]);
   readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
@@ -97,7 +100,11 @@ export class EnemyManager {
     e.setState(AIState.Spawn);
     this.enemies.set(e.id, e);
     if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
-    else if (this.ctx.isAuthority && Math.random() < this.maskChance) e.setMask(Math.floor(Math.random() * MASKS.length));
+    else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || Math.random() < this.maskChance)) e.setMask(Math.floor(Math.random() * MASKS.length));
+    if (this.ctx.isAuthority && kind !== EnemyKind.Warden && EnemyManager.curse.hp !== 1) {
+      e.maxHp *= EnemyManager.curse.hp;
+      e.hp = e.maxHp;
+    }
     return e;
   }
 
@@ -278,7 +285,7 @@ export class EnemyManager {
   }
 
   private kill(e: Yaksha, by: string): void {
-    if (e.maskDef?.trait === 'deathburst' && this.ctx.isAuthority) {
+    if ((e.maskDef?.trait === 'deathburst' || (EnemyManager.curse.volatile && e.kind !== EnemyKind.Warden)) && this.ctx.isAuthority) {
       this.hazards.add('bwave', e.pos, 10, true);
       this.ctx.send({ k: 'fx', f: 'bwave', p: [e.pos.x, e.pos.y, e.pos.z], c: 10 });
     }
@@ -368,6 +375,7 @@ export class EnemyManager {
     e.soak = Math.max(0, e.soak - dt);
     e.seed = Math.max(0, e.seed - dt);
     e.reactCool = Math.max(0, e.reactCool - dt);
+    if (EnemyManager.curse.regen > 0 && e.alive) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * EnemyManager.curse.regen * dt);
     if (e.burning > 0) {
       e.burning -= dt * EnemyManager.weather.burnDecay;
       e.hp -= 7 * dt;
@@ -380,7 +388,7 @@ export class EnemyManager {
     for (const z of this.zones) {
       if (e.pos.distanceTo(z.pos) < z.radius) e.rooted = 1;
     }
-    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1);
+    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * EnemyManager.curse.speed;
     // Deva masks mend nearby Yakshas.
     if (e.maskDef?.trait === 'healer') {
       for (const o of this.enemies.values()) {

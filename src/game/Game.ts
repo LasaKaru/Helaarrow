@@ -47,6 +47,8 @@ import { Challenges } from './Challenges';
 import { Profile } from './Profile';
 import { buildCodexPanel } from '../ui/CodexPanel';
 import { placeId } from '../../shared/codex';
+import { BoonPicker } from '../ui/BoonPicker';
+import { CURSES, applyRunMods, curseEffects, rollBoons, scoreMultiplier, type CurseDef } from '../../shared/modifiers';
 import { buildChallengesPanel } from '../ui/ChallengesPanel';
 import { submitScore } from '../net/Leaderboard';
 import type { BoardId } from '../../shared/challenges';
@@ -122,6 +124,10 @@ export class Game implements GameContext {
   private discoverT = 0;
   private colossusCounted = false;
   private lastMoves = { wallRuns: 0, rolls: 0 };
+  /** Endless Siege boons picked this run (README §6.4). */
+  private runBoons: string[] = [];
+  private boons!: BoonPicker;
+  private cursesSeen = 0;
   private movesSeen = 0;
   private driveAcc = 0;
   private xpPending = 0;
@@ -339,6 +345,7 @@ export class Game implements GameContext {
       spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
     });
     this.overlay = new CinematicOverlay(container);
+    this.boons = new BoonPicker(container);
     this.cutscene = new CutscenePlayer(this.overlay, this.cam.camera, () => this.player.pos);
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
@@ -603,6 +610,7 @@ export class Game implements GameContext {
     this.intro?.abort();
     this.intro = null;
     this.cutscene.abort();
+    this.boons?.close();
     this.attract.stop();
     this.titleFade = 0;
     this.overlay.fade(0);
@@ -685,6 +693,7 @@ export class Game implements GameContext {
       onBossSpawn: () => this.onBossSpawn(),
       onVictory: () => this.onVictory(),
       onSiteChanged: () => this.syncBanners(),
+      onOmen: (c) => this.onOmen(c),
     }, mode, this.zone);
   }
 
@@ -846,6 +855,8 @@ export class Game implements GameContext {
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null, after?: () => void): void {
     this.audio.init();
     this.profile.discover(`hero-${this.settings.hero}`);
+    this.runBoons = [];
+    this.boons.close();
     if (zone !== this.zone.id && !this.syncZoneLoads) {
       // Show the loading screen, then come back with the zone ready.
       this.leaveTitle();
@@ -1436,6 +1447,7 @@ export class Game implements GameContext {
     const keys = Object.keys(BASE_STATS) as (keyof PlayerStats)[];
     const sk = this.progression.effects(this.settings.hero);
     for (const k of keys) p.stats[k] = (k in perks ? perks[k as keyof typeof perks] : 1) * (gear[k] ?? 1) * sk[k];
+    if (this.siege?.mode === 'endless') applyRunMods(sk, this.runBoons, this.siege.curses);
     p.skills = sk;
     Powers.cooldownMul = sk.cooldown;
     EnemyManager.skill.markTime = sk.markTime;
@@ -1665,6 +1677,26 @@ export class Game implements GameContext {
   lastPhoto = 0;
 
   /** Mission journal: sieges plus side missions. */
+  /** An Omen fell (README §6.4): announce the curse, then offer three boons. */
+  private onOmen(c: CurseDef): void {
+    const curses = this.siege.curses;
+    this.hud.showBanner(`OMEN · ${c.name.toUpperCase()}`, c.text, 3);
+    this.audio.horn();
+    this.flash = Math.max(this.flash, 0.3);
+    this.refreshStats();
+    if (this.tutorial.active || this.state === 'title') return;
+    const choices = rollBoons(this.runBoons, Math.floor(Math.random() * 1e9));
+    this.input.exitPointerLock();
+    this.boons.show(c, choices, scoreMultiplier(curses), (b) => {
+      this.runBoons.push(b.id);
+      this.refreshStats();
+      if (b.id === 'vigor') this.player.heal(PLAYER_MAX_HEALTH);
+      this.hud.toast(`${b.icon} ${b.name}: ${b.text}`);
+      this.audio.perfectWindow();
+      if (this.state === 'playing') this.input.requestPointerLock();
+    });
+  }
+
   /** Achievements & Lore Codex (README §16.3). */
   private openCodex(): void {
     const fromTitle = this.state === 'title';
@@ -1937,6 +1969,10 @@ export class Game implements GameContext {
     }
     let dt = this.state === 'paused' && !this.net ? 0 : realDt;
     if (this.photo.active && !this.net) dt = realDt * this.photo.timeScale;
+    if (this.boons.open) {
+      if (!this.net) dt = 0;
+      (['ink1', 'ink2', 'ink3'] as const).forEach((a, i) => { if (this.input.pressed(a)) this.boons.pick(i); });
+    }
     if (this.hitStopT > 0) {
       this.hitStopT -= realDt;
       dt *= 0.05;
@@ -1955,15 +1991,24 @@ export class Game implements GameContext {
     const night = this.settings.dayCycle && this.state !== 'title'
       ? smoothstep(0.35, 0.95, Math.sin((this.time / 300) * TAU - Math.PI / 2) * 0.5 + 0.5) * 0.85
       : 0;
-    this.palette.night = this.photo.active ? this.photo.look.night : Math.max(night, this.state !== 'title' ? this.festivals.night : 0);
+    this.palette.night = this.photo.active ? this.photo.look.night : Math.max(night, this.state !== 'title' ? this.festivals.night : 0,
+      this.siege.mode === 'endless' && this.siege.curses.includes('nightfall') ? 0.8 : 0);
     // Weather (README §8.4): follows the shared schedule unless photo mode or the tutorial pins it.
     this.weather.enabled = this.settings.weather && this.state !== 'title';
-    this.weather.override = this.photo.active ? this.photo.look.weather : this.tutorial.active ? 'clear' : null;
+    this.weather.override = this.photo.active ? this.photo.look.weather : this.tutorial.active ? 'clear'
+      : this.siege.mode === 'endless' && this.siege.curses.includes('tempest') ? 'storm' : null;
     this.weather.update(realDt, playing && !this.photo.active);
     const wx = this.weather.mix;
     EnemyManager.weather.burnDecay = this.weather.burnDecay();
     EnemyManager.weather.sight = this.weather.sight();
     EnemyManager.weather.wet = wx.rain > 0.5;
+    const curses = this.siege.mode === 'endless' ? this.siege.curses : [];
+    if (curses.length !== this.cursesSeen) {
+      this.cursesSeen = curses.length;
+      EnemyManager.curse = curseEffects(curses);
+    }
+    this.hud.setOmens(curses.length ? `${curses.map((id) => CURSES.find((c) => c.id === id)?.icon ?? '').join(' ')} ×${scoreMultiplier(curses).toFixed(2)}` : null,
+      curses.map((id) => CURSES.find((c) => c.id === id)?.name).join(', '));
     this.weather.arrowWind(Arrows.wind);
     this.audio.setWeather(wx.rain, wx.wind);
     const wd = this.weather.def;

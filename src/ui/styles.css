@@ -534,3 +534,20 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .ach-pop .ach-icon { font-size: 30px; }
 .ach-pop small { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #b58a12; }
 @keyframes ach-in { from { transform: translateX(120%); } to { transform: none; } }
+
+/* Endless Siege omens & boons (README §6.4). */
+.boon-picker { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(239, 237, 230, 0.55); z-index: 30; }
+.boon-picker.hidden { display: none; }
+.omen { display: flex; flex-direction: column; align-items: center; background: #111; color: #efede6; padding: 10px 22px; border: 3px solid #b5121b; }
+.omen small { letter-spacing: 0.1em; text-transform: uppercase; color: #e0102f; font-size: 11px; }
+.omen b { font-family: var(--brush); font-size: 30px; }
+.boon-picker h3 { font-family: var(--brush); margin: 4px 0 0; }
+.boons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; padding: 0 16px; }
+.boon { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 190px; padding: 14px 10px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 5px 5px 0 #1e3bd6; cursor: pointer; font: inherit; }
+.boon:hover, .boon:focus { transform: translateY(-3px); }
+.boon-icon { font-size: 34px; }
+.boon b { font-family: var(--brush); font-size: 20px; }
+.boon small { font-size: 13px; text-align: center; }
+.boon-key { position: absolute; left: 6px; top: 4px; font-family: var(--brush); opacity: 0.6; }
+.omen-chip { position: absolute; top: 320px; right: 16px; font-size: 15px; background: #111; color: #efede6; border: 2px solid #b5121b; padding: 1px 8px; scale: var(--ui-scale); transform-origin: top right; }
+.omen-chip.hidden { display: none; }
