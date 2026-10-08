@@ -5,6 +5,8 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
 export interface Settings {
   name: string;
+  /** Selected roster hero (perks). */
+  hero: string;
   look: PlayerLook;
   mouseSensitivity: number;
   padSensitivity: number;
@@ -32,6 +34,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   name: 'Nila',
+  hero: 'nila',
   look: { ...DEFAULT_LOOK },
   mouseSensitivity: 1,
   padSensitivity: 1,

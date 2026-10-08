@@ -12,7 +12,8 @@ import { Arrows, type ImpactInfo } from '../combat/Arrows';
 import { Loot } from '../combat/Loot';
 import { EnemyManager } from '../ai/EnemyManager';
 import { Siege, type GameMode } from './Siege';
-import { Player, type FireRequest } from '../player/Player';
+import { Player, BASE_STATS, type FireRequest, type PlayerStats } from '../player/Player';
+import { perksFor } from '../../shared/heroes';
 import { CameraRig } from '../player/CameraRig';
 import { Input } from '../core/Input';
 import { GameAudio } from '../audio/Audio';
@@ -455,7 +456,7 @@ export class Game implements GameContext {
     this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
     if (i.enemyId !== null) {
       if (i.local) {
-        const dmg = arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head });
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head }) * this.player.stats.damage);
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
         this.hud.hitMarker(i.head);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
@@ -620,9 +621,28 @@ export class Game implements GameContext {
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
     const q = QUALITY_PRESETS[s.quality];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale);
-    if (this.player) this.player.name = s.name;
+    if (this.player) {
+      this.player.name = s.name;
+      this.refreshStats();
+    }
     saveSettings(s);
     this.resize();
+  }
+
+  /** Recompute player stat multipliers from the hero's perks (and gear). */
+  refreshStats(): void {
+    const perks = perksFor(this.settings.hero);
+    const gear = this.inventoryStats();
+    const p = this.player;
+    const keys = Object.keys(BASE_STATS) as (keyof PlayerStats)[];
+    for (const k of keys) p.stats[k] = (k in perks ? perks[k as keyof typeof perks] : 1) * (gear[k] ?? 1);
+    p.health = Math.min(p.health, p.maxHealth);
+    p.ink = Math.min(p.ink, p.maxInk);
+  }
+
+  /** Equipment multipliers (filled in by the inventory system). */
+  protected inventoryStats(): Partial<PlayerStats> {
+    return {};
   }
 
   private applyLook(look: PlayerLook): void {
@@ -893,7 +913,7 @@ export class Game implements GameContext {
   private updateHud(dt: number): void {
     if (this.state === 'title') return;
     const p = this.player;
-    this.hud.setVitals(p.health, p.stamina, p.ink, p.inkId, dt);
+    this.hud.setVitals((p.health / p.maxHealth) * 100, (p.stamina / p.maxStamina) * 100, (p.ink / p.maxInk) * 100, p.inkId, dt);
     this.hud.setKills(this.siege.kills, this.enemyLabel(true));
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
     this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);

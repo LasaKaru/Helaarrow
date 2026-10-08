@@ -2,7 +2,8 @@ import { h } from './dom';
 import type { Settings, Quality } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS } from '../core/Input';
 import type { PlayerLook } from '../../shared/protocol';
-import { sanitizeName, sanitizeRoom } from '../../shared/protocol';
+import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
+import { HEROES } from '../../shared/heroes';
 import type { GameMode } from '../game/Siege';
 import { ZONES, type ZoneDef } from '../../shared/zones';
 import { ZoneId } from '../../shared/terrain';
@@ -22,13 +23,6 @@ type Screen = 'title' | 'zones' | 'coop' | 'wardrobe' | 'settings' | 'controls' 
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
-];
-
-const PRESETS: { name: string; look: Partial<PlayerLook> }[] = [
-  { name: 'Sigil-Archer', look: { hair: '#4b3fd1', cape: '#e0102f', top: '#d9d9de', skirt: '#4a4a52', legs: '#e8752a', bow: '#b5121b' } },
-  { name: 'Azure Warden', look: { hair: '#1b1b2a', cape: '#1e3bd6', top: '#f0f0f0', skirt: '#2a2a3a', legs: '#3a3a4a', bow: '#e0102f' } },
-  { name: 'Saffron Monk', look: { hair: '#2a1a12', cape: '#f2a01e', top: '#e8d8b0', skirt: '#a8401a', legs: '#6a3a1a', bow: '#3a2a1a' } },
-  { name: 'Dream Walker', look: { hair: '#e0179a', cape: '#5a3fd6', top: '#f1ead8', skirt: '#2b2a33', legs: '#8f6bff', bow: '#2b2a33' } },
 ];
 
 /** Title screen, lobby, wardrobe, settings, controls, pause and end screens. */
@@ -124,7 +118,7 @@ export class Menu {
         this.button('Play', () => this.show('zones'), 'primary'),
         this.button('Endless Siege', () => this.actions.play('endless', this.selectedZone)),
         this.button('Co-op Online', () => this.show('coop')),
-        this.button('Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
+        this.button('Heroes & Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
       ),
@@ -196,31 +190,68 @@ export class Menu {
 
   private wardrobe(): HTMLElement {
     const look = this.settings.look;
+    const changed = (): void => this.actions.lookChanged(look);
     const inputs = new Map<keyof PlayerLook, HTMLInputElement>();
     const fields = LOOK_FIELDS.map(([key, label]) => {
       const inp = h('input', { type: 'color', value: String(look[key]) }) as HTMLInputElement;
       inp.addEventListener('input', () => {
         (look as unknown as Record<string, string>)[key] = inp.value;
-        this.actions.lookChanged(look);
+        changed();
       });
       inputs.set(key, inp);
       return h('label', { class: 'swatch' }, inp, h('span', { text: label }));
     });
+    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear', options: readonly T[], names: Record<string, string>): HTMLElement => {
+      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: look[key] === o }))) as HTMLSelectElement;
+      sel.addEventListener('change', () => {
+        (look as unknown as Record<string, string>)[key] = sel.value;
+        changed();
+      });
+      return h('label', { class: 'row' }, h('span', { text: label }), sel);
+    };
+    const slider = (label: string, key: 'height' | 'build', min: number, max: number): HTMLElement => {
+      const inp = h('input', { type: 'range', min, max, step: 0.01, value: String(look[key]) }) as HTMLInputElement;
+      inp.addEventListener('input', () => {
+        look[key] = Number(inp.value);
+        changed();
+      });
+      return h('label', { class: 'row' }, h('span', { text: label }), inp);
+    };
     const reactive = h('input', { type: 'checkbox' }) as HTMLInputElement;
     reactive.checked = look.inkReactive;
     reactive.addEventListener('change', () => {
       look.inkReactive = reactive.checked;
-      this.actions.lookChanged(look);
+      changed();
     });
-    const presets = PRESETS.map((p) => this.button(p.name, () => {
-      Object.assign(look, p.look);
-      for (const [k, inp] of inputs) inp.value = String(look[k]);
-      this.actions.lookChanged(look);
-    }, 'chip'));
-    return h('div', { class: 'panel side' },
-      h('h2', { text: 'Wardrobe' }),
-      h('p', { class: 'lead', text: 'Dye every layer of your Sigil-Archer. Changes preview live.' }),
-      h('div', { class: 'chips' }, ...presets),
+    const roster = HEROES.map((hero) => {
+      const card = h('button', { class: `hero-card${this.settings.hero === hero.id ? ' selected' : ''}`, style: `--hero:${hero.look.cape}` },
+        h('span', { class: 'hero-name', text: hero.name }),
+        h('span', { class: 'hero-title', text: hero.title }),
+        h('span', { class: 'hero-perk', text: hero.perkText }));
+      card.title = hero.bio;
+      card.addEventListener('click', () => {
+        this.actions.click();
+        this.settings.hero = hero.id;
+        Object.assign(look, structuredClone(hero.look));
+        this.actions.settingsChanged();
+        changed();
+        this.show('wardrobe');
+      });
+      return card;
+    });
+    const current = HEROES.find((x) => x.id === this.settings.hero) ?? HEROES[0];
+    return h('div', { class: 'panel side wardrobe' },
+      h('h2', { text: 'Heroes & Wardrobe' }),
+      h('p', { class: 'lead', text: current.bio }),
+      h('div', { class: 'hero-grid' }, ...roster),
+      h('h3', { text: 'Style' }),
+      select('Hair', 'hairStyle', HAIR_STYLES, { bob: 'Bob', ponytail: 'Ponytail', long: 'Long', twin: 'Twin tails', short: 'Short crop', bun: 'Bun' }),
+      select('Outfit', 'outfit', OUTFITS, { skirt: 'Pleated skirt', pants: 'Trousers & tabard', robe: 'Pilgrim robe' }),
+      select('Cape', 'capeStyle', CAPE_STYLES, { long: 'Long cape', short: 'Short cape', scarf: 'Trailing scarf', none: 'None' }),
+      select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat' }),
+      slider('Height', 'height', 0.9, 1.1),
+      slider('Build', 'build', 0.85, 1.2),
+      h('h3', { text: 'Dyes' }),
       h('div', { class: 'swatches' }, ...fields),
       h('label', { class: 'row check' }, reactive, h('span', { text: 'Ink-reactive cape (recolours with your active ink)' })),
       h('div', { class: 'stack row-end' }, this.back(this.returnTo)),

@@ -12,6 +12,15 @@ export const PROTOCOL_VERSION = 1;
 export const MAX_ROOM_PLAYERS = 4;
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
+export const HAIR_STYLES = ['bob', 'ponytail', 'long', 'twin', 'short', 'bun'] as const;
+export const OUTFITS = ['skirt', 'pants', 'robe'] as const;
+export const CAPE_STYLES = ['long', 'short', 'scarf', 'none'] as const;
+export const HEADGEAR = ['none', 'circlet', 'hood', 'mask', 'hat'] as const;
+export type HairStyle = (typeof HAIR_STYLES)[number];
+export type Outfit = (typeof OUTFITS)[number];
+export type CapeStyle = (typeof CAPE_STYLES)[number];
+export type Headgear = (typeof HEADGEAR)[number];
+
 export interface PlayerLook {
   hair: string;
   skin: string;
@@ -21,6 +30,13 @@ export interface PlayerLook {
   legs: string;
   bow: string;
   inkReactive: boolean;
+  /** Body proportions: 0.9..1.1 height, 0.85..1.2 build. */
+  height: number;
+  build: number;
+  hairStyle: HairStyle;
+  outfit: Outfit;
+  capeStyle: CapeStyle;
+  headgear: Headgear;
 }
 
 /** Compact avatar state sent ~20 Hz. */
@@ -109,9 +125,23 @@ export const DEFAULT_LOOK: PlayerLook = {
   legs: '#e8752a',
   bow: '#b5121b',
   inkReactive: true,
+  height: 1,
+  build: 1,
+  hairStyle: 'bob',
+  outfit: 'skirt',
+  capeStyle: 'long',
+  headgear: 'none',
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
+
+function num(v: unknown, min: number, max: number, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+}
+
+function oneOf<T extends string>(v: unknown, list: readonly T[], fallback: T): T {
+  return typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : fallback;
+}
 
 export function sanitizeName(raw: unknown): string {
   const s = typeof raw === 'string' ? raw : '';
@@ -126,7 +156,7 @@ export function sanitizeRoom(raw: unknown): string {
 
 export function sanitizeLook(raw: unknown): PlayerLook {
   const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const pick = (k: keyof PlayerLook): string => {
+  const pick = (k: 'hair' | 'skin' | 'cape' | 'top' | 'skirt' | 'legs' | 'bow'): string => {
     const v = src[k];
     return typeof v === 'string' && HEX.test(v) ? v : (DEFAULT_LOOK[k] as string);
   };
@@ -139,6 +169,12 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     legs: pick('legs'),
     bow: pick('bow'),
     inkReactive: typeof src.inkReactive === 'boolean' ? src.inkReactive : true,
+    height: num(src.height, 0.9, 1.1, 1),
+    build: num(src.build, 0.85, 1.2, 1),
+    hairStyle: oneOf(src.hairStyle, HAIR_STYLES, 'bob'),
+    outfit: oneOf(src.outfit, OUTFITS, 'skirt'),
+    capeStyle: oneOf(src.capeStyle, CAPE_STYLES, 'long'),
+    headgear: oneOf(src.headgear, HEADGEAR, 'none'),
   };
 }
 

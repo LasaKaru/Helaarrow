@@ -1,58 +1,81 @@
 import * as THREE from 'three';
 import { Humanoid, HERO_DIMS, type AnimInput } from './Humanoid';
 import { Cape } from './Cape';
-import { limbGeometry, latheGeometry, skirtGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry } from './parts';
+import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry } from './parts';
+import { buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
 import { toonUnique, flat } from '../render/Materials';
-import type { PlayerLook } from '../../shared/protocol';
+import type { PlayerLook, CapeStyle } from '../../shared/protocol';
 
 const BOW_LENGTH = 1.5;
 /** Offset so the grip (z=0.1 in bow space) sits in the hand. */
 const BOW_Z = -0.1;
 
+type MatKey = 'skin' | 'hair' | 'top' | 'topDark' | 'skirt' | 'legs' | 'boots' | 'bow' | 'gold' | 'scarf';
+
+const CAPE_DIMS: Record<CapeStyle, { width: number; length: number; cols: number; rows: number } | null> = {
+  long: { width: 0.5, length: 1.0, cols: 8, rows: 12 },
+  short: { width: 0.46, length: 0.55, cols: 8, rows: 8 },
+  scarf: { width: 0.12, length: 0.85, cols: 3, rows: 10 },
+  none: null,
+};
+
 /**
- * The Sigil-Archer: a stylised anime heroine with a bob haircut, armoured
- * bodice, pleated skirt, leggings, boots, a flowing cape and a long red bow
- * — the archetype from the reference, built entirely from code.
+ * The Sigil-Archer and every roster hero: a stylised anime archer whose
+ * hair, outfit, cape, headgear, colours and body proportions are all
+ * rebuilt live from a PlayerLook (README §15.1) — built entirely from code.
  */
 export class HeroModel {
   readonly rig = new Humanoid(HERO_DIMS);
-  readonly cape: Cape;
-  private readonly mats: Record<'skin' | 'hair' | 'top' | 'topDark' | 'skirt' | 'legs' | 'boots' | 'bow' | 'gold' | 'scarf', THREE.MeshToonMaterial>;
+  cape: Cape;
+  private capeStyle: CapeStyle;
+  private readonly mats: Record<MatKey, THREE.MeshToonMaterial>;
   private readonly string: THREE.Line;
   private readonly stringPos: Float32Array;
   private readonly nocked: THREE.Mesh;
-  private readonly anchors: THREE.Vector3[];
+  private anchors: THREE.Vector3[] = [];
   private readonly back = new THREE.Vector3();
   private firstPerson = false;
-  private capeColor = new THREE.Color();
+  private readonly capeColor = new THREE.Color();
+  private scene: THREE.Object3D | null = null;
+  private hair: BuiltParts | null = null;
+  private outfit: BuiltParts | null = null;
+  private headgear: BuiltParts | null = null;
+  private readonly baseHead: THREE.Object3D[] = [];
+  /** Torso and limb meshes widened by the build slider (with their base scale). */
+  private readonly bodyMeshes: { mesh: THREE.Object3D; x: number; z: number }[] = [];
+  private look: PlayerLook;
+  private readonly lastHead = new THREE.Vector3();
+  private readonly swayVel = new THREE.Vector2();
+  private readonly swayAngle = new THREE.Vector2();
 
   constructor(look: PlayerLook) {
+    this.look = { ...look };
     const m = (c: string | number): THREE.MeshToonMaterial => toonUnique(c);
     this.mats = {
       skin: m(look.skin), hair: toonUnique(look.hair, { side: THREE.DoubleSide }), top: m(look.top),
       topDark: m(look.top), skirt: toonUnique(look.skirt, { side: THREE.DoubleSide }), legs: m(look.legs),
-      boots: m(0x2a2733), bow: m(look.bow), gold: m(0xe2a72e), scarf: m(look.cape),
+      boots: m(0x2a2733), bow: m(look.bow), gold: m(0xe2a72e), scarf: toonUnique(look.cape, { side: THREE.DoubleSide }),
     };
     this.mats.topDark.color.multiplyScalar(0.62);
     const r = this.rig;
-    const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1): THREE.Mesh => {
+    const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, body = false): THREE.Mesh => {
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(x, y, z);
       mesh.scale.set(sx, sy, sz);
       mesh.castShadow = true;
       parent.add(mesh);
+      if (body) this.bodyMeshes.push({ mesh, x: sx, z: sz });
       return mesh;
     };
 
-    // Pelvis + skirt.
-    add(r.hips, latheGeometry('hero-pelvis', [[0.115, -0.1], [0.135, -0.04], [0.13, 0.04]]), this.mats.legs, 0, 0, 0, 1, 1, 0.82);
-    add(r.hips, skirtGeometry(0.13, 0.25, 0.22), this.mats.skirt, 0, -0.07, 0, 1, 1, 0.86);
+    // Pelvis.
+    add(r.hips, latheGeometry('hero-pelvis', [[0.115, -0.1], [0.135, -0.04], [0.13, 0.04]]), this.mats.legs, 0, 0, 0, 1, 1, 0.82, true);
     // Waist + belt.
-    add(r.spine, latheGeometry('hero-waist', [[0.125, -0.06], [0.105, 0.08], [0.12, 0.2]]), this.mats.top, 0, 0, 0, 1, 1, 0.8);
-    add(r.spine, new THREE.TorusGeometry(0.125, 0.017, 6, 20), this.mats.gold, 0, -0.03, 0, 1, 1, 0.82).rotation.x = Math.PI / 2;
+    add(r.spine, latheGeometry('hero-waist', [[0.125, -0.06], [0.105, 0.08], [0.12, 0.2]]), this.mats.top, 0, 0, 0, 1, 1, 0.8, true);
+    add(r.spine, new THREE.TorusGeometry(0.125, 0.017, 6, 20), this.mats.gold, 0, -0.03, 0, 1, 1, 0.82, true).rotation.x = Math.PI / 2;
     // Chest / bodice.
-    add(r.chest, latheGeometry('hero-chest', [[0.12, 0], [0.148, 0.08], [0.14, 0.15], [0.09, 0.2], [0.04, 0.22]]), this.mats.top, 0, 0, 0, 1, 1, 0.76);
-    add(r.chest, latheGeometry('hero-plate', [[0.1, 0.03], [0.128, 0.09], [0.11, 0.15], [0.06, 0.17]], 10), this.mats.topDark, 0, 0, 0.03, 1, 1, 0.75);
+    add(r.chest, latheGeometry('hero-chest', [[0.12, 0], [0.148, 0.08], [0.14, 0.15], [0.09, 0.2], [0.04, 0.22]]), this.mats.top, 0, 0, 0, 1, 1, 0.76, true);
+    add(r.chest, latheGeometry('hero-plate', [[0.1, 0.03], [0.128, 0.09], [0.11, 0.15], [0.06, 0.17]], 10), this.mats.topDark, 0, 0, 0.03, 1, 1, 0.75, true);
     // Shoulder pauldrons.
     for (const s of [1, -1]) {
       const p = add(r.chest, sphereShell(0.075, 0, Math.PI * 2, 0, Math.PI * 0.55), this.mats.topDark, s * 0.17, 0.165, -0.01, 1, 0.8, 1);
@@ -63,8 +86,7 @@ export class HeroModel {
     add(r.neck, new THREE.TorusGeometry(0.065, 0.028, 6, 16), this.mats.scarf, 0, -0.005, 0, 1, 1, 0.85).rotation.x = Math.PI / 2;
 
     // Head.
-    const headMeshes = r.headMeshes;
-    const hm = (mesh: THREE.Mesh): THREE.Mesh => { headMeshes.push(mesh); return mesh; };
+    const hm = (mesh: THREE.Object3D): THREE.Object3D => { this.baseHead.push(mesh); return mesh; };
     hm(add(r.head, new THREE.SphereGeometry(0.112, 24, 18), this.mats.skin, 0, 0.075, 0.005, 0.95, 1.06, 1));
     // Large anime eyes: white, violet iris, pupil, highlight, lash line and brow.
     for (const s of [1, -1]) {
@@ -77,7 +99,7 @@ export class HeroModel {
         mesh.position.set(x, y, z);
         mesh.scale.set(sx, sy, 1);
         eyeGroup.add(mesh);
-        headMeshes.push(mesh);
+        hm(mesh);
       };
       part(new THREE.CircleGeometry(0.026, 16), flat(0xffffff), 0, 0, 0, 0.85, 1.25);
       part(new THREE.CircleGeometry(0.019, 16), flat(0x4a2fa8), 0, -0.004, 0.001, 0.85, 1.3);
@@ -88,42 +110,29 @@ export class HeroModel {
       brow.position.set(0, 0.052, 0.0);
       brow.rotation.z = s * -0.12;
       eyeGroup.add(brow);
-      headMeshes.push(brow);
+      hm(brow);
     }
-    const mouth = hm(add(r.head, new THREE.PlaneGeometry(0.018, 0.004), flat(0x7a2a2a), 0, 0.012, 0.113));
+    const mouth = hm(add(r.head, new THREE.PlaneGeometry(0.018, 0.004), flat(0x7a2a2a), 0, 0.012, 0.113)) as THREE.Mesh;
     mouth.castShadow = false;
-    // Hair: cap, fringe, bob and side locks.
-    const hairY = 0.085;
-    hm(add(r.head, sphereShell(0.127, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.62), this.mats.hair, 0, hairY, 0));
-    hm(add(r.head, sphereShell(0.131, Math.PI / 2 - 1.05, 2.1, 0, Math.PI * 0.43), this.mats.hair, 0, hairY, 0.002));
-    hm(add(r.head, new THREE.CylinderGeometry(0.133, 0.15, 0.15, 24, 1, true, 0.95, Math.PI * 2 - 1.9), this.mats.hair, 0, hairY - 0.075, -0.004));
-    for (const s of [1, -1]) {
-      const lock = hm(add(r.head, new THREE.ConeGeometry(0.03, 0.17, 6), this.mats.hair, s * 0.098, hairY - 0.06, 0.07));
-      lock.rotation.set(Math.PI, 0, s * 0.1);
-    }
 
     // Arms.
     for (const s of [1, -1]) {
       const upper = s > 0 ? r.upperArmL : r.upperArmR;
       const fore = s > 0 ? r.foreArmL : r.foreArmR;
       const hand = s > 0 ? r.handL : r.handR;
-      add(upper, limbGeometry(0.27, 0.041, 0.035), this.mats.skin);
-      add(fore, limbGeometry(0.25, 0.042, 0.036), this.mats.topDark);
-      add(fore, limbGeometry(0.1, 0.048, 0.046), this.mats.top, 0, -0.04, 0);
+      add(upper, limbGeometry(0.27, 0.041, 0.035), this.mats.skin, 0, 0, 0, 1, 1, 1, true);
+      add(fore, limbGeometry(0.25, 0.042, 0.036), this.mats.topDark, 0, 0, 0, 1, 1, 1, true);
+      add(fore, limbGeometry(0.1, 0.048, 0.046), this.mats.top, 0, -0.04, 0, 1, 1, 1, true);
       add(hand, new THREE.SphereGeometry(0.04, 10, 8), this.mats.skin, 0, -0.035, 0.005, 0.85, 1.15, 0.75);
     }
-    // Legs.
+    // Boots and feet (legs themselves belong to the outfit).
     for (const s of [1, -1]) {
-      const thigh = s > 0 ? r.thighL : r.thighR;
       const shin = s > 0 ? r.shinL : r.shinR;
       const foot = s > 0 ? r.footL : r.footR;
-      add(thigh, limbGeometry(0.43, 0.068, 0.05), this.mats.legs);
-      add(shin, limbGeometry(0.42, 0.05, 0.036), this.mats.legs);
-      add(shin, limbGeometry(0.24, 0.052, 0.045), this.mats.boots, 0, -0.17, 0);
+      add(shin, limbGeometry(0.24, 0.052, 0.045), this.mats.boots, 0, -0.17, 0, 1, 1, 1, true);
       const f = add(foot, limbGeometry(0.17, 0.04, 0.036), this.mats.boots, 0, -0.03, -0.04);
       f.rotation.x = -Math.PI / 2;
     }
-    // Quiver on the back.
     // Hip quiver (keeps the back clear for the cape).
     const quiver = add(r.hips, new THREE.CylinderGeometry(0.05, 0.042, 0.42, 10), m(0x5a3a2a), -0.17, -0.12, -0.06);
     quiver.rotation.set(-0.35, 0, -0.18);
@@ -145,10 +154,16 @@ export class HeroModel {
     this.nocked = add(r.socketL, arrowGeometry(), m(0x2a2420));
     this.nocked.visible = false;
 
-    // Cape.
-    this.cape = new Cape(0.5, 1.0, look.cape, 8, 12);
-    this.anchors = Array.from({ length: this.cape.columnCount }, () => new THREE.Vector3());
-    this.cape.colliders.push(
+    this.capeStyle = look.capeStyle;
+    this.cape = this.makeCape(look.capeStyle, look.cape);
+    this.capeColor.set(look.cape);
+    this.rebuildParts(look, true);
+  }
+
+  private makeCape(style: CapeStyle, color: string): Cape {
+    const d = CAPE_DIMS[style] ?? CAPE_DIMS.long!;
+    const cape = new Cape(d.width, d.length, color, d.cols, d.rows);
+    cape.colliders.push(
       { center: new THREE.Vector3(), radius: 0.19 },
       { center: new THREE.Vector3(), radius: 0.2 },
       { center: new THREE.Vector3(), radius: 0.11 },
@@ -156,7 +171,50 @@ export class HeroModel {
       { center: new THREE.Vector3(), radius: 0.09 },
       { center: new THREE.Vector3(), radius: 0.09 },
     );
-    this.capeColor.set(look.cape);
+    cape.mesh.visible = style !== 'none';
+    this.anchors = Array.from({ length: cape.columnCount }, () => new THREE.Vector3());
+    return cape;
+  }
+
+  /** Rebuild the swappable part sets when their style changes. */
+  private rebuildParts(look: PlayerLook, force = false): void {
+    const prev = this.look;
+    const swap = (old: BuiltParts | null, make: () => BuiltParts): BuiltParts => {
+      if (old) for (const o of old.meshes) {
+        o.removeFromParent();
+        disposeOwnedGeometry(o);
+      }
+      return make();
+    };
+    if (force || prev.hairStyle !== look.hairStyle) this.hair = swap(this.hair, () => buildHair(look.hairStyle, this.rig, this.mats));
+    if (force || prev.outfit !== look.outfit) this.outfit = swap(this.outfit, () => buildOutfit(look.outfit, this.rig, this.mats));
+    if (force || prev.headgear !== look.headgear) this.headgear = swap(this.headgear, () => buildHeadgear(look.headgear, this.rig, this.mats));
+    if (force || prev.capeStyle !== look.capeStyle) {
+      if (!force) {
+        const scene = this.scene;
+        this.cape.mesh.removeFromParent();
+        this.cape.mesh.geometry.dispose();
+        this.cape.material.dispose();
+        this.cape = this.makeCape(look.capeStyle, look.cape);
+        if (scene) scene.add(this.cape.mesh);
+      }
+      this.capeStyle = look.capeStyle;
+    }
+    // Head meshes (hidden in first person) = base face + hair + headgear.
+    const head = this.rig.headMeshes;
+    head.length = 0;
+    head.push(...this.baseHead, ...(this.hair?.head ?? []), ...(this.headgear?.head ?? []));
+    this.setFirstPerson(this.firstPerson);
+    // Body proportions.
+    this.rig.setScale(look.height);
+    for (const b of this.bodyMeshes) b.mesh.scale.set(b.x * look.build, b.mesh.scale.y, b.z * look.build);
+    for (const o of this.outfit?.meshes ?? []) {
+      if (o.parent === this.rig.thighL || o.parent === this.rig.thighR || o.parent === this.rig.shinL || o.parent === this.rig.shinR) {
+        o.scale.x = look.build;
+        o.scale.z = look.build;
+      }
+    }
+    this.look = { ...look };
   }
 
   get root(): THREE.Group {
@@ -164,6 +222,7 @@ export class HeroModel {
   }
 
   addTo(scene: THREE.Object3D): void {
+    this.scene = scene;
     scene.add(this.rig.root);
     scene.add(this.cape.mesh);
   }
@@ -171,6 +230,7 @@ export class HeroModel {
   removeFrom(scene: THREE.Object3D): void {
     scene.remove(this.rig.root);
     scene.remove(this.cape.mesh);
+    this.scene = null;
   }
 
   /** Release GPU resources (remote players leaving). */
@@ -182,6 +242,7 @@ export class HeroModel {
   }
 
   applyLook(look: PlayerLook): void {
+    this.rebuildParts(look);
     this.mats.skin.color.set(look.skin);
     this.mats.hair.color.set(look.hair);
     this.mats.top.color.set(look.top);
@@ -214,7 +275,7 @@ export class HeroModel {
   /** Visible/hidden for the whole character (crow form hides it). */
   setVisible(v: boolean): void {
     this.rig.root.visible = v;
-    this.cape.mesh.visible = v;
+    this.cape.mesh.visible = v && this.capeStyle !== 'none';
     if (!v) this.cape.invalidate();
   }
 
@@ -266,12 +327,15 @@ export class HeroModel {
 
     // --- Cape ---------------------------------------------------------------------------------
     r.root.updateMatrixWorld(true);
+    this.updateSway(input.dt);
     const cols = this.anchors.length;
+    const scarf = this.capeStyle === 'scarf';
     for (let i = 0; i < cols; i++) {
       const t = i / (cols - 1);
-      const x = 0.15 - t * 0.3;
-      const z = -0.07 - Math.sin(t * Math.PI) * 0.05;
-      this.anchors[i].set(x, 0.175, z);
+      // Scarves trail from the neck on the right shoulder; capes span both.
+      const x = scarf ? -0.05 - t * 0.1 : 0.15 - t * 0.3;
+      const z = scarf ? -0.06 : -0.07 - Math.sin(t * Math.PI) * 0.05;
+      this.anchors[i].set(x, scarf ? 0.2 : 0.175, z);
       r.chest.localToWorld(this.anchors[i]);
     }
     r.chestForward(this.back).negate();
@@ -283,6 +347,30 @@ export class HeroModel {
     c[4].center.set(0, -0.15, 0); r.shinL.localToWorld(c[4].center);
     c[5].center.set(0, -0.15, 0); r.shinR.localToWorld(c[5].center);
     if (this.cape.mesh.visible) this.cape.update(input.dt, this.anchors, this.back, input.groundAt);
+  }
+
+  /** Ponytails, twin tails and long hair lag behind head motion (spring). */
+  private updateSway(dt: number): void {
+    const pivots = this.hair?.sway ?? [];
+    if (pivots.length === 0 || dt <= 0) return;
+    const head = this.rig.headWorld(this._p);
+    const vx = (head.x - this.lastHead.x) / dt, vz = (head.z - this.lastHead.z) / dt;
+    this.lastHead.copy(head);
+    // Head velocity in head space (approximate with root yaw).
+    const yaw = this.rig.root.rotation.y;
+    const lf = Math.cos(yaw) * vz + Math.sin(yaw) * vx;
+    const ls = Math.cos(yaw) * vx - Math.sin(yaw) * vz;
+    const target = new THREE.Vector2(THREE.MathUtils.clamp(lf * 0.12, -0.9, 0.9), THREE.MathUtils.clamp(-ls * 0.1, -0.6, 0.6));
+    if (Math.abs(lf) > 50) target.set(0, 0); // teleports
+    const k = 60, c = 9;
+    this.swayVel.x += ((target.x - this.swayAngle.x) * k - this.swayVel.x * c) * dt;
+    this.swayVel.y += ((target.y - this.swayAngle.y) * k - this.swayVel.y * c) * dt;
+    this.swayAngle.addScaledVector(this.swayVel, dt);
+    for (const p of pivots) p.rotation.set(this.swayAngle.x + 0.15, 0, this.swayAngle.y);
+  }
+
+  get currentLook(): PlayerLook {
+    return this.look;
   }
 
   /** World position where arrows leave the bow. */

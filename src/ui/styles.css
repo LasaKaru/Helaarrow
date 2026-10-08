@@ -184,6 +184,19 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .zone-blurb { font-size: 14px; line-height: 1.4; opacity: 0.85; }
 .zone-boss { font-family: var(--hand); font-size: 13px; color: var(--red); margin-top: auto; }
 
+.wardrobe { width: min(520px, 100%); }
+.hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hero-card {
+  pointer-events: auto; cursor: pointer; text-align: left; display: grid; gap: 3px; padding: 8px 10px 9px; position: relative;
+  border: 2px solid var(--ink); background: #fff; box-shadow: 3px 3px 0 var(--ink); font-family: var(--ui);
+}
+.hero-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--hero); }
+.hero-card.selected { background: #fffbe8; box-shadow: 3px 3px 0 var(--red); border-color: var(--red); }
+.hero-card:hover, .hero-card:focus-visible { transform: translate(-1px, -1px); outline: none; }
+.hero-name { font-family: var(--brush); font-size: 20px; letter-spacing: 0.05em; padding-left: 4px; }
+.hero-title { font-family: var(--hand); font-size: 12px; padding-left: 4px; }
+.hero-perk { font-size: 11px; opacity: 0.75; padding-left: 4px; line-height: 1.3; }
+
 @media (max-width: 720px) {
   .split, .cols { grid-template-columns: 1fr; }
   .btn { min-width: 200px; font-size: 19px; }

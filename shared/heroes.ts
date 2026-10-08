@@ -1,0 +1,84 @@
+import type { PlayerLook } from './protocol';
+
+/** Passive perks that make each hero play differently. Multipliers default to 1. */
+export interface HeroPerks {
+  maxHealth: number;
+  stamina: number;
+  drawSpeed: number;
+  damage: number;
+  inkRegen: number;
+  crowSpeed: number;
+  moveSpeed: number;
+}
+
+export interface HeroDef {
+  id: string;
+  name: string;
+  title: string;
+  bio: string;
+  perkText: string;
+  look: PlayerLook;
+  perks: Partial<HeroPerks>;
+}
+
+export const DEFAULT_PERKS: HeroPerks = {
+  maxHealth: 1, stamina: 1, drawSpeed: 1, damage: 1, inkRegen: 1, crowSpeed: 1, moveSpeed: 1,
+};
+
+const base = {
+  height: 1, build: 1, skin: '#f3c9a8', inkReactive: true,
+} as const;
+
+/** The playable roster (README §5, §15.1). Every look stays fully customisable. */
+export const HEROES: HeroDef[] = [
+  {
+    id: 'nila', name: 'Nila', title: 'The Sigil-Archer',
+    bio: 'A scribe’s apprentice who learned to draw on reality with a bowstring. Her red cape is the last banner of Bone Meadows.',
+    perkText: 'Balanced. Perfect-draw window is easier to hit.',
+    look: { ...base, hair: '#4b3fd1', cape: '#e0102f', top: '#d9d9de', skirt: '#4a4a52', legs: '#e8752a', bow: '#b5121b', hairStyle: 'bob', outfit: 'skirt', capeStyle: 'long', headgear: 'none' },
+    perks: { drawSpeed: 1.05 },
+  },
+  {
+    id: 'kavi', name: 'Kavi', title: 'Azure Warden',
+    bio: 'A tea-estate watchman from the Ella hills who walks the night roads with a longbow and a lantern.',
+    perkText: '+20% health, +10% damage, slower draw.',
+    look: { ...base, height: 1.06, build: 1.15, skin: '#c98e62', hair: '#1b1b2a', cape: '#1e3bd6', top: '#f0f0f0', skirt: '#2a2a3a', legs: '#3a3a4a', bow: '#e0102f', hairStyle: 'short', outfit: 'pants', capeStyle: 'short', headgear: 'hood' },
+    perks: { maxHealth: 1.2, damage: 1.1, drawSpeed: 0.9 },
+  },
+  {
+    id: 'sanda', name: 'Sanda', title: 'Saffron Pilgrim',
+    bio: 'A wandering archer-pilgrim who reads the wind on Sigiriya’s summit. Calm, patient, deadly at range.',
+    perkText: '+40% ink regeneration, +15% stamina.',
+    look: { ...base, skin: '#b9784f', hair: '#2a1a12', cape: '#f2a01e', top: '#e8d8b0', skirt: '#a8401a', legs: '#6a3a1a', bow: '#3a2a1a', hairStyle: 'bun', outfit: 'robe', capeStyle: 'scarf', headgear: 'circlet' },
+    perks: { inkRegen: 1.4, stamina: 1.15 },
+  },
+  {
+    id: 'rani', name: 'Rani', title: 'Dream Walker',
+    bio: 'She dreams in pencil and wakes in ink. The star-flowers bloom wherever she steps.',
+    perkText: '+25% crow speed, +10% move speed, -10% health.',
+    look: { ...base, height: 0.96, build: 0.92, hair: '#e0179a', cape: '#5a3fd6', top: '#f1ead8', skirt: '#2b2a33', legs: '#8f6bff', bow: '#2b2a33', hairStyle: 'twin', outfit: 'skirt', capeStyle: 'long', headgear: 'circlet' },
+    perks: { crowSpeed: 1.25, moveSpeed: 1.1, maxHealth: 0.9 },
+  },
+  {
+    id: 'dara', name: 'Dara', title: 'Crimson Raider',
+    bio: 'Wears a captured Raksha mask to walk unseen among the Yakshas. Hits hard, heals slowly.',
+    perkText: '+20% damage, -15% ink regeneration.',
+    look: { ...base, skin: '#e0ac86', hair: '#111111', cape: '#7a0f1c', top: '#3a3a42', skirt: '#1a1a20', legs: '#b30d22', bow: '#111111', hairStyle: 'long', outfit: 'pants', capeStyle: 'short', headgear: 'mask' },
+    perks: { damage: 1.2, inkRegen: 0.85 },
+  },
+  {
+    id: 'ashan', name: 'Ashan', title: 'Highland Ranger',
+    bio: 'A guide who knows every tunnel of the Nine Arch line. Never runs out of breath.',
+    perkText: '+35% stamina, +5% move speed.',
+    look: { ...base, height: 1.04, build: 1.08, skin: '#a96f45', hair: '#2a1a12', cape: '#2f6b34', top: '#d8c8a0', skirt: '#5a4a32', legs: '#3a3a2a', bow: '#5a3a2a', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'scarf', headgear: 'hat' },
+    perks: { stamina: 1.35, moveSpeed: 1.05 },
+  },
+];
+
+export function heroById(id: string): HeroDef {
+  return HEROES.find((h) => h.id === id) ?? HEROES[0];
+}
+
+export function perksFor(id: string): HeroPerks {
+  return { ...DEFAULT_PERKS, ...heroById(id).perks };
+}

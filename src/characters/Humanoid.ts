@@ -121,7 +121,8 @@ export class Humanoid {
   readonly footWorld = [new THREE.Vector3(), new THREE.Vector3()];
 
   constructor(readonly dims: RigDims) {
-    const d = dims;
+    this.dims = { ...dims };
+    const d = this.dims;
     this.root.add(this.fallRoot);
     this.fallRoot.add(this.rollRoot);
     this.rollPivot = d.hipHeight * 0.55;
@@ -162,6 +163,12 @@ export class Humanoid {
     this.root.add(this.socketL);
     this.root.add(this.socketR);
     this.root.scale.setScalar(d.scale);
+  }
+
+  /** Uniformly rescale the character (height slider, giants). */
+  setScale(s: number): void {
+    this.dims.scale = s;
+    this.root.scale.setScalar(s);
   }
 
   /** Orient an object in world space: +Y along `up`, +Z toward `forward`. */

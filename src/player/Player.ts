@@ -14,6 +14,20 @@ import {
 } from '../../shared/rules';
 import { encodeFlags, type AvatarState, type PlayerLook } from '../../shared/protocol';
 
+/** Combined multipliers from hero perks and equipped gear. */
+export interface PlayerStats {
+  maxHealth: number;
+  stamina: number;
+  drawSpeed: number;
+  damage: number;
+  inkRegen: number;
+  maxInk: number;
+  crowSpeed: number;
+  moveSpeed: number;
+}
+
+export const BASE_STATS: PlayerStats = { maxHealth: 1, stamina: 1, drawSpeed: 1, damage: 1, inkRegen: 1, maxInk: 1, crowSpeed: 1, moveSpeed: 1 };
+
 export interface FireRequest {
   origin: THREE.Vector3;
   aimPoint: THREE.Vector3;
@@ -53,6 +67,9 @@ export class Player {
   readonly vel = new THREE.Vector3();
   yaw = 0;
   grounded = true;
+  stats: PlayerStats = { ...BASE_STATS };
+  /** Temporary damage shield (Ceylon tea). */
+  shield = 0;
   health = PLAYER_MAX_HEALTH;
   stamina = PLAYER_MAX_STAMINA;
   ink = PLAYER_MAX_INK;
@@ -111,7 +128,8 @@ export class Player {
     this.pos.copy(this.spawnPoint);
     this.vel.set(0, 0, 0);
     this.yaw = yaw;
-    this.health = PLAYER_MAX_HEALTH;
+    this.health = this.maxHealth;
+    this.stamina = this.maxStamina;
     this.downed = false;
     this.iFrames = 2;
     this.setCrow(false, true);
@@ -122,12 +140,28 @@ export class Player {
     return (this.drawing || this.aimHeld) && !this.isCrow && !this.downed;
   }
 
+  get maxHealth(): number {
+    return PLAYER_MAX_HEALTH * this.stats.maxHealth;
+  }
+
+  get maxStamina(): number {
+    return PLAYER_MAX_STAMINA * this.stats.stamina;
+  }
+
+  get maxInk(): number {
+    return PLAYER_MAX_INK * this.stats.maxInk;
+  }
+
+  private get drawTime(): number {
+    return DRAW_TIME / this.stats.drawSpeed;
+  }
+
   get drawAmount(): number {
-    return this.drawing ? clamp(this.drawT / DRAW_TIME, 0, 1) : 0;
+    return this.drawing ? clamp(this.drawT / this.drawTime, 0, 1) : 0;
   }
 
   get inPerfectWindow(): boolean {
-    return this.drawing && this.drawT >= DRAW_TIME && this.drawT <= DRAW_TIME + PERFECT_WINDOW;
+    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW;
   }
 
   get isSprinting(): boolean {
@@ -187,6 +221,11 @@ export class Player {
 
   takeDamage(dmg: number, from: THREE.Vector3, camYaw: number): void {
     if (this.downed || this.iFrames > 0 || dmg <= 0) return;
+    if (this.shield > 0) {
+      const absorbed = Math.min(this.shield, dmg);
+      this.shield -= absorbed;
+      dmg -= absorbed;
+    }
     this.health = Math.max(0, this.health - dmg);
     this.lastHurt = 0;
     this.flinch = 1;
@@ -209,17 +248,17 @@ export class Player {
   revive(): void {
     if (!this.downed) return;
     this.downed = false;
-    this.health = PLAYER_MAX_HEALTH * 0.5;
+    this.health = this.maxHealth * 0.5;
     this.iFrames = 2;
   }
 
   heal(amount: number): void {
     if (this.downed) return;
-    this.health = Math.min(PLAYER_MAX_HEALTH, this.health + amount);
+    this.health = Math.min(this.maxHealth, this.health + amount);
   }
 
   addInk(amount: number): void {
-    this.ink = Math.min(PLAYER_MAX_INK, this.ink + amount);
+    this.ink = Math.min(this.maxInk, this.ink + amount);
   }
 
   /** Azure grapple: pull the archer toward a surface point. */
@@ -238,8 +277,8 @@ export class Player {
     this.crowCooldown = Math.max(0, this.crowCooldown - dt);
 
     // Resource regeneration.
-    this.ink = Math.min(PLAYER_MAX_INK, this.ink + INK_REGEN * dt);
-    if (this.lastHurt > 6 && !this.downed) this.health = Math.min(PLAYER_MAX_HEALTH, this.health + 4 * dt);
+    this.ink = Math.min(this.maxInk, this.ink + INK_REGEN * this.stats.inkRegen * dt);
+    if (this.lastHurt > 6 && !this.downed) this.health = Math.min(this.maxHealth, this.health + 4 * dt);
 
     if (this.downed) {
       this.downedTime += dt;
@@ -289,12 +328,12 @@ export class Player {
     if (this.drawing) {
       this.drawT += dt;
       this.ctx.audio.drawUpdate(this.drawAmount);
-      if (!this.perfectCued && this.drawT >= DRAW_TIME) {
+      if (!this.perfectCued && this.drawT >= this.drawTime) {
         this.perfectCued = true;
         this.ctx.audio.perfectWindow();
       }
       // Holding too long costs stamina and adds tremor.
-      if (this.drawT > DRAW_TIME + TREMOR_AFTER) this.stamina = Math.max(0, this.stamina - 6 * dt);
+      if (this.drawT > this.drawTime + TREMOR_AFTER) this.stamina = Math.max(0, this.stamina - 6 * dt);
       if (!on || input.released('draw') || !input.isDown('draw')) this.release(cam);
     }
 
@@ -337,14 +376,14 @@ export class Player {
     }
     this.sprinting = wantsSprint && this.slideT < 0 && this.dodgeT < 0 && !this.crouching;
 
-    let maxSpeed = wishLen * (this.sprinting ? SPRINT : RUN);
+    let maxSpeed = wishLen * (this.sprinting ? SPRINT : RUN) * this.stats.moveSpeed;
     if (!this.sprinting && wishLen < 0.6) maxSpeed = wishLen * WALK / 0.6;
     if (this.aiming) maxSpeed = Math.min(maxSpeed, AIM_SPEED);
     if (this.crouching) maxSpeed = Math.min(maxSpeed, CROUCH_SPEED);
 
     // Stamina.
     if (this.sprinting) this.stamina = Math.max(0, this.stamina - 14 * dt);
-    else if (!this.gliding) this.stamina = Math.min(PLAYER_MAX_STAMINA, this.stamina + 24 * dt);
+    else if (!this.gliding) this.stamina = Math.min(this.maxStamina, this.stamina + 24 * dt);
 
     // Jump with buffer + coyote time.
     this.jumpBuffer = on && input.pressed('jump') ? 0.15 : Math.max(0, this.jumpBuffer - dt);
@@ -477,8 +516,8 @@ export class Player {
     const origin = cam.camera.position.clone();
     const dir = cam.camera.getWorldDirection(new THREE.Vector3());
     // Tremor sway after holding too long.
-    if (this.drawing && this.drawT > DRAW_TIME + TREMOR_AFTER) {
-      const k = Math.min(1, (this.drawT - DRAW_TIME - TREMOR_AFTER) / 2) * 0.025;
+    if (this.drawing && this.drawT > this.drawTime + TREMOR_AFTER) {
+      const k = Math.min(1, (this.drawT - this.drawTime - TREMOR_AFTER) / 2) * 0.025;
       dir.x += (Math.random() - 0.5) * k;
       dir.y += (Math.random() - 0.5) * k;
       dir.normalize();
@@ -502,7 +541,7 @@ export class Player {
     const mv = on ? input.move() : { x: 0, y: 0 };
     this.crowBoost = on && input.isDown('sprint') && this.stamina > 0;
     if (this.crowBoost) this.stamina = Math.max(0, this.stamina - 18 * dt);
-    else this.stamina = Math.min(PLAYER_MAX_STAMINA, this.stamina + 8 * dt);
+    else this.stamina = Math.min(this.maxStamina, this.stamina + 8 * dt);
     if (this.stamina <= 0 && !this.crowBoost) this.stamina = 0;
 
     // Steering follows the camera; pitch from camera pitch, ascend/dive keys add to it.
@@ -516,7 +555,7 @@ export class Player {
     this.crowBank = damp(this.crowBank, clamp(-turnRate * 0.5, -1, 1), 5, dt);
 
     let speed = this.speed3();
-    const target = this.crowBoost ? CROW_BOOST : mv.y > 0.1 ? CROW_FAST : mv.y < -0.1 ? 9 : CROW_CRUISE;
+    const target = (this.crowBoost ? CROW_BOOST : mv.y > 0.1 ? CROW_FAST : mv.y < -0.1 ? 9 : CROW_CRUISE) * this.stats.crowSpeed;
     speed = damp(speed, target, this.crowBoost ? 2.5 : 1.2, dt);
     // Energy: diving adds speed, climbing costs it.
     speed += -Math.sin(this.crowPitch) * 12 * dt;
@@ -604,7 +643,7 @@ export class Player {
       }),
       d: q(this.drawAmount),
       i: this.inkId,
-      h: Math.round(this.health),
+      h: Math.round((this.health / this.maxHealth) * 100),
     };
   }
 
