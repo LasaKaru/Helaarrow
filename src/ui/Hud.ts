@@ -230,6 +230,18 @@ export class Hud {
   }
 
   /** NPC dialogue box. */
+  private tutorialEl: HTMLDivElement | null = null;
+
+  /** Tutorial goal card (left side). */
+  setTutorial(html: string | null, step: number, total: number): void {
+    if (!this.tutorialEl) {
+      this.tutorialEl = h('div', { class: 'tutorial hidden' });
+      this.root.append(this.tutorialEl);
+    }
+    this.tutorialEl.classList.toggle('hidden', !html);
+    if (html) this.tutorialEl.innerHTML = `<div class="tut-step">Tutorial ${step} / ${total} · Esc → Skip tutorial</div>${html}`;
+  }
+
   setDialog(html: string | null): void {
     this.dialogEl.classList.toggle('hidden', !html);
     if (html && this.dialogEl.innerHTML !== html) this.dialogEl.innerHTML = html;

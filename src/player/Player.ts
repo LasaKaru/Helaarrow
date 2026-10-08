@@ -173,6 +173,10 @@ export class Player {
     return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW;
   }
 
+  get dodging(): boolean {
+    return this.dodgeT >= 0;
+  }
+
   get isSprinting(): boolean {
     return this.sprinting;
   }

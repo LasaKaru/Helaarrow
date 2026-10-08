@@ -18,6 +18,8 @@ export interface MenuActions {
   journal(): void;
   map(): void;
   intro(): void;
+  tutorial(): void;
+  skipTutorial(): void;
   quit(): void;
   settingsChanged(): void;
   lookChanged(look: PlayerLook): void;
@@ -37,6 +39,7 @@ export class Menu {
   private returnTo: Screen = 'title';
   private status: HTMLDivElement | null = null;
   inGame = false;
+  tutorialActive = false;
 
   constructor(parent: HTMLElement, private readonly settings: Settings, private readonly input: Input, private readonly actions: MenuActions) {
     this.root = h('div', { class: 'menu' });
@@ -133,6 +136,7 @@ export class Menu {
         h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' })),
       h('div', { class: 'stack' },
         this.button('Play', () => this.show('zones'), 'primary'),
+        this.button('Tutorial', () => this.actions.tutorial()),
         this.button('Endless Siege', () => this.actions.play('endless', this.selectedZone)),
         this.button('Co-op Online', () => this.show('coop')),
         this.button('Heroes & Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
@@ -418,6 +422,7 @@ export class Menu {
         this.button('Resume', () => this.actions.resume(), 'primary'),
         this.button('Inventory', () => this.actions.inventory()),
         this.button('Journal', () => this.actions.journal()),
+        this.tutorialActive ? this.button('Skip tutorial', () => this.actions.skipTutorial(), 'ghost') : null,
         this.button('Map', () => this.actions.map()),
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),

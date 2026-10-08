@@ -42,6 +42,7 @@ import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
+import { Tutorial, type TutorialStats } from './Tutorial';
 import { buildMapBase, mapScreen, type MapMarker } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
 import { MISSIONS } from '../../shared/missions';
@@ -85,6 +86,9 @@ export class Game implements GameContext {
   private titleFade = 0;
   private readonly social: Social;
   private chatHintShown = false;
+  readonly tutStats: TutorialStats = { fired: 0, perfect: 0, inkFired: 0, kills: 0, casts: 0, items: 0, mapOpened: 0, talked: 0 };
+  tutorial!: Tutorial;
+  private dialogOpen = false;
   private mapBase: { zone: ZoneId; canvas: HTMLCanvasElement } | null = null;
   private mapView: { dispose(): void } | null = null;
   /** Player-placed waypoint from the world map. */
@@ -193,7 +197,11 @@ export class Game implements GameContext {
       get inventory() { return game.inventory; },
       toast: (t) => game.hud.toast(t),
       banner: (a, b) => game.hud.showBanner(a, b, 3.5),
-      dialog: (html) => game.hud.setDialog(html),
+      dialog: (html) => {
+        if (html && !game.dialogOpen) game.tutStats.talked++;
+        game.dialogOpen = !!html;
+        game.hud.setDialog(html);
+      },
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       completed: (id) => game.send({ k: 'mission', id }),
     });
@@ -207,6 +215,22 @@ export class Game implements GameContext {
       spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
     });
     this.overlay = new CinematicOverlay(container);
+    this.tutorial = new Tutorial({
+      get player() { return game.player; },
+      get stats() { return game.tutStats; },
+      key: (a) => game.keyFor(a),
+      spawnDummy: (kind, dist) => {
+        const f = game.cam.flatForward(new THREE.Vector3());
+        const x = game.player.pos.x + f.x * dist, z = game.player.pos.z + f.z * dist;
+        const e = game.enemies.spawn(kind, x, z, -2);
+        game.enemies.stun(e.id, 9999);
+        game.effects.spawnBeam(e.pos, 40, 1.5, 0xe0102f);
+      },
+      show: (html, step, total) => game.hud.setTutorial(html, step, total),
+      toast: (t) => game.hud.toast(t),
+      reward: (n) => game.inventory.addShards(n),
+      ding: () => game.audio.perfectWindow(),
+    });
 
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
@@ -217,6 +241,12 @@ export class Game implements GameContext {
       journal: () => this.openJournal(),
       map: () => this.openMap(),
       intro: () => this.playIntro(),
+      tutorial: () => this.startGame('campaign', ZoneId.Meadows, true),
+      skipTutorial: () => {
+        this.tutorial.skip();
+        this.menu.tutorialActive = false;
+        this.resume();
+      },
       quit: () => this.quitToTitle(),
       settingsChanged: () => this.applySettings(),
       lookChanged: (look) => this.applyLook(look),
@@ -397,9 +427,10 @@ export class Game implements GameContext {
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
 
-  private startGame(mode: GameMode, zone: ZoneId = this.zone.id): void {
+  private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false): void {
     this.audio.init();
     this.leaveTitle();
+    this.tutorial.stop();
     this.loadZone(zone);
     this.player.exitVehicle();
     for (const v of this.vehicles.vehicles) v.reset();
@@ -428,12 +459,16 @@ export class Game implements GameContext {
     } else {
       this.hud.showBanner('ENDLESS SIEGE', 'Plant the banner. Hold as long as you can.', 4);
     }
+    // First campaign run in Bone Meadows starts the guided tutorial.
+    const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
+    if (forceTutorial || firstRun) this.tutorial.start();
   }
 
   private pause(): void {
     if (this.state !== 'playing') return;
     if (this.social.wheelOpen) this.social.closeWheel();
     this.social.closeChat();
+    this.menu.tutorialActive = this.tutorial.active;
     this.state = 'paused';
     this.input.enabled = false;
     this.input.clear();
@@ -455,6 +490,8 @@ export class Game implements GameContext {
   }
 
   private quitToTitle(): void {
+    this.tutorial.stop();
+    this.menu.tutorialActive = false;
     this.closeMapView();
     this.waypoint = null;
     this.social.clear();
@@ -646,6 +683,9 @@ export class Game implements GameContext {
 
   // --- Gameplay events ------------------------------------------------------------------------
   private onFire(r: FireRequest): void {
+    this.tutStats.fired++;
+    if (r.perfect) this.tutStats.perfect++;
+    if (r.ink !== 0) this.tutStats.inkFired++;
     const v = Arrows.aimVelocity(r.origin, r.aimPoint, r.draw);
     this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true);
     this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v.x, v.y, v.z], i: r.ink });
@@ -751,6 +791,7 @@ export class Game implements GameContext {
       this.audio.enemyDeath();
       return;
     }
+    this.tutStats.kills++;
     this.loot.drop(e.pos, Math.ceil(e.def.loot / 2));
     // Gear drops and Ink Shards (every co-op player gets their own).
     const tier = [0, 1, 0, 3][e.kind] ?? 0;
@@ -916,6 +957,7 @@ export class Game implements GameContext {
   }
 
   private openMap(): void {
+    this.tutStats.mapOpened++;
     this.pause();
     this.closeMapView();
     const view = mapScreen(this.zone, this.zoneMap(), () => this.mapMarkers(), [this.player.pos.x, this.player.pos.z], this.waypoint, {
@@ -969,6 +1011,7 @@ export class Game implements GameContext {
     if (eff.stamina) p.stamina = Math.min(p.maxStamina, p.stamina + eff.stamina);
     if (eff.shield) p.shield = Math.max(p.shield, eff.shield);
     this.audio.pickup();
+    this.tutStats.items++;
     this.hud.toast(`${ITEMS[id].icon} ${ITEMS[id].name} (${this.inventory.count(id)} left)`);
   }
 
@@ -1097,6 +1140,8 @@ export class Game implements GameContext {
     this.effects.update(dt, this.cam.camera);
     this.powers.update(dt, this.cam.camera);
     if (this.state !== 'title') this.missions.update(dt);
+    this.tutStats.casts = this.powers.casts;
+    if (playing) this.tutorial.update(dt);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
 
@@ -1298,8 +1343,9 @@ export class Game implements GameContext {
     }
   }
 
-  private keyFor(action: 'interact'): string {
-    return this.input.usingGamepad ? 'X' : (this.settings.bindings[action][0] ?? '?').replace(/^Key/, '');
+  private keyFor(action: Action): string {
+    if (this.input.usingGamepad && action === 'interact') return 'X';
+    return keyLabel(this.settings.bindings[action][0] ?? '') || '?';
   }
 
   private updateDowned(): void {

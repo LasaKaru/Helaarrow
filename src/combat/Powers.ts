@@ -60,6 +60,8 @@ const DECOY_LOOK = { ...DEFAULT_LOOK, hair: '#111111', skin: '#2a2a2a', cape: '#
  * all clients draw it, and only the authority applies damage and control.
  */
 export class Powers {
+  /** Successful casts (tutorial and stats). */
+  casts = 0;
   loadout: AbilityId[] = ['rain', 'swarm', 'wall', 'thunder'];
   readonly cooldown: Record<AbilityId, number> = { rain: 0, decoy: 0, wall: 0, eagle: 0, swarm: 0, thunder: 0 };
   readonly decoys: Decoy[] = [];
@@ -103,6 +105,7 @@ export class Powers {
       return;
     }
     p.ink -= def.inkCost;
+    this.casts++;
     if (def.ultimate) h.ultCharge = 0;
     else this.cooldown[id] = def.cooldown;
     const fwd = h.cam.flatForward(new THREE.Vector3());
