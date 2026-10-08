@@ -390,3 +390,19 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .boss-bar::before, .boss-bar::after { content: ''; position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--ink); z-index: 1; }
 .boss-bar::before { left: 66%; }
 .boss-bar::after { left: 33%; }
+
+/* --- Accessibility -------------------------------------------------------------------------- */
+:root { --ui-scale: 1; }
+.hud-tl { transform: scale(var(--ui-scale)); transform-origin: top left; }
+.hud-tr { transform: scale(var(--ui-scale)); transform-origin: top right; }
+.hud-bc { scale: var(--ui-scale); transform-origin: bottom center; }
+.minimap { scale: var(--ui-scale); transform-origin: top right; }
+.compass { scale: var(--ui-scale); transform-origin: top center; }
+.chat-log, .chat-entry, .tutorial { scale: var(--ui-scale); transform-origin: left center; }
+.dialog, .captions { scale: var(--ui-scale); transform-origin: bottom center; }
+.menu .panel { scale: min(var(--ui-scale), 1.25); }
+body.readable-font { --hand: 'Atkinson Hyperlegible', Verdana, system-ui, sans-serif; --brush: 'Trebuchet MS', Verdana, system-ui, sans-serif; }
+body.readable-font .logo, body.readable-font .tut-title, body.readable-font .zone-name { letter-spacing: 0.02em; }
+body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; }
+.captions { position: absolute; left: 50%; bottom: 190px; translate: -50% 0; display: grid; gap: 4px; justify-items: center; pointer-events: none; }
+.caption-line { font: 600 15px var(--ui); color: #fff; background: rgba(17, 17, 17, 0.82); padding: 3px 10px; border-radius: 3px; }

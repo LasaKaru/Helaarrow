@@ -247,6 +247,24 @@ export class Hud {
     this.saveTimer = window.setTimeout(() => this.saveEl?.classList.remove('on'), 1600);
   }
 
+  private captionEl: HTMLDivElement | null = null;
+  private readonly captionSeen = new Map<string, number>();
+
+  /** Sound caption (accessibility); repeated captions are throttled. */
+  caption(text: string): void {
+    const now = performance.now();
+    if ((this.captionSeen.get(text) ?? 0) > now - 1500) return;
+    this.captionSeen.set(text, now);
+    if (!this.captionEl) {
+      this.captionEl = h('div', { class: 'captions' });
+      this.root.append(this.captionEl);
+    }
+    const line = h('div', { class: 'caption-line', text });
+    this.captionEl.append(line);
+    while (this.captionEl.children.length > 3) this.captionEl.firstChild?.remove();
+    window.setTimeout(() => line.remove(), 2600);
+  }
+
   /** Tutorial goal card (left side). */
   setTutorial(html: string | null, step: number, total: number): void {
     if (!this.tutorialEl) {

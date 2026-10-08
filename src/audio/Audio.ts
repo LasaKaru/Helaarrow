@@ -213,7 +213,11 @@ export class GameAudio {
     this.noise(0.1, 600, 1, 0.25, 'lowpass', 150);
   }
 
+  /** Accessibility: called with a caption for notable sounds (sound captions). */
+  onCue: ((text: string) => void) | null = null;
+
   explosion(): void {
+    this.onCue?.('[Explosion]');
     this.noise(0.7, 1200, 0.7, 0.7, 'lowpass', 80);
     this.tone(70, 0.5, 0.45, 'sine', 35);
   }
@@ -227,6 +231,7 @@ export class GameAudio {
   }
 
   growl(pitch = 1): void {
+    this.onCue?.('[Yaksha growls]');
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -252,6 +257,7 @@ export class GameAudio {
   }
 
   slam(): void {
+    this.onCue?.('[Ground slam]');
     this.noise(0.5, 300, 0.7, 0.8, 'lowpass', 60);
     this.tone(55, 0.4, 0.5, 'sine', 30);
   }
@@ -289,12 +295,14 @@ export class GameAudio {
   }
 
   horn(): void {
+    this.onCue?.('[War horn]');
     // Conch-like call announcing a wave.
     this.tone(196, 1.2, 0.2, 'sawtooth');
     this.tone(196 * 1.5, 1.2, 0.08, 'sine');
   }
 
   victory(): void {
+    this.onCue?.('[Victory drums]');
     [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.6, 0.1, 'triangle', undefined, i * 0.12));
   }
 
@@ -358,6 +366,7 @@ export class GameAudio {
 
   /** Rising whistle warning of a heavy attack (lasts about `dur` seconds). */
   telegraph(dur: number): void {
+    this.onCue?.('[Heavy attack incoming!]');
     this.tone(320, dur, 0.05, 'triangle', 760);
     this.noise(dur, 900, 2, 0.04, 'bandpass', 2600);
   }

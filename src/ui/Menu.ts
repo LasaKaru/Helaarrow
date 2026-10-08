@@ -1,5 +1,5 @@
 import { h } from './dom';
-import type { Settings, Quality } from '../game/Settings';
+import { COLOR_BLIND_MODES, type Settings, type Quality, type ColorBlind } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import type { PlayerLook } from '../../shared/protocol';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
@@ -405,6 +405,12 @@ export class Menu {
       s.enemyLabel = label.value as Settings['enemyLabel'];
       changed();
     });
+    const cvd = h('select', { class: 'field' }, ...COLOR_BLIND_MODES.map((m) =>
+      h('option', { value: m, text: m === 'off' ? 'Off' : m[0].toUpperCase() + m.slice(1), selected: s.colorBlind === m }))) as HTMLSelectElement;
+    cvd.addEventListener('change', () => {
+      s.colorBlind = cvd.value as ColorBlind;
+      changed();
+    });
     return h('div', { class: 'panel wide' },
       h('h2', { text: 'Settings' }),
       h('div', { class: 'cols' },
@@ -434,7 +440,15 @@ export class Menu {
           h('h3', { text: 'Interface' }),
           toggle('Damage numbers', 'damageNumbers'),
           toggle('Show FPS', 'showFps'),
-          h('label', { class: 'row' }, h('span', { text: 'Enemy name' }), label))),
+          h('label', { class: 'row' }, h('span', { text: 'Enemy name' }), label),
+          h('h3', { text: 'Accessibility' }),
+          h('label', { class: 'row' }, h('span', { text: 'Colour-blind filter' }), cvd),
+          slider('UI scale', 'uiScale', 0.75, 1.5, 0.05),
+          toggle('Sound captions', 'soundCaptions'),
+          toggle('Toggle sprint (instead of hold)', 'sprintToggle'),
+          toggle('Toggle aim (instead of hold)', 'aimToggle'),
+          toggle('Reduced motion (no shake, bob, speed lines, flashes)', 'reducedMotion'),
+          toggle('Readable fonts', 'readableFont'))),
       h('div', { class: 'stack row-end' }, this.back(this.returnTo)),
     );
   }

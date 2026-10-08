@@ -3,6 +3,8 @@ import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export type ColorBlind = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
+export const COLOR_BLIND_MODES: ColorBlind[] = ['off', 'protanopia', 'deuteranopia', 'tritanopia'];
 
 export interface Settings {
   name: string;
@@ -32,6 +34,14 @@ export interface Settings {
   enemyLabel: 'yakshas' | 'ogres';
   aimAssist: boolean;
   dayCycle: boolean;
+  /** Accessibility (README §28). */
+  colorBlind: ColorBlind;
+  soundCaptions: boolean;
+  uiScale: number;
+  sprintToggle: boolean;
+  aimToggle: boolean;
+  reducedMotion: boolean;
+  readableFont: boolean;
   bindings: Bindings;
 }
 
@@ -61,6 +71,13 @@ export const DEFAULT_SETTINGS: Settings = {
   enemyLabel: 'yakshas',
   aimAssist: false,
   dayCycle: true,
+  colorBlind: 'off',
+  soundCaptions: false,
+  uiScale: 1,
+  sprintToggle: false,
+  aimToggle: false,
+  reducedMotion: false,
+  readableFont: false,
   bindings: structuredClone(DEFAULT_BINDINGS),
 };
 
@@ -82,6 +99,8 @@ export function loadSettings(): Settings {
       if (typeof v === typeof DEFAULT_SETTINGS[k]) (s as unknown as Record<string, unknown>)[k] = v;
     }
     s.name = sanitizeName(r.name ?? s.name);
+    if (!COLOR_BLIND_MODES.includes(s.colorBlind)) s.colorBlind = 'off';
+    s.uiScale = Math.min(1.5, Math.max(0.75, Number(s.uiScale) || 1));
     if (Array.isArray(r.loadout) && r.loadout.length === 3 && r.loadout.every((x) => typeof x === 'string' && x in ABILITIES && x !== 'thunder')) s.loadout = r.loadout.slice();
     s.look = sanitizeLook(r.look);
     if (r.bindings && typeof r.bindings === 'object') {

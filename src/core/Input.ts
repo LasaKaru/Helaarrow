@@ -217,7 +217,28 @@ export class Input implements InputLike {
     }
   }
 
+  /** Actions that latch on press instead of needing to be held (accessibility). */
+  readonly toggles = new Set<Action>();
+  private readonly latched = new Set<Action>();
+
+  /** Flip latched toggle actions on their press edge. Call once per frame before gameplay reads input. */
+  updateToggles(): void {
+    for (const a of this.toggles) {
+      if (this.pressed(a)) {
+        if (this.latched.has(a)) this.latched.delete(a);
+        else this.latched.add(a);
+      }
+    }
+    for (const a of [...this.latched]) if (!this.toggles.has(a)) this.latched.delete(a);
+  }
+
+  /** Release a latched toggle (e.g. sprint stops when the player stops moving). */
+  unlatch(a: Action): void {
+    this.latched.delete(a);
+  }
+
   isDown(a: Action): boolean {
+    if (this.toggles.has(a)) return this.latched.has(a);
     if (this.padDown.has(a)) return true;
     for (const c of this.bindings[a]) if (this.down.has(c)) return true;
     return false;

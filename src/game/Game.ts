@@ -93,6 +93,7 @@ export class Game implements GameContext {
   private dialogOpen = false;
   /** Cinematic slow motion on wave-ending and boss kills. */
   private slowMoT = 0;
+  private stillT = 0;
   /** Camera turns toward a point (boss phase change) while > 0. */
   private focusT = 0;
   private readonly focusPos = new THREE.Vector3();
@@ -1004,8 +1005,17 @@ export class Game implements GameContext {
     this.input.invertY = s.invertY;
     this.input.bindings = s.bindings;
     this.cam.baseFov = s.fov;
-    this.cam.shakeEnabled = s.cameraShake;
-    this.cam.headBob = s.headBob;
+    this.cam.shakeEnabled = s.cameraShake && !s.reducedMotion;
+    this.cam.headBob = s.headBob && !s.reducedMotion;
+    // Accessibility: UI scale, readable fonts, reduced motion, colour-blind filter, toggles, captions.
+    document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
+    document.body.classList.toggle('readable-font', s.readableFont);
+    document.body.classList.toggle('reduced-motion', s.reducedMotion);
+    this.post.material.uniforms.uCvd.value = ['off', 'protanopia', 'deuteranopia', 'tritanopia'].indexOf(s.colorBlind);
+    this.input.toggles.clear();
+    if (s.sprintToggle) this.input.toggles.add('sprint');
+    if (s.aimToggle) this.input.toggles.add('aim');
+    this.audio.onCue = s.soundCaptions ? (t) => { if (this.state === 'playing') this.hud.caption(t); } : null;
     this.cam.firstPerson = s.firstPerson;
     this.player?.model.setFirstPerson(s.firstPerson && this.state === 'playing');
     this.sun.castShadow = s.shadows;
@@ -1179,6 +1189,13 @@ export class Game implements GameContext {
   }
 
   private update(realDt: number): void {
+    this.input.updateToggles();
+    // Toggle-sprint ends when the player stops moving.
+    if (this.input.toggles.has('sprint') && this.state === 'playing') {
+      const mv = this.input.move();
+      this.stillT = Math.hypot(mv.x, mv.y) < 0.1 ? this.stillT + realDt : 0;
+      if (this.stillT > 0.35) this.input.unlatch('sprint');
+    }
     // Pause toggle.
     if (this.input.pressed('pause')) {
       if (this.state === 'playing') this.pause();
@@ -1664,13 +1681,13 @@ export class Game implements GameContext {
     u.uTime.value = this.time;
     u.uWave.value = this.palette.wave;
     u.uWaveColor.value.set(INKS[this.palette.ink].trail);
-    const speedTarget = !this.settings.speedLines || this.state === 'title' ? 0
+    const speedTarget = !this.settings.speedLines || this.settings.reducedMotion || this.state === 'title' ? 0
       : p.vehicle ? clamp((p.vehicle.speed - 16) / 14, 0, 0.8) : p.crowBoosting ? 1 : p.isCrow ? clamp((p.vel.length() - 22) / 20, 0, 0.6) : p.isSprinting ? 0.25 : 0;
     u.uSpeed.value = damp(u.uSpeed.value, speedTarget, 6, 1 / 60);
     u.uDamage.value = this.state === 'title' ? 0 : p.hurtPulse;
     u.uDamageDir.value.copy(p.hurtDir);
     u.uLowHealth.value = this.state === 'title' ? 0 : clamp(1 - p.health / 35, 0, 1);
-    u.uFlash.value = this.flash;
+    u.uFlash.value = this.settings.reducedMotion ? this.flash * 0.25 : this.flash;
 
     this.renderer.setRenderTarget(this.post.target);
     this.renderer.render(this.scene, this.cam.camera);

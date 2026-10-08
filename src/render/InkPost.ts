@@ -47,6 +47,7 @@ export class InkPost {
         uFlash: { value: 0 },
         uLowHealth: { value: 0 },
         uTime: { value: 0 },
+        uCvd: { value: 0 },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -65,6 +66,26 @@ export class InkPost {
         uniform float uLineStrength, uGrain, uVignette, uHatch, uSaturation;
         uniform float uSpeed, uWave, uDamage, uFlash, uLowHealth, uTime;
         uniform vec2 uDamageDir;
+        uniform float uCvd;
+
+        // Daltonize (Fidaner et al.): simulate the colour-vision deficiency in LMS space and
+        // shift the lost contrast into channels the viewer can see.
+        vec3 daltonize(vec3 c, float mode) {
+          vec3 lms = vec3(
+            dot(c, vec3(17.8824, 43.5161, 4.11935)),
+            dot(c, vec3(3.45565, 27.1554, 3.86714)),
+            dot(c, vec3(0.0299566, 0.184309, 1.46709)));
+          vec3 s = lms;
+          if (mode < 1.5) s.x = 2.02344 * lms.y - 2.52581 * lms.z;
+          else if (mode < 2.5) s.y = 0.494207 * lms.x + 1.24827 * lms.z;
+          else s.z = -0.395913 * lms.x + 0.801109 * lms.y;
+          vec3 sim = vec3(
+            dot(s, vec3(0.0809444479, -0.130504409, 0.116721066)),
+            dot(s, vec3(-0.0102485335, 0.0540193266, -0.113614708)),
+            dot(s, vec3(-0.000365296938, -0.00412161469, 0.693511405)));
+          vec3 err = c - sim;
+          return clamp(c + vec3(0.0, 0.7 * err.r + err.g, 0.7 * err.r + err.b), 0.0, 1.0);
+        }
         varying vec2 vUv;
 
         float linearDepth(vec2 uv) {
@@ -190,6 +211,7 @@ export class InkPost {
             col = mix(col, vec3(0.55, 0.0, 0.05), rim * uLowHealth * pulse * 0.6);
           }
           col = mix(col, vec3(1.0), uFlash);
+          if (uCvd > 0.5) col = daltonize(col, uCvd);
 
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
