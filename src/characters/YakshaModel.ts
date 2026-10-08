@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Humanoid, YAKSHA_DIMS, type AnimInput } from './Humanoid';
 import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
 import { toonUnique, flat } from '../render/Materials';
+import type { MaskDef } from '../../shared/masks';
 
 export interface YakshaLook {
   scale: number;
@@ -127,6 +128,75 @@ export class YakshaModel {
 
   get root(): THREE.Group {
     return this.rig.root;
+  }
+
+  private mask: THREE.Group | null = null;
+
+  /** Put on a Sanni mask (built on the head bone, kept out of the rig merge). */
+  setMask(def: MaskDef): void {
+    const head = this.rig.head;
+    const g = new THREE.Group();
+    const m = (c: number): THREE.MeshToonMaterial => {
+      const mat = toonUnique(c);
+      this.materials.push(mat);
+      this.baseEmissive.push(mat.emissive.clone());
+      return mat;
+    };
+    const face = m(def.face), crown = m(def.crown), accent = m(def.accent);
+    const white = flat(def.key === 'maru' ? 0x111111 : 0xffffff), black = flat(def.key === 'maru' ? 0xb5121b : 0x111111);
+    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s: [number, number, number] = [1, 1, 1]): THREE.Mesh => {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.scale.set(...s);
+      mesh.castShadow = true;
+      g.add(mesh);
+      return mesh;
+    };
+    // Face plate with bulging eyes, heavy brows and bared teeth.
+    add(sphereShell(0.125, Math.PI / 2 - 1.1, 2.2, 0.15, Math.PI * 0.8), face, 0, 0.08, 0.02, 0, 0, 0, [1.05, 1.25, 1.1]);
+    for (const s of [1, -1]) {
+      add(new THREE.SphereGeometry(0.034, 10, 8), white, s * 0.045, 0.1, 0.12);
+      add(new THREE.SphereGeometry(0.014, 8, 6), black, s * 0.045, 0.1, 0.152);
+      add(new THREE.BoxGeometry(0.07, 0.018, 0.03), accent, s * 0.045, 0.145, 0.125, 0, 0, s * -0.25);
+    }
+    add(new THREE.BoxGeometry(0.11, 0.03, 0.02), black, 0, 0.025, 0.135);
+    for (let k = -2; k <= 2; k++) add(new THREE.ConeGeometry(0.008, 0.03, 4), white, k * 0.02, 0.03, 0.142, Math.PI, 0, 0);
+    add(new THREE.ConeGeometry(0.02, 0.06, 6), face, 0, 0.065, 0.15, Math.PI / 2, 0, 0);
+    // Crown by mask.
+    switch (def.key) {
+      case 'naga':
+        for (let k = -3; k <= 3; k++) add(new THREE.ConeGeometry(0.05, 0.3, 6), k % 2 ? crown : accent, k * 0.045, 0.28, -0.06, -0.25, 0, -k * 0.22, [1, 1, 0.3]);
+        break;
+      case 'gini':
+        for (let k = 0; k < 9; k++) {
+          const a = (k / 8) * Math.PI - Math.PI / 2;
+          add(new THREE.ConeGeometry(0.025, 0.16 + (k % 3) * 0.06, 5), k % 2 ? crown : accent, Math.sin(a) * 0.1, 0.22 + Math.cos(a) * 0.05, -0.01, 0, 0, -a * 0.5);
+        }
+        break;
+      case 'kora':
+        add(new THREE.BoxGeometry(0.2, 0.05, 0.06), crown, 0, 0.16, 0.11);
+        for (const s of [1, -1]) add(new THREE.ConeGeometry(0.025, 0.1, 5), accent, s * 0.08, 0.2, 0.05, 0, 0, -s * 0.5);
+        break;
+      case 'bihiri':
+        for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 14), crown, s * 0.14, 0.09, 0, 0, 0, Math.PI / 2);
+        add(sphereShell(0.13, 0, Math.PI * 2, 0, Math.PI * 0.3), crown, 0, 0.12, 0);
+        break;
+      case 'maru':
+        add(new THREE.TorusGeometry(0.13, 0.012, 6, 20, Math.PI), accent, 0, 0.12, 0.02);
+        break;
+      case 'deva':
+        add(new THREE.TorusGeometry(0.2, 0.014, 6, 32), crown, 0, 0.15, -0.09);
+        for (let k = 0; k < 5; k++) add(new THREE.ConeGeometry(0.018, 0.09, 5), accent, (k - 2) * 0.04, 0.22, 0.04);
+        break;
+    }
+    head.add(g);
+    this.mask = g;
+  }
+
+  /** The mask shatters (visual only; the AI applies the gameplay change). */
+  breakMask(): void {
+    if (this.mask) this.mask.visible = false;
   }
 
   /** Attack wind-up glow, 0..1 (set by the AI each frame). */

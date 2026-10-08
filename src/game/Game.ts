@@ -46,6 +46,7 @@ import { LoadingScreen } from '../ui/LoadingScreen';
 import { PhotoMode } from './PhotoMode';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
+import { MASKS } from '../../shared/masks';
 import { Tutorial, type TutorialStats } from './Tutorial';
 import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
@@ -194,6 +195,10 @@ export class Game implements GameContext {
     this.enemies.onDeath = (d) => this.onEnemyDeath(d.enemy, d.by);
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
     this.enemies.zoneId = this.zone.id;
+    this.enemies.onMaskBreak = (e) => {
+      this.hud.toast(`${MASKS[e.mask].name} unmasked! It takes +50% damage`);
+      this.tutStats.masks = (this.tutStats.masks ?? 0) + 1;
+    };
     this.enemies.onBossPhase = (phase, b) => this.onBossPhase(phase, b.pos);
     this.arrows = new Arrows(() => this.world.colliders, { raycastEnemies: (a, b, ig) => this.enemies.raycast(a, b, ig) }, (i) => this.onImpact(i));
     this.scene.add(this.arrows.group);
@@ -580,6 +585,7 @@ export class Game implements GameContext {
     this.player.exitVehicle();
     this.vehicles.load(this.zone);
     this.enemies.zoneId = this.zone.id;
+    this.enemies.maskChance = this.zone.id === ZoneId.Lanka ? 0.35 : 0.22;
     this.missions.load(this.zone.id);
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }

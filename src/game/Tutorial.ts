@@ -15,6 +15,7 @@ export interface TutorialStats {
   items: number;
   mapOpened: number;
   talked: number;
+  masks?: number;
 }
 
 export interface TutorialHost {

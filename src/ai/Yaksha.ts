@@ -5,6 +5,7 @@ import { ENEMIES, EnemyKind, type EnemyDef } from '../../shared/rules';
 import { terrainHeight } from '../../shared/terrain';
 import { flat } from '../render/Materials';
 import { clamp, damp, dampAngle, wrapAngle } from '../core/math';
+import { MASKS, maskHp, type MaskDef } from '../../shared/masks';
 
 export enum AIState {
   Spawn = 0,
@@ -44,6 +45,12 @@ export class Yaksha {
   readonly vel = new THREE.Vector3();
   yaw = 0;
   hp: number;
+  /** Max health (Kora masks raise it). */
+  maxHp: number;
+  /** Sanni mask id (-1 none), its remaining toughness and whether it broke. */
+  mask = -1;
+  maskHp = 0;
+  maskBroken = false;
   state = AIState.Spawn;
   stateT = 0;
   targetId: string | null = null;
@@ -81,6 +88,7 @@ export class Yaksha {
   constructor(readonly id: number, readonly kind: EnemyKind, scene: THREE.Object3D) {
     this.def = ENEMIES[kind];
     this.hp = this.def.hp;
+    this.maxHp = this.def.hp;
     const look = LOOKS[kind];
     this.model = new YakshaModel({
       scale: this.def.scale, body: look.body, armor: look.armor,
@@ -118,8 +126,35 @@ export class Yaksha {
     return this.state !== AIState.Dead;
   }
 
-  get hp01(): number {
+  /** The mask def while it is still intact. */
+  get maskDef(): MaskDef | null {
+    return this.mask >= 0 && !this.maskBroken ? MASKS[this.mask] : null;
+  }
+
+  setMask(id: number): void {
+    const def = MASKS[id];
+    if (!def || this.mask >= 0) return;
+    this.mask = id;
+    this.maskHp = maskHp(this.def.scale);
+    this.model.setMask(def);
+    if (def.trait === 'tough') {
+      this.maxHp = this.def.hp * 1.6;
+      this.hp = this.maxHp * this.hp01Raw;
+    }
+  }
+
+  private get hp01Raw(): number {
     return clamp(this.hp / this.def.hp, 0, 1);
+  }
+
+  breakMask(): void {
+    if (this.mask < 0 || this.maskBroken) return;
+    this.maskBroken = true;
+    this.model.breakMask();
+  }
+
+  get hp01(): number {
+    return clamp(this.hp / this.maxHp, 0, 1);
   }
 
   setState(s: AIState): void {
@@ -234,7 +269,7 @@ export class Yaksha {
 
     // Health bar.
     this.hitShowT = Math.max(0, this.hitShowT - dt);
-    this.bar.visible = this.alive && (d.elite || this.hitShowT > 0) && this.state !== AIState.Spawn;
+    this.bar.visible = this.alive && (d.elite || this.mask >= 0 || this.hitShowT > 0) && this.state !== AIState.Spawn;
     if (this.bar.visible) {
       this.bar.position.copy(this.pos);
       this.bar.position.y += 2.35 * d.scale + 0.15;

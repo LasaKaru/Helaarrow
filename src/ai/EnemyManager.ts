@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BossDirector, Hazards } from './Boss';
+import { MASKS, packMask, unpackMask } from '../../shared/masks';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
 import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
@@ -70,6 +71,10 @@ export class EnemyManager {
   /** Warden brain (authority only, while a Warden lives). */
   boss: BossDirector | null = null;
   zoneId: ZoneId = ZoneId.Meadows;
+  /** Chance a new grunt/brute/thrower wears a Sanni mask. */
+  maskChance = 0.22;
+  /** Called when a mask shatters (for HUD feedback). */
+  onMaskBreak: (e: Yaksha) => void = () => undefined;
   onBossPhase: (phase: number, boss: Yaksha) => void = () => undefined;
 
   private makeBoss(e: Yaksha): void {
@@ -85,6 +90,7 @@ export class EnemyManager {
     e.setState(AIState.Spawn);
     this.enemies.set(e.id, e);
     if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
+    else if (this.ctx.isAuthority && Math.random() < this.maskChance) e.setMask(Math.floor(Math.random() * MASKS.length));
     return e;
   }
 
@@ -141,12 +147,22 @@ export class EnemyManager {
       }
       dmg *= k;
     }
+    // Sanni masks soak headshots until they shatter; unmasked Yakshas take extra damage.
+    if (e.mask >= 0) {
+      if (!e.maskBroken && head) {
+        e.maskHp -= dmg;
+        dmg *= 0.5;
+        if (e.maskHp <= 0) this.shatterMask(e);
+      } else if (e.maskBroken) {
+        dmg *= 1.5;
+      }
+    }
     e.hp -= dmg;
     e.lastHitBy = by;
     e.flinchNow();
     const heavy = head || dmg >= 60 || ink === 9;
     e.hitReact(dir, head ? 0.5 : heavy ? 0.4 : 0.22);
-    if (ink === 1) e.burning = Math.max(e.burning, 4);
+    if (ink === 1 && e.maskDef?.trait !== 'fireproof') e.burning = Math.max(e.burning, 4);
     if (ink === 2) {
       // Azure tether: yank toward the shooter (opposite the arrow).
       e.impulse.addScaledVector(dir, -9 / Math.max(1, e.def.scale * 0.8));
@@ -162,7 +178,7 @@ export class EnemyManager {
       this.kill(e, by);
       return;
     }
-    if (heavy && e.kind !== EnemyKind.Warden && e.state !== AIState.Strike) {
+    if (heavy && e.kind !== EnemyKind.Warden && e.state !== AIState.Strike && e.state !== AIState.Stagger) {
       this.releaseToken(e);
       e.setState(AIState.Stagger);
     }
@@ -172,6 +188,10 @@ export class EnemyManager {
   stun(id: number, seconds: number): void {
     const e = this.enemies.get(id);
     if (!e || !e.alive) return;
+    if (e.maskDef?.trait === 'unshakable') {
+      this.ctx.effects.ring(e.pos, 1.6, 0x3a5aa8, 0.3);
+      return;
+    }
     this.releaseToken(e);
     e.stun = Math.max(e.stun, e.kind === EnemyKind.Warden ? seconds * 0.5 : seconds);
     e.setState(AIState.Stagger);
@@ -189,7 +209,27 @@ export class EnemyManager {
     }
   }
 
+  /** The mask breaks: shards, a long stagger, and the trait is gone. */
+  private shatterMask(e: Yaksha): void {
+    const def = MASKS[e.mask];
+    e.breakMask();
+    const head = e.headCenter();
+    this.ctx.effects.shardBurst(head, 22, 7, def.face);
+    this.ctx.effects.inkStar(head, 1.2, def.accent);
+    this.ctx.audio.explosion();
+    this.ctx.hitStop(0.08);
+    this.releaseToken(e);
+    e.setState(AIState.Stagger);
+    e.stateT = -1.4;
+    if (def.trait === 'tough') e.hp = Math.min(e.hp, e.def.hp);
+    this.onMaskBreak(e);
+  }
+
   private kill(e: Yaksha, by: string): void {
+    if (e.maskDef?.trait === 'deathburst' && this.ctx.isAuthority) {
+      this.hazards.add('bwave', e.pos, 10, true);
+      this.ctx.send({ k: 'fx', f: 'bwave', p: [e.pos.x, e.pos.y, e.pos.z], c: 10 });
+    }
     e.hp = 0;
     this.releaseToken(e);
     e.setState(AIState.Dead);
@@ -276,7 +316,14 @@ export class EnemyManager {
     for (const z of this.zones) {
       if (e.pos.distanceTo(z.pos) < z.radius) e.rooted = 1;
     }
-    const slow = e.rooted ? 0.35 : 1;
+    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1);
+    // Deva masks mend nearby Yakshas.
+    if (e.maskDef?.trait === 'healer') {
+      for (const o of this.enemies.values()) {
+        if (o !== e && o.alive && o.hp < o.maxHp && o.pos.distanceToSquared(e.pos) < 64) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.03 * dt);
+      }
+      if (Math.random() < dt * 4) this.ctx.effects.ring(e.pos, 8, 0xe2a72e, 0.6);
+    }
     // Wardens: scripted signature moves and phase roars take over when active.
     if (e.kind === EnemyKind.Warden && this.boss && e.alive && this.boss.control(e, dt, targets)) return;
 
@@ -529,7 +576,7 @@ export class EnemyManager {
     const rows: EnemyRow[] = [];
     const q = (v: number): number => Math.round(v * 100) / 100;
     for (const e of this.enemies.values()) {
-      rows.push([e.id, e.kind, q(e.pos.x), q(e.pos.y), q(e.pos.z), q(e.yaw), q(e.hp01), e.state, e.burning > 0 ? 1 : 0, e.siteId]);
+      rows.push([e.id, e.kind, q(e.pos.x), q(e.pos.y), q(e.pos.z), q(e.yaw), q(e.hp01), e.state, e.burning > 0 ? 1 : 0, e.siteId, packMask(e.mask, e.maskBroken)]);
     }
     return rows;
   }
@@ -537,7 +584,8 @@ export class EnemyManager {
   applySnapshot(rows: EnemyRow[]): void {
     const seen = new Set<number>();
     for (const row of rows) {
-      const [id, kind, x, y, z, yaw, hp01, state, burning, siteId] = row;
+      const [id, kind, x, y, z, yaw, hp01, state, burning, siteId, maskV = -1] = row;
+      const mask = unpackMask(maskV);
       seen.add(id);
       let e = this.enemies.get(id);
       if (!e) {
@@ -551,6 +599,11 @@ export class EnemyManager {
         e.siteId = siteId;
         this.enemies.set(id, e);
         this.nextId = Math.max(this.nextId, id + 1);
+        if (mask.id >= 0) e.setMask(mask.id);
+      }
+      if (mask.broken && !e.maskBroken && e.mask >= 0) {
+        e.breakMask();
+        this.ctx.effects.shardBurst(e.headCenter(), 22, 7, MASKS[e.mask].face);
       }
       e.netFrom.copy(e.pos);
       e.netTo.set(x, y, z);
@@ -564,7 +617,7 @@ export class EnemyManager {
       }
       if (hp01 < e.netHp01 - 0.001) e.flinchNow();
       e.netHp01 = hp01;
-      e.hp = hp01 * e.def.hp;
+      e.hp = hp01 * e.maxHp;
       e.burning = burning ? 0.3 : 0;
       if (wasAlive && !e.alive) this.onDeath({ enemy: e, by: e.lastHitBy });
     }

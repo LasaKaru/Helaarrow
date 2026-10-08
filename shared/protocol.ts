@@ -64,7 +64,8 @@ export interface AvatarState {
 }
 
 /** Enemy snapshot row: [id, kind, x, y, z, yaw, hp01, state, burning(0/1), siteId] */
-export type EnemyRow = [number, number, number, number, number, number, number, number, number, number];
+/** [id, kind, x, y, z, yaw, hp01, state, burning, siteId, mask?] (mask: see shared/masks packMask). */
+export type EnemyRow = [number, number, number, number, number, number, number, number, number, number, number?];
 
 export interface SiteRow {
   id: number;
