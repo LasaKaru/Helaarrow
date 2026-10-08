@@ -75,6 +75,8 @@ html, body {
 .hitmarker::after { transform: rotate(-45deg); }
 .hitmarker.on { opacity: 1; }
 .hitmarker.head::before, .hitmarker.head::after { background: var(--red); }
+.hitmarker.kill { transform: scale(1.6) rotate(8deg); transition: transform 0.12s ease-out; }
+.hitmarker.kill::before, .hitmarker.kill::after { background: var(--red); width: 5px; }
 
 .hud-bc { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; }
 .slots { display: flex; gap: 8px; }

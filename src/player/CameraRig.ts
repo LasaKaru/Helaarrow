@@ -99,11 +99,14 @@ export class CameraRig {
     this.pivot.copy(pv);
 
     const cam = this.camera;
-    const pitch = this.pitch + this.recoil;
+    // Aim breathing: a slow figure-eight sway while zoomed in.
+    const breath = this.zoom * (this.mode === 'aim' ? 1 : 0.4);
+    const pitch = this.pitch + this.recoil + Math.sin(this.time * 1.7) * 0.0022 * breath;
+    const yaw = this.yaw + Math.sin(this.time * 0.85) * 0.003 * breath;
     this.forward(this.dir);
-    if (pitch !== this.pitch) {
+    if (pitch !== this.pitch || yaw !== this.yaw) {
       const cp = Math.cos(pitch);
-      this.dir.set(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp);
+      this.dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
     }
 
     if (fp) {

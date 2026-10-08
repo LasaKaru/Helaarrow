@@ -179,9 +179,10 @@ export class Hud {
     this.reticle.classList.toggle('perfect', perfect);
   }
 
-  hitMarker(head: boolean): void {
-    this.hitT = 0.18;
+  hitMarker(head: boolean, kill = false): void {
+    this.hitT = kill ? 0.35 : 0.18;
     this.hitmarker.classList.toggle('head', head);
+    this.hitmarker.classList.toggle('kill', kill);
     this.hitmarker.classList.add('on');
   }
 

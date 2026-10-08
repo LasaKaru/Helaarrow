@@ -90,6 +90,8 @@ export class Game implements GameContext {
   readonly tutStats: TutorialStats = { fired: 0, perfect: 0, inkFired: 0, kills: 0, casts: 0, items: 0, mapOpened: 0, talked: 0 };
   tutorial!: Tutorial;
   private dialogOpen = false;
+  /** Cinematic slow motion on wave-ending and boss kills. */
+  private slowMoT = 0;
   /** Active save slot (campaign only), seconds played in it, and the autosave timer. */
   private slot: number | null = null;
   private playTime = 0;
@@ -792,8 +794,8 @@ export class Game implements GameContext {
     if (i.enemyId !== null) {
       if (i.local) {
         const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
-        this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
         this.hud.hitMarker(i.head);
+        this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
         this.audio.hit(i.head);
         if (i.head || i.perfect) this.hitStop(i.perfect ? 0.07 : 0.045);
@@ -882,6 +884,15 @@ export class Game implements GameContext {
       return;
     }
     this.tutStats.kills++;
+    this.effects.splat(e.pos, 1.3 * e.def.scale, e.kind === EnemyKind.Warden ? 0xb5121b : 0x111111);
+    if (by === this.localId || by === '') this.hud.hitMarker(true, true);
+    // Last Yaksha of a wave, or the Warden: a beat of slow motion.
+    const site = this.siege.activeSite();
+    const waveOver = this.siege.phase === 'siege' && site && this.enemies.aliveForSite(site.id) === 0 && site.pending.length === 0;
+    if (!this.net && (waveOver || e.kind === EnemyKind.Warden)) {
+      this.slowMoT = e.kind === EnemyKind.Warden ? 2.2 : 1.1;
+      this.cam.kick(0, 6);
+    }
     this.loot.drop(e.pos, Math.ceil(e.def.loot / 2));
     // Gear drops and Ink Shards (every co-op player gets their own).
     const tier = [0, 1, 0, 3][e.kind] ?? 0;
@@ -1186,6 +1197,11 @@ export class Game implements GameContext {
     if (this.hitStopT > 0) {
       this.hitStopT -= realDt;
       dt *= 0.05;
+    }
+    if (this.slowMoT > 0) {
+      this.slowMoT -= realDt;
+      // Hold at quarter speed, then ease back over the last 0.6 s.
+      dt *= 0.25 + 0.75 * (1 - Math.min(1, Math.max(0, this.slowMoT) / 0.6));
     }
     this.time += dt;
     this.flash = Math.max(0, this.flash - realDt * 3);

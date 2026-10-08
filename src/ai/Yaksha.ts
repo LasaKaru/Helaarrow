@@ -48,6 +48,9 @@ export class Yaksha {
   cooldown = 0;
   lastHitBy = '';
   hitShowT = 0;
+  /** Directional hit tilt in body space (decays). */
+  private tiltX = 0;
+  private tiltZ = 0;
   circleDir = Math.random() < 0.5 ? 1 : -1;
   /** Non-authority interpolation buffer. */
   readonly netFrom = new THREE.Vector3();
@@ -98,6 +101,15 @@ export class Yaksha {
     this.state = s;
     this.stateT = 0;
     this.struck = false;
+  }
+
+  /** Lean away from a hit coming along world direction `dir`. */
+  hitReact(dir: THREE.Vector3, strength: number): void {
+    const s = strength / Math.max(1, this.def.scale);
+    this.tiltZ += (dir.x * Math.sin(this.yaw) + dir.z * Math.cos(this.yaw)) * s;
+    this.tiltX += (dir.x * Math.cos(this.yaw) - dir.z * Math.sin(this.yaw)) * s;
+    this.tiltX = clamp(this.tiltX, -0.6, 0.6);
+    this.tiltZ = clamp(this.tiltZ, -0.6, 0.6);
   }
 
   flinchNow(): void {
@@ -166,7 +178,9 @@ export class Yaksha {
       root.scale.setScalar(d.scale * (1 - k * 0.9));
       root.position.y -= k * 0.4;
     }
-    root.rotation.y = this.yaw;
+    this.tiltX = damp(this.tiltX, 0, 7, dt);
+    this.tiltZ = damp(this.tiltZ, 0, 7, dt);
+    root.rotation.set(this.tiltZ, this.yaw, -this.tiltX, 'YXZ');
     this.model.update(a, this.burning > 0);
 
     // Health bar.

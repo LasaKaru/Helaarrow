@@ -114,6 +114,7 @@ export class EnemyManager {
     e.lastHitBy = by;
     e.flinchNow();
     const heavy = head || dmg >= 60 || ink === 9;
+    e.hitReact(dir, head ? 0.5 : heavy ? 0.4 : 0.22);
     if (ink === 1) e.burning = Math.max(e.burning, 4);
     if (ink === 2) {
       // Azure tether: yank toward the shooter (opposite the arrow).
@@ -122,6 +123,11 @@ export class EnemyManager {
     }
     if (ink === 9) e.impulse.addScaledVector(dir, 7 / e.def.scale);
     if (e.hp <= 0) {
+      // Fall away from the killing blow, with a little slide.
+      if (dir.lengthSq() > 0.01 && e.kind !== EnemyKind.Warden) {
+        e.yaw = Math.atan2(-dir.x, -dir.z);
+        e.impulse.addScaledVector(new THREE.Vector3(dir.x, 0, dir.z).normalize(), (head ? 6 : 4) / e.def.scale);
+      }
       this.kill(e, by);
       return;
     }

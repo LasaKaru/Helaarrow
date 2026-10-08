@@ -138,7 +138,7 @@ interface TimedMesh {
   mesh: THREE.Mesh;
   life: number;
   max: number;
-  kind: 'star' | 'beam' | 'ring' | 'flowers';
+  kind: 'star' | 'beam' | 'ring' | 'flowers' | 'splat';
   size: number;
 }
 
@@ -237,6 +237,50 @@ export class Effects {
     this.addTimed(m, life, 'beam', 1);
   }
 
+  /** Dust puffs kicked up by feet, landings and wheels. */
+  dust(p: THREE.Vector3, count: number, power = 1.5): void {
+    const v = new THREE.Vector3();
+    const q = new THREE.Vector3();
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * TAU;
+      q.set(p.x + Math.cos(a) * 0.25, p.y + 0.1, p.z + Math.sin(a) * 0.25);
+      v.set(Math.cos(a) * power, 0.4 + Math.random() * power * 0.6, Math.sin(a) * power);
+      this.bubbles.spawn(q, v, 0.12 + Math.random() * 0.18, 0.5 + Math.random() * 0.5, Math.random() < 0.6 ? 0xd9d1bf : 0xbfb6a2);
+    }
+  }
+
+  private splatTex: THREE.CanvasTexture | null = null;
+
+  /** Ink splat decal on the ground where a Yaksha fell; fades out over a few seconds. */
+  splat(p: THREE.Vector3, size: number, color: THREE.ColorRepresentation = 0x111111, life = 7): void {
+    if (!this.splatTex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(64, 64, 34, 0, TAU);
+      g.fill();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * TAU + Math.random() * 0.3;
+        const d = 34 + Math.random() * 24;
+        g.beginPath();
+        g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 4 + Math.random() * 9, 0, TAU);
+        g.fill();
+      }
+      this.splatTex = new THREE.CanvasTexture(c);
+    }
+    const mat = new THREE.MeshBasicMaterial({ color, map: this.splatTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const m = new THREE.Mesh(this.splatGeo, mat);
+    m.position.set(p.x, terrainHeight(p.x, p.z) + 0.06, p.z);
+    m.rotation.set(-Math.PI / 2, 0, Math.random() * TAU);
+    m.scale.setScalar(size);
+    m.renderOrder = 2;
+    this.addTimed(m, life, 'splat', size);
+  }
+
+  private readonly splatGeo = new THREE.PlaneGeometry(2, 2);
+
   /** Expanding ink ring on the ground (slams, explosions, transforms). */
   ring(p: THREE.Vector3, radius: number, color: THREE.ColorRepresentation = 0x111111, life = 0.45): void {
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false });
@@ -285,6 +329,10 @@ export class Effects {
         const s = 0.2 + k * t.size;
         t.mesh.scale.setScalar(s);
         (t.mesh.material as THREE.MeshBasicMaterial).opacity = 1 - k;
+      } else if (t.kind === 'splat') {
+        const grow = Math.min(1, (t.max - t.life) / 0.18);
+        t.mesh.scale.setScalar(t.size * (0.4 + 0.6 * grow));
+        (t.mesh.material as THREE.MeshBasicMaterial).opacity = Math.min(1, t.life / 2) * 0.85;
       } else if (t.kind === 'flowers') {
         const grow = Math.min(1, k * t.max / 0.4);
         const shrink = Math.min(1, t.life / 0.6);
