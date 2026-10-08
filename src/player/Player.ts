@@ -88,6 +88,8 @@ export class Player {
   private coyote = 0;
   private jumpBuffer = 0;
   private crouching = false;
+  /** On a Dream vine. */
+  climbing = false;
   private slideT = -1;
   private dodgeT = -1;
   private readonly dodgeDir = new THREE.Vector3();
@@ -446,8 +448,24 @@ export class Player {
       this.vel.z = approach(this.vel.z, target.z, accel * dt);
     }
 
+    // Dream vines: push forward against one to climb it.
+    const vine = on && !this.grapple ? this.ctx.world.vineAt(this.pos.x, this.pos.z, this.pos.y) : null;
+    this.climbing = !!vine && mv.y > 0.3;
+    if (vine && this.climbing) {
+      this.vel.set(-vine.nx * 1.2, 4.2, -vine.nz * 1.2);
+      this.gliding = false;
+      if (this.pos.y >= vine.y1 - 0.1) {
+        // Over the top: step onto the prop.
+        this.pos.set(this.pos.x - vine.nx * 0.9, vine.y1 + 0.05, this.pos.z - vine.nz * 0.9);
+        this.vel.set(0, 0, 0);
+        this.climbing = false;
+      }
+    }
+
     // Vertical.
-    if (!this.grapple) {
+    if (this.climbing) {
+      // Held on the vine: no gravity.
+    } else if (!this.grapple) {
       if (this.gliding) {
         this.vel.y = Math.max(this.vel.y - GRAVITY * 0.25 * dt, -2.6);
         // Glide keeps forward momentum.
@@ -460,8 +478,8 @@ export class Player {
     }
     this.pos.addScaledVector(this.vel, dt);
 
-    // Ground.
-    const ground = terrainHeight(this.pos.x, this.pos.z);
+    // Ground: terrain, prop tops and painted bridges.
+    const ground = this.ctx.world.groundAt(this.pos.x, this.pos.z, this.pos.y);
     const wasGrounded = this.grounded;
     if (this.pos.y <= ground || (wasGrounded && this.vel.y <= 0.01 && this.pos.y - ground < 0.35)) {
       if (!wasGrounded && this.vel.y < -12) this.ctx.shake(0.15);
@@ -691,7 +709,7 @@ export class Player {
     a.verticalVelocity = this.vel.y;
     a.crouch = this.crouching ? 1 : this.slideT >= 0 ? 0.8 : 0;
     a.sprint = this.sprinting;
-    a.upper = this.aiming ? 'bow' : this.gliding ? 'glide' : this.bashT >= 0 ? 'bash' : 'relaxed';
+    a.upper = this.aiming ? 'bow' : this.gliding || this.climbing ? 'glide' : this.bashT >= 0 ? 'bash' : 'relaxed';
     a.action = this.aiming ? this.drawAmount : this.bashT >= 0 ? this.bashT : 0;
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;

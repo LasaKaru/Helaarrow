@@ -101,7 +101,8 @@ export type GameEvent =
   | { k: 'spawn'; kind: number; p: [number, number] }
   | { k: 'emote'; e: number }
   | { k: 'ping'; p: [number, number, number] }
-  | { k: 'mission'; id: string };
+  | { k: 'mission'; id: string }
+  | { k: 'paint'; kind: 'bridge' | 'vine'; v: number[] };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook }
@@ -248,6 +249,10 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'ping':
       return isVec3((e as Record<string, unknown>).p);
+    case 'paint': {
+      const a = e as Record<string, unknown>;
+      return (a.kind === 'bridge' || a.kind === 'vine') && Array.isArray(a.v) && a.v.length === 6 && a.v.every(isNum);
+    }
     case 'mission': {
       const id = (e as Record<string, unknown>).id;
       return typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id);

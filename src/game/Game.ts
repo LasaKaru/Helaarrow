@@ -844,6 +844,12 @@ export class Game implements GameContext {
         this.audio.ui();
         break;
       }
+      case 'paint': {
+        const v = e.v;
+        if (e.kind === 'bridge') this.world.paint.addBridge(new THREE.Vector3(v[0], v[1], v[2]), new THREE.Vector3(v[3], v[4], v[5]));
+        else this.world.paint.addVine(v[0], v[1], v[2], v[3], v[4], Math.min(v[5], v[4] + 40));
+        break;
+      }
       case 'mission': {
         const def = Object.values(MISSIONS).flatMap((z) => z.missions).find((m) => m.id === e.id);
         if (def) this.hud.feedLine(`${this.remotes.get(id)?.name ?? 'An ally'} completed “${def.title}”`);
@@ -858,7 +864,9 @@ export class Game implements GameContext {
     if (r.perfect) this.tutStats.perfect++;
     if (r.ink !== 0) this.tutStats.inkFired++;
     const v = Arrows.aimVelocity(r.origin, r.aimPoint, r.draw);
-    this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true);
+    // Crouch + Azure/Dream: a paint shot.
+    const paint = this.state === 'playing' && this.input.isDown('crouch') && (r.ink === 2 || r.ink === 3);
+    this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true, paint);
     this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v.x, v.y, v.z], i: r.ink });
   }
 
@@ -888,6 +896,10 @@ export class Game implements GameContext {
       this.effects.bubbleBurst(i.pos, 4, 0.2);
     }
     if (!i.local) return;
+    if (i.paint && i.enemyId === null) {
+      this.paintShot(i);
+      return;
+    }
     if (i.ink === 1) {
       this.handleFx('explode', i.pos, undefined, this.localId);
       this.send({ k: 'fx', f: 'explode', p: [i.pos.x, i.pos.y, i.pos.z] });
@@ -1206,6 +1218,35 @@ export class Game implements GameContext {
     } else if (this.powers.cooldownLeft(def.id) > 0) {
       this.hud.toast(`${def.name} recharging · ${Math.ceil(this.powers.cooldownLeft(def.id))}s`);
     }
+  }
+
+  /** Azure paint shot: a walkable bridge from your feet. Dream paint shot: a climbable vine on a wall. */
+  private paintShot(i: ImpactInfo): void {
+    const w = this.world;
+    if (i.ink === 2) {
+      const a = this.player.pos.clone();
+      const b = i.pos.clone();
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      if (len < 3 || len > 40 || Math.abs(b.y - a.y) / len > 0.9) {
+        this.hud.toast(len > 40 ? 'Too far to paint a bridge' : 'Too steep for an ink bridge');
+        return;
+      }
+      w.paint.addBridge(a, b);
+      this.audio.bloom();
+      this.send({ k: 'paint', kind: 'bridge', v: [a.x, a.y, a.z, b.x, b.y, b.z] });
+    } else {
+      const s = w.colliders.nearestSurface(i.pos.x, i.pos.z, 1.5);
+      const y0 = w.heightAt(i.pos.x, i.pos.z);
+      if (!s || s.c.y1 - y0 < 1.5 || s.c.y1 - y0 > 40) {
+        this.hud.toast('Dream vines need a wall or rock to climb');
+        return;
+      }
+      const x = s.px + s.nx * 0.3, z = s.pz + s.nz * 0.3;
+      w.paint.addVine(x, z, s.nx, s.nz, w.heightAt(x, z), s.c.y1);
+      this.audio.bloom();
+      this.send({ k: 'paint', kind: 'vine', v: [x, z, s.nx, s.nz, w.heightAt(x, z), s.c.y1] });
+    }
+    this.effects.shardBurst(i.pos, 14, 5, i.ink === 2 ? 0x1e3bd6 : 0x8f6bff);
   }
 
   // --- Photo mode ---------------------------------------------------------------------------------

@@ -24,6 +24,8 @@ export interface ImpactInfo {
   /** Hit stone/earth (not an enemy). */
   surface: boolean;
   pierced: boolean;
+  /** Paint shot (crouch + Azure/Dream): paints the world instead of its usual effect. */
+  paint: boolean;
 }
 
 const TRAIL_POINTS = 12;
@@ -39,6 +41,7 @@ interface Arrow {
   draw: number;
   perfect: boolean;
   local: boolean;
+  paint: boolean;
   life: number;
   stuck: boolean;
   stuckLife: number;
@@ -80,7 +83,7 @@ export class Arrows {
     return out.set((dx / horiz) * c * speed, Math.sin(angle) * speed, (dz / horiz) * c * speed);
   }
 
-  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean): void {
+  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false): void {
     const mesh = new THREE.Mesh(this.geo, this.mat);
     mesh.castShadow = true;
     mesh.position.copy(origin);
@@ -88,7 +91,7 @@ export class Arrows {
     this.group.add(mesh, trail);
     const pts = Array.from({ length: TRAIL_POINTS }, () => origin.clone());
     this.arrows.push({
-      mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local,
+      mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local, paint,
       life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(),
     });
   }
@@ -158,7 +161,7 @@ export class Arrows {
       const pierced = a.pierce > 0;
       this.onImpact({
         pos: p, dir: dir.clone().normalize(), ink: a.ink, draw: a.draw, perfect: a.perfect,
-        enemyId: hit.id, head: hit.head, local: a.local, surface: false, pierced,
+        enemyId: hit.id, head: hit.head, local: a.local, surface: false, pierced, paint: a.paint,
       });
       if (pierced) {
         a.pierce--;
@@ -191,7 +194,7 @@ export class Arrows {
   }
 
   private impactSurface(a: Arrow, p: THREE.Vector3, dir: THREE.Vector3): void {
-    this.onImpact({ pos: p, dir, ink: a.ink, draw: a.draw, perfect: a.perfect, enemyId: null, head: false, local: a.local, surface: true, pierced: false });
+    this.onImpact({ pos: p, dir, ink: a.ink, draw: a.draw, perfect: a.perfect, enemyId: null, head: false, local: a.local, surface: true, pierced: false, paint: a.paint });
     this.stick(a, p, null);
   }
 

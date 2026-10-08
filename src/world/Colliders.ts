@@ -74,7 +74,8 @@ export class ColliderGrid {
     const near = this.query(pos.x, pos.z, radius + 2, _list);
     let hit = false;
     for (const c of near) {
-      if (pos.y > c.y1 || pos.y + height < c.y0) continue;
+      // Standing on top of a prop (or above it) is not a collision.
+      if (pos.y > c.y1 - 0.05 || pos.y + height < c.y0) continue;
       if (c.kind === 'cyl') {
         const dx = pos.x - c.x, dz = pos.z - c.z;
         const d = Math.hypot(dx, dz);
@@ -102,6 +103,61 @@ export class ColliderGrid {
       }
     }
     return hit;
+  }
+
+  /** Highest walkable prop top under (x, z) that is no higher than y + step. */
+  topAt(x: number, z: number, y: number, step = 0.6): number {
+    let best = -Infinity;
+    for (const c of this.query(x, z, 0.5, _list)) {
+      if (c.y1 > y + step || c.y1 <= best) continue;
+      if (c.kind === 'cyl') {
+        if (Math.hypot(x - c.x, z - c.z) <= c.r) best = c.y1;
+      } else {
+        const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+        const dx = x - c.x, dz = z - c.z;
+        if (Math.abs(dx * cs - dz * sn) <= c.hx && Math.abs(dx * sn + dz * cs) <= c.hz) best = c.y1;
+      }
+    }
+    return best;
+  }
+
+  /** Nearest collider side to a point: surface point and outward normal (for painted vines). */
+  nearestSurface(x: number, z: number, maxDist: number): { c: Collider; px: number; pz: number; nx: number; nz: number } | null {
+    let best: { c: Collider; px: number; pz: number; nx: number; nz: number; d: number } | null = null;
+    for (const c of this.query(x, z, maxDist + 1, [])) {
+      let px: number, pz: number, nx: number, nz: number;
+      if (c.kind === 'cyl') {
+        const dx = x - c.x, dz = z - c.z;
+        const d = Math.hypot(dx, dz) || 1;
+        nx = dx / d;
+        nz = dz / d;
+        px = c.x + nx * c.r;
+        pz = c.z + nz * c.r;
+      } else {
+        const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+        const dx = x - c.x, dz = z - c.z;
+        let lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+        // Push to the nearest face.
+        const fx = c.hx - Math.abs(lx), fz = c.hz - Math.abs(lz);
+        let nlx = 0, nlz = 0;
+        if (fx < fz) {
+          lx = Math.sign(lx || 1) * c.hx;
+          lz = Math.max(-c.hz, Math.min(c.hz, lz));
+          nlx = Math.sign(lx);
+        } else {
+          lz = Math.sign(lz || 1) * c.hz;
+          lx = Math.max(-c.hx, Math.min(c.hx, lx));
+          nlz = Math.sign(lz);
+        }
+        px = c.x + lx * cs + lz * sn;
+        pz = c.z - lx * sn + lz * cs;
+        nx = nlx * cs + nlz * sn;
+        nz = -nlx * sn + nlz * cs;
+      }
+      const d = Math.hypot(x - px, z - pz);
+      if (d <= maxDist && (!best || d < best.d)) best = { c, px, pz, nx, nz, d };
+    }
+    return best;
   }
 
   /** True if the point is inside any collider (used by arrows). */

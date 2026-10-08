@@ -17,6 +17,8 @@ const TIPS = [
   'Banishing Yakshas charges the Thunder Sigil (G).',
   'Ayubowan! It means “may you live long”.',
   'Progress saves automatically when you reclaim a banner or finish a mission.',
+  'Crouch while loosing an Azure arrow to paint a walkable bridge; with Dream ink, grow a vine to climb.',
+  'Hold H (or middle mouse) and paint a sigil to cast any power.',
 ];
 
 /**

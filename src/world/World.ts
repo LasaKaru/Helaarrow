@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH } from '../../shared/terrain';
 import { Foliage } from './Foliage';
 import { Colossi } from './Colossi';
+import { InkPaint, type Vine } from './InkPaint';
 import type { ZoneDef } from '../../shared/zones';
 import type { Palette } from '../render/Palette';
 import { toonUnique } from '../render/Materials';
@@ -29,6 +30,8 @@ export class World {
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
+  /** Painted Azure bridges and Dream vines. */
+  readonly paint = new InkPaint();
   private colossi!: Colossi;
 
   /**
@@ -41,6 +44,7 @@ export class World {
     const dynamic = new THREE.Group();
     dynamic.name = 'dynamic';
     this.kit = createKit(palette, this.colliders, dynamic, mats);
+    this.group.add(this.paint.group);
     if (!deferred) for (const _ of this.stages()) { /* build everything now */ }
   }
 
@@ -133,6 +137,15 @@ export class World {
     return terrainHeight(x, z);
   }
 
+  /** Walkable height under (x, z) for something at height y: terrain, prop tops, painted bridges. */
+  groundAt(x: number, z: number, y: number): number {
+    return Math.max(terrainHeight(x, z), this.colliders.topAt(x, z, y), this.paint.bridgeHeight(x, z, y));
+  }
+
+  vineAt(x: number, z: number, y: number): Vine | null {
+    return this.paint.vineAt(x, z, y);
+  }
+
   private buildTerrain(): THREE.Mesh {
     const size = 1400;
     const seg = 320;
@@ -157,6 +170,7 @@ export class World {
 
   /** Release GPU resources when leaving the zone. */
   dispose(): void {
+    this.paint.clear();
     this.palette.unbind(this.terrainMat);
     for (const m of this.roadMats) this.palette.unbind(m);
     this.foliage.dispose(this.palette);
@@ -310,6 +324,7 @@ export class World {
   }
 
   update(time: number, dt = 1 / 60): void {
+    this.paint.update(dt);
     for (const u of this.kit.updaters) u(time, dt);
     const wind = this.palette.uniforms.uWind.value;
     for (const p of this.pennants) p.update(time, wind);
