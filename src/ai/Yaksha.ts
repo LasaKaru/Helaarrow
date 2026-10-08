@@ -26,6 +26,15 @@ const LOOKS: Record<EnemyKind, { body: number; armor: number; crown: number }> =
 };
 
 /** One Yaksha: AI state + model + health bar. */
+// Shared attack-telegraph decals: a full disc (slams) and a 140° sector (swings), lying flat.
+const DISC = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
+const SECTOR = new THREE.CircleGeometry(1, 24, -Math.PI / 2 - 1.22, 2.44).rotateX(-Math.PI / 2);
+const teleMat = (opacity: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({
+  color: 0xe0102f, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4,
+});
+const AREA_MAT = teleMat(0.16);
+const FILL_MAT = teleMat(0.42);
+
 export class Yaksha {
   readonly def: EnemyDef;
   readonly model: YakshaModel;
@@ -50,6 +59,8 @@ export class Yaksha {
   hitShowT = 0;
   /** Directional hit tilt in body space (decays). */
   private tiltX = 0;
+  private teleArea: THREE.Mesh | null = null;
+  private teleFill: THREE.Mesh | null = null;
   private tiltZ = 0;
   circleDir = Math.random() < 0.5 ? 1 : -1;
   /** Non-authority interpolation buffer. */
@@ -74,6 +85,18 @@ export class Yaksha {
       weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: look.crown,
     });
     scene.add(this.model.root);
+    const slam = kind === EnemyKind.Brute || kind === EnemyKind.Warden;
+    if (kind !== EnemyKind.Thrower) {
+      const geo = slam ? DISC : SECTOR;
+      this.teleArea = new THREE.Mesh(geo, AREA_MAT);
+      this.teleFill = new THREE.Mesh(geo, FILL_MAT);
+      for (const m of [this.teleArea, this.teleFill]) {
+        m.visible = false;
+        m.renderOrder = 3;
+        m.frustumCulled = false;
+        scene.add(m);
+      }
+    }
     this.anim = defaultAnimInput(terrainHeight);
 
     // Billboard health bar (yellow-green fill, ref 16 s).
@@ -178,6 +201,27 @@ export class Yaksha {
       root.scale.setScalar(d.scale * (1 - k * 0.9));
       root.position.y -= k * 0.4;
     }
+    // Attack telegraph: the danger zone fills in red as the wind-up completes.
+    const winding = this.state === AIState.Windup && this.alive;
+    this.model.telegraph = winding ? clamp(this.stateT / d.windup, 0, 1) : this.state === AIState.Strike ? 1 : 0;
+    if (this.teleArea && this.teleFill) {
+      const show = winding || (this.state === AIState.Strike && this.stateT < d.strike * 0.6);
+      this.teleArea.visible = this.teleFill.visible = show;
+      if (show) {
+        const slam = this.kind === EnemyKind.Brute || this.kind === EnemyKind.Warden;
+        const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+        const cx = slam ? this.pos.x + fx * d.reach * 0.55 : this.pos.x;
+        const cz = slam ? this.pos.z + fz * d.reach * 0.55 : this.pos.z;
+        const r = slam ? d.reach * 0.85 : d.reach + 0.3;
+        const k = winding ? clamp(this.stateT / d.windup, 0, 1) : 1;
+        for (const m of [this.teleArea, this.teleFill]) {
+          m.position.set(cx, terrainHeight(cx, cz) + 0.12, cz);
+          m.rotation.y = this.yaw;
+        }
+        this.teleArea.scale.setScalar(r);
+        this.teleFill.scale.setScalar(Math.max(0.01, r * k));
+      }
+    }
     this.tiltX = damp(this.tiltX, 0, 7, dt);
     this.tiltZ = damp(this.tiltZ, 0, 7, dt);
     root.rotation.set(this.tiltZ, this.yaw, -this.tiltX, 'YXZ');
@@ -212,6 +256,8 @@ export class Yaksha {
 
   dispose(scene: THREE.Object3D): void {
     scene.remove(this.model.root);
+    if (this.teleArea) scene.remove(this.teleArea);
+    if (this.teleFill) scene.remove(this.teleFill);
     scene.remove(this.bar);
     this.model.dispose();
     for (const c of this.bar.children) (c as THREE.Mesh).geometry.dispose();

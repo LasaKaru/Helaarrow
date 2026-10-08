@@ -356,6 +356,12 @@ export class GameAudio {
     this.tone(220, 1.6, 0.12, 'triangle', 293.66, 0.12, this.music);
   }
 
+  /** Rising whistle warning of a heavy attack (lasts about `dur` seconds). */
+  telegraph(dur: number): void {
+    this.tone(320, dur, 0.05, 'triangle', 760);
+    this.noise(dur, 900, 2, 0.04, 'bandpass', 2600);
+  }
+
   ui(): void {
     this.tone(1200, 0.05, 0.05, 'square');
   }

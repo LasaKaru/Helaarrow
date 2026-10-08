@@ -18,6 +18,10 @@ interface Rock {
   vel: THREE.Vector3;
   life: number;
   authoritative: boolean;
+  /** Landing-zone marker on the ground. */
+  marker: THREE.Mesh | null;
+  flight: number;
+  age: number;
 }
 
 /** Temporary ink wall segment that blocks Yakshas. */
@@ -47,6 +51,8 @@ export class EnemyManager {
   private nextId = 1;
   private readonly tokens = new Map<string, Set<number>>();
   private readonly rocks: Rock[] = [];
+  private readonly markerGeo = new THREE.RingGeometry(0.55, 1, 32).rotateX(-Math.PI / 2);
+  private readonly markerMat = new THREE.MeshBasicMaterial({ color: 0xe0102f, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
   private readonly rockGeo = new THREE.DodecahedronGeometry(0.22, 0);
   private readonly rockMat = toon(0x9a9890);
   readonly zones: FlowerZone[] = [];
@@ -279,7 +285,10 @@ export class EnemyManager {
           if (dist < 13) want.copy(toN).multiplyScalar(-d.walkSpeed);
           else if (dist > 26) want.copy(toN).multiplyScalar(d.runSpeed);
           else want.set(-toN.z, 0, toN.x).multiplyScalar(d.walkSpeed * 0.5 * e.circleDir);
-          if (dist < 34 && e.cooldown <= 0 && e.stateT > 0.6) e.setState(AIState.Windup);
+          if (dist < 34 && e.cooldown <= 0 && e.stateT > 0.6) {
+            e.setState(AIState.Windup);
+            this.ctx.audio.telegraph(0.6);
+          }
           e.faceToward(tp.x, tp.z, dt);
           break;
         }
@@ -288,6 +297,7 @@ export class EnemyManager {
           if (this.requestToken(e, target.id)) {
             e.setState(AIState.Windup);
             this.ctx.audio.growl(1 / Math.sqrt(d.scale));
+            if (e.kind === EnemyKind.Brute || e.kind === EnemyKind.Warden) this.ctx.audio.telegraph(d.windup);
             break;
           }
           e.state = AIState.Circle;
@@ -428,7 +438,20 @@ export class EnemyManager {
     mesh.castShadow = true;
     mesh.position.copy(o);
     this.ctx.scene.add(mesh);
-    this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 4, authoritative });
+    // Predict the landing point and paint a target there until the rock arrives.
+    const p = o.clone(), vel = v.clone();
+    let flight = 0;
+    for (; flight < 4; flight += 1 / 30) {
+      vel.y -= 9.81 / 30;
+      p.addScaledVector(vel, 1 / 30);
+      if (p.y < terrainHeight(p.x, p.z)) break;
+    }
+    const marker = new THREE.Mesh(this.markerGeo, this.markerMat);
+    marker.position.set(p.x, terrainHeight(p.x, p.z) + 0.12, p.z);
+    marker.scale.setScalar(0.3);
+    marker.renderOrder = 3;
+    this.ctx.scene.add(marker);
+    this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 4, authoritative, marker, flight: Math.max(0.2, flight), age: 0 });
   }
 
   private updateRocks(dt: number): void {
@@ -436,6 +459,8 @@ export class EnemyManager {
     for (let i = this.rocks.length - 1; i >= 0; i--) {
       const r = this.rocks[i];
       r.life -= dt;
+      r.age += dt;
+      if (r.marker) r.marker.scale.setScalar(0.3 + 1.1 * Math.min(1, r.age / r.flight));
       r.vel.y -= 9.81 * dt;
       r.pos.addScaledVector(r.vel, dt);
       r.mesh.position.copy(r.pos);
@@ -458,6 +483,7 @@ export class EnemyManager {
         this.ctx.audio.thud();
       }
       if (done) {
+        if (r.marker) this.ctx.scene.remove(r.marker);
         this.ctx.scene.remove(r.mesh);
         this.rocks.splice(i, 1);
       }
@@ -531,7 +557,10 @@ export class EnemyManager {
     for (const e of this.enemies.values()) e.dispose(this.ctx.scene);
     this.enemies.clear();
     this.tokens.clear();
-    for (const r of this.rocks) this.ctx.scene.remove(r.mesh);
+    for (const r of this.rocks) {
+      this.ctx.scene.remove(r.mesh);
+      if (r.marker) this.ctx.scene.remove(r.marker);
+    }
     this.rocks.length = 0;
     this.zones.length = 0;
   }

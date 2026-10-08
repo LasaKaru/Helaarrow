@@ -15,6 +15,8 @@ export interface YakshaLook {
  * Yaksha (the "ogres" of the reference): tall, slender, red-skinned masked
  * demons with horned crowns, strapped harnesses and huge spiked clubs.
  */
+const TELEGRAPH = new THREE.Color(0xff1a2e);
+
 export class YakshaModel {
   readonly rig: Humanoid;
   private readonly materials: THREE.MeshToonMaterial[] = [];
@@ -125,6 +127,9 @@ export class YakshaModel {
     return this.rig.root;
   }
 
+  /** Attack wind-up glow, 0..1 (set by the AI each frame). */
+  telegraph = 0;
+
   hitFlash(): void {
     this.flash = 1;
   }
@@ -165,6 +170,7 @@ export class YakshaModel {
       const m = this.materials[i];
       m.emissive.copy(this.baseEmissive[i]).lerp(this.flashColor, this.flash * 0.85);
       if (burning) m.emissive.r = Math.max(m.emissive.r, 0.35 + 0.2 * Math.sin(performance.now() * 0.02));
+      if (this.telegraph > 0) m.emissive.lerp(TELEGRAPH, this.telegraph * (0.35 + 0.25 * Math.sin(performance.now() * 0.03)));
     }
   }
 
