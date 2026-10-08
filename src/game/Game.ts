@@ -45,6 +45,7 @@ import { Social } from '../ui/Social';
 import { LoadingScreen } from '../ui/LoadingScreen';
 import { PhotoMode } from './PhotoMode';
 import { ColossusEvent, SEAL_ID } from './ColossusEvent';
+import { Festivals, PERAHERA_TARGET } from './Festivals';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
 import { MASKS } from '../../shared/masks';
@@ -105,6 +106,7 @@ export class Game implements GameContext {
   private readonly loadingScreen: LoadingScreen;
   photo!: PhotoMode;
   colossus!: ColossusEvent;
+  festivals!: Festivals;
   /** Seconds until the colossus incursion after the first reclaimed banner. */
   private colossusT = -1;
   private sigils!: SigilOverlay;
@@ -237,7 +239,13 @@ export class Game implements GameContext {
       toast: (t) => game.hud.toast(t),
     });
 
+    this.festivals = new Festivals({
+      get ctx() { return game; },
+      requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
+      toast: (t) => game.hud.toast(t),
+    });
     this.missions = new Missions({
+      get festival() { return game.festivals; },
       get ctx() { return game; },
       get player() { return game.player; },
       get inventory() { return game.inventory; },
@@ -510,10 +518,15 @@ export class Game implements GameContext {
     }
     for (const r of this.remotes.values()) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
+    if (this.state === 'playing' || this.state === 'paused') list.push(...this.festivals.targets());
     return list;
   }
 
   damagePlayer(id: string, dmg: number, from: THREE.Vector3): void {
+    if (id === PERAHERA_TARGET) {
+      this.festivals.damage(dmg);
+      return;
+    }
     if (id.startsWith('decoy:')) {
       this.powers.damageDecoy(id, dmg);
       return;
@@ -939,6 +952,7 @@ export class Game implements GameContext {
       this.effects.bubbleBurst(i.pos, 4, 0.2);
     }
     if (!i.local) return;
+    this.festivals.inkImpact(i.pos, i.ink);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
       return;
@@ -1529,7 +1543,7 @@ export class Game implements GameContext {
     const night = this.settings.dayCycle && this.state !== 'title'
       ? smoothstep(0.35, 0.95, Math.sin((this.time / 300) * TAU - Math.PI / 2) * 0.5 + 0.5) * 0.85
       : 0;
-    this.palette.night = this.photo.active ? this.photo.look.night : night;
+    this.palette.night = this.photo.active ? this.photo.look.night : Math.max(night, this.state !== 'title' ? this.festivals.night : 0);
     this.palette.uniforms.uWind.value = 0.85 + Math.sin(this.time * 0.13) * 0.25;
     this.palette.update(realDt, this.time);
     this.ambient.intensity = 1.6 * (0.75 + 0.25 * this.palette.scalars.light);
@@ -1950,6 +1964,8 @@ export class Game implements GameContext {
         intensity = near > 0 ? 0.35 : 0;
       }
     }
+    // The Perahera brings its own drums.
+    if (this.festivals.kind === 'perahera' && this.state === 'playing') intensity = Math.max(intensity, 0.85);
     this.audio.setIntensity(intensity);
     const v = this.player.vehicle;
     this.audio.engine(v && this.state === 'playing' ? Math.min(1, v.speed / v.spec.maxSpeed) : null);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Festivals } from './Festivals';
 import { MISSIONS, type MissionDef, type NpcDef } from '../../shared/missions';
 import { ITEMS } from '../../shared/items';
 import { EnemyKind } from '../../shared/rules';
@@ -22,6 +23,8 @@ export interface MissionHost {
   requestSpawn(kind: EnemyKind, x: number, z: number): void;
   /** A mission was completed (co-op partners get a feed line). */
   completed?(id: string): void;
+  /** Festival events (Vesak, Perahera). */
+  festival: Festivals;
 }
 
 type Status = 'available' | 'active' | 'done';
@@ -197,6 +200,10 @@ export class Missions {
         this.host.toast('Press Q to become the crow');
         break;
       }
+      case 'vesak':
+      case 'perahera':
+        this.host.festival.start(d.type);
+        break;
       case 'delivery': {
         const [x, z] = d.points[1];
         this.beacon(run, x, z);
@@ -219,6 +226,7 @@ export class Missions {
   }
 
   private cleanup(run: Runtime): void {
+    if ((run.def.type === 'vesak' || run.def.type === 'perahera') && this.host.festival.kind === run.def.type) this.host.festival.stop();
     for (const o of run.objects) this.group.remove(o);
     for (const r of run.relics) this.group.remove(r);
     run.objects = [];
@@ -296,6 +304,13 @@ export class Missions {
       }
     }
     switch (d.type) {
+      case 'vesak':
+      case 'perahera': {
+        const st = this.host.festival.update(dt);
+        if (st === 'done') this.complete(run);
+        else if (st === 'failed') this.abandon(run, 'The tusker fell back. Talk to the Nilame to try again.');
+        break;
+      }
       case 'relics':
         for (let i = run.relics.length - 1; i >= 0; i--) {
           const m = run.relics[i];
@@ -358,6 +373,9 @@ export class Missions {
     const d = run.def;
     const timer = d.timeLimit && run.started ? ` · ${Math.ceil(run.timer)}s` : '';
     switch (d.type) {
+      case 'vesak':
+      case 'perahera':
+        return this.host.festival.objective();
       case 'relics': {
         const nearest = run.relics[0];
         return { text: `${d.objective} (${run.progress}/${d.count ?? 5})`, target: nearest ? [nearest.position.x, nearest.position.z] : null };

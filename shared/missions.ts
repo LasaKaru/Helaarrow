@@ -2,7 +2,7 @@ import { ZoneId } from './terrain';
 import type { PlayerLook } from './protocol';
 import { DEFAULT_LOOK } from './protocol';
 
-export type MissionType = 'hunt' | 'relics' | 'race' | 'delivery';
+export type MissionType = 'hunt' | 'relics' | 'race' | 'delivery' | 'vesak' | 'perahera';
 
 export interface MissionDef {
   id: string;
@@ -54,12 +54,16 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'sunil', name: 'Tea Planter Sunil', role: 'Ella estate manager', pos: [-24, 14], yaw: 1.6, mission: 'l-tea', look: villager({ skin: '#a96f45', hair: '#111111', top: '#f4f2ec', skirt: '#f4f2ec', legs: '#2a2a2a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
       { id: 'ananda', name: 'Monk Ananda', role: 'Guardian of the Lion Rock', pos: [-36, 30], yaw: 2.4, mission: 'l-relics', look: villager({ skin: '#b9784f', hair: '#2a1a12', top: '#f2a01e', skirt: '#e88a14', legs: '#e88a14', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', cape: '#f2a01e' }) },
       { id: 'perera', name: 'Station Master Perera', role: 'Nine Arch line', pos: [-46, -10], yaw: 0.2, mission: 'l-race', look: villager({ skin: '#c98e62', hair: '#2a2a2a', top: '#1f4fa0', skirt: '#1a1a2a', legs: '#1a1a2a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
+      { id: 'gunapala', name: 'Gunapala', role: 'Vesak dansal keeper', pos: [-42, 12], yaw: 2.0, mission: 'l-vesak', look: villager({ skin: '#a96f45', hair: '#d8d8d8', top: '#f4f2ec', skirt: '#f4f2ec', legs: '#f4f2ec', hairStyle: 'short', outfit: 'robe', headgear: 'none', height: 0.95 }) },
+      { id: 'sirisena', name: 'Basnayake Nilame Sirisena', role: 'Custodian of the Perahera', pos: [-24, -4], yaw: 0.6, mission: 'l-perahera', look: villager({ skin: '#b9784f', hair: '#2a1a12', top: '#f4f2ec', skirt: '#e2a72e', legs: '#f4f2ec', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', cape: '#e2a72e', headgear: 'hat' }) },
       { id: 'nimali', name: 'Nimali the Tracker', role: 'Highland hunter', pos: [-8, 30], yaw: -2.2, mission: 'l-kumbha', look: villager({ skin: '#a96f45', hair: '#111111', top: '#2f6b34', skirt: '#3a3a2a', legs: '#2a2a1a', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'short', cape: '#2f6b34' }) },
     ],
     missions: [
       { id: 'l-tea', type: 'delivery', title: 'Fresh Leaves for the Village', pitch: 'The morning plucking is waiting at the estate bungalow. Drive it down to the village while it is still fresh — two minutes!', objective: 'Drive the tea from the estate to the village', done: 'Perfect leaves. Have a cup on me — and these shards.', points: [[200, -66], [-58, 66]], timeLimit: 120, reward: { shards: 110, item: 'tea' } },
       { id: 'l-relics', type: 'relics', title: 'The Mirror Wall Verses', pitch: 'Fragments of the old verses glow at the foot of Sigiriya. Gather five before the Yakshas trample them.', objective: 'Collect verse shards around the Lion Rock', done: 'The verses sing again. May the path be gentle.', points: [[0, 205]], count: 5, reward: { shards: 150, item: 'charm-elephant' } },
       { id: 'l-race', type: 'race', title: 'Racing the Night Mail', pitch: 'Fly the line like the night mail — under the bridge arches, over the tunnels. Beat the clock!', objective: 'Fly through the rings along the railway', done: 'Faster than the mail train! Here, a station reward.', points: [[-60, 0], [-95, -60], [-100, -120], [-95, -170], [-80, -230], [-40, -200], [-20, -130]], heights: [14, 12, 6, 8, 16, 22, 18], timeLimit: 55, reward: { shards: 100, item: 'charm-feather' } },
+      { id: 'l-vesak', type: 'vesak', title: 'Vesak Night', pitch: 'It is the full moon of Vesak, but the Yakshas snuffed our lanterns. Light the eight Vesak koodu with fire. Crimson arrows will do.', objective: 'Light the Vesak lanterns with Crimson arrows', done: 'The village glows again. Come, eat at the dansal: it is free tonight!', points: [[-40, 30]], reward: { shards: 160, item: 'tea' } },
+      { id: 'l-perahera', type: 'perahera', title: 'The Esala Perahera', pitch: 'The Perahera must reach the Lion Gate: the tusker, the dancers, the drummers. Yakshas will try to break it. Walk with us and keep the lead tusker safe.', objective: 'Escort the Perahera to the Lion Gate', done: 'The procession arrived in glory. The highlands will sing of your bow.', points: [[0, 111]], reward: { shards: 220, item: 'charm-elephant' } },
       { id: 'l-kumbha', type: 'hunt', title: 'The Terrace Trampler', pitch: 'A huge Yakka is crushing the tea rows above the estate. Bring it down.', objective: 'Banish the Terrace Trampler on the tea hills', done: 'The pluckers can return. Thank you, archer.', points: [[170, -20]], reward: { shards: 130, item: 'bow-dunu' } },
     ],
   },
