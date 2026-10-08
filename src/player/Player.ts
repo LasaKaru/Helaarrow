@@ -15,6 +15,7 @@ import {
 } from '../../shared/rules';
 import { encodeFlags, type AvatarState, type PlayerLook } from '../../shared/protocol';
 import { EMOTES } from '../../shared/emotes';
+import { BASE_EFFECTS, type SkillEffects } from '../../shared/skills';
 
 /** Combined multipliers from hero perks and equipped gear. */
 export interface PlayerStats {
@@ -90,6 +91,8 @@ export class Player {
   private crouching = false;
   /** On a Dream vine. */
   climbing = false;
+  /** Hero skill effects (README §5.7), set by the game. */
+  skills: SkillEffects = { ...BASE_EFFECTS };
   /** Parkour state (README §5.4). */
   parkour: 'none' | 'mantle' | 'climb' | 'wallrun' = 'none';
   private pkT = 0;
@@ -195,7 +198,7 @@ export class Player {
   }
 
   get inPerfectWindow(): boolean {
-    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW;
+    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW * this.skills.perfectWindow;
   }
 
   get dodging(): boolean {
@@ -258,6 +261,7 @@ export class Player {
   }
 
   takeDamage(dmg: number, from: THREE.Vector3, camYaw: number): void {
+    dmg = Math.round(dmg * this.skills.damageTaken);
     if (this.downed || this.iFrames > 0 || dmg <= 0) return;
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, dmg);
@@ -422,7 +426,7 @@ export class Player {
     if (this.crouching) maxSpeed = Math.min(maxSpeed, CROUCH_SPEED);
 
     // Stamina.
-    if (this.sprinting) this.stamina = Math.max(0, this.stamina - 14 * dt);
+    if (this.sprinting) this.stamina = Math.max(0, this.stamina - 14 * this.skills.sprintCost * dt);
     else if (!this.gliding && this.parkour === 'none' && !this.climbing) this.stamina = Math.min(this.maxStamina, this.stamina + 24 * dt);
 
     // Jump with buffer + coyote time.
@@ -438,7 +442,7 @@ export class Player {
     }
     // Glide with the cape (hold jump while falling).
     this.gliding = !this.grounded && on && input.isDown('jump') && this.vel.y < 0 && this.stamina > 0;
-    if (this.gliding) this.stamina = Math.max(0, this.stamina - 5 * dt);
+    if (this.gliding) this.stamina = Math.max(0, this.stamina - 5 * (this.skills.featherfall ? 0.5 : 1) * dt);
 
     // Horizontal velocity.
     if (this.grapple) {
@@ -610,7 +614,7 @@ export class Player {
       const tx = -w.nz, tz = w.nx;
       const up = mv.y * 2.6, side = -mv.x * 2.0;
       this.vel.set(tx * side - w.nx * 0.6, up, tz * side - w.nz * 0.6);
-      this.stamina = Math.max(0, this.stamina - (Math.abs(mv.y) + Math.abs(mv.x) > 0.1 ? 13 : 6) * dt);
+      this.stamina = Math.max(0, this.stamina - (Math.abs(mv.y) + Math.abs(mv.x) > 0.1 ? 13 : 6) * this.skills.climbCost * dt);
       this.climbPhase = (this.climbPhase + (Math.abs(up) + Math.abs(side)) * dt * 0.45) % 1;
       // Hug the face.
       this.pos.x = w.px + w.nx * 0.4;
@@ -771,7 +775,7 @@ export class Player {
       this.moves.rolls++;
       return;
     }
-    if (impact > 24) this.takeDamage(Math.min(40, Math.round((impact - 24) * 4)), this.pos.clone().setY(this.pos.y - 1), this.yaw);
+    if (impact > 24 && !this.skills.featherfall) this.takeDamage(Math.min(40, Math.round((impact - 24) * 4)), this.pos.clone().setY(this.pos.y - 1), this.yaw);
   }
 
   private release(cam: CameraRig): void {

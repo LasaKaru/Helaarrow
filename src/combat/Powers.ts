@@ -60,6 +60,9 @@ const DECOY_LOOK = { ...DEFAULT_LOOK, hair: '#111111', skin: '#2a2a2a', cape: '#
  * all clients draw it, and only the authority applies damage and control.
  */
 export class Powers {
+  /** Hero skill cooldown multiplier (README §5.7). */
+  static cooldownMul = 1;
+
   /** Successful casts (tutorial and stats). */
   casts = 0;
   loadout: AbilityId[] = ['rain', 'swarm', 'wall', 'thunder'];
@@ -121,7 +124,7 @@ export class Powers {
     p.ink -= def.inkCost + surcharge;
     this.casts++;
     if (def.ultimate) h.ultCharge = 0;
-    else this.cooldown[id] = def.cooldown;
+    else this.cooldown[id] = def.cooldown * Powers.cooldownMul;
     const fwd = h.cam.flatForward(new THREE.Vector3());
     const yaw = Math.atan2(fwd.x, fwd.z);
     let at: THREE.Vector3;

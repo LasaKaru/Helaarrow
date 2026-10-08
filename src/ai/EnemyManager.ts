@@ -61,6 +61,8 @@ export class EnemyManager {
   readonly zones: FlowerZone[] = [];
   /** Weather modifiers (README §8.4): burn decay rate and mist sight radius. */
   static weather = { burnDecay: 1, sight: Infinity, wet: false };
+  /** Host hero skill bonuses on marks and reactions (README §5.7). */
+  static skill = { markTime: 0, reactionDamage: 1 };
   readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
@@ -181,8 +183,8 @@ export class EnemyManager {
     const heavy = head || dmg >= 60 || ink === 9;
     e.hitReact(dir, head ? 0.5 : heavy ? 0.4 : 0.22);
     if (ink === 1 && !reacted && e.maskDef?.trait !== 'fireproof') e.burning = Math.max(e.burning, 4);
-    if (ink === 2 && !reacted) e.soak = MARK_TIME;
-    if (ink === 3 && !reacted) e.seed = MARK_TIME;
+    if (ink === 2 && !reacted) e.soak = MARK_TIME + EnemyManager.skill.markTime;
+    if (ink === 3 && !reacted) e.seed = MARK_TIME + EnemyManager.skill.markTime;
     if (reacted) this.reaction(reacted, e, by);
     if (ink === 2) {
       // Azure tether: yank toward the shooter (opposite the arrow).
@@ -212,11 +214,11 @@ export class EnemyManager {
     switch (r.key) {
       case 'steam':
         for (const o of near(4.5)) this.stun(o.id, 1.8);
-        this.areaDamage(at, 4.5, 22, 8, by);
+        this.areaDamage(at, 4.5, 22 * EnemyManager.skill.reactionDamage, 8, by);
         break;
       case 'wildfire':
         for (const o of near(6.5)) if (o.maskDef?.trait !== 'fireproof') o.burning = Math.max(o.burning, 5);
-        this.areaDamage(at, 6.5, 16, 8, by);
+        this.areaDamage(at, 6.5, 16 * EnemyManager.skill.reactionDamage, 8, by);
         break;
       case 'overgrowth':
         for (const o of near(7)) this.stun(o.id, 3);
@@ -226,7 +228,7 @@ export class EnemyManager {
         this.stun(e.id, 2.6);
         break;
       case 'thorns':
-        this.areaDamage(at, 4.5, 38, 8, by);
+        this.areaDamage(at, 4.5, 38 * EnemyManager.skill.reactionDamage, 8, by);
         break;
       default:
         break;

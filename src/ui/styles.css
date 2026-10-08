@@ -455,3 +455,31 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .combo span { font-size: 18px; }
 .combo.pop { animation: combo-pop 0.35s ease-out; }
 @keyframes combo-pop { 0% { transform: translateX(-50%) scale(1.5); } 100% { transform: translateX(-50%) scale(1); } }
+
+/* Hero level (README §5.7). */
+.lvl { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.lvl-text { font-family: var(--brush); font-size: 13px; color: #5a3fd6; min-width: 34px; }
+.lvl-bar { width: 120px; height: 4px; background: rgba(17, 17, 17, 0.15); }
+.lvl-fill { height: 100%; background: #5a3fd6; transition: width 0.3s; }
+/* Hero skill trees. */
+.skills-panel .skills-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.skills-roster { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; max-width: 320px; }
+.skills-roster span { font-size: 12px; border: 1.5px solid var(--ink); padding: 1px 6px; }
+.skills-roster span.me { background: var(--ink); color: var(--paper); }
+.xpbar { height: 8px; background: rgba(17, 17, 17, 0.12); border: 2px solid var(--ink); max-width: 360px; }
+.xpfill { height: 100%; background: #5a3fd6; }
+.skill-trees { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+.tree h3 { margin: 0; }
+.tree .small { margin: 0 0 6px; opacity: 0.7; }
+.skill { display: grid; grid-template-columns: 28px 1fr; gap: 6px; width: 100%; text-align: left; background: var(--paper); border: 2px solid var(--ink); padding: 6px; margin-bottom: 6px; cursor: pointer; font: inherit; position: relative; }
+.skill.locked { opacity: 0.45; }
+.skill.owned { background: #ece6ff; }
+.skill.can { box-shadow: 3px 3px 0 #5a3fd6; }
+.skill-icon { font-size: 20px; line-height: 28px; text-align: center; }
+.skill-body { display: flex; flex-direction: column; }
+.skill-body small { font-size: 11px; opacity: 0.8; }
+.skill-req { color: #b5121b; }
+.pips { grid-column: 2; display: flex; gap: 3px; }
+.pips i { width: 10px; height: 10px; border: 1.5px solid var(--ink); }
+.pips i.on { background: #5a3fd6; }
+.skills-panel { max-height: 92vh; overflow-y: auto; }

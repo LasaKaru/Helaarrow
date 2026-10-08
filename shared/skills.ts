@@ -1,0 +1,191 @@
+/**
+ * Hero skill trees and XP (README §5.7). Every hero levels separately and
+ * spends one point per level across three shared trees (Bow, Ink, Wing)
+ * plus a signature skill of their own. Pure data and maths so the server,
+ * saves and tests can share it.
+ */
+import { HEROES } from './heroes';
+
+export const MAX_LEVEL = 30;
+
+export type SkillTree = 'bow' | 'ink' | 'wing' | 'hero';
+
+/** Everything a skill can change. Multipliers default to 1, flags to false. */
+export interface SkillEffects {
+  maxHealth: number;
+  stamina: number;
+  drawSpeed: number;
+  damage: number;
+  inkRegen: number;
+  maxInk: number;
+  crowSpeed: number;
+  moveSpeed: number;
+  /** Perfect release fires a second arrow. */
+  volley: boolean;
+  /** Extra seconds on ink marks. */
+  markTime: number;
+  /** Reaction damage multiplier. */
+  reactionDamage: number;
+  /** Power cooldown multiplier. */
+  cooldown: number;
+  /** Ink refunded per reaction you set off. */
+  reactionInk: number;
+  /** Extra ultimate charge per reaction. */
+  reactionUlt: number;
+  /** Climbing stamina multiplier. */
+  climbCost: number;
+  /** No fall damage, cheaper gliding. */
+  featherfall: boolean;
+  /** Perfect-draw window multiplier. */
+  perfectWindow: number;
+  /** Damage taken multiplier. */
+  damageTaken: number;
+  /** Dream bloom radius multiplier. */
+  bloom: number;
+  /** Health restored per banish. */
+  killHeal: number;
+  /** Sprint stamina multiplier. */
+  sprintCost: number;
+}
+
+export const BASE_EFFECTS: SkillEffects = {
+  maxHealth: 1, stamina: 1, drawSpeed: 1, damage: 1, inkRegen: 1, maxInk: 1, crowSpeed: 1, moveSpeed: 1,
+  volley: false, markTime: 0, reactionDamage: 1, cooldown: 1, reactionInk: 0, reactionUlt: 0,
+  climbCost: 1, featherfall: false, perfectWindow: 1, damageTaken: 1, bloom: 1, killHeal: 0, sprintCost: 1,
+};
+
+export interface SkillDef {
+  id: string;
+  tree: SkillTree;
+  name: string;
+  icon: string;
+  /** Text per rank (shown with the current and next rank). */
+  text: string;
+  ranks: number;
+  /** Hero level needed to put a point here. */
+  level: number;
+  /** Previous skill in the tree that needs at least one point. */
+  requires?: string;
+  /** Hero signature skills belong to one hero. */
+  hero?: string;
+  apply(e: SkillEffects, rank: number): void;
+}
+
+const mul = (k: keyof SkillEffects, per: number) => (e: SkillEffects, r: number): void => {
+  (e[k] as number) *= 1 + per * r;
+};
+
+export const SKILLS: readonly SkillDef[] = [
+  // Bow: the archer's craft.
+  { id: 'steady', tree: 'bow', name: 'Steady Hand', icon: '🏹', text: '+4% draw speed per rank', ranks: 3, level: 1, apply: mul('drawSpeed', 0.04) },
+  { id: 'keen', tree: 'bow', name: 'Keen Eye', icon: '🎯', text: '+4% arrow damage per rank', ranks: 3, level: 3, requires: 'steady', apply: mul('damage', 0.04) },
+  { id: 'quiver', tree: 'bow', name: 'Deep Inkwell', icon: '🫙', text: '+10% maximum ink per rank', ranks: 2, level: 6, requires: 'keen', apply: mul('maxInk', 0.1) },
+  { id: 'poise', tree: 'bow', name: 'Poise', icon: '🪶', text: '+25% perfect-draw window per rank', ranks: 2, level: 9, requires: 'quiver', apply: mul('perfectWindow', 0.25) },
+  { id: 'volley', tree: 'bow', name: 'Twin Volley', icon: '➶', text: 'Perfect releases loose a second arrow', ranks: 1, level: 14, requires: 'poise', apply: (e) => { e.volley = true; } },
+  // Ink: marks, reactions and powers.
+  { id: 'flow', tree: 'ink', name: 'Ink Flow', icon: '💧', text: '+8% ink regeneration per rank', ranks: 3, level: 1, apply: mul('inkRegen', 0.08) },
+  { id: 'potent', tree: 'ink', name: 'Lasting Marks', icon: '◉', text: '+2 s ink marks, +15% reaction damage per rank', ranks: 2, level: 4, requires: 'flow', apply: (e, r) => { e.markTime += 2 * r; e.reactionDamage *= 1 + 0.15 * r; } },
+  { id: 'focus', tree: 'ink', name: 'Focus', icon: '✴', text: '-8% power cooldowns per rank', ranks: 2, level: 7, requires: 'potent', apply: (e, r) => { e.cooldown *= 1 - 0.08 * r; } },
+  { id: 'siphon', tree: 'ink', name: 'Siphon', icon: '⟲', text: 'Reactions you set off refund 8 ink per rank', ranks: 2, level: 10, requires: 'focus', apply: (e, r) => { e.reactionInk += 8 * r; } },
+  { id: 'overflow', tree: 'ink', name: 'Overflow', icon: '⚡', text: 'Reactions charge your ultimate twice as fast', ranks: 1, level: 15, requires: 'siphon', apply: (e) => { e.reactionUlt += 1; } },
+  // Wing: movement and the crow.
+  { id: 'stride', tree: 'wing', name: 'Fleet Foot', icon: '👣', text: '+3% move speed per rank', ranks: 3, level: 1, apply: mul('moveSpeed', 0.03) },
+  { id: 'lungs', tree: 'wing', name: 'Second Wind', icon: '🌬', text: '+8% stamina per rank', ranks: 3, level: 3, requires: 'stride', apply: mul('stamina', 0.08) },
+  { id: 'wing', tree: 'wing', name: 'Swift Wing', icon: '🐦', text: '+8% crow speed per rank', ranks: 2, level: 6, requires: 'lungs', apply: mul('crowSpeed', 0.08) },
+  { id: 'grip', tree: 'wing', name: 'Sure Grip', icon: '🧗', text: 'Climbing costs 25% less stamina per rank', ranks: 2, level: 9, requires: 'wing', apply: (e, r) => { e.climbCost *= 1 - 0.25 * r; } },
+  { id: 'feather', tree: 'wing', name: 'Featherfall', icon: '🍃', text: 'No fall damage; gliding costs half the stamina', ranks: 1, level: 13, requires: 'grip', apply: (e) => { e.featherfall = true; } },
+  // Signatures: one per hero, from level 10.
+  { id: 'sig-nila', tree: 'hero', hero: 'nila', name: 'Perfect Form', icon: '✒', text: 'Perfect-draw window +40%, +8% damage', ranks: 1, level: 10, apply: (e) => { e.perfectWindow *= 1.4; e.damage *= 1.08; } },
+  { id: 'sig-kavi', tree: 'hero', hero: 'kavi', name: 'Bulwark', icon: '🛡', text: 'Take 15% less damage, +10% health', ranks: 1, level: 10, apply: (e) => { e.damageTaken *= 0.85; e.maxHealth *= 1.1; } },
+  { id: 'sig-sanda', tree: 'hero', hero: 'sanda', name: 'Pilgrim’s Calm', icon: '☸', text: '+25% ink regeneration, -10% power cooldowns', ranks: 1, level: 10, apply: (e) => { e.inkRegen *= 1.25; e.cooldown *= 0.9; } },
+  { id: 'sig-rani', tree: 'hero', hero: 'rani', name: 'Dream Trail', icon: '✿', text: 'Dream blooms grow 35% wider, marks last 2 s longer', ranks: 1, level: 10, apply: (e) => { e.bloom *= 1.35; e.markTime += 2; } },
+  { id: 'sig-dara', tree: 'hero', hero: 'dara', name: 'Blood Ink', icon: '🩸', text: 'Each banish restores 5 health', ranks: 1, level: 10, apply: (e) => { e.killHeal += 5; } },
+  { id: 'sig-ashan', tree: 'hero', hero: 'ashan', name: 'Tireless', icon: '⛰', text: 'Sprinting and climbing cost 35% less stamina', ranks: 1, level: 10, apply: (e) => { e.sprintCost *= 0.65; e.climbCost *= 0.65; } },
+];
+
+export const SKILL_BY_ID: Record<string, SkillDef> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
+
+/** Total XP needed to reach `level` (level 1 = 0 XP). */
+export function xpForLevel(level: number): number {
+  const l = Math.max(1, Math.min(MAX_LEVEL, level)) - 1;
+  return Math.round(120 * l + 30 * l * l);
+}
+
+export function levelForXp(xp: number): number {
+  let l = 1;
+  while (l < MAX_LEVEL && xp >= xpForLevel(l + 1)) l++;
+  return l;
+}
+
+export interface HeroProgress {
+  xp: number;
+  ranks: Record<string, number>;
+}
+
+export function pointsSpent(p: HeroProgress): number {
+  return Object.values(p.ranks).reduce((a, b) => a + b, 0);
+}
+
+export function pointsFree(p: HeroProgress): number {
+  return levelForXp(p.xp) - 1 - pointsSpent(p);
+}
+
+/** Can a point go into `id` for this hero right now? Returns the reason if not. */
+export function canRank(hero: string, p: HeroProgress, id: string): string | null {
+  const s = SKILL_BY_ID[id];
+  if (!s) return 'Unknown skill';
+  if (s.hero && s.hero !== hero) return 'Another hero’s signature';
+  const r = p.ranks[id] ?? 0;
+  if (r >= s.ranks) return 'Mastered';
+  if (levelForXp(p.xp) < s.level) return `Requires level ${s.level}`;
+  if (s.requires && !(p.ranks[s.requires] > 0)) return `Requires ${SKILL_BY_ID[s.requires].name}`;
+  if (pointsFree(p) <= 0) return 'No skill points';
+  return null;
+}
+
+/** Combined effects of a hero's ranks. */
+export function skillEffects(hero: string, p: HeroProgress | null): SkillEffects {
+  const e = { ...BASE_EFFECTS };
+  if (!p) return e;
+  for (const [id, r] of Object.entries(p.ranks)) {
+    const s = SKILL_BY_ID[id];
+    if (!s || r <= 0 || (s.hero && s.hero !== hero)) continue;
+    s.apply(e, Math.min(r, s.ranks));
+  }
+  return e;
+}
+
+/** Clean a saved progress record (drops unknown skills and overspent ranks). */
+export function parseHeroProgress(raw: unknown): HeroProgress {
+  const out: HeroProgress = { xp: 0, ranks: {} };
+  if (!raw || typeof raw !== 'object') return out;
+  const r = raw as Record<string, unknown>;
+  out.xp = typeof r.xp === 'number' && Number.isFinite(r.xp) ? Math.max(0, Math.min(xpForLevel(MAX_LEVEL), Math.floor(r.xp))) : 0;
+  let budget = levelForXp(out.xp) - 1;
+  if (r.ranks && typeof r.ranks === 'object') {
+    for (const s of SKILLS) {
+      const v = (r.ranks as Record<string, unknown>)[s.id];
+      if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) continue;
+      const n = Math.min(Math.floor(v), s.ranks, budget);
+      if (n > 0) {
+        out.ranks[s.id] = n;
+        budget -= n;
+      }
+    }
+  }
+  return out;
+}
+
+/** XP rewards (README §5.7). */
+export const XP = {
+  /** By EnemyKind: Grunt, Brute, Thrower, Warden. */
+  kill: [10, 30, 12, 300] as readonly number[],
+  headshot: 3,
+  reaction: 8,
+  banner: 150,
+  mission: 120,
+  chapter: 250,
+  victory: 400,
+} as const;
+
+export const HERO_IDS = HEROES.map((h) => h.id);

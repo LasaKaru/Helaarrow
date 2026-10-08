@@ -39,6 +39,10 @@ import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../
 import { Powers } from '../combat/Powers';
 import { Weather } from './Weather';
 import { Story } from './Story';
+import { Progression } from './Progression';
+import { buildSkillsPanel } from '../ui/SkillsPanel';
+import { XP } from '../../shared/skills';
+import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import { NEW_STORY } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
@@ -104,6 +108,9 @@ export class Game implements GameContext {
   readonly tutStats: TutorialStats = { fired: 0, perfect: 0, inkFired: 0, kills: 0, casts: 0, items: 0, mapOpened: 0, talked: 0 };
   tutorial!: Tutorial;
   weather!: Weather;
+  readonly progression = new Progression();
+  private xpPending = 0;
+  private xpFlushT = 0;
   story!: Story;
   cutscene!: CutscenePlayer;
   private dialogOpen = false;
@@ -290,6 +297,7 @@ export class Game implements GameContext {
       },
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       completed: (id) => {
+        game.gainXp(XP.mission);
         game.send({ k: 'mission', id });
         game.saveNow();
       },
@@ -325,6 +333,7 @@ export class Game implements GameContext {
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
       reward: (shards, item) => {
+        self.gainXp(XP.chapter);
         self.inventory.addShards(shards);
         if (item) self.inventory.add(item, 1);
         self.audio.victory();
@@ -383,6 +392,7 @@ export class Game implements GameContext {
       resume: () => this.resume(),
       inventory: () => this.openInventory(false),
       journal: () => this.openJournal(),
+      skills: () => this.openSkills(),
       map: () => this.openMap(),
       photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
@@ -748,7 +758,9 @@ export class Game implements GameContext {
     this.comboAt = this.time;
     this.hud.setCombo(this.comboCount, r.name, r.css);
     if (mine) {
-      this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 1);
+      this.gainXp(XP.reaction);
+      if (this.player.skills.reactionInk > 0) this.player.addInk(this.player.skills.reactionInk);
+      this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 1 + this.player.skills.reactionUlt);
       this.inventory.addShards(2 * this.comboCount);
       this.tutStats.reactions = (this.tutStats.reactions ?? 0) + 1;
     }
@@ -1081,6 +1093,12 @@ export class Game implements GameContext {
     const paint = this.state === 'playing' && this.input.isDown('crouch') && (r.ink === 2 || r.ink === 3);
     this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true, paint);
     this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v.x, v.y, v.z], i: r.ink });
+    // Twin Volley (hero skill): a perfect release looses a second arrow, slightly fanned.
+    if (r.perfect && this.player.skills.volley && !paint) {
+      const v2 = v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.035);
+      this.arrows.fire(r.origin, v2, r.ink, r.draw, false, true, false);
+      this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v2.x, v2.y, v2.z], i: r.ink });
+    }
   }
 
   private onInkChange(ink: InkId): void {
@@ -1095,6 +1113,7 @@ export class Game implements GameContext {
       if (i.local) {
         const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
         this.hud.hitMarker(i.head);
+        if (i.head) this.gainXp(XP.headshot);
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
         this.audio.hit(i.head);
@@ -1168,8 +1187,9 @@ export class Game implements GameContext {
         if (this.authority) this.enemies.areaDamage(p, 4.5, 32, 1, by);
         break;
       case 'flowers':
-        this.effects.flowerField(p, 5 * this.weather.bloomScale(), 8);
-        this.enemies.zones.push({ pos: p.clone(), radius: 5 * this.weather.bloomScale(), until: this.time + 8 });
+        const bloom = 5 * this.weather.bloomScale() * this.player.skills.bloom;
+        this.effects.flowerField(p, bloom, 8);
+        this.enemies.zones.push({ pos: p.clone(), radius: bloom, until: this.time + 8 });
         this.audio.bloom();
         break;
       case 'shards':
@@ -1244,6 +1264,8 @@ export class Game implements GameContext {
       if (by === this.localId || by === '') {
         this.player.kills++;
         this.story.onBanish();
+        this.gainXp(XP.kill[e.kind] ?? 10);
+        if (this.player.skills.killHeal > 0) this.player.heal(this.player.skills.killHeal);
         if (this.remotes.size > 0) this.hud.feedLine(`${this.player.name} banished a ${ENEMIES[e.kind].name}`);
       } else {
         const who = this.remotes.get(by)?.name ?? 'Someone';
@@ -1253,6 +1275,7 @@ export class Game implements GameContext {
   }
 
   private onSiteCaptured(): void {
+    this.gainXp(XP.banner);
     if (this.colossus.phase === 'idle' && this.siege.mode === 'campaign') this.colossusT = 70;
     window.setTimeout(() => this.saveNow(), 0);
     this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
@@ -1272,6 +1295,7 @@ export class Game implements GameContext {
   }
 
   private onVictory(): void {
+    this.gainXp(XP.victory);
     this.audio.victory();
     this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
     this.saveNow();
@@ -1348,7 +1372,12 @@ export class Game implements GameContext {
     const gear = this.inventoryStats();
     const p = this.player;
     const keys = Object.keys(BASE_STATS) as (keyof PlayerStats)[];
-    for (const k of keys) p.stats[k] = (k in perks ? perks[k as keyof typeof perks] : 1) * (gear[k] ?? 1);
+    const sk = this.progression.effects(this.settings.hero);
+    for (const k of keys) p.stats[k] = (k in perks ? perks[k as keyof typeof perks] : 1) * (gear[k] ?? 1) * sk[k];
+    p.skills = sk;
+    Powers.cooldownMul = sk.cooldown;
+    EnemyManager.skill.markTime = sk.markTime;
+    EnemyManager.skill.reactionDamage = sk.reactionDamage;
     p.health = Math.min(p.health, p.maxHealth);
     p.ink = Math.min(p.ink, p.maxInk);
   }
@@ -1569,6 +1598,47 @@ export class Game implements GameContext {
   lastPhoto = 0;
 
   /** Mission journal: sieges plus side missions. */
+  /** Hero skill trees (README §5.7): from the title or paused in game. */
+  private openSkills(): void {
+    const fromTitle = this.state === 'title';
+    if (!fromTitle) this.pause();
+    const hero = this.settings.hero;
+    const render = (): void => {
+      this.menu.showCustom('skills', buildSkillsPanel(hero, this.progression, {
+        rank: (id) => {
+          const why = this.progression.rank(hero, id);
+          if (why) this.hud.toast(why);
+          this.refreshStats();
+          render();
+        },
+        respec: () => {
+          this.progression.respec(hero);
+          this.refreshStats();
+          render();
+        },
+        close: () => (fromTitle ? this.menu.show('title') : this.resume()),
+        click: () => this.audio.ui(),
+      }));
+    };
+    render();
+  }
+
+  /** Hero XP (README §5.7): batched into one popup, level-ups announced. */
+  gainXp(amount: number): void {
+    if (amount <= 0 || this.state === 'title' || this.tutorial.active) return;
+    const hero = this.settings.hero;
+    const gained = this.progression.addXp(hero, amount);
+    this.xpPending += amount;
+    if (gained > 0) {
+      const lvl = this.progression.level(hero);
+      this.hud.showBanner(`LEVEL ${lvl}`, `${heroById(hero).name} earned ${gained > 1 ? `${gained} skill points` : 'a skill point'} — [${this.keyFor('skills')}] Hero Skills`, 3.5);
+      this.audio.victory();
+      this.effects.ring(this.player.pos, 4, 0x5a3fd6, 0.8);
+      this.effects.spawnBeam(this.player.pos, 20, 1.2, 0x8f6bff);
+      this.refreshStats();
+    }
+  }
+
   private openJournal(): void {
     this.pause();
     this.menu.showCustom('journal', journalScreen(this.journalEntries(), () => this.resume(), () => this.audio.ui()));
@@ -1670,13 +1740,14 @@ export class Game implements GameContext {
     // Pause toggle.
     if (this.input.pressed('pause')) {
       if (this.state === 'playing') this.pause();
-      else if (this.state === 'paused' && ['pause', 'inventory', 'journal', 'map'].includes(this.menu.current)) this.resume();
+      else if (this.state === 'paused' && ['pause', 'inventory', 'journal', 'skills', 'map'].includes(this.menu.current)) this.resume();
     }
     if (this.photo.active && this.input.pressed('pause')) this.exitPhoto();
     else if (this.input.pressed('photo') && (this.state === 'playing' || (this.state === 'paused' && this.menu.current === 'pause'))) this.enterPhoto();
     else if (this.input.pressed('photo') && this.photo.active) this.exitPhoto();
     // Panel hotkeys toggle their screen.
-    const panels: [Action, 'inventory' | 'journal' | 'map', () => void][] = [
+    const panels: [Action, 'inventory' | 'journal' | 'skills' | 'map', () => void][] = [
+      ['skills', 'skills', () => this.openSkills()],
       ['inventory', 'inventory', () => this.openInventory(false)],
       ['journal', 'journal', () => this.openJournal()],
       ['map', 'map', () => this.openMap()],
@@ -1801,6 +1872,13 @@ export class Game implements GameContext {
     }
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
     if (playing && this.storyOn && !this.photo.active) this.story.update();
+    this.xpFlushT -= realDt;
+    if (this.xpPending > 0 && this.xpFlushT <= 0) {
+      this.hud.reactionText(this.player.pos.clone().setY(this.player.pos.y + 2.4), `+${this.xpPending} XP`, '#5a3fd6');
+      this.xpPending = 0;
+      this.xpFlushT = 0.7;
+    }
+    this.hud.setLevel(this.progression.level(this.settings.hero), this.progression.levelFraction(this.settings.hero));
     this.updateDowned();
 
     this.vehicles.update(dt, this.localId, this.world.colliders);

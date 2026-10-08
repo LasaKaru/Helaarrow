@@ -68,6 +68,9 @@ export class Hud {
 
   private readonly weatherChip: HTMLDivElement;
   private readonly comboEl: HTMLDivElement;
+  private readonly levelFill: HTMLDivElement;
+  private readonly levelText: HTMLSpanElement;
+  private levelKey = '';
   private comboT = 0;
   constructor(parent: HTMLElement) {
     this.root = h('div', { class: 'hud hidden' });
@@ -81,11 +84,14 @@ export class Hud {
     this.stamina = h('div', { class: 'bar-fill stamina' });
     this.staminaWrap = h('div', { class: 'bar thin' }, this.stamina);
     this.inkBar = h('div', { class: 'bar-fill ink' });
+    this.levelFill = h('div', { class: 'lvl-fill' });
+    this.levelText = h('span', { class: 'lvl-text' });
     this.root.append(h('div', { class: 'hud-tl' },
       h('div', { class: 'bar health' }, this.healthGhost, this.health),
       this.staminaWrap,
       h('div', { class: 'bar thin inkwrap' }, this.inkBar),
       this.shards,
+      h('div', { class: 'lvl' }, this.levelText, h('div', { class: 'lvl-bar' }, this.levelFill)),
     ));
     // Top-right: kills + team meter.
     this.kills = h('div', { class: 'kills', text: 'YAKSHAS BANISHED 0' });
@@ -218,6 +224,15 @@ export class Hud {
     el.style.color = color;
     this.numberLayer.append(el);
     this.numbers.push({ el, pos: pos.clone(), life: 1.3 });
+  }
+
+  /** Hero level and XP toward the next one. */
+  setLevel(level: number, frac: number): void {
+    const key = `${level}:${Math.round(frac * 100)}`;
+    if (key === this.levelKey) return;
+    this.levelKey = key;
+    this.levelText.textContent = `LV ${level}`;
+    this.levelFill.style.width = `${Math.round(frac * 100)}%`;
   }
 
   /** Ink combo meter: count of chained reactions. */
