@@ -1,0 +1,281 @@
+import * as THREE from 'three';
+import { ElephantModel } from '../characters/ElephantModel';
+import { terrainHeight, ZoneId, PLAY_RADIUS } from '../../shared/terrain';
+import { toonUnique, flat } from '../render/Materials';
+import { rng, TAU } from '../core/math';
+import type { GameContext } from '../game/context';
+
+export type Species = 'elephant' | 'peacock' | 'monkey' | 'leopard' | 'camel' | 'deer' | 'egret' | 'eagle';
+
+interface Animal {
+  species: Species;
+  root: THREE.Group;
+  legs: THREE.Object3D[];
+  tail: THREE.Object3D | null;
+  fan: THREE.Group | null;
+  elephant: ElephantModel | null;
+  home: THREE.Vector3;
+  pos: THREE.Vector3;
+  yaw: number;
+  goal: THREE.Vector3;
+  speed: number;
+  /** Seconds left fleeing / charging. */
+  alarm: number;
+  phase: number;
+  cooldown: number;
+}
+
+const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
+  [ZoneId.Meadows]: [['deer', 70, 60, 5], ['deer', -90, 40, 4], ['egret', 20, -20, 6], ['egret', -40, 150, 5], ['eagle', 0, 0, 2]],
+  [ZoneId.Lanka]: [['elephant', -110, 170, 4], ['peacock', -60, 40, 3], ['peacock', 30, 70, 2], ['monkey', -20, 60, 5], ['monkey', 150, -10, 4], ['leopard', 60, 150, 1], ['egret', -100, -100, 4]],
+  [ZoneId.Wonders]: [['camel', -250, 60, 4], ['camel', 120, -90, 3], ['eagle', 0, 0, 3], ['deer', -120, -140, 3]],
+};
+
+const SPEED: Record<Species, number> = { elephant: 1.6, peacock: 1.2, monkey: 3, leopard: 2.4, camel: 1.8, deer: 2.2, egret: 1.4, eagle: 9 };
+const FLEE: Record<Species, number> = { elephant: 0, peacock: 7, monkey: 12, leopard: 22, camel: 0, deer: 26, egret: 14, eagle: 0 };
+
+/**
+ * Ambient wildlife (README §12.3). Animals wander near home, react to the
+ * player and to fights (deer, egrets, monkeys and leopards flee; peacocks
+ * fan their tails), and wild elephants defend their range by charging
+ * Yakshas. Visual-only except the elephant charge, which the authority
+ * turns into damage.
+ */
+export class Wildlife {
+  readonly group = new THREE.Group();
+  private readonly animals: Animal[] = [];
+  private readonly mats: THREE.Material[] = [];
+
+  constructor(zone: ZoneId, private readonly ctx: GameContext) {
+    const r = rng(777 + zone);
+    for (const [species, hx, hz, count] of SPAWNS[zone]) {
+      for (let i = 0; i < count; i++) {
+        const a = r() * TAU, d = r() * 18;
+        const x = hx + Math.cos(a) * d, z = hz + Math.sin(a) * d;
+        this.animals.push(this.make(species, x, z, r));
+      }
+    }
+  }
+
+  private mat(c: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial {
+    const m = toonUnique(c, { side });
+    this.mats.push(m);
+    return m;
+  }
+
+  private make(species: Species, x: number, z: number, r: () => number): Animal {
+    const root = new THREE.Group();
+    const legs: THREE.Object3D[] = [];
+    let tail: THREE.Object3D | null = null;
+    let fan: THREE.Group | null = null;
+    let elephant: ElephantModel | null = null;
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number, parent: THREE.Object3D = root): THREE.Mesh => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(px, py, pz);
+      o.castShadow = true;
+      parent.add(o);
+      return o;
+    };
+    const quad = (len: number, hgt: number, color: number, legR: number): THREE.MeshToonMaterial => {
+      const m = this.mat(color);
+      add(new THREE.SphereGeometry(1, 14, 10), m, 0, hgt, 0).scale.set(len * 0.32, hgt * 0.32, len * 0.55);
+      for (const [lx, lz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        const leg = new THREE.Group();
+        leg.position.set(lx * len * 0.18, hgt * 0.95, lz * len * 0.36);
+        root.add(leg);
+        add(new THREE.CylinderGeometry(legR, legR * 0.8, hgt, 6), m, 0, -hgt / 2, 0, leg);
+        legs.push(leg);
+      }
+      return m;
+    };
+    switch (species) {
+      case 'elephant':
+        elephant = new ElephantModel({ size: 2.4 + r() * 0.8, skin: 0x6a625e, tusks: r() < 0.25, caparison: null });
+        root.add(elephant.root);
+        break;
+      case 'deer': {
+        const m = quad(1.4, 0.9, 0x9a6a3a, 0.05);
+        const neck = add(new THREE.CylinderGeometry(0.08, 0.11, 0.6, 6), m, 0, 1.2, 0.55);
+        neck.rotation.x = 0.5;
+        add(new THREE.SphereGeometry(0.14, 10, 8), m, 0, 1.45, 0.75).scale.set(0.9, 0.9, 1.4);
+        const antler = this.mat(0xe8e2d0);
+        for (const s of [1, -1]) add(new THREE.ConeGeometry(0.025, 0.4, 4), antler, s * 0.08, 1.7, 0.7).rotation.z = -s * 0.4;
+        tail = add(new THREE.SphereGeometry(0.06, 6, 5), this.mat(0xf4f2ec), 0, 1.05, -0.78);
+        break;
+      }
+      case 'camel': {
+        const m = quad(1.9, 1.5, 0xc9a26a, 0.07);
+        add(new THREE.SphereGeometry(0.32, 10, 8), m, 0, 2.05, -0.1).scale.set(1, 1.1, 1.2);
+        const neck = add(new THREE.CylinderGeometry(0.1, 0.16, 1.0, 8), m, 0, 2.0, 0.95);
+        neck.rotation.x = 0.7;
+        add(new THREE.SphereGeometry(0.2, 10, 8), m, 0, 2.45, 1.35).scale.set(0.8, 0.8, 1.5);
+        tail = add(new THREE.CylinderGeometry(0.03, 0.02, 0.5, 5), m, 0, 1.4, -1.05);
+        break;
+      }
+      case 'leopard': {
+        const m = quad(1.5, 0.6, 0xd9a43a, 0.06);
+        add(new THREE.SphereGeometry(0.18, 10, 8), m, 0, 0.75, 0.8);
+        const spot = flat(0x2a1a0a);
+        for (let i = 0; i < 18; i++) add(new THREE.SphereGeometry(0.035, 5, 4), spot, (r() - 0.5) * 0.4, 0.62 + r() * 0.15, (r() - 0.5) * 1.2);
+        tail = add(new THREE.CylinderGeometry(0.035, 0.025, 0.9, 5), m, 0, 0.6, -1.15);
+        tail.rotation.x = 1.0;
+        break;
+      }
+      case 'monkey': {
+        const m = quad(0.7, 0.35, 0x8a6a4a, 0.035);
+        add(new THREE.SphereGeometry(0.13, 10, 8), m, 0, 0.55, 0.32);
+        add(new THREE.SphereGeometry(0.08, 8, 6), this.mat(0xd99a8a), 0, 0.53, 0.42);
+        tail = add(new THREE.CylinderGeometry(0.02, 0.012, 0.6, 5), m, 0, 0.55, -0.55);
+        tail.rotation.x = -0.6;
+        break;
+      }
+      case 'peacock': {
+        const blue = this.mat(0x1e5ad6);
+        add(new THREE.SphereGeometry(0.2, 10, 8), blue, 0, 0.55, 0).scale.set(0.9, 1, 1.4);
+        add(new THREE.CylinderGeometry(0.04, 0.06, 0.4, 6), blue, 0, 0.82, 0.18).rotation.x = 0.3;
+        add(new THREE.SphereGeometry(0.07, 8, 6), blue, 0, 1.03, 0.25);
+        for (let k = -1; k <= 1; k++) add(new THREE.SphereGeometry(0.02, 5, 4), blue, k * 0.025, 1.15, 0.24);
+        for (const s of [1, -1]) {
+          const leg = add(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 4), this.mat(0x8a8a8a), s * 0.06, 0.2, 0);
+          legs.push(leg);
+        }
+        // Train: a fan of feathers with eye spots that opens when displaying.
+        fan = new THREE.Group();
+        fan.position.set(0, 0.55, -0.2);
+        root.add(fan);
+        const green = this.mat(0x2f8a4a, THREE.DoubleSide);
+        const eye = flat(0x1e3bd6), ring = flat(0xf2c22e);
+        for (let k = 0; k < 13; k++) {
+          const f = new THREE.Group();
+          f.rotation.z = (k / 12 - 0.5) * Math.PI * 0.95;
+          fan.add(f);
+          add(new THREE.PlaneGeometry(0.16, 1.1), green, 0, 0.55, 0, f);
+          add(new THREE.CircleGeometry(0.07, 10), ring, 0, 0.95, 0.005, f);
+          add(new THREE.CircleGeometry(0.04, 8), eye, 0, 0.95, 0.01, f);
+        }
+        break;
+      }
+      case 'egret':
+      case 'eagle': {
+        const color = species === 'egret' ? 0xf4f2ec : 0x6a4a2a;
+        const m = this.mat(color, THREE.DoubleSide);
+        add(new THREE.SphereGeometry(0.16, 10, 8), m, 0, 0.7, 0).scale.set(0.8, 0.9, 1.6);
+        add(new THREE.CylinderGeometry(0.03, 0.05, 0.45, 6), m, 0, 0.98, 0.18).rotation.x = 0.4;
+        add(new THREE.ConeGeometry(0.03, 0.18, 5), flat(0xf2c22e), 0, 1.18, 0.32).rotation.x = Math.PI / 2;
+        for (const s of [1, -1]) {
+          const wing = new THREE.Group();
+          wing.position.set(s * 0.1, 0.75, 0);
+          root.add(wing);
+          add(new THREE.PlaneGeometry(species === 'eagle' ? 1.1 : 0.6, 0.3), m, s * (species === 'eagle' ? 0.55 : 0.3), 0, 0, wing).rotation.x = Math.PI / 2;
+          legs.push(wing);
+        }
+        if (species === 'egret') for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 4), flat(0x222222), s * 0.04, 0.3, 0);
+        if (species === 'eagle') root.scale.setScalar(1.6);
+        break;
+      }
+    }
+    const pos = new THREE.Vector3(x, terrainHeight(x, z), z);
+    if (species === 'eagle') pos.y += 60 + r() * 30;
+    root.position.copy(pos);
+    this.group.add(root);
+    return {
+      species, root, legs, tail, fan, elephant, home: pos.clone(), pos, yaw: r() * TAU, goal: pos.clone(),
+      speed: 0, alarm: 0, phase: r() * TAU, cooldown: 0,
+    };
+  }
+
+  update(dt: number, player: THREE.Vector3, threats: { id: number; pos: THREE.Vector3 }[], t: number): void {
+    for (const a of this.animals) {
+      a.phase += dt;
+      a.cooldown = Math.max(0, a.cooldown - dt);
+      if (a.species === 'eagle') {
+        // Lazy circles high above, wings gliding with the odd flap.
+        const ang = t * 0.08 + a.home.x * 0.01 + a.phase * 0.02;
+        const r = 70 + (a.home.z % 30);
+        a.pos.set(Math.sin(ang) * r, a.home.y + Math.sin(t * 0.2 + a.phase) * 6, Math.cos(ang) * r);
+        a.root.position.copy(a.pos);
+        a.root.rotation.set(0, ang + Math.PI / 2, -0.35);
+        a.legs.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(t * 2 + a.phase) * 0.15; });
+        continue;
+      }
+      const dp = a.pos.distanceTo(player);
+      let threat: { id: number; pos: THREE.Vector3 } | null = null;
+      let td = 18;
+      for (const e of threats) {
+        const d = e.pos.distanceTo(a.pos);
+        if (d < td) {
+          td = d;
+          threat = e;
+        }
+      }
+      // Decide.
+      if (a.species === 'elephant' && threat && td < 14) {
+        // Defend the herd: charge the Yaksha.
+        a.goal.copy(threat.pos);
+        a.speed = 5;
+        if (td < 3.2 && a.cooldown <= 0) {
+          a.cooldown = 1.6;
+          this.ctx.audio.horn2();
+          this.ctx.shake(0.15);
+          if (this.ctx.isAuthority) this.ctx.damageEnemy(threat.id, 45, 0, false, threat.pos.clone().sub(a.pos).setY(0).normalize());
+        }
+      } else if (FLEE[a.species] > 0 && (dp < FLEE[a.species] || (threat && td < 12))) {
+        const from = dp < FLEE[a.species] ? player : threat!.pos;
+        const away = a.pos.clone().sub(from).setY(0).normalize();
+        a.goal.copy(a.pos).addScaledVector(away, 12);
+        a.speed = SPEED[a.species] * 2.4;
+        a.alarm = 2;
+      } else {
+        a.alarm = Math.max(0, a.alarm - dt);
+        if (a.pos.distanceTo(a.goal) < 1.5 || Math.random() < dt * 0.05) {
+          const ang = Math.random() * TAU, d = Math.random() * 22;
+          a.goal.set(a.home.x + Math.cos(ang) * d, 0, a.home.z + Math.sin(ang) * d);
+        }
+        a.speed = a.pos.distanceTo(a.goal) > 1.5 && Math.sin(a.phase * 0.3) > -0.3 ? SPEED[a.species] : 0;
+      }
+      // Move.
+      const to = new THREE.Vector3(a.goal.x - a.pos.x, 0, a.goal.z - a.pos.z);
+      if (a.speed > 0 && to.lengthSq() > 0.01) {
+        const want = Math.atan2(to.x, to.z);
+        a.yaw += Math.atan2(Math.sin(want - a.yaw), Math.cos(want - a.yaw)) * Math.min(1, dt * 4);
+        a.pos.x += Math.sin(a.yaw) * a.speed * dt;
+        a.pos.z += Math.cos(a.yaw) * a.speed * dt;
+        const rr = Math.hypot(a.pos.x, a.pos.z);
+        if (rr > PLAY_RADIUS) a.pos.multiplyScalar(PLAY_RADIUS / rr);
+        this.ctx.world.colliders.resolve(a.pos, a.species === 'elephant' ? 1.5 : 0.4, 2);
+      }
+      a.pos.y = terrainHeight(a.pos.x, a.pos.z);
+      a.root.position.copy(a.pos);
+      a.root.rotation.y = a.yaw;
+      // Animate.
+      if (a.elephant) a.elephant.update(dt, a.speed);
+      const gait = a.speed > 0 ? Math.sin(a.phase * a.speed * 3) : 0;
+      a.legs.forEach((leg, i) => {
+        if (a.species === 'egret') leg.rotation.z = (i ? -1 : 1) * (a.alarm > 0 ? Math.sin(a.phase * 18) * 0.8 : 0.1);
+        else leg.rotation.x = gait * 0.5 * (i % 2 ? -1 : 1) * (i < 2 ? 1 : -1);
+      });
+      if (a.species === 'egret' && a.alarm > 0) a.root.position.y += 1.5 + Math.sin(a.phase * 4) * 0.3;
+      if (a.tail) a.tail.rotation.z = Math.sin(a.phase * 4) * 0.3;
+      if (a.fan) {
+        // Peacocks display when the player is near but not too near.
+        const display = dp < 14 && dp > 5 ? 1 : 0;
+        const open = a.fan.userData.open = (a.fan.userData.open ?? 0) + (display - (a.fan.userData.open ?? 0)) * Math.min(1, dt * 3);
+        a.fan.rotation.x = -1.35 + open * 1.25;
+        a.fan.scale.set(0.35 + open * 0.65, 1, 1);
+        if (display) a.speed = 0;
+      }
+    }
+  }
+
+  dispose(): void {
+    for (const a of this.animals) {
+      a.elephant?.dispose();
+      a.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) m.geometry.dispose();
+      });
+    }
+    for (const m of this.mats) m.dispose();
+    this.animals.length = 0;
+  }
+}

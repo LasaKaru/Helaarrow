@@ -46,6 +46,7 @@ import { LoadingScreen } from '../ui/LoadingScreen';
 import { PhotoMode } from './PhotoMode';
 import { ColossusEvent, SEAL_ID } from './ColossusEvent';
 import { Festivals, PERAHERA_TARGET } from './Festivals';
+import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
 import { MASKS } from '../../shared/masks';
@@ -107,6 +108,7 @@ export class Game implements GameContext {
   photo!: PhotoMode;
   colossus!: ColossusEvent;
   festivals!: Festivals;
+  private wildlife: Wildlife | null = null;
   /** Seconds until the colossus incursion after the first reclaimed banner. */
   private colossusT = -1;
   private sigils!: SigilOverlay;
@@ -272,6 +274,7 @@ export class Game implements GameContext {
       spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
     });
     this.overlay = new CinematicOverlay(container);
+    this.spawnWildlife();
     this.loadingScreen = new LoadingScreen(container);
     this.colossus = new ColossusEvent({
       get ctx() { return game; },
@@ -583,6 +586,11 @@ export class Game implements GameContext {
     this.finishZone(world);
   }
 
+  private spawnWildlife(): void {
+    this.wildlife = new Wildlife(this.zone.id, this);
+    this.scene.add(this.wildlife.group);
+  }
+
   /** Zone switch behind the ink loading screen: builds one stage per frame. */
   async loadZoneAsync(id: ZoneId): Promise<void> {
     if (this.loading) return;
@@ -608,6 +616,11 @@ export class Game implements GameContext {
   }
 
   private beginZone(id: ZoneId): World {
+    if (this.wildlife) {
+      this.scene.remove(this.wildlife.group);
+      this.wildlife.dispose();
+      this.wildlife = null;
+    }
     this.colossus?.reset();
     this.colossusT = -1;
     this.enemies.clear();
@@ -624,6 +637,7 @@ export class Game implements GameContext {
   private finishZone(world: World): void {
     this.world = world;
     this.scene.add(this.world.group);
+    this.spawnWildlife();
     this.siege = this.makeSiege(this.siege.mode);
     this.syncBanners();
     this.player.exitVehicle();
@@ -1615,6 +1629,11 @@ export class Game implements GameContext {
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
     this.colossus.update(dt, this.cam.camera);
+    if (this.wildlife) {
+      const threats: { id: number; pos: THREE.Vector3 }[] = [];
+      for (const e of this.enemies.enemies.values()) if (e.alive) threats.push({ id: e.id, pos: e.pos });
+      this.wildlife.update(dt, this.player.pos, threats, this.time);
+    }
     // The colossus incursion: once per zone visit, a while after the first reclaimed banner.
     if (this.colossusT > 0 && playing && this.authority && this.siege.phase === 'explore') {
       this.colossusT -= dt;
