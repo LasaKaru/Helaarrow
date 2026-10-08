@@ -5,6 +5,7 @@ import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { terrainHeight } from '../../shared/terrain';
 import { inkById } from '../../shared/inks';
 import type { AvatarState, PlayerLook } from '../../shared/protocol';
+import type { Vehicle } from '../vehicles/Vehicle';
 import { dampAngle, wrapAngle, clamp } from '../core/math';
 
 interface Sample {
@@ -31,7 +32,10 @@ export class RemotePlayer {
   private readonly aimDir = new THREE.Vector3();
   private lastState: AvatarState | null = null;
 
-  constructor(readonly id: string, public name: string, look: PlayerLook, private readonly scene: THREE.Scene, labelLayer: HTMLElement) {
+  constructor(
+    readonly id: string, public name: string, look: PlayerLook, private readonly scene: THREE.Scene, labelLayer: HTMLElement,
+    private readonly vehicleOf: (driver: string) => Vehicle | null = () => null,
+  ) {
     this.model = new HeroModel(look);
     this.model.addTo(scene);
     scene.add(this.crow.root);
@@ -117,6 +121,17 @@ export class RemotePlayer {
       an.roll = (f & 128) !== 0 ? ((performance.now() / 480) % 1) : -1;
       this.downedT = this.downed ? this.downedT + dt : 0;
       an.fall = this.downed ? Math.min(1, this.downedT * 2.2) : 0;
+      const car = this.vehicleOf(this.id);
+      if (car) {
+        // Seated driver: snap to the seat and grip the bars.
+        car.chassisToWorld(car.spec.seat, this.pos);
+        this.yaw = car.yaw;
+        an.speed = 0;
+        an.upper = 'relaxed';
+        an.seated = { handL: car.chassisToWorld(car.spec.handL, new THREE.Vector3()), handR: car.chassisToWorld(car.spec.handR, new THREE.Vector3()) };
+      } else {
+        an.seated = null;
+      }
       this.model.root.position.copy(this.pos);
       this.model.root.rotation.y = this.yaw;
       const cp = Math.cos(an.aimPitch);

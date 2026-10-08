@@ -4,6 +4,8 @@ import { InkPost } from '../render/InkPost';
 import { Sky } from '../render/Sky';
 import { Grass } from '../render/Grass';
 import { World } from '../world/World';
+import { VehicleManager } from '../vehicles/VehicleManager';
+import type { VehiclePose } from '../vehicles/Vehicle';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
 import { setTerrainZone, ZoneId } from '../../shared/terrain';
@@ -55,6 +57,9 @@ export class Game implements GameContext {
   private readonly menu: Menu;
   private readonly arrows: Arrows;
   private readonly loot = new Loot();
+  readonly vehicles: VehicleManager;
+  private lookIdle = 0;
+  private readonly rammed = new Map<number, number>();
   private readonly enemies: EnemyManager;
   private siege: Siege;
   private readonly player: Player;
@@ -114,6 +119,8 @@ export class Game implements GameContext {
     this.grass = new Grass(this.palette, q.grassNear, q.grassFar);
     this.scene.add(this.grass.group);
     this.scene.add(this.effects.group, this.loot.group);
+    this.vehicles = new VehicleManager(this.scene);
+    this.vehicles.load(this.zone);
 
     this.input = new Input(this.renderer.domElement, settings.bindings);
     this.hud = new Hud(container);
@@ -232,12 +239,16 @@ export class Game implements GameContext {
     this.scene.add(this.world.group);
     this.siege = this.makeSiege(this.siege.mode);
     this.syncBanners();
+    this.player.exitVehicle();
+    this.vehicles.load(this.zone);
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
 
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id): void {
     this.audio.init();
     this.loadZone(zone);
+    this.player.exitVehicle();
+    for (const v of this.vehicles.vehicles) v.reset();
     this.enemies.clear();
     this.loot.clear();
     this.siege = this.makeSiege(mode);
@@ -317,6 +328,7 @@ export class Game implements GameContext {
       onWelcome: (id, room, host, peers) => this.onWelcome(id, room, host, peers, mode, zone),
       onJoin: (peer) => this.addRemote(peer),
       onLeave: (id) => {
+        this.vehicles.releaseRemote(id);
         const r = this.remotes.get(id);
         if (r) {
           this.hud.feedLine(`${r.name} left the meadow`);
@@ -333,7 +345,11 @@ export class Game implements GameContext {
           this.hud.toast('The host left — you now command the Yakshas’ fate.');
         }
       },
-      onState: (id, s) => this.remotes.get(id)?.push(s),
+      onState: (id, s) => {
+        this.remotes.get(id)?.push(s);
+        if (s.v && s.v.length === 9) this.vehicles.setRemote(s.v[0], id, s.v.slice(1) as VehiclePose);
+        else this.vehicles.releaseRemote(id);
+      },
       onWorld: (w) => this.onWorld(w),
       onEvent: (id, e) => this.onNetEvent(id, e),
       onClose: (reason) => {
@@ -368,7 +384,7 @@ export class Game implements GameContext {
 
   private addRemote(peer: PeerInfo): void {
     if (peer.id === this.localId || this.remotes.has(peer.id)) return;
-    const r = new RemotePlayer(peer.id, peer.name, peer.look, this.scene, this.hud.labels);
+    const r = new RemotePlayer(peer.id, peer.name, peer.look, this.scene, this.hud.labels, (driver) => this.vehicles.vehicles.find((x) => x.driver === driver) ?? null);
     this.remotes.set(peer.id, r);
     this.hud.feedLine(`${peer.name} joined the meadow`);
   }
@@ -513,7 +529,7 @@ export class Game implements GameContext {
     for (const e of hits) {
       const p = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
       this.effects.inkStar(p, 0.7);
-      this.damageEnemy(e.id, 15, 9, false, fwd.clone().negate());
+      this.damageEnemy(e.id, 15, 9, false, fwd.clone());
       this.hud.damageNumber(p, 15, false);
     }
     if (hits.length) {
@@ -528,7 +544,7 @@ export class Game implements GameContext {
     this.shake(0.25);
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive || e.pos.distanceTo(p) > 6) continue;
-      const dir = p.clone().sub(e.pos).setY(0).normalize();
+      const dir = e.pos.clone().sub(p).setY(0).normalize();
       this.damageEnemy(e.id, 20, 9, false, dir);
     }
   }
@@ -714,12 +730,22 @@ export class Game implements GameContext {
       const look = this.input.look(realDt);
       this.applyAimAssist(look, realDt);
       this.cam.look(look.x, look.y);
+      // Chase camera swings behind the vehicle when the player isn't looking around.
+      this.lookIdle = Math.abs(look.x) + Math.abs(look.y) > 0.0005 ? 0 : this.lookIdle + realDt;
+      const v = this.player.vehicle;
+      if (v && this.lookIdle > 0.8 && v.speed > 2) {
+        const k = 1 - Math.exp(-3 * realDt);
+        this.cam.yaw += Math.atan2(Math.sin(v.yaw - this.cam.yaw), Math.cos(v.yaw - this.cam.yaw)) * k;
+        this.cam.pitch += (-0.18 - this.cam.pitch) * k;
+      }
     }
 
     this.player.update(dt, this.input, this.cam, playing);
     if (playing) this.updateInteraction(dt);
     this.updateDowned();
 
+    this.vehicles.update(dt, this.localId, this.world.colliders);
+    if (playing) this.updateRamming();
     this.enemies.update(dt, this.cam.camera);
     this.siege.update(dt);
     this.arrows.update(dt, this.cam.camera);
@@ -774,7 +800,9 @@ export class Game implements GameContext {
       this.stateSendT -= realDt;
       if (this.stateSendT <= 0) {
         this.stateSendT = 1 / 20;
-        this.net.sendState(this.player.netState());
+        const st = this.player.netState();
+        if (this.player.vehicle) st.v = [this.player.vehicle.id, ...this.player.vehicle.pose()];
+        this.net.sendState(st);
       }
       if (this.authority) {
         this.worldSendT -= realDt;
@@ -842,9 +870,22 @@ export class Game implements GameContext {
           this.reviveT = 0;
         }
       } else this.reviveT = 0;
+    } else if (p.vehicle) {
+      this.reviveT = 0;
+      prompt = `<b>[${this.keyFor('interact')}]</b> Get out · <b>Space</b> handbrake · <b>Shift</b> boost · <b>F</b> horn`;
+      if (this.input.pressed('interact')) p.exitVehicle();
+      else if (this.input.pressed('melee')) this.audio.horn2();
     } else {
       this.reviveT = 0;
       const site = !p.isCrow && !p.downed ? this.siege.plantableSite(p.pos) : null;
+      const car = !site && !p.isCrow && !p.downed ? this.vehicles.nearestFree(p.pos, 3.6) : null;
+      if (car) {
+        prompt = `<b>[${this.keyFor('interact')}]</b> Drive the ${car.spec.name}`;
+        if (this.input.pressed('interact')) {
+          p.enterVehicle(car);
+          this.audio.horn2();
+        }
+      }
       if (site) {
         prompt = `<b>[${this.keyFor('interact')}]</b> Plant the Blue Banner — begin the siege`;
         if (this.input.pressed('interact')) {
@@ -857,6 +898,32 @@ export class Game implements GameContext {
     }
     if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad) prompt = '<b>Click</b> to capture the mouse';
     this.hud.setPrompt(prompt);
+  }
+
+  /** Driving into Yakshas knocks them flying (damage scales with speed). */
+  private updateRamming(): void {
+    const v = this.player.vehicle;
+    if (!v) return;
+    const speed = v.speed;
+    const now = this.time;
+    if (speed < 6) return;
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive) continue;
+      const d = Math.hypot(e.pos.x - v.pos.x, e.pos.z - v.pos.z);
+      if (d > v.spec.radius + 0.5 * e.def.scale + 0.4) continue;
+      if ((this.rammed.get(e.id) ?? -1) > now) continue;
+      this.rammed.set(e.id, now + 0.6);
+      const dir = new THREE.Vector3(e.pos.x - v.pos.x, 0, e.pos.z - v.pos.z).normalize().add(v.vel.clone().normalize()).normalize();
+      const dmg = Math.round(speed * 3.2);
+      this.damageEnemy(e.id, dmg, 9, false, dir);
+      const hp = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
+      this.effects.inkStar(hp, 1.2);
+      this.hud.damageNumber(hp, dmg, false);
+      this.audio.hit(false);
+      this.shake(0.2);
+      this.hitStop(0.04);
+      v.vel.multiplyScalar(0.85);
+    }
   }
 
   private keyFor(action: 'interact'): string {
@@ -977,6 +1044,9 @@ export class Game implements GameContext {
       }
     }
     this.audio.setIntensity(intensity);
+    const v = this.player.vehicle;
+    this.audio.engine(v && this.state === 'playing' ? Math.min(1, v.speed / v.spec.maxSpeed) : null);
+    this.hud.setSpeed(v ? Math.round(v.speed * 3.6) : null, v?.drifting ?? false);
     this.audio.update(dt, this.palette.uniforms.uWind.value);
   }
 
@@ -996,7 +1066,7 @@ export class Game implements GameContext {
     u.uWave.value = this.palette.wave;
     u.uWaveColor.value.set(INKS[this.palette.ink].trail);
     const speedTarget = !this.settings.speedLines || this.state === 'title' ? 0
-      : p.crowBoosting ? 1 : p.isCrow ? clamp((p.vel.length() - 22) / 20, 0, 0.6) : p.isSprinting ? 0.25 : 0;
+      : p.vehicle ? clamp((p.vehicle.speed - 16) / 14, 0, 0.8) : p.crowBoosting ? 1 : p.isCrow ? clamp((p.vel.length() - 22) / 20, 0, 0.6) : p.isSprinting ? 0.25 : 0;
     u.uSpeed.value = damp(u.uSpeed.value, speedTarget, 6, 1 / 60);
     u.uDamage.value = p.hurtPulse;
     u.uDamageDir.value.copy(p.hurtDir);

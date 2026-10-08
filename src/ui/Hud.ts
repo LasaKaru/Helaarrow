@@ -48,6 +48,7 @@ export class Hud {
   private readonly feed: HTMLDivElement;
   private readonly downed: HTMLDivElement;
   private readonly fps: HTMLDivElement;
+  private readonly speedo: HTMLDivElement;
   private readonly numbers: DamageNumber[] = [];
   private readonly numberLayer: HTMLDivElement;
   private bannerT = 0;
@@ -109,9 +110,10 @@ export class Hud {
     this.feed = h('div', { class: 'feed' });
     this.downed = h('div', { class: 'downed hidden' });
     this.fps = h('div', { class: 'fps hidden' });
+    this.speedo = h('div', { class: 'speedo hidden' });
     this.numberLayer = h('div', { class: 'numbers' });
     this.labels = h('div', { class: 'labels' });
-    this.root.append(this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
+    this.root.append(this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
   }
 
@@ -211,6 +213,14 @@ export class Hud {
     const html = list.map((p) =>
       `<div class="pm${p.downed ? ' down' : ''}"><span>${escapeHtml(p.name)}</span><i style="width:${Math.max(0, p.health)}%"></i></div>`).join('');
     if (this.party.innerHTML !== html) this.party.innerHTML = html;
+  }
+
+  setSpeed(kmh: number | null, drifting: boolean): void {
+    this.speedo.classList.toggle('hidden', kmh === null);
+    if (kmh !== null) {
+      const html = `<b>${kmh}</b><span>KM/H</span>${drifting ? '<i>DRIFT!</i>' : ''}`;
+      if (this.speedo.innerHTML !== html) this.speedo.innerHTML = html;
+    }
   }
 
   setDowned(text: string | null): void {

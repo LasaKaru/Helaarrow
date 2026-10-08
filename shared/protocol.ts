@@ -57,6 +57,8 @@ export interface AvatarState {
   i: number;
   /** health 0..100 */
   h: number;
+  /** Driving: [vehicleId, x, y, z, yaw, pitch, roll, steer, speed]. */
+  v?: number[];
 }
 
 /** Enemy snapshot row: [id, kind, x, y, z, yaw, hp01, state, burning(0/1), siteId] */
@@ -189,7 +191,8 @@ function isVec3(v: unknown): v is [number, number, number] {
 export function isAvatarState(s: unknown): s is AvatarState {
   if (!s || typeof s !== 'object') return false;
   const a = s as Record<string, unknown>;
-  return isVec3(a.p) && isNum(a.y) && isNum(a.ap) && isNum(a.sp) && isNum(a.f) && isNum(a.d) && isNum(a.i) && isNum(a.h);
+  const vehicleOk = a.v === undefined || (Array.isArray(a.v) && a.v.length === 9 && a.v.every(isNum));
+  return isVec3(a.p) && isNum(a.y) && isNum(a.ap) && isNum(a.sp) && isNum(a.f) && isNum(a.d) && isNum(a.i) && isNum(a.h) && vehicleOk;
 }
 
 export function isGameEvent(e: unknown): e is GameEvent {

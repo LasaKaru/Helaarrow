@@ -19,6 +19,8 @@ export interface ZoneDef {
   siteNames: string[];
   boss: [number, number];
   bossName: string;
+  /** Parked vehicles: [kind, x, z, yaw, colour]. */
+  vehicles: ['tuktuk' | 'jeep', number, number, number, number][];
   /** Per-ink palette accents layered over the shared ink palettes. */
   tint: Partial<Record<number, Partial<InkPalette>>>;
 }
@@ -36,6 +38,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Pennant Ridge', 'Fallen Tablets', 'Obelisk Hollow'],
     boss: [-10, 218],
     bossName: 'Maha Kola, Zone Warden',
+    vehicles: [['jeep', 10.5, -58, 0.1, 0x5a6a3a], ['tuktuk', 5.5, -54, 0.1, 0xb5121b]],
     tint: {},
   },
   [ZoneId.Lanka]: {
@@ -50,6 +53,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Ella Tea Terraces', 'Nine Arch Crossing', 'Water Gardens'],
     boss: [LANKA.sigiriya[0], LANKA.sigiriya[1] - 94],
     bossName: 'Mahasona, Lord of the Lion Gate',
+    vehicles: [['tuktuk', -14, 2.5, 1.92, 0xb5121b], ['tuktuk', -62, 51, -1.05, 0x1f4fa0], ['jeep', 92, 19, 1.18, 0x5a6a3a], ['tuktuk', 44, 0, 1.19, 0x1f7a3a]],
     tint: {
       0: { grassBase: 0x183a1e, grassTip: 0x0a1a0d, petalA: 0xe8457a, petalB: 0xf2b12e, stone: 0xe8dccb },
       3: { petalA: 0xe8457a, petalB: 0xffffff },
@@ -67,6 +71,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Garden of the Taj', 'Steps of Kukulcan', 'Wall Gate'],
     boss: [WONDERS.colosseum[0], WONDERS.colosseum[1]],
     bossName: 'The Ash Gladiator',
+    vehicles: [['jeep', -13, -130, 0.165, 0x8a6a3a], ['tuktuk', -17.5, -142, 0.165, 0xf2a01e]],
     tint: {
       0: { stone: 0xe6d6b8, petalA: 0xe0102f, petalB: 0x2a9d8f },
     },

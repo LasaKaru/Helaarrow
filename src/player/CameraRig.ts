@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, SpringVec3 } from '../core/math';
 import type { World } from '../world/World';
 
-export type CameraMode = 'explore' | 'sprint' | 'aim' | 'crow' | 'downed';
+export type CameraMode = 'explore' | 'sprint' | 'aim' | 'crow' | 'downed' | 'vehicle';
 
 interface ModeParams {
   offset: THREE.Vector3; // right, up, back
@@ -15,6 +15,7 @@ const MODES: Record<CameraMode, ModeParams> = {
   aim: { offset: new THREE.Vector3(0.78, 0.18, 2.25), fov: -10 },
   crow: { offset: new THREE.Vector3(0.0, 0.8, 5.2), fov: 8 },
   downed: { offset: new THREE.Vector3(0.0, 1.5, 4.5), fov: 0 },
+  vehicle: { offset: new THREE.Vector3(0.0, 1.3, 7.0), fov: 6 },
 };
 
 /**
@@ -86,7 +87,7 @@ export class CameraRig {
   update(dt: number, target: THREE.Vector3, fpEye: THREE.Vector3, world: World, speed: number): void {
     this.time += dt;
     const p = MODES[this.mode];
-    const fp = this.firstPerson && this.mode !== 'crow' && this.mode !== 'downed';
+    const fp = this.firstPerson && this.mode !== 'crow' && this.mode !== 'downed' && this.mode !== 'vehicle';
     this.offset.x = damp(this.offset.x, p.offset.x * this.shoulder, 10, dt);
     this.offset.y = damp(this.offset.y, p.offset.y, 10, dt);
     this.offset.z = damp(this.offset.z, p.offset.z * (1 - this.zoom * 0.35), 8, dt);
@@ -146,7 +147,7 @@ export class CameraRig {
       this.trauma = Math.max(0, this.trauma - dt * 1.8);
     }
 
-    const fov = clamp(this.baseFov + this.fovOffset + this.fovPunch + (fp ? 10 : 0), 30 * 1, 120);
+    const fov = clamp(this.baseFov + this.fovOffset + this.fovPunch + (fp ? 10 : 0) + (this.mode === 'vehicle' ? Math.min(16, speed * 0.5) : 0), 30, 120);
     if (Math.abs(cam.fov - fov) > 0.01) {
       cam.fov = fov;
       cam.updateProjectionMatrix();

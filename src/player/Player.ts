@@ -3,6 +3,7 @@ import { HeroModel } from '../characters/HeroModel';
 import { CrowModel } from '../characters/CrowModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { Input } from '../core/Input';
+import type { Vehicle } from '../vehicles/Vehicle';
 import type { CameraRig } from './CameraRig';
 import type { GameContext } from '../game/context';
 import { clamp, damp, dampAngle, wrapAngle, approach } from '../core/math';
@@ -75,6 +76,10 @@ export class Player {
   ink = PLAYER_MAX_INK;
   inkId: InkId = 0;
   isCrow = false;
+  /** The vehicle being driven, if any. */
+  vehicle: Vehicle | null = null;
+  private readonly seatL = new THREE.Vector3();
+  private readonly seatR = new THREE.Vector3();
   downed = false;
   downedTime = 0;
   /** Accumulated invulnerability after respawn / dodge. */
@@ -237,6 +242,7 @@ export class Player {
     this.ctx.shake(0.35 + dmg * 0.01);
     if (this.isCrow) this.setCrow(false);
     if (this.health <= 0) {
+      this.exitVehicle();
       this.downed = true;
       this.downedTime = 0;
       this.drawing = false;
@@ -295,14 +301,15 @@ export class Player {
       if (input.pressed('ink4')) this.setInk(3);
       if (input.pressed('inkNext')) this.setInk(((this.inkId + 1) % 4) as InkId);
       if (input.pressed('inkPrev')) this.setInk(((this.inkId + 3) % 4) as InkId);
-      if (input.pressed('crow')) {
+      if (input.pressed('crow') && !this.vehicle) {
         if (this.isCrow) this.setCrow(false);
         else if (this.crowCooldown <= 0 && this.stamina > 15) this.setCrow(true);
         else this.events.onMessage(this.stamina <= 15 ? 'Too tired to take flight' : 'The ink is still settling…');
       }
     }
 
-    if (this.isCrow) this.updateCrow(dt, input, cam, inputEnabled);
+    if (this.vehicle) this.updateDriving(dt, input, cam, inputEnabled);
+    else if (this.isCrow) this.updateCrow(dt, input, cam, inputEnabled);
     else this.updateHuman(dt, input, cam, inputEnabled);
     this.animate(dt, cam);
   }
@@ -584,6 +591,55 @@ export class Player {
     this.crow.update(dt, this.crowBoost ? 1 : mv.y > 0.1 || this.crowPitch > 0.2 ? 0.8 : 0.25, this.crowBank, this.crowPitch, this.crowBoost);
   }
 
+  enterVehicle(v: Vehicle): void {
+    if (this.isCrow) this.setCrow(false, true);
+    this.vehicle = v;
+    v.driver = this.id;
+    this.drawing = false;
+    this.ctx.audio.drawStop();
+    this.model.cape.invalidate();
+  }
+
+  exitVehicle(): void {
+    const v = this.vehicle;
+    if (!v) return;
+    this.vehicle = null;
+    v.driver = null;
+    // Step out on the driver's side.
+    const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.spec.radius + 0.9);
+    this.pos.set(v.pos.x + side.x, 0, v.pos.z + side.z);
+    this.pos.y = terrainHeight(this.pos.x, this.pos.z);
+    this.ctx.world.colliders.resolve(this.pos, 0.36, 1.7);
+    this.vel.copy(v.vel).multiplyScalar(0.4);
+    this.vel.y = 0;
+    this.model.cape.invalidate();
+  }
+
+  /** Driving: input → vehicle controls; the archer sits on the seat. */
+  private updateDriving(dt: number, input: Input, cam: CameraRig, on: boolean): void {
+    const v = this.vehicle!;
+    const mv = on ? input.move() : { x: 0, y: 0 };
+    const boost = on && input.isDown('sprint') && this.stamina > 1;
+    if (boost) this.stamina = Math.max(0, this.stamina - 12 * dt);
+    else this.stamina = Math.min(this.maxStamina, this.stamina + 10 * dt);
+    const impact = v.update(dt, { throttle: mv.y, steer: mv.x, handbrake: on && input.isDown('jump'), boost }, this.ctx.world.colliders);
+    if (impact > 9) {
+      this.ctx.shake(Math.min(0.8, impact * 0.04));
+      this.ctx.audio.thud();
+      if (impact > 14) this.takeDamage(Math.round((impact - 14) * 2.5), v.pos.clone().add(v.vel), cam.yaw);
+    }
+    v.chassisToWorld(v.spec.seat, this.pos);
+    this.pos.y -= 0.02;
+    this.yaw = v.yaw;
+    this.vel.copy(v.vel);
+    this.grounded = true;
+    cam.mode = 'vehicle';
+  }
+
+  get driving(): boolean {
+    return this.vehicle !== null;
+  }
+
   private speed3(): number {
     return this.vel.length();
   }
@@ -619,8 +675,19 @@ export class Player {
     a.roll = this.dodgeT;
     a.fall = this.downed ? Math.min(1, this.downedTime * 2.2) : 0;
     a.flinch = this.flinch;
+    if (this.vehicle) {
+      const v = this.vehicle;
+      a.speed = 0;
+      a.upper = 'relaxed';
+      a.roll = -1;
+      a.crouch = 0;
+      a.lookYaw = clamp(-v.steer * 0.4, -0.5, 0.5);
+      a.seated = { handL: v.chassisToWorld(v.spec.handL, this.seatL), handR: v.chassisToWorld(v.spec.handR, this.seatR) };
+    } else {
+      a.seated = null;
+    }
     this.model.root.position.copy(this.pos);
-    this.model.root.rotation.y = this.yaw;
+    this.model.root.rotation.set(this.vehicle ? -this.vehicle.pitch : 0, this.yaw, this.vehicle ? this.vehicle.roll : 0, 'YXZ');
     cam.forward(this.aimDir);
     this.model.update(a, this.aimDir, this.drawing);
 

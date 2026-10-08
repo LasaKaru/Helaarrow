@@ -110,6 +110,10 @@ html, body {
 .pm i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--blue); }
 .pm.down { color: var(--red); }
 .downed { position: absolute; bottom: 30%; left: 0; right: 0; text-align: center; font-family: var(--brush); font-size: 26px; letter-spacing: 0.05em; color: var(--red); text-shadow: 0 0 6px var(--paper); }
+.speedo { position: absolute; right: 22px; bottom: 26px; text-align: right; font-family: var(--brush); text-shadow: 2px 2px 0 var(--paper); }
+.speedo b { font-size: 46px; letter-spacing: 0.04em; display: block; line-height: 1; }
+.speedo span { font-size: 14px; letter-spacing: 0.2em; }
+.speedo i { display: block; font-style: normal; color: var(--red); font-size: 22px; animation: pulse 0.3s infinite alternate; }
 .fps { position: absolute; left: 16px; bottom: 12px; font: 600 12px var(--ui); opacity: 0.7; }
 .numbers, .labels { position: absolute; inset: 0; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font-family: var(--brush); font-size: 22px; color: var(--ink); text-shadow: 2px 2px 0 #fff, -1px -1px 0 #fff; will-change: transform; }

@@ -290,6 +290,52 @@ export class GameAudio {
     [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.6, 0.1, 'triangle', undefined, i * 0.12));
   }
 
+  /** Tuk-tuk style double beep. */
+  horn2(): void {
+    this.tone(520, 0.14, 0.14, 'square');
+    this.tone(520, 0.16, 0.14, 'square', undefined, 0.2);
+  }
+
+  private engineNodes: { osc: OscillatorNode; sub: OscillatorNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
+
+  /** Engine loop; pass null to stop. rpm 0..1. */
+  engine(rpm: number | null): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (rpm === null) {
+      if (this.engineNodes) {
+        this.engineNodes.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+        const n = this.engineNodes;
+        window.setTimeout(() => { n.osc.stop(); n.sub.stop(); }, 400);
+        this.engineNodes = null;
+      }
+      return;
+    }
+    if (!this.engineNodes) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      const sub = ctx.createOscillator();
+      sub.type = 'square';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 600;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      osc.connect(filter);
+      sub.connect(filter);
+      filter.connect(gain).connect(this.sfx);
+      osc.start();
+      sub.start();
+      this.engineNodes = { osc, sub, gain, filter };
+    }
+    const t = ctx.currentTime;
+    const n = this.engineNodes;
+    n.osc.frequency.setTargetAtTime(48 + rpm * 120, t, 0.08);
+    n.sub.frequency.setTargetAtTime(24 + rpm * 60, t, 0.08);
+    n.filter.frequency.setTargetAtTime(400 + rpm * 1400, t, 0.08);
+    n.gain.gain.setTargetAtTime(0.05 + rpm * 0.06, t, 0.08);
+  }
+
   ui(): void {
     this.tone(1200, 0.05, 0.05, 'square');
   }

@@ -63,13 +63,15 @@ export interface AnimInput {
   fall: number;
   /** Hit flinch impulse 0..1. */
   flinch: number;
+  /** Seated (driving): world-space hand targets on the handlebar/wheel. */
+  seated: { handL: THREE.Vector3; handR: THREE.Vector3 } | null;
   groundAt: (x: number, z: number) => number;
 }
 
 export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
   return {
     dt: 0, speed: 0, moveX: 0, moveZ: 1, grounded: true, verticalVelocity: 0, crouch: 0, sprint: false,
-    upper: 'relaxed', action: 0, actionStage: 0, aimPitch: 0, lookYaw: 0, roll: -1, fall: 0, flinch: 0, groundAt,
+    upper: 'relaxed', action: 0, actionStage: 0, aimPitch: 0, lookYaw: 0, roll: -1, fall: 0, flinch: 0, seated: null, groundAt,
   };
 }
 
@@ -229,6 +231,8 @@ export class Humanoid {
       minFoot = Math.min(minFoot, g);
     }
     hipY += Math.max(minFoot, -0.25) * (1 - this.airBlend);
+    // Seated: the root is placed on the seat and the hips rest on it.
+    if (inp.seated) hipY = 0.06 - this.rollPivot;
     this.hips.position.y = hipY;
     this.hips.rotation.set(0, Math.sin(this.phase) * 0.12 * moving * (1 - this.bowBlend), Math.cos(this.phase) * 0.04 * moving);
 
@@ -242,7 +246,8 @@ export class Humanoid {
     this.root.updateMatrixWorld(true);
 
     // --- Legs ---------------------------------------------------------------------------------
-    if (inp.fall < 0.05) this.solveLegs(inp, stride, runF, moving);
+    if (inp.seated) this.solveSeatedLegs();
+    else if (inp.fall < 0.05) this.solveLegs(inp, stride, runF, moving);
     else this.relaxLegs();
 
     // --- Arms ---------------------------------------------------------------------------------
@@ -293,6 +298,27 @@ export class Humanoid {
       thigh.getWorldPosition(_b);
       // Knee points forward and slightly outward.
       _c.copy(_b).addScaledVector(_g, 1).add(_d.set(sign * 0.15, 0, 0).applyQuaternion(this.root.quaternion));
+      solveTwoBone(_b, _a, _c, d.thigh * s, d.shin * s, _h);
+      aimBoneWorld(thigh, _f.subVectors(_h, _b), _g);
+      aimBoneWorld(shin, _f.subVectors(_a, _h), _g);
+      aimBoneWorld(foot, _down, _g);
+    }
+  }
+
+  /** Knees forward, feet on the footboard. */
+  private solveSeatedLegs(): void {
+    const d = this.dims;
+    const s = d.scale;
+    this.root.getWorldDirection(_g);
+    for (let i = 0; i < 2; i++) {
+      const sign = i === 0 ? 1 : -1;
+      const thigh = i === 0 ? this.thighL : this.thighR;
+      const shin = i === 0 ? this.shinL : this.shinR;
+      const foot = i === 0 ? this.footL : this.footR;
+      _a.set(sign * (d.hipWidth + 0.04), -0.38, 0.5);
+      this.root.localToWorld(_a);
+      thigh.getWorldPosition(_b);
+      _c.copy(_b).addScaledVector(_g, 1).add(_d.set(0, 0.6, 0));
       solveTwoBone(_b, _a, _c, d.thigh * s, d.shin * s, _h);
       aimBoneWorld(thigh, _f.subVectors(_h, _b), _g);
       aimBoneWorld(shin, _f.subVectors(_a, _h), _g);
@@ -374,6 +400,15 @@ export class Humanoid {
       tL.lerp(new THREE.Vector3(0.0, d.shoulderHeight + 0.05, armLen * 0.95), a);
     }
 
+    if (inp.seated) {
+      // Hands on the handlebar / steering wheel (given in world space).
+      tL.copy(inp.seated.handL);
+      this.chest.worldToLocal(tL);
+      tR.copy(inp.seated.handR);
+      this.chest.worldToLocal(tR);
+      poleL = new THREE.Vector3(0.7, -0.6, -0.2);
+      poleR = new THREE.Vector3(-0.7, -0.6, -0.2);
+    }
     this.solveArm(this.upperArmL, this.foreArmL, tL, poleL);
     this.solveArm(this.upperArmR, this.foreArmR, tR, poleR);
   }
