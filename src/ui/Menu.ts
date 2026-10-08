@@ -16,6 +16,7 @@ export interface MenuActions {
   resume(): void;
   inventory(): void;
   journal(): void;
+  intro(): void;
   quit(): void;
   settingsChanged(): void;
   lookChanged(look: PlayerLook): void;
@@ -135,6 +136,7 @@ export class Menu {
         this.button('Heroes & Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
+        this.button('Watch intro', () => this.actions.intro(), 'ghost'),
       ),
       h('p', { class: 'footnote', html: 'WASD move · Mouse aim · <b>Hold LMB</b> draw, release to loose · <b>1–4</b> inks · <b>Q</b> crow · <b>E</b> plant banner' }),
     );

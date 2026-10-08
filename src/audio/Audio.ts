@@ -22,6 +22,7 @@ export class GameAudio {
   private droneOsc: OscillatorNode[] = [];
   private droneGain!: GainNode;
   private volumes = { master: 0.8, music: 0.5, sfx: 0.9 };
+  private duck = 1;
 
   /** Must be called from a user gesture (browser autoplay policy). */
   init(): void {
@@ -97,7 +98,14 @@ export class GameAudio {
     if (!this.ctx) return;
     this.master.gain.value = this.volumes.master;
     this.music.gain.value = this.volumes.music * 0.6;
-    this.sfx.gain.value = this.volumes.sfx;
+    this.sfx.gain.value = this.volumes.sfx * this.duck;
+  }
+
+  /** Scale sound effects (quieter battle behind the title menu). */
+  setSfxDuck(k: number): void {
+    if (Math.abs(k - this.duck) < 1e-3) return;
+    this.duck = k;
+    this.applyVolumes();
   }
 
   setIntensity(v: number): void {
@@ -334,6 +342,18 @@ export class GameAudio {
     n.sub.frequency.setTargetAtTime(24 + rpm * 60, t, 0.08);
     n.filter.frequency.setTargetAtTime(400 + rpm * 1400, t, 0.08);
     n.gain.gain.setTargetAtTime(0.05 + rpm * 0.06, t, 0.08);
+  }
+
+  /** Title slam: a deep drum hit, a cymbal-like noise wash and a rising horn. */
+  titleSlam(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.drum(t, 48, 1.4, 0.7);
+    this.drum(t + 0.02, 96, 0.5, 0.35);
+    this.noise(1.6, 5200, 0.7, 0.22, 'highpass', 2600, this.music);
+    this.tone(146.83, 1.8, 0.16, 'sawtooth', 220, 0.05, this.music);
+    this.tone(220, 1.6, 0.12, 'triangle', 293.66, 0.12, this.music);
   }
 
   ui(): void {

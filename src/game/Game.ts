@@ -38,6 +38,9 @@ import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } fr
 import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../../shared/protocol';
 import { Powers } from '../combat/Powers';
 import { Missions } from './Missions';
+import { Attract } from './Attract';
+import { Intro, introSeen } from './Intro';
+import { CinematicOverlay } from '../ui/Cinematic';
 import { clamp, damp, smoothstep, TAU } from '../core/math';
 
 type State = 'title' | 'playing' | 'paused' | 'ended';
@@ -72,6 +75,11 @@ export class Game implements GameContext {
   ultCharge = 0;
   powers!: Powers;
   missions!: Missions;
+  readonly attract: Attract;
+  intro: Intro | null = null;
+  private readonly overlay: CinematicOverlay;
+  private titleFade = 0;
+  private introMusic = 0;
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
   private readonly enemies: EnemyManager;
@@ -179,6 +187,15 @@ export class Game implements GameContext {
     });
     this.missions.load(this.zone.id);
 
+    this.attract = new Attract({
+      get player() { return game.player; },
+      get enemies() { return game.enemies; },
+      get world() { return game.world; },
+      get zone() { return game.zone; },
+      spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
+    });
+    this.overlay = new CinematicOverlay(container);
+
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
       host: (mode, zone) => this.connect('', mode, zone),
@@ -186,6 +203,7 @@ export class Game implements GameContext {
       resume: () => this.resume(),
       inventory: () => this.openInventory(false),
       journal: () => this.openJournal(),
+      intro: () => this.playIntro(),
       quit: () => this.quitToTitle(),
       settingsChanged: () => this.applySettings(),
       lookChanged: (look) => this.applyLook(look),
@@ -209,7 +227,48 @@ export class Game implements GameContext {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.pause();
     });
+    if (!introSeen() && !new URLSearchParams(location.search).has('nointro')) this.playIntro();
+    else this.attract.start();
     this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  /** Play the cinematic intro (first visit, or "Watch intro" on the title screen). */
+  playIntro(): void {
+    if (this.state !== 'title' || this.intro) return;
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const game = this;
+    this.menu.show('none');
+    this.hud.show(false);
+    this.titleFade = 0;
+    this.intro = new Intro({
+      get player() { return game.player; },
+      get attract() { return game.attract; },
+      get overlay() { return game.overlay; },
+      zoneId: () => game.zone.id,
+      loadZone: (id) => game.loadZone(id),
+      spawn: (kind, x, z) => game.enemies.spawn(kind, x, z, -2),
+      clearEnemies: () => game.enemies.clear(),
+      flash: (a) => { game.flash = Math.max(game.flash, a); },
+      slamSound: () => game.audio.titleSlam(),
+      music: (level) => { game.introMusic = level; },
+      done: () => {
+        game.intro = null;
+        game.titleFade = 1;
+        game.menu.show('title');
+        game.attract.start();
+      },
+    }, this.cam.camera);
+    this.intro.start();
+  }
+
+  /** Leaving the title screen: stop the intro and the attract-mode bot. */
+  private leaveTitle(): void {
+    this.intro?.abort();
+    this.intro = null;
+    this.attract.stop();
+    this.titleFade = 0;
+    this.overlay.fade(0);
+    this.introMusic = 0;
   }
 
   // --- GameContext ----------------------------------------------------------------------------
@@ -219,7 +278,7 @@ export class Game implements GameContext {
 
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
-    if (this.state === 'playing' || this.state === 'paused') {
+    if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
       list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name });
     }
     for (const r of this.remotes.values()) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
@@ -232,7 +291,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
-    if (id === this.localId) this.player.takeDamage(dmg, from, this.cam.yaw);
+    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg, from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
 
@@ -294,6 +353,7 @@ export class Game implements GameContext {
 
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id): void {
     this.audio.init();
+    this.leaveTitle();
     this.loadZone(zone);
     this.player.exitVehicle();
     for (const v of this.vehicles.vehicles) v.reset();
@@ -364,7 +424,9 @@ export class Game implements GameContext {
     this.menu.inGame = false;
     this.menu.show('title');
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
+    this.player.exitVehicle();
     this.player.setInk(0);
+    this.attract.start();
     this.palette.setInk(0, true);
     this.audio.setIntensity(0);
   }
@@ -614,6 +676,11 @@ export class Game implements GameContext {
     this.effects.confettiBurst(p, 26 + e.def.loot * 2, [0xe0102f, 0x1e3bd6, 0xf2d22e, 0xe0179a, 0x111111], 7);
     this.effects.bubbleBurst(p, 10, 0.6 * e.def.scale);
     this.effects.inkStar(p, 1.6 * e.def.scale);
+    if (this.state === 'title') {
+      // Attract mode: spectacle only, no rewards.
+      this.audio.enemyDeath();
+      return;
+    }
     this.loot.drop(e.pos, Math.ceil(e.def.loot / 2));
     // Gear drops and Ink Shards (every co-op player gets their own).
     const tier = [0, 1, 0, 3][e.kind] ?? 0;
@@ -848,6 +915,7 @@ export class Game implements GameContext {
       dt *= 0.05;
     }
     this.time += dt;
+    this.flash = Math.max(0, this.flash - realDt * 3);
 
     // Day / night cycle (README §8.3).
     const night = this.settings.dayCycle && this.state !== 'title'
@@ -878,7 +946,14 @@ export class Game implements GameContext {
       }
     }
 
-    this.player.update(dt, this.input, this.cam, playing);
+    const titleBot = this.state === 'title' && this.attract.active;
+    if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
+    if (titleBot) this.attract.think(dt);
+    this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, playing || titleBot);
+    this.attract.input.endFrame();
+    if (titleBot) {
+      this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
+    }
     if (playing) this.updateInteraction(dt);
     this.updateDowned();
 
@@ -920,8 +995,16 @@ export class Game implements GameContext {
     this.grass.setPushers(pushers);
 
     // Camera.
-    if (this.state === 'title') this.updateTitleCamera(realDt);
-    else {
+    if (this.state === 'title') {
+      if (this.intro) this.intro.update(realDt);
+      else if (this.attract.active) this.attract.direct(realDt, this.cam.camera, this.menu.current === 'wardrobe');
+      else this.updateTitleCamera(realDt);
+      this.player.model.setFirstPerson(false);
+      if (!this.intro && this.titleFade > 0) {
+        this.titleFade = Math.max(0, this.titleFade - realDt * 1.1);
+        this.overlay.fade(this.titleFade);
+      }
+    } else {
       this.player.model.setFirstPerson(this.cam.firstPerson && !this.player.isCrow && !this.player.downed);
       const pivot = this.player.pivot(new THREE.Vector3());
       const eye = this.player.isCrow ? pivot : this.player.eye(new THREE.Vector3());
@@ -1196,7 +1279,8 @@ export class Game implements GameContext {
   }
 
   private updateAudio(dt: number): void {
-    let intensity = 0;
+    let intensity = this.intro ? this.introMusic : this.attract.mode === 'fight' ? 0.2 : 0;
+    this.audio.setSfxDuck(this.state === 'title' && !this.intro ? 0.35 : 1);
     if (this.state !== 'title') {
       if (this.siege.phase === 'boss') intensity = 1;
       else if (this.siege.phase === 'siege') intensity = 0.55 + Math.min(0.35, this.enemies.aliveCount * 0.05);
@@ -1231,10 +1315,9 @@ export class Game implements GameContext {
     const speedTarget = !this.settings.speedLines || this.state === 'title' ? 0
       : p.vehicle ? clamp((p.vehicle.speed - 16) / 14, 0, 0.8) : p.crowBoosting ? 1 : p.isCrow ? clamp((p.vel.length() - 22) / 20, 0, 0.6) : p.isSprinting ? 0.25 : 0;
     u.uSpeed.value = damp(u.uSpeed.value, speedTarget, 6, 1 / 60);
-    u.uDamage.value = p.hurtPulse;
+    u.uDamage.value = this.state === 'title' ? 0 : p.hurtPulse;
     u.uDamageDir.value.copy(p.hurtDir);
     u.uLowHealth.value = this.state === 'title' ? 0 : clamp(1 - p.health / 35, 0, 1);
-    this.flash = Math.max(0, this.flash - 0.05);
     u.uFlash.value = this.flash;
 
     this.renderer.setRenderTarget(this.post.target);

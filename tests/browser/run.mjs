@@ -22,7 +22,7 @@ try {
   page.setDefaultTimeout(180000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false })));
+  await page.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false })); localStorage.setItem('helarrow.introSeen.v1', '1'); });
   await page.goto('http://localhost:5199/');
   await page.waitForFunction(() => window.helarrow !== undefined);
 

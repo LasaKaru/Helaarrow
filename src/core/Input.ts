@@ -60,7 +60,15 @@ export function keyLabel(code: string): string {
   return map[code] ?? code;
 }
 
-export class Input {
+/** What gameplay code reads from input; implemented by Input and by bots. */
+export interface InputLike {
+  isDown(a: Action): boolean;
+  pressed(a: Action): boolean;
+  released(a: Action): boolean;
+  move(): { x: number; y: number };
+}
+
+export class Input implements InputLike {
   bindings: Bindings;
   mouseSensitivity = 1;
   padSensitivity = 1;

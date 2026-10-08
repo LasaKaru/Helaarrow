@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HeroModel } from '../characters/HeroModel';
 import { CrowModel } from '../characters/CrowModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
-import type { Input } from '../core/Input';
+import type { InputLike } from '../core/Input';
 import type { Vehicle } from '../vehicles/Vehicle';
 import type { CameraRig } from './CameraRig';
 import type { GameContext } from '../game/context';
@@ -275,7 +275,7 @@ export class Player {
     this.vel.y = Math.max(this.vel.y, 4);
   }
 
-  update(dt: number, input: Input, cam: CameraRig, inputEnabled: boolean): void {
+  update(dt: number, input: InputLike, cam: CameraRig, inputEnabled: boolean): void {
     this.iFrames = Math.max(0, this.iFrames - dt);
     this.lastHurt += dt;
     this.flinch = damp(this.flinch, 0, 6, dt);
@@ -314,7 +314,7 @@ export class Player {
     this.animate(dt, cam);
   }
 
-  private updateHuman(dt: number, input: Input, cam: CameraRig, on: boolean): void {
+  private updateHuman(dt: number, input: InputLike, cam: CameraRig, on: boolean): void {
     const mv = on ? input.move() : { x: 0, y: 0 };
     const fwd = cam.flatForward(new THREE.Vector3());
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
@@ -543,7 +543,7 @@ export class Player {
     return origin.addScaledVector(dir, dist);
   }
 
-  private updateCrow(dt: number, input: Input, cam: CameraRig, on: boolean): void {
+  private updateCrow(dt: number, input: InputLike, cam: CameraRig, on: boolean): void {
     cam.mode = 'crow';
     const mv = on ? input.move() : { x: 0, y: 0 };
     this.crowBoost = on && input.isDown('sprint') && this.stamina > 0;
@@ -616,7 +616,7 @@ export class Player {
   }
 
   /** Driving: input → vehicle controls; the archer sits on the seat. */
-  private updateDriving(dt: number, input: Input, cam: CameraRig, on: boolean): void {
+  private updateDriving(dt: number, input: InputLike, cam: CameraRig, on: boolean): void {
     const v = this.vehicle!;
     const mv = on ? input.move() : { x: 0, y: 0 };
     const boost = on && input.isDown('sprint') && this.stamina > 1;
