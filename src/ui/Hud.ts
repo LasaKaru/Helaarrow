@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { h } from './dom';
+import { Minimap, Compass } from './MapView';
 import { INKS, type InkId } from '../../shared/inks';
 
 interface DamageNumber {
@@ -23,6 +24,8 @@ export interface PartyEntry {
 export class Hud {
   readonly root: HTMLDivElement;
   readonly labels: HTMLDivElement;
+  readonly minimap: Minimap;
+  readonly compass: Compass;
   private readonly health: HTMLDivElement;
   private readonly healthGhost: HTMLDivElement;
   private readonly stamina: HTMLDivElement;
@@ -122,6 +125,8 @@ export class Hud {
     this.speedo = h('div', { class: 'speedo hidden' });
     this.numberLayer = h('div', { class: 'numbers' });
     this.labels = h('div', { class: 'labels' });
+    this.minimap = new Minimap(this.root);
+    this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
   }

@@ -25,7 +25,7 @@ import { ULT_KILLS, type AbilityId } from '../../shared/abilities';
 /** What the Scribe's merchant sells at reclaimed banners. */
 const SHOP_STOCK = ['herb', 'vial', 'tea', 'bow-dunu', 'bow-swift', 'quiver-lacquer', 'charm-lotus', 'charm-feather', 'bow-colossus', 'charm-elephant'];
 import { CameraRig } from '../player/CameraRig';
-import { Input, keyLabel } from '../core/Input';
+import { Input, keyLabel, type Action } from '../core/Input';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
 import { Menu } from '../ui/Menu';
@@ -42,6 +42,7 @@ import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
+import { buildMapBase, mapScreen, type MapMarker } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
 import { MISSIONS } from '../../shared/missions';
 import { clamp, damp, smoothstep, TAU } from '../core/math';
@@ -84,6 +85,10 @@ export class Game implements GameContext {
   private titleFade = 0;
   private readonly social: Social;
   private chatHintShown = false;
+  private mapBase: { zone: ZoneId; canvas: HTMLCanvasElement } | null = null;
+  private mapView: { dispose(): void } | null = null;
+  /** Player-placed waypoint from the world map. */
+  waypoint: [number, number] | null = null;
   private introMusic = 0;
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
@@ -210,6 +215,7 @@ export class Game implements GameContext {
       resume: () => this.resume(),
       inventory: () => this.openInventory(false),
       journal: () => this.openJournal(),
+      map: () => this.openMap(),
       intro: () => this.playIntro(),
       quit: () => this.quitToTitle(),
       settingsChanged: () => this.applySettings(),
@@ -440,6 +446,7 @@ export class Game implements GameContext {
 
   private resume(): void {
     if (this.state !== 'paused') return;
+    this.closeMapView();
     this.state = 'playing';
     this.menu.show('none');
     this.input.enabled = true;
@@ -448,6 +455,8 @@ export class Game implements GameContext {
   }
 
   private quitToTitle(): void {
+    this.closeMapView();
+    this.waypoint = null;
     this.social.clear();
     this.net?.close();
     this.net = null;
@@ -877,6 +886,55 @@ export class Game implements GameContext {
     }
   }
 
+  /** The baked paper map for the current zone (built on first use per zone). */
+  private zoneMap(): HTMLCanvasElement {
+    if (!this.mapBase || this.mapBase.zone !== this.zone.id) {
+      this.mapBase = { zone: this.zone.id, canvas: buildMapBase(this.zone, this.world.colliders.all) };
+    }
+    return this.mapBase.canvas;
+  }
+
+  /** Everything the minimap, compass and world map show. */
+  mapMarkers(range = Infinity): MapMarker[] {
+    const p = this.player.pos;
+    const out: MapMarker[] = [];
+    const near = (x: number, z: number): boolean => Math.abs(x - p.x) < range && Math.abs(z - p.z) < range;
+    for (const n of this.zone.pois) if (near(n[1], n[2])) out.push({ kind: 'poi', x: n[1], z: n[2], label: n[0] });
+    this.siege.sites.forEach((s, i) => out.push({ kind: s.state === 2 ? 'site-blue' : s.state === 1 ? 'site-siege' : 'site-red', x: s.pos.x, z: s.pos.z, label: this.zone.siteNames[i] }));
+    for (const v of this.vehicles.vehicles) if (near(v.pos.x, v.pos.z) && v !== this.player.vehicle) out.push({ kind: 'vehicle', x: v.pos.x, z: v.pos.z });
+    for (const m of this.missions.markers()) out.push({ kind: m.kind, x: m.x, z: m.z, label: m.label });
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive) continue;
+      const kind = e.kind === EnemyKind.Warden ? 'boss' : e.kind === EnemyKind.Brute ? 'brute' : 'enemy';
+      if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
+    }
+    for (const g of this.social.pingMarkers()) out.push({ kind: 'ping', x: g.x, z: g.z, label: g.label });
+    if (this.waypoint) out.push({ kind: 'waypoint', x: this.waypoint[0], z: this.waypoint[1] });
+    for (const r of this.remotes.values()) out.push({ kind: 'ally', x: r.pos.x, z: r.pos.z, yaw: r.yaw, label: r.name });
+    out.push({ kind: 'player', x: p.x, z: p.z, yaw: this.player.yaw, label: this.player.name });
+    return out;
+  }
+
+  private openMap(): void {
+    this.pause();
+    this.closeMapView();
+    const view = mapScreen(this.zone, this.zoneMap(), () => this.mapMarkers(), [this.player.pos.x, this.player.pos.z], this.waypoint, {
+      close: () => this.resume(),
+      click: () => this.audio.ui(),
+      setWaypoint: (w) => {
+        this.waypoint = w;
+        if (w) this.effects.spawnBeam(new THREE.Vector3(w[0], this.world.heightAt(w[0], w[1]), w[1]), 40, 1.5, 0xf2c22e);
+      },
+    });
+    this.mapView = view;
+    this.menu.showCustom('map', view.el);
+  }
+
+  private closeMapView(): void {
+    this.mapView?.dispose();
+    this.mapView = null;
+  }
+
   /** Mission journal: sieges plus side missions. */
   private openJournal(): void {
     this.pause();
@@ -949,11 +1007,18 @@ export class Game implements GameContext {
     // Pause toggle.
     if (this.input.pressed('pause')) {
       if (this.state === 'playing') this.pause();
-      else if (this.state === 'paused' && (this.menu.current === 'pause' || this.menu.current === 'inventory')) this.resume();
+      else if (this.state === 'paused' && ['pause', 'inventory', 'journal', 'map'].includes(this.menu.current)) this.resume();
     }
-    if (this.input.pressed('inventory')) {
-      if (this.state === 'playing') this.openInventory(false);
-      else if (this.state === 'paused' && this.menu.current === 'inventory') this.resume();
+    // Panel hotkeys toggle their screen.
+    const panels: [Action, 'inventory' | 'journal' | 'map', () => void][] = [
+      ['inventory', 'inventory', () => this.openInventory(false)],
+      ['journal', 'journal', () => this.openJournal()],
+      ['map', 'map', () => this.openMap()],
+    ];
+    for (const [action, screen, open] of panels) {
+      if (!this.input.pressed(action) || this.social.chatOpen) continue;
+      if (this.state === 'playing') open();
+      else if (this.state === 'paused' && this.menu.current === screen) this.resume();
     }
     if (this.state === 'playing' && !this.social.chatOpen) {
       if (this.input.pressed('chat')) this.openChat();
@@ -1335,6 +1400,17 @@ export class Game implements GameContext {
     this.hud.setParty([...this.remotes.values()].map((r) => ({ id: r.id, name: r.name, health: r.health, downed: r.downed })));
     this.hud.update(dt, this.cam.camera, this.width, this.height);
     this.social.update(dt, this.cam.camera, this.player.pos, this.width, this.height);
+    // Minimap + compass.
+    const pp = this.player.pos;
+    if (this.waypoint && Math.hypot(this.waypoint[0] - pp.x, this.waypoint[1] - pp.z) < 8) {
+      this.waypoint = null;
+      this.hud.toast('Waypoint reached');
+    }
+    this.hud.minimap.setBase(this.zoneMap());
+    const range = this.player.isCrow ? 150 : this.player.vehicle ? 110 : 70;
+    const markers = this.mapMarkers(range * 1.6);
+    this.hud.minimap.update(dt, pp.x, pp.z, this.cam.yaw, range, markers);
+    this.hud.compass.update(pp.x, pp.z, this.cam.yaw, markers.filter((m) => m.kind === 'target' || m.kind === 'waypoint' || m.kind === 'ping' || m.kind === 'boss' || m.kind === 'site-red' || m.kind === 'site-siege' || m.kind === 'ally'));
   }
 
   /** Arrow glyph pointing toward a world position relative to the camera. */

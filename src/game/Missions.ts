@@ -367,6 +367,22 @@ export class Missions {
     }
   }
 
+  /** Map markers: mission givers with work on offer, and the active objective's points. */
+  markers(): { kind: 'giver' | 'target' | 'relic'; x: number; z: number; label: string }[] {
+    const out: { kind: 'giver' | 'target' | 'relic'; x: number; z: number; label: string }[] = [];
+    for (const n of this.npcs) {
+      const run = this.runs.get(n.def.mission);
+      if (run?.status === 'available') out.push({ kind: 'giver', x: n.def.pos[0], z: n.def.pos[1], label: n.def.name });
+    }
+    const run = this.active;
+    if (run) {
+      for (const r of run.relics) out.push({ kind: 'relic', x: r.position.x, z: r.position.z, label: run.def.title });
+      const o = this.objective();
+      if (o?.target && run.def.type !== 'relics') out.push({ kind: 'target', x: o.target[0], z: o.target[1], label: run.def.title });
+    }
+    return out;
+  }
+
   journal(): JournalEntry[] {
     return [...this.runs.values()].map((r) => {
       const item = r.def.reward.item ? ITEMS[r.def.reward.item] : undefined;

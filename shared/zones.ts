@@ -19,6 +19,8 @@ export interface ZoneDef {
   siteNames: string[];
   boss: [number, number];
   bossName: string;
+  /** Named landmarks for the map: [name, x, z]. */
+  pois: [string, number, number][];
   /** Parked vehicles: [kind, x, z, yaw, colour]. */
   vehicles: ['tuktuk' | 'jeep', number, number, number, number][];
   /** Per-ink palette accents layered over the shared ink palettes. */
@@ -38,6 +40,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Pennant Ridge', 'Fallen Tablets', 'Obelisk Hollow'],
     boss: [-10, 218],
     bossName: 'Maha Kola, Zone Warden',
+    pois: [['Mesa Castle', -40, 470], ['Black Cathedral', -260, 400], ['North Colonnade', 210, 420], ['East Colonnade', 360, 180], ['West Gate', -400, -170], ['The Monolith', 330, -330], ['South Cathedral', 60, -470], ['Hollow Gate', -150, 430], ['Warden’s Ring', -10, 218]],
     vehicles: [['jeep', 10.5, -58, 0.1, 0x5a6a3a], ['tuktuk', 5.5, -54, 0.1, 0xb5121b]],
     tint: {},
   },
@@ -53,6 +56,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Ella Tea Terraces', 'Nine Arch Crossing', 'Water Gardens'],
     boss: [LANKA.sigiriya[0], LANKA.sigiriya[1] - 94],
     bossName: 'Mahasona, Lord of the Lion Gate',
+    pois: [['Sigiriya', 0, 205], ['Lion Gate', 0, 111], ['Water Gardens', -95, 150], ['Nine Arch Bridge', -100, -120], ['Tea Estate', 200, -66], ['Village', -60, 50], ['Lotus Tower', -470, 380]],
     vehicles: [['tuktuk', -14, 2.5, 1.92, 0xb5121b], ['tuktuk', -62, 51, -1.05, 0x1f4fa0], ['jeep', 92, 19, 1.18, 0x5a6a3a], ['tuktuk', 44, 0, 1.19, 0x1f7a3a]],
     tint: {
       0: { grassBase: 0x183a1e, grassTip: 0x0a1a0d, petalA: 0xe8457a, petalB: 0xf2b12e, stone: 0xe8dccb },
@@ -71,6 +75,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Garden of the Taj', 'Steps of Kukulcan', 'Wall Gate'],
     boss: [WONDERS.colosseum[0], WONDERS.colosseum[1]],
     bossName: 'The Ash Gladiator',
+    pois: [['Colosseum', 0, 150], ['Taj Mahal', -150, -60], ['El Castillo', 140, -40], ['Great Wall', 205, -130], ['Petra', -312, 70], ['Machu Picchu', -280, -470], ['Statue Peak', -420, 330]],
     vehicles: [['jeep', -13, -130, 0.165, 0x8a6a3a], ['tuktuk', -17.5, -142, 0.165, 0xf2a01e]],
     tint: {
       0: { stone: 0xe6d6b8, petalA: 0xe0102f, petalB: 0x2a9d8f },

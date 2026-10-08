@@ -144,6 +144,11 @@ export class Social {
     while (this.pings.length > 6) this.pings.shift()!.el.remove();
   }
 
+  /** Live pings for the minimap and compass. */
+  pingMarkers(): { x: number; z: number; label: string }[] {
+    return this.pings.map((p) => ({ x: p.pos.x, z: p.pos.z, label: p.el.querySelector('.ping-name')?.textContent ?? '' }));
+  }
+
   update(dt: number, camera: THREE.Camera, from: THREE.Vector3, width: number, height: number): void {
     for (let i = this.pings.length - 1; i >= 0; i--) {
       const p = this.pings[i];

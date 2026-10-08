@@ -16,6 +16,7 @@ export interface MenuActions {
   resume(): void;
   inventory(): void;
   journal(): void;
+  map(): void;
   intro(): void;
   quit(): void;
   settingsChanged(): void;
@@ -23,7 +24,7 @@ export interface MenuActions {
   click(): void;
 }
 
-type Screen = 'title' | 'zones' | 'inventory' | 'journal' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+type Screen = 'title' | 'zones' | 'inventory' | 'journal' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -68,6 +69,7 @@ export class Menu {
       end: () => h('div'),
       inventory: () => h('div'),
       journal: () => h('div'),
+      map: () => h('div'),
     };
     this.root.append(build[screen]());
   }
@@ -88,7 +90,7 @@ export class Menu {
   }
 
   /** Show an externally built screen (inventory, journal). */
-  showCustom(screen: 'inventory' | 'journal', el: HTMLElement): void {
+  showCustom(screen: 'inventory' | 'journal' | 'map', el: HTMLElement): void {
     this.screen = screen;
     this.root.classList.remove('hidden');
     this.root.classList.add('dim');
@@ -416,6 +418,7 @@ export class Menu {
         this.button('Resume', () => this.actions.resume(), 'primary'),
         this.button('Inventory', () => this.actions.inventory()),
         this.button('Journal', () => this.actions.journal()),
+        this.button('Map', () => this.actions.map()),
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'pause'; this.show('controls'); }),

@@ -59,7 +59,7 @@ html, body {
 .objective { font-family: var(--hand); font-size: 14px; max-width: 46vw; text-shadow: 0 0 6px var(--paper), 0 0 2px var(--paper); }
 .netinfo { font-family: var(--ui); font-size: 11px; opacity: 0.7; font-weight: 600; letter-spacing: 0.08em; }
 
-.boss { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; }
+.boss { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; }
 .boss-name { font-family: var(--brush); font-size: 22px; letter-spacing: 0.08em; text-shadow: 0 0 6px var(--paper); }
 .boss-bar { height: 10px; background: rgba(17, 17, 17, 0.2); transform: skewX(-14deg); overflow: hidden; border: 2px solid var(--ink); }
 .boss-fill { height: 100%; background: var(--red); transition: width 0.1s; }
@@ -103,7 +103,7 @@ html, body {
 .toasts { position: absolute; left: 16px; top: 38%; display: grid; gap: 6px; }
 .toast { font-family: var(--hand); font-size: 14px; background: rgba(255, 255, 255, 0.9); border-left: 4px solid var(--red); padding: 4px 10px; transition: opacity 0.5s, transform 0.5s; }
 .toast.out { opacity: 0; transform: translateX(-20px); }
-.feed { position: absolute; right: 16px; top: 130px; display: grid; gap: 4px; justify-items: end; }
+.feed { position: absolute; right: 16px; top: 292px; display: grid; gap: 4px; justify-items: end; }
 .feed-line { font-family: var(--hand); font-size: 13px; background: rgba(255, 255, 255, 0.85); padding: 2px 8px; }
 .party { position: absolute; left: 16px; top: 64px; display: grid; gap: 6px; width: 170px; }
 .pm { position: relative; font-family: var(--brush); font-size: 14px; letter-spacing: 0.05em; padding-bottom: 5px; }
@@ -339,3 +339,22 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .ping-name { font-size: 14px; }
 .ping-dist { font-size: 12px; font-family: var(--hand); color: var(--ink); }
 @keyframes ping-bob { 50% { transform: translateY(-5px); } }
+
+/* --- Minimap, compass, world map ------------------------------------------------------------ */
+.minimap { position: absolute; top: 112px; right: 16px; width: 168px; height: 168px; border-radius: 50%; filter: drop-shadow(3px 3px 0 rgba(17, 17, 17, 0.85)); }
+.minimap-canvas { width: 168px; height: 168px; display: block; }
+.minimap-key { position: absolute; left: -2px; bottom: 4px; font-family: var(--brush); font-size: 13px; background: var(--paper); border: 2px solid var(--ink); padding: 0 5px; }
+.compass { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); pointer-events: none; }
+.compass-canvas { width: 420px; height: 30px; display: block; max-width: 44vw; }
+.worldmap { width: min(1180px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
+.map-body { display: grid; grid-template-columns: 1fr 170px; gap: 12px; min-height: 0; }
+.worldmap-canvas { width: 100%; height: 100%; min-height: 240px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); cursor: crosshair; touch-action: none; background: #d9d5c8; }
+.map-legend { display: grid; align-content: start; gap: 4px; font: 13px var(--ui); }
+.legend-row { display: flex; align-items: center; gap: 6px; }
+.map-help { font-family: var(--hand); font-size: 13px; }
+@media (max-width: 720px) {
+  .minimap { width: 120px; height: 120px; top: 120px; }
+  .minimap-canvas { width: 120px; height: 120px; }
+  .map-body { grid-template-columns: 1fr; }
+  .map-legend { display: none; }
+}
