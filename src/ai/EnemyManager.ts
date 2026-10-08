@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { BossDirector, Hazards } from './Boss';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
-import { terrainHeight, PLAY_RADIUS } from '../../shared/terrain';
+import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
 import type { EnemyRow } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from '../game/context';
 import { segmentCapsule, segmentSphere, clamp, damp } from '../core/math';
@@ -60,7 +61,20 @@ export class EnemyManager {
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
 
-  constructor(private readonly ctx: GameContext) {}
+  constructor(private readonly ctx: GameContext) {
+    this.hazards = new Hazards(ctx);
+  }
+
+  readonly hazards: Hazards;
+  /** Warden brain (authority only, while a Warden lives). */
+  boss: BossDirector | null = null;
+  zoneId: ZoneId = ZoneId.Meadows;
+  onBossPhase: (phase: number, boss: Yaksha) => void = () => undefined;
+
+  private makeBoss(e: Yaksha): void {
+    this.boss = new BossDirector(this.ctx, this.hazards, this.zoneId, (p, b) => this.onBossPhase(p, b));
+    this.boss.phase = e.hp01 < 0.33 ? 3 : e.hp01 < 0.66 ? 2 : 1;
+  }
 
   spawn(kind: EnemyKind, x: number, z: number, siteId = -1): Yaksha {
     const e = new Yaksha(this.nextId++, kind, this.ctx.scene);
@@ -69,6 +83,7 @@ export class EnemyManager {
     e.yaw = Math.random() * Math.PI * 2;
     e.setState(AIState.Spawn);
     this.enemies.set(e.id, e);
+    if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
     return e;
   }
 
@@ -116,6 +131,15 @@ export class EnemyManager {
   applyDamage(id: number, dmg: number, ink: number, head: boolean, dir: THREE.Vector3, by: string): void {
     const e = this.enemies.get(id);
     if (!e || !e.alive) return;
+    if (e.kind === EnemyKind.Warden && this.boss) {
+      const k = this.boss.damageScale();
+      if (k === 0) {
+        e.hitShowT = 3;
+        this.ctx.effects.ring(e.pos, 3, 0xe0102f, 0.25);
+        return;
+      }
+      dmg *= k;
+    }
     e.hp -= dmg;
     e.lastHitBy = by;
     e.flinchNow();
@@ -193,6 +217,8 @@ export class EnemyManager {
     const now = this.ctx.time;
     for (let i = this.zones.length - 1; i >= 0; i--) if (this.zones[i].until < now) this.zones.splice(i, 1);
     for (let i = this.walls.length - 1; i >= 0; i--) if (this.walls[i].until < now) this.walls.splice(i, 1);
+    this.hazards.update(dt);
+    if (this.boss && ![...this.enemies.values()].some((e) => e.kind === EnemyKind.Warden && e.alive)) this.boss = null;
     if (this.ctx.isAuthority) {
       const targets = this.ctx.targets();
       for (const e of this.enemies.values()) this.think(e, dt, targets);
@@ -245,6 +271,8 @@ export class EnemyManager {
       if (e.pos.distanceTo(z.pos) < z.radius) e.rooted = 1;
     }
     const slow = e.rooted ? 0.35 : 1;
+    // Wardens: scripted signature moves and phase roars take over when active.
+    if (e.kind === EnemyKind.Warden && this.boss && e.alive && this.boss.control(e, dt, targets)) return;
 
     // Target: nearest living player (crows high in the sky are ignored by melee).
     let target: TargetInfo | null = null;
@@ -311,7 +339,7 @@ export class EnemyManager {
           want.copy(tangent).multiplyScalar(d.walkSpeed * 0.8).addScaledVector(toN, radial * d.walkSpeed);
           if (this.requestToken(e, target.id)) e.state = AIState.Chase;
         } else {
-          const speed = dist > 12 ? d.runSpeed : d.walkSpeed * 1.2;
+          const speed = (dist > 12 ? d.runSpeed : d.walkSpeed * 1.2) * (e.kind === EnemyKind.Warden && this.boss ? this.boss.rage : 1);
           want.copy(toN).multiplyScalar(speed);
         }
         e.faceToward(tp.x, tp.z, dt, 6);
@@ -550,10 +578,13 @@ export class EnemyManager {
       e.pos.copy(e.netTo);
       e.yaw = e.netToYaw;
       if (e.alive) e.setState(AIState.Chase);
+      if (e.alive && e.kind === EnemyKind.Warden) this.makeBoss(e);
     }
   }
 
   clear(): void {
+    this.hazards.clear();
+    this.boss = null;
     for (const e of this.enemies.values()) e.dispose(this.ctx.scene);
     this.enemies.clear();
     this.tokens.clear();

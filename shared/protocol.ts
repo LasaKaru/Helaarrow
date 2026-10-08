@@ -84,7 +84,7 @@ export interface WorldSnapshot {
   zone?: number;
 }
 
-export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder'] as const;
+export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder', 'bwave', 'bbone', 'bpool', 'bline', 'bleap', 'bphase'] as const;
 export type FxKind = (typeof FX_KINDS)[number];
 
 /** Gameplay events relayed to everyone in the room. */

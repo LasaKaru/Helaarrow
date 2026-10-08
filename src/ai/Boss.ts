@@ -1,0 +1,400 @@
+import * as THREE from 'three';
+import { terrainHeight, ZoneId } from '../../shared/terrain';
+import type { FxKind } from '../../shared/protocol';
+import type { GameContext, TargetInfo } from '../game/context';
+import { AIState, type Yaksha } from './Yaksha';
+
+const TAU = Math.PI * 2;
+const RED = 0xe0102f;
+
+type HazardKind = 'bwave' | 'bbone' | 'bpool' | 'bline' | 'bleap';
+
+interface Hazard {
+  kind: HazardKind;
+  pos: THREE.Vector3;
+  c: number;
+  t: number;
+  authoritative: boolean;
+  meshes: THREE.Mesh[];
+  hit: Set<string>;
+  tick: number;
+}
+
+const discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
+const ringGeo = new THREE.RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2);
+const lineGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
+const spearGeo = new THREE.ConeGeometry(0.35, 3.2, 6);
+const mat = (color: number, opacity: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({
+  color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4,
+});
+
+/** Lifetimes, seconds. */
+const BONE_DELAY = 1.3;
+const LINE_TIME = 1.1;
+const CHARGE_LEN = 26;
+
+/**
+ * Boss arena hazards: shockwave rings to jump over, bone-rain strikes,
+ * lingering ink pools, and the telegraphs for leaps and charges. They run
+ * on every client for visuals; only the authority's copy deals damage.
+ */
+export class Hazards {
+  private readonly list: Hazard[] = [];
+
+  constructor(private readonly ctx: GameContext) {}
+
+  add(kind: HazardKind, pos: THREE.Vector3, c: number, authoritative: boolean): void {
+    const h: Hazard = { kind, pos: pos.clone(), c, t: 0, authoritative, meshes: [], hit: new Set(), tick: 0 };
+    const y = terrainHeight(pos.x, pos.z) + 0.14;
+    const place = (m: THREE.Mesh): THREE.Mesh => {
+      m.position.set(pos.x, y, pos.z);
+      m.renderOrder = 3;
+      m.frustumCulled = false;
+      this.ctx.scene.add(m);
+      h.meshes.push(m);
+      return m;
+    };
+    switch (kind) {
+      case 'bwave':
+        place(new THREE.Mesh(ringGeo, mat(0x111111, 0.85)));
+        break;
+      case 'bbone':
+      case 'bleap': {
+        const r = kind === 'bbone' ? 2.4 : 6;
+        place(new THREE.Mesh(discGeo, mat(RED, 0.16))).scale.setScalar(r);
+        place(new THREE.Mesh(discGeo, mat(RED, 0.42))).scale.setScalar(0.01);
+        break;
+      }
+      case 'bpool': {
+        const m = place(new THREE.Mesh(discGeo, mat(0x5a0010, 0.7)));
+        m.scale.setScalar(0.01);
+        break;
+      }
+      case 'bline': {
+        const area = place(new THREE.Mesh(lineGeo, mat(RED, 0.16)));
+        const fill = place(new THREE.Mesh(lineGeo, mat(RED, 0.42)));
+        for (const m of [area, fill]) m.rotation.y = c;
+        area.scale.set(3.2, 1, CHARGE_LEN);
+        fill.scale.set(3.2, 1, 0.01);
+        break;
+      }
+    }
+    this.list.push(h);
+  }
+
+  update(dt: number): void {
+    const targets = this.list.some((h) => h.authoritative) ? this.ctx.targets() : [];
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const h = this.list[i];
+      h.t += dt;
+      let done = false;
+      switch (h.kind) {
+        case 'bwave': {
+          const r = 2 + h.t * 13;
+          h.meshes[0].scale.setScalar(r);
+          (h.meshes[0].material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - Math.max(0, r / h.c - 0.7) / 0.3);
+          if (h.authoritative) {
+            for (const t of targets) {
+              if (!t.alive || h.hit.has(t.id)) continue;
+              const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
+              const d = Math.hypot(t.pos.x - h.pos.x, t.pos.z - h.pos.z);
+              if (alt < 0.8 && Math.abs(d - r) < 1.1) {
+                h.hit.add(t.id);
+                this.ctx.damagePlayer(t.id, 18, h.pos);
+              }
+            }
+          }
+          done = r >= h.c;
+          break;
+        }
+        case 'bbone':
+        case 'bleap': {
+          const dur = h.kind === 'bbone' ? BONE_DELAY : h.c;
+          const r = h.kind === 'bbone' ? 2.4 : 6;
+          h.meshes[1].scale.setScalar(Math.max(0.01, r * Math.min(1, h.t / dur)));
+          if (h.kind === 'bbone' && h.t >= dur && h.meshes.length === 2) {
+            // The bone spear drops.
+            const spear = new THREE.Mesh(spearGeo, new THREE.MeshToonMaterial({ color: 0xe8e2d0 }));
+            spear.rotation.x = Math.PI;
+            spear.position.set(h.pos.x, terrainHeight(h.pos.x, h.pos.z) + 1.2, h.pos.z);
+            this.ctx.scene.add(spear);
+            h.meshes.push(spear);
+            this.ctx.effects.shardBurst(h.pos.clone().setY(h.pos.y + 0.4), 14, 6, 0xe8e2d0);
+            this.ctx.effects.ring(h.pos, 2.6, 0x111111, 0.35);
+            this.ctx.audio.thud();
+            if (h.authoritative) {
+              for (const t of targets) {
+                if (t.alive && Math.hypot(t.pos.x - h.pos.x, t.pos.z - h.pos.z) < r) this.ctx.damagePlayer(t.id, 22, h.pos);
+              }
+            }
+          }
+          done = h.kind === 'bbone' ? h.t > dur + 1.2 : h.t > dur;
+          break;
+        }
+        case 'bpool': {
+          const grow = Math.min(1, h.t / 0.5), fade = Math.min(1, (h.c - h.t) / 0.8);
+          h.meshes[0].scale.setScalar(Math.max(0.01, 3.2 * grow));
+          (h.meshes[0].material as THREE.MeshBasicMaterial).opacity = 0.7 * Math.max(0, fade);
+          if (Math.random() < dt * 6) this.ctx.effects.ember(h.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 5, 0.2, (Math.random() - 0.5) * 5)));
+          h.tick -= dt;
+          if (h.authoritative && h.tick <= 0) {
+            h.tick = 0.5;
+            for (const t of targets) {
+              const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
+              if (t.alive && alt < 1 && Math.hypot(t.pos.x - h.pos.x, t.pos.z - h.pos.z) < 3.2) this.ctx.damagePlayer(t.id, 4, h.pos);
+            }
+          }
+          done = h.t >= h.c;
+          break;
+        }
+        case 'bline':
+          h.meshes[1].scale.set(3.2, 1, Math.max(0.01, CHARGE_LEN * Math.min(1, h.t / LINE_TIME)));
+          done = h.t > LINE_TIME + 0.9;
+          break;
+      }
+      if (done) {
+        for (const m of h.meshes) {
+          this.ctx.scene.remove(m);
+          (m.material as THREE.Material).dispose();
+        }
+        this.list.splice(i, 1);
+      }
+    }
+  }
+
+  clear(): void {
+    for (const h of this.list) for (const m of h.meshes) {
+      this.ctx.scene.remove(m);
+      (m.material as THREE.Material).dispose();
+    }
+    this.list.length = 0;
+  }
+}
+
+type Move = 'wave' | 'bone' | 'leap' | 'charge';
+
+const MOVES: Record<ZoneId, Move[]> = {
+  [ZoneId.Meadows]: ['bone', 'wave', 'bone'],
+  [ZoneId.Lanka]: ['leap', 'wave', 'leap'],
+  [ZoneId.Wonders]: ['charge', 'wave', 'charge'],
+};
+
+export const PHASE_LINES: Record<ZoneId, string[]> = {
+  [ZoneId.Meadows]: ['', 'Maha Kola calls down the bone rain', 'Maha Kola is enraged'],
+  [ZoneId.Lanka]: ['', 'Mahasona bares the Lion Gate’s fangs', 'Mahasona’s fury shakes the highlands'],
+  [ZoneId.Wonders]: ['', 'The Ash Gladiator lowers his spear', 'The arena burns for the Ash Gladiator'],
+};
+
+/**
+ * Authority-side Warden brain (README §11.4): three HP phases with an
+ * invulnerable roar between them, zone-specific signature moves on a
+ * timer, arena hazards from phase two, and a rage speed-up in phase three.
+ */
+export class BossDirector {
+  phase = 1;
+  /** Speed multiplier (phase three). */
+  rage = 1;
+  private specialT = 7;
+  private poolT = 10;
+  private move: Move | null = null;
+  private moveT = 0;
+  private roarT = 0;
+  private vulnerableT = 0;
+  private moveIndex = 0;
+  private readonly from = new THREE.Vector3();
+  private readonly to = new THREE.Vector3();
+  private chargeDir = new THREE.Vector3();
+  private chargeHit = new Set<string>();
+
+  constructor(
+    private readonly ctx: GameContext,
+    private readonly hazards: Hazards,
+    private readonly zone: ZoneId,
+    private readonly onPhase: (phase: number, boss: Yaksha) => void,
+  ) {}
+
+  private fx(f: FxKind, p: THREE.Vector3, c: number): void {
+    this.ctx.send({ k: 'fx', f, p: [p.x, p.y, p.z], c });
+  }
+
+  private hazard(kind: HazardKind, p: THREE.Vector3, c: number): void {
+    this.hazards.add(kind, p, c, true);
+    this.fx(kind, p, c);
+  }
+
+  /** Damage multiplier: 0 while roaring between phases, 1.5 when stunned after a charge. */
+  damageScale(): number {
+    return this.roarT > 0 ? 0 : this.vulnerableT > 0 ? 1.5 : 1;
+  }
+
+  /**
+   * Run the boss this frame. Returns true when a scripted move owns the
+   * boss (the normal AI must not move it).
+   */
+  control(e: Yaksha, dt: number, targets: TargetInfo[]): boolean {
+    // Phase transitions.
+    const want = e.hp01 < 0.33 ? 3 : e.hp01 < 0.66 ? 2 : 1;
+    if (want > this.phase) {
+      this.phase = want;
+      this.roarT = 2.4;
+      this.move = null;
+      this.rage = want === 3 ? 1.3 : 1;
+      e.setState(AIState.Cast);
+      this.onPhase(want, e);
+      this.fx('bphase', e.pos, want);
+    }
+    this.vulnerableT = Math.max(0, this.vulnerableT - dt);
+    if (this.roarT > 0) {
+      this.roarT -= dt;
+      e.vel.set(0, 0, 0);
+      if (this.roarT <= 0) {
+        this.hazard('bwave', e.pos, 30);
+        this.ctx.audio.slam();
+        this.ctx.shake(0.5);
+        e.setState(AIState.Chase);
+      }
+      return true;
+    }
+
+    // Ink pools from phase two.
+    if (this.phase >= 2) {
+      this.poolT -= dt;
+      if (this.poolT <= 0) {
+        this.poolT = this.phase === 3 ? 7 : 10;
+        for (const t of targets) {
+          if (!t.alive || t.crow) continue;
+          const a = Math.random() * TAU, d = 2 + Math.random() * 5;
+          this.hazard('bpool', new THREE.Vector3(t.pos.x + Math.cos(a) * d, t.pos.y, t.pos.z + Math.sin(a) * d), 8);
+        }
+      }
+    }
+
+    if (!this.move) {
+      this.specialT -= dt;
+      const free = e.state === AIState.Chase || e.state === AIState.Circle || e.state === AIState.Idle;
+      if (this.specialT > 0 || !free) return false;
+      const target = this.nearest(e, targets);
+      if (!target) return false;
+      const list = MOVES[this.zone];
+      this.move = list[this.moveIndex++ % list.length];
+      this.moveT = 0;
+      this.specialT = this.phase === 1 ? 9 : this.phase === 2 ? 7 : 5;
+      this.start(e, target, targets);
+    }
+    this.moveT += dt;
+    this.step(e, dt, targets);
+    return true;
+  }
+
+  private nearest(e: Yaksha, targets: TargetInfo[]): TargetInfo | null {
+    let best: TargetInfo | null = null, bd = 60;
+    for (const t of targets) {
+      if (!t.alive || t.crow) continue;
+      const d = t.pos.distanceTo(e.pos);
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  private start(e: Yaksha, target: TargetInfo, targets: TargetInfo[]): void {
+    e.vel.set(0, 0, 0);
+    e.setState(AIState.Cast);
+    e.faceToward(target.pos.x, target.pos.z, 1, 60);
+    this.ctx.audio.telegraph(1.1);
+    switch (this.move) {
+      case 'bone': {
+        const n = this.phase === 1 ? 4 : this.phase === 2 ? 6 : 8;
+        const alive = targets.filter((t) => t.alive && !t.crow);
+        for (let i = 0; i < n; i++) {
+          const t = alive[i % alive.length];
+          const a = Math.random() * TAU, d = i < alive.length ? 0.5 : 2 + Math.random() * 6;
+          this.hazard('bbone', new THREE.Vector3(t.pos.x + Math.cos(a) * d, t.pos.y, t.pos.z + Math.sin(a) * d), BONE_DELAY);
+        }
+        break;
+      }
+      case 'leap':
+        this.from.copy(e.pos);
+        this.to.set(target.pos.x, terrainHeight(target.pos.x, target.pos.z), target.pos.z);
+        this.hazard('bleap', this.to, 1.5);
+        break;
+      case 'charge': {
+        this.from.copy(e.pos);
+        this.chargeDir.set(target.pos.x - e.pos.x, 0, target.pos.z - e.pos.z).normalize();
+        this.chargeHit.clear();
+        this.hazard('bline', e.pos, Math.atan2(this.chargeDir.x, this.chargeDir.z));
+        break;
+      }
+      case 'wave':
+        break;
+    }
+  }
+
+  private step(e: Yaksha, dt: number, targets: TargetInfo[]): void {
+    const t = this.moveT;
+    const end = (): void => {
+      this.move = null;
+      e.setState(AIState.Chase);
+      e.pos.y = terrainHeight(e.pos.x, e.pos.z);
+    };
+    switch (this.move) {
+      case 'wave':
+        if (t >= 1.1) {
+          this.hazard('bwave', e.pos, this.phase === 3 ? 30 : 24);
+          this.ctx.audio.slam();
+          this.ctx.shake(0.4);
+          end();
+        }
+        break;
+      case 'bone':
+        if (t >= 1.4) end();
+        break;
+      case 'leap': {
+        // Crouch 0.5 s, fly 1 s on an arc, slam.
+        if (t < 0.5) break;
+        const k = Math.min(1, (t - 0.5) / 1.0);
+        e.pos.lerpVectors(this.from, this.to, k);
+        e.pos.y = terrainHeight(e.pos.x, e.pos.z) + Math.sin(k * Math.PI) * 9;
+        if (k >= 1) {
+          this.ctx.effects.ring(e.pos, 6, 0x111111, 0.5);
+          this.ctx.effects.shardBurst(e.pos.clone().setY(e.pos.y + 0.4), 24, 9);
+          this.ctx.audio.slam();
+          this.ctx.shake(0.7);
+          for (const p of targets) {
+            if (p.alive && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 6 && p.pos.y - terrainHeight(p.pos.x, p.pos.z) < 2) this.ctx.damagePlayer(p.id, 30, e.pos);
+          }
+          if (this.phase >= 2) this.hazard('bwave', e.pos, 14);
+          end();
+        }
+        break;
+      }
+      case 'charge': {
+        if (t < LINE_TIME) break;
+        const k = (t - LINE_TIME) * 22;
+        if (k < CHARGE_LEN) {
+          e.pos.copy(this.from).addScaledVector(this.chargeDir, k);
+          const blocked = this.ctx.world.colliders.resolve(e.pos, 0.4 * e.def.scale, 2 * e.def.scale);
+          e.pos.y = terrainHeight(e.pos.x, e.pos.z);
+          if (Math.random() < dt * 30) this.ctx.effects.dust(e.pos.clone(), 2, 2);
+          for (const p of targets) {
+            if (!p.alive || this.chargeHit.has(p.id)) continue;
+            if (Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 2.4) {
+              this.chargeHit.add(p.id);
+              this.ctx.damagePlayer(p.id, 28, e.pos);
+            }
+          }
+          if (!blocked) break;
+        }
+        // Spent: open to punishment.
+        this.vulnerableT = 2.2;
+        this.ctx.shake(0.3);
+        this.move = null;
+        e.setState(AIState.Stagger);
+        e.stateT = -1.7;
+        break;
+      }
+    }
+  }
+}

@@ -42,6 +42,7 @@ import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
+import { PHASE_LINES } from '../ai/Boss';
 import { Tutorial, type TutorialStats } from './Tutorial';
 import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
@@ -92,6 +93,9 @@ export class Game implements GameContext {
   private dialogOpen = false;
   /** Cinematic slow motion on wave-ending and boss kills. */
   private slowMoT = 0;
+  /** Camera turns toward a point (boss phase change) while > 0. */
+  private focusT = 0;
+  private readonly focusPos = new THREE.Vector3();
   /** Active save slot (campaign only), seconds played in it, and the autosave timer. */
   private slot: number | null = null;
   private playTime = 0;
@@ -173,6 +177,8 @@ export class Game implements GameContext {
     this.enemies = new EnemyManager(this);
     this.enemies.onDeath = (d) => this.onEnemyDeath(d.enemy, d.by);
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
+    this.enemies.zoneId = this.zone.id;
+    this.enemies.onBossPhase = (phase, b) => this.onBossPhase(phase, b.pos);
     this.arrows = new Arrows(() => this.world.colliders, { raycastEnemies: (a, b, ig) => this.enemies.raycast(a, b, ig) }, (i) => this.onImpact(i));
     this.scene.add(this.arrows.group);
     this.siege = this.makeSiege('campaign');
@@ -509,6 +515,7 @@ export class Game implements GameContext {
     this.syncBanners();
     this.player.exitVehicle();
     this.vehicles.load(this.zone);
+    this.enemies.zoneId = this.zone.id;
     this.missions.load(this.zone.id);
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
@@ -820,7 +827,29 @@ export class Game implements GameContext {
     }
   }
 
+  /** Warden phase change: banner, letterbox beat, camera turns to the boss. */
+  private onBossPhase(phase: number, pos: THREE.Vector3): void {
+    const roman = ['', 'I', 'II', 'III'][phase] ?? String(phase);
+    this.hud.showBanner(`PHASE ${roman}`, PHASE_LINES[this.zone.id][phase - 1] ?? '', 3);
+    this.audio.horn();
+    this.shake(0.5);
+    this.flash = Math.max(this.flash, 0.4);
+    this.focusT = 1.6;
+    this.focusPos.copy(pos);
+    if (!this.net) this.slowMoT = Math.max(this.slowMoT, 1.0);
+    this.overlay.show(true);
+    window.setTimeout(() => { if (!this.intro) this.overlay.show(false); }, 2200);
+  }
+
   private handleFx(f: FxKind, p: THREE.Vector3, c: number | undefined, by: string): void {
+    if (f === 'bwave' || f === 'bbone' || f === 'bpool' || f === 'bline' || f === 'bleap') {
+      this.enemies.hazards.add(f, p, c ?? 0, false);
+      return;
+    }
+    if (f === 'bphase') {
+      this.onBossPhase(c ?? 2, p);
+      return;
+    }
     switch (f) {
       case 'explode':
         this.effects.inkStar(p.clone().setY(p.y + 0.3), 2.6, 0xe0102f);
@@ -1230,6 +1259,14 @@ export class Game implements GameContext {
       else if (!this.social.chatOpen) {
         this.applyAimAssist(look, realDt);
         this.cam.look(look.x, look.y);
+        if (this.focusT > 0) {
+          this.focusT -= realDt;
+          const fp = this.player.pos;
+          const want = Math.atan2(this.focusPos.x - fp.x, this.focusPos.z - fp.z);
+          const k = 1 - Math.exp(-5 * realDt);
+          this.cam.yaw += Math.atan2(Math.sin(want - this.cam.yaw), Math.cos(want - this.cam.yaw)) * k;
+          this.cam.pitch += (0.12 - this.cam.pitch) * k;
+        }
       }
       // Chase camera swings behind the vehicle when the player isn't looking around.
       this.lookIdle = Math.abs(look.x) + Math.abs(look.y) > 0.0005 ? 0 : this.lookIdle + realDt;
@@ -1563,7 +1600,7 @@ export class Game implements GameContext {
     // Boss bar.
     let boss: { name: string; hp: number } | null = null;
     for (const e of this.enemies.enemies.values()) {
-      if (e.kind === EnemyKind.Warden && e.alive) boss = { name: e.def.name.toUpperCase(), hp: e.hp01 };
+      if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
     if (boss) this.lastBossHp = damp(this.lastBossHp, boss.hp, 8, dt);
     this.hud.setBoss(boss?.name ?? null, this.lastBossHp);

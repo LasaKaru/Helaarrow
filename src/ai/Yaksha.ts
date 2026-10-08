@@ -16,6 +16,8 @@ export enum AIState {
   Stagger = 6,
   Dead = 7,
   Idle = 8,
+  /** Boss signature move or phase roar (scripted by the BossDirector). */
+  Cast = 9,
 }
 
 const LOOKS: Record<EnemyKind, { body: number; armor: number; crown: number }> = {
@@ -177,7 +179,10 @@ export class Yaksha {
     a.upper = isThrower ? 'throw' : 'club';
     a.actionStage = 0;
     a.action = 0;
-    if (this.state === AIState.Windup) {
+    if (this.state === AIState.Cast) {
+      a.actionStage = 1;
+      a.action = clamp(this.stateT / 0.4, 0, 1);
+    } else if (this.state === AIState.Windup) {
       a.actionStage = 1;
       a.action = clamp(this.stateT / d.windup, 0, 1);
     } else if (this.state === AIState.Strike) {
@@ -203,7 +208,7 @@ export class Yaksha {
     }
     // Attack telegraph: the danger zone fills in red as the wind-up completes.
     const winding = this.state === AIState.Windup && this.alive;
-    this.model.telegraph = winding ? clamp(this.stateT / d.windup, 0, 1) : this.state === AIState.Strike ? 1 : 0;
+    this.model.telegraph = winding ? clamp(this.stateT / d.windup, 0, 1) : this.state === AIState.Strike ? 1 : this.state === AIState.Cast ? 0.7 + 0.3 * Math.sin(this.stateT * 12) : 0;
     if (this.teleArea && this.teleFill) {
       const show = winding || (this.state === AIState.Strike && this.stateT < d.strike * 0.6);
       this.teleArea.visible = this.teleFill.visible = show;

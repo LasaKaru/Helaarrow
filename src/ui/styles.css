@@ -385,3 +385,8 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .slot-bar span { display: block; height: 100%; background: var(--blue); }
 .save-ind { position: absolute; right: 18px; bottom: 96px; font-family: var(--hand); font-size: 14px; color: var(--ink); background: rgba(255, 255, 255, 0.85); padding: 2px 10px; border: 2px solid var(--ink); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .save-ind.on { opacity: 1; }
+/* Boss bar: phase ticks at two thirds and one third. */
+.boss-bar { position: relative; }
+.boss-bar::before, .boss-bar::after { content: ''; position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--ink); z-index: 1; }
+.boss-bar::before { left: 66%; }
+.boss-bar::after { left: 33%; }
