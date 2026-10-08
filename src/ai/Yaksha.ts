@@ -56,6 +56,10 @@ export class Yaksha {
   targetId: string | null = null;
   hasToken = false;
   burning = 0;
+  /** Ink marks (README §7.5): Azure soak and Dream seed timers, and a short reaction cooldown. */
+  soak = 0;
+  seed = 0;
+  reactCool = 0;
   rooted = 0;
   stagger = 0;
   /** Stun seconds (crow swarm, thunder): frozen in place. */
@@ -288,6 +292,8 @@ export class Yaksha {
     this.vel.y = 0;
     this.stateT += dt;
     this.burning = Math.max(0, this.burning - dt);
+    this.soak = Math.max(0, this.soak - dt);
+    this.seed = Math.max(0, this.seed - dt);
   }
 
   faceToward(x: number, z: number, dt: number, rate = 8): void {

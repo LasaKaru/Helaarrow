@@ -16,6 +16,8 @@ export interface TutorialStats {
   mapOpened: number;
   talked: number;
   masks?: number;
+  /** Ink combo reactions set off (README §7.5). */
+  reactions?: number;
 }
 
 export interface TutorialHost {

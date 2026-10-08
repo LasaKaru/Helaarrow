@@ -2,6 +2,10 @@ import { h } from './dom';
 import type { ZoneDef } from '../../shared/zones';
 
 const TIPS = [
+  'Ink combos: soak a Yaksha with Azure, then hit it with Crimson for a Steam Burst that stuns the crowd.',
+  'Dream seeds burn: Crimson on a seeded Yaksha starts a Wildfire that leaps to its friends.',
+  'Bone cashes in any mark: Shatter a burning Yaksha, Pin a soaked one, burst a seed into thorns.',
+  'In the rain every Yaksha is soaked, so Crimson arrows turn to steam.',
   'Run at a waist-high wall while sprinting to vault it; walk into anything up to head height to mantle onto it.',
   'Sprint and jump along a tall wall to wall-run, then press Jump to kick off it.',
   'Climbing stone drains stamina. Paint Dream vines on a wall and you can climb it for free.',

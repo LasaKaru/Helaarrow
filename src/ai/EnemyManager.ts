@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BossDirector, Hazards } from './Boss';
+import { MARK_TIME, react, type ReactionDef } from '../../shared/reactions';
 import { MASKS, packMask, unpackMask } from '../../shared/masks';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
@@ -59,7 +60,7 @@ export class EnemyManager {
   private readonly rockMat = toon(0x9a9890);
   readonly zones: FlowerZone[] = [];
   /** Weather modifiers (README §8.4): burn decay rate and mist sight radius. */
-  static weather = { burnDecay: 1, sight: Infinity };
+  static weather = { burnDecay: 1, sight: Infinity, wet: false };
   readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
@@ -77,6 +78,8 @@ export class EnemyManager {
   maskChance = 0.22;
   /** Called when a mask shatters (for HUD feedback). */
   onMaskBreak: (e: Yaksha) => void = () => undefined;
+  /** An ink reaction went off (authority): visuals, network and the combo meter. */
+  onReaction: (r: ReactionDef, at: THREE.Vector3, by: string) => void = () => undefined;
   onBossPhase: (phase: number, boss: Yaksha) => void = () => undefined;
 
   private makeBoss(e: Yaksha): void {
@@ -159,12 +162,28 @@ export class EnemyManager {
         dmg *= 1.5;
       }
     }
+    // Ink combo reactions (README §7.5): a different ink on a marked Yaksha.
+    let reacted: ReactionDef | null = null;
+    if (ink <= 3 && e.reactCool <= 0) {
+      const res = react(ink, { burn: e.burning > 0, soak: e.soak > 0 || (ink === 1 && EnemyManager.weather.wet), seed: e.seed > 0 });
+      if (res) {
+        reacted = res.reaction;
+        if (res.consumes === 'burn') e.burning = 0;
+        else if (res.consumes === 'soak') e.soak = 0;
+        else e.seed = 0;
+        e.reactCool = 0.8;
+        if (reacted.key === 'shatter') dmg *= 2.2;
+      }
+    }
     e.hp -= dmg;
     e.lastHitBy = by;
     e.flinchNow();
     const heavy = head || dmg >= 60 || ink === 9;
     e.hitReact(dir, head ? 0.5 : heavy ? 0.4 : 0.22);
-    if (ink === 1 && e.maskDef?.trait !== 'fireproof') e.burning = Math.max(e.burning, 4);
+    if (ink === 1 && !reacted && e.maskDef?.trait !== 'fireproof') e.burning = Math.max(e.burning, 4);
+    if (ink === 2 && !reacted) e.soak = MARK_TIME;
+    if (ink === 3 && !reacted) e.seed = MARK_TIME;
+    if (reacted) this.reaction(reacted, e, by);
     if (ink === 2) {
       // Azure tether: yank toward the shooter (opposite the arrow).
       e.impulse.addScaledVector(dir, -9 / Math.max(1, e.def.scale * 0.8));
@@ -184,6 +203,35 @@ export class EnemyManager {
       this.releaseToken(e);
       e.setState(AIState.Stagger);
     }
+  }
+
+  /** Set off a reaction around a Yaksha (reaction damage uses ink 8: no marks, no chains). */
+  private reaction(r: ReactionDef, e: Yaksha, by: string): void {
+    const at = e.pos.clone();
+    const near = (radius: number): Yaksha[] => [...this.enemies.values()].filter((o) => o.alive && o.pos.distanceTo(at) < radius + 0.3 * o.def.scale);
+    switch (r.key) {
+      case 'steam':
+        for (const o of near(4.5)) this.stun(o.id, 1.8);
+        this.areaDamage(at, 4.5, 22, 8, by);
+        break;
+      case 'wildfire':
+        for (const o of near(6.5)) if (o.maskDef?.trait !== 'fireproof') o.burning = Math.max(o.burning, 5);
+        this.areaDamage(at, 6.5, 16, 8, by);
+        break;
+      case 'overgrowth':
+        for (const o of near(7)) this.stun(o.id, 3);
+        this.zones.push({ pos: at.clone(), radius: 7, until: this.ctx.time + 3 });
+        break;
+      case 'pinned':
+        this.stun(e.id, 2.6);
+        break;
+      case 'thorns':
+        this.areaDamage(at, 4.5, 38, 8, by);
+        break;
+      default:
+        break;
+    }
+    this.onReaction(r, at, by);
   }
 
   /** Freeze an enemy in place (bosses resist: half duration). */
@@ -275,6 +323,9 @@ export class EnemyManager {
       const far = e.pos.distanceToSquared(cam) > 75 * 75 && e.state !== AIState.Dead;
       if (far && (this.frame + e.id) % 3 !== 0) continue;
       e.animate(far ? dt * 3 : dt, camera);
+      // Ink marks: Azure drips, Dream petals.
+      if (e.soak > 0 && Math.random() < dt * 10) this.ctx.effects.confetti.spawn(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, (1 + Math.random()) * e.def.scale, (Math.random() - 0.5) * 0.7)), new THREE.Vector3(0, -1, 0), 0.07, 0.6, 0x1e3bd6, 0);
+      if (e.seed > 0 && Math.random() < dt * 8) this.ctx.effects.confetti.spawn(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, (0.6 + Math.random() * 1.4) * e.def.scale, (Math.random() - 0.5) * 0.8)), new THREE.Vector3(0, 0.6, 0), 0.09, 0.9, 0xf2c22e, 4);
       if (e.burning > 0 && Math.random() < dt * 25) {
         this.ctx.effects.ember(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, Math.random() * 1.8 * e.def.scale, (Math.random() - 0.5) * 0.6)));
       }
@@ -312,6 +363,9 @@ export class EnemyManager {
       return;
     }
     // Status effects.
+    e.soak = Math.max(0, e.soak - dt);
+    e.seed = Math.max(0, e.seed - dt);
+    e.reactCool = Math.max(0, e.reactCool - dt);
     if (e.burning > 0) {
       e.burning -= dt * EnemyManager.weather.burnDecay;
       e.hp -= 7 * dt;
@@ -586,7 +640,7 @@ export class EnemyManager {
     const rows: EnemyRow[] = [];
     const q = (v: number): number => Math.round(v * 100) / 100;
     for (const e of this.enemies.values()) {
-      rows.push([e.id, e.kind, q(e.pos.x), q(e.pos.y), q(e.pos.z), q(e.yaw), q(e.hp01), e.state, e.burning > 0 ? 1 : 0, e.siteId, packMask(e.mask, e.maskBroken)]);
+      rows.push([e.id, e.kind, q(e.pos.x), q(e.pos.y), q(e.pos.z), q(e.yaw), q(e.hp01), e.state, (e.burning > 0 ? 1 : 0) | (e.soak > 0 ? 2 : 0) | (e.seed > 0 ? 4 : 0), e.siteId, packMask(e.mask, e.maskBroken)]);
     }
     return rows;
   }
@@ -628,7 +682,9 @@ export class EnemyManager {
       if (hp01 < e.netHp01 - 0.001) e.flinchNow();
       e.netHp01 = hp01;
       e.hp = hp01 * e.maxHp;
-      e.burning = burning ? 0.3 : 0;
+      e.burning = burning & 1 ? 0.3 : 0;
+      e.soak = burning & 2 ? 0.3 : 0;
+      e.seed = burning & 4 ? 0.3 : 0;
       if (wasAlive && !e.alive) this.onDeath({ enemy: e, by: e.lastHitBy });
     }
     // Enemies missing from the snapshot were removed by the host.

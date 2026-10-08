@@ -41,6 +41,7 @@ import { Weather } from './Weather';
 import { Story } from './Story';
 import { CutscenePlayer } from './Cutscene';
 import { NEW_STORY } from '../../shared/story';
+import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { Missions } from './Missions';
 import { Attract } from './Attract';
@@ -212,6 +213,10 @@ export class Game implements GameContext {
     this.enemies.onDeath = (d) => this.onEnemyDeath(d.enemy, d.by);
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
     this.enemies.zoneId = this.zone.id;
+    this.enemies.onReaction = (r, at, by) => {
+      this.playReaction(r, at, by === this.localId || by === '');
+      this.send({ k: 'fx', f: 'react', p: [at.x, at.y, at.z], c: r.id });
+    };
     this.enemies.onMaskBreak = (e) => {
       this.hud.toast(`${MASKS[e.mask].name} unmasked! It takes +50% damage`);
       this.tutStats.masks = (this.tutStats.masks ?? 0) + 1;
@@ -694,6 +699,61 @@ export class Game implements GameContext {
     return new World(this.palette, this.zone, this.zoneMats, true);
   }
 
+  private comboCount = 0;
+  private comboAt = -99;
+
+  /** An ink reaction's visuals, label, sound and the combo meter (README §7.5). */
+  private playReaction(r: ReactionDef, at: THREE.Vector3, mine: boolean): void {
+    const fx = this.effects;
+    const up = at.clone().setY(at.y + 1.2);
+    switch (r.key) {
+      case 'steam':
+        fx.ring(at, 4.5, 0xdfe6ea, 0.6);
+        fx.bubbleBurst(up, 26, 1.6);
+        fx.dust(at, 12, 2.5);
+        this.audio.explosion();
+        break;
+      case 'wildfire':
+        fx.ring(at, 6.5, 0xf06a1c, 0.6);
+        for (let k = 0; k < 24; k++) fx.ember(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 1.5, (Math.random() - 0.5) * 9)));
+        this.audio.explosion();
+        break;
+      case 'overgrowth':
+        fx.ring(at, 7, 0x3f8a3a, 0.7);
+        fx.flowerField(at, 7, 3);
+        this.audio.bloom();
+        break;
+      case 'shatter':
+        fx.shardBurst(up, 34, 10, 0x111111);
+        fx.inkStar(up, 2.2);
+        this.audio.slam();
+        this.hitStop(0.06);
+        break;
+      case 'pinned':
+        fx.ring(at, 2.2, 0x1e3bd6, 0.5);
+        fx.inkStar(up, 1.6, 0x1e3bd6);
+        this.audio.tether();
+        break;
+      case 'thorns':
+        fx.ring(at, 4.5, 0xf2c22e, 0.5);
+        fx.shardBurst(up, 30, 9, 0xb58a12);
+        this.audio.slam();
+        break;
+    }
+    this.hud.reactionText(up.setY(up.y + 1), r.name, r.css);
+    if (at.distanceTo(this.player.pos) < 30) this.shake(0.25);
+    // Chained reactions near you build the team combo; your own pay out.
+    if (at.distanceTo(this.player.pos) > 45) return;
+    this.comboCount = this.time - this.comboAt < COMBO_WINDOW ? this.comboCount + 1 : 1;
+    this.comboAt = this.time;
+    this.hud.setCombo(this.comboCount, r.name, r.css);
+    if (mine) {
+      this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 1);
+      this.inventory.addShards(2 * this.comboCount);
+      this.tutStats.reactions = (this.tutStats.reactions ?? 0) + 1;
+    }
+  }
+
   /** A storm's lightning strike landing (README §8.4). */
   lightning(at: THREE.Vector3): void {
     this.powers.bolt(at);
@@ -1090,6 +1150,11 @@ export class Game implements GameContext {
     }
     if (f === 'storm') {
       this.weather.schedule(p);
+      return;
+    }
+    if (f === 'react') {
+      const r = REACTIONS[c ?? -1];
+      if (r) this.playReaction(r, p, false);
       return;
     }
     switch (f) {
@@ -1679,6 +1744,7 @@ export class Game implements GameContext {
     const wx = this.weather.mix;
     EnemyManager.weather.burnDecay = this.weather.burnDecay();
     EnemyManager.weather.sight = this.weather.sight();
+    EnemyManager.weather.wet = wx.rain > 0.5;
     this.weather.arrowWind(Arrows.wind);
     this.audio.setWeather(wx.rain, wx.wind);
     const wd = this.weather.def;

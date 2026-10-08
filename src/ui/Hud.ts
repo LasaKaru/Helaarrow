@@ -67,6 +67,8 @@ export class Hud {
   showFps = false;
 
   private readonly weatherChip: HTMLDivElement;
+  private readonly comboEl: HTMLDivElement;
+  private comboT = 0;
   constructor(parent: HTMLElement) {
     this.root = h('div', { class: 'hud hidden' });
     this.quick = h('div', { class: 'quick' });
@@ -128,7 +130,8 @@ export class Hud {
     this.labels = h('div', { class: 'labels' });
     this.minimap = new Minimap(this.root);
     this.weatherChip = h('div', { class: 'weather-chip hidden' });
-    this.root.append(this.weatherChip);
+    this.comboEl = h('div', { class: 'combo hidden' });
+    this.root.append(this.weatherChip, this.comboEl);
     this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
@@ -207,6 +210,23 @@ export class Hud {
   setPrompt(text: string | null): void {
     this.prompt.classList.toggle('hidden', !text);
     if (text && this.prompt.innerHTML !== text) this.prompt.innerHTML = text;
+  }
+
+  /** Ink reaction name popping off a Yaksha (README §7.5). */
+  reactionText(pos: THREE.Vector3, text: string, color: string): void {
+    const el = h('div', { class: 'dmg react', text }) as HTMLDivElement;
+    el.style.color = color;
+    this.numberLayer.append(el);
+    this.numbers.push({ el, pos: pos.clone(), life: 1.3 });
+  }
+
+  /** Ink combo meter: count of chained reactions. */
+  setCombo(count: number, name: string, color: string): void {
+    this.comboT = 4;
+    this.comboEl.classList.remove('hidden', 'pop');
+    void this.comboEl.offsetWidth;
+    this.comboEl.classList.add('pop');
+    this.comboEl.innerHTML = `<b>INK COMBO ×${count}</b><span style="color:${color}">${name}</span>`;
   }
 
   /** Small weather chip under the minimap. */
@@ -337,6 +357,10 @@ export class Hud {
   }
 
   update(dt: number, camera: THREE.Camera, width: number, height: number): void {
+    if (this.comboT > 0) {
+      this.comboT -= dt;
+      if (this.comboT <= 0) this.comboEl.classList.add('hidden');
+    }
     if (this.bannerT > 0) {
       this.bannerT -= dt;
       if (this.bannerT <= 0) this.banner.parentElement!.classList.add('hidden');
