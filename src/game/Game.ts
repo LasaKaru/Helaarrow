@@ -44,6 +44,7 @@ import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
 import { LoadingScreen } from '../ui/LoadingScreen';
 import { PhotoMode } from './PhotoMode';
+import { ColossusEvent, SEAL_ID } from './ColossusEvent';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
 import { MASKS } from '../../shared/masks';
@@ -103,6 +104,9 @@ export class Game implements GameContext {
   syncZoneLoads = new URLSearchParams(location.search).has('syncload');
   private readonly loadingScreen: LoadingScreen;
   photo!: PhotoMode;
+  colossus!: ColossusEvent;
+  /** Seconds until the colossus incursion after the first reclaimed banner. */
+  private colossusT = -1;
   private sigils!: SigilOverlay;
   private stillT = 0;
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
@@ -200,7 +204,13 @@ export class Game implements GameContext {
       this.tutStats.masks = (this.tutStats.masks ?? 0) + 1;
     };
     this.enemies.onBossPhase = (phase, b) => this.onBossPhase(phase, b.pos);
-    this.arrows = new Arrows(() => this.world.colliders, { raycastEnemies: (a, b, ig) => this.enemies.raycast(a, b, ig) }, (i) => this.onImpact(i));
+    this.arrows = new Arrows(() => this.world.colliders, {
+      raycastEnemies: (a, b, ig) => {
+        const e = this.enemies.raycast(a, b, ig);
+        const c = this.colossus?.raycast(a, b) ?? null;
+        return !c ? e : !e ? c : c.t < e.t ? c : e;
+      },
+    }, (i) => this.onImpact(i));
     this.scene.add(this.arrows.group);
     this.siege = this.makeSiege('campaign');
 
@@ -255,6 +265,20 @@ export class Game implements GameContext {
     });
     this.overlay = new CinematicOverlay(container);
     this.loadingScreen = new LoadingScreen(container);
+    this.colossus = new ColossusEvent({
+      get ctx() { return game; },
+      get hazards() { return game.enemies.hazards; },
+      spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
+      banner: (t, s) => game.hud.showBanner(t, s, 4),
+      focus: (p) => { game.focusT = 1.8; game.focusPos.copy(p); },
+      reward: () => {
+        game.inventory.addShards(250);
+        const item = rollLoot(3, Math.random) ?? 'relic-shard';
+        game.inventory.add(item, 1);
+        game.hud.toast(`Colossus felled: +250 ◆ and ${ITEMS[item]?.icon ?? ''} ${ITEMS[item]?.name ?? item}`);
+        game.saveNow();
+      },
+    });
     this.photo = new PhotoMode(container, {
       get camera() { return game.cam.camera; },
       setInk: (id) => game.palette.setInk(id as InkId),
@@ -499,6 +523,11 @@ export class Game implements GameContext {
   }
 
   damageEnemy(enemyId: number, dmg: number, ink: number, head: boolean, dir: THREE.Vector3): void {
+    if (enemyId >= SEAL_ID) {
+      if (this.authority) this.colossus.damage(enemyId, dmg);
+      else this.send({ k: 'hit', e: enemyId, dmg, i: ink, head, dir: [dir.x, dir.y, dir.z] });
+      return;
+    }
     if (this.authority) this.enemies.applyDamage(enemyId, dmg, ink, head, dir, this.localId);
     else this.send({ k: 'hit', e: enemyId, dmg, i: ink, head, dir: [dir.x, dir.y, dir.z] });
   }
@@ -566,6 +595,8 @@ export class Game implements GameContext {
   }
 
   private beginZone(id: ZoneId): World {
+    this.colossus?.reset();
+    this.colossusT = -1;
     this.enemies.clear();
     this.powers?.clear();
     this.loot.clear();
@@ -601,6 +632,8 @@ export class Game implements GameContext {
     this.leaveTitle();
     this.tutorial.stop();
     this.slot = mode === 'campaign' ? slot : null;
+    this.colossus.reset();
+    this.colossusT = -1;
     this.saveT = 60;
     this.loadZone(zone);
     this.player.exitVehicle();
@@ -800,7 +833,8 @@ export class Game implements GameContext {
         break;
       }
       case 'hit':
-        if (this.authority) {
+        if (this.authority && e.e >= SEAL_ID) this.colossus.damage(e.e, Math.min(e.dmg, 400));
+        else if (this.authority) {
           this.enemies.applyDamage(e.e, Math.min(e.dmg, 400), e.i, e.head, new THREE.Vector3(...e.dir), id);
         }
         break;
@@ -850,6 +884,9 @@ export class Game implements GameContext {
         this.audio.ui();
         break;
       }
+      case 'colossus':
+        if (!this.authority) this.colossus.applyState(e.v);
+        break;
       case 'paint': {
         const v = e.v;
         if (e.kind === 'bridge') this.world.paint.addBridge(new THREE.Vector3(v[0], v[1], v[2]), new THREE.Vector3(v[3], v[4], v[5]));
@@ -1035,6 +1072,7 @@ export class Game implements GameContext {
   }
 
   private onSiteCaptured(): void {
+    if (this.colossus.phase === 'idle' && this.siege.mode === 'campaign') this.colossusT = 70;
     window.setTimeout(() => this.saveNow(), 0);
     this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
     this.audio.victory();
@@ -1182,6 +1220,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const g of this.social.pingMarkers()) out.push({ kind: 'ping', x: g.x, z: g.z, label: g.label });
+    if (this.colossus.active) out.push({ kind: 'boss', x: this.colossus.pos.x, z: this.colossus.pos.z, label: 'The Colossus' });
     if (this.waypoint) out.push({ kind: 'waypoint', x: this.waypoint[0], z: this.waypoint[1] });
     for (const r of this.remotes.values()) out.push({ kind: 'ally', x: r.pos.x, z: r.pos.z, yaw: r.yaw, label: r.name });
     out.push({ kind: 'player', x: p.x, z: p.z, yaw: this.player.yaw, label: this.player.name });
@@ -1561,6 +1600,12 @@ export class Game implements GameContext {
     if (playing) this.tutorial.update(dt);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
+    this.colossus.update(dt, this.cam.camera);
+    // The colossus incursion: once per zone visit, a while after the first reclaimed banner.
+    if (this.colossusT > 0 && playing && this.authority && this.siege.phase === 'explore') {
+      this.colossusT -= dt;
+      if (this.colossusT <= 0) this.colossus.start(this.player.pos);
+    }
 
     // Loot + Dream flower healing.
     const got = this.loot.update(dt, playing && !this.player.isCrow ? this.player.pos : null, this.time);
@@ -1863,6 +1908,8 @@ export class Game implements GameContext {
     for (const e of this.enemies.enemies.values()) {
       if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
+    const col = this.colossus.state();
+    if (!boss && this.colossus.active) boss = { name: 'THE COLOSSUS', hp: (col[4] + col[5] + col[6]) / (3 * 320) };
     if (boss) this.lastBossHp = damp(this.lastBossHp, boss.hp, 8, dt);
     this.hud.setBoss(boss?.name ?? null, this.lastBossHp);
 
