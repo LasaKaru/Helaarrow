@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INKS, NIGHT_TINT, type InkId, type InkPalette } from '../../shared/inks';
+import type { ZoneDef } from '../../shared/zones';
 import { smoothstep } from '../core/math';
 
 type ColorKey = {
@@ -56,6 +57,7 @@ export class Palette {
   night = 0;
   /** Transition progress for the post-process ink wave (0..1, 1 = idle). */
   wave = 1;
+  private tint: ZoneDef['tint'] = {};
 
   /** Shared uniforms, referenced by grass/sky/post shaders. */
   readonly uniforms = {
@@ -72,9 +74,22 @@ export class Palette {
     uFogFar: { value: 600 },
     uTime: { value: 0 },
     uWind: { value: 1 },
+    uZone: { value: 0 },
   };
 
   private readonly bindings: { mat: THREE.Material & { color: THREE.Color }; key: PaletteColor; mul: number }[] = [];
+  private readonly blends: { mat: THREE.Material & { color: THREE.Color }; base: THREE.Color; key: PaletteColor; t: number }[] = [];
+
+  /**
+   * Keep a fixed-colour material partly blended toward a palette role, e.g.
+   * a horizon landmark that should sit in the haze without vanishing in fog.
+   */
+  blend<M extends THREE.Material & { color: THREE.Color }>(mat: M, base: THREE.ColorRepresentation, key: PaletteColor, t: number): M {
+    const entry = { mat, base: new THREE.Color(base), key, t };
+    this.blends.push(entry);
+    mat.color.copy(entry.base).lerp(this.current.colors[key], t);
+    return mat;
+  }
 
   /** Bind a material's `.color` to a palette role (with optional brightness multiplier). */
   bind<M extends THREE.Material & { color: THREE.Color }>(mat: M, key: PaletteColor, mul = 1): M {
@@ -85,16 +100,28 @@ export class Palette {
 
   unbind(mat: THREE.Material): void {
     for (let i = this.bindings.length - 1; i >= 0; i--) if (this.bindings[i].mat === mat) this.bindings.splice(i, 1);
+    for (let i = this.blends.length - 1; i >= 0; i--) if (this.blends[i].mat === mat) this.blends.splice(i, 1);
   }
 
-  setInk(id: InkId, instant = false): void {
-    if (id === this.ink && this.t >= 1) return;
+  /** Zone accents layered over the ink palettes (e.g. green tea-hill strokes in Lanka). */
+  setZone(zone: ZoneDef): void {
+    this.tint = zone.tint;
+    this.uniforms.uZone.value = zone.id;
+    this.setInk(this.ink, true, true);
+  }
+
+  private paletteFor(id: InkId): InkPalette {
+    return { ...INKS[id].palette, ...(this.tint[id] ?? {}) };
+  }
+
+  setInk(id: InkId, instant = false, force = false): void {
+    if (id === this.ink && this.t >= 1 && !force) return;
     this.ink = id;
     this.from = {
       colors: Object.fromEntries(COLOR_KEYS.map((k) => [k, this.current.colors[k].clone()])) as Record<PaletteColor, THREE.Color>,
       scalars: { ...this.current.scalars },
     };
-    this.to = resolve(INKS[id].palette);
+    this.to = resolve(this.paletteFor(id));
     this.t = instant ? 1 : 0;
     this.wave = instant ? 1 : 0;
     if (instant) this.apply(1);
@@ -141,6 +168,8 @@ export class Palette {
     u.uFogNear.value = this.current.scalars.fogNear;
     u.uFogFar.value = this.current.scalars.fogFar;
     for (const b of this.bindings) b.mat.color.copy(c[b.key]).multiplyScalar(b.mul);
+    const dim = 1 - 0.55 * this.night;
+    for (const b of this.blends) b.mat.color.copy(b.base).multiplyScalar(dim).lerp(c[b.key], b.t);
   }
 
   get scalars(): Readonly<Record<PaletteScalar, number>> {

@@ -61,7 +61,7 @@ export class Arrows {
   private readonly maxStuck = 60;
 
   constructor(
-    private readonly colliders: ColliderGrid,
+    private readonly colliders: () => ColliderGrid,
     private readonly query: ArrowHitQuery,
     private readonly onImpact: (i: ImpactInfo) => void,
   ) {}
@@ -172,7 +172,7 @@ export class Arrows {
     const steps = Math.max(1, Math.ceil(len / 0.4));
     for (let s = 1; s <= steps; s++) {
       const p = this._p.copy(a.prev).lerp(a.pos, s / steps);
-      if (this.colliders.pointInside(p)) {
+      if (this.colliders().pointInside(p)) {
         this.impactSurface(a, p.clone(), dir.clone().normalize());
         return;
       }

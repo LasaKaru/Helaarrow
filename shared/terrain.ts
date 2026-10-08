@@ -1,30 +1,128 @@
 /**
- * Analytic terrain height field shared by gameplay (CPU), the server and the
- * GPU grass shader. Keeping it analytic means every system (character feet,
- * grass blades, arrows, AI) agrees on the ground without shipping heightmaps.
+ * Analytic, zone-dependent height field shared by gameplay (CPU), the server
+ * and the GPU grass shader. Keeping it analytic means every system
+ * (character feet, grass blades, arrows, AI) agrees on the ground without
+ * shipping heightmaps.
  *
- * IMPORTANT: `TERRAIN_GLSL` must stay a 1:1 port of `terrainHeight`.
+ * IMPORTANT: `TERRAIN_GLSL` must stay a 1:1 port of the TypeScript below.
+ * A browser test (tests/terrain-gpu) samples both and compares them.
  */
 
-/** Radius of the playable meadow. Beyond it the terrain rises into a rim. */
+/** Radius of the playable area. Beyond it the terrain rises into a rim. */
 export const PLAY_RADIUS = 300;
 /** Where the outer rim of hills begins to rise. */
 export const RIM_START = 250;
 export const RIM_END = 420;
 export const RIM_HEIGHT = 28;
 
+export enum ZoneId {
+  Meadows = 0,
+  Lanka = 1,
+  Wonders = 2,
+}
+
+let zone: ZoneId = ZoneId.Meadows;
+
+/** Select which zone's height field `terrainHeight` evaluates. */
+export function setTerrainZone(z: ZoneId): void {
+  zone = z;
+}
+
+export function terrainZone(): ZoneId {
+  return zone;
+}
+
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 }
 
-export function terrainHeight(x: number, z: number): number {
+function mix(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function fract(x: number): number {
+  return x - Math.floor(x);
+}
+
+/** Blend `h` toward `target` inside r0, back to `h` beyond r1. */
+function flatten(h: number, x: number, z: number, cx: number, cz: number, r0: number, r1: number, target: number): number {
+  const d = Math.hypot(x - cx, z - cz);
+  return mix(target, h, smoothstep(r0, r1, d));
+}
+
+function rim(x: number, z: number): number {
+  return smoothstep(RIM_START, RIM_END, Math.hypot(x, z)) * RIM_HEIGHT;
+}
+
+// --- Zone features (shared constants, also used by world builders) -----------------------
+export const LANKA = {
+  sigiriya: [0, 205] as const,
+  /** Nine Arch valley centre line: z = valleyZ + valleyAmp * sin(x * valleyFreq) */
+  valleyZ: -120,
+  valleyAmp: 25,
+  valleyFreq: 0.012,
+  bridgeX: -100,
+};
+
+export const WONDERS = {
+  colosseum: [0, 150] as const,
+  taj: [-150, -60] as const,
+  pyramid: [140, -40] as const,
+  pyramidHalf: 22,
+  pyramidTopHalf: 7,
+  pyramidHeight: 22,
+  pyramidSteps: 9,
+};
+
+function meadows(x: number, z: number): number {
   const h1 = Math.sin(x * 0.011) * Math.cos(z * 0.013) * 7.0;
   const h2 = Math.sin(x * 0.027 + 1.3) * Math.sin(z * 0.023 + 0.7) * 3.2;
   const h3 = Math.sin((x + z) * 0.061) * 0.9 + Math.cos((x - z) * 0.047) * 0.8;
-  const r = Math.sqrt(x * x + z * z);
-  const rim = smoothstep(RIM_START, RIM_END, r) * RIM_HEIGHT;
-  return h1 + h2 + h3 + rim;
+  return h1 + h2 + h3 + rim(x, z);
+}
+
+function lanka(x: number, z: number): number {
+  let h = Math.sin(x * 0.009) * Math.cos(z * 0.011) * 10.0
+    + Math.sin(x * 0.021 + 0.4) * Math.sin(z * 0.019 + 1.1) * 4.5
+    + Math.sin((x + z) * 0.05) * 0.8 + Math.cos((x - z) * 0.043) * 0.7;
+  // Ella hills to the east, cut into tea terraces.
+  h += smoothstep(40, 160, x) * (9.0 + 6.0 * Math.sin(z * 0.02));
+  const step = 2.2;
+  const terr = Math.floor(h / step) * step + smoothstep(0.72, 1.0, fract(h / step)) * step;
+  h = mix(h, terr, smoothstep(70, 110, x));
+  // The Nine Arch valley.
+  const vd = Math.abs(z - (LANKA.valleyZ + LANKA.valleyAmp * Math.sin(x * LANKA.valleyFreq)));
+  h -= Math.exp(-(vd / 22) * (vd / 22)) * 16.0 * (1.0 - smoothstep(40, 90, x));
+  // Level ground around the base of Sigiriya.
+  h = flatten(h, x, z, LANKA.sigiriya[0], LANKA.sigiriya[1], 75, 125, 3.0);
+  return h + rim(x, z);
+}
+
+function wonders(x: number, z: number): number {
+  let h = Math.sin(x * 0.008 + 1.0) * Math.cos(z * 0.01) * 6.0
+    + Math.sin(x * 0.02) * Math.sin(z * 0.025) * 3.0
+    + Math.sin((x - z) * 0.055) * 0.6;
+  h = flatten(h, x, z, WONDERS.colosseum[0], WONDERS.colosseum[1], 58, 88, 1.5);
+  h = flatten(h, x, z, WONDERS.taj[0], WONDERS.taj[1], 70, 100, 1.0);
+  h = flatten(h, x, z, WONDERS.pyramid[0], WONDERS.pyramid[1], 30, 52, 1.0);
+  // El Castillo: a walkable stepped pyramid with four ramped stairways.
+  const dx = Math.abs(x - WONDERS.pyramid[0]);
+  const dz = Math.abs(z - WONDERS.pyramid[1]);
+  const d = Math.max(dx, dz);
+  const run = WONDERS.pyramidHalf - WONDERS.pyramidTopHalf;
+  const t = Math.min(1, Math.max(0, (WONDERS.pyramidHalf - d) / run));
+  const stepped = Math.floor(t * WONDERS.pyramidSteps) / WONDERS.pyramidSteps;
+  const stair = 1.0 - smoothstep(3.0, 4.0, Math.min(dx, dz));
+  const py = 1.0 + mix(stepped, t, stair) * WONDERS.pyramidHeight;
+  h = Math.max(h, d < WONDERS.pyramidHalf ? py : -1000.0);
+  return h + rim(x, z);
+}
+
+export function terrainHeight(x: number, z: number): number {
+  if (zone === ZoneId.Lanka) return lanka(x, z);
+  if (zone === ZoneId.Wonders) return wonders(x, z);
+  return meadows(x, z);
 }
 
 /** Surface normal via central differences. Returns [nx, ny, nz]. */
@@ -44,29 +142,88 @@ export function terrainNormal(x: number, z: number, out: [number, number, number
   return out;
 }
 
-/** Grass density 0..1 — clearings and bare rim. Mirrors `grassMask` in GLSL. */
+/** Grass density 0..1 — clearings, bare rim, zone exclusions. Mirrors `grassMask` in GLSL. */
 export function grassDensity(x: number, z: number): number {
   const n = Math.sin(x * 0.043 + Math.sin(z * 0.031) * 2.0) * Math.cos(z * 0.039 - x * 0.012);
-  const clearing = smoothstep(-0.75, -0.45, n);
+  let m = smoothstep(-0.75, -0.45, n);
   const r = Math.sqrt(x * x + z * z);
-  const rim = 1 - smoothstep(RIM_END - 40, RIM_END + 40, r);
-  return clearing * rim;
+  m *= 1 - smoothstep(RIM_END - 40, RIM_END + 40, r);
+  if (zone === ZoneId.Lanka) {
+    // Tea terraces are planted with bushes, not grass.
+    m *= 1.0 - smoothstep(80, 110, x) * 0.85;
+  } else if (zone === ZoneId.Wonders) {
+    const dc = Math.hypot((x - WONDERS.colosseum[0]) / 1.2, z - WONDERS.colosseum[1]);
+    m *= smoothstep(30, 34, dc);
+    const dp = Math.max(Math.abs(x - WONDERS.pyramid[0]), Math.abs(z - WONDERS.pyramid[1]));
+    m *= smoothstep(WONDERS.pyramidHalf, WONDERS.pyramidHalf + 3, dp);
+  }
+  return m;
 }
 
+const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
 export const TERRAIN_GLSL = /* glsl */ `
-float terrainHeight(vec2 p) {
+uniform float uZone;
+float tFlatten(float h, vec2 p, vec2 c, float r0, float r1, float target) {
+  return mix(target, h, smoothstep(r0, r1, length(p - c)));
+}
+float tRim(vec2 p) {
+  return smoothstep(${f(RIM_START)}, ${f(RIM_END)}, length(p)) * ${f(RIM_HEIGHT)};
+}
+float tMeadows(vec2 p) {
   float h1 = sin(p.x * 0.011) * cos(p.y * 0.013) * 7.0;
   float h2 = sin(p.x * 0.027 + 1.3) * sin(p.y * 0.023 + 0.7) * 3.2;
   float h3 = sin((p.x + p.y) * 0.061) * 0.9 + cos((p.x - p.y) * 0.047) * 0.8;
-  float r = length(p);
-  float rim = smoothstep(${RIM_START.toFixed(1)}, ${RIM_END.toFixed(1)}, r) * ${RIM_HEIGHT.toFixed(1)};
-  return h1 + h2 + h3 + rim;
+  return h1 + h2 + h3 + tRim(p);
+}
+float tLanka(vec2 p) {
+  float h = sin(p.x * 0.009) * cos(p.y * 0.011) * 10.0
+    + sin(p.x * 0.021 + 0.4) * sin(p.y * 0.019 + 1.1) * 4.5
+    + sin((p.x + p.y) * 0.05) * 0.8 + cos((p.x - p.y) * 0.043) * 0.7;
+  h += smoothstep(40.0, 160.0, p.x) * (9.0 + 6.0 * sin(p.y * 0.02));
+  float stp = 2.2;
+  float terr = floor(h / stp) * stp + smoothstep(0.72, 1.0, fract(h / stp)) * stp;
+  h = mix(h, terr, smoothstep(70.0, 110.0, p.x));
+  float vd = abs(p.y - (${f(LANKA.valleyZ)} + ${f(LANKA.valleyAmp)} * sin(p.x * ${f(LANKA.valleyFreq)})));
+  h -= exp(-(vd / 22.0) * (vd / 22.0)) * 16.0 * (1.0 - smoothstep(40.0, 90.0, p.x));
+  h = tFlatten(h, p, vec2(${f(LANKA.sigiriya[0])}, ${f(LANKA.sigiriya[1])}), 75.0, 125.0, 3.0);
+  return h + tRim(p);
+}
+float tWonders(vec2 p) {
+  float h = sin(p.x * 0.008 + 1.0) * cos(p.y * 0.01) * 6.0
+    + sin(p.x * 0.02) * sin(p.y * 0.025) * 3.0
+    + sin((p.x - p.y) * 0.055) * 0.6;
+  h = tFlatten(h, p, vec2(${f(WONDERS.colosseum[0])}, ${f(WONDERS.colosseum[1])}), 58.0, 88.0, 1.5);
+  h = tFlatten(h, p, vec2(${f(WONDERS.taj[0])}, ${f(WONDERS.taj[1])}), 70.0, 100.0, 1.0);
+  h = tFlatten(h, p, vec2(${f(WONDERS.pyramid[0])}, ${f(WONDERS.pyramid[1])}), 30.0, 52.0, 1.0);
+  float dx = abs(p.x - ${f(WONDERS.pyramid[0])});
+  float dz = abs(p.y - ${f(WONDERS.pyramid[1])});
+  float d = max(dx, dz);
+  float run = ${f(WONDERS.pyramidHalf - WONDERS.pyramidTopHalf)};
+  float t = clamp((${f(WONDERS.pyramidHalf)} - d) / run, 0.0, 1.0);
+  float stepped = floor(t * ${f(WONDERS.pyramidSteps)}) / ${f(WONDERS.pyramidSteps)};
+  float stair = 1.0 - smoothstep(3.0, 4.0, min(dx, dz));
+  float py = 1.0 + mix(stepped, t, stair) * ${f(WONDERS.pyramidHeight)};
+  h = max(h, d < ${f(WONDERS.pyramidHalf)} ? py : -1000.0);
+  return h + tRim(p);
+}
+float terrainHeight(vec2 p) {
+  if (uZone > 1.5) return tWonders(p);
+  if (uZone > 0.5) return tLanka(p);
+  return tMeadows(p);
 }
 float grassMask(vec2 p) {
   float n = sin(p.x * 0.043 + sin(p.y * 0.031) * 2.0) * cos(p.y * 0.039 - p.x * 0.012);
-  float clearing = smoothstep(-0.75, -0.45, n);
-  float r = length(p);
-  float rim = 1.0 - smoothstep(${(RIM_END - 40).toFixed(1)}, ${(RIM_END + 40).toFixed(1)}, r);
-  return clearing * rim;
+  float m = smoothstep(-0.75, -0.45, n);
+  m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
+  if (uZone > 1.5) {
+    float dc = length(vec2((p.x - ${f(WONDERS.colosseum[0])}) / 1.2, p.y - ${f(WONDERS.colosseum[1])}));
+    m *= smoothstep(30.0, 34.0, dc);
+    float dp = max(abs(p.x - ${f(WONDERS.pyramid[0])}), abs(p.y - ${f(WONDERS.pyramid[1])}));
+    m *= smoothstep(${f(WONDERS.pyramidHalf)}, ${f(WONDERS.pyramidHalf + 3)}, dp);
+  } else if (uZone > 0.5) {
+    m *= 1.0 - smoothstep(80.0, 110.0, p.x) * 0.85;
+  }
+  return m;
 }
 `;

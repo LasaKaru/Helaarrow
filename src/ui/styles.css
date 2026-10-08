@@ -168,6 +168,22 @@ html, body {
 input[type='range'] { accent-color: var(--red); width: 100%; }
 input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 
+.zone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.zone-card {
+  pointer-events: auto; cursor: pointer; text-align: left; display: grid; gap: 8px; align-content: start; min-height: 190px;
+  padding: 14px; border: 3px solid var(--ink); background: #fff; box-shadow: 6px 6px 0 var(--ink); font-family: var(--ui);
+  transition: transform 0.1s; position: relative; overflow: hidden;
+}
+.zone-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 8px; background: var(--zone, var(--ink)); }
+.zone-card:hover, .zone-card:focus-visible { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); outline: none; }
+.zone-card.selected { background: #fffbe8; }
+.zone-meadows { --zone: var(--red); }
+.zone-lanka { --zone: #2f6b34; }
+.zone-wonders { --zone: #d99a7c; }
+.zone-name { font-family: var(--brush); font-size: 26px; letter-spacing: 0.05em; margin-top: 6px; }
+.zone-blurb { font-size: 14px; line-height: 1.4; opacity: 0.85; }
+.zone-boss { font-family: var(--hand); font-size: 13px; color: var(--red); margin-top: auto; }
+
 @media (max-width: 720px) {
   .split, .cols { grid-template-columns: 1fr; }
   .btn { min-width: 200px; font-size: 19px; }

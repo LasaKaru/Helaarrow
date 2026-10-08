@@ -4,10 +4,12 @@ import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS } fr
 import type { PlayerLook } from '../../shared/protocol';
 import { sanitizeName, sanitizeRoom } from '../../shared/protocol';
 import type { GameMode } from '../game/Siege';
+import { ZONES, type ZoneDef } from '../../shared/zones';
+import { ZoneId } from '../../shared/terrain';
 
 export interface MenuActions {
-  play(mode: GameMode): void;
-  host(mode: GameMode): void;
+  play(mode: GameMode, zone: ZoneId): void;
+  host(mode: GameMode, zone: ZoneId): void;
   join(code: string): void;
   resume(): void;
   quit(): void;
@@ -16,7 +18,7 @@ export interface MenuActions {
   click(): void;
 }
 
-type Screen = 'title' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+type Screen = 'title' | 'zones' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -59,6 +61,7 @@ export class Menu {
     if (screen === 'none') return;
     const build: Record<Exclude<Screen, 'none'>, () => HTMLElement> = {
       title: () => this.title(),
+      zones: () => this.zones(),
       coop: () => this.coop(),
       wardrobe: () => this.wardrobe(),
       settings: () => this.settingsScreen(),
@@ -118,8 +121,8 @@ export class Menu {
         h('h1', { class: 'logo', text: 'HELARROW' }),
         h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' })),
       h('div', { class: 'stack' },
-        this.button('Play — Bone Meadows', () => this.actions.play('campaign'), 'primary'),
-        this.button('Endless Siege', () => this.actions.play('endless')),
+        this.button('Play', () => this.show('zones'), 'primary'),
+        this.button('Endless Siege', () => this.actions.play('endless', this.selectedZone)),
         this.button('Co-op Online', () => this.show('coop')),
         this.button('Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
@@ -129,12 +132,39 @@ export class Menu {
     );
   }
 
+  selectedZone: ZoneId = ZoneId.Meadows;
+
+  private zoneCard(z: ZoneDef, onPick: () => void): HTMLElement {
+    const card = h('button', { class: `zone-card zone-${z.key}${z.id === this.selectedZone ? ' selected' : ''}` },
+      h('span', { class: 'zone-name', text: z.name }),
+      h('span', { class: 'zone-blurb', text: z.blurb }),
+      h('span', { class: 'zone-boss', text: `Warden: ${z.bossName.split(',')[0]}` }));
+    card.addEventListener('click', () => {
+      this.actions.click();
+      this.selectedZone = z.id;
+      onPick();
+    });
+    return card;
+  }
+
+  private zones(): HTMLElement {
+    const list = Object.values(ZONES);
+    return h('div', { class: 'panel wide' },
+      h('h2', { text: 'Choose a zone' }),
+      h('p', { class: 'lead', text: 'Each zone has its own landmarks, banner sites and Zone Warden.' }),
+      h('div', { class: 'zone-grid' }, ...list.map((z) => this.zoneCard(z, () => this.actions.play('campaign', z.id)))),
+      h('div', { class: 'stack row-end' }, this.back('title')),
+    );
+  }
+
   private coop(): HTMLElement {
     const name = h('input', { class: 'field', value: this.settings.name, maxlength: 16, placeholder: 'Your name' }) as HTMLInputElement;
     const code = h('input', { class: 'field code', maxlength: 6, placeholder: 'ROOM' }) as HTMLInputElement;
     const mode = h('select', { class: 'field' },
-      h('option', { value: 'campaign', text: 'Campaign — Bone Meadows' }),
+      h('option', { value: 'campaign', text: 'Campaign' }),
       h('option', { value: 'endless', text: 'Endless Siege' })) as HTMLSelectElement;
+    const zone = h('select', { class: 'field' }, ...Object.values(ZONES).map((z) =>
+      h('option', { value: String(z.id), text: z.name, selected: z.id === this.selectedZone }))) as HTMLSelectElement;
     const saveName = (): void => {
       this.settings.name = sanitizeName(name.value);
       this.actions.settingsChanged();
@@ -148,7 +178,8 @@ export class Menu {
         h('div', { class: 'card' },
           h('h3', { text: 'Host a room' }),
           h('label', { class: 'row' }, h('span', { text: 'Mode' }), mode),
-          this.button('Create room', () => { saveName(); this.actions.host(mode.value as GameMode); }, 'primary')),
+          h('label', { class: 'row' }, h('span', { text: 'Zone' }), zone),
+          this.button('Create room', () => { saveName(); this.actions.host(mode.value as GameMode, Number(zone.value) as ZoneId); }, 'primary')),
         h('div', { class: 'card' },
           h('h3', { text: 'Join a room' }),
           h('label', { class: 'row' }, h('span', { text: 'Code' }), code),

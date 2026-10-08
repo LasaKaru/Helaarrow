@@ -60,6 +60,8 @@ export interface WorldSnapshot {
   boss: number; // 0 none, 1 alive, 2 defeated
   phase: string;
   mode: string;
+  /** Zone id (see shared/zones.ts). */
+  zone?: number;
 }
 
 /** Gameplay events relayed to everyone in the room. */

@@ -3,7 +3,10 @@ import { Palette } from '../render/Palette';
 import { InkPost } from '../render/InkPost';
 import { Sky } from '../render/Sky';
 import { Grass } from '../render/Grass';
-import { World, PLAYER_SPAWN, SITE_POSITIONS, BOSS_ARENA } from '../world/World';
+import { World } from '../world/World';
+import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
+import { zoneById, type ZoneDef } from '../../shared/zones';
+import { setTerrainZone, ZoneId } from '../../shared/terrain';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
 import { Loot } from '../combat/Loot';
@@ -36,7 +39,9 @@ const ARROW_COLORS = [0x0b0b0b, 0xe0102f, 0x1e3bd6, 0x5a3fd6];
 export class Game implements GameContext {
   readonly scene = new THREE.Scene();
   readonly palette = new Palette();
-  readonly world: World;
+  world: World;
+  zone: ZoneDef = zoneById(ZoneId.Meadows);
+  private readonly zoneMats: ZoneMaterials;
   readonly effects = new Effects();
   readonly audio = new GameAudio();
   readonly renderer: THREE.WebGLRenderer;
@@ -100,7 +105,10 @@ export class Game implements GameContext {
 
     this.sky = new Sky(this.palette);
     this.scene.add(this.sky.group);
-    this.world = new World(this.palette);
+    this.zoneMats = createZoneMaterials(this.palette);
+    setTerrainZone(this.zone.id);
+    this.palette.setZone(this.zone);
+    this.world = new World(this.palette, this.zone, this.zoneMats);
     this.scene.add(this.world.group);
     this.grass = new Grass(this.palette, q.grassNear, q.grassFar);
     this.scene.add(this.grass.group);
@@ -111,7 +119,7 @@ export class Game implements GameContext {
     this.enemies = new EnemyManager(this);
     this.enemies.onDeath = (d) => this.onEnemyDeath(d.enemy, d.by);
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
-    this.arrows = new Arrows(this.world.colliders, { raycastEnemies: (a, b, ig) => this.enemies.raycast(a, b, ig) }, (i) => this.onImpact(i));
+    this.arrows = new Arrows(() => this.world.colliders, { raycastEnemies: (a, b, ig) => this.enemies.raycast(a, b, ig) }, (i) => this.onImpact(i));
     this.scene.add(this.arrows.group);
     this.siege = this.makeSiege('campaign');
 
@@ -123,12 +131,12 @@ export class Game implements GameContext {
       onDowned: () => this.hud.showBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last banner…'),
       onMessage: (t) => this.hud.toast(t),
     });
-    this.player.spawn(PLAYER_SPAWN[0], PLAYER_SPAWN[1], 0.12);
+    this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
 
     this.menu = new Menu(container, settings, this.input, {
-      play: (mode) => this.startGame(mode),
-      host: (mode) => this.connect('', mode),
-      join: (code) => this.connect(code, 'campaign'),
+      play: (mode, zone) => this.startGame(mode, zone),
+      host: (mode, zone) => this.connect('', mode, zone),
+      join: (code) => this.connect(code, 'campaign', this.zone.id),
       resume: () => this.resume(),
       quit: () => this.quitToTitle(),
       settingsChanged: () => this.applySettings(),
@@ -206,21 +214,39 @@ export class Game implements GameContext {
       onBossSpawn: () => this.onBossSpawn(),
       onVictory: () => this.onVictory(),
       onSiteChanged: () => this.syncBanners(),
-    }, mode);
+    }, mode, this.zone);
   }
 
-  private startGame(mode: GameMode): void {
+  /** Swap the whole world to another zone (terrain, landmarks, palette accents). */
+  loadZone(id: ZoneId): void {
+    if (id === this.zone.id && this.world) return;
+    this.enemies.clear();
+    this.loot.clear();
+    this.zone = zoneById(id);
+    setTerrainZone(this.zone.id);
+    this.palette.setZone(this.zone);
+    this.scene.remove(this.world.group);
+    this.world.dispose();
+    this.world = new World(this.palette, this.zone, this.zoneMats);
+    this.scene.add(this.world.group);
+    this.siege = this.makeSiege(this.siege.mode);
+    this.syncBanners();
+    this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
+  }
+
+  private startGame(mode: GameMode, zone: ZoneId = this.zone.id): void {
     this.audio.init();
+    this.loadZone(zone);
     this.enemies.clear();
     this.loot.clear();
     this.siege = this.makeSiege(mode);
     this.syncBanners();
-    this.player.spawn(PLAYER_SPAWN[0], PLAYER_SPAWN[1], 0.12);
+    this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
     this.player.kills = 0;
     this.player.ink = 100;
     this.player.setInk(0);
     this.palette.setInk(0, true);
-    this.cam.yaw = 0.12;
+    this.cam.yaw = this.zone.spawnYaw;
     this.cam.pitch = -0.1;
     this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
     this.state = 'playing';
@@ -231,7 +257,7 @@ export class Game implements GameContext {
     this.input.requestPointerLock();
     this.time = 0;
     if (mode === 'campaign') {
-      this.hud.showBanner('BONE MEADOWS', 'Reclaim the three banner sites from the Yakshas', 4);
+      this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
     } else {
       this.hud.showBanner('ENDLESS SIEGE', 'Plant the banner. Hold as long as you can.', 4);
     }
@@ -275,19 +301,19 @@ export class Game implements GameContext {
     this.hud.show(false);
     this.menu.inGame = false;
     this.menu.show('title');
-    this.player.spawn(PLAYER_SPAWN[0], PLAYER_SPAWN[1], 0.12);
+    this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
     this.player.setInk(0);
     this.palette.setInk(0, true);
     this.audio.setIntensity(0);
   }
 
   // --- Online ---------------------------------------------------------------------------------
-  private connect(code: string, mode: GameMode): void {
+  private connect(code: string, mode: GameMode, zone: ZoneId): void {
     this.audio.init();
     this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
     this.net?.close();
     const net = new NetClient({
-      onWelcome: (id, room, host, peers) => this.onWelcome(id, room, host, peers, mode),
+      onWelcome: (id, room, host, peers) => this.onWelcome(id, room, host, peers, mode, zone),
       onJoin: (peer) => this.addRemote(peer),
       onLeave: (id) => {
         const r = this.remotes.get(id);
@@ -327,9 +353,9 @@ export class Game implements GameContext {
     net.connect(code, this.settings.name, this.settings.look);
   }
 
-  private onWelcome(id: string, room: string, host: string, peers: PeerInfo[], mode: GameMode): void {
+  private onWelcome(id: string, room: string, host: string, peers: PeerInfo[], mode: GameMode, zone: ZoneId): void {
     const isHost = host === id;
-    this.startGame(mode);
+    this.startGame(mode, zone);
     this.localId = id;
     this.authority = isHost;
     for (const p of peers) this.addRemote(p);
@@ -348,6 +374,10 @@ export class Game implements GameContext {
 
   private onWorld(w: WorldSnapshot): void {
     if (this.authority) return;
+    if (typeof w.zone === 'number' && w.zone !== this.zone.id && w.zone in ZoneId) {
+      this.loadZone(w.zone as ZoneId);
+      this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
+    }
     if (w.mode !== this.siege.mode && (w.mode === 'campaign' || w.mode === 'endless')) {
       this.siege = this.makeSiege(w.mode);
     }
@@ -534,14 +564,14 @@ export class Game implements GameContext {
   }
 
   private onBossSpawn(): void {
-    this.hud.showBanner('MAHA KOLA', 'The Zone Warden descends at the castle steps', 4);
+    this.hud.showBanner(this.zone.bossName.split(',')[0].toUpperCase(), 'The Zone Warden descends', 4);
     this.audio.horn();
     this.syncBanners();
   }
 
   private onVictory(): void {
     this.audio.victory();
-    this.hud.showBanner('VICTORY', 'Bone Meadows is free', 4);
+    this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
     window.setTimeout(() => {
       if (this.state !== 'playing') return;
       this.state = 'ended';
@@ -566,7 +596,7 @@ export class Game implements GameContext {
     if (this.siege.mode === 'endless') {
       banners.forEach((b, i) => { b.group.visible = i === 0; });
     } else {
-      banners.forEach((b, i) => { b.group.visible = i < SITE_POSITIONS.length || this.siege.phase === 'boss' || this.siege.phase === 'victory'; });
+      banners.forEach((b, i) => { b.group.visible = i < this.zone.sites.length || this.siege.phase === 'boss' || this.siege.phase === 'victory'; });
     }
     this.siege.sites.forEach((s, i) => banners[i].setTeam(s.state === 0 ? 'red' : 'blue'));
     banners[banners.length - 1].setTeam(this.siege.phase === 'victory' ? 'blue' : 'red');
@@ -675,7 +705,7 @@ export class Game implements GameContext {
     this.arrows.update(dt, this.cam.camera);
     this.effects.update(dt, this.cam.camera);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
-    this.world.update(this.time);
+    this.world.update(this.time, dt);
 
     // Loot + Dream flower healing.
     const got = this.loot.update(dt, playing && !this.player.isCrow ? this.player.pos : null, this.time);
@@ -730,7 +760,7 @@ export class Game implements GameContext {
         this.worldSendT -= realDt;
         if (this.worldSendT <= 0) {
           this.worldSendT = 1 / 12;
-          this.net.sendWorld(this.siege.snapshot(this.enemies.snapshot()));
+          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id });
         }
       }
     }
@@ -825,7 +855,7 @@ export class Game implements GameContext {
     this.hud.setDowned(alliesUp ? `DOWN — an ally can revive you (${Math.ceil(left)}s)` : `Respawning in ${Math.ceil(left)}…`);
     if (left <= 0) {
       // Respawn at the nearest reclaimed banner (or the start).
-      let spawn = new THREE.Vector3(PLAYER_SPAWN[0], 0, PLAYER_SPAWN[1]);
+      let spawn = new THREE.Vector3(this.zone.spawn[0], 0, this.zone.spawn[1]);
       let best = Infinity;
       for (const s of this.siege.sites) {
         if (s.state !== 2) continue;
@@ -880,9 +910,9 @@ export class Game implements GameContext {
         ? `Endless siege — wave ${site.wave + 1} · ${alive} left`
         : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left`;
     } else if (this.siege.phase === 'boss') {
-      obj = `Defeat Maha Kola at the castle steps ${this.arrowTo(BOSS_ARENA[0], BOSS_ARENA[1])}`;
+      obj = `Defeat ${this.zone.bossName.split(',')[0]} ${this.arrowTo(this.zone.boss[0], this.zone.boss[1])}`;
     } else if (this.siege.phase === 'victory') {
-      obj = 'Bone Meadows reclaimed';
+      obj = `${this.zone.name} reclaimed`;
     } else {
       let best: { d: number; x: number; z: number } | null = null;
       for (const s of this.siege.sites) {
@@ -930,7 +960,7 @@ export class Game implements GameContext {
     this.audio.update(dt, this.palette.uniforms.uWind.value);
   }
 
-  private render(): void {
+  render(): void {
     const s = this.palette.scalars;
     const u = this.post.material.uniforms;
     const p = this.player;

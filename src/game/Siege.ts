@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SITE_POSITIONS, BOSS_ARENA } from '../world/World';
+import type { ZoneDef } from '../../shared/zones';
 import { EnemyKind, wavePlan, WAVES_PER_SITE } from '../../shared/rules';
 import { terrainHeight, PLAY_RADIUS } from '../../shared/terrain';
 import type { SiteRow, WorldSnapshot } from '../../shared/protocol';
@@ -48,8 +48,9 @@ export class Siege {
     private readonly enemies: EnemyManager,
     private readonly events: SiegeEvents,
     readonly mode: GameMode,
+    readonly zone: ZoneDef,
   ) {
-    const list = mode === 'endless' ? [SITE_POSITIONS[0]] : SITE_POSITIONS;
+    const list = mode === 'endless' ? [zone.sites[0]] : zone.sites;
     this.sites = list.map(([x, z], id) => ({
       id, pos: new THREE.Vector3(x, terrainHeight(x, z), z), state: 0, wave: 0, pending: [], spawnTimer: 0, breakTimer: 0,
     }));
@@ -210,7 +211,7 @@ export class Siege {
   private startBoss(): void {
     this.phase = 'boss';
     this.boss = 1;
-    const [x, z] = BOSS_ARENA;
+    const [x, z] = this.zone.boss;
     const e = this.enemies.spawn(EnemyKind.Warden, x, z, 99);
     this.bossId = e.id;
     this.ctx.effects.spawnBeam(e.pos, 80, 3, 0xe0102f);

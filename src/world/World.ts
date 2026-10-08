@@ -1,43 +1,49 @@
 import * as THREE from 'three';
-import { terrainHeight, PLAY_RADIUS } from '../../shared/terrain';
+import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
+import type { ZoneDef } from '../../shared/zones';
 import type { Palette } from '../render/Palette';
 import { toonUnique } from '../render/Materials';
 import { GeoBatch } from './GeoBatch';
 import { ColliderGrid } from './Colliders';
 import { Banner } from './Banner';
-import {
-  buildMesaCastle, buildCathedral, buildGothicGate, buildColonnade, addObelisk, buildMonolith, tabletGeometry,
-  type LandmarkMaterials,
-} from './Landmarks';
+import { addObelisk, tabletGeometry } from './Landmarks';
 import { rng, randRange, TAU } from '../core/math';
+import { createKit, type ZoneKit, type ZoneMaterials } from './zones/kit';
+import { buildMeadows } from './zones/meadows';
+import { buildLanka } from './zones/lanka';
+import { buildWonders } from './zones/wonders';
 
-/** Banner Site positions (the siege objectives, README §4.2). */
-export const SITE_POSITIONS: readonly [number, number][] = [
-  [38, 42],
-  [-118, 112],
-  [132, 150],
-];
-/** Arena where the Zone Warden appears, in front of the mesa castle. */
-export const BOSS_ARENA: [number, number] = [-10, 218];
-export const PLAYER_SPAWN: [number, number] = [6, -70];
-
+/**
+ * The playable world for one zone: terrain, landmarks, field props,
+ * banner sites and animated set pieces. Rebuilt when the zone changes.
+ */
 export class World {
   readonly group = new THREE.Group();
   readonly colliders = new ColliderGrid(16);
   readonly siteBanners: Banner[] = [];
   private readonly pennants: Banner[] = [];
-  private readonly mats: LandmarkMaterials;
-  readonly glowMaterial: THREE.MeshBasicMaterial;
+  private readonly mats: ZoneMaterials;
+  private readonly kit: ZoneKit;
+  private readonly terrainMat: THREE.MeshToonMaterial;
 
-  constructor(private readonly palette: Palette) {
-    const stone = palette.bind(toonUnique(0xd8d6d0), 'stone');
-    const stoneDark = palette.bind(toonUnique(0xb0aea8), 'stone', 0.78);
-    const ink = palette.bind(toonUnique(0x111111), 'line');
-    this.glowMaterial = new THREE.MeshBasicMaterial({ color: 0xfffbe8, side: THREE.DoubleSide });
-    this.mats = { stone, stoneDark, ink, glow: this.glowMaterial };
-
+  constructor(private readonly palette: Palette, readonly zone: ZoneDef, mats: ZoneMaterials) {
+    this.mats = mats;
+    this.terrainMat = palette.bind(toonUnique(0xefede6), 'paper');
     this.group.add(this.buildTerrain());
-    this.buildLandmarks();
+    const dynamic = new THREE.Group();
+    this.group.add(dynamic);
+    this.kit = createKit(palette, this.colliders, dynamic, mats);
+    this.kit.avoid.push(...zone.sites.map(([x, z]): [number, number, number] => [x, z, 22]));
+    this.kit.avoid.push([zone.boss[0], zone.boss[1], 26], [zone.spawn[0], zone.spawn[1], 15]);
+    if (zone.id === ZoneId.Lanka) buildLanka(this.kit);
+    else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
+    else buildMeadows(this.kit);
+    const near = this.kit.batch.build(true, true);
+    near.name = 'landmarks';
+    this.group.add(near);
+    const far = this.kit.farBatch.build(false, false);
+    far.name = 'horizon';
+    this.group.add(far);
     this.buildField();
     this.buildSites();
   }
@@ -48,7 +54,7 @@ export class World {
 
   private buildTerrain(): THREE.Mesh {
     const size = 1400;
-    const seg = 280;
+    const seg = 320;
     const geo = new THREE.PlaneGeometry(size, size, seg, seg);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -56,50 +62,28 @@ export class World {
       pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i)) - 0.02);
     }
     geo.computeVertexNormals();
-    const mat = this.palette.bind(toonUnique(0xefede6), 'paper');
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, this.terrainMat);
     mesh.receiveShadow = true;
     mesh.name = 'terrain';
     return mesh;
   }
 
-  /** Horizon landmarks on the rim (ref 02–04 s, 33–52 s). */
-  private buildLandmarks(): void {
-    const b = new GeoBatch();
-    const m = this.mats;
-    const at = (x: number, z: number): number => terrainHeight(x, z);
-    const facing = (x: number, z: number): number => Math.atan2(-x, -z);
-
-    buildMesaCastle(b, m, -40, at(-40, 470), 470, 7);
-    buildCathedral(b, m, -260, at(-260, 400) - 1, 400, facing(-260, 400), 11);
-    buildColonnade(b, m, 210, at(210, 420), 420, facing(210, 420) + Math.PI / 2, 12, 5);
-    buildColonnade(b, m, 360, at(360, 180), 180, facing(360, 180) + Math.PI / 2, 9, 6);
-    buildGothicGate(b, m, -400, at(-400, -170) - 1, -170, facing(-400, -170));
-    buildMonolith(b, m, 330, at(330, -330) - 2, -330, facing(330, -330));
-    buildCathedral(b, m, 60, at(60, -470) - 1, -470, facing(60, -470), 19);
-    buildGothicGate(b, m, -150, at(-150, 430) - 1, 430, facing(-150, 430));
-
-    // Obelisk forest scattered around the rim (some in black ink, ref 29 s).
-    const r = rng(99);
-    for (let i = 0; i < 70; i++) {
-      const a = r() * TAU;
-      const d = randRange(r, 340, 560);
-      const x = Math.sin(a) * d, z = Math.cos(a) * d;
-      const h = randRange(r, 10, 34);
-      addObelisk(b, r() < 0.15 ? m.ink : m.stone, x, at(x, z), z, h, h * randRange(r, 0.18, 0.3), (r() - 0.5) * 0.25, (r() - 0.5) * 0.25, r() * TAU);
-    }
-    const group = b.build(true, true);
-    group.name = 'landmarks';
-    this.group.add(group);
+  /** Release GPU resources when leaving the zone. */
+  dispose(): void {
+    this.palette.unbind(this.terrainMat);
+    this.group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh) mesh.geometry.dispose();
+    });
   }
 
   /** Props inside the playable meadow, with colliders. */
   private buildField(): void {
     const b = new GeoBatch();
     const m = this.mats;
-    const r = rng(2024);
-    const avoid = [...SITE_POSITIONS, BOSS_ARENA, PLAYER_SPAWN];
-    const clear = (x: number, z: number, d: number): boolean => avoid.every(([ax, az]) => Math.hypot(x - ax, z - az) > d);
+    const r = rng(2024 + this.zone.id * 17);
+    const avoid = this.kit.avoid;
+    const clear = (x: number, z: number, d: number): boolean => avoid.every(([ax, az, ar]) => Math.hypot(x - ax, z - az) > Math.max(d, ar));
 
     // Standing stones.
     for (let i = 0; i < 46; i++) {
@@ -192,7 +176,7 @@ export class World {
       this.pennants.push(pen);
     }
     const blue = new Banner({ poleHeight: 11, width: 1.6, height: 3.4, team: 'blue' });
-    const bx = PLAYER_SPAWN[0] - 16, bz = PLAYER_SPAWN[1] + 22;
+    const bx = this.zone.spawn[0] - 16, bz = this.zone.spawn[1] + 22;
     blue.group.position.set(bx, terrainHeight(bx, bz), bz);
     this.group.add(blue.group);
     this.pennants.push(blue);
@@ -201,7 +185,7 @@ export class World {
 
   private buildSites(): void {
     const b = new GeoBatch();
-    for (const [x, z] of [...SITE_POSITIONS, BOSS_ARENA]) {
+    for (const [x, z] of [...this.zone.sites, this.zone.boss]) {
       const y = terrainHeight(x, z);
       const banner = new Banner({ poleHeight: 9, width: 1.5, height: 3, team: 'red' });
       banner.group.position.set(x, y, z);
@@ -224,7 +208,8 @@ export class World {
     this.group.add(b.build(true, true));
   }
 
-  update(time: number): void {
+  update(time: number, dt = 1 / 60): void {
+    for (const u of this.kit.updaters) u(time, dt);
     const wind = this.palette.uniforms.uWind.value;
     for (const p of this.pennants) p.update(time, wind);
     for (const s of this.siteBanners) if (s.group.visible) s.update(time, wind);

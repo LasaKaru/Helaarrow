@@ -1,0 +1,113 @@
+/**
+ * Browser test-suite (real Chromium + WebGL2):
+ *   1. GPU/CPU terrain parity for every zone (grass vs physics agree).
+ *   2. Boot + start every zone + a scripted burst of gameplay with no page errors.
+ * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
+ */
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+
+const shots = process.env.SHOTS;
+const server = await createServer({ server: { port: 5199, strictPort: true }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+let failed = 0;
+const fail = (msg) => { failed++; console.error('✗', msg); };
+const ok = (msg) => console.log('✓', msg);
+try {
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  page.setDefaultTimeout(180000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false })));
+  await page.goto('http://localhost:5199/');
+  await page.waitForFunction(() => window.helarrow !== undefined);
+
+  // 1. Terrain parity.
+  const parity = await page.evaluate(async () => {
+    const T = await import('/shared/terrain.ts');
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2');
+    gl.getExtension('EXT_color_buffer_float');
+    const N = 256;
+    const pts = [];
+    for (let i = 0; i < N; i++) pts.push([(Math.sin(i * 12.9898) * 0.5) * 900, (Math.cos(i * 78.233) * 0.5) * 900]);
+    const vs = `#version 300 es
+      in vec2 aPos; in vec2 aP; out vec2 vP;
+      void main() { vP = aP; gl_Position = vec4(aPos, 0.0, 1.0); gl_PointSize = 1.0; }`;
+    const fs = `#version 300 es
+      precision highp float;
+      ${T.TERRAIN_GLSL}
+      in vec2 vP; out vec4 o;
+      void main() { o = vec4(terrainHeight(vP), grassMask(vP), 0.0, 1.0); }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const pos = new Float32Array(N * 2), pp = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) { pos[i * 2] = ((i + 0.5) / N) * 2 - 1; pos[i * 2 + 1] = 0; pp[i * 2] = pts[i][0]; pp[i * 2 + 1] = pts[i][1]; }
+    const buf = (data, name) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); };
+    buf(pos, 'aPos'); buf(pp, 'aP');
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 1, 0, gl.RGBA, gl.FLOAT, null);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.viewport(0, 0, N, 1);
+    const out = {};
+    for (const zone of [0, 1, 2]) {
+      gl.uniform1f(gl.getUniformLocation(prog, 'uZone'), zone);
+      gl.drawArrays(gl.POINTS, 0, N);
+      const px = new Float32Array(N * 4);
+      gl.readPixels(0, 0, N, 1, gl.RGBA, gl.FLOAT, px);
+      T.setTerrainZone(zone);
+      let maxH = 0, maxM = 0;
+      for (let i = 0; i < N; i++) {
+        maxH = Math.max(maxH, Math.abs(px[i * 4] - T.terrainHeight(pts[i][0], pts[i][1])));
+        maxM = Math.max(maxM, Math.abs(px[i * 4 + 1] - T.grassDensity(pts[i][0], pts[i][1])));
+      }
+      out[zone] = { maxH, maxM };
+    }
+    T.setTerrainZone(0);
+    return out;
+  });
+  for (const [zone, r] of Object.entries(parity)) {
+    // Floating-point floor()/fract() can flip on exact step edges; allow one terrace step there.
+    if (r.maxH < 0.05 && r.maxM < 0.02) ok(`terrain parity zone ${zone} (Δh=${r.maxH.toExponential(1)}, Δmask=${r.maxM.toExponential(1)})`);
+    else fail(`terrain parity zone ${zone}: Δh=${r.maxH}, Δmask=${r.maxM}`);
+  }
+
+  // 2. Boot every zone and play a little.
+  for (const zone of [0, 1, 2]) {
+    const res = await page.evaluate((z) => {
+      const g = window.helarrow;
+      g.renderer.setAnimationLoop(null);
+      g.startGame('campaign', z);
+      const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+      step(30);
+      const s = g.siege.sites[0];
+      g.player.pos.set(s.pos.x + 2, s.pos.y, s.pos.z + 2);
+      g.siege.plant(0);
+      step(400);
+      g.render();
+      return { zone: g.zone.name, enemies: g.enemies.enemies.size, phase: g.siege.phase };
+    }, zone);
+    if (shots) await page.screenshot({ path: `${shots}/zone-${zone}.png` });
+    if (res.enemies > 0 && res.phase === 'siege') ok(`zone ${res.zone}: siege running with ${res.enemies} Yakshas`);
+    else fail(`zone ${zone}: ${JSON.stringify(res)}`);
+  }
+  if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
+  else ok('no page errors');
+} catch (e) {
+  fail(String(e?.stack ?? e));
+} finally {
+  await browser.close();
+  await server.close();
+}
+process.exit(failed ? 1 : 0);
