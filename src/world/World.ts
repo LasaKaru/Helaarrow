@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
+import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS } from '../../shared/terrain';
 import type { ZoneDef } from '../../shared/zones';
 import type { Palette } from '../render/Palette';
 import { toonUnique } from '../render/Materials';
@@ -58,8 +58,14 @@ export class World {
     const geo = new THREE.PlaneGeometry(size, size, seg, seg);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
+    const pyramid = this.zone.id === ZoneId.Wonders;
     for (let i = 0; i < pos.count; i++) {
-      pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i)) - 0.02);
+      const x = pos.getX(i), z = pos.getZ(i);
+      let y = terrainHeight(x, z) - 0.02;
+      // The render mesh is too coarse for El Castillo's steps: tuck it under
+      // the stepped geometry (physics still uses the exact height field).
+      if (pyramid && Math.max(Math.abs(x - WONDERS.pyramid[0]), Math.abs(z - WONDERS.pyramid[1])) < WONDERS.pyramidHalf + 1) y = Math.min(y, 0.9);
+      pos.setY(i, y);
     }
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, this.terrainMat);
@@ -185,15 +191,19 @@ export class World {
 
   private buildSites(): void {
     const b = new GeoBatch();
-    for (const [x, z] of [...this.zone.sites, this.zone.boss]) {
+    const all = [...this.zone.sites, this.zone.boss];
+    for (let idx = 0; idx < all.length; idx++) {
+      const [x, z] = all[idx];
       const y = terrainHeight(x, z);
+      // The Colosseum already frames its arena; skip the marker ring there.
+      const ring = !(idx === all.length - 1 && this.zone.id === ZoneId.Wonders);
       const banner = new Banner({ poleHeight: 9, width: 1.5, height: 3, team: 'red' });
       banner.group.position.set(x, y, z);
       this.group.add(banner.group);
       this.siteBanners.push(banner);
       this.colliders.add({ kind: 'cyl', x, z, r: 0.3, y0: y - 1, y1: y + 9 });
       // Ring of arena stones.
-      for (let k = 0; k < 9; k++) {
+      for (let k = 0; k < (ring ? 9 : 0); k++) {
         const a = (k / 9) * TAU + 0.2;
         const sx = x + Math.cos(a) * 16, sz = z + Math.sin(a) * 16;
         const sy = terrainHeight(sx, sz);

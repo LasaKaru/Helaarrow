@@ -25,6 +25,10 @@ export interface ZoneMaterials {
   white: THREE.MeshToonMaterial;
   gold: THREE.MeshToonMaterial;
   ground: THREE.MeshToonMaterial;
+  foliage: THREE.MeshToonMaterial;
+  foliageDark: THREE.MeshToonMaterial;
+  thatch: THREE.MeshToonMaterial;
+  sand: THREE.MeshToonMaterial;
   rock: THREE.MeshToonMaterial;
   /** Horizon variants: lightly hazed, never fully fogged out. */
   far: (color: THREE.ColorRepresentation, haze?: number) => THREE.MeshToonMaterial;
@@ -70,6 +74,10 @@ export function createZoneMaterials(palette: Palette): ZoneMaterials {
     white: palette.blend(fixed(0xfbfaf6), 0xfbfaf6, 'paper', 0.1),
     gold: fixed(0xe2a72e),
     ground: palette.bind(toonUnique(0xefede6), 'paper'),
+    foliage: palette.blend(fixed(0x3f7a3a), 0x3f7a3a, 'grassTip', 0.15),
+    foliageDark: palette.blend(fixed(0x24482a), 0x24482a, 'grassTip', 0.15),
+    thatch: palette.blend(fixed(0xb8963e), 0xb8963e, 'stone', 0.2),
+    sand: palette.blend(fixed(0xe6d2a8), 0xe6d2a8, 'paper', 0.3),
     rock: palette.blend(fixed(0xb88a64), 0xb88a64, 'stone', 0.35),
     far: (color, haze = 0.45) => {
       const key = `${new THREE.Color(color).getHexString()}|${haze}`;

@@ -175,3 +175,17 @@ export function massif(width: number, depth: number, height: number, seed: numbe
   g.computeVertexNormals();
   return g;
 }
+
+const _beamQ = new THREE.Quaternion();
+const _beamM = new THREE.Matrix4();
+const _beamZ = new THREE.Vector3(0, 0, 1);
+const _box = new THREE.BoxGeometry(1, 1, 1);
+
+/** Add a w×h box beam running from a to b (balustrades, rails, struts). */
+export function beam(batch: { addMatrix(g: THREE.BufferGeometry, m: THREE.Material, mx: THREE.Matrix4): void }, mat: THREE.Material, a: THREE.Vector3, b: THREE.Vector3, w: number, h: number): void {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  _beamQ.setFromUnitVectors(_beamZ, dir.normalize());
+  _beamM.compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), _beamQ, new THREE.Vector3(w, h, len));
+  batch.addMatrix(_box, mat, _beamM);
+}
