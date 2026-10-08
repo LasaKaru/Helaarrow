@@ -90,6 +90,8 @@ export class Player {
   private crouching = false;
   /** On a Dream vine. */
   climbing = false;
+  /** Train car being ridden (-1 none). */
+  riding = -1;
   private slideT = -1;
   private dodgeT = -1;
   private readonly dodgeDir = new THREE.Vector3();
@@ -491,8 +493,13 @@ export class Player {
       this.pos.y = ground;
       this.vel.y = Math.max(0, this.vel.y);
       this.grounded = true;
+      // Riding a moving platform (train roof): it carries you.
+      const plat = this.ctx.world.platformAt(this.pos.x, this.pos.z, this.pos.y);
+      this.riding = plat ? plat.id : -1;
+      if (plat) this.pos.addScaledVector(plat.vel, dt);
     } else {
       this.grounded = false;
+      this.riding = -1;
     }
 
     // Props and world bounds.

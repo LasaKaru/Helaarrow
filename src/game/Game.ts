@@ -1322,6 +1322,32 @@ export class Game implements GameContext {
     this.effects.shardBurst(i.pos, 14, 5, i.ink === 2 ? 0x1e3bd6 : 0x8f6bff);
   }
 
+  /** Leap onto a train car's roof; a pair of Yakshas is already riding further down. */
+  private boardTrain(ride: { pos: THREE.Vector3; top: number; id: number }): void {
+    const p = this.player;
+    p.pos.set(ride.pos.x, ride.top + 0.4, ride.pos.z);
+    p.vel.set(0, 2, 0);
+    this.effects.shardBurst(p.pos.clone(), 16, 5);
+    this.audio.jump();
+    this.trainWarned = false;
+    if (this.authority) this.trainRaid = 2;
+  }
+
+  private trainWarned = false;
+  /** Yakshas still to leap onto the train (they board cars other than yours). */
+  private trainRaid = 0;
+
+  private updateTrainRaid(): void {
+    const p = this.player;
+    if (this.trainRaid <= 0 || p.riding < 0) return;
+    const b = this.world.boardables().find((c) => c.id !== p.riding && c.endsIn > 6 && Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 40);
+    if (!b) return;
+    const e = this.enemies.spawn(EnemyKind.Grunt, b.pos.x, b.pos.z, -2);
+    e.pos.y = b.top;
+    this.effects.spawnBeam(e.pos, 20, 1.2, 0xe0102f);
+    if (--this.trainRaid === 1) this.hud.toast('Yakshas on the roof! Fight along the train');
+  }
+
   // --- Photo mode ---------------------------------------------------------------------------------
   enterPhoto(): void {
     if (this.photo.active || (this.state !== 'playing' && this.state !== 'paused')) return;
@@ -1629,6 +1655,15 @@ export class Game implements GameContext {
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
     this.colossus.update(dt, this.cam.camera);
+    this.updateTrainRaid();
+    // Riding the train: warn before it dives into the tunnel.
+    if (this.player.riding >= 0 && !this.trainWarned) {
+      const car = this.world.boardables().find((b) => b.id === this.player.riding);
+      if (car && car.endsIn < 4) {
+        this.trainWarned = true;
+        this.hud.showBanner('TUNNEL!', 'Jump off before it swallows you', 2);
+      }
+    }
     if (this.wildlife) {
       const threats: { id: number; pos: THREE.Vector3 }[] = [];
       for (const e of this.enemies.enemies.values()) if (e.alive) threats.push({ id: e.id, pos: e.pos });
@@ -1802,6 +1837,14 @@ export class Game implements GameContext {
         if (this.input.pressed('interact')) {
           p.enterVehicle(car);
           this.audio.horn2();
+        }
+      }
+      // The Nine Arch train: hop onto a passing car's roof.
+      if (!site && !car && !merchant && p.riding < 0 && !p.isCrow && !p.downed) {
+        const ride = this.world.boardables().find((b) => Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z) < 8 && b.endsIn > 4);
+        if (ride) {
+          prompt = `<b>[${this.keyFor('interact')}]</b> Leap onto the train`;
+          if (this.input.pressed('interact')) this.boardTrain(ride);
         }
       }
       if (site) {

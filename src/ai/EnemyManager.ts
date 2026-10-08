@@ -291,6 +291,12 @@ export class EnemyManager {
 
   private think(e: Yaksha, dt: number, targets: TargetInfo[]): void {
     const d = e.def;
+    // Yakshas (and their bodies) ride train roofs too.
+    const plat = this.ctx.world.platformAt(e.pos.x, e.pos.z, e.pos.y);
+    if (plat) {
+      e.pos.addScaledVector(plat.vel, dt);
+      e.pos.y = plat.top;
+    }
     e.stateT += dt;
     e.cooldown = Math.max(0, e.cooldown - dt);
     if (e.state === AIState.Dead) {
@@ -468,7 +474,7 @@ export class EnemyManager {
       e.pos.x *= (PLAY_RADIUS + 25) / r;
       e.pos.z *= (PLAY_RADIUS + 25) / r;
     }
-    e.pos.y = terrainHeight(e.pos.x, e.pos.z);
+    e.pos.y = this.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y);
   }
 
   private meleeHit(e: Yaksha, targets: TargetInfo[]): void {

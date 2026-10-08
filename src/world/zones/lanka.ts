@@ -166,6 +166,12 @@ function buildNineArch(k: ZoneKit): void {
       k.batch.add(BOX, bridgeMat, xm + nx * (width / 2) * sd, deckY + 0.8, zm + nz * (width / 2) * sd, 0, yaw, 0, len + 0.1, 1.1, 0.45);
     }
     if (i > 0) k.colliders.add({ kind: 'cyl', x: xa, z: za, r: 2, y0: bottom - 5, y1: deckY });
+    // Walkable deck and parapets.
+    const dyaw = Math.atan2(xb - xa, zb - za);
+    k.colliders.add({ kind: 'box', x: xm, z: zm, hx: width / 2, hz: len / 2 + 0.2, yaw: dyaw, y0: deckY - 1.2, y1: deckY + 0.3 });
+    for (const sd of [-1, 1]) {
+      k.colliders.add({ kind: 'box', x: xm + nx * (width / 2) * sd, z: zm + nz * (width / 2) * sd, hx: 0.25, hz: len / 2 + 0.2, yaw: dyaw, y0: deckY + 0.3, y1: deckY + 1.35 });
+    }
   }
   k.batch.add(BOX, bridgeMat, pathX(1), deckY - 5, zB, 0, 0, 0, 3, 10, width + 1.4);
   k.avoid.push([x0, (zA + zB) / 2, 55]);
@@ -213,6 +219,7 @@ function embank(k: ZoneKit, x: number, z: number, deckY: number): void {
   const g = terrainHeight(x, z);
   if (deckY - g < 0.3) return;
   k.batch.add(BOX, k.mats.stoneDark, x, (deckY + g) / 2 - 0.3, z, 0, 0, 0, 8, deckY - g + 0.6, 11);
+  k.colliders.add({ kind: 'box', x, z, hx: 4, hz: 5.6, yaw: 0, y0: g - 2, y1: deckY + 0.3 });
 }
 
 /** Blue locomotive and red carriages running between the tunnels. */
@@ -257,10 +264,13 @@ function buildTrain(k: ZoneKit, curve: THREE.CatmullRomCurve3, len: number): voi
   const spacing = 13.5;
   const cycle = (len + spacing * cars.length) / speed + 22;
   const p = new THREE.Vector3(), t = new THREE.Vector3();
+  const vel = cars.map(() => new THREE.Vector3());
+  const dist = cars.map(() => 0);
   k.updaters.push((time) => {
     const head = ((time % cycle) * speed) - 10;
     cars.forEach((car, i) => {
       const d = head - i * spacing;
+      dist[i] = d;
       const inside = d > 6 && d < len - 6;
       car.visible = inside;
       if (!inside) return;
@@ -268,8 +278,25 @@ function buildTrain(k: ZoneKit, curve: THREE.CatmullRomCurve3, len: number): voi
       curve.getTangentAt(d / len, t);
       car.position.copy(p);
       car.rotation.y = Math.atan2(t.x, t.z);
+      vel[i].copy(t).setY(0).normalize().multiplyScalar(speed);
     });
   });
+  // Car roofs are moving platforms you can ride.
+  const ROOF = 3.52;
+  k.platforms.push((x, z, y) => {
+    for (let i = 0; i < cars.length; i++) {
+      const c = cars[i];
+      if (!c.visible) continue;
+      const top = c.position.y + ROOF;
+      if (top > y + 0.8 || top < y - 1.5) continue;
+      const cs = Math.cos(c.rotation.y), sn = Math.sin(c.rotation.y);
+      const dx = x - c.position.x, dz = z - c.position.z;
+      const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+      if (Math.abs(lx) <= 1.45 && Math.abs(lz) <= 6.3) return { top, vel: vel[i], id: i };
+    }
+    return null;
+  });
+  k.boardables.push(() => cars.flatMap((c, i) => (c.visible ? [{ pos: c.position, top: c.position.y + ROOF, id: i, endsIn: (len - 6 - dist[i]) / speed }] : [])));
 }
 
 // --- Ella tea terraces ------------------------------------------------------------------------

@@ -139,7 +139,26 @@ export class World {
 
   /** Walkable height under (x, z) for something at height y: terrain, prop tops, painted bridges. */
   groundAt(x: number, z: number, y: number): number {
-    return Math.max(terrainHeight(x, z), this.colliders.topAt(x, z, y), this.paint.bridgeHeight(x, z, y));
+    let g = Math.max(terrainHeight(x, z), this.colliders.topAt(x, z, y), this.paint.bridgeHeight(x, z, y));
+    for (const p of this.kit.platforms) {
+      const hit = p(x, z, y);
+      if (hit && hit.top > g) g = hit.top;
+    }
+    return g;
+  }
+
+  /** The moving platform (train roof) under a point, if any. */
+  platformAt(x: number, z: number, y: number): { top: number; vel: THREE.Vector3; id: number } | null {
+    for (const p of this.kit.platforms) {
+      const hit = p(x, z, y);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  /** Boardable vehicles in the zone (train cars). */
+  boardables(): { pos: THREE.Vector3; top: number; id: number; endsIn: number }[] {
+    return this.kit.boardables.flatMap((b) => b());
   }
 
   vineAt(x: number, z: number, y: number): Vine | null {
