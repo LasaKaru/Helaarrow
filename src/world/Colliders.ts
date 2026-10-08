@@ -122,9 +122,10 @@ export class ColliderGrid {
   }
 
   /** Nearest collider side to a point: surface point and outward normal (for painted vines). */
-  nearestSurface(x: number, z: number, maxDist: number): { c: Collider; px: number; pz: number; nx: number; nz: number } | null {
+  nearestSurface(x: number, z: number, maxDist: number, accept?: (c: Collider) => boolean): { c: Collider; px: number; pz: number; nx: number; nz: number } | null {
     let best: { c: Collider; px: number; pz: number; nx: number; nz: number; d: number } | null = null;
     for (const c of this.query(x, z, maxDist + 1, [])) {
+      if (accept && !accept(c)) continue;
       let px: number, pz: number, nx: number, nz: number;
       if (c.kind === 'cyl') {
         const dx = x - c.x, dz = z - c.z;

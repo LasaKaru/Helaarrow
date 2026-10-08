@@ -37,7 +37,7 @@ export const YAKSHA_DIMS: RigDims = {
   spine: 0.13, chest: 0.24, neck: 0.16, shoulderWidth: 0.19, shoulderHeight: 0.2, upperArm: 0.33, foreArm: 0.31,
 };
 
-export type UpperMode = 'relaxed' | 'bow' | 'glide' | 'club' | 'throw' | 'bash';
+export type UpperMode = 'relaxed' | 'bow' | 'glide' | 'club' | 'throw' | 'bash' | 'climb';
 
 export interface AnimInput {
   dt: number;
@@ -435,6 +435,13 @@ export class Humanoid {
       else if (inp.actionStage === 2) tR.copy(back.lerp(front, smoothstep(0, 1, a)));
       else if (inp.actionStage === 3) tR.copy(front.lerp(tR, a));
       poleR = new THREE.Vector3(-0.8, -0.3, -0.4);
+    } else if (inp.upper === 'climb') {
+      // Hand over hand up the face: one arm reaches while the other pulls.
+      const ph = Math.sin(inp.action * Math.PI * 2);
+      tL.set(d.shoulderWidth + 0.06, d.shoulderHeight + armLen * (0.5 + 0.32 * ph), armLen * 0.5);
+      tR.set(-d.shoulderWidth - 0.06, d.shoulderHeight + armLen * (0.5 - 0.32 * ph), armLen * 0.5);
+      poleL = new THREE.Vector3(0.9, -0.5, 0);
+      poleR = new THREE.Vector3(-0.9, -0.5, 0);
     } else if (inp.upper === 'bash') {
       const a = Math.sin(clamp(inp.action, 0, 1) * Math.PI);
       tL.lerp(new THREE.Vector3(0.0, d.shoulderHeight + 0.05, armLen * 0.95), a);

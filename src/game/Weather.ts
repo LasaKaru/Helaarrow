@@ -93,13 +93,14 @@ export class Weather {
 
   /** A strike chosen here or received from the host: warn now, land shortly. */
   schedule(at: THREE.Vector3): void {
+    if (!Number.isFinite(at.x + at.y + at.z)) return;
     this.host.warn(at);
     this.pending.push({ at: this.host.time + 1.1, pos: at.clone() });
   }
 
   private pickStrike(): THREE.Vector3 {
     const p = this.host.playerPos();
-    const foes = this.host.enemyPositions().filter((e) => e.distanceTo(p) < 70);
+    const foes = this.host.enemyPositions().filter((e) => Number.isFinite(e.x + e.y + e.z) && e.distanceTo(p) < 70);
     const at = new THREE.Vector3();
     if (foes.length && Math.random() < 0.65) {
       const f = foes[Math.floor(Math.random() * foes.length)];

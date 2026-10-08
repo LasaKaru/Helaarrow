@@ -2,6 +2,10 @@ import { h } from './dom';
 import type { ZoneDef } from '../../shared/zones';
 
 const TIPS = [
+  'Run at a waist-high wall while sprinting to vault it; walk into anything up to head height to mantle onto it.',
+  'Sprint and jump along a tall wall to wall-run, then press Jump to kick off it.',
+  'Climbing stone drains stamina. Paint Dream vines on a wall and you can climb it for free.',
+  'Press Crouch just before a long fall lands to roll out of it unhurt.',
   'Release the bow as the ring flashes white for a Perfect Shot.',
   'Crimson ink explodes on impact. Azure ink tethers and drags. Dream ink grows healing flowers.',
   'Hold jump in the air to glide on your cape.',

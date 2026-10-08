@@ -232,6 +232,7 @@ export class Powers {
   }
 
   bolt(at: THREE.Vector3): void {
+    if (!Number.isFinite(at.x + at.y + at.z)) return;
     // A jagged column of ink lightning built from short boxes.
     const pts: THREE.Vector3[] = [];
     let p = at.clone().add(new THREE.Vector3(0, 60, 0));

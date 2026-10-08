@@ -90,6 +90,25 @@ export class Player {
   private crouching = false;
   /** On a Dream vine. */
   climbing = false;
+  /** Parkour state (README §5.4). */
+  parkour: 'none' | 'mantle' | 'climb' | 'wallrun' = 'none';
+  private pkT = 0;
+  private pkDur = 0.3;
+  private pkVault = false;
+  private pkTop = 0;
+  private readonly pkFrom = new THREE.Vector3();
+  private readonly pkTo = new THREE.Vector3();
+  private readonly pkExit = new THREE.Vector3();
+  /** Outward normal of the wall being climbed or run along (x, z). */
+  readonly wallN = new THREE.Vector2();
+  private readonly wallT = new THREE.Vector2();
+  private wallPush = 0;
+  private wallCool = 0;
+  private climbPhase = 0;
+  private rollBuffer = 0;
+  private hinted = false;
+  /** Lifetime parkour counters (tutorial/achievements). */
+  readonly moves = { mantles: 0, vaults: 0, climbs: 0, wallRuns: 0, wallJumps: 0, rolls: 0 };
   /** Swimming in a river. */
   swimming = false;
   /** Train car being ridden (-1 none). */
@@ -404,7 +423,7 @@ export class Player {
 
     // Stamina.
     if (this.sprinting) this.stamina = Math.max(0, this.stamina - 14 * dt);
-    else if (!this.gliding) this.stamina = Math.min(this.maxStamina, this.stamina + 24 * dt);
+    else if (!this.gliding && this.parkour === 'none' && !this.climbing) this.stamina = Math.min(this.maxStamina, this.stamina + 24 * dt);
 
     // Jump with buffer + coyote time.
     this.jumpBuffer = on && input.pressed('jump') ? 0.15 : Math.max(0, this.jumpBuffer - dt);
@@ -465,7 +484,40 @@ export class Player {
         this.climbing = false;
       }
     }
+    if (on && !this.grapple && !this.climbing && this.dodgeT < 0) this.updateParkour(dt, input, wish, wishLen, mv);
+    else if (this.parkour !== 'mantle') this.parkour = 'none';
+    if (this.parkour === 'climb' || this.parkour === 'wallrun') this.gliding = false;
+    if (this.parkour === 'climb') this.climbing = true;
 
+    // Parkour (README §5.4): mantles and vaults move the body on a scripted arc.
+    if (this.parkour === 'mantle') this.updateMantle(dt);
+    else this.stepBody(dt);
+
+    // Facing.
+    if (this.parkour === 'climb') {
+      this.yaw = dampAngle(this.yaw, Math.atan2(-this.wallN.x, -this.wallN.y), 14, dt);
+    } else if (this.aiming) {
+      this.yaw = dampAngle(this.yaw, cam.yaw, 20, dt);
+    } else if (this.speed > 0.4 && this.dodgeT < 0) {
+      const target = Math.atan2(this.vel.x, this.vel.z);
+      this.yaw = dampAngle(this.yaw, target, this.slideT >= 0 ? 4 : 12, dt);
+    }
+
+    // Footsteps.
+    if (this.grounded) {
+      this.stepDist += this.speed * dt;
+      if (this.stepDist > (this.sprinting ? 1.6 : 1.1)) {
+        this.stepDist = 0;
+        this.ctx.audio.footstep();
+        if (this.sprinting) this.ctx.effects.dust(new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z), 3, 1.1);
+      }
+    }
+
+    cam.mode = this.aiming ? 'aim' : this.sprinting ? 'sprint' : 'explore';
+  }
+
+  /** Gravity, integration, ground, water and prop collision for one step. */
+  private stepBody(dt: number): void {
     // Vertical.
     if (this.climbing) {
       // Held on the vine: no gravity.
@@ -477,7 +529,7 @@ export class Player {
         this.vel.x = damp(this.vel.x, f.x * 8, 2, dt);
         this.vel.z = damp(this.vel.z, f.z * 8, 2, dt);
       } else {
-        this.vel.y -= GRAVITY * dt;
+        this.vel.y -= GRAVITY * (this.parkour === 'wallrun' ? 0.28 : 1) * dt;
       }
     }
     this.pos.addScaledVector(this.vel, dt);
@@ -487,6 +539,7 @@ export class Player {
     const wasGrounded = this.grounded;
     if (this.pos.y <= ground || (wasGrounded && this.vel.y <= 0.01 && this.pos.y - ground < 0.35)) {
       if (!wasGrounded && this.vel.y < -12) this.ctx.shake(0.15);
+      if (!wasGrounded) this.land(-this.vel.y);
       if (!wasGrounded && this.vel.y < -7) {
         const feet = new THREE.Vector3(this.pos.x, ground, this.pos.z);
         this.ctx.effects.dust(feet, Math.min(18, Math.round(-this.vel.y)), 2.2);
@@ -528,26 +581,197 @@ export class Player {
       this.pos.z *= k;
       this.events.onMessage('The ink thins here. Turn back.');
     }
+  }
 
-    // Facing.
-    if (this.aiming) {
-      this.yaw = dampAngle(this.yaw, cam.yaw, 20, dt);
-    } else if (this.speed > 0.4 && this.dodgeT < 0) {
-      const target = Math.atan2(this.vel.x, this.vel.z);
-      this.yaw = dampAngle(this.yaw, target, this.slideT >= 0 ? 4 : 12, dt);
+  /** A wall the player is touching: nearest collider side within reach, tall enough to matter. */
+  private touchWall(): { nx: number; nz: number; px: number; pz: number; top: number } | null {
+    const y = this.pos.y;
+    const s = this.ctx.world.colliders.nearestSurface(this.pos.x, this.pos.z, 0.36 + 0.3, (c) => c.y1 >= y + 0.45 && c.y0 <= y + 1.2);
+    if (!s) return null;
+    return { nx: s.nx, nz: s.nz, px: s.px, pz: s.pz, top: s.c.y1 };
+  }
+
+  private updateParkour(dt: number, input: InputLike, wish: THREE.Vector3, wishLen: number, mv: { x: number; y: number }): void {
+    this.wallCool = Math.max(0, this.wallCool - dt);
+    if (this.parkour === 'mantle') return;
+    if (!this.grounded && input.pressed('crouch')) this.rollBuffer = 0.35;
+    else this.rollBuffer = Math.max(0, this.rollBuffer - dt);
+    const w = this.touchWall();
+
+    if (this.parkour === 'climb') {
+      if (!w || this.stamina <= 0 || input.pressed('crouch') || (this.grounded && mv.y < -0.3)) {
+        this.parkour = 'none';
+        this.wallCool = 0.4;
+        if (this.stamina <= 0) this.events.onMessage('Too tired to hold on');
+        return;
+      }
+      this.wallN.set(w.nx, w.nz);
+      if (input.pressed('jump')) return this.wallJump(0.4);
+      const tx = -w.nz, tz = w.nx;
+      const up = mv.y * 2.6, side = -mv.x * 2.0;
+      this.vel.set(tx * side - w.nx * 0.6, up, tz * side - w.nz * 0.6);
+      this.stamina = Math.max(0, this.stamina - (Math.abs(mv.y) + Math.abs(mv.x) > 0.1 ? 13 : 6) * dt);
+      this.climbPhase = (this.climbPhase + (Math.abs(up) + Math.abs(side)) * dt * 0.45) % 1;
+      // Hug the face.
+      this.pos.x = w.px + w.nx * 0.4;
+      this.pos.z = w.pz + w.nz * 0.4;
+      if (w.top - this.pos.y < 1.5 && mv.y > 0.2) this.tryMantle(w, true);
+      return;
     }
 
-    // Footsteps.
-    if (this.grounded) {
-      this.stepDist += this.speed * dt;
-      if (this.stepDist > (this.sprinting ? 1.6 : 1.1)) {
-        this.stepDist = 0;
-        this.ctx.audio.footstep();
-        if (this.sprinting) this.ctx.effects.dust(new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z), 3, 1.1);
+    if (this.parkour === 'wallrun') {
+      this.pkT += dt;
+      if (!w || this.grounded || this.pkT > 1.1 || !input.isDown('sprint') || this.stamina <= 0) {
+        this.parkour = 'none';
+        this.wallCool = 0.35;
+        return;
+      }
+      this.wallN.set(w.nx, w.nz);
+      if (input.pressed('jump')) return this.wallJump(0.85);
+      const sp = Math.max(9, Math.hypot(this.vel.x, this.vel.z));
+      this.vel.x = this.wallT.x * sp - w.nx * 0.8;
+      this.vel.z = this.wallT.y * sp - w.nz * 0.8;
+      this.stamina = Math.max(0, this.stamina - 10 * dt);
+      if (Math.random() < dt * 14) this.ctx.effects.dust(new THREE.Vector3(w.px, this.pos.y + 0.4, w.pz), 1, 0.6);
+      return;
+    }
+
+    if (!w) {
+      this.wallPush = 0;
+      return;
+    }
+    const into = -(wish.x * w.nx + wish.z * w.nz);
+    const h = w.top - this.pos.y;
+    // Mantle or vault onto/over anything up to head height.
+    if (into > 0.55 && wishLen > 0.3 && h <= 2.4 && (this.grounded ? h > 0.55 : this.vel.y < 4)) {
+      if (this.tryMantle(w, false)) return;
+    }
+    // Wall-run: sprinting jump along a tall wall.
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    if (!this.grounded && this.wallCool <= 0 && input.isDown('sprint') && hs > 6 && h > 1.9 && this.stamina > 10) {
+      const along = Math.abs((this.vel.x * w.nx + this.vel.z * w.nz) / hs);
+      if (along < 0.5) {
+        const tx = -w.nz, tz = w.nx;
+        const sgn = Math.sign(this.vel.x * tx + this.vel.z * tz) || 1;
+        this.wallT.set(tx * sgn, tz * sgn);
+        this.wallN.set(w.nx, w.nz);
+        this.parkour = 'wallrun';
+        this.pkT = 0;
+        this.vel.y = Math.max(this.vel.y, 3.4);
+        this.moves.wallRuns++;
+        this.ctx.audio.jump();
+        return;
       }
     }
+    // Climb stone: jump at a tall wall, or keep pushing into it.
+    this.wallPush = into > 0.6 && mv.y > 0.3 ? this.wallPush + dt : 0;
+    if (h > 2.4 && this.wallCool <= 0 && this.stamina > 12 && into > 0.6 && (this.wallPush > 0.35 || (!this.grounded && this.vel.y < 5))) {
+      this.parkour = 'climb';
+      this.wallN.set(w.nx, w.nz);
+      this.moves.climbs++;
+      if (!this.hinted) {
+        this.hinted = true;
+        this.events.onMessage('Climbing drains stamina — Space to leap off, crouch to let go. Dream vines climb for free.');
+      }
+    }
+  }
 
-    cam.mode = this.aiming ? 'aim' : this.sprinting ? 'sprint' : 'explore';
+  /** Start a mantle (onto the top) or a vault (over a thin wall). */
+  private tryMantle(w: { nx: number; nz: number; px: number; pz: number; top: number }, fromClimb: boolean): boolean {
+    const cols = this.ctx.world.colliders;
+    const probe = new THREE.Vector3();
+    const h = w.top - this.pos.y;
+    // How thick is the obstacle at its top?
+    let k = 0.25;
+    while (k < 1.8 && cols.pointInside(probe.set(w.px - w.nx * k, w.top - 0.1, w.pz - w.nz * k))) k += 0.15;
+    const thin = k < 1.8;
+    const vault = !fromClimb && this.sprinting && h <= 1.45 && thin;
+    let tx: number, tz: number, ty: number;
+    if (vault) {
+      tx = w.px - w.nx * (k + 0.7);
+      tz = w.pz - w.nz * (k + 0.7);
+      ty = this.ctx.world.groundAt(tx, tz, this.pos.y + 0.6);
+      if (ty > w.top - 0.3 || cols.pointInside(probe.set(tx, ty + 1, tz))) return false;
+    } else {
+      const d = Math.min(0.6, Math.max(0.3, k * 0.5));
+      tx = w.px - w.nx * d;
+      tz = w.pz - w.nz * d;
+      ty = this.ctx.world.groundAt(tx, tz, w.top + 0.1);
+      if (Math.abs(ty - w.top) > 0.35 || cols.pointInside(probe.set(tx, ty + 1.2, tz))) return false;
+    }
+    this.parkour = 'mantle';
+    this.pkVault = vault;
+    this.pkT = 0;
+    this.pkDur = vault ? 0.42 : h < 1.2 ? 0.3 : 0.5;
+    this.pkTop = w.top;
+    this.pkFrom.copy(this.pos);
+    this.pkTo.set(tx, ty, tz);
+    const f = new THREE.Vector3(-w.nx, 0, -w.nz);
+    this.pkExit.copy(f).multiplyScalar(vault ? Math.max(6, Math.hypot(this.vel.x, this.vel.z)) : 1.5);
+    this.yaw = Math.atan2(f.x, f.z);
+    this.vel.set(0, 0, 0);
+    this.gliding = false;
+    this.climbing = false;
+    if (vault) this.moves.vaults++;
+    else this.moves.mantles++;
+    this.ctx.audio.jump();
+    return true;
+  }
+
+  private updateMantle(dt: number): void {
+    this.pkT = Math.min(1, this.pkT + dt / this.pkDur);
+    const t = this.pkT;
+    const ss = (a: number, b: number, x: number): number => {
+      const u = clamp((x - a) / (b - a), 0, 1);
+      return u * u * (3 - 2 * u);
+    };
+    if (this.pkVault) {
+      const peak = this.pkTop + 0.35 - Math.max(this.pkFrom.y, this.pkTo.y);
+      this.pos.lerpVectors(this.pkFrom, this.pkTo, t);
+      this.pos.y += Math.sin(Math.PI * t) * Math.max(0.3, peak);
+    } else {
+      // Pull up first, then step forward onto the top.
+      this.pos.y = this.pkFrom.y + (this.pkTo.y + 0.08 - this.pkFrom.y) * ss(0, 0.55, t);
+      const k = ss(0.45, 1, t);
+      this.pos.x = this.pkFrom.x + (this.pkTo.x - this.pkFrom.x) * k;
+      this.pos.z = this.pkFrom.z + (this.pkTo.z - this.pkFrom.z) * k;
+    }
+    this.grounded = false;
+    if (t >= 1) {
+      this.pos.copy(this.pkTo);
+      this.vel.set(this.pkExit.x, 0, this.pkExit.z);
+      this.grounded = true;
+      this.parkour = 'none';
+      if (this.pkVault) this.ctx.effects.dust(this.pos.clone(), 4, 1.2);
+    }
+  }
+
+  /** Kick off the wall: away, up and (from a wall-run) onward. */
+  private wallJump(keep: number): void {
+    const n = this.wallN;
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    this.vel.set(n.x * 6.5 + this.wallT.x * hs * keep * (this.parkour === 'wallrun' ? 1 : 0), 8.2, n.y * 6.5 + this.wallT.y * hs * keep * (this.parkour === 'wallrun' ? 1 : 0));
+    this.parkour = 'none';
+    this.wallCool = 0.3;
+    this.stamina = Math.max(0, this.stamina - 12);
+    this.moves.wallJumps++;
+    this.ctx.audio.jump();
+    this.ctx.effects.dust(new THREE.Vector3(this.pos.x - n.x * 0.4, this.pos.y + 0.6, this.pos.z - n.y * 0.4), 5, 1.5);
+  }
+
+  /** Landing: a timed crouch rolls out of big drops; without it, a hard fall hurts. */
+  private land(impact: number): void {
+    this.parkour = this.parkour === 'climb' ? 'none' : this.parkour;
+    if (impact < 17 || this.isCrow) return;
+    if (this.rollBuffer > 0) {
+      this.rollBuffer = 0;
+      this.dodgeT = 0;
+      this.iFrames = Math.max(this.iFrames, 0.3);
+      this.dodgeDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      this.moves.rolls++;
+      return;
+    }
+    if (impact > 24) this.takeDamage(Math.min(40, Math.round((impact - 24) * 4)), this.pos.clone().setY(this.pos.y - 1), this.yaw);
   }
 
   private release(cam: CameraRig): void {
@@ -733,8 +957,9 @@ export class Player {
     a.verticalVelocity = this.vel.y;
     a.crouch = this.crouching ? 1 : this.slideT >= 0 ? 0.8 : 0;
     a.sprint = this.sprinting;
-    a.upper = this.aiming ? 'bow' : this.gliding || this.climbing || this.swimming ? 'glide' : this.bashT >= 0 ? 'bash' : 'relaxed';
-    a.action = this.aiming ? this.drawAmount : this.bashT >= 0 ? this.bashT : 0;
+    const scaling = this.climbing || this.parkour === 'mantle';
+    a.upper = this.aiming ? 'bow' : scaling ? 'climb' : this.gliding || this.swimming || this.parkour === 'wallrun' ? 'glide' : this.bashT >= 0 ? 'bash' : 'relaxed';
+    a.action = this.aiming ? this.drawAmount : this.bashT >= 0 ? this.bashT : scaling ? (this.parkour === 'mantle' ? 0.25 : this.climbPhase) : 0;
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;
     a.roll = this.dodgeT;
@@ -778,7 +1003,7 @@ export class Player {
       sp: q(this.speed),
       f: encodeFlags({
         grounded: this.grounded, aiming: this.aiming, crow: this.isCrow, crouch: this.crouching || this.slideT >= 0,
-        sprint: this.sprinting, dead: this.downed, glide: this.gliding, dodge: this.dodgeT >= 0,
+        sprint: this.sprinting, dead: this.downed, glide: this.gliding || this.climbing || this.parkour !== 'none', dodge: this.dodgeT >= 0,
       }),
       d: q(this.drawAmount),
       i: this.inkId,
