@@ -14,6 +14,9 @@ export class GameAudio {
   private music!: GainNode;
   private noiseBuf!: AudioBuffer;
   private windGain!: GainNode;
+  private rainGain!: GainNode;
+  private rain = 0;
+  private gust = 0;
   private drawNode: { src: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
   private nextBeat = 0;
   private beat = 0;
@@ -65,6 +68,19 @@ export class GameAudio {
     lfo.start();
     wind.connect(wf).connect(this.windGain).connect(this.sfx);
     wind.start();
+
+    // Rain bed: hissing high noise plus a soft low patter, silent until it rains.
+    const rain = ctx.createBufferSource();
+    rain.buffer = this.noiseBuf;
+    rain.loop = true;
+    rain.playbackRate.value = 0.8;
+    const rf = ctx.createBiquadFilter();
+    rf.type = 'highpass';
+    rf.frequency.value = 1800;
+    this.rainGain = ctx.createGain();
+    this.rainGain.gain.value = 0;
+    rain.connect(rf).connect(this.rainGain).connect(this.sfx);
+    rain.start(0, 0.7);
 
     // Drone: a quiet open fifth with slow vibrato (the "flute bed").
     this.droneGain = ctx.createGain();
@@ -412,9 +428,29 @@ export class GameAudio {
     src.stop(t + 0.1);
   }
 
+  /** Weather beds: rain hiss (0..1) and extra wind (0..1). */
+  setWeather(rain: number, gust: number): void {
+    this.rain = rain;
+    this.gust = gust;
+  }
+
+  /** Thunder: a crack when close, a long low roll when far (dist in metres). */
+  thunder(dist: number): void {
+    this.onCue?.(dist < 40 ? '[Lightning strikes nearby]' : '[Thunder rolls]');
+    const near = Math.max(0, 1 - dist / 120);
+    const delay = Math.min(2.5, dist / 340);
+    window.setTimeout(() => {
+      if (near > 0.5) this.noise(0.35, 3000, 0.5, 0.5 * near, 'highpass', 600);
+      this.noise(2.6, 400, 0.6, 0.35 + 0.35 * near, 'lowpass', 40);
+      this.tone(48, 1.8, 0.25 + 0.2 * near, 'sine', 30);
+    }, delay * 1000);
+  }
+
   update(dt: number, windStrength: number): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    this.rainGain.gain.setTargetAtTime(this.rain * 0.13, ctx.currentTime, 0.8);
+    windStrength += this.gust * 1.6;
     this.intensity += (this.targetIntensity - this.intensity) * Math.min(1, dt * 0.8);
     this.windGain.gain.setTargetAtTime(0.03 + windStrength * 0.04, ctx.currentTime, 0.5);
     this.droneGain.gain.setTargetAtTime(0.12 + this.intensity * 0.05, ctx.currentTime, 1);

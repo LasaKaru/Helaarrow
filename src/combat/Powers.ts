@@ -231,7 +231,7 @@ export class Powers {
     return (this.marks.get(enemyId) ?? 0) > this.host.ctx.time ? 1.25 : 1;
   }
 
-  private bolt(at: THREE.Vector3): void {
+  bolt(at: THREE.Vector3): void {
     // A jagged column of ink lightning built from short boxes.
     const pts: THREE.Vector3[] = [];
     let p = at.clone().add(new THREE.Vector3(0, 60, 0));

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INKS, NIGHT_TINT, type InkId, type InkPalette } from '../../shared/inks';
 import type { ZoneDef } from '../../shared/zones';
+import type { WeatherMix } from '../../shared/weather';
 import { smoothstep } from '../core/math';
 
 type ColorKey = {
@@ -41,6 +42,16 @@ const NIGHT = {
   fog: new THREE.Color(NIGHT_TINT.fog),
 };
 
+/** Weather washes (README §8.4): rain greys the paper, mist whitens the fog, dust warms it. */
+const WX = {
+  rainSky: new THREE.Color(0x8a939a),
+  rainPaper: new THREE.Color(0xb7bec2),
+  stormSky: new THREE.Color(0x3c434b),
+  mistFog: new THREE.Color(0xe4e7e6),
+  dustSky: new THREE.Color(0xd8b07a),
+  dustFog: new THREE.Color(0xd2a76c),
+};
+
 /**
  * Owns the live world palette. Materials and shaders bind to it once; the
  * palette then drives every colour in the scene, which is what makes the
@@ -55,6 +66,8 @@ export class Palette {
   ink: InkId = 0;
   /** 0 = day, 1 = full night. */
   night = 0;
+  /** Live weather blend, layered after the night tint. */
+  weather: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0 };
   /** Transition progress for the post-process ink wave (0..1, 1 = idle). */
   wave = 1;
   private tint: ZoneDef['tint'] = {};
@@ -154,6 +167,41 @@ export class Palette {
       c.stone.multiplyScalar(1 - 0.55 * n);
       this.current.scalars.light *= 1 - 0.35 * n;
       this.current.scalars.sunOpacity *= 1 - n;
+    }
+    const w = this.weather;
+    const sc = this.current.scalars;
+    if (w.rain > 0.001) {
+      c.skyTop.lerp(WX.rainSky, w.rain * 0.6);
+      c.skyBottom.lerp(WX.rainSky, w.rain * 0.5);
+      c.paper.lerp(WX.rainPaper, w.rain * 0.3);
+      c.fog.lerp(WX.rainSky, w.rain * 0.55);
+      sc.fogFar *= 1 - 0.35 * w.rain;
+      sc.saturation *= 1 - 0.25 * w.rain;
+      sc.lineStrength *= 1 + 0.15 * w.rain;
+      sc.sunOpacity *= 1 - 0.8 * w.rain;
+      sc.light *= 1 - 0.22 * w.rain;
+    }
+    if (w.dark > 0.001) {
+      c.skyTop.lerp(WX.stormSky, w.dark * 0.75);
+      c.skyBottom.lerp(WX.stormSky, w.dark * 0.45);
+      c.fog.lerp(WX.stormSky, w.dark * 0.35);
+      sc.light *= 1 - 0.3 * w.dark;
+    }
+    if (w.mist > 0.001) {
+      c.fog.lerp(WX.mistFog, w.mist * 0.85);
+      c.skyBottom.lerp(WX.mistFog, w.mist * 0.7);
+      sc.fogNear += (6 - sc.fogNear) * w.mist * 0.9;
+      sc.fogFar += (120 - sc.fogFar) * w.mist * 0.8;
+      sc.lineStrength *= 1 - 0.15 * w.mist;
+      sc.sunOpacity *= 1 - 0.7 * w.mist;
+    }
+    if (w.dust > 0.001) {
+      c.skyTop.lerp(WX.dustSky, w.dust * 0.55);
+      c.skyBottom.lerp(WX.dustSky, w.dust * 0.75);
+      c.fog.lerp(WX.dustFog, w.dust * 0.9);
+      c.paper.lerp(WX.dustSky, w.dust * 0.2);
+      sc.saturation *= 1 - 0.2 * w.dust;
+      sc.grain *= 1 + 0.8 * w.dust;
     }
     const u = this.uniforms;
     u.uPaper.value.copy(c.paper);

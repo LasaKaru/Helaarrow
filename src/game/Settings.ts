@@ -24,6 +24,8 @@ export interface Settings {
   outlines: number;
   grain: number;
   speedLines: boolean;
+  /** Dynamic weather (rain, mist, storms, sandstorms). */
+  weather: boolean;
   cameraShake: boolean;
   headBob: boolean;
   damageNumbers: boolean;
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   outlines: 1,
   grain: 1,
   speedLines: true,
+  weather: true,
   cameraShake: true,
   headBob: true,
   damageNumbers: true,

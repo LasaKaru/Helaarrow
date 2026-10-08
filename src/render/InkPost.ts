@@ -48,6 +48,12 @@ export class InkPost {
         uLowHealth: { value: 0 },
         uTime: { value: 0 },
         uCvd: { value: 0 },
+        uRain: { value: 0 },
+        uDust: { value: 0 },
+        uWindDir: { value: 0 },
+        uHaze: { value: 0 },
+        uHazeFar: { value: 200 },
+        uHazeColor: { value: new THREE.Color(0xe4e7e6) },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -67,6 +73,8 @@ export class InkPost {
         uniform float uSpeed, uWave, uDamage, uFlash, uLowHealth, uTime;
         uniform vec2 uDamageDir;
         uniform float uCvd;
+        uniform float uRain, uDust, uWindDir, uHaze, uHazeFar;
+        uniform vec3 uHazeColor;
 
         // Daltonize (Fidaner et al.): simulate the colour-vision deficiency in LMS space and
         // shift the lost contrast into channels the viewer can see.
@@ -140,6 +148,16 @@ export class InkPost {
           // Sky (far plane) gets no colour edges, so the horizon reads as one clean stroke.
           float isSky = step(uFar * 0.95, d);
           float edge = max(depthEdge, colorEdge * (1.0 - isSky));
+          // Wet weather: the ink runs. A second, shorter line drips below each edge.
+          if (uRain > 0.001) {
+            float run = (2.0 + noise(vec2(vUv.x * uResolution.x * 0.15, 3.7)) * 9.0) * uRain;
+            vec2 ru = uv + vec2(0.0, texel.y * run);
+            float rd = linearDepth(ru);
+            float rl = linearDepth(ru + vec2(o.x, 0.0)) + linearDepth(ru - vec2(o.x, 0.0))
+              + linearDepth(ru + vec2(0.0, o.y)) + linearDepth(ru - vec2(0.0, o.y)) - 4.0 * rd;
+            float drip = smoothstep(0.25, 0.6, max(rl, 0.0) / max(rd, 0.001) * 2.0);
+            edge = max(edge, drip * 0.55 * uRain * (1.0 - smoothstep(0.0, 1.0, run / 11.0) * 0.5));
+          }
           // Fade lines into the distance like an unfinished sketch.
           edge *= 1.0 - smoothstep(350.0, 900.0, d) * 0.85;
           edge *= uLineStrength;
@@ -160,6 +178,12 @@ export class InkPost {
 
           col = mix(col, uLine, clamp(edge, 0.0, 1.0));
 
+          // Weather haze: mist, rain and sand swallow the distance, lines and all.
+          if (uHaze > 0.001) {
+            float hz = smoothstep(6.0, uHazeFar, d) * (0.85 + 0.15 * noise(vUv * 6.0 + uTime * 0.05));
+            col = mix(col, uHazeColor, clamp(hz, 0.0, 1.0) * uHaze);
+          }
+
           // Paper: grain + long fibres.
           float g = hash(gl_FragCoord.xy + fract(uTime * 0.37) * 97.0) - 0.5;
           float fib = noise(vec2(gl_FragCoord.x * 0.02, gl_FragCoord.y * 0.6)) - 0.5;
@@ -176,6 +200,32 @@ export class InkPost {
             float lineMask = step(0.62, rnd) * smoothstep(0.28, 0.75, r);
             float thin = 1.0 - smoothstep(0.0, 0.35, abs(fract(a * 60.0 / 6.2831853) - 0.5));
             col = mix(col, uLine, lineMask * thin * uSpeed * 0.75);
+          }
+
+          // Rain: slanted brush streaks in two depths, falling.
+          if (uRain > 0.001) {
+            vec2 rp = gl_FragCoord.xy / uResolution.y;
+            for (int layer = 0; layer < 2; layer++) {
+              float fl = float(layer);
+              float dens = mix(90.0, 55.0, fl);
+              vec2 q = rp;
+              q.x += q.y * (0.12 + uWindDir * 0.25);
+              float cx = floor(q.x * dens);
+              float fx = fract(q.x * dens);
+              float yy = q.y * mix(1.6, 1.1, fl) + uTime * mix(2.6, 3.4, fl) + hash(vec2(cx, fl)) * 10.0;
+              float cell = floor(yy * 3.0);
+              float fy = fract(yy * 3.0);
+              float on = step(mix(0.82, 0.88, fl), hash(vec2(cx, cell + fl * 31.0)));
+              float streak = on * (1.0 - smoothstep(0.0, mix(0.08, 0.12, fl), abs(fx - 0.5))) * smoothstep(0.0, 0.25, fy) * (1.0 - smoothstep(0.55, 0.75, fy));
+              col = mix(col, uLine, streak * mix(0.28, 0.42, fl) * uRain);
+            }
+          }
+          // Sandstorm: warm grit blowing sideways in long bands.
+          if (uDust > 0.001) {
+            vec2 dp = gl_FragCoord.xy / uResolution.y;
+            float band = noise(vec2(dp.x * 3.0 - uTime * 1.6 * sign(uWindDir + 0.001), dp.y * 22.0));
+            float grit = step(0.93, hash(floor(gl_FragCoord.xy / 2.0) + floor(uTime * 20.0)));
+            col = mix(col, vec3(0.82, 0.66, 0.44), (smoothstep(0.45, 0.9, band) * 0.22 + grit * 0.25) * uDust);
           }
 
           // Ink-wave ring sweeping out from the centre on ink swaps.

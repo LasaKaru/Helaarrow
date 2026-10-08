@@ -37,6 +37,8 @@ import { INKS, type InkId } from '../../shared/inks';
 import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
 import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../../shared/protocol';
 import { Powers } from '../combat/Powers';
+import { Weather } from './Weather';
+import { WEATHER } from '../../shared/weather';
 import { Missions } from './Missions';
 import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
@@ -97,6 +99,7 @@ export class Game implements GameContext {
   private chatHintShown = false;
   readonly tutStats: TutorialStats = { fired: 0, perfect: 0, inkFired: 0, kills: 0, casts: 0, items: 0, mapOpened: 0, talked: 0 };
   tutorial!: Tutorial;
+  weather!: Weather;
   private dialogOpen = false;
   /** Cinematic slow motion on wave-ending and boss kills. */
   private slowMoT = 0;
@@ -241,6 +244,22 @@ export class Game implements GameContext {
       flash: (a) => { game.flash = Math.max(game.flash, a); },
       toast: (t) => game.hud.toast(t),
     });
+
+    this.weather = new Weather({
+      get zoneId() { return game.zone.id; },
+      get time() { return game.time; },
+      get authority() { return game.isAuthority; },
+      enemyPositions: () => [...game.enemies.enemies.values()].filter((e) => e.alive).map((e) => e.pos),
+      playerPos: () => game.player.pos,
+      warn: (at) => game.effects.ring(at, 4.5, 0xf2d22e, 1.1),
+      strike: (at) => game.lightning(at),
+      send: (at) => game.send({ k: 'fx', f: 'storm', p: [at.x, at.y, at.z] }),
+      announce: (kind, first) => {
+        const d = WEATHER[kind];
+        if (!first || kind !== 'clear') game.hud.toast(`${d.icon} ${d.name} — ${d.effects}`);
+      },
+    });
+    this.palette.weather = this.weather.mix;
 
     this.festivals = new Festivals({
       get ctx() { return game; },
@@ -635,8 +654,31 @@ export class Game implements GameContext {
     return new World(this.palette, this.zone, this.zoneMats, true);
   }
 
+  /** A storm's lightning strike landing (README §8.4). */
+  lightning(at: THREE.Vector3): void {
+    this.powers.bolt(at);
+    const d = at.distanceTo(this.player.pos);
+    this.flash = Math.max(this.flash, d < 60 ? 0.55 : 0.3);
+    if (d < 30) this.shake(0.6 * (1 - d / 30));
+    this.audio.thunder(d);
+    this.effects.ring(at, 7, 0x111111, 0.6);
+    this.effects.inkStar(at.clone().setY(at.y + 1), 3, 0xf2d22e);
+    this.effects.splat(at, 3.5, 0x111111, 10);
+    this.effects.dust(at, 10, 3);
+    if (this.isAuthority) {
+      this.enemies.areaDamage(at, 4.5, 70, 6, 'storm');
+      for (const e of this.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(at) < 4.5) this.enemies.stun(e.id, 1.5);
+    }
+    const p = this.player;
+    if (!p.downed && !p.isCrow && d < 3.5) p.takeDamage(28, at, this.cam.yaw);
+    // Thunder charges the ultimate when it lands near you.
+    else if (d < 30 && this.state === 'playing') this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 1);
+  }
+
   private finishZone(world: World): void {
     this.world = world;
+    this.weather.reset();
+    this.weather.snap();
     this.scene.add(this.world.group);
     this.spawnWildlife();
     this.siege = this.makeSiege(this.siege.mode);
@@ -1006,6 +1048,10 @@ export class Game implements GameContext {
       this.onBossPhase(c ?? 2, p);
       return;
     }
+    if (f === 'storm') {
+      this.weather.schedule(p);
+      return;
+    }
     switch (f) {
       case 'explode':
         this.effects.inkStar(p.clone().setY(p.y + 0.3), 2.6, 0xe0102f);
@@ -1017,8 +1063,8 @@ export class Game implements GameContext {
         if (this.authority) this.enemies.areaDamage(p, 4.5, 32, 1, by);
         break;
       case 'flowers':
-        this.effects.flowerField(p, 5, 8);
-        this.enemies.zones.push({ pos: p.clone(), radius: 5, until: this.time + 8 });
+        this.effects.flowerField(p, 5 * this.weather.bloomScale(), 8);
+        this.enemies.zones.push({ pos: p.clone(), radius: 5 * this.weather.bloomScale(), until: this.time + 8 });
         this.audio.bloom();
         break;
       case 'shards':
@@ -1585,7 +1631,18 @@ export class Game implements GameContext {
       ? smoothstep(0.35, 0.95, Math.sin((this.time / 300) * TAU - Math.PI / 2) * 0.5 + 0.5) * 0.85
       : 0;
     this.palette.night = this.photo.active ? this.photo.look.night : Math.max(night, this.state !== 'title' ? this.festivals.night : 0);
-    this.palette.uniforms.uWind.value = 0.85 + Math.sin(this.time * 0.13) * 0.25;
+    // Weather (README §8.4): follows the shared schedule unless photo mode or the tutorial pins it.
+    this.weather.enabled = this.settings.weather && this.state !== 'title';
+    this.weather.override = this.photo.active ? this.photo.look.weather : this.tutorial.active ? 'clear' : null;
+    this.weather.update(realDt, playing && !this.photo.active);
+    const wx = this.weather.mix;
+    EnemyManager.weather.burnDecay = this.weather.burnDecay();
+    EnemyManager.weather.sight = this.weather.sight();
+    this.weather.arrowWind(Arrows.wind);
+    this.audio.setWeather(wx.rain, wx.wind);
+    const wd = this.weather.def;
+    this.hud.setWeather(this.weather.kind === 'clear' && wx.rain + wx.mist + wx.dust < 0.05 ? null : wd.icon, wd.name, wd.effects);
+    this.palette.uniforms.uWind.value = 0.85 + Math.sin(this.time * 0.13) * 0.25 + wx.wind * (1.1 + Math.sin(this.time * 1.7) * 0.4);
     this.palette.update(realDt, this.time);
     this.ambient.intensity = 1.6 * (0.75 + 0.25 * this.palette.scalars.light);
     this.sun.intensity = 2.2 * this.palette.scalars.light;
@@ -2064,6 +2121,15 @@ export class Game implements GameContext {
     u.uDamageDir.value.copy(p.hurtDir);
     u.uLowHealth.value = this.state === 'title' ? 0 : clamp(1 - p.health / 35, 0, 1);
     u.uFlash.value = this.settings.reducedMotion ? this.flash * 0.25 : this.flash;
+    const wx = this.weather.mix;
+    u.uRain.value = wx.rain * (this.settings.reducedMotion ? 0.5 : 1);
+    u.uDust.value = wx.dust;
+    u.uHaze.value = Math.min(0.97, wx.mist * 0.95 + wx.rain * 0.35 + wx.dust * 0.4);
+    u.uHazeFar.value = 260 - 170 * Math.max(wx.mist, wx.dust * 0.8) - 60 * wx.rain;
+    u.uHazeColor.value.copy(this.palette.current.colors.fog);
+    // Screen-space slant: the wind's component along the camera's right vector.
+    const cy = this.cam.yaw;
+    u.uWindDir.value = Math.cos(this.weather.heading) * Math.cos(cy) - Math.sin(this.weather.heading) * Math.sin(cy);
 
     this.renderer.setRenderTarget(this.post.target);
     this.renderer.render(this.scene, this.cam.camera);

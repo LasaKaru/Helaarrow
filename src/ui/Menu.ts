@@ -438,6 +438,7 @@ export class Menu {
           slider('Ink outlines', 'outlines', 0, 1.5, 0.05),
           slider('Paper grain', 'grain', 0, 2, 0.05),
           toggle('Speed lines', 'speedLines'),
+          toggle('Dynamic weather', 'weather'),
           toggle('Day / night cycle', 'dayCycle'),
           h('h3', { text: 'Interface' }),
           toggle('Damage numbers', 'damageNumbers'),

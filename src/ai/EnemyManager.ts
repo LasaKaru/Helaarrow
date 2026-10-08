@@ -58,6 +58,8 @@ export class EnemyManager {
   private readonly rockGeo = new THREE.DodecahedronGeometry(0.22, 0);
   private readonly rockMat = toon(0x9a9890);
   readonly zones: FlowerZone[] = [];
+  /** Weather modifiers (README §8.4): burn decay rate and mist sight radius. */
+  static weather = { burnDecay: 1, sight: Infinity };
   readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
@@ -311,7 +313,7 @@ export class EnemyManager {
     }
     // Status effects.
     if (e.burning > 0) {
-      e.burning -= dt;
+      e.burning -= dt * EnemyManager.weather.burnDecay;
       e.hp -= 7 * dt;
       if (e.hp <= 0) {
         this.kill(e, e.lastHitBy);
@@ -341,6 +343,8 @@ export class EnemyManager {
       const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
       if (t.crow && alt > 4 && e.kind !== EnemyKind.Thrower) continue;
       const dd = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      // Mist: a Yaksha only picks up a new target it can see.
+      if (dd > EnemyManager.weather.sight && e.targetId !== t.id) continue;
       if (dd < best) {
         best = dd;
         target = t;

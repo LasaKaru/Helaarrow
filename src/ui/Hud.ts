@@ -66,6 +66,7 @@ export class Hud {
   showDamageNumbers = true;
   showFps = false;
 
+  private readonly weatherChip: HTMLDivElement;
   constructor(parent: HTMLElement) {
     this.root = h('div', { class: 'hud hidden' });
     this.quick = h('div', { class: 'quick' });
@@ -126,6 +127,8 @@ export class Hud {
     this.numberLayer = h('div', { class: 'numbers' });
     this.labels = h('div', { class: 'labels' });
     this.minimap = new Minimap(this.root);
+    this.weatherChip = h('div', { class: 'weather-chip hidden' });
+    this.root.append(this.weatherChip);
     this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
@@ -199,6 +202,16 @@ export class Hud {
   setPrompt(text: string | null): void {
     this.prompt.classList.toggle('hidden', !text);
     if (text && this.prompt.innerHTML !== text) this.prompt.innerHTML = text;
+  }
+
+  /** Small weather chip under the minimap. */
+  setWeather(icon: string | null, name = '', tip = ''): void {
+    this.weatherChip.classList.toggle('hidden', icon === null);
+    const text = `${icon ?? ''} ${name}`;
+    if (this.weatherChip.textContent !== text) {
+      this.weatherChip.textContent = text;
+      this.weatherChip.title = tip;
+    }
   }
 
   toast(text: string): void {

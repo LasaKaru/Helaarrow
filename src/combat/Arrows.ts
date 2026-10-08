@@ -70,6 +70,9 @@ export class Arrows {
   ) {}
 
   /** Velocity that carries an arrow from `origin` to `target`. */
+  /** Weather wind pushing arrows in flight (m/s²). */
+  static readonly wind = new THREE.Vector3();
+
   static aimVelocity(origin: THREE.Vector3, target: THREE.Vector3, draw: number, out = new THREE.Vector3()): THREE.Vector3 {
     const speed = arrowSpeed(draw);
     const dx = target.x - origin.x, dz = target.z - origin.z;
@@ -139,6 +142,7 @@ export class Arrows {
       }
       a.prev.copy(a.pos);
       a.vel.y -= ARROW_GRAVITY * dt;
+      a.vel.addScaledVector(Arrows.wind, dt);
       a.pos.addScaledVector(a.vel, dt);
       this.collide(a);
       if (!a.stuck) {

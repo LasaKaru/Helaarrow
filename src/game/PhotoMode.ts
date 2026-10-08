@@ -5,6 +5,7 @@ import { EMOTES } from '../../shared/emotes';
 import { INKS } from '../../shared/inks';
 import { clamp } from '../core/math';
 import { terrainHeight } from '../../shared/terrain';
+import { WEATHER, WEATHER_KINDS, type WeatherKind } from '../../shared/weather';
 
 export interface PhotoHost {
   readonly camera: THREE.PerspectiveCamera;
@@ -23,6 +24,8 @@ export interface PhotoLook {
   saturation: number;
   vignette: number;
   night: number;
+  /** Forced weather while in photo mode (null = live weather). */
+  weather: WeatherKind | null;
 }
 
 /**
@@ -34,7 +37,7 @@ export interface PhotoLook {
 export class PhotoMode {
   active = false;
   readonly panel: HTMLDivElement;
-  readonly look: PhotoLook = { outlines: 1, grain: 1, saturation: 1, vignette: 1, night: 0 };
+  readonly look: PhotoLook = { outlines: 1, grain: 1, saturation: 1, vignette: 1, night: 0, weather: null };
   timeScale = 0;
   private yaw = 0;
   private pitch = 0;
@@ -72,6 +75,10 @@ export class PhotoMode {
     const time = h('select', { class: 'field' },
       h('option', { value: '0', text: 'Frozen' }), h('option', { value: '0.15', text: 'Slow motion' }), h('option', { value: '1', text: 'Real time' })) as HTMLSelectElement;
     time.addEventListener('change', () => { this.timeScale = Number(time.value); });
+    const weather = h('select', { class: 'field' }, h('option', { value: '', text: 'Live' }),
+      ...WEATHER_KINDS.map((k) => h('option', { value: k, text: `${WEATHER[k].icon} ${WEATHER[k].name}` }))) as HTMLSelectElement;
+    weather.value = this.look.weather ?? '';
+    weather.addEventListener('change', () => { this.look.weather = (weather.value || null) as WeatherKind | null; });
     p.append(
       h('h2', { text: 'Photo mode' }),
       h('p', { class: 'lead small', text: 'Click the view to fly: WASD + mouse, Q/E down/up, Shift faster, wheel zoom, Z/C roll. Esc returns to the menu.' }),
@@ -85,6 +92,7 @@ export class PhotoMode {
       slider('Field of view', () => this.fov, (v) => { this.fov = v; }, 20, 100, 1),
       h('h3', { text: 'Scene' }),
       h('label', { class: 'row' }, h('span', { text: 'Time' }), time),
+      h('label', { class: 'row' }, h('span', { text: 'Weather' }), weather),
       check('Show hero', true, (v) => this.host.showHero(v)),
       check('HELARROW watermark', this.watermark, (v) => { this.watermark = v; }),
       h('h3', { text: 'Pose' }), poses,
@@ -107,6 +115,7 @@ export class PhotoMode {
     this.timeScale = 0;
     this.look.outlines = this.look.grain = this.look.saturation = this.look.vignette = 1;
     this.look.night = 0;
+    this.look.weather = null;
     this.build();
     this.panel.classList.remove('hidden');
   }
