@@ -1,0 +1,189 @@
+import { ITEMS, type ItemDef, type ItemStats } from '../../shared/items';
+
+export interface Stack {
+  id: string;
+  qty: number;
+}
+
+export interface Equipped {
+  bow: string;
+  quiver: string;
+  charm: string | null;
+}
+
+export interface UseEffect {
+  heal?: number;
+  ink?: number;
+  stamina?: number;
+  shield?: number;
+}
+
+const KEY = 'helarrow.inventory.v1';
+export const BAG_SLOTS = 30;
+
+/**
+ * Inventory, equipment and currency (README §22). Pure logic + local
+ * persistence; the UI and the player read from it. Stats from equipped
+ * gear multiply into the player's stat block.
+ */
+export class Inventory {
+  bag: Stack[] = [];
+  equipped: Equipped = { bow: 'bow-yew', quiver: 'quiver-leather', charm: null };
+  shards = 0;
+  /** Gameplay hook (stats refresh) and UI hook (panel re-render). */
+  onChange: () => void = () => undefined;
+  onUi: () => void = () => undefined;
+
+  constructor(load = true) {
+    if (load) this.load();
+    if (this.bag.length === 0 && this.shards === 0) {
+      // Starter kit.
+      this.add('herb', 3);
+      this.add('vial', 3);
+      this.shards = 60;
+    }
+  }
+
+  static def(id: string): ItemDef | undefined {
+    return ITEMS[id];
+  }
+
+  count(id: string): number {
+    return this.bag.filter((s) => s.id === id).reduce((n, s) => n + s.qty, 0);
+  }
+
+  /** Add items; returns how many did not fit. */
+  add(id: string, qty = 1): number {
+    const def = ITEMS[id];
+    if (!def) return qty;
+    const max = def.stack ?? 1;
+    let left = qty;
+    for (const s of this.bag) {
+      if (left <= 0) break;
+      if (s.id !== id || s.qty >= max) continue;
+      const take = Math.min(left, max - s.qty);
+      s.qty += take;
+      left -= take;
+    }
+    while (left > 0 && this.bag.length < BAG_SLOTS) {
+      const take = Math.min(left, max);
+      this.bag.push({ id, qty: take });
+      left -= take;
+    }
+    this.changed();
+    return left;
+  }
+
+  remove(id: string, qty = 1): boolean {
+    if (this.count(id) < qty) return false;
+    let left = qty;
+    for (let i = this.bag.length - 1; i >= 0 && left > 0; i--) {
+      const s = this.bag[i];
+      if (s.id !== id) continue;
+      const take = Math.min(left, s.qty);
+      s.qty -= take;
+      left -= take;
+      if (s.qty <= 0) this.bag.splice(i, 1);
+    }
+    this.changed();
+    return true;
+  }
+
+  /** Equip a bow, quiver or charm from the bag (the old one returns to the bag). */
+  equip(id: string): boolean {
+    const def = ITEMS[id];
+    if (!def || (def.slot !== 'bow' && def.slot !== 'quiver' && def.slot !== 'charm')) return false;
+    if (!this.remove(id, 1)) return false;
+    const prev = this.equipped[def.slot];
+    this.equipped = { ...this.equipped, [def.slot]: id };
+    if (prev) this.add(prev, 1);
+    this.changed();
+    return true;
+  }
+
+  unequipCharm(): void {
+    if (!this.equipped.charm) return;
+    if (this.add(this.equipped.charm, 1) > 0) return;
+    this.equipped = { ...this.equipped, charm: null };
+    this.changed();
+  }
+
+  /** Consume one of an item; returns its effect, or null. */
+  use(id: string): UseEffect | null {
+    const def = ITEMS[id];
+    if (!def?.use || !this.remove(id, 1)) return null;
+    return def.use;
+  }
+
+  sell(id: string): boolean {
+    const def = ITEMS[id];
+    if (!def || !this.remove(id, 1)) return false;
+    this.shards += Math.max(1, Math.floor(def.price / 2));
+    this.changed();
+    return true;
+  }
+
+  buy(id: string): boolean {
+    const def = ITEMS[id];
+    if (!def || this.shards < def.price) return false;
+    if (this.add(id, 1) > 0) return false;
+    this.shards -= def.price;
+    this.changed();
+    return true;
+  }
+
+  addShards(n: number): void {
+    this.shards += n;
+    this.changed();
+  }
+
+  /** Product of equipped stat multipliers. */
+  stats(): Required<ItemStats> {
+    const out: Required<ItemStats> = { damage: 1, drawSpeed: 1, maxHealth: 1, stamina: 1, inkRegen: 1, maxInk: 1, moveSpeed: 1, crowSpeed: 1 };
+    for (const id of [this.equipped.bow, this.equipped.quiver, this.equipped.charm]) {
+      const st = id ? ITEMS[id]?.stats : undefined;
+      if (!st) continue;
+      for (const k of Object.keys(st) as (keyof ItemStats)[]) out[k] *= st[k] ?? 1;
+    }
+    return out;
+  }
+
+  private changed(): void {
+    this.save();
+    this.onChange();
+    this.onUi();
+  }
+
+  save(): void {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ bag: this.bag, equipped: this.equipped, shards: this.shards }));
+    } catch {
+      // Storage unavailable: inventory lasts for this session only.
+    }
+  }
+
+  load(): void {
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    } catch {
+      raw = null;
+    }
+    if (!raw || typeof raw !== 'object') return;
+    const r = raw as { bag?: unknown; equipped?: Partial<Equipped>; shards?: unknown };
+    if (Array.isArray(r.bag)) {
+      this.bag = r.bag
+        .filter((s): s is Stack => !!s && typeof s.id === 'string' && ITEMS[s.id] !== undefined && typeof s.qty === 'number' && s.qty > 0)
+        .slice(0, BAG_SLOTS)
+        .map((s) => ({ id: s.id, qty: Math.min(Math.floor(s.qty), ITEMS[s.id].stack ?? 1) }));
+    }
+    const e = r.equipped ?? {};
+    const valid = (id: unknown, slot: string): id is string => typeof id === 'string' && ITEMS[id]?.slot === slot;
+    this.equipped = {
+      bow: valid(e.bow, 'bow') ? e.bow : 'bow-yew',
+      quiver: valid(e.quiver, 'quiver') ? e.quiver : 'quiver-leather',
+      charm: valid(e.charm, 'charm') ? e.charm : null,
+    };
+    this.shards = typeof r.shards === 'number' && Number.isFinite(r.shards) ? Math.max(0, Math.floor(r.shards)) : 0;
+  }
+}

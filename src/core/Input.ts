@@ -10,7 +10,9 @@ export type Action =
   | 'draw' | 'aim'
   | 'ink1' | 'ink2' | 'ink3' | 'ink4' | 'inkNext' | 'inkPrev'
   | 'crow' | 'interact' | 'melee'
-  | 'camera' | 'shoulder' | 'pause';
+  | 'camera' | 'shoulder' | 'pause'
+  | 'inventory' | 'journal' | 'item1' | 'item2' | 'item3'
+  | 'ability1' | 'ability2' | 'ability3' | 'ultimate' | 'chat' | 'emote';
 
 export const ACTION_LABELS: Record<Action, string> = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
@@ -20,6 +22,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   inkNext: 'Next ink', inkPrev: 'Previous ink',
   crow: 'Crow form', interact: 'Interact / Plant banner / Revive', melee: 'Bow bash',
   camera: 'First / third person', shoulder: 'Swap shoulder', pause: 'Pause menu',
+  inventory: 'Inventory', journal: 'Mission journal', item1: 'Use Kothala herb', item2: 'Use ink vial', item3: 'Use Ceylon tea',
+  ability1: 'Power 1', ability2: 'Power 2', ability3: 'Power 3', ultimate: 'Ultimate (Thunder Sigil)', chat: 'Chat', emote: 'Emote',
 };
 
 export type Bindings = Record<Action, string[]>;
@@ -32,13 +36,15 @@ export const DEFAULT_BINDINGS: Bindings = {
   inkNext: ['WheelDown'], inkPrev: ['WheelUp'],
   crow: ['KeyQ'], interact: ['KeyE'], melee: ['KeyF'],
   camera: ['KeyV'], shoulder: ['Tab'], pause: ['Escape', 'KeyP'],
+  inventory: ['KeyI'], journal: ['KeyJ'], item1: ['Digit5'], item2: ['Digit6'], item3: ['Digit7'],
+  ability1: ['KeyZ'], ability2: ['KeyR'], ability3: ['KeyT'], ultimate: ['KeyG'], chat: ['Enter'], emote: ['KeyB'],
 };
 
 /** Standard-mapping gamepad button indices → actions (README §16.2). */
 const PAD_BUTTONS: Partial<Record<Action, number[]>> = {
   jump: [0], dodge: [1], interact: [2], crow: [3],
   melee: [5], aim: [6], draw: [7], pause: [9],
-  sprint: [10], camera: [11],
+  sprint: [10], camera: [11], ability1: [4], inventory: [8],
   ink1: [12], ink2: [15], ink3: [13], ink4: [14],
 };
 

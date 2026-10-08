@@ -83,6 +83,7 @@ export function loadSettings(): Settings {
       for (const a of Object.keys(DEFAULT_BINDINGS) as Action[]) {
         const b = (r.bindings as Partial<Bindings>)[a];
         if (Array.isArray(b) && b.every((x) => typeof x === 'string')) s.bindings[a] = b.slice(0, 3);
+        else s.bindings[a] = DEFAULT_BINDINGS[a].slice();
       }
     }
   }

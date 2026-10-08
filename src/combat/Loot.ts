@@ -2,11 +2,17 @@ import * as THREE from 'three';
 import { toon } from '../render/Materials';
 import { terrainHeight } from '../../shared/terrain';
 
-export type LootKind = 'ink' | 'health';
+export type LootKind = 'ink' | 'health' | 'item';
+
+export interface Picked {
+  kind: LootKind;
+  item?: string;
+}
 
 interface Pickup {
   mesh: THREE.Mesh;
   kind: LootKind;
+  item?: string;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
@@ -26,6 +32,16 @@ export class Loot {
     ink: [toon(0x2348e8), toon(0xe0179a), toon(0xf2d22e)],
     health: [toon(0xe0102f)],
   };
+  private readonly itemGeo = new THREE.OctahedronGeometry(0.34, 0);
+  private readonly itemMat = toon(0xe2a72e, { emissive: 0x3a2a00 });
+
+  /** A golden gear drop (bow, quiver, charm or consumable). */
+  dropItem(at: THREE.Vector3, item: string): void {
+    const mesh = new THREE.Mesh(this.itemGeo, this.itemMat);
+    mesh.castShadow = true;
+    this.group.add(mesh);
+    this.items.push({ mesh, kind: 'item', item, pos: at.clone().add(new THREE.Vector3(0, 1.4, 0)), vel: new THREE.Vector3(0, 7, 0), life: 60, phase: 0, settled: false });
+  }
 
   drop(at: THREE.Vector3, count: number): void {
     for (let i = 0; i < count; i++) {
@@ -44,8 +60,8 @@ export class Loot {
   /**
    * @returns pickups collected this frame
    */
-  update(dt: number, player: THREE.Vector3 | null, time: number): LootKind[] {
-    const got: LootKind[] = [];
+  update(dt: number, player: THREE.Vector3 | null, time: number): Picked[] {
+    const got: Picked[] = [];
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i];
       it.life -= dt;
@@ -54,7 +70,7 @@ export class Loot {
         const target = player.clone().setY(player.y + 1);
         const d = it.pos.distanceTo(target);
         if (d < 0.9) {
-          got.push(it.kind);
+          got.push({ kind: it.kind, item: it.item });
           this.remove(i);
           continue;
         }

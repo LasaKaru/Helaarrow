@@ -16,6 +16,14 @@ import { EnemyManager } from '../ai/EnemyManager';
 import { Siege, type GameMode } from './Siege';
 import { Player, BASE_STATS, type FireRequest, type PlayerStats } from '../player/Player';
 import { perksFor } from '../../shared/heroes';
+import { Inventory } from './Inventory';
+import { inventoryScreen } from '../ui/InventoryPanel';
+import { journalScreen, type JournalEntry } from '../ui/JournalPanel';
+import { ITEMS, rollLoot } from '../../shared/items';
+import { ULT_KILLS } from '../../shared/abilities';
+
+/** What the Scribe's merchant sells at reclaimed banners. */
+const SHOP_STOCK = ['herb', 'vial', 'tea', 'bow-dunu', 'bow-swift', 'quiver-lacquer', 'charm-lotus', 'charm-feather', 'bow-colossus', 'charm-elephant'];
 import { CameraRig } from '../player/CameraRig';
 import { Input } from '../core/Input';
 import { GameAudio } from '../audio/Audio';
@@ -58,6 +66,8 @@ export class Game implements GameContext {
   private readonly arrows: Arrows;
   private readonly loot = new Loot();
   readonly vehicles: VehicleManager;
+  readonly inventory = new Inventory();
+  ultCharge = 0;
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
   private readonly enemies: EnemyManager;
@@ -146,6 +156,8 @@ export class Game implements GameContext {
       host: (mode, zone) => this.connect('', mode, zone),
       join: (code) => this.connect(code, 'campaign', this.zone.id),
       resume: () => this.resume(),
+      inventory: () => this.openInventory(false),
+      journal: () => this.openJournal(),
       quit: () => this.quitToTitle(),
       settingsChanged: () => this.applySettings(),
       lookChanged: (look) => this.applyLook(look),
@@ -155,6 +167,7 @@ export class Game implements GameContext {
       },
     });
 
+    this.inventory.onChange = () => this.refreshStats();
     this.applySettings();
     this.palette.setInk(0, true);
     window.addEventListener('resize', () => this.resize());
@@ -555,6 +568,12 @@ export class Game implements GameContext {
     this.effects.bubbleBurst(p, 10, 0.6 * e.def.scale);
     this.effects.inkStar(p, 1.6 * e.def.scale);
     this.loot.drop(e.pos, Math.ceil(e.def.loot / 2));
+    // Gear drops and Ink Shards (every co-op player gets their own).
+    const tier = [0, 1, 0, 3][e.kind] ?? 0;
+    const drop = rollLoot(tier, Math.random);
+    if (drop) this.loot.dropItem(e.pos, drop);
+    this.inventory.addShards([4, 15, 5, 150][e.kind] ?? 4);
+    this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
     this.audio.enemyDeath();
     if (this.authority) {
       this.siege.kills++;
@@ -656,9 +675,51 @@ export class Game implements GameContext {
     p.ink = Math.min(p.ink, p.maxInk);
   }
 
-  /** Equipment multipliers (filled in by the inventory system). */
+  /** Equipment multipliers from the inventory. */
   protected inventoryStats(): Partial<PlayerStats> {
-    return {};
+    return this.inventory.stats();
+  }
+
+  /** Open the inventory (optionally with the banner merchant's stock). */
+  private openInventory(shop: boolean): void {
+    this.pause();
+    this.menu.showCustom('inventory', inventoryScreen(this.inventory, {
+      use: (id) => this.useItem(id),
+      close: () => this.resume(),
+      click: () => this.audio.ui(),
+    }, shop ? SHOP_STOCK : null));
+  }
+
+  /** Mission journal (expanded by the mission system). */
+  private openJournal(): void {
+    this.pause();
+    this.menu.showCustom('journal', journalScreen(this.journalEntries(), () => this.resume(), () => this.audio.ui()));
+  }
+
+  private journalEntries(): JournalEntry[] {
+    return this.siege.sites.map((s, i) => ({
+      title: `Reclaim ${this.zone.siteNames[i] ?? `site ${i + 1}`}`,
+      detail: s.state === 2 ? 'The banner flies blue again.' : s.state === 1 ? `Siege in progress — wave ${s.wave + 1}` : 'Plant the Blue Banner and hold against the waves.',
+      state: s.state === 2 ? 'done' : s.state === 1 ? 'active' : 'open',
+      kind: 'Siege',
+    }));
+  }
+
+  /** Consume an item from the bag and apply its effect. */
+  useItem(id: string): void {
+    if (this.inventory.count(id) === 0) {
+      this.hud.toast(`No ${ITEMS[id]?.name ?? id} left`);
+      return;
+    }
+    const eff = this.inventory.use(id);
+    if (!eff) return;
+    const p = this.player;
+    if (eff.heal) p.heal(eff.heal);
+    if (eff.ink) p.addInk(eff.ink);
+    if (eff.stamina) p.stamina = Math.min(p.maxStamina, p.stamina + eff.stamina);
+    if (eff.shield) p.shield = Math.max(p.shield, eff.shield);
+    this.audio.pickup();
+    this.hud.toast(`${ITEMS[id].icon} ${ITEMS[id].name} (${this.inventory.count(id)} left)`);
   }
 
   private applyLook(look: PlayerLook): void {
@@ -696,7 +757,16 @@ export class Game implements GameContext {
     // Pause toggle.
     if (this.input.pressed('pause')) {
       if (this.state === 'playing') this.pause();
-      else if (this.state === 'paused' && this.menu.current === 'pause') this.resume();
+      else if (this.state === 'paused' && (this.menu.current === 'pause' || this.menu.current === 'inventory')) this.resume();
+    }
+    if (this.input.pressed('inventory')) {
+      if (this.state === 'playing') this.openInventory(false);
+      else if (this.state === 'paused' && this.menu.current === 'inventory') this.resume();
+    }
+    if (this.state === 'playing') {
+      if (this.input.pressed('item1')) this.useItem('herb');
+      if (this.input.pressed('item2')) this.useItem('vial');
+      if (this.input.pressed('item3')) this.useItem('tea');
     }
     const playing = this.state === 'playing';
     if (!playing && this.menu.visible && this.input.usingGamepad) {
@@ -756,8 +826,13 @@ export class Game implements GameContext {
     // Loot + Dream flower healing.
     const got = this.loot.update(dt, playing && !this.player.isCrow ? this.player.pos : null, this.time);
     for (const k of got) {
-      if (k === 'ink') this.player.addInk(12);
-      else this.player.heal(10);
+      if (k.kind === 'ink') this.player.addInk(12);
+      else if (k.kind === 'health') this.player.heal(10);
+      else if (k.item) {
+        const left = this.inventory.add(k.item, 1);
+        const def = ITEMS[k.item];
+        this.hud.toast(left > 0 ? 'Bag full — item lost to the ink' : `Found: ${def?.icon ?? ''} ${def?.name ?? k.item} (${def?.rarity ?? ''})`);
+      }
       this.audio.pickup();
     }
     for (const z of this.enemies.zones) {
@@ -879,6 +954,12 @@ export class Game implements GameContext {
       this.reviveT = 0;
       const site = !p.isCrow && !p.downed ? this.siege.plantableSite(p.pos) : null;
       const car = !site && !p.isCrow && !p.downed ? this.vehicles.nearestFree(p.pos, 3.6) : null;
+      const merchant = !site && !car && !p.isCrow && !p.downed
+        ? this.siege.sites.find((x) => x.state === 2 && Math.hypot(x.pos.x - p.pos.x, x.pos.z - p.pos.z) < 6) : undefined;
+      if (merchant) {
+        prompt = `<b>[${this.keyFor('interact')}]</b> Trade with the Scribe’s merchant`;
+        if (this.input.pressed('interact')) this.openInventory(true);
+      }
       if (car) {
         prompt = `<b>[${this.keyFor('interact')}]</b> Drive the ${car.spec.name}`;
         if (this.input.pressed('interact')) {
@@ -982,6 +1063,8 @@ export class Game implements GameContext {
     const p = this.player;
     this.hud.setVitals((p.health / p.maxHealth) * 100, (p.stamina / p.maxStamina) * 100, (p.ink / p.maxInk) * 100, p.inkId, dt);
     this.hud.setKills(this.siege.kills, this.enemyLabel(true));
+    const inv = this.inventory;
+    this.hud.setInventory(inv.shards, inv.count('herb'), inv.count('vial'), inv.count('tea'));
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
     this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {

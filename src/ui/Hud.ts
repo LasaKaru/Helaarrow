@@ -49,6 +49,8 @@ export class Hud {
   private readonly downed: HTMLDivElement;
   private readonly fps: HTMLDivElement;
   private readonly speedo: HTMLDivElement;
+  private readonly quick: HTMLDivElement;
+  private readonly shards: HTMLDivElement;
   private readonly numbers: DamageNumber[] = [];
   private readonly numberLayer: HTMLDivElement;
   private bannerT = 0;
@@ -61,6 +63,8 @@ export class Hud {
 
   constructor(parent: HTMLElement) {
     this.root = h('div', { class: 'hud hidden' });
+    this.quick = h('div', { class: 'quick' });
+    this.shards = h('div', { class: 'shard-count' });
     // Top-left: health / stamina / ink.
     this.healthGhost = h('div', { class: 'bar-ghost' });
     this.health = h('div', { class: 'bar-fill' });
@@ -71,6 +75,7 @@ export class Hud {
       h('div', { class: 'bar health' }, this.healthGhost, this.health),
       this.staminaWrap,
       h('div', { class: 'bar thin inkwrap' }, this.inkBar),
+      this.shards,
     ));
     // Top-right: kills + team meter.
     this.kills = h('div', { class: 'kills', text: 'YAKSHAS BANISHED 0' });
@@ -100,7 +105,7 @@ export class Hud {
       slotRow.append(el);
     });
     this.prompt = h('div', { class: 'prompt hidden' });
-    this.root.append(h('div', { class: 'hud-bc' }, this.prompt, slotRow));
+    this.root.append(h('div', { class: 'hud-bc' }, this.prompt, h('div', { class: 'hud-row' }, this.quick, slotRow)));
     // Centre banner.
     this.banner = h('div', { class: 'banner-text' });
     this.bannerSub = h('div', { class: 'banner-sub' });
@@ -213,6 +218,14 @@ export class Hud {
     const html = list.map((p) =>
       `<div class="pm${p.downed ? ' down' : ''}"><span>${escapeHtml(p.name)}</span><i style="width:${Math.max(0, p.health)}%"></i></div>`).join('');
     if (this.party.innerHTML !== html) this.party.innerHTML = html;
+  }
+
+  /** Consumable quick-bar (keys 5–7) and Ink Shard balance. */
+  setInventory(shards: number, herb: number, vial: number, tea: number): void {
+    const html = `<span class="${herb ? '' : 'none'}"><b>5</b>🌿${herb}</span><span class="${vial ? '' : 'none'}"><b>6</b>🧪${vial}</span><span class="${tea ? '' : 'none'}"><b>7</b>🍵${tea}</span>`;
+    if (this.quick.innerHTML !== html) this.quick.innerHTML = html;
+    const t = `◆ ${shards}`;
+    if (this.shards.textContent !== t) this.shards.textContent = t;
   }
 
   setSpeed(kmh: number | null, drifting: boolean): void {

@@ -13,13 +13,15 @@ export interface MenuActions {
   host(mode: GameMode, zone: ZoneId): void;
   join(code: string): void;
   resume(): void;
+  inventory(): void;
+  journal(): void;
   quit(): void;
   settingsChanged(): void;
   lookChanged(look: PlayerLook): void;
   click(): void;
 }
 
-type Screen = 'title' | 'zones' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+type Screen = 'title' | 'zones' | 'inventory' | 'journal' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -62,6 +64,8 @@ export class Menu {
       controls: () => this.controls(),
       pause: () => this.pause(),
       end: () => h('div'),
+      inventory: () => h('div'),
+      journal: () => h('div'),
     };
     this.root.append(build[screen]());
   }
@@ -79,6 +83,15 @@ export class Menu {
     const el = document.activeElement as HTMLElement | null;
     if (el && this.root.contains(el)) el.click();
     else this.navigate(1);
+  }
+
+  /** Show an externally built screen (inventory, journal). */
+  showCustom(screen: 'inventory' | 'journal', el: HTMLElement): void {
+    this.screen = screen;
+    this.root.classList.remove('hidden');
+    this.root.classList.add('dim');
+    this.root.innerHTML = '';
+    this.root.append(el);
   }
 
   setStatus(text: string): void {
@@ -378,6 +391,8 @@ export class Menu {
       h('h1', { class: 'logo small', text: 'PAUSED' }),
       h('div', { class: 'stack' },
         this.button('Resume', () => this.actions.resume(), 'primary'),
+        this.button('Inventory', () => this.actions.inventory()),
+        this.button('Journal', () => this.actions.journal()),
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'pause'; this.show('controls'); }),
