@@ -36,6 +36,8 @@ export class Inventory {
   /** Gameplay hook (stats refresh) and UI hook (panel re-render). */
   onChange: () => void = () => undefined;
   onUi: () => void = () => undefined;
+  /** A craft or upgrade succeeded (challenges). */
+  onCraft: () => void = () => undefined;
 
   constructor(load = true) {
     if (load) this.load();
@@ -164,6 +166,7 @@ export class Inventory {
     this.pay(c);
     this.upgrades[id] = to;
     this.changed();
+    this.onCraft();
     return null;
   }
 
@@ -175,6 +178,7 @@ export class Inventory {
     if (free <= 0 && !this.bag.some((s) => s.id === r.out && s.qty < (ITEMS[r.out].stack ?? 1))) return 'Bag full';
     this.pay(r.cost);
     this.add(r.out, r.qty);
+    this.onCraft();
     return null;
   }
 

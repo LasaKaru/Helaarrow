@@ -502,3 +502,19 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .mats { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
 .mats span { border: 1.5px solid var(--ink); padding: 1px 6px; }
 .forge-row.muted { display: block; opacity: 0.7; }
+
+/* Challenges & leaderboards (README §16.2). */
+.challenges-panel { max-height: 92vh; overflow-y: auto; }
+.chal-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.chal { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; border: 2px solid var(--ink); padding: 6px 8px; margin-bottom: 8px; background: var(--paper); }
+.chal.done { opacity: 0.6; }
+.chal-text { display: flex; flex-direction: column; }
+.chal-text small { font-size: 12px; opacity: 0.8; }
+.chal-bar { grid-column: 1; height: 6px; background: rgba(17, 17, 17, 0.12); align-self: center; }
+.chal-bar div { height: 100%; background: #1e3bd6; }
+.chal.done .chal-bar div { background: #2f7a3a; }
+.chal-num { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--brush); }
+.board-list { padding-left: 22px; margin: 6px 0; }
+.board-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 2px 0; border-bottom: 1px dashed rgba(17, 17, 17, 0.2); }
+.board-list li.me { font-weight: 700; color: #1e3bd6; }
+.b-hero { font-size: 12px; opacity: 0.7; }

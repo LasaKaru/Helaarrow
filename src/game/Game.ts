@@ -43,6 +43,10 @@ import { Progression } from './Progression';
 import { buildSkillsPanel } from '../ui/SkillsPanel';
 import { XP } from '../../shared/skills';
 import { rollMaterials } from '../../shared/crafting';
+import { Challenges } from './Challenges';
+import { buildChallengesPanel } from '../ui/ChallengesPanel';
+import { submitScore } from '../net/Leaderboard';
+import type { BoardId } from '../../shared/challenges';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import { NEW_STORY } from '../../shared/story';
@@ -110,6 +114,9 @@ export class Game implements GameContext {
   tutorial!: Tutorial;
   weather!: Weather;
   readonly progression = new Progression();
+  readonly challenges = new Challenges();
+  private movesSeen = 0;
+  private driveAcc = 0;
   private xpPending = 0;
   private xpFlushT = 0;
   story!: Story;
@@ -228,6 +235,7 @@ export class Game implements GameContext {
     this.enemies.onMaskBreak = (e) => {
       this.hud.toast(`${MASKS[e.mask].name} unmasked! It takes +50% damage`);
       this.tutStats.masks = (this.tutStats.masks ?? 0) + 1;
+      if (e.lastHitBy === this.localId || e.lastHitBy === '') this.challenges.bump('mask');
     };
     this.enemies.onBossPhase = (phase, b) => this.onBossPhase(phase, b.pos);
     this.arrows = new Arrows(() => this.world.colliders, {
@@ -278,6 +286,7 @@ export class Game implements GameContext {
       },
     });
     this.palette.weather = this.weather.mix;
+    this.setupChallenges();
 
     this.festivals = new Festivals({
       get ctx() { return game; },
@@ -299,6 +308,7 @@ export class Game implements GameContext {
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       completed: (id) => {
         game.gainXp(XP.mission);
+        game.challenges.bump('mission');
         game.send({ k: 'mission', id });
         game.saveNow();
       },
@@ -394,6 +404,7 @@ export class Game implements GameContext {
       inventory: () => this.openInventory(false),
       journal: () => this.openJournal(),
       skills: () => this.openSkills(),
+      challenges: () => this.openChallenges(),
       map: () => this.openMap(),
       photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
@@ -645,6 +656,10 @@ export class Game implements GameContext {
   private makeSiege(mode: GameMode): Siege {
     return new Siege(this, this.enemies, {
       onWave: (_site, wave, total) => {
+        if (this.siege.mode === 'endless' && !this.tutorial.active && this.challenges.wave(wave)) {
+          this.postScore('endless-daily', wave);
+          this.postScore('endless-best', wave);
+        }
         this.hud.showBanner(total ? `WAVE ${wave} / ${total}` : `WAVE ${wave}`, `${this.enemyLabel(true)} pour from the red stains`);
       },
       onCaptured: () => this.onSiteCaptured(),
@@ -760,6 +775,7 @@ export class Game implements GameContext {
     this.hud.setCombo(this.comboCount, r.name, r.css);
     if (mine) {
       this.gainXp(XP.reaction);
+      this.challenges.bump('reaction');
       if (Math.random() < 0.25) this.gainMaterial('mat-petal', 1, at);
       if (this.player.skills.reactionInk > 0) this.player.addInk(this.player.skills.reactionInk);
       this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 1 + this.player.skills.reactionUlt);
@@ -1088,7 +1104,10 @@ export class Game implements GameContext {
   // --- Gameplay events ------------------------------------------------------------------------
   private onFire(r: FireRequest): void {
     this.tutStats.fired++;
-    if (r.perfect) this.tutStats.perfect++;
+    if (r.perfect) {
+      this.tutStats.perfect++;
+      this.challenges.bump('perfect');
+    }
     if (r.ink !== 0) this.tutStats.inkFired++;
     const v = Arrows.aimVelocity(r.origin, r.aimPoint, r.draw);
     // Crouch + Azure/Dream: a paint shot.
@@ -1115,7 +1134,10 @@ export class Game implements GameContext {
       if (i.local) {
         const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
         this.hud.hitMarker(i.head);
-        if (i.head) this.gainXp(XP.headshot);
+        if (i.head) {
+          this.gainXp(XP.headshot);
+          this.challenges.bump('headshot');
+        }
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
         this.audio.hit(i.head);
@@ -1271,6 +1293,9 @@ export class Game implements GameContext {
         this.player.kills++;
         this.story.onBanish();
         this.gainXp(XP.kill[e.kind] ?? 10);
+        this.challenges.bump('banish');
+        if (e.kind === EnemyKind.Brute) this.challenges.bump('brute');
+        if (this.challenges.bests.weekBanish % 25 === 0) this.postScore('banish-weekly', this.challenges.bests.weekBanish);
         if (this.player.skills.killHeal > 0) this.player.heal(this.player.skills.killHeal);
         if (this.remotes.size > 0) this.hud.feedLine(`${this.player.name} banished a ${ENEMIES[e.kind].name}`);
       } else {
@@ -1282,6 +1307,7 @@ export class Game implements GameContext {
 
   private onSiteCaptured(): void {
     this.gainXp(XP.banner);
+    this.challenges.bump('banner');
     if (this.colossus.phase === 'idle' && this.siege.mode === 'campaign') this.colossusT = 70;
     window.setTimeout(() => this.saveNow(), 0);
     this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
@@ -1605,6 +1631,35 @@ export class Game implements GameContext {
   lastPhoto = 0;
 
   /** Mission journal: sieges plus side missions. */
+  /** Challenges & leaderboards (README §16.2). */
+  private openChallenges(): void {
+    const fromTitle = this.state === 'title';
+    if (!fromTitle) this.pause();
+    this.menu.showCustom('challenges', buildChallengesPanel(this.challenges, this.player.name, {
+      close: () => (fromTitle ? this.menu.show('title') : this.resume()),
+      click: () => this.audio.ui(),
+    }));
+  }
+
+  /** Post a score to a leaderboard (quietly does nothing offline). */
+  private postScore(board: BoardId, score: number): void {
+    if (score <= 0 || this.tutorial.active) return;
+    void submitScore(board, this.player.name || 'Archer', this.settings.hero, Math.floor(score)).then((r) => {
+      if (r && r.rank > 0 && r.rank <= 10) this.hud.toast(`🏆 #${r.rank} on the leaderboard — ${r.best}`);
+    });
+  }
+
+  private setupChallenges(): void {
+    this.challenges.onComplete = (c, weekly) => {
+      this.inventory.addShards(c.reward.shards);
+      if (c.reward.mat) this.inventory.add(c.reward.mat[0], c.reward.mat[1]);
+      this.hud.showBanner(weekly ? 'WEEKLY CHALLENGE' : 'DAILY CHALLENGE', `${c.text} · +${c.reward.shards} ◆`, 3.5);
+      this.audio.victory();
+      if (c.reward.xp) this.gainXp(c.reward.xp);
+    };
+    this.inventory.onCraft = () => this.challenges.bump('craft');
+  }
+
   /** Hero skill trees (README §5.7): from the title or paused in game. */
   private openSkills(): void {
     const fromTitle = this.state === 'title';
@@ -1642,6 +1697,7 @@ export class Game implements GameContext {
     if (amount <= 0 || this.state === 'title' || this.tutorial.active) return;
     const hero = this.settings.hero;
     const gained = this.progression.addXp(hero, amount);
+    this.challenges.bump('xp', amount);
     this.xpPending += amount;
     if (gained > 0) {
       const lvl = this.progression.level(hero);
@@ -1886,6 +1942,18 @@ export class Game implements GameContext {
     }
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
     if (playing && this.storyOn && !this.photo.active) this.story.update();
+    // Challenge stats that are easiest to sample per frame: parkour moves and distance driven.
+    const mv = this.player.moves;
+    const movesNow = mv.mantles + mv.vaults + mv.climbs + mv.wallRuns + mv.wallJumps + mv.rolls;
+    if (movesNow > this.movesSeen && playing) this.challenges.bump('parkour', movesNow - this.movesSeen);
+    this.movesSeen = movesNow;
+    if (playing && this.player.vehicle) {
+      this.driveAcc += Math.abs(this.player.vehicle.speed) * dt;
+      if (this.driveAcc >= 10) {
+        this.challenges.bump('drive', Math.floor(this.driveAcc));
+        this.driveAcc %= 1;
+      }
+    }
     this.xpFlushT -= realDt;
     if (this.xpPending > 0 && this.xpFlushT <= 0) {
       this.hud.reactionText(this.player.pos.clone().setY(this.player.pos.y + 2.4), `+${this.xpPending} XP`, '#5a3fd6');
