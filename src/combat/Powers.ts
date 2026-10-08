@@ -84,7 +84,21 @@ export class Powers {
   /** Attempt to cast the power in slot 0..3. */
   cast(slot: number): void {
     const id = this.loadout[slot];
-    if (!id) return;
+    if (id) this.castId(id);
+  }
+
+  /** Cast any power by id (Brush Sigils reach powers outside the loadout for `surcharge` extra ink). Returns success. */
+  cooldownLeft(id: AbilityId): number {
+    return this.cooldown[id] ?? 0;
+  }
+
+  castId(id: AbilityId, surcharge = 0): boolean {
+    const casts = this.casts;
+    this.castInner(id, surcharge);
+    return this.casts > casts;
+  }
+
+  private castInner(id: AbilityId, surcharge: number): void {
     const def = ABILITIES[id];
     const h = this.host;
     const p = h.player;
@@ -100,11 +114,11 @@ export class Powers {
     } else if (this.cooldown[id] > 0) {
       return;
     }
-    if (p.ink < def.inkCost) {
+    if (p.ink < def.inkCost + surcharge) {
       h.toast(`Not enough ink for ${def.name}`);
       return;
     }
-    p.ink -= def.inkCost;
+    p.ink -= def.inkCost + surcharge;
     this.casts++;
     if (def.ultimate) h.ultCharge = 0;
     else this.cooldown[id] = def.cooldown;

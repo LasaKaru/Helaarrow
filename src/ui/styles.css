@@ -431,3 +431,12 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .photo-panel .btn.chip { font-size: 12px; padding: 3px 8px; border-left: 6px solid var(--chip, var(--ink)); }
 .photo-panel .row input[type='range'], .photo-panel .row select { width: 100%; min-width: 0; box-sizing: border-box; }
 .photo-panel .row { grid-template-columns: 96px minmax(0, 1fr); }
+
+/* --- Brush Sigils ------------------------------------------------------------------------------ */
+.sigil { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle, rgba(239, 237, 230, 0.55) 0 32%, rgba(239, 237, 230, 0.15) 60%); pointer-events: none; }
+.sigil-canvas { width: min(600px, 80vmin); height: min(600px, 80vmin); }
+.sigil-hints { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+.sigil-hint { display: grid; justify-items: center; background: rgba(255, 255, 255, 0.9); border: 2px solid var(--ink); padding: 4px 6px; font: 600 11px var(--ui); width: 78px; text-align: center; }
+.sigil-result { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0.8); font-family: var(--brush); font-size: 40px; letter-spacing: 0.05em; color: var(--ink); text-shadow: 3px 3px 0 var(--red), 0 0 10px var(--paper); opacity: 0; transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); pointer-events: none; white-space: nowrap; }
+.sigil-result.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.sigil-result.bad { color: #666; text-shadow: none; font-size: 28px; }

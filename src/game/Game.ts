@@ -44,6 +44,7 @@ import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
 import { LoadingScreen } from '../ui/LoadingScreen';
 import { PhotoMode } from './PhotoMode';
+import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
 import { Tutorial, type TutorialStats } from './Tutorial';
 import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
@@ -101,6 +102,7 @@ export class Game implements GameContext {
   syncZoneLoads = new URLSearchParams(location.search).has('syncload');
   private readonly loadingScreen: LoadingScreen;
   photo!: PhotoMode;
+  private sigils!: SigilOverlay;
   private stillT = 0;
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
   private dynScale = 1;
@@ -187,6 +189,7 @@ export class Game implements GameContext {
     this.input = new Input(this.renderer.domElement, settings.bindings);
     this.hud = new Hud(container);
     this.social = new Social(this.hud.root, this.hud.labels);
+    this.sigils = new SigilOverlay(this.hud.root);
     this.enemies = new EnemyManager(this);
     this.enemies.onDeath = (d) => this.onEnemyDeath(d.enemy, d.by);
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
@@ -1188,6 +1191,23 @@ export class Game implements GameContext {
     this.mapView = null;
   }
 
+  /** Release of the sigil key: recognise the stroke and cast. */
+  private finishSigil(): void {
+    const def = this.sigils.end();
+    if (!def) {
+      this.audio.thud();
+      return;
+    }
+    const inLoadout = this.powers.loadout.includes(def.id);
+    if (this.powers.castId(def.id, inLoadout ? 0 : 5)) {
+      this.effects.ring(this.player.pos, 3.5, 0x111111, 0.4);
+      this.effects.shardBurst(this.player.pos.clone().setY(this.player.pos.y + 1.2), 16, 5);
+      this.tutStats.casts = this.powers.casts;
+    } else if (this.powers.cooldownLeft(def.id) > 0) {
+      this.hud.toast(`${def.name} recharging · ${Math.ceil(this.powers.cooldownLeft(def.id))}s`);
+    }
+  }
+
   // --- Photo mode ---------------------------------------------------------------------------------
   enterPhoto(): void {
     if (this.photo.active || (this.state !== 'playing' && this.state !== 'paused')) return;
@@ -1375,6 +1395,9 @@ export class Game implements GameContext {
     }
     if (this.state === 'playing' && !this.social.chatOpen) {
       if (this.input.pressed('chat')) this.openChat();
+      const p = this.player;
+      if (this.input.pressed('sigil') && !this.sigils.active && !p.isCrow && !p.vehicle && !p.downed) this.sigils.begin();
+      if (this.sigils.active && !this.input.isDown('sigil')) this.finishSigil();
       if (this.input.pressed('emote') && !this.social.wheelOpen && !this.player.isCrow && !this.player.vehicle) this.social.openWheel();
       if (this.social.wheelOpen && !this.input.isDown('emote')) this.useWheelSlot(this.social.closeWheel());
       if (this.input.pressed('item1')) this.useItem('herb');
@@ -1406,6 +1429,8 @@ export class Game implements GameContext {
       this.hitStopT -= realDt;
       dt *= 0.05;
     }
+    // Painting a Brush Sigil slows the world (solo).
+    if (this.sigils?.active && !this.net) dt *= 0.3;
     if (this.slowMoT > 0) {
       this.slowMoT -= realDt;
       // Hold at quarter speed, then ease back over the last 0.6 s.
@@ -1431,7 +1456,11 @@ export class Game implements GameContext {
       }
       if (this.input.pressed('shoulder')) this.cam.shoulder *= -1;
       const look = this.input.look(realDt);
-      if (this.social.wheelOpen) {
+      if (this.sigils.active) {
+        // Painting a sigil: the mouse / right stick moves the brush, not the camera.
+        if (this.input.usingGamepad) this.sigils.move(this.input.padStick.x * 520 * realDt, this.input.padStick.y * 520 * realDt);
+        else this.sigils.move(look.x * 420, look.y * 420);
+      } else if (this.social.wheelOpen) {
         if (this.input.usingGamepad) this.social.aimWheel(this.input.padStick.x, this.input.padStick.y);
         else this.social.steerWheel(look.x, look.y);
       }

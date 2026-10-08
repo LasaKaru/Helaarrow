@@ -94,7 +94,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Powers',
-    text: (h) => `Cast a power: ${k(h, 'ability1')} ${k(h, 'ability2')} ${k(h, 'ability3')}. Banishing Yakshas charges the ${k(h, 'ultimate')} Thunder Sigil.`,
+    text: (h) => `Cast a power: ${k(h, 'ability1')} ${k(h, 'ability2')} ${k(h, 'ability3')}. Banishing Yakshas charges the ${k(h, 'ultimate')} Thunder Sigil. Or hold ${k(h, 'sigil')} and <i>paint</i> a sigil: V rain, ○ decoy, — wall, △ eagle eye, ∿ swarm, Z thunder.`,
     enter: (h) => { h.player.addInk(100); },
     done: (h, t) => h.stats.casts > t.snap.casts,
   },
