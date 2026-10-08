@@ -1,0 +1,963 @@
+import * as THREE from 'three';
+import { Palette } from '../render/Palette';
+import { InkPost } from '../render/InkPost';
+import { Sky } from '../render/Sky';
+import { Grass } from '../render/Grass';
+import { World, PLAYER_SPAWN, SITE_POSITIONS, BOSS_ARENA } from '../world/World';
+import { Effects } from '../combat/Effects';
+import { Arrows, type ImpactInfo } from '../combat/Arrows';
+import { Loot } from '../combat/Loot';
+import { EnemyManager } from '../ai/EnemyManager';
+import { Siege, type GameMode } from './Siege';
+import { Player, type FireRequest } from '../player/Player';
+import { CameraRig } from '../player/CameraRig';
+import { Input } from '../core/Input';
+import { GameAudio } from '../audio/Audio';
+import { Hud } from '../ui/Hud';
+import { Menu } from '../ui/Menu';
+import { NetClient } from '../net/NetClient';
+import { RemotePlayer } from '../net/RemotePlayer';
+import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
+import type { GameContext, TargetInfo } from './context';
+import { INKS, type InkId } from '../../shared/inks';
+import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
+import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo } from '../../shared/protocol';
+import { clamp, damp, smoothstep, TAU } from '../core/math';
+
+type State = 'title' | 'playing' | 'paused' | 'ended';
+
+const ARROW_COLORS = [0x0b0b0b, 0xe0102f, 0x1e3bd6, 0x5a3fd6];
+
+/**
+ * Top-level orchestrator. Owns the renderer and every system, implements
+ * the GameContext services and routes gameplay through the network when
+ * playing online (README §14).
+ */
+export class Game implements GameContext {
+  readonly scene = new THREE.Scene();
+  readonly palette = new Palette();
+  readonly world: World;
+  readonly effects = new Effects();
+  readonly audio = new GameAudio();
+  readonly renderer: THREE.WebGLRenderer;
+  private readonly post: InkPost;
+  private readonly sky: Sky;
+  private readonly grass: Grass;
+  private readonly cam: CameraRig;
+  private readonly input: Input;
+  private readonly hud: Hud;
+  private readonly menu: Menu;
+  private readonly arrows: Arrows;
+  private readonly loot = new Loot();
+  private readonly enemies: EnemyManager;
+  private siege: Siege;
+  private readonly player: Player;
+  private readonly sun: THREE.DirectionalLight;
+  private readonly ambient: THREE.AmbientLight;
+  private net: NetClient | null = null;
+  private readonly remotes = new Map<string, RemotePlayer>();
+  private state: State = 'title';
+  time = 0;
+  private hitStopT = 0;
+  private flash = 0;
+  private stateSendT = 0;
+  private worldSendT = 0;
+  private reviveT = 0;
+  private titleAngle = 0;
+  private last = performance.now();
+  private width = 1;
+  private height = 1;
+  private lastBossHp = 1;
+  private authority = true;
+  /** Developer / photo camera override: world position + look target. */
+  debugCamera: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  localId = 'local';
+
+  constructor(private readonly container: HTMLElement, readonly settings: Settings) {
+    const q = QUALITY_PRESETS[settings.quality];
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * settings.renderScale);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.append(this.renderer.domElement);
+    this.renderer.domElement.className = 'game-canvas';
+
+    this.post = new InkPost(1, 1, q.msaa);
+    this.cam = new CameraRig(1);
+    this.scene.add(this.cam.camera);
+
+    // Lighting: a strong sun and soft ambient, quantised by toon ramps.
+    this.ambient = new THREE.AmbientLight(0xffffff, 1.6);
+    this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    this.sun.castShadow = settings.shadows;
+    this.sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+    const sc = this.sun.shadow.camera;
+    sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 300;
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.ambient, this.sun, this.sun.target);
+
+    this.sky = new Sky(this.palette);
+    this.scene.add(this.sky.group);
+    this.world = new World(this.palette);
+    this.scene.add(this.world.group);
+    this.grass = new Grass(this.palette, q.grassNear, q.grassFar);
+    this.scene.add(this.grass.group);
+    this.scene.add(this.effects.group, this.loot.group);
+
+    this.input = new Input(this.renderer.domElement, settings.bindings);
+    this.hud = new Hud(container);
+    this.enemies = new EnemyManager(this);
+    this.enemies.onDeath = (d) => this.onEnemyDeath(d.enemy, d.by);
+    this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
+    this.arrows = new Arrows(this.world.colliders, { raycastEnemies: (a, b, ig) => this.enemies.raycast(a, b, ig) }, (i) => this.onImpact(i));
+    this.scene.add(this.arrows.group);
+    this.siege = this.makeSiege('campaign');
+
+    this.player = new Player('local', settings.name, settings.look, this, {
+      onFire: (r) => this.onFire(r),
+      onInkChange: (ink) => this.onInkChange(ink),
+      onBash: (p, f) => this.onBash(p, f),
+      onCrowLanding: (p) => this.onCrowLanding(p),
+      onDowned: () => this.hud.showBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last banner…'),
+      onMessage: (t) => this.hud.toast(t),
+    });
+    this.player.spawn(PLAYER_SPAWN[0], PLAYER_SPAWN[1], 0.12);
+
+    this.menu = new Menu(container, settings, this.input, {
+      play: (mode) => this.startGame(mode),
+      host: (mode) => this.connect('', mode),
+      join: (code) => this.connect(code, 'campaign'),
+      resume: () => this.resume(),
+      quit: () => this.quitToTitle(),
+      settingsChanged: () => this.applySettings(),
+      lookChanged: (look) => this.applyLook(look),
+      click: () => {
+        this.audio.init();
+        this.audio.ui();
+      },
+    });
+
+    this.applySettings();
+    this.palette.setInk(0, true);
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+    this.renderer.domElement.addEventListener('click', () => {
+      if (this.state === 'playing') this.input.requestPointerLock();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement && this.state === 'playing') this.pause();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.state === 'playing') this.pause();
+    });
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  // --- GameContext ----------------------------------------------------------------------------
+  get isAuthority(): boolean {
+    return this.authority;
+  }
+
+  targets(): TargetInfo[] {
+    const list: TargetInfo[] = [];
+    if (this.state === 'playing' || this.state === 'paused') {
+      list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name });
+    }
+    for (const r of this.remotes.values()) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
+    return list;
+  }
+
+  damagePlayer(id: string, dmg: number, from: THREE.Vector3): void {
+    if (id === this.localId) this.player.takeDamage(dmg, from, this.cam.yaw);
+    else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
+  }
+
+  damageEnemy(enemyId: number, dmg: number, ink: number, head: boolean, dir: THREE.Vector3): void {
+    if (this.authority) this.enemies.applyDamage(enemyId, dmg, ink, head, dir, this.localId);
+    else this.send({ k: 'hit', e: enemyId, dmg, i: ink, head, dir: [dir.x, dir.y, dir.z] });
+  }
+
+  send(e: GameEvent): void {
+    this.net?.sendEvent(e);
+  }
+
+  shake(amount: number): void {
+    this.cam.addShake(amount);
+  }
+
+  hitStop(seconds: number): void {
+    this.hitStopT = Math.max(this.hitStopT, seconds);
+  }
+
+  enemyLabel(plural: boolean): string {
+    const ogre = this.settings.enemyLabel === 'ogres';
+    return plural ? (ogre ? 'OGRES' : 'YAKSHAS') : ogre ? 'Ogre' : 'Yaksha';
+  }
+
+  // --- Lifecycle ------------------------------------------------------------------------------
+  private makeSiege(mode: GameMode): Siege {
+    return new Siege(this, this.enemies, {
+      onWave: (_site, wave, total) => {
+        this.hud.showBanner(total ? `WAVE ${wave} / ${total}` : `WAVE ${wave}`, `${this.enemyLabel(true)} pour from the red stains`);
+      },
+      onCaptured: () => this.onSiteCaptured(),
+      onBossSpawn: () => this.onBossSpawn(),
+      onVictory: () => this.onVictory(),
+      onSiteChanged: () => this.syncBanners(),
+    }, mode);
+  }
+
+  private startGame(mode: GameMode): void {
+    this.audio.init();
+    this.enemies.clear();
+    this.loot.clear();
+    this.siege = this.makeSiege(mode);
+    this.syncBanners();
+    this.player.spawn(PLAYER_SPAWN[0], PLAYER_SPAWN[1], 0.12);
+    this.player.kills = 0;
+    this.player.ink = 100;
+    this.player.setInk(0);
+    this.palette.setInk(0, true);
+    this.cam.yaw = 0.12;
+    this.cam.pitch = -0.1;
+    this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
+    this.state = 'playing';
+    this.menu.inGame = true;
+    this.menu.show('none');
+    this.hud.show(true);
+    this.input.enabled = true;
+    this.input.requestPointerLock();
+    this.time = 0;
+    if (mode === 'campaign') {
+      this.hud.showBanner('BONE MEADOWS', 'Reclaim the three banner sites from the Yakshas', 4);
+    } else {
+      this.hud.showBanner('ENDLESS SIEGE', 'Plant the banner. Hold as long as you can.', 4);
+    }
+  }
+
+  private pause(): void {
+    if (this.state !== 'playing') return;
+    this.state = 'paused';
+    this.input.enabled = false;
+    this.input.clear();
+    this.input.exitPointerLock();
+    this.audio.drawStop();
+    this.player.drawing = false;
+    this.menu.inGame = true;
+    this.menu.show('pause');
+  }
+
+  private resume(): void {
+    if (this.state !== 'paused') return;
+    this.state = 'playing';
+    this.menu.show('none');
+    this.input.enabled = true;
+    this.input.requestPointerLock();
+    this.last = performance.now();
+  }
+
+  private quitToTitle(): void {
+    this.net?.close();
+    this.net = null;
+    for (const r of this.remotes.values()) r.dispose();
+    this.remotes.clear();
+    this.authority = true;
+    this.localId = 'local';
+    this.enemies.clear();
+    this.loot.clear();
+    this.siege = this.makeSiege('campaign');
+    this.syncBanners();
+    this.state = 'title';
+    this.input.enabled = false;
+    this.input.exitPointerLock();
+    this.hud.show(false);
+    this.menu.inGame = false;
+    this.menu.show('title');
+    this.player.spawn(PLAYER_SPAWN[0], PLAYER_SPAWN[1], 0.12);
+    this.player.setInk(0);
+    this.palette.setInk(0, true);
+    this.audio.setIntensity(0);
+  }
+
+  // --- Online ---------------------------------------------------------------------------------
+  private connect(code: string, mode: GameMode): void {
+    this.audio.init();
+    this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
+    this.net?.close();
+    const net = new NetClient({
+      onWelcome: (id, room, host, peers) => this.onWelcome(id, room, host, peers, mode),
+      onJoin: (peer) => this.addRemote(peer),
+      onLeave: (id) => {
+        const r = this.remotes.get(id);
+        if (r) {
+          this.hud.feedLine(`${r.name} left the meadow`);
+          r.dispose();
+          this.remotes.delete(id);
+        }
+      },
+      onHost: (id) => {
+        const was = this.authority;
+        this.authority = id === this.localId;
+        if (this.authority && !was) {
+          this.enemies.promoteToAuthority();
+          this.siege.adoptAuthority();
+          this.hud.toast('The host left — you now command the Yakshas’ fate.');
+        }
+      },
+      onState: (id, s) => this.remotes.get(id)?.push(s),
+      onWorld: (w) => this.onWorld(w),
+      onEvent: (id, e) => this.onNetEvent(id, e),
+      onClose: (reason) => {
+        if (this.state === 'title') this.menu.setStatus(reason);
+        else this.hud.showBanner('DISCONNECTED', reason, 4);
+        this.net = null;
+        this.authority = true;
+        this.localId = 'local';
+        for (const r of this.remotes.values()) r.dispose();
+        this.remotes.clear();
+      },
+      onError: (message) => {
+        if (this.state === 'title') this.menu.setStatus(message);
+        else this.hud.toast(message);
+      },
+    });
+    this.net = net;
+    net.connect(code, this.settings.name, this.settings.look);
+  }
+
+  private onWelcome(id: string, room: string, host: string, peers: PeerInfo[], mode: GameMode): void {
+    const isHost = host === id;
+    this.startGame(mode);
+    this.localId = id;
+    this.authority = isHost;
+    for (const p of peers) this.addRemote(p);
+    if (!isHost) {
+      this.enemies.clear();
+    }
+    this.hud.showBanner(`ROOM ${room}`, isHost ? 'Share this code with up to 3 friends' : 'Joined — the host commands the Yakshas', 5);
+  }
+
+  private addRemote(peer: PeerInfo): void {
+    if (peer.id === this.localId || this.remotes.has(peer.id)) return;
+    const r = new RemotePlayer(peer.id, peer.name, peer.look, this.scene, this.hud.labels);
+    this.remotes.set(peer.id, r);
+    this.hud.feedLine(`${peer.name} joined the meadow`);
+  }
+
+  private onWorld(w: WorldSnapshot): void {
+    if (this.authority) return;
+    if (w.mode !== this.siege.mode && (w.mode === 'campaign' || w.mode === 'endless')) {
+      this.siege = this.makeSiege(w.mode);
+    }
+    const prevPhase = this.siege.phase;
+    const res = this.siege.applySnapshot(w);
+    this.enemies.applySnapshot(w.enemies);
+    for (const ws of res.waveStarted) {
+      const total = this.siege.mode === 'endless' ? 0 : WAVES_PER_SITE;
+      this.hud.showBanner(total ? `WAVE ${ws.wave} / ${total}` : `WAVE ${ws.wave}`, `${this.enemyLabel(true)} pour from the red stains`);
+      this.audio.horn();
+    }
+    for (let i = 0; i < res.captured.length; i++) this.onSiteCaptured();
+    if (prevPhase !== 'boss' && this.siege.phase === 'boss') this.onBossSpawn();
+    if (prevPhase !== 'victory' && this.siege.phase === 'victory') this.onVictory();
+    if (res.changed) this.syncBanners();
+  }
+
+  private onNetEvent(id: string, e: GameEvent): void {
+    switch (e.k) {
+      case 'arrow': {
+        const o = new THREE.Vector3(...e.o);
+        const v = new THREE.Vector3(...e.v);
+        this.arrows.fire(o, v, e.i, 1, false, false);
+        break;
+      }
+      case 'hit':
+        if (this.authority) {
+          this.enemies.applyDamage(e.e, Math.min(e.dmg, 400), e.i, e.head, new THREE.Vector3(...e.dir), id);
+        }
+        break;
+      case 'hurt':
+        if (e.to === this.localId) this.player.takeDamage(e.dmg, new THREE.Vector3(...e.from), this.cam.yaw);
+        break;
+      case 'fx':
+        this.handleFx(e.f, new THREE.Vector3(...e.p), e.c, id);
+        break;
+      case 'rock':
+        if (!this.authority) this.enemies.spawnRock(new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), false);
+        break;
+      case 'plant':
+        if (this.authority) this.siege.plant(e.site);
+        break;
+      case 'revive':
+        if (e.to === this.localId && this.player.downed) {
+          this.player.revive();
+          this.hud.showBanner('REVIVED', `${this.remotes.get(id)?.name ?? 'An ally'} pulled you back`, 2);
+        }
+        break;
+      case 'kill': {
+        const who = e.by === this.localId ? this.player.name : this.remotes.get(e.by)?.name ?? 'Someone';
+        this.hud.feedLine(`${who} banished a ${ENEMIES[e.kind as EnemyKind]?.name ?? this.enemyLabel(false)}`);
+        if (e.by === this.localId) this.player.kills++;
+        break;
+      }
+      case 'chat':
+        this.hud.feedLine(`${this.remotes.get(id)?.name ?? '?'}: ${e.text}`);
+        break;
+    }
+  }
+
+  // --- Gameplay events ------------------------------------------------------------------------
+  private onFire(r: FireRequest): void {
+    const v = Arrows.aimVelocity(r.origin, r.aimPoint, r.draw);
+    this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true);
+    this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v.x, v.y, v.z], i: r.ink });
+  }
+
+  private onInkChange(ink: InkId): void {
+    this.palette.setInk(ink);
+    this.audio.inkSwap(ink);
+  }
+
+  private onImpact(i: ImpactInfo): void {
+    const starSize = i.enemyId !== null ? (i.head ? 1.1 : 0.85) : 0.55;
+    this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
+    if (i.enemyId !== null) {
+      if (i.local) {
+        const dmg = arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head });
+        this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
+        this.hud.hitMarker(i.head);
+        this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
+        this.audio.hit(i.head);
+        if (i.head || i.perfect) this.hitStop(i.perfect ? 0.07 : 0.045);
+        if (i.ink === 2) this.audio.tether();
+        this.effects.confettiBurst(i.pos, 4, [0xe0102f, 0x111111]);
+      } else {
+        this.audio.thud();
+      }
+    } else {
+      this.audio.thud();
+      this.effects.bubbleBurst(i.pos, 4, 0.2);
+    }
+    if (!i.local) return;
+    if (i.ink === 1) {
+      this.handleFx('explode', i.pos, undefined, this.localId);
+      this.send({ k: 'fx', f: 'explode', p: [i.pos.x, i.pos.y, i.pos.z] });
+    } else if (i.ink === 3) {
+      this.handleFx('flowers', i.pos, undefined, this.localId);
+      this.send({ k: 'fx', f: 'flowers', p: [i.pos.x, i.pos.y, i.pos.z] });
+    } else if (i.ink === 2 && i.surface) {
+      this.player.startGrapple(i.pos);
+    }
+  }
+
+  private handleFx(f: 'explode' | 'flowers' | 'shards' | 'slam', p: THREE.Vector3, c: number | undefined, by: string): void {
+    switch (f) {
+      case 'explode':
+        this.effects.inkStar(p.clone().setY(p.y + 0.3), 2.6, 0xe0102f);
+        this.effects.ring(p, 5, 0xe0102f, 0.5);
+        this.effects.confettiBurst(p, 16, [0xe0102f, 0xf06a1c, 0x111111], 9);
+        for (let k = 0; k < 14; k++) this.effects.ember(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, Math.random(), (Math.random() - 0.5) * 3)));
+        this.audio.explosion();
+        if (p.distanceTo(this.player.pos) < 20) this.shake(0.3);
+        if (this.authority) this.enemies.areaDamage(p, 4.5, 32, 1, by);
+        break;
+      case 'flowers':
+        this.effects.flowerField(p, 5, 8);
+        this.enemies.zones.push({ pos: p.clone(), radius: 5, until: this.time + 8 });
+        this.audio.bloom();
+        break;
+      case 'shards':
+        this.effects.shardBurst(p, 30, 8);
+        break;
+      case 'slam':
+        this.enemies.slamFx(p, c ?? 4);
+        break;
+    }
+  }
+
+  private onBash(pos: THREE.Vector3, fwd: THREE.Vector3): void {
+    const hits = this.enemies.inFront(pos, fwd, 2.4, 0.3);
+    for (const e of hits) {
+      const p = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
+      this.effects.inkStar(p, 0.7);
+      this.damageEnemy(e.id, 15, 9, false, fwd.clone().negate());
+      this.hud.damageNumber(p, 15, false);
+    }
+    if (hits.length) {
+      this.audio.hit(false);
+      this.hitStop(0.05);
+    }
+  }
+
+  private onCrowLanding(p: THREE.Vector3): void {
+    // Re-forming from ink knocks back nearby Yakshas (ref 41 s).
+    this.effects.ring(p, 6, 0x111111, 0.5);
+    this.shake(0.25);
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive || e.pos.distanceTo(p) > 6) continue;
+      const dir = p.clone().sub(e.pos).setY(0).normalize();
+      this.damageEnemy(e.id, 20, 9, false, dir);
+    }
+  }
+
+  private onEnemyDeath(e: { id: number; kind: EnemyKind; pos: THREE.Vector3; def: { loot: number; scale: number } }, by: string): void {
+    const p = e.pos.clone().setY(e.pos.y + 1.1 * e.def.scale);
+    this.effects.confettiBurst(p, 26 + e.def.loot * 2, [0xe0102f, 0x1e3bd6, 0xf2d22e, 0xe0179a, 0x111111], 7);
+    this.effects.bubbleBurst(p, 10, 0.6 * e.def.scale);
+    this.effects.inkStar(p, 1.6 * e.def.scale);
+    this.loot.drop(e.pos, Math.ceil(e.def.loot / 2));
+    this.audio.enemyDeath();
+    if (this.authority) {
+      this.siege.kills++;
+      if (by) this.send({ k: 'kill', by, kind: e.kind });
+      if (by === this.localId || by === '') {
+        this.player.kills++;
+        if (this.remotes.size > 0) this.hud.feedLine(`${this.player.name} banished a ${ENEMIES[e.kind].name}`);
+      } else {
+        const who = this.remotes.get(by)?.name ?? 'Someone';
+        this.hud.feedLine(`${who} banished a ${ENEMIES[e.kind].name}`);
+      }
+    }
+  }
+
+  private onSiteCaptured(): void {
+    this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
+    this.audio.victory();
+    this.player.heal(PLAYER_MAX_HEALTH);
+    this.player.addInk(100);
+    for (const s of this.siege.sites) {
+      if (s.state === 2) this.effects.confettiBurst(s.pos.clone().setY(s.pos.y + 6), 60, [0x1e3bd6, 0xf2d22e, 0xffffff], 10);
+    }
+    this.syncBanners();
+  }
+
+  private onBossSpawn(): void {
+    this.hud.showBanner('MAHA KOLA', 'The Zone Warden descends at the castle steps', 4);
+    this.audio.horn();
+    this.syncBanners();
+  }
+
+  private onVictory(): void {
+    this.audio.victory();
+    this.hud.showBanner('VICTORY', 'Bone Meadows is free', 4);
+    window.setTimeout(() => {
+      if (this.state !== 'playing') return;
+      this.state = 'ended';
+      this.input.enabled = false;
+      this.input.exitPointerLock();
+      this.menu.inGame = true;
+      this.menu.showEnd('VICTORY', [
+        `${this.siege.kills} ${this.enemyLabel(true).toLowerCase()} banished by your party.`,
+        `You banished ${this.player.kills}.`,
+        'More zones — Crimson Steppe, Grey Ruins and Sketch Vale — are on the roadmap.',
+      ], 'Keep exploring', () => {
+        this.state = 'playing';
+        this.menu.show('none');
+        this.input.enabled = true;
+        this.input.requestPointerLock();
+      });
+    }, 3500);
+  }
+
+  private syncBanners(): void {
+    const banners = this.world.siteBanners;
+    if (this.siege.mode === 'endless') {
+      banners.forEach((b, i) => { b.group.visible = i === 0; });
+    } else {
+      banners.forEach((b, i) => { b.group.visible = i < SITE_POSITIONS.length || this.siege.phase === 'boss' || this.siege.phase === 'victory'; });
+    }
+    this.siege.sites.forEach((s, i) => banners[i].setTeam(s.state === 0 ? 'red' : 'blue'));
+    banners[banners.length - 1].setTeam(this.siege.phase === 'victory' ? 'blue' : 'red');
+  }
+
+  // --- Settings -------------------------------------------------------------------------------
+  private applySettings(): void {
+    const s = this.settings;
+    this.input.mouseSensitivity = s.mouseSensitivity;
+    this.input.padSensitivity = s.padSensitivity;
+    this.input.invertY = s.invertY;
+    this.input.bindings = s.bindings;
+    this.cam.baseFov = s.fov;
+    this.cam.shakeEnabled = s.cameraShake;
+    this.cam.headBob = s.headBob;
+    this.cam.firstPerson = s.firstPerson;
+    this.player?.model.setFirstPerson(s.firstPerson && this.state === 'playing');
+    this.sun.castShadow = s.shadows;
+    this.hud.showDamageNumbers = s.damageNumbers;
+    this.hud.showFps = s.showFps;
+    this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
+    const q = QUALITY_PRESETS[s.quality];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale);
+    if (this.player) this.player.name = s.name;
+    saveSettings(s);
+    this.resize();
+  }
+
+  private applyLook(look: PlayerLook): void {
+    this.player.model.applyLook(look);
+    saveSettings(this.settings);
+  }
+
+  private resize(): void {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.width = w;
+    this.height = h;
+    this.renderer.setSize(w, h);
+    const pr = this.renderer.getPixelRatio();
+    this.post.setSize(Math.floor(w * pr), Math.floor(h * pr));
+    this.cam.camera.aspect = w / h;
+    this.cam.camera.updateProjectionMatrix();
+  }
+
+  // --- Frame ----------------------------------------------------------------------------------
+  private frame(): void {
+    const now = performance.now();
+    const realDt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    this.input.pollGamepad();
+    try {
+      this.update(realDt);
+    } finally {
+      this.input.endFrame();
+    }
+    this.render();
+  }
+
+  private update(realDt: number): void {
+    // Pause toggle.
+    if (this.input.pressed('pause')) {
+      if (this.state === 'playing') this.pause();
+      else if (this.state === 'paused' && this.menu.current === 'pause') this.resume();
+    }
+    const playing = this.state === 'playing';
+    if (!playing && this.menu.visible && this.input.usingGamepad) {
+      if (this.input.pressed('ink1')) this.menu.navigate(-1);
+      if (this.input.pressed('ink3')) this.menu.navigate(1);
+      if (this.input.pressed('jump')) this.menu.activate();
+    }
+    let dt = this.state === 'paused' && !this.net ? 0 : realDt;
+    if (this.hitStopT > 0) {
+      this.hitStopT -= realDt;
+      dt *= 0.05;
+    }
+    this.time += dt;
+
+    // Day / night cycle (README §8.3).
+    const night = this.settings.dayCycle && this.state !== 'title'
+      ? smoothstep(0.35, 0.95, Math.sin((this.time / 300) * TAU - Math.PI / 2) * 0.5 + 0.5) * 0.85
+      : 0;
+    this.palette.night = night;
+    this.palette.uniforms.uWind.value = 0.85 + Math.sin(this.time * 0.13) * 0.25;
+    this.palette.update(realDt, this.time);
+    this.ambient.intensity = 1.6 * (0.75 + 0.25 * this.palette.scalars.light);
+    this.sun.intensity = 2.2 * this.palette.scalars.light;
+
+    if (playing) {
+      if (this.input.pressed('camera')) {
+        this.settings.firstPerson = !this.settings.firstPerson;
+        this.applySettings();
+      }
+      if (this.input.pressed('shoulder')) this.cam.shoulder *= -1;
+      const look = this.input.look(realDt);
+      this.applyAimAssist(look, realDt);
+      this.cam.look(look.x, look.y);
+    }
+
+    this.player.update(dt, this.input, this.cam, playing);
+    if (playing) this.updateInteraction(dt);
+    this.updateDowned();
+
+    this.enemies.update(dt, this.cam.camera);
+    this.siege.update(dt);
+    this.arrows.update(dt, this.cam.camera);
+    this.effects.update(dt, this.cam.camera);
+    for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
+    this.world.update(this.time);
+
+    // Loot + Dream flower healing.
+    const got = this.loot.update(dt, playing && !this.player.isCrow ? this.player.pos : null, this.time);
+    for (const k of got) {
+      if (k === 'ink') this.player.addInk(12);
+      else this.player.heal(10);
+      this.audio.pickup();
+    }
+    for (const z of this.enemies.zones) {
+      if (z.pos.distanceTo(this.player.pos) < z.radius) this.player.heal(8 * dt);
+    }
+
+    // Grass parting.
+    const pushers = [{ x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, r: this.player.isCrow ? 0.01 : 1.1 }];
+    for (const r of this.remotes.values()) pushers.push({ x: r.pos.x, y: r.pos.y, z: r.pos.z, r: r.isCrow ? 0.01 : 1.1 });
+    const near = [...this.enemies.enemies.values()]
+      .filter((e) => e.alive)
+      .sort((a, b) => a.pos.distanceToSquared(this.player.pos) - b.pos.distanceToSquared(this.player.pos))
+      .slice(0, 8 - pushers.length);
+    for (const e of near) pushers.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, r: 1.2 * e.def.scale });
+    this.grass.setPushers(pushers);
+
+    // Camera.
+    if (this.state === 'title') this.updateTitleCamera(realDt);
+    else {
+      this.player.model.setFirstPerson(this.cam.firstPerson && !this.player.isCrow && !this.player.downed);
+      const pivot = this.player.pivot(new THREE.Vector3());
+      const eye = this.player.isCrow ? pivot : this.player.eye(new THREE.Vector3());
+      this.cam.update(realDt, pivot, eye, this.world, this.player.speed);
+    }
+    if (this.debugCamera) {
+      this.cam.camera.position.copy(this.debugCamera.pos);
+      this.cam.camera.lookAt(this.debugCamera.target);
+    }
+    this.grass.update(this.cam.camera);
+    this.sky.update(this.cam.camera, realDt, this.width, this.height);
+
+    // Shadows follow the action.
+    const focus = this.player.pos;
+    this.sun.position.copy(focus).addScaledVector(this.sky.sunDirection, 120);
+    this.sun.position.y = Math.max(this.sun.position.y, focus.y + 60);
+    this.sun.target.position.copy(focus);
+
+    // Networking.
+    if (this.net?.connected && this.state !== 'title') {
+      this.stateSendT -= realDt;
+      if (this.stateSendT <= 0) {
+        this.stateSendT = 1 / 20;
+        this.net.sendState(this.player.netState());
+      }
+      if (this.authority) {
+        this.worldSendT -= realDt;
+        if (this.worldSendT <= 0) {
+          this.worldSendT = 1 / 12;
+          this.net.sendWorld(this.siege.snapshot(this.enemies.snapshot()));
+        }
+      }
+    }
+
+    this.updateHud(realDt);
+    this.updateAudio(realDt);
+  }
+
+  /**
+   * Gamepad aim assist (PvE only, README §15.6): slows the stick near a
+   * Yaksha and gently pulls toward its head while drawing.
+   */
+  private applyAimAssist(look: { x: number; y: number }, dt: number): void {
+    if (!this.settings.aimAssist || !this.input.usingGamepad || !this.player.aiming) return;
+    const cam = this.cam.camera;
+    const fwd = cam.getWorldDirection(new THREE.Vector3());
+    let best: THREE.Vector3 | null = null;
+    let bestAngle = 0.09;
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive) continue;
+      const head = e.headCenter();
+      const to = head.clone().sub(cam.position);
+      const dist = to.length();
+      if (dist > 80) continue;
+      const angle = to.normalize().angleTo(fwd);
+      if (angle < bestAngle) {
+        bestAngle = angle;
+        best = head.clone();
+      }
+    }
+    if (!best) return;
+    look.x *= 0.55;
+    look.y *= 0.55;
+    const to = best.sub(cam.position).normalize();
+    const yaw = Math.atan2(to.x, to.z);
+    const pitch = Math.asin(clamp(to.y, -1, 1));
+    const k = Math.min(1, dt * 2.5);
+    const dy = Math.atan2(Math.sin(yaw - this.cam.yaw), Math.cos(yaw - this.cam.yaw));
+    look.x -= dy * k;
+    look.y -= (pitch - this.cam.pitch) * k;
+  }
+
+  private updateInteraction(dt: number): void {
+    const p = this.player;
+    let prompt: string | null = null;
+    // Revive a downed ally.
+    let downedAlly: RemotePlayer | null = null;
+    for (const r of this.remotes.values()) {
+      if (r.downed && r.pos.distanceTo(p.pos) < 2.8) downedAlly = r;
+    }
+    if (downedAlly && !p.downed && !p.isCrow) {
+      prompt = `<b>[${this.keyFor('interact')}]</b> Hold to revive ${downedAlly.name}`;
+      if (this.input.isDown('interact')) {
+        this.reviveT += dt;
+        prompt += ` — ${Math.round((this.reviveT / 1.5) * 100)}%`;
+        if (this.reviveT >= 1.5) {
+          this.send({ k: 'revive', to: downedAlly.id });
+          this.hud.toast(`You revived ${downedAlly.name}`);
+          this.reviveT = 0;
+        }
+      } else this.reviveT = 0;
+    } else {
+      this.reviveT = 0;
+      const site = !p.isCrow && !p.downed ? this.siege.plantableSite(p.pos) : null;
+      if (site) {
+        prompt = `<b>[${this.keyFor('interact')}]</b> Plant the Blue Banner — begin the siege`;
+        if (this.input.pressed('interact')) {
+          if (this.authority) this.siege.plant(site.id);
+          else this.send({ k: 'plant', site: site.id });
+          this.effects.shardBurst(site.pos.clone().setY(site.pos.y + 4), 30, 8, 0x1e3bd6);
+          this.audio.horn();
+        }
+      }
+    }
+    if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad) prompt = '<b>Click</b> to capture the mouse';
+    this.hud.setPrompt(prompt);
+  }
+
+  private keyFor(action: 'interact'): string {
+    return this.input.usingGamepad ? 'X' : (this.settings.bindings[action][0] ?? '?').replace(/^Key/, '');
+  }
+
+  private updateDowned(): void {
+    const p = this.player;
+    if (!p.downed || this.state !== 'playing') {
+      this.hud.setDowned(null);
+      return;
+    }
+    const alliesUp = [...this.remotes.values()].some((r) => !r.downed);
+    const wait = alliesUp ? 25 : 3.5;
+    const left = Math.max(0, wait - p.downedTime);
+    this.hud.setDowned(alliesUp ? `DOWN — an ally can revive you (${Math.ceil(left)}s)` : `Respawning in ${Math.ceil(left)}…`);
+    if (left <= 0) {
+      // Respawn at the nearest reclaimed banner (or the start).
+      let spawn = new THREE.Vector3(PLAYER_SPAWN[0], 0, PLAYER_SPAWN[1]);
+      let best = Infinity;
+      for (const s of this.siege.sites) {
+        if (s.state !== 2) continue;
+        const d = s.pos.distanceTo(p.pos);
+        if (d < best) {
+          best = d;
+          spawn = s.pos.clone().add(new THREE.Vector3(3, 0, 3));
+        }
+      }
+      p.spawn(spawn.x, spawn.z, p.yaw);
+      this.cam.snapTo(p.pivot(new THREE.Vector3()));
+      this.effects.shardBurst(p.pos.clone().setY(p.pos.y + 1), 30, 6, 0x1e3bd6);
+    }
+  }
+
+  private updateTitleCamera(dt: number): void {
+    this.titleAngle += dt * 0.08;
+    const p = this.player.pos;
+    const a = Math.PI + 0.35 + Math.sin(this.titleAngle) * 0.5;
+    const r = this.menu.current === 'wardrobe' ? 3.2 : 4.6;
+    const cam = this.cam.camera;
+    const target = new THREE.Vector3(p.x, p.y + (this.menu.current === 'wardrobe' ? 1.05 : 1.35), p.z);
+    const desired = new THREE.Vector3(p.x + Math.sin(a) * r, p.y + 1.5, p.z + Math.cos(a) * r);
+    // Look past the heroine toward the castle on the horizon.
+    cam.position.lerp(desired, Math.min(1, dt * 3));
+    const look = target.clone().lerp(new THREE.Vector3(p.x - 1.4, p.y + 2.2, p.z + 20), this.menu.current === 'wardrobe' ? 0 : 0.55);
+    cam.lookAt(look);
+    if (Math.abs(cam.fov - 50) > 0.1) {
+      cam.fov = 50;
+      cam.updateProjectionMatrix();
+    }
+    this.player.model.setFirstPerson(false);
+  }
+
+  private updateHud(dt: number): void {
+    if (this.state === 'title') return;
+    const p = this.player;
+    this.hud.setVitals(p.health, p.stamina, p.ink, p.inkId, dt);
+    this.hud.setKills(this.siege.kills, this.enemyLabel(true));
+    this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
+    this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
+    if (this.net?.connected) {
+      this.hud.setNetInfo(`ROOM ${this.net.room} · ${this.net.ping} ms${this.authority ? ' · HOST' : ''}`);
+    } else this.hud.setNetInfo('');
+
+    // Objective line.
+    let obj = '';
+    const site = this.siege.activeSite();
+    if (this.siege.phase === 'siege' && site) {
+      const alive = this.enemies.aliveForSite(site.id) + site.pending.length;
+      obj = this.siege.mode === 'endless'
+        ? `Endless siege — wave ${site.wave + 1} · ${alive} left`
+        : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left`;
+    } else if (this.siege.phase === 'boss') {
+      obj = `Defeat Maha Kola at the castle steps ${this.arrowTo(BOSS_ARENA[0], BOSS_ARENA[1])}`;
+    } else if (this.siege.phase === 'victory') {
+      obj = 'Bone Meadows reclaimed';
+    } else {
+      let best: { d: number; x: number; z: number } | null = null;
+      for (const s of this.siege.sites) {
+        if (s.state !== 0) continue;
+        const d = Math.hypot(s.pos.x - p.pos.x, s.pos.z - p.pos.z);
+        if (!best || d < best.d) best = { d, x: s.pos.x, z: s.pos.z };
+      }
+      if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
+    }
+    this.hud.setObjective(obj);
+
+    // Boss bar.
+    let boss: { name: string; hp: number } | null = null;
+    for (const e of this.enemies.enemies.values()) {
+      if (e.kind === EnemyKind.Warden && e.alive) boss = { name: e.def.name.toUpperCase(), hp: e.hp01 };
+    }
+    if (boss) this.lastBossHp = damp(this.lastBossHp, boss.hp, 8, dt);
+    this.hud.setBoss(boss?.name ?? null, this.lastBossHp);
+
+    this.hud.setParty([...this.remotes.values()].map((r) => ({ id: r.id, name: r.name, health: r.health, downed: r.downed })));
+    this.hud.update(dt, this.cam.camera, this.width, this.height);
+  }
+
+  /** Arrow glyph pointing toward a world position relative to the camera. */
+  private arrowTo(x: number, z: number): string {
+    const p = this.player.pos;
+    const a = Math.atan2(x - p.x, z - p.z) - this.cam.yaw;
+    const arrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'];
+    const idx = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+    return arrows[idx];
+  }
+
+  private updateAudio(dt: number): void {
+    let intensity = 0;
+    if (this.state !== 'title') {
+      if (this.siege.phase === 'boss') intensity = 1;
+      else if (this.siege.phase === 'siege') intensity = 0.55 + Math.min(0.35, this.enemies.aliveCount * 0.05);
+      else {
+        let near = 0;
+        for (const e of this.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(this.player.pos) < 40) near++;
+        intensity = near > 0 ? 0.35 : 0;
+      }
+    }
+    this.audio.setIntensity(intensity);
+    this.audio.update(dt, this.palette.uniforms.uWind.value);
+  }
+
+  private render(): void {
+    const s = this.palette.scalars;
+    const u = this.post.material.uniforms;
+    const p = this.player;
+    u.uNear.value = this.cam.camera.near;
+    u.uFar.value = this.cam.camera.far;
+    u.uLine.value.copy(this.palette.current.colors.line);
+    u.uLineStrength.value = s.lineStrength * this.settings.outlines;
+    u.uGrain.value = s.grain * this.settings.grain;
+    u.uVignette.value = s.vignette;
+    u.uHatch.value = s.hatch;
+    u.uSaturation.value = s.saturation;
+    u.uTime.value = this.time;
+    u.uWave.value = this.palette.wave;
+    u.uWaveColor.value.set(INKS[this.palette.ink].trail);
+    const speedTarget = !this.settings.speedLines || this.state === 'title' ? 0
+      : p.crowBoosting ? 1 : p.isCrow ? clamp((p.vel.length() - 22) / 20, 0, 0.6) : p.isSprinting ? 0.25 : 0;
+    u.uSpeed.value = damp(u.uSpeed.value, speedTarget, 6, 1 / 60);
+    u.uDamage.value = p.hurtPulse;
+    u.uDamageDir.value.copy(p.hurtDir);
+    u.uLowHealth.value = this.state === 'title' ? 0 : clamp(1 - p.health / 35, 0, 1);
+    this.flash = Math.max(0, this.flash - 0.05);
+    u.uFlash.value = this.flash;
+
+    this.renderer.setRenderTarget(this.post.target);
+    this.renderer.render(this.scene, this.cam.camera);
+    this.post.render(this.renderer);
+  }
+}
+
+

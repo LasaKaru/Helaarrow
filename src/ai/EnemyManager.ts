@@ -1,0 +1,493 @@
+import * as THREE from 'three';
+import { Yaksha, AIState } from './Yaksha';
+import { EnemyKind, ENEMIES } from '../../shared/rules';
+import { terrainHeight, PLAY_RADIUS } from '../../shared/terrain';
+import type { EnemyRow } from '../../shared/protocol';
+import type { GameContext, TargetInfo } from '../game/context';
+import { segmentCapsule, segmentSphere, clamp, damp } from '../core/math';
+import { toon } from '../render/Materials';
+
+export interface DeathInfo {
+  enemy: Yaksha;
+  by: string;
+}
+
+interface Rock {
+  mesh: THREE.Mesh;
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  life: number;
+  authoritative: boolean;
+}
+
+export interface FlowerZone {
+  pos: THREE.Vector3;
+  radius: number;
+  until: number;
+}
+
+const MAX_ATTACKERS = 2;
+
+/**
+ * Owns every Yaksha. On the authority it runs the AI (README §11.2): target
+ * selection, crowd separation, attack tokens so only a couple of enemies
+ * swing at one player at a time, melee arcs, brute slams, thrower lobs,
+ * burning, rooting, tethers and death. On other clients it mirrors
+ * snapshots with interpolation.
+ */
+export class EnemyManager {
+  readonly enemies = new Map<number, Yaksha>();
+  private nextId = 1;
+  private readonly tokens = new Map<string, Set<number>>();
+  private readonly rocks: Rock[] = [];
+  private readonly rockGeo = new THREE.DodecahedronGeometry(0.22, 0);
+  private readonly rockMat = toon(0x9a9890);
+  readonly zones: FlowerZone[] = [];
+  onDeath: (d: DeathInfo) => void = () => undefined;
+  onRemoved: (e: Yaksha) => void = () => undefined;
+
+  constructor(private readonly ctx: GameContext) {}
+
+  spawn(kind: EnemyKind, x: number, z: number, siteId = -1): Yaksha {
+    const e = new Yaksha(this.nextId++, kind, this.ctx.scene);
+    e.pos.set(x, terrainHeight(x, z), z);
+    e.siteId = siteId;
+    e.yaw = Math.random() * Math.PI * 2;
+    e.setState(AIState.Spawn);
+    this.enemies.set(e.id, e);
+    return e;
+  }
+
+  get aliveCount(): number {
+    let n = 0;
+    for (const e of this.enemies.values()) if (e.alive) n++;
+    return n;
+  }
+
+  aliveForSite(siteId: number): number {
+    let n = 0;
+    for (const e of this.enemies.values()) if (e.alive && e.siteId === siteId) n++;
+    return n;
+  }
+
+  // --- Hit tests -----------------------------------------------------------------------------
+  raycast(p0: THREE.Vector3, p1: THREE.Vector3, ignore: Set<number>): { id: number; t: number; head: boolean; root: THREE.Object3D } | null {
+    let best: { id: number; t: number; head: boolean; root: THREE.Object3D } | null = null;
+    for (const e of this.enemies.values()) {
+      if (!e.alive || ignore.has(e.id) || e.state === AIState.Spawn && e.stateT < 0.5) continue;
+      const th = segmentSphere(p0, p1, e.headCenter(), e.headRadius);
+      if (th >= 0 && (!best || th < best.t)) best = { id: e.id, t: th, head: true, root: e.model.root };
+      const c = e.capsule();
+      const tb = segmentCapsule(p0, p1, c.x, c.z, c.y0, c.y1, c.r);
+      if (tb >= 0 && (!best || tb < best.t - 0.02)) best = { id: e.id, t: tb, head: false, root: e.model.root };
+    }
+    return best;
+  }
+
+  /** Enemies within a cone in front of `pos` (bow bash). */
+  inFront(pos: THREE.Vector3, fwd: THREE.Vector3, range: number, cosAngle: number): Yaksha[] {
+    const out: Yaksha[] = [];
+    for (const e of this.enemies.values()) {
+      if (!e.alive) continue;
+      const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > range + 0.3 * e.def.scale || d < 1e-3) continue;
+      if ((dx * fwd.x + dz * fwd.z) / d < cosAngle) continue;
+      out.push(e);
+    }
+    return out;
+  }
+
+  // --- Authority: damage ---------------------------------------------------------------------
+  applyDamage(id: number, dmg: number, ink: number, head: boolean, dir: THREE.Vector3, by: string): void {
+    const e = this.enemies.get(id);
+    if (!e || !e.alive) return;
+    e.hp -= dmg;
+    e.lastHitBy = by;
+    e.flinchNow();
+    const heavy = head || dmg >= 60 || ink === 9;
+    if (ink === 1) e.burning = Math.max(e.burning, 4);
+    if (ink === 2) {
+      // Azure tether: yank toward the shooter (opposite the arrow).
+      e.impulse.addScaledVector(dir, -9 / Math.max(1, e.def.scale * 0.8));
+      if (e.kind !== EnemyKind.Warden) e.setState(AIState.Stagger);
+    }
+    if (ink === 9) e.impulse.addScaledVector(dir, 7 / e.def.scale);
+    if (e.hp <= 0) {
+      this.kill(e, by);
+      return;
+    }
+    if (heavy && e.kind !== EnemyKind.Warden && e.state !== AIState.Strike) {
+      this.releaseToken(e);
+      e.setState(AIState.Stagger);
+    }
+  }
+
+  areaDamage(center: THREE.Vector3, radius: number, dmg: number, ink: number, by: string): void {
+    for (const e of this.enemies.values()) {
+      if (!e.alive) continue;
+      const d = e.pos.distanceTo(center);
+      if (d > radius + 0.3 * e.def.scale) continue;
+      const k = 1 - clamp(d / (radius + 0.3), 0, 1) * 0.6;
+      const dir = new THREE.Vector3().subVectors(e.pos, center).setY(0).normalize();
+      e.impulse.addScaledVector(dir, 5 * k / e.def.scale);
+      this.applyDamage(e.id, Math.round(dmg * k), ink, false, dir.negate(), by);
+    }
+  }
+
+  private kill(e: Yaksha, by: string): void {
+    e.hp = 0;
+    this.releaseToken(e);
+    e.setState(AIState.Dead);
+    e.burning = 0;
+    this.onDeath({ enemy: e, by });
+  }
+
+  private releaseToken(e: Yaksha): void {
+    if (e.hasToken && e.targetId) this.tokens.get(e.targetId)?.delete(e.id);
+    e.hasToken = false;
+  }
+
+  private requestToken(e: Yaksha, targetId: string): boolean {
+    let set = this.tokens.get(targetId);
+    if (!set) this.tokens.set(targetId, (set = new Set()));
+    if (set.has(e.id)) return true;
+    const limit = e.kind === EnemyKind.Warden ? 99 : MAX_ATTACKERS;
+    if (set.size >= limit) return false;
+    set.add(e.id);
+    e.hasToken = true;
+    return true;
+  }
+
+  // --- Authority: AI -------------------------------------------------------------------------
+  update(dt: number, camera: THREE.Camera): void {
+    const now = this.ctx.time;
+    for (let i = this.zones.length - 1; i >= 0; i--) if (this.zones[i].until < now) this.zones.splice(i, 1);
+    if (this.ctx.isAuthority) {
+      const targets = this.ctx.targets();
+      for (const e of this.enemies.values()) this.think(e, dt, targets);
+    } else {
+      for (const e of this.enemies.values()) e.interpolate(dt);
+    }
+    for (const e of this.enemies.values()) {
+      e.animate(dt, camera);
+      if (e.burning > 0 && Math.random() < dt * 25) {
+        this.ctx.effects.ember(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, Math.random() * 1.8 * e.def.scale, (Math.random() - 0.5) * 0.6)));
+      }
+    }
+    // Remove dissolved bodies.
+    for (const [id, e] of this.enemies) {
+      if (e.state === AIState.Dead && e.stateT > 2.2) {
+        this.ctx.effects.bubbleBurst(e.pos.clone().setY(e.pos.y + 0.3), 18 * e.def.scale, 0.8 * e.def.scale);
+        this.onRemoved(e);
+        e.dispose(this.ctx.scene);
+        this.enemies.delete(id);
+      }
+    }
+    this.updateRocks(dt);
+  }
+
+  private think(e: Yaksha, dt: number, targets: TargetInfo[]): void {
+    const d = e.def;
+    e.stateT += dt;
+    e.cooldown = Math.max(0, e.cooldown - dt);
+    if (e.state === AIState.Dead) {
+      e.vel.multiplyScalar(0.9);
+      return;
+    }
+    // Status effects.
+    if (e.burning > 0) {
+      e.burning -= dt;
+      e.hp -= 7 * dt;
+      if (e.hp <= 0) {
+        this.kill(e, e.lastHitBy);
+        return;
+      }
+    }
+    e.rooted = 0;
+    for (const z of this.zones) {
+      if (e.pos.distanceTo(z.pos) < z.radius) e.rooted = 1;
+    }
+    const slow = e.rooted ? 0.35 : 1;
+
+    // Target: nearest living player (crows high in the sky are ignored by melee).
+    let target: TargetInfo | null = null;
+    let best = Infinity;
+    for (const t of targets) {
+      if (!t.alive) continue;
+      const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
+      if (t.crow && alt > 4 && e.kind !== EnemyKind.Thrower) continue;
+      const dd = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      if (dd < best) {
+        best = dd;
+        target = t;
+      }
+    }
+    if (target?.id !== e.targetId) {
+      this.releaseToken(e);
+      e.targetId = target?.id ?? null;
+    }
+    const want = new THREE.Vector3();
+    const tp = target?.pos;
+    const dist = best;
+
+    switch (e.state) {
+      case AIState.Spawn:
+        if (e.stateT > 1.0) e.setState(AIState.Chase);
+        break;
+      case AIState.Idle:
+      case AIState.Chase:
+      case AIState.Circle: {
+        if (!tp || !target) {
+          e.setState(AIState.Idle);
+          break;
+        }
+        const to = new THREE.Vector3(tp.x - e.pos.x, 0, tp.z - e.pos.z);
+        const toN = to.clone().normalize();
+        if (e.kind === EnemyKind.Thrower) {
+          // Keep range, lob rocks.
+          if (dist < 13) want.copy(toN).multiplyScalar(-d.walkSpeed);
+          else if (dist > 26) want.copy(toN).multiplyScalar(d.runSpeed);
+          else want.set(-toN.z, 0, toN.x).multiplyScalar(d.walkSpeed * 0.5 * e.circleDir);
+          if (dist < 34 && e.cooldown <= 0 && e.stateT > 0.6) e.setState(AIState.Windup);
+          e.faceToward(tp.x, tp.z, dt);
+          break;
+        }
+        const reach = d.reach;
+        if (dist < reach * 0.95) {
+          if (this.requestToken(e, target.id)) {
+            e.setState(AIState.Windup);
+            this.ctx.audio.growl(1 / Math.sqrt(d.scale));
+            break;
+          }
+          e.state = AIState.Circle;
+        } else if (e.state === AIState.Circle && dist > reach + 4) {
+          e.state = AIState.Chase;
+        }
+        if (e.state === AIState.Circle) {
+          // Orbit at a respectful distance until a token frees up.
+          const tangent = new THREE.Vector3(-toN.z, 0, toN.x).multiplyScalar(e.circleDir);
+          const radial = dist < reach + 2 ? -1 : 0.4;
+          want.copy(tangent).multiplyScalar(d.walkSpeed * 0.8).addScaledVector(toN, radial * d.walkSpeed);
+          if (this.requestToken(e, target.id)) e.state = AIState.Chase;
+        } else {
+          const speed = dist > 12 ? d.runSpeed : d.walkSpeed * 1.2;
+          want.copy(toN).multiplyScalar(speed);
+        }
+        e.faceToward(tp.x, tp.z, dt, 6);
+        break;
+      }
+      case AIState.Windup:
+        if (tp) e.faceToward(tp.x, tp.z, dt, 10);
+        if (e.stateT >= d.windup) {
+          e.setState(AIState.Strike);
+          if (e.kind !== EnemyKind.Thrower) this.ctx.audio.swing();
+        }
+        break;
+      case AIState.Strike:
+        if (!e.struck && e.stateT >= d.strike * 0.6) {
+          e.struck = true;
+          if (e.kind === EnemyKind.Thrower) this.throwRock(e, target);
+          else this.meleeHit(e, targets);
+        }
+        if (e.stateT >= d.strike) e.setState(AIState.Recover);
+        break;
+      case AIState.Recover:
+        if (e.stateT >= d.recover) {
+          this.releaseToken(e);
+          e.cooldown = e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
+          e.setState(AIState.Chase);
+          e.circleDir = Math.random() < 0.5 ? 1 : -1;
+        }
+        break;
+      case AIState.Stagger:
+        if (e.stateT > 0.55) e.setState(AIState.Chase);
+        break;
+    }
+
+    // Separation from neighbours (crowd steering).
+    for (const o of this.enemies.values()) {
+      if (o === e || !o.alive) continue;
+      const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z;
+      const dd = Math.hypot(dx, dz);
+      const min = 0.9 * (e.def.scale + o.def.scale);
+      if (dd < min && dd > 1e-4) {
+        const push = (min - dd) / min * 4;
+        want.x += (dx / dd) * push;
+        want.z += (dz / dd) * push;
+      }
+    }
+
+    const moving = e.state === AIState.Chase || e.state === AIState.Circle || e.state === AIState.Idle;
+    if (!moving) want.set(0, 0, 0);
+    want.multiplyScalar(slow);
+    e.vel.x = damp(e.vel.x, want.x, 6, dt);
+    e.vel.z = damp(e.vel.z, want.z, 6, dt);
+    e.pos.x += (e.vel.x + e.impulse.x) * dt;
+    e.pos.z += (e.vel.z + e.impulse.z) * dt;
+    e.impulse.multiplyScalar(Math.exp(-5 * dt));
+    this.ctx.world.colliders.resolve(e.pos, 0.4 * d.scale, 2 * d.scale);
+    const r = Math.hypot(e.pos.x, e.pos.z);
+    if (r > PLAY_RADIUS + 25) {
+      e.pos.x *= (PLAY_RADIUS + 25) / r;
+      e.pos.z *= (PLAY_RADIUS + 25) / r;
+    }
+    e.pos.y = terrainHeight(e.pos.x, e.pos.z);
+  }
+
+  private meleeHit(e: Yaksha, targets: TargetInfo[]): void {
+    const d = e.def;
+    const fwd = new THREE.Vector3(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+    const slam = e.kind === EnemyKind.Brute || e.kind === EnemyKind.Warden;
+    const center = e.pos.clone().addScaledVector(fwd, d.reach * 0.55);
+    if (slam) {
+      this.ctx.send({ k: 'fx', f: 'slam', p: [center.x, center.y, center.z], c: d.reach });
+      this.slamFx(center, d.reach);
+    }
+    for (const t of targets) {
+      if (!t.alive) continue;
+      const dx = t.pos.x - e.pos.x, dz = t.pos.z - e.pos.z;
+      const dist = Math.hypot(dx, dz);
+      const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
+      if (alt > 2.2) continue;
+      if (slam) {
+        if (t.pos.distanceTo(center) < d.reach * 0.85) this.ctx.damagePlayer(t.id, d.damage, e.pos);
+      } else if (dist < d.reach + 0.3 && (dx * fwd.x + dz * fwd.z) / Math.max(dist, 1e-3) > 0.35) {
+        this.ctx.damagePlayer(t.id, d.damage, e.pos);
+      }
+    }
+  }
+
+  slamFx(center: THREE.Vector3, radius: number): void {
+    this.ctx.effects.ring(center, radius, 0x111111, 0.5);
+    this.ctx.effects.inkStar(center.clone().setY(center.y + 0.4), radius * 0.4);
+    this.ctx.audio.slam();
+    this.ctx.shake(0.3);
+  }
+
+  private throwRock(e: Yaksha, target: TargetInfo | null): void {
+    if (!target) return;
+    const hand = e.model.rig.handWorld(false, new THREE.Vector3());
+    const aim = target.pos.clone().setY(target.pos.y + 1.0);
+    // Lead slightly and lob with a fixed flight time.
+    const dist = hand.distanceTo(aim);
+    const T = clamp(dist / 16, 0.6, 1.8);
+    const g = 9.81;
+    const v = new THREE.Vector3((aim.x - hand.x) / T, (aim.y - hand.y + 0.5 * g * T * T) / T, (aim.z - hand.z) / T);
+    this.spawnRock(hand, v, true);
+    this.ctx.send({ k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z] });
+  }
+
+  spawnRock(o: THREE.Vector3, v: THREE.Vector3, authoritative: boolean): void {
+    const mesh = new THREE.Mesh(this.rockGeo, this.rockMat);
+    mesh.castShadow = true;
+    mesh.position.copy(o);
+    this.ctx.scene.add(mesh);
+    this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 4, authoritative });
+  }
+
+  private updateRocks(dt: number): void {
+    const targets = this.rocks.length > 0 && this.ctx.isAuthority ? this.ctx.targets() : [];
+    for (let i = this.rocks.length - 1; i >= 0; i--) {
+      const r = this.rocks[i];
+      r.life -= dt;
+      r.vel.y -= 9.81 * dt;
+      r.pos.addScaledVector(r.vel, dt);
+      r.mesh.position.copy(r.pos);
+      r.mesh.rotation.x += dt * 8;
+      r.mesh.rotation.z += dt * 5;
+      let done = r.life <= 0;
+      if (r.authoritative && this.ctx.isAuthority) {
+        for (const t of targets) {
+          if (!t.alive) continue;
+          const c = t.pos.clone().setY(t.pos.y + (t.crow ? 0 : 1));
+          if (c.distanceTo(r.pos) < (t.crow ? 1.2 : 0.9)) {
+            this.ctx.damagePlayer(t.id, ENEMIES[EnemyKind.Thrower].damage, r.pos);
+            done = true;
+          }
+        }
+      }
+      if (r.pos.y < terrainHeight(r.pos.x, r.pos.z)) {
+        done = true;
+        this.ctx.effects.inkStar(r.pos.clone().setY(r.pos.y + 0.2), 0.5, 0x6a6a6a);
+        this.ctx.audio.thud();
+      }
+      if (done) {
+        this.ctx.scene.remove(r.mesh);
+        this.rocks.splice(i, 1);
+      }
+    }
+  }
+
+  // --- Networking ----------------------------------------------------------------------------
+  snapshot(): EnemyRow[] {
+    const rows: EnemyRow[] = [];
+    const q = (v: number): number => Math.round(v * 100) / 100;
+    for (const e of this.enemies.values()) {
+      rows.push([e.id, e.kind, q(e.pos.x), q(e.pos.y), q(e.pos.z), q(e.yaw), q(e.hp01), e.state, e.burning > 0 ? 1 : 0, e.siteId]);
+    }
+    return rows;
+  }
+
+  applySnapshot(rows: EnemyRow[]): void {
+    const seen = new Set<number>();
+    for (const row of rows) {
+      const [id, kind, x, y, z, yaw, hp01, state, burning, siteId] = row;
+      seen.add(id);
+      let e = this.enemies.get(id);
+      if (!e) {
+        e = new Yaksha(id, kind as EnemyKind, this.ctx.scene);
+        e.pos.set(x, y, z);
+        e.netFrom.set(x, y, z);
+        e.netTo.set(x, y, z);
+        e.yaw = e.netFromYaw = e.netToYaw = yaw;
+        e.state = state as AIState;
+        e.stateT = state === AIState.Spawn ? 0 : 5;
+        e.siteId = siteId;
+        this.enemies.set(id, e);
+        this.nextId = Math.max(this.nextId, id + 1);
+      }
+      e.netFrom.copy(e.pos);
+      e.netTo.set(x, y, z);
+      e.netFromYaw = e.yaw;
+      e.netToYaw = yaw;
+      e.netT = 0;
+      const wasAlive = e.alive;
+      if (e.state !== state) {
+        e.state = state as AIState;
+        e.stateT = 0;
+      }
+      if (hp01 < e.netHp01 - 0.001) e.flinchNow();
+      e.netHp01 = hp01;
+      e.hp = hp01 * e.def.hp;
+      e.burning = burning ? 0.3 : 0;
+      if (wasAlive && !e.alive) this.onDeath({ enemy: e, by: e.lastHitBy });
+    }
+    // Enemies missing from the snapshot were removed by the host.
+    for (const [id, e] of this.enemies) {
+      if (!seen.has(id) && e.state !== AIState.Dead) {
+        this.onRemoved(e);
+        e.dispose(this.ctx.scene);
+        this.enemies.delete(id);
+      }
+    }
+  }
+
+  /** Host migration: start simulating mirrored enemies locally. */
+  promoteToAuthority(): void {
+    for (const e of this.enemies.values()) {
+      e.pos.copy(e.netTo);
+      e.yaw = e.netToYaw;
+      if (e.alive) e.setState(AIState.Chase);
+    }
+  }
+
+  clear(): void {
+    for (const e of this.enemies.values()) e.dispose(this.ctx.scene);
+    this.enemies.clear();
+    this.tokens.clear();
+    for (const r of this.rocks) this.ctx.scene.remove(r.mesh);
+    this.rocks.length = 0;
+    this.zones.length = 0;
+  }
+}

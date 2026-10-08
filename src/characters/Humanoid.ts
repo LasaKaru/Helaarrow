@@ -1,0 +1,414 @@
+import * as THREE from 'three';
+import { aimBoneWorld, solveTwoBone, clamp, damp, lerp, smoothstep } from '../core/math';
+
+/**
+ * Procedural humanoid rig (README §5, §19).
+ *
+ * Bones are plain Object3Ds whose local -Y axis runs along the limb. Pose is
+ * produced every frame by a procedural gait (phase-driven foot placement on
+ * the real terrain) plus analytic two-bone IK for legs and arms. Upper-body
+ * actions (bow draw, club swing, glide) are expressed as hand targets in
+ * chest space, so the same rig drives the heroine and every Yaksha.
+ */
+
+export interface RigDims {
+  scale: number;
+  hipHeight: number;
+  hipWidth: number;
+  thigh: number;
+  shin: number;
+  ankle: number;
+  spine: number;
+  chest: number;
+  neck: number;
+  shoulderWidth: number;
+  shoulderHeight: number;
+  upperArm: number;
+  foreArm: number;
+}
+
+export const HERO_DIMS: RigDims = {
+  scale: 1, hipHeight: 0.93, hipWidth: 0.095, thigh: 0.43, shin: 0.42, ankle: 0.07,
+  spine: 0.11, chest: 0.2, neck: 0.17, shoulderWidth: 0.165, shoulderHeight: 0.16, upperArm: 0.27, foreArm: 0.25,
+};
+
+export const YAKSHA_DIMS: RigDims = {
+  scale: 1, hipHeight: 1.12, hipWidth: 0.1, thigh: 0.53, shin: 0.52, ankle: 0.07,
+  spine: 0.13, chest: 0.24, neck: 0.16, shoulderWidth: 0.19, shoulderHeight: 0.2, upperArm: 0.33, foreArm: 0.31,
+};
+
+export type UpperMode = 'relaxed' | 'bow' | 'glide' | 'club' | 'throw' | 'bash';
+
+export interface AnimInput {
+  dt: number;
+  /** Horizontal speed in m/s. */
+  speed: number;
+  /** Movement direction in body space (x right, z forward), normalised or zero. */
+  moveX: number;
+  moveZ: number;
+  grounded: boolean;
+  verticalVelocity: number;
+  crouch: number;
+  sprint: boolean;
+  upper: UpperMode;
+  /** Bow: 0..1 draw. Club/throw/bash: action phase 0..1 (0 = rest). */
+  action: number;
+  /** Club: 0 = rest, 1 = windup, 2 = strike, 3 = recover. */
+  actionStage: number;
+  aimPitch: number;
+  lookYaw: number;
+  /** Dodge roll progress 0..1 or -1. */
+  roll: number;
+  /** Death fall progress 0..1 (0 = alive). */
+  fall: number;
+  /** Hit flinch impulse 0..1. */
+  flinch: number;
+  groundAt: (x: number, z: number) => number;
+}
+
+export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
+  return {
+    dt: 0, speed: 0, moveX: 0, moveZ: 1, grounded: true, verticalVelocity: 0, crouch: 0, sprint: false,
+    upper: 'relaxed', action: 0, actionStage: 0, aimPitch: 0, lookYaw: 0, roll: -1, fall: 0, flinch: 0, groundAt,
+  };
+}
+
+const V = (): THREE.Vector3 => new THREE.Vector3();
+const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _g = V(), _h = V();
+const _up = new THREE.Vector3(0, 1, 0);
+const _down = new THREE.Vector3(0, -1, 0);
+const _q = new THREE.Quaternion();
+const _m = new THREE.Matrix4();
+
+export class Humanoid {
+  /** Placed at the character's feet; yaw lives here. */
+  readonly root = new THREE.Group();
+  readonly fallRoot = new THREE.Group();
+  readonly rollRoot = new THREE.Group();
+  readonly hips = new THREE.Group();
+  readonly spine = new THREE.Group();
+  readonly chest = new THREE.Group();
+  readonly neck = new THREE.Group();
+  readonly head = new THREE.Group();
+  readonly upperArmL = new THREE.Group();
+  readonly foreArmL = new THREE.Group();
+  readonly handL = new THREE.Group();
+  readonly upperArmR = new THREE.Group();
+  readonly foreArmR = new THREE.Group();
+  readonly handR = new THREE.Group();
+  readonly thighL = new THREE.Group();
+  readonly shinL = new THREE.Group();
+  readonly footL = new THREE.Group();
+  readonly thighR = new THREE.Group();
+  readonly shinR = new THREE.Group();
+  readonly footR = new THREE.Group();
+  /** Free socket oriented each frame (bow, club). Lives under root. */
+  readonly socketL = new THREE.Group();
+  readonly socketR = new THREE.Group();
+  /** Meshes hidden in first-person view. */
+  readonly headMeshes: THREE.Object3D[] = [];
+
+  private phase = 0;
+  private smoothSpeed = 0;
+  private smoothCrouch = 0;
+  private airBlend = 0;
+  private bowBlend = 0;
+  private glideBlend = 0;
+  private lean = 0;
+  private time = 0;
+  private readonly rollPivot: number;
+  /** World-space foot locks for planted feet (reduces sliding). */
+  readonly footWorld = [new THREE.Vector3(), new THREE.Vector3()];
+
+  constructor(readonly dims: RigDims) {
+    const d = dims;
+    this.root.add(this.fallRoot);
+    this.fallRoot.add(this.rollRoot);
+    this.rollPivot = d.hipHeight * 0.55;
+    this.rollRoot.position.y = this.rollPivot;
+    this.rollRoot.add(this.hips);
+    this.hips.position.y = d.hipHeight - this.rollPivot;
+    this.hips.add(this.spine);
+    this.spine.position.y = d.spine;
+    this.spine.add(this.chest);
+    this.chest.position.y = d.chest;
+    this.chest.add(this.neck);
+    this.neck.position.y = d.shoulderHeight + 0.02;
+    this.neck.add(this.head);
+    this.head.position.y = d.neck * 0.55;
+
+    const arm = (sign: number, upper: THREE.Group, fore: THREE.Group, hand: THREE.Group): void => {
+      this.chest.add(upper);
+      upper.position.set(sign * d.shoulderWidth, d.shoulderHeight, -0.01);
+      upper.add(fore);
+      fore.position.y = -d.upperArm;
+      fore.add(hand);
+      hand.position.y = -d.foreArm;
+    };
+    arm(1, this.upperArmL, this.foreArmL, this.handL);
+    arm(-1, this.upperArmR, this.foreArmR, this.handR);
+
+    const leg = (sign: number, thigh: THREE.Group, shin: THREE.Group, foot: THREE.Group): void => {
+      this.hips.add(thigh);
+      thigh.position.set(sign * d.hipWidth, -0.04, 0);
+      thigh.add(shin);
+      shin.position.y = -d.thigh;
+      shin.add(foot);
+      foot.position.y = -d.shin;
+    };
+    leg(1, this.thighL, this.shinL, this.footL);
+    leg(-1, this.thighR, this.shinR, this.footR);
+
+    this.root.add(this.socketL);
+    this.root.add(this.socketR);
+    this.root.scale.setScalar(d.scale);
+  }
+
+  /** Orient an object in world space: +Y along `up`, +Z toward `forward`. */
+  orientSocket(socket: THREE.Object3D, pos: THREE.Vector3, up: THREE.Vector3, forward: THREE.Vector3): void {
+    _a.copy(up).normalize();
+    _b.copy(forward).addScaledVector(_a, -forward.dot(_a));
+    if (_b.lengthSq() < 1e-6) _b.set(0, 0, 1);
+    _b.normalize();
+    _c.crossVectors(_a, _b).normalize();
+    _m.makeBasis(_c, _a, _b);
+    _q.setFromRotationMatrix(_m);
+    const parent = socket.parent!;
+    parent.updateMatrixWorld(true);
+    socket.position.copy(parent.worldToLocal(_d.copy(pos)));
+    parent.getWorldQuaternion(socket.quaternion).invert().multiply(_q);
+    socket.updateMatrixWorld(true);
+  }
+
+  update(inp: AnimInput): void {
+    const d = this.dims;
+    const dt = inp.dt;
+    this.time += dt;
+    const s = d.scale;
+    const speed = inp.speed / s;
+    this.smoothSpeed = damp(this.smoothSpeed, speed, 10, dt);
+    this.smoothCrouch = damp(this.smoothCrouch, inp.crouch, 12, dt);
+    this.airBlend = damp(this.airBlend, inp.grounded ? 0 : 1, inp.grounded ? 18 : 8, dt);
+    this.bowBlend = damp(this.bowBlend, inp.upper === 'bow' ? 1 : 0, 14, dt);
+    this.glideBlend = damp(this.glideBlend, inp.upper === 'glide' ? 1 : 0, 6, dt);
+
+    const sp = this.smoothSpeed;
+    const runF = smoothstep(1.5, 4.5, sp);
+    const sprintF = smoothstep(5, 8, sp);
+    const stride = lerp(0.62, 1.05, runF) + sprintF * 0.35;
+    if (inp.grounded) this.phase += (Math.PI * sp) / Math.max(stride, 0.1) * dt;
+    const moving = smoothstep(0.15, 0.8, sp);
+
+    // --- Root-level poses: death fall and dodge roll ---------------------------------------
+    this.fallRoot.rotation.x = -inp.fall * Math.PI * 0.5;
+    this.fallRoot.position.y = Math.sin(inp.fall * Math.PI) * 0.15;
+    this.rollRoot.rotation.x = inp.roll >= 0 ? inp.roll * Math.PI * 2 : 0;
+
+    // --- Hips & spine ------------------------------------------------------------------------
+    const bob = Math.abs(Math.sin(this.phase)) * lerp(0.025, 0.06, runF) * moving * (1 - this.airBlend);
+    const breathe = Math.sin(this.time * 2.1) * 0.006;
+    const rollTuck = inp.roll >= 0 ? Math.sin(inp.roll * Math.PI) * 0.35 : 0;
+    let hipY = d.hipHeight - this.rollPivot - bob + breathe - this.smoothCrouch * 0.32 - rollTuck;
+
+    // Lower the hips when a foot needs to reach lower ground (slopes).
+    this.root.updateMatrixWorld(true);
+    const rootPos = this.root.getWorldPosition(_e);
+    const rootGround = rootPos.y;
+    let minFoot = 0;
+    for (const sign of [1, -1]) {
+      _f.set(sign * d.hipWidth, 0, 0);
+      this.root.localToWorld(_f);
+      const g = (inp.groundAt(_f.x, _f.z) - rootGround) / s;
+      minFoot = Math.min(minFoot, g);
+    }
+    hipY += Math.max(minFoot, -0.25) * (1 - this.airBlend);
+    this.hips.position.y = hipY;
+    this.hips.rotation.set(0, Math.sin(this.phase) * 0.12 * moving * (1 - this.bowBlend), Math.cos(this.phase) * 0.04 * moving);
+
+    const targetLean = (0.06 * runF + 0.16 * sprintF) * (1 - this.bowBlend) + this.smoothCrouch * 0.25 - inp.flinch * 0.35 + this.glideBlend * 0.35;
+    this.lean = damp(this.lean, targetLean, 8, dt);
+    const pitch = inp.aimPitch * this.bowBlend;
+    this.spine.rotation.set(this.lean * 0.5 - pitch * 0.35, -this.hips.rotation.y * 0.6, -this.hips.rotation.z * 0.5);
+    this.chest.rotation.set(this.lean * 0.5 - pitch * 0.55, -this.hips.rotation.y * 0.5 + inp.lookYaw * 0.25, 0);
+    this.neck.rotation.set(-pitch * 0.1 - this.lean * 0.4, inp.lookYaw * 0.35, 0);
+    this.head.rotation.set(-inp.aimPitch * (1 - this.bowBlend) * 0.4 + inp.flinch * 0.2, inp.lookYaw * 0.4, 0);
+    this.root.updateMatrixWorld(true);
+
+    // --- Legs ---------------------------------------------------------------------------------
+    if (inp.fall < 0.05) this.solveLegs(inp, stride, runF, moving);
+    else this.relaxLegs();
+
+    // --- Arms ---------------------------------------------------------------------------------
+    if (inp.fall < 0.05) this.solveArms(inp, runF, moving);
+    else this.relaxArms();
+  }
+
+  private solveLegs(inp: AnimInput, stride: number, runF: number, moving: number): void {
+    const d = this.dims;
+    const s = d.scale;
+    const lift = lerp(0.1, 0.24, runF);
+    this.root.getWorldDirection(_g); // forward (+Z)
+    _g.y = 0;
+    _g.normalize();
+    const mvx = inp.moveX, mvz = inp.moveZ;
+    for (let i = 0; i < 2; i++) {
+      const sign = i === 0 ? 1 : -1;
+      const thigh = i === 0 ? this.thighL : this.thighR;
+      const shin = i === 0 ? this.shinL : this.shinR;
+      const foot = i === 0 ? this.footL : this.footR;
+      const ph = this.phase + (i === 0 ? 0 : Math.PI);
+      const swing = Math.cos(ph) * stride * 0.5 * moving;
+      const up = Math.max(0, Math.sin(ph)) * lift * moving;
+
+      // Target in root-local space (unscaled units).
+      const width = d.hipWidth * (1 + this.smoothCrouch * 0.4);
+      let tx = sign * width + mvx * swing;
+      let tz = mvz * swing + 0.02;
+      let ty: number;
+      // Airborne: tuck and dangle.
+      if (this.airBlend > 0.01) {
+        const tuck = clamp(0.25 + inp.verticalVelocity * 0.03, 0.05, 0.45);
+        tx = lerp(tx, sign * width, this.airBlend);
+        tz = lerp(tz, sign * 0.08 + (i === 0 ? 0.12 : -0.1), this.airBlend);
+        ty = lerp(0, tuck + (i === 0 ? 0.12 : 0), this.airBlend);
+      } else {
+        ty = 0;
+      }
+      if (inp.roll >= 0) ty += Math.sin(inp.roll * Math.PI) * 0.25;
+      // World foot position with terrain height.
+      _a.set(tx, 0, tz);
+      this.root.localToWorld(_a);
+      const ground = inp.groundAt(_a.x, _a.z);
+      const footY = ground + (d.ankle + up + ty) * s;
+      _a.y = this.airBlend > 0.5 ? this.root.position.y + (d.ankle + ty) * s : lerp(footY, this.root.position.y + (d.ankle + ty) * s, this.airBlend);
+      this.footWorld[i].copy(_a);
+
+      thigh.getWorldPosition(_b);
+      // Knee points forward and slightly outward.
+      _c.copy(_b).addScaledVector(_g, 1).add(_d.set(sign * 0.15, 0, 0).applyQuaternion(this.root.quaternion));
+      solveTwoBone(_b, _a, _c, d.thigh * s, d.shin * s, _h);
+      aimBoneWorld(thigh, _f.subVectors(_h, _b), _g);
+      aimBoneWorld(shin, _f.subVectors(_a, _h), _g);
+      aimBoneWorld(foot, _down, _g);
+    }
+  }
+
+  private relaxLegs(): void {
+    for (const t of [this.thighL, this.thighR]) t.rotation.set(0, 0, 0);
+    for (const t of [this.shinL, this.shinR]) t.rotation.set(0.15, 0, 0);
+    for (const t of [this.footL, this.footR]) t.rotation.set(0, 0, 0);
+  }
+
+  private relaxArms(): void {
+    this.upperArmL.rotation.set(0, 0, 0.9);
+    this.upperArmR.rotation.set(0, 0, -0.9);
+    this.foreArmL.rotation.set(-0.3, 0, 0);
+    this.foreArmR.rotation.set(-0.3, 0, 0);
+  }
+
+  /** Chest-space hand targets for each upper-body mode. */
+  private solveArms(inp: AnimInput, runF: number, moving: number): void {
+    const d = this.dims;
+    const swing = Math.sin(this.phase) * lerp(0.12, 0.32, runF) * moving * (1 - this.bowBlend);
+    const armLen = d.upperArm + d.foreArm;
+    const relaxL = _a.set(d.shoulderWidth + 0.07, d.shoulderHeight - armLen * 0.92, swing * 0.9 + 0.04);
+    const relaxR = _b.set(-d.shoulderWidth - 0.07, d.shoulderHeight - armLen * 0.92, -swing * 0.9 + 0.04);
+    // Bent arms when running.
+    relaxL.y += runF * 0.14 * moving;
+    relaxR.y += runF * 0.14 * moving;
+    relaxL.z += runF * 0.08 * moving;
+    relaxR.z += runF * 0.08 * moving;
+    let poleL = _c.set(0.4, -0.2, -0.8);
+    let poleR = _d.set(-0.4, -0.2, -0.8);
+    const tL = _e.copy(relaxL);
+    const tR = _f.copy(relaxR);
+
+    if (this.bowBlend > 0.001) {
+      // Bow arm extended toward the aim, string hand pulled to the cheek.
+      const reach = armLen * 0.97;
+      const bowHand = _g.set(0.05, d.shoulderHeight + 0.04, reach);
+      const draw = clamp(inp.action, 0, 1);
+      const nock = _h.set(0.02, d.shoulderHeight + 0.05, reach - 0.06);
+      const anchor = new THREE.Vector3(-0.04, d.shoulderHeight + 0.13, 0.1);
+      const stringHand = nock.lerp(anchor, draw);
+      tL.lerp(bowHand, this.bowBlend);
+      tR.lerp(stringHand, this.bowBlend);
+      poleL = poleL.lerp(new THREE.Vector3(0.8, -0.6, 0), this.bowBlend);
+      poleR = poleR.lerp(new THREE.Vector3(-0.9, 0.2, -0.4), this.bowBlend);
+    }
+    if (this.glideBlend > 0.001) {
+      tL.lerp(new THREE.Vector3(d.shoulderWidth + armLen * 0.85, d.shoulderHeight + 0.15, -0.1), this.glideBlend);
+      tR.lerp(new THREE.Vector3(-d.shoulderWidth - armLen * 0.85, d.shoulderHeight + 0.15, -0.1), this.glideBlend);
+    }
+    if (inp.upper === 'club') {
+      // Club over the shoulder at rest; raise, smash, recover.
+      const restR = new THREE.Vector3(-d.shoulderWidth - 0.12, d.shoulderHeight - 0.1, 0.18);
+      const raised = new THREE.Vector3(-d.shoulderWidth * 0.6, d.shoulderHeight + armLen * 0.75, -0.12);
+      const smashed = new THREE.Vector3(-0.05, d.shoulderHeight - armLen * 0.7, armLen * 0.8);
+      const a = clamp(inp.action, 0, 1);
+      let t: THREE.Vector3;
+      if (inp.actionStage === 1) t = restR.clone().lerp(raised, smoothstep(0, 1, a));
+      else if (inp.actionStage === 2) t = raised.clone().lerp(smashed, smoothstep(0, 1, a));
+      else if (inp.actionStage === 3) t = smashed.clone().lerp(restR, smoothstep(0, 1, a));
+      else t = restR;
+      tR.copy(t);
+      poleR = new THREE.Vector3(-0.8, -0.4, -0.3);
+      if (inp.actionStage === 1 || inp.actionStage === 2) tL.set(d.shoulderWidth + 0.15, d.shoulderHeight - 0.25, 0.25);
+    } else if (inp.upper === 'throw') {
+      const a = clamp(inp.action, 0, 1);
+      const back = new THREE.Vector3(-d.shoulderWidth - 0.1, d.shoulderHeight + armLen * 0.6, -armLen * 0.5);
+      const front = new THREE.Vector3(-0.05, d.shoulderHeight + 0.1, armLen * 0.95);
+      if (inp.actionStage === 1) tR.lerp(back, smoothstep(0, 1, a));
+      else if (inp.actionStage === 2) tR.copy(back.lerp(front, smoothstep(0, 1, a)));
+      else if (inp.actionStage === 3) tR.copy(front.lerp(tR, a));
+      poleR = new THREE.Vector3(-0.8, -0.3, -0.4);
+    } else if (inp.upper === 'bash') {
+      const a = Math.sin(clamp(inp.action, 0, 1) * Math.PI);
+      tL.lerp(new THREE.Vector3(0.0, d.shoulderHeight + 0.05, armLen * 0.95), a);
+    }
+
+    this.solveArm(this.upperArmL, this.foreArmL, tL, poleL);
+    this.solveArm(this.upperArmR, this.foreArmR, tR, poleR);
+  }
+
+  private readonly _sh = new THREE.Vector3();
+  private readonly _tw = new THREE.Vector3();
+  private readonly _pw = new THREE.Vector3();
+  private readonly _el = new THREE.Vector3();
+  private readonly _fw = new THREE.Vector3();
+  private readonly _tmp = new THREE.Vector3();
+
+  private solveArm(upper: THREE.Object3D, fore: THREE.Object3D, targetChest: THREE.Vector3, poleDirChest: THREE.Vector3): void {
+    const d = this.dims;
+    const s = d.scale;
+    upper.getWorldPosition(this._sh);
+    this._tw.copy(targetChest);
+    this.chest.localToWorld(this._tw);
+    // Pole: shoulder + direction (chest space → world).
+    this.chest.getWorldQuaternion(_q);
+    this._pw.copy(poleDirChest).applyQuaternion(_q).add(this._sh);
+    solveTwoBone(this._sh, this._tw, this._pw, d.upperArm * s, d.foreArm * s, this._el);
+    this._fw.set(0, 0, 1).applyQuaternion(_q);
+    aimBoneWorld(upper, this._tmp.subVectors(this._el, this._sh), this._fw);
+    aimBoneWorld(fore, this._tmp.subVectors(this._tw, this._el), this._fw);
+  }
+
+  /** World position of a hand. */
+  handWorld(left: boolean, out: THREE.Vector3): THREE.Vector3 {
+    return (left ? this.handL : this.handR).getWorldPosition(out);
+  }
+
+  chestUp(out: THREE.Vector3): THREE.Vector3 {
+    this.chest.getWorldQuaternion(_q);
+    return out.copy(_up).applyQuaternion(_q);
+  }
+
+  chestForward(out: THREE.Vector3): THREE.Vector3 {
+    this.chest.getWorldQuaternion(_q);
+    return out.set(0, 0, 1).applyQuaternion(_q);
+  }
+
+  headWorld(out: THREE.Vector3): THREE.Vector3 {
+    return this.head.getWorldPosition(out);
+  }
+}

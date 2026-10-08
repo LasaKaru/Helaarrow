@@ -19,6 +19,73 @@
 
 ---
 
+## 🎮 Play & Develop (vertical slice, v0.1)
+
+The first playable build is in this repository: **Bone Meadows** campaign, Endless Siege and 4-player online co-op, running in any WebGL2 browser.
+
+<p align="center">
+  <img src="docs/screenshots/battle.jpg" width="49%" alt="Archer loosing ink arrows at a Yaksha pack" />
+  <img src="docs/screenshots/kill.jpg" width="49%" alt="Confetti-cube death burst" />
+  <img src="docs/screenshots/portrait.jpg" width="49%" alt="The Sigil-Archer and three Yakshas" />
+  <img src="docs/screenshots/night.jpg" width="49%" alt="Crimson ink at night" />
+</p>
+
+### Quick start
+
+```bash
+npm install
+npm run dev          # client with hot reload → http://localhost:5173
+npm run dev:server   # (second terminal) co-op room server on :8787, proxied at /ws
+```
+
+Production (one process serves the game **and** the multiplayer rooms):
+
+```bash
+npm run build && npm start   # → http://localhost:8787  (PORT env var to change)
+```
+
+Quality gates: `npm run typecheck` · `npm test` (Vitest) · `npm run build`.
+
+### Default controls
+
+| Action | Keyboard & mouse | Gamepad |
+|---|---|---|
+| Move / look | WASD / mouse | Left / right stick |
+| Draw → loose arrow | **Hold LMB**, release (release inside the white-ring window = **Perfect Shot**) | RT |
+| Aim zoom | RMB | LT |
+| Inks: Bone / Crimson / Azure / Dream | 1 / 2 / 3 / 4, mouse wheel | D-pad |
+| Sprint · Jump/Glide · Crouch/Slide · Dodge | Shift · Space (hold in air) · C · Alt/X | L3 · A · B (hold) · B |
+| Crow form | Q | Y |
+| Plant banner / revive ally | E | X |
+| Bow bash | F | RB |
+| First / third person · Shoulder swap | V · Tab | R3 |
+| Pause | Esc / P | Start |
+
+Every binding can be remapped in **Controls**. Sensitivity, FOV, invert-Y, graphics quality, outlines, paper grain, speed lines, camera shake, day/night and the enemy name ("Yakshas" or "Ogres") are in **Settings**. The heroine's hair, skin, cape, armour, skirt, leggings and bow can be dyed in the **Wardrobe**, with an option to make the cape react to the active ink.
+
+### What is implemented
+
+| Area | Status |
+|---|---|
+| Ink-and-paper renderer: toon ramp, depth/colour ink lines, paper grain, hatching, line-only clouds, red sun, speed lines, ink-wave transition | ✅ |
+| Infinite GPU wind grass (camera-wrapped instances, parts around characters, sketch fade) | ✅ |
+| Four Inks: world palette + arrow type + cape tint (explosive, tether/grapple, healing/rooting flowers) | ✅ |
+| Procedural humanoid rig with terrain foot IK and arm IK; anime heroine with Verlet cape | ✅ |
+| Yakshas (grunt, club brute, stone thrower, Zone Warden boss) with tokens, crowd steering, slams and lobs | ✅ |
+| Ballistic arrows with honest-crosshair launch solve, pierce, stick, trails, headshots, hit-stop | ✅ |
+| Crow form flight with boost/dive and shockwave landing | ✅ |
+| Banner-site sieges, roaming packs, boss phases with adds, victory; Endless Siege | ✅ |
+| Third and first person, shoulder swap, aim zoom, collision camera, gamepad aim assist | ✅ |
+| Day/night cycle | ✅ |
+| Online co-op (≤4): rooms, host authority, host migration, revive, interpolation | ✅ |
+| Procedural SFX + Geta Bera-inspired adaptive drums | ✅ |
+| HUD (reference layout) + menus, wardrobe, settings, rebinding, gamepad menus | ✅ |
+| Car controller, PvP Banner War, more zones, Steam (Electron + Steamworks) build | 🗺️ Roadmap (§10, §13, §30, §32) |
+
+Code map and conventions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+---
+
 ## 📑 Table of Contents
 
 1. [Name, Identity & Branding](#1-name-identity--branding)

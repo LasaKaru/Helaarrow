@@ -1,0 +1,204 @@
+import * as THREE from 'three';
+import { YakshaModel } from '../characters/YakshaModel';
+import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
+import { ENEMIES, EnemyKind, type EnemyDef } from '../../shared/rules';
+import { terrainHeight } from '../../shared/terrain';
+import { flat } from '../render/Materials';
+import { clamp, damp, dampAngle, wrapAngle } from '../core/math';
+
+export enum AIState {
+  Spawn = 0,
+  Chase = 1,
+  Circle = 2,
+  Windup = 3,
+  Strike = 4,
+  Recover = 5,
+  Stagger = 6,
+  Dead = 7,
+  Idle = 8,
+}
+
+const LOOKS: Record<EnemyKind, { body: number; armor: number; crown: number }> = {
+  [EnemyKind.Grunt]: { body: 0xd4102a, armor: 0x8a8a92, crown: 6 },
+  [EnemyKind.Brute]: { body: 0xb30d22, armor: 0x5a5a62, crown: 8 },
+  [EnemyKind.Thrower]: { body: 0xe0304a, armor: 0xa8a8b0, crown: 5 },
+  [EnemyKind.Warden]: { body: 0x8e0a1a, armor: 0x2e2e36, crown: 10 },
+};
+
+/** One Yaksha: AI state + model + health bar. */
+export class Yaksha {
+  readonly def: EnemyDef;
+  readonly model: YakshaModel;
+  readonly pos = new THREE.Vector3();
+  readonly vel = new THREE.Vector3();
+  yaw = 0;
+  hp: number;
+  state = AIState.Spawn;
+  stateT = 0;
+  targetId: string | null = null;
+  hasToken = false;
+  burning = 0;
+  rooted = 0;
+  stagger = 0;
+  readonly impulse = new THREE.Vector3();
+  siteId = -1;
+  struck = false;
+  cooldown = 0;
+  lastHitBy = '';
+  hitShowT = 0;
+  circleDir = Math.random() < 0.5 ? 1 : -1;
+  /** Non-authority interpolation buffer. */
+  readonly netFrom = new THREE.Vector3();
+  readonly netTo = new THREE.Vector3();
+  netFromYaw = 0;
+  netToYaw = 0;
+  netT = 1;
+  netHp01 = 1;
+  removed = false;
+  private readonly anim: AnimInput;
+  private readonly bar: THREE.Group;
+  private readonly barFill: THREE.Mesh;
+  private flinch = 0;
+
+  constructor(readonly id: number, readonly kind: EnemyKind, scene: THREE.Object3D) {
+    this.def = ENEMIES[kind];
+    this.hp = this.def.hp;
+    const look = LOOKS[kind];
+    this.model = new YakshaModel({
+      scale: this.def.scale, body: look.body, armor: look.armor,
+      weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: look.crown,
+    });
+    scene.add(this.model.root);
+    this.anim = defaultAnimInput(terrainHeight);
+
+    // Billboard health bar (yellow-green fill, ref 16 s).
+    this.bar = new THREE.Group();
+    const w = 0.9 * Math.min(2, this.def.scale);
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, 0.12), flat(0x111111, THREE.DoubleSide));
+    this.barFill = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.07), flat(0xc8d43a, THREE.DoubleSide));
+    this.barFill.position.z = 0.002;
+    this.barFill.geometry.translate(w / 2, 0, 0);
+    this.barFill.position.x = -w / 2;
+    this.bar.add(bg, this.barFill);
+    this.bar.visible = this.def.elite;
+    scene.add(this.bar);
+  }
+
+  get alive(): boolean {
+    return this.state !== AIState.Dead;
+  }
+
+  get hp01(): number {
+    return clamp(this.hp / this.def.hp, 0, 1);
+  }
+
+  setState(s: AIState): void {
+    this.state = s;
+    this.stateT = 0;
+    this.struck = false;
+  }
+
+  flinchNow(): void {
+    this.flinch = 1;
+    this.hitShowT = 3;
+    this.model.hitFlash();
+  }
+
+  /** Body capsule for hit tests. */
+  capsule(): { x: number; z: number; y0: number; y1: number; r: number } {
+    const s = this.def.scale;
+    return { x: this.pos.x, z: this.pos.z, y0: this.pos.y + 0.25 * s, y1: this.pos.y + 1.55 * s, r: 0.3 * s };
+  }
+
+  private readonly _head = new THREE.Vector3();
+  headCenter(): THREE.Vector3 {
+    this.model.rig.headWorld(this._head);
+    this._head.y += 0.08 * this.def.scale;
+    return this._head;
+  }
+
+  get headRadius(): number {
+    return 0.17 * this.def.scale;
+  }
+
+  /** Drive model animation from AI state. */
+  animate(dt: number, camera: THREE.Camera): void {
+    const a = this.anim;
+    const d = this.def;
+    a.dt = dt;
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    a.speed = this.state === AIState.Dead ? 0 : sp;
+    a.moveX = 0;
+    a.moveZ = 1;
+    if (sp > 0.1) {
+      const c = Math.cos(-this.yaw), s = Math.sin(-this.yaw);
+      a.moveX = (this.vel.x * c + this.vel.z * s) / sp;
+      a.moveZ = (-this.vel.x * s + this.vel.z * c) / sp;
+    }
+    a.grounded = true;
+    const isThrower = this.kind === EnemyKind.Thrower;
+    a.upper = isThrower ? 'throw' : 'club';
+    a.actionStage = 0;
+    a.action = 0;
+    if (this.state === AIState.Windup) {
+      a.actionStage = 1;
+      a.action = clamp(this.stateT / d.windup, 0, 1);
+    } else if (this.state === AIState.Strike) {
+      a.actionStage = 2;
+      a.action = clamp(this.stateT / d.strike, 0, 1);
+    } else if (this.state === AIState.Recover) {
+      a.actionStage = 3;
+      a.action = clamp(this.stateT / d.recover, 0, 1);
+    }
+    this.flinch = damp(this.flinch, 0, 5, dt);
+    a.flinch = Math.max(this.flinch, this.state === AIState.Stagger ? 0.8 : 0);
+    a.fall = this.state === AIState.Dead ? clamp(this.stateT / 0.55, 0, 1) : 0;
+    a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
+    a.aimPitch = 0;
+    a.lookYaw = 0;
+    const root = this.model.root;
+    root.position.copy(this.pos);
+    if (this.state === AIState.Spawn) root.position.y -= (1 - clamp(this.stateT / 0.8, 0, 1)) * 2.2 * d.scale;
+    if (this.state === AIState.Dead && this.stateT > 1.6) {
+      const k = clamp((this.stateT - 1.6) / 0.6, 0, 1);
+      root.scale.setScalar(d.scale * (1 - k * 0.9));
+      root.position.y -= k * 0.4;
+    }
+    root.rotation.y = this.yaw;
+    this.model.update(a, this.burning > 0);
+
+    // Health bar.
+    this.hitShowT = Math.max(0, this.hitShowT - dt);
+    this.bar.visible = this.alive && (d.elite || this.hitShowT > 0) && this.state !== AIState.Spawn;
+    if (this.bar.visible) {
+      this.bar.position.copy(this.pos);
+      this.bar.position.y += 2.35 * d.scale + 0.15;
+      this.bar.quaternion.copy(camera.quaternion);
+      this.barFill.scale.x = Math.max(0.001, this.hp01);
+    }
+  }
+
+  /** Interpolate toward the latest snapshot (non-authority clients). */
+  interpolate(dt: number): void {
+    this.netT = Math.min(1, this.netT + dt / 0.1);
+    const prev = this.pos.clone();
+    this.pos.lerpVectors(this.netFrom, this.netTo, this.netT);
+    this.yaw = this.netFromYaw + wrapAngle(this.netToYaw - this.netFromYaw) * this.netT;
+    if (dt > 0) this.vel.subVectors(this.pos, prev).divideScalar(dt);
+    this.vel.y = 0;
+    this.stateT += dt;
+    this.burning = Math.max(0, this.burning - dt);
+  }
+
+  faceToward(x: number, z: number, dt: number, rate = 8): void {
+    this.yaw = dampAngle(this.yaw, Math.atan2(x - this.pos.x, z - this.pos.z), rate, dt);
+  }
+
+  dispose(scene: THREE.Object3D): void {
+    scene.remove(this.model.root);
+    scene.remove(this.bar);
+    this.model.dispose();
+    for (const c of this.bar.children) (c as THREE.Mesh).geometry.dispose();
+    this.removed = true;
+  }
+}

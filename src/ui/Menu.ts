@@ -1,0 +1,325 @@
+import { h } from './dom';
+import type { Settings, Quality } from '../game/Settings';
+import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS } from '../core/Input';
+import type { PlayerLook } from '../../shared/protocol';
+import { sanitizeName, sanitizeRoom } from '../../shared/protocol';
+import type { GameMode } from '../game/Siege';
+
+export interface MenuActions {
+  play(mode: GameMode): void;
+  host(mode: GameMode): void;
+  join(code: string): void;
+  resume(): void;
+  quit(): void;
+  settingsChanged(): void;
+  lookChanged(look: PlayerLook): void;
+  click(): void;
+}
+
+type Screen = 'title' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+
+const LOOK_FIELDS: [keyof PlayerLook, string][] = [
+  ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
+];
+
+const PRESETS: { name: string; look: Partial<PlayerLook> }[] = [
+  { name: 'Sigil-Archer', look: { hair: '#4b3fd1', cape: '#e0102f', top: '#d9d9de', skirt: '#4a4a52', legs: '#e8752a', bow: '#b5121b' } },
+  { name: 'Azure Warden', look: { hair: '#1b1b2a', cape: '#1e3bd6', top: '#f0f0f0', skirt: '#2a2a3a', legs: '#3a3a4a', bow: '#e0102f' } },
+  { name: 'Saffron Monk', look: { hair: '#2a1a12', cape: '#f2a01e', top: '#e8d8b0', skirt: '#a8401a', legs: '#6a3a1a', bow: '#3a2a1a' } },
+  { name: 'Dream Walker', look: { hair: '#e0179a', cape: '#5a3fd6', top: '#f1ead8', skirt: '#2b2a33', legs: '#8f6bff', bow: '#2b2a33' } },
+];
+
+/** Title screen, lobby, wardrobe, settings, controls, pause and end screens. */
+export class Menu {
+  readonly root: HTMLDivElement;
+  private screen: Screen = 'title';
+  private returnTo: Screen = 'title';
+  private status: HTMLDivElement | null = null;
+  inGame = false;
+
+  constructor(parent: HTMLElement, private readonly settings: Settings, private readonly input: Input, private readonly actions: MenuActions) {
+    this.root = h('div', { class: 'menu' });
+    parent.append(this.root);
+    this.show('title');
+  }
+
+  get visible(): boolean {
+    return this.screen !== 'none';
+  }
+
+  get current(): Screen {
+    return this.screen;
+  }
+
+  show(screen: Screen): void {
+    this.screen = screen;
+    this.root.classList.toggle('hidden', screen === 'none');
+    this.root.classList.toggle('dim', this.inGame);
+    this.root.innerHTML = '';
+    if (screen === 'none') return;
+    const build: Record<Exclude<Screen, 'none'>, () => HTMLElement> = {
+      title: () => this.title(),
+      coop: () => this.coop(),
+      wardrobe: () => this.wardrobe(),
+      settings: () => this.settingsScreen(),
+      controls: () => this.controls(),
+      pause: () => this.pause(),
+      end: () => h('div'),
+    };
+    this.root.append(build[screen]());
+  }
+
+  /** Gamepad / keyboard menu navigation: move focus between buttons. */
+  navigate(delta: number): void {
+    const items = [...this.root.querySelectorAll<HTMLElement>('button, input, select')].filter((el) => el.offsetParent !== null);
+    if (items.length === 0) return;
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const next = items[(i + delta + items.length) % items.length] ?? items[0];
+    next.focus();
+  }
+
+  activate(): void {
+    const el = document.activeElement as HTMLElement | null;
+    if (el && this.root.contains(el)) el.click();
+    else this.navigate(1);
+  }
+
+  setStatus(text: string): void {
+    if (this.status) this.status.textContent = text;
+  }
+
+  showEnd(title: string, lines: string[], continueLabel: string | null, onContinue?: () => void): void {
+    this.screen = 'end';
+    this.root.classList.remove('hidden');
+    this.root.classList.add('dim');
+    this.root.innerHTML = '';
+    const panel = h('div', { class: 'panel center' },
+      h('h1', { class: 'logo small', text: title }),
+      ...lines.map((l) => h('p', { class: 'lead', text: l })),
+      h('div', { class: 'stack' },
+        continueLabel ? this.button(continueLabel, () => { onContinue?.(); }) : null,
+        this.button('Return to title', () => this.actions.quit()),
+      ),
+    );
+    this.root.append(panel);
+  }
+
+  private button(label: string, fn: () => void, cls = ''): HTMLButtonElement {
+    return h('button', { class: `btn ${cls}`, onclick: () => { this.actions.click(); fn(); } }, label);
+  }
+
+  private back(to: Screen): HTMLButtonElement {
+    return this.button('‹ Back', () => this.show(to), 'ghost');
+  }
+
+  private title(): HTMLElement {
+    return h('div', { class: 'title-screen' },
+      h('div', { class: 'brand' },
+        h('h1', { class: 'logo', text: 'HELARROW' }),
+        h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' })),
+      h('div', { class: 'stack' },
+        this.button('Play — Bone Meadows', () => this.actions.play('campaign'), 'primary'),
+        this.button('Endless Siege', () => this.actions.play('endless')),
+        this.button('Co-op Online', () => this.show('coop')),
+        this.button('Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
+        this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
+        this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
+      ),
+      h('p', { class: 'footnote', html: 'WASD move · Mouse aim · <b>Hold LMB</b> draw, release to loose · <b>1–4</b> inks · <b>Q</b> crow · <b>E</b> plant banner' }),
+    );
+  }
+
+  private coop(): HTMLElement {
+    const name = h('input', { class: 'field', value: this.settings.name, maxlength: 16, placeholder: 'Your name' }) as HTMLInputElement;
+    const code = h('input', { class: 'field code', maxlength: 6, placeholder: 'ROOM' }) as HTMLInputElement;
+    const mode = h('select', { class: 'field' },
+      h('option', { value: 'campaign', text: 'Campaign — Bone Meadows' }),
+      h('option', { value: 'endless', text: 'Endless Siege' })) as HTMLSelectElement;
+    const saveName = (): void => {
+      this.settings.name = sanitizeName(name.value);
+      this.actions.settingsChanged();
+    };
+    this.status = h('div', { class: 'status' });
+    return h('div', { class: 'panel' },
+      h('h2', { text: 'Co-op Online' }),
+      h('p', { class: 'lead', text: 'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.' }),
+      h('label', { class: 'row' }, h('span', { text: 'Name' }), name),
+      h('div', { class: 'split' },
+        h('div', { class: 'card' },
+          h('h3', { text: 'Host a room' }),
+          h('label', { class: 'row' }, h('span', { text: 'Mode' }), mode),
+          this.button('Create room', () => { saveName(); this.actions.host(mode.value as GameMode); }, 'primary')),
+        h('div', { class: 'card' },
+          h('h3', { text: 'Join a room' }),
+          h('label', { class: 'row' }, h('span', { text: 'Code' }), code),
+          this.button('Join', () => {
+            saveName();
+            const c = sanitizeRoom(code.value);
+            if (c.length < 4) this.setStatus('Enter the 4-letter room code.');
+            else this.actions.join(c);
+          }, 'primary'))),
+      this.status,
+      h('div', { class: 'stack row-end' }, this.back('title')),
+    );
+  }
+
+  private wardrobe(): HTMLElement {
+    const look = this.settings.look;
+    const inputs = new Map<keyof PlayerLook, HTMLInputElement>();
+    const fields = LOOK_FIELDS.map(([key, label]) => {
+      const inp = h('input', { type: 'color', value: String(look[key]) }) as HTMLInputElement;
+      inp.addEventListener('input', () => {
+        (look as unknown as Record<string, string>)[key] = inp.value;
+        this.actions.lookChanged(look);
+      });
+      inputs.set(key, inp);
+      return h('label', { class: 'swatch' }, inp, h('span', { text: label }));
+    });
+    const reactive = h('input', { type: 'checkbox' }) as HTMLInputElement;
+    reactive.checked = look.inkReactive;
+    reactive.addEventListener('change', () => {
+      look.inkReactive = reactive.checked;
+      this.actions.lookChanged(look);
+    });
+    const presets = PRESETS.map((p) => this.button(p.name, () => {
+      Object.assign(look, p.look);
+      for (const [k, inp] of inputs) inp.value = String(look[k]);
+      this.actions.lookChanged(look);
+    }, 'chip'));
+    return h('div', { class: 'panel side' },
+      h('h2', { text: 'Wardrobe' }),
+      h('p', { class: 'lead', text: 'Dye every layer of your Sigil-Archer. Changes preview live.' }),
+      h('div', { class: 'chips' }, ...presets),
+      h('div', { class: 'swatches' }, ...fields),
+      h('label', { class: 'row check' }, reactive, h('span', { text: 'Ink-reactive cape (recolours with your active ink)' })),
+      h('div', { class: 'stack row-end' }, this.back(this.returnTo)),
+    );
+  }
+
+  private settingsScreen(): HTMLElement {
+    const s = this.settings;
+    const changed = (): void => this.actions.settingsChanged();
+    const slider = (label: string, key: keyof Settings, min: number, max: number, step: number): HTMLElement => {
+      const val = h('span', { class: 'val' });
+      const inp = h('input', { type: 'range', min, max, step, value: String(s[key]) }) as HTMLInputElement;
+      const upd = (): void => { val.textContent = Number(inp.value).toFixed(step < 1 ? 2 : 0); };
+      upd();
+      inp.addEventListener('input', () => {
+        (s as unknown as Record<string, number>)[key] = Number(inp.value);
+        upd();
+        changed();
+      });
+      return h('label', { class: 'row' }, h('span', { text: label }), inp, val);
+    };
+    const toggle = (label: string, key: keyof Settings): HTMLElement => {
+      const inp = h('input', { type: 'checkbox' }) as HTMLInputElement;
+      inp.checked = Boolean(s[key]);
+      inp.addEventListener('change', () => {
+        (s as unknown as Record<string, boolean>)[key] = inp.checked;
+        changed();
+      });
+      return h('label', { class: 'row check' }, inp, h('span', { text: label }));
+    };
+    const quality = h('select', { class: 'field' }, ...(['low', 'medium', 'high', 'ultra'] as Quality[]).map((q) =>
+      h('option', { value: q, text: q[0].toUpperCase() + q.slice(1), selected: s.quality === q }))) as HTMLSelectElement;
+    quality.addEventListener('change', () => {
+      s.quality = quality.value as Quality;
+      changed();
+    });
+    const label = h('select', { class: 'field' },
+      h('option', { value: 'yakshas', text: 'Yakshas', selected: s.enemyLabel === 'yakshas' }),
+      h('option', { value: 'ogres', text: 'Ogres', selected: s.enemyLabel === 'ogres' })) as HTMLSelectElement;
+    label.addEventListener('change', () => {
+      s.enemyLabel = label.value as Settings['enemyLabel'];
+      changed();
+    });
+    return h('div', { class: 'panel wide' },
+      h('h2', { text: 'Settings' }),
+      h('div', { class: 'cols' },
+        h('div', {},
+          h('h3', { text: 'Camera & controls' }),
+          slider('Mouse sensitivity', 'mouseSensitivity', 0.2, 3, 0.05),
+          slider('Gamepad sensitivity', 'padSensitivity', 0.2, 3, 0.05),
+          slider('Field of view', 'fov', 50, 100, 1),
+          toggle('Invert Y', 'invertY'),
+          toggle('First-person view (V)', 'firstPerson'),
+          toggle('Camera shake', 'cameraShake'),
+          toggle('Head bob (first person)', 'headBob'),
+          toggle('Aim assist (gamepad)', 'aimAssist'),
+          h('h3', { text: 'Audio' }),
+          slider('Master', 'masterVolume', 0, 1, 0.05),
+          slider('Music', 'musicVolume', 0, 1, 0.05),
+          slider('Effects', 'sfxVolume', 0, 1, 0.05)),
+        h('div', {},
+          h('h3', { text: 'Graphics' }),
+          h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
+          slider('Render scale', 'renderScale', 0.5, 1.5, 0.05),
+          toggle('Shadows', 'shadows'),
+          slider('Ink outlines', 'outlines', 0, 1.5, 0.05),
+          slider('Paper grain', 'grain', 0, 2, 0.05),
+          toggle('Speed lines', 'speedLines'),
+          toggle('Day / night cycle', 'dayCycle'),
+          h('h3', { text: 'Interface' }),
+          toggle('Damage numbers', 'damageNumbers'),
+          toggle('Show FPS', 'showFps'),
+          h('label', { class: 'row' }, h('span', { text: 'Enemy name' }), label))),
+      h('div', { class: 'stack row-end' }, this.back(this.returnTo)),
+    );
+  }
+
+  private controls(): HTMLElement {
+    const list = h('div', { class: 'binds' });
+    const render = (): void => {
+      list.innerHTML = '';
+      for (const action of Object.keys(ACTION_LABELS) as Action[]) {
+        const keys = this.settings.bindings[action];
+        const btn = h('button', { class: 'bind', text: keys.map(keyLabel).join(' / ') || '—' });
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          btn.textContent = 'Press a key…';
+          btn.classList.add('listening');
+          // Defer so this click doesn't bind as Mouse0.
+          window.setTimeout(() => this.input.captureNext((code) => {
+            if (code !== 'Escape') {
+              // Remove the key from other actions to avoid conflicts.
+              for (const a of Object.keys(this.settings.bindings) as Action[]) {
+                this.settings.bindings[a] = this.settings.bindings[a].filter((k) => k !== code);
+              }
+              this.settings.bindings[action] = [code];
+            }
+            this.input.bindings = this.settings.bindings;
+            this.actions.settingsChanged();
+            render();
+          }), 0);
+        });
+        list.append(h('div', { class: 'bind-row' }, h('span', { text: ACTION_LABELS[action] }), btn));
+      }
+    };
+    render();
+    return h('div', { class: 'panel wide' },
+      h('h2', { text: 'Controls' }),
+      h('p', { class: 'lead', text: 'Click a binding, then press a key or mouse button (Esc cancels). Gamepads work out of the box: RT draw, LT aim, A jump, B dodge, X interact, Y crow, D-pad inks.' }),
+      list,
+      h('div', { class: 'stack row-end' },
+        this.button('Reset to defaults', () => {
+          this.settings.bindings = structuredClone(DEFAULT_BINDINGS);
+          this.input.bindings = this.settings.bindings;
+          this.actions.settingsChanged();
+          this.show('controls');
+        }, 'ghost'),
+        this.back(this.returnTo)),
+    );
+  }
+
+  private pause(): HTMLElement {
+    return h('div', { class: 'panel center' },
+      h('h1', { class: 'logo small', text: 'PAUSED' }),
+      h('div', { class: 'stack' },
+        this.button('Resume', () => this.actions.resume(), 'primary'),
+        this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
+        this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),
+        this.button('Controls', () => { this.returnTo = 'pause'; this.show('controls'); }),
+        this.button('Leave to title', () => this.actions.quit(), 'ghost')),
+    );
+  }
+}

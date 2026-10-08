@@ -1,0 +1,249 @@
+import * as THREE from 'three';
+import { arrowGeometry } from '../characters/parts';
+import { toon } from '../render/Materials';
+import { terrainHeight } from '../../shared/terrain';
+import { ARROW_GRAVITY, arrowSpeed, solveLaunchAngle } from '../../shared/rules';
+import { inkById } from '../../shared/inks';
+import type { ColliderGrid } from '../world/Colliders';
+
+export interface ArrowHitQuery {
+  /** First enemy hit along p0→p1; returns null if none. */
+  raycastEnemies(p0: THREE.Vector3, p1: THREE.Vector3, ignore: Set<number>): { id: number; t: number; head: boolean; root: THREE.Object3D } | null;
+}
+
+export interface ImpactInfo {
+  pos: THREE.Vector3;
+  dir: THREE.Vector3;
+  ink: number;
+  draw: number;
+  perfect: boolean;
+  enemyId: number | null;
+  head: boolean;
+  /** True for the local player's own arrows (they deal damage). */
+  local: boolean;
+  /** Hit stone/earth (not an enemy). */
+  surface: boolean;
+  pierced: boolean;
+}
+
+const TRAIL_POINTS = 12;
+
+interface Arrow {
+  mesh: THREE.Mesh;
+  trail: THREE.Mesh;
+  trailPts: THREE.Vector3[];
+  pos: THREE.Vector3;
+  prev: THREE.Vector3;
+  vel: THREE.Vector3;
+  ink: number;
+  draw: number;
+  perfect: boolean;
+  local: boolean;
+  life: number;
+  stuck: boolean;
+  stuckLife: number;
+  pierce: number;
+  hitIds: Set<number>;
+}
+
+/**
+ * Real projectile arrows: gravity, swept collision against Yakshas, props
+ * and terrain, ink-coloured ribbon trails, piercing and sticking
+ * (README §7.1). Aim uses a low-arc launch solve so the crosshair is honest
+ * at any range while arrows still fly ballistic paths.
+ */
+export class Arrows {
+  readonly group = new THREE.Group();
+  private readonly arrows: Arrow[] = [];
+  private readonly geo = arrowGeometry();
+  private readonly mat = toon(0x2a2420);
+  private readonly trailMats = new Map<number, THREE.MeshBasicMaterial>();
+  private readonly maxStuck = 60;
+
+  constructor(
+    private readonly colliders: ColliderGrid,
+    private readonly query: ArrowHitQuery,
+    private readonly onImpact: (i: ImpactInfo) => void,
+  ) {}
+
+  /** Velocity that carries an arrow from `origin` to `target`. */
+  static aimVelocity(origin: THREE.Vector3, target: THREE.Vector3, draw: number, out = new THREE.Vector3()): THREE.Vector3 {
+    const speed = arrowSpeed(draw);
+    const dx = target.x - origin.x, dz = target.z - origin.z;
+    const horiz = Math.hypot(dx, dz);
+    const dy = target.y - origin.y;
+    const angle = solveLaunchAngle(horiz, dy, speed, ARROW_GRAVITY);
+    if (angle === null || horiz < 0.5) {
+      return out.subVectors(target, origin).normalize().multiplyScalar(speed);
+    }
+    const c = Math.cos(angle);
+    return out.set((dx / horiz) * c * speed, Math.sin(angle) * speed, (dz / horiz) * c * speed);
+  }
+
+  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean): void {
+    const mesh = new THREE.Mesh(this.geo, this.mat);
+    mesh.castShadow = true;
+    mesh.position.copy(origin);
+    const trail = this.makeTrail(ink);
+    this.group.add(mesh, trail);
+    const pts = Array.from({ length: TRAIL_POINTS }, () => origin.clone());
+    this.arrows.push({
+      mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local,
+      life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(),
+    });
+  }
+
+  private makeTrail(ink: number): THREE.Mesh {
+    let mat = this.trailMats.get(ink);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: inkById(ink).trail, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false });
+      this.trailMats.set(ink, mat);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_POINTS * 2 * 3), 3));
+    const idx: number[] = [];
+    for (let i = 0; i < TRAIL_POINTS - 1; i++) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    g.setIndex(idx);
+    const m = new THREE.Mesh(g, mat);
+    m.frustumCulled = false;
+    return m;
+  }
+
+  private readonly _seg = new THREE.Vector3();
+  private readonly _side = new THREE.Vector3();
+  private readonly _toCam = new THREE.Vector3();
+  private readonly _p = new THREE.Vector3();
+
+  update(dt: number, camera: THREE.Camera): void {
+    let stuckCount = 0;
+    for (let i = this.arrows.length - 1; i >= 0; i--) {
+      const a = this.arrows[i];
+      if (a.stuck) {
+        stuckCount++;
+        a.stuckLife -= dt;
+        // Fade the trail out once stuck.
+        a.trail.visible = a.stuckLife > 14.6;
+        if (a.stuckLife <= 0 || stuckCount > this.maxStuck) this.remove(i);
+        continue;
+      }
+      a.life -= dt;
+      if (a.life <= 0) {
+        this.remove(i);
+        continue;
+      }
+      a.prev.copy(a.pos);
+      a.vel.y -= ARROW_GRAVITY * dt;
+      a.pos.addScaledVector(a.vel, dt);
+      this.collide(a);
+      if (!a.stuck) {
+        a.mesh.position.copy(a.pos);
+        a.mesh.lookAt(this._p.copy(a.pos).add(a.vel));
+      }
+      this.updateTrail(a, camera);
+    }
+  }
+
+  private collide(a: Arrow): void {
+    const dir = this._seg.subVectors(a.pos, a.prev);
+    const len = dir.length();
+    if (len < 1e-6) return;
+    // Enemies first (they stand in front of terrain).
+    const hit = this.query.raycastEnemies(a.prev, a.pos, a.hitIds);
+    if (hit) {
+      const p = a.prev.clone().lerp(a.pos, hit.t);
+      a.hitIds.add(hit.id);
+      const pierced = a.pierce > 0;
+      this.onImpact({
+        pos: p, dir: dir.clone().normalize(), ink: a.ink, draw: a.draw, perfect: a.perfect,
+        enemyId: hit.id, head: hit.head, local: a.local, surface: false, pierced,
+      });
+      if (pierced) {
+        a.pierce--;
+        a.vel.multiplyScalar(0.8);
+        return;
+      }
+      this.stick(a, p, hit.root);
+      return;
+    }
+    // Props: sample along the segment.
+    const steps = Math.max(1, Math.ceil(len / 0.4));
+    for (let s = 1; s <= steps; s++) {
+      const p = this._p.copy(a.prev).lerp(a.pos, s / steps);
+      if (this.colliders.pointInside(p)) {
+        this.impactSurface(a, p.clone(), dir.clone().normalize());
+        return;
+      }
+    }
+    // Terrain.
+    if (a.pos.y < terrainHeight(a.pos.x, a.pos.z)) {
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 10; k++) {
+        const m = (lo + hi) / 2;
+        const p = this._p.copy(a.prev).lerp(a.pos, m);
+        if (p.y < terrainHeight(p.x, p.z)) hi = m; else lo = m;
+      }
+      const p = a.prev.clone().lerp(a.pos, hi);
+      this.impactSurface(a, p, dir.clone().normalize());
+    }
+  }
+
+  private impactSurface(a: Arrow, p: THREE.Vector3, dir: THREE.Vector3): void {
+    this.onImpact({ pos: p, dir, ink: a.ink, draw: a.draw, perfect: a.perfect, enemyId: null, head: false, local: a.local, surface: true, pierced: false });
+    this.stick(a, p, null);
+  }
+
+  private stick(a: Arrow, p: THREE.Vector3, parent: THREE.Object3D | null): void {
+    a.stuck = true;
+    // Bury the tip a little.
+    const d = a.vel.clone().normalize();
+    a.mesh.position.copy(p).addScaledVector(d, -0.55);
+    a.mesh.lookAt(p.clone().add(d));
+    if (parent) parent.attach(a.mesh);
+  }
+
+  private updateTrail(a: Arrow, camera: THREE.Camera): void {
+    const pts = a.trailPts;
+    for (let i = pts.length - 1; i > 0; i--) pts[i].copy(pts[i - 1]);
+    pts[0].copy(a.pos);
+    const attr = a.trail.geometry.attributes.position as THREE.BufferAttribute;
+    const arr = attr.array as Float32Array;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const n = pts[Math.min(i + 1, pts.length - 1)];
+      this._seg.subVectors(p, n);
+      if (this._seg.lengthSq() < 1e-8) this._seg.copy(a.vel);
+      this._toCam.subVectors(camera.position, p);
+      this._side.crossVectors(this._seg, this._toCam).normalize();
+      const w = 0.045 * (1 - i / (pts.length - 1)) * (a.perfect ? 1.6 : 1);
+      arr[i * 6] = p.x + this._side.x * w;
+      arr[i * 6 + 1] = p.y + this._side.y * w;
+      arr[i * 6 + 2] = p.z + this._side.z * w;
+      arr[i * 6 + 3] = p.x - this._side.x * w;
+      arr[i * 6 + 4] = p.y - this._side.y * w;
+      arr[i * 6 + 5] = p.z - this._side.z * w;
+    }
+    attr.needsUpdate = true;
+  }
+
+  private remove(i: number): void {
+    const a = this.arrows[i];
+    a.mesh.removeFromParent();
+    a.trail.removeFromParent();
+    a.trail.geometry.dispose();
+    this.arrows.splice(i, 1);
+  }
+
+  /** Arrows stuck in an enemy that is about to be removed. */
+  detachFrom(root: THREE.Object3D): void {
+    for (let i = this.arrows.length - 1; i >= 0; i--) {
+      if (this.arrows[i].mesh.parent === root) this.remove(i);
+    }
+  }
+
+  get count(): number {
+    return this.arrows.length;
+  }
+}

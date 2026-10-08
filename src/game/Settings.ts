@@ -1,0 +1,102 @@
+import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
+import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
+
+export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+
+export interface Settings {
+  name: string;
+  look: PlayerLook;
+  mouseSensitivity: number;
+  padSensitivity: number;
+  invertY: boolean;
+  fov: number;
+  firstPerson: boolean;
+  quality: Quality;
+  renderScale: number;
+  shadows: boolean;
+  outlines: number;
+  grain: number;
+  speedLines: boolean;
+  cameraShake: boolean;
+  headBob: boolean;
+  damageNumbers: boolean;
+  showFps: boolean;
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
+  enemyLabel: 'yakshas' | 'ogres';
+  aimAssist: boolean;
+  dayCycle: boolean;
+  bindings: Bindings;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  name: 'Nila',
+  look: { ...DEFAULT_LOOK },
+  mouseSensitivity: 1,
+  padSensitivity: 1,
+  invertY: false,
+  fov: 62,
+  firstPerson: false,
+  quality: 'high',
+  renderScale: 1,
+  shadows: true,
+  outlines: 1,
+  grain: 1,
+  speedLines: true,
+  cameraShake: true,
+  headBob: true,
+  damageNumbers: true,
+  showFps: false,
+  masterVolume: 0.8,
+  musicVolume: 0.5,
+  sfxVolume: 0.9,
+  enemyLabel: 'yakshas',
+  aimAssist: false,
+  dayCycle: true,
+  bindings: structuredClone(DEFAULT_BINDINGS),
+};
+
+const KEY = 'helarrow.settings.v1';
+
+export function loadSettings(): Settings {
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+  } catch {
+    raw = null;
+  }
+  const s: Settings = structuredClone(DEFAULT_SETTINGS);
+  if (raw && typeof raw === 'object') {
+    const r = raw as Partial<Settings>;
+    for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
+      const v = r[k];
+      if (v === undefined || k === 'look' || k === 'bindings' || k === 'name') continue;
+      if (typeof v === typeof DEFAULT_SETTINGS[k]) (s as unknown as Record<string, unknown>)[k] = v;
+    }
+    s.name = sanitizeName(r.name ?? s.name);
+    s.look = sanitizeLook(r.look);
+    if (r.bindings && typeof r.bindings === 'object') {
+      for (const a of Object.keys(DEFAULT_BINDINGS) as Action[]) {
+        const b = (r.bindings as Partial<Bindings>)[a];
+        if (Array.isArray(b) && b.every((x) => typeof x === 'string')) s.bindings[a] = b.slice(0, 3);
+      }
+    }
+  }
+  return s;
+}
+
+export function saveSettings(s: Settings): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    // Storage unavailable (private mode) — settings stay for this session only.
+  }
+}
+
+export const QUALITY_PRESETS: Record<Quality, { grassNear: number; grassFar: number; shadowSize: number; msaa: number; pixelRatioCap: number }> = {
+  low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1 },
+  medium: { grassNear: 30000, grassFar: 12000, shadowSize: 1024, msaa: 2, pixelRatioCap: 1.25 },
+  high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 1.5 },
+  ultra: { grassNear: 90000, grassFar: 40000, shadowSize: 4096, msaa: 4, pixelRatioCap: 2 },
+};

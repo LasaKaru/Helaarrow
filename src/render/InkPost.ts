@@ -1,0 +1,215 @@
+import * as THREE from 'three';
+
+/**
+ * Single full-screen pass that turns the plain toon render into the
+ * ink-on-paper look of the reference (README §18.3):
+ *   - depth + colour Sobel edges → ink lines
+ *   - luminance hatching (Dream ink)
+ *   - paper grain, fibres and vignette
+ *   - manga speed lines
+ *   - ink-wave palette transition ring
+ *   - damage splat and hit flash
+ */
+export class InkPost {
+  readonly target: THREE.WebGLRenderTarget;
+  readonly material: THREE.ShaderMaterial;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  constructor(width: number, height: number, samples: number) {
+    this.target = new THREE.WebGLRenderTarget(width, height, {
+      type: THREE.HalfFloatType,
+      samples,
+      depthBuffer: true,
+    });
+    this.target.depthTexture = new THREE.DepthTexture(width, height);
+    this.target.depthTexture.type = THREE.UnsignedIntType;
+
+    this.material = new THREE.ShaderMaterial({
+      uniforms: {
+        tColor: { value: this.target.texture },
+        tDepth: { value: this.target.depthTexture },
+        uResolution: { value: new THREE.Vector2(width, height) },
+        uNear: { value: 0.1 },
+        uFar: { value: 2000 },
+        uLine: { value: new THREE.Color(0x111111) },
+        uPaper: { value: new THREE.Color(0xefede6) },
+        uLineStrength: { value: 1 },
+        uGrain: { value: 0.07 },
+        uVignette: { value: 0.28 },
+        uHatch: { value: 0 },
+        uSaturation: { value: 1 },
+        uSpeed: { value: 0 },
+        uWave: { value: 1 },
+        uWaveColor: { value: new THREE.Color(0x111111) },
+        uDamage: { value: 0 },
+        uDamageDir: { value: new THREE.Vector2(0, -1) },
+        uFlash: { value: 0 },
+        uLowHealth: { value: 0 },
+        uTime: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform sampler2D tColor;
+        uniform sampler2D tDepth;
+        uniform vec2 uResolution;
+        uniform float uNear, uFar;
+        uniform vec3 uLine, uPaper, uWaveColor;
+        uniform float uLineStrength, uGrain, uVignette, uHatch, uSaturation;
+        uniform float uSpeed, uWave, uDamage, uFlash, uLowHealth, uTime;
+        uniform vec2 uDamageDir;
+        varying vec2 vUv;
+
+        float linearDepth(vec2 uv) {
+          float z = texture2D(tDepth, uv).x;
+          float ndc = z * 2.0 - 1.0;
+          return (2.0 * uNear * uFar) / (uFar + uNear - ndc * (uFar - uNear));
+        }
+        float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+        }
+
+        void main() {
+          vec2 texel = 1.0 / uResolution;
+          // "Boiling" line wobble: a tiny jitter that updates ~8 times a second.
+          float boil = floor(uTime * 8.0);
+          vec2 wob = (vec2(noise(vUv * 40.0 + boil), noise(vUv * 40.0 - boil)) - 0.5) * texel * 1.2;
+          vec2 uv = vUv + wob;
+
+          vec3 col = texture2D(tColor, uv).rgb;
+          float d = linearDepth(uv);
+
+          // Line width grows slightly for near objects.
+          float w = mix(1.25, 0.8, smoothstep(5.0, 120.0, d));
+          vec2 o = texel * w;
+
+          float d00 = linearDepth(uv + vec2(-o.x, -o.y));
+          float d10 = linearDepth(uv + vec2(0.0, -o.y));
+          float d20 = linearDepth(uv + vec2(o.x, -o.y));
+          float d01 = linearDepth(uv + vec2(-o.x, 0.0));
+          float d21 = linearDepth(uv + vec2(o.x, 0.0));
+          float d02 = linearDepth(uv + vec2(-o.x, o.y));
+          float d12 = linearDepth(uv + vec2(0.0, o.y));
+          float d22 = linearDepth(uv + vec2(o.x, o.y));
+          // Laplacian of linear depth: ~0 on planes (no false lines on the
+          // ground at grazing angles), large across silhouettes.
+          float lap = (d00 + d10 + d20 + d01 + d21 + d02 + d12 + d22) - 8.0 * d;
+          // Only the nearer side of a silhouette inks, giving one crisp line.
+          float depthEdge = max(lap, 0.0) / max(d, 0.001);
+          depthEdge = smoothstep(0.25, 0.6, depthEdge);
+
+          float l00 = luma(texture2D(tColor, uv + vec2(-o.x, -o.y)).rgb);
+          float l20 = luma(texture2D(tColor, uv + vec2(o.x, -o.y)).rgb);
+          float l02 = luma(texture2D(tColor, uv + vec2(-o.x, o.y)).rgb);
+          float l22 = luma(texture2D(tColor, uv + vec2(o.x, o.y)).rgb);
+          float colorEdge = abs(l00 - l22) + abs(l20 - l02);
+          colorEdge = smoothstep(0.18, 0.42, colorEdge) * 0.7;
+
+          // Sky (far plane) gets no colour edges, so the horizon reads as one clean stroke.
+          float isSky = step(uFar * 0.95, d);
+          float edge = max(depthEdge, colorEdge * (1.0 - isSky));
+          // Fade lines into the distance like an unfinished sketch.
+          edge *= 1.0 - smoothstep(350.0, 900.0, d) * 0.85;
+          edge *= uLineStrength;
+
+          // Saturation control (Azure ink is near-greyscale).
+          float L = luma(col);
+          col = mix(vec3(L), col, uSaturation);
+
+          // Hatching for the Dream ink: diagonal strokes in darker tones.
+          if (uHatch > 0.001) {
+            vec2 sp = gl_FragCoord.xy;
+            float h1 = step(0.55, fract((sp.x + sp.y) / 6.0));
+            float h2 = step(0.55, fract((sp.x - sp.y) / 7.0));
+            float dark = 1.0 - smoothstep(0.25, 0.75, L);
+            float hatch = h1 * step(0.2, dark) + h2 * step(0.55, dark);
+            col = mix(col, uLine, clamp(hatch, 0.0, 1.0) * 0.35 * uHatch * (1.0 - isSky));
+          }
+
+          col = mix(col, uLine, clamp(edge, 0.0, 1.0));
+
+          // Paper: grain + long fibres.
+          float g = hash(gl_FragCoord.xy + fract(uTime * 0.37) * 97.0) - 0.5;
+          float fib = noise(vec2(gl_FragCoord.x * 0.02, gl_FragCoord.y * 0.6)) - 0.5;
+          col += (g * 0.6 + fib * 0.4) * uGrain;
+
+          // Manga speed lines.
+          if (uSpeed > 0.001) {
+            vec2 c = vUv - 0.5;
+            c.x *= uResolution.x / uResolution.y;
+            float r = length(c);
+            float a = atan(c.y, c.x);
+            float band = floor(a * 60.0 / 6.2831853);
+            float rnd = hash(vec2(band, floor(uTime * 14.0)));
+            float lineMask = step(0.62, rnd) * smoothstep(0.28, 0.75, r);
+            float thin = 1.0 - smoothstep(0.0, 0.35, abs(fract(a * 60.0 / 6.2831853) - 0.5));
+            col = mix(col, uLine, lineMask * thin * uSpeed * 0.75);
+          }
+
+          // Ink-wave ring sweeping out from the centre on ink swaps.
+          if (uWave < 0.999) {
+            vec2 c = vUv - 0.5;
+            c.x *= uResolution.x / uResolution.y;
+            // Ragged brush ring: noisy edge, dry-brush streaks, crisp falloff.
+            float ang = atan(c.y, c.x);
+            float r = length(c) + (noise(vec2(ang * 3.0, uTime * 2.0)) - 0.5) * 0.06;
+            float front = uWave * 1.35;
+            float band = abs(r - front);
+            float streak = step(0.35, noise(vec2(ang * 40.0, r * 6.0)));
+            float ring = (1.0 - smoothstep(0.015, 0.035, band)) * mix(0.55, 1.0, streak) * (1.0 - uWave * uWave);
+            col = mix(col, uWaveColor, ring);
+          }
+
+          // Vignette.
+          vec2 vc = vUv - 0.5;
+          float vig = smoothstep(0.35, 0.85, length(vc * vec2(1.0, 0.85)));
+          col = mix(col, col * 0.62, vig * uVignette * 2.0);
+
+          // Directional damage splat (red ink at the screen edge).
+          if (uDamage > 0.001) {
+            vec2 dc = vUv - 0.5;
+            float facing = max(0.0, dot(normalize(dc + 1e-5), uDamageDir));
+            float rim = smoothstep(0.25, 0.7, length(dc));
+            float blot = smoothstep(0.35, 0.6, noise(vUv * 7.0 + 3.1) + rim * 0.4);
+            col = mix(col, vec3(0.86, 0.04, 0.12), blot * rim * (0.35 + facing * 0.65) * uDamage);
+          }
+          if (uLowHealth > 0.001) {
+            float rim = smoothstep(0.3, 0.75, length(vUv - 0.5));
+            float pulse = 0.6 + 0.4 * sin(uTime * 6.0);
+            col = mix(col, vec3(0.55, 0.0, 0.05), rim * uLowHealth * pulse * 0.6);
+          }
+          col = mix(col, vec3(1.0), uFlash);
+
+          gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
+        }
+      `,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
+    quad.frustumCulled = false;
+    this.scene.add(quad);
+  }
+
+  setSize(width: number, height: number): void {
+    this.target.setSize(width, height);
+    this.material.uniforms.uResolution.value.set(width, height);
+  }
+
+  render(renderer: THREE.WebGLRenderer): void {
+    renderer.setRenderTarget(null);
+    renderer.render(this.scene, this.camera);
+  }
+}

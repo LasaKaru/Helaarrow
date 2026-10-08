@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { isAvatarState, isGameEvent, sanitizeLook, sanitizeName, sanitizeRoom, encodeFlags, DEFAULT_LOOK } from '../shared/protocol';
+
+describe('protocol validation', () => {
+  it('accepts a well-formed avatar state and rejects junk', () => {
+    expect(isAvatarState({ p: [1, 2, 3], y: 0, ap: 0, sp: 1, f: 1, d: 0, i: 0, h: 100 })).toBe(true);
+    expect(isAvatarState({ p: [1, 2], y: 0, ap: 0, sp: 1, f: 1, d: 0, i: 0, h: 100 })).toBe(false);
+    expect(isAvatarState({ p: [1, 2, NaN], y: 0, ap: 0, sp: 1, f: 1, d: 0, i: 0, h: 100 })).toBe(false);
+    expect(isAvatarState(null)).toBe(false);
+  });
+
+  it('validates events and caps damage', () => {
+    expect(isGameEvent({ k: 'hit', e: 1, dmg: 50, i: 0, head: true, dir: [0, 0, 1] })).toBe(true);
+    expect(isGameEvent({ k: 'hit', e: 1, dmg: 99999, i: 0, head: true, dir: [0, 0, 1] })).toBe(false);
+    expect(isGameEvent({ k: 'fx', f: 'explode', p: [0, 0, 0] })).toBe(true);
+    expect(isGameEvent({ k: 'fx', f: 'nuke', p: [0, 0, 0] })).toBe(false);
+    expect(isGameEvent({ k: 'chat', text: 'x'.repeat(500) })).toBe(false);
+    expect(isGameEvent({ k: 'evil' })).toBe(false);
+  });
+
+  it('sanitises names, rooms and looks', () => {
+    expect(sanitizeName('<script>alert(1)</script>')).toBe('scriptalert1scri');
+    expect(sanitizeName('')).toBe('Archer');
+    expect(sanitizeName('Nila')).toBe('Nila');
+    expect(sanitizeRoom('ab-c1!')).toBe('ABC1');
+    expect(sanitizeLook({ hair: 'red', cape: '#00ff00' })).toEqual({ ...DEFAULT_LOOK, cape: '#00ff00' });
+  });
+
+  it('packs flags into a bitfield', () => {
+    expect(encodeFlags({ grounded: true, aiming: false, crow: true, crouch: false, sprint: false, dead: false, glide: false, dodge: false })).toBe(5);
+  });
+});

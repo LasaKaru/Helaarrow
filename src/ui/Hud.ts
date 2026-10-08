@@ -1,0 +1,266 @@
+import * as THREE from 'three';
+import { h } from './dom';
+import { INKS, type InkId } from '../../shared/inks';
+
+interface DamageNumber {
+  el: HTMLDivElement;
+  pos: THREE.Vector3;
+  life: number;
+}
+
+export interface PartyEntry {
+  id: string;
+  name: string;
+  health: number;
+  downed: boolean;
+}
+
+/**
+ * In-game HUD (README §17). Layout follows the reference: health bar top
+ * left, kill counter and team meter top right, four slanted ink slots
+ * bottom centre, reticle only while aiming.
+ */
+export class Hud {
+  readonly root: HTMLDivElement;
+  readonly labels: HTMLDivElement;
+  private readonly health: HTMLDivElement;
+  private readonly healthGhost: HTMLDivElement;
+  private readonly stamina: HTMLDivElement;
+  private readonly staminaWrap: HTMLDivElement;
+  private readonly inkBar: HTMLDivElement;
+  private readonly kills: HTMLDivElement;
+  private readonly team: HTMLDivElement;
+  private readonly teamFill: HTMLDivElement;
+  private readonly objective: HTMLDivElement;
+  private readonly netInfo: HTMLDivElement;
+  private readonly slots: HTMLDivElement[] = [];
+  private readonly reticle: HTMLDivElement;
+  private readonly reticleRing: HTMLDivElement;
+  private readonly hitmarker: HTMLDivElement;
+  private readonly banner: HTMLDivElement;
+  private readonly bannerSub: HTMLDivElement;
+  private readonly prompt: HTMLDivElement;
+  private readonly toasts: HTMLDivElement;
+  private readonly bossWrap: HTMLDivElement;
+  private readonly bossName: HTMLDivElement;
+  private readonly bossFill: HTMLDivElement;
+  private readonly party: HTMLDivElement;
+  private readonly feed: HTMLDivElement;
+  private readonly downed: HTMLDivElement;
+  private readonly fps: HTMLDivElement;
+  private readonly numbers: DamageNumber[] = [];
+  private readonly numberLayer: HTMLDivElement;
+  private bannerT = 0;
+  private hitT = 0;
+  private ghost = 100;
+  private fpsAcc = 0;
+  private fpsFrames = 0;
+  showDamageNumbers = true;
+  showFps = false;
+
+  constructor(parent: HTMLElement) {
+    this.root = h('div', { class: 'hud hidden' });
+    // Top-left: health / stamina / ink.
+    this.healthGhost = h('div', { class: 'bar-ghost' });
+    this.health = h('div', { class: 'bar-fill' });
+    this.stamina = h('div', { class: 'bar-fill stamina' });
+    this.staminaWrap = h('div', { class: 'bar thin' }, this.stamina);
+    this.inkBar = h('div', { class: 'bar-fill ink' });
+    this.root.append(h('div', { class: 'hud-tl' },
+      h('div', { class: 'bar health' }, this.healthGhost, this.health),
+      this.staminaWrap,
+      h('div', { class: 'bar thin inkwrap' }, this.inkBar),
+    ));
+    // Top-right: kills + team meter.
+    this.kills = h('div', { class: 'kills', text: 'YAKSHAS BANISHED 0' });
+    this.teamFill = h('div', { class: 'team-fill' });
+    this.team = h('div', { class: 'team' }, h('span', { class: 'team-dot' }), h('span', { class: 'team-icon' }), h('div', { class: 'team-bar' }, this.teamFill));
+    this.objective = h('div', { class: 'objective' });
+    this.netInfo = h('div', { class: 'netinfo' });
+    this.root.append(h('div', { class: 'hud-tr' }, this.kills, this.team, this.objective, this.netInfo));
+    // Boss bar.
+    this.bossName = h('div', { class: 'boss-name' });
+    this.bossFill = h('div', { class: 'boss-fill' });
+    this.bossWrap = h('div', { class: 'boss hidden' }, this.bossName, h('div', { class: 'boss-bar' }, this.bossFill));
+    this.root.append(this.bossWrap);
+    // Reticle.
+    this.reticleRing = h('div', { class: 'ret-ring' });
+    this.hitmarker = h('div', { class: 'hitmarker' });
+    this.reticle = h('div', { class: 'reticle' }, this.reticleRing, h('div', { class: 'ret-dot' }), this.hitmarker);
+    this.root.append(this.reticle);
+    // Ink slots.
+    const slotRow = h('div', { class: 'slots' });
+    INKS.forEach((ink, i) => {
+      const el = h('div', { class: 'slot', style: `--ink-hud:${ink.hud}` },
+        h('span', { class: 'slot-key', text: String(i + 1) }),
+        h('span', { class: 'slot-name', text: ink.name }),
+        h('span', { class: 'slot-cost', text: ink.cost ? String(ink.cost) : '∞' }));
+      this.slots.push(el);
+      slotRow.append(el);
+    });
+    this.prompt = h('div', { class: 'prompt hidden' });
+    this.root.append(h('div', { class: 'hud-bc' }, this.prompt, slotRow));
+    // Centre banner.
+    this.banner = h('div', { class: 'banner-text' });
+    this.bannerSub = h('div', { class: 'banner-sub' });
+    this.root.append(h('div', { class: 'banner hidden' }, this.banner, this.bannerSub));
+    this.toasts = h('div', { class: 'toasts' });
+    this.party = h('div', { class: 'party' });
+    this.feed = h('div', { class: 'feed' });
+    this.downed = h('div', { class: 'downed hidden' });
+    this.fps = h('div', { class: 'fps hidden' });
+    this.numberLayer = h('div', { class: 'numbers' });
+    this.labels = h('div', { class: 'labels' });
+    this.root.append(this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
+    parent.append(this.root);
+  }
+
+  show(on: boolean): void {
+    this.root.classList.toggle('hidden', !on);
+  }
+
+  setVitals(health: number, stamina: number, ink: number, inkId: InkId, dt: number): void {
+    this.health.style.width = `${health}%`;
+    this.health.classList.toggle('low', health < 30);
+    this.ghost = this.ghost > health ? Math.max(health, this.ghost - dt * 30) : health;
+    this.healthGhost.style.width = `${this.ghost}%`;
+    this.stamina.style.width = `${stamina}%`;
+    this.staminaWrap.classList.toggle('faded', stamina >= 99.5);
+    this.inkBar.style.width = `${ink}%`;
+    this.inkBar.style.background = INKS[inkId].hud;
+    this.slots.forEach((s, i) => {
+      s.classList.toggle('active', i === inkId);
+      s.classList.toggle('empty', ink < INKS[i].cost);
+    });
+  }
+
+  setKills(n: number, label: string): void {
+    const t = `${label} BANISHED ${n}`;
+    if (this.kills.textContent !== t) {
+      this.kills.textContent = t;
+      this.kills.classList.remove('pop');
+      void this.kills.offsetWidth;
+      this.kills.classList.add('pop');
+    }
+  }
+
+  setTeam(captured: number, total: number): void {
+    this.teamFill.style.width = `${total > 0 ? (captured / total) * 100 : 0}%`;
+  }
+
+  setObjective(text: string): void {
+    if (this.objective.textContent !== text) this.objective.textContent = text;
+  }
+
+  setNetInfo(text: string): void {
+    if (this.netInfo.textContent !== text) this.netInfo.textContent = text;
+  }
+
+  setReticle(visible: boolean, draw: number, perfect: boolean): void {
+    this.reticle.classList.toggle('visible', visible);
+    const s = 1.9 - draw * 1.0;
+    this.reticleRing.style.transform = `translate(-50%, -50%) scale(${s})`;
+    this.reticle.classList.toggle('perfect', perfect);
+  }
+
+  hitMarker(head: boolean): void {
+    this.hitT = 0.18;
+    this.hitmarker.classList.toggle('head', head);
+    this.hitmarker.classList.add('on');
+  }
+
+  showBanner(text: string, sub = '', seconds = 2.6): void {
+    this.banner.textContent = text;
+    this.bannerSub.textContent = sub;
+    this.banner.parentElement!.classList.remove('hidden');
+    this.banner.parentElement!.classList.remove('anim');
+    void this.banner.offsetWidth;
+    this.banner.parentElement!.classList.add('anim');
+    this.bannerT = seconds;
+  }
+
+  setPrompt(text: string | null): void {
+    this.prompt.classList.toggle('hidden', !text);
+    if (text && this.prompt.innerHTML !== text) this.prompt.innerHTML = text;
+  }
+
+  toast(text: string): void {
+    const el = h('div', { class: 'toast', text });
+    this.toasts.append(el);
+    while (this.toasts.children.length > 4) this.toasts.firstChild?.remove();
+    window.setTimeout(() => el.classList.add('out'), 2600);
+    window.setTimeout(() => el.remove(), 3200);
+  }
+
+  feedLine(text: string): void {
+    const el = h('div', { class: 'feed-line', text });
+    this.feed.prepend(el);
+    while (this.feed.children.length > 5) this.feed.lastChild?.remove();
+    window.setTimeout(() => el.remove(), 6000);
+  }
+
+  setBoss(name: string | null, hp01: number): void {
+    this.bossWrap.classList.toggle('hidden', !name);
+    if (name) {
+      this.bossName.textContent = name;
+      this.bossFill.style.width = `${hp01 * 100}%`;
+    }
+  }
+
+  setParty(list: PartyEntry[]): void {
+    const html = list.map((p) =>
+      `<div class="pm${p.downed ? ' down' : ''}"><span>${escapeHtml(p.name)}</span><i style="width:${Math.max(0, p.health)}%"></i></div>`).join('');
+    if (this.party.innerHTML !== html) this.party.innerHTML = html;
+  }
+
+  setDowned(text: string | null): void {
+    this.downed.classList.toggle('hidden', !text);
+    if (text) this.downed.textContent = text;
+  }
+
+  damageNumber(pos: THREE.Vector3, amount: number, head: boolean, color?: string): void {
+    if (!this.showDamageNumbers) return;
+    const el = h('div', { class: `dmg${head ? ' head' : ''}`, text: String(amount) }) as HTMLDivElement;
+    if (color) el.style.color = color;
+    this.numberLayer.append(el);
+    this.numbers.push({ el, pos: pos.clone(), life: 0.9 });
+  }
+
+  update(dt: number, camera: THREE.Camera, width: number, height: number): void {
+    if (this.bannerT > 0) {
+      this.bannerT -= dt;
+      if (this.bannerT <= 0) this.banner.parentElement!.classList.add('hidden');
+    }
+    if (this.hitT > 0) {
+      this.hitT -= dt;
+      if (this.hitT <= 0) this.hitmarker.classList.remove('on');
+    }
+    for (let i = this.numbers.length - 1; i >= 0; i--) {
+      const n = this.numbers[i];
+      n.life -= dt;
+      n.pos.y += dt * 1.2;
+      const p = n.pos.clone().project(camera);
+      if (n.life <= 0 || p.z > 1) {
+        n.el.remove();
+        this.numbers.splice(i, 1);
+        continue;
+      }
+      n.el.style.transform = `translate(-50%, -50%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px) scale(${0.8 + n.life * 0.4})`;
+      n.el.style.opacity = String(Math.min(1, n.life * 3));
+    }
+    this.fps.classList.toggle('hidden', !this.showFps);
+    if (this.showFps) {
+      this.fpsAcc += dt;
+      this.fpsFrames++;
+      if (this.fpsAcc > 0.5) {
+        this.fps.textContent = `${Math.round(this.fpsFrames / this.fpsAcc)} FPS`;
+        this.fpsAcc = 0;
+        this.fpsFrames = 0;
+      }
+    }
+  }
+}
+
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}

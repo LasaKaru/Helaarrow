@@ -1,0 +1,149 @@
+import * as THREE from 'three';
+import { INKS, NIGHT_TINT, type InkId, type InkPalette } from '../../shared/inks';
+import { smoothstep } from '../core/math';
+
+type ColorKey = {
+  [K in keyof InkPalette]: InkPalette[K] extends number ? K : never;
+}[keyof InkPalette];
+
+const COLOR_KEYS = [
+  'paper', 'skyTop', 'skyBottom', 'line', 'grassBase', 'grassTip', 'stone', 'accent', 'sun', 'petalA', 'petalB', 'fog',
+] as const;
+export type PaletteColor = (typeof COLOR_KEYS)[number];
+
+const SCALAR_KEYS = ['sunOpacity', 'fogNear', 'fogFar', 'lineStrength', 'grain', 'vignette', 'hatch', 'saturation', 'light'] as const;
+type PaletteScalar = (typeof SCALAR_KEYS)[number];
+
+// Compile-time check that the key lists match the palette shape.
+const _check: readonly ColorKey[] = [...COLOR_KEYS, ...SCALAR_KEYS];
+void _check;
+
+interface Resolved {
+  colors: Record<PaletteColor, THREE.Color>;
+  scalars: Record<PaletteScalar, number>;
+}
+
+function resolve(p: InkPalette): Resolved {
+  const colors = {} as Record<PaletteColor, THREE.Color>;
+  for (const k of COLOR_KEYS) colors[k] = new THREE.Color(p[k]);
+  const scalars = {} as Record<PaletteScalar, number>;
+  for (const k of SCALAR_KEYS) scalars[k] = p[k];
+  return { colors, scalars };
+}
+
+const NIGHT = {
+  skyTop: new THREE.Color(NIGHT_TINT.skyTop),
+  skyBottom: new THREE.Color(NIGHT_TINT.skyBottom),
+  paper: new THREE.Color(NIGHT_TINT.paper),
+  grassBase: new THREE.Color(NIGHT_TINT.grassBase),
+  grassTip: new THREE.Color(NIGHT_TINT.grassTip),
+  fog: new THREE.Color(NIGHT_TINT.fog),
+};
+
+/**
+ * Owns the live world palette. Materials and shaders bind to it once; the
+ * palette then drives every colour in the scene, which is what makes the
+ * ink-swap transition (README §8) a single cheap operation.
+ */
+export class Palette {
+  readonly current: Resolved = resolve(INKS[0].palette);
+  private from: Resolved = resolve(INKS[0].palette);
+  private to: Resolved = resolve(INKS[0].palette);
+  private t = 1;
+  private readonly duration = 0.75;
+  ink: InkId = 0;
+  /** 0 = day, 1 = full night. */
+  night = 0;
+  /** Transition progress for the post-process ink wave (0..1, 1 = idle). */
+  wave = 1;
+
+  /** Shared uniforms, referenced by grass/sky/post shaders. */
+  readonly uniforms = {
+    uPaper: { value: new THREE.Color() },
+    uSkyTop: { value: new THREE.Color() },
+    uSkyBottom: { value: new THREE.Color() },
+    uLine: { value: new THREE.Color() },
+    uGrassBase: { value: new THREE.Color() },
+    uGrassTip: { value: new THREE.Color() },
+    uPetalA: { value: new THREE.Color() },
+    uPetalB: { value: new THREE.Color() },
+    uFog: { value: new THREE.Color() },
+    uFogNear: { value: 100 },
+    uFogFar: { value: 600 },
+    uTime: { value: 0 },
+    uWind: { value: 1 },
+  };
+
+  private readonly bindings: { mat: THREE.Material & { color: THREE.Color }; key: PaletteColor; mul: number }[] = [];
+
+  /** Bind a material's `.color` to a palette role (with optional brightness multiplier). */
+  bind<M extends THREE.Material & { color: THREE.Color }>(mat: M, key: PaletteColor, mul = 1): M {
+    this.bindings.push({ mat, key, mul });
+    mat.color.copy(this.current.colors[key]).multiplyScalar(mul);
+    return mat;
+  }
+
+  unbind(mat: THREE.Material): void {
+    for (let i = this.bindings.length - 1; i >= 0; i--) if (this.bindings[i].mat === mat) this.bindings.splice(i, 1);
+  }
+
+  setInk(id: InkId, instant = false): void {
+    if (id === this.ink && this.t >= 1) return;
+    this.ink = id;
+    this.from = {
+      colors: Object.fromEntries(COLOR_KEYS.map((k) => [k, this.current.colors[k].clone()])) as Record<PaletteColor, THREE.Color>,
+      scalars: { ...this.current.scalars },
+    };
+    this.to = resolve(INKS[id].palette);
+    this.t = instant ? 1 : 0;
+    this.wave = instant ? 1 : 0;
+    if (instant) this.apply(1);
+  }
+
+  update(dt: number, time: number): void {
+    this.uniforms.uTime.value = time;
+    if (this.t < 1) {
+      this.t = Math.min(1, this.t + dt / this.duration);
+      this.wave = this.t;
+    }
+    this.apply(smoothstep(0, 1, this.t));
+  }
+
+  private apply(k: number): void {
+    const c = this.current.colors;
+    for (const key of COLOR_KEYS) c[key].lerpColors(this.from.colors[key], this.to.colors[key], k);
+    for (const key of SCALAR_KEYS) {
+      this.current.scalars[key] = this.from.scalars[key] + (this.to.scalars[key] - this.from.scalars[key]) * k;
+    }
+    // Night tint (README §8.3) blends on top of the ink.
+    const n = this.night;
+    if (n > 0.001) {
+      c.skyTop.lerp(NIGHT.skyTop, n);
+      c.skyBottom.lerp(NIGHT.skyBottom, n);
+      c.paper.lerp(NIGHT.paper, n * 0.85);
+      c.grassBase.lerp(NIGHT.grassBase, n * 0.9);
+      c.grassTip.lerp(NIGHT.grassTip, n * 0.9);
+      c.fog.lerp(NIGHT.fog, n);
+      c.stone.multiplyScalar(1 - 0.55 * n);
+      this.current.scalars.light *= 1 - 0.35 * n;
+      this.current.scalars.sunOpacity *= 1 - n;
+    }
+    const u = this.uniforms;
+    u.uPaper.value.copy(c.paper);
+    u.uSkyTop.value.copy(c.skyTop);
+    u.uSkyBottom.value.copy(c.skyBottom);
+    u.uLine.value.copy(c.line);
+    u.uGrassBase.value.copy(c.grassBase);
+    u.uGrassTip.value.copy(c.grassTip);
+    u.uPetalA.value.copy(c.petalA);
+    u.uPetalB.value.copy(c.petalB);
+    u.uFog.value.copy(c.fog);
+    u.uFogNear.value = this.current.scalars.fogNear;
+    u.uFogFar.value = this.current.scalars.fogFar;
+    for (const b of this.bindings) b.mat.color.copy(c[b.key]).multiplyScalar(b.mul);
+  }
+
+  get scalars(): Readonly<Record<PaletteScalar, number>> {
+    return this.current.scalars;
+  }
+}

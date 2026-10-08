@@ -1,0 +1,228 @@
+/**
+ * Action-based input layer. Gameplay code only ever asks about *actions*
+ * ("draw", "jump"), never raw keys, so every binding can be remapped and
+ * keyboard/mouse and gamepad are interchangeable (README §15.6, §16).
+ */
+
+export type Action =
+  | 'forward' | 'back' | 'left' | 'right'
+  | 'sprint' | 'jump' | 'crouch' | 'dodge'
+  | 'draw' | 'aim'
+  | 'ink1' | 'ink2' | 'ink3' | 'ink4' | 'inkNext' | 'inkPrev'
+  | 'crow' | 'interact' | 'melee'
+  | 'camera' | 'shoulder' | 'pause';
+
+export const ACTION_LABELS: Record<Action, string> = {
+  forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
+  sprint: 'Sprint', jump: 'Jump / Glide', crouch: 'Crouch / Slide', dodge: 'Dodge roll',
+  draw: 'Draw & loose arrow', aim: 'Aim (zoom)',
+  ink1: 'Bone ink', ink2: 'Crimson ink', ink3: 'Azure ink', ink4: 'Dream ink',
+  inkNext: 'Next ink', inkPrev: 'Previous ink',
+  crow: 'Crow form', interact: 'Interact / Plant banner / Revive', melee: 'Bow bash',
+  camera: 'First / third person', shoulder: 'Swap shoulder', pause: 'Pause menu',
+};
+
+export type Bindings = Record<Action, string[]>;
+
+export const DEFAULT_BINDINGS: Bindings = {
+  forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
+  sprint: ['ShiftLeft'], jump: ['Space'], crouch: ['KeyC', 'ControlLeft'], dodge: ['AltLeft', 'KeyX'],
+  draw: ['Mouse0'], aim: ['Mouse2'],
+  ink1: ['Digit1'], ink2: ['Digit2'], ink3: ['Digit3'], ink4: ['Digit4'],
+  inkNext: ['WheelDown'], inkPrev: ['WheelUp'],
+  crow: ['KeyQ'], interact: ['KeyE'], melee: ['KeyF'],
+  camera: ['KeyV'], shoulder: ['Tab'], pause: ['Escape', 'KeyP'],
+};
+
+/** Standard-mapping gamepad button indices → actions (README §16.2). */
+const PAD_BUTTONS: Partial<Record<Action, number[]>> = {
+  jump: [0], dodge: [1], interact: [2], crow: [3],
+  melee: [5], aim: [6], draw: [7], pause: [9],
+  sprint: [10], camera: [11],
+  ink1: [12], ink2: [15], ink3: [13], ink4: [14],
+};
+
+export function keyLabel(code: string): string {
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  const map: Record<string, string> = {
+    Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'Mouse4', Mouse4: 'Mouse5',
+    WheelUp: 'Wheel ↑', WheelDown: 'Wheel ↓', Space: 'Space', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift',
+    ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt', Escape: 'Esc',
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Tab: 'Tab', Enter: 'Enter',
+  };
+  return map[code] ?? code;
+}
+
+export class Input {
+  bindings: Bindings;
+  mouseSensitivity = 1;
+  padSensitivity = 1;
+  invertY = false;
+
+  private down = new Set<string>();
+  private pressedCodes = new Set<string>();
+  private releasedCodes = new Set<string>();
+  private padDown = new Set<Action>();
+  private padPrev = new Set<Action>();
+  private mouseDX = 0;
+  private mouseDY = 0;
+  private padMove = { x: 0, y: 0 };
+  private padLook = { x: 0, y: 0 };
+  private captureCb: ((code: string) => void) | null = null;
+  usingGamepad = false;
+  pointerLocked = false;
+  enabled = false;
+
+  constructor(private readonly element: HTMLElement, bindings?: Partial<Bindings>) {
+    this.bindings = { ...DEFAULT_BINDINGS, ...(bindings ?? {}) };
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('mousedown', this.onMouseDown);
+    window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('mousemove', this.onMouseMove);
+    window.addEventListener('wheel', this.onWheel, { passive: true });
+    window.addEventListener('blur', () => this.clear());
+    window.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); });
+    document.addEventListener('pointerlockchange', () => {
+      this.pointerLocked = document.pointerLockElement === this.element;
+    });
+  }
+
+  requestPointerLock(): void {
+    if (document.pointerLockElement !== this.element) {
+      const p = this.element.requestPointerLock?.() as unknown;
+      if (p && typeof (p as Promise<void>).catch === 'function') (p as Promise<void>).catch(() => undefined);
+    }
+  }
+
+  exitPointerLock(): void {
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /** Next physical input is reported to `cb` instead of gameplay (rebinding UI). */
+  captureNext(cb: (code: string) => void): void {
+    this.captureCb = cb;
+  }
+
+  private press(code: string): void {
+    if (this.captureCb) {
+      const cb = this.captureCb;
+      this.captureCb = null;
+      cb(code);
+      return;
+    }
+    if (!this.down.has(code)) this.pressedCodes.add(code);
+    this.down.add(code);
+    this.usingGamepad = false;
+  }
+
+  private release(code: string): void {
+    if (this.down.has(code)) this.releasedCodes.add(code);
+    this.down.delete(code);
+  }
+
+  private onKeyDown = (e: KeyboardEvent): void => {
+    if (e.repeat) return;
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && !this.captureCb) return;
+    if (this.enabled && (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'AltLeft')) e.preventDefault();
+    this.press(e.code);
+  };
+  private onKeyUp = (e: KeyboardEvent): void => this.release(e.code);
+  private onMouseDown = (e: MouseEvent): void => {
+    if (!this.enabled && !this.captureCb) return;
+    if (this.enabled && !this.pointerLocked && !this.captureCb) return;
+    this.press(`Mouse${e.button}`);
+  };
+  private onMouseUp = (e: MouseEvent): void => this.release(`Mouse${e.button}`);
+  private onMouseMove = (e: MouseEvent): void => {
+    if (!this.pointerLocked) return;
+    this.mouseDX += e.movementX;
+    this.mouseDY += e.movementY;
+    this.usingGamepad = false;
+  };
+  private onWheel = (e: WheelEvent): void => {
+    if (!this.enabled && !this.captureCb) return;
+    const code = e.deltaY > 0 ? 'WheelDown' : 'WheelUp';
+    this.press(code);
+    this.release(code);
+  };
+
+  clear(): void {
+    for (const c of this.down) this.releasedCodes.add(c);
+    this.down.clear();
+  }
+
+  /** Poll gamepads; call once per frame before gameplay reads input. */
+  pollGamepad(): void {
+    this.padPrev = new Set(this.padDown);
+    this.padDown.clear();
+    this.padMove.x = this.padMove.y = this.padLook.x = this.padLook.y = 0;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const pad of pads) {
+      if (!pad || !pad.connected) continue;
+      const dz = (v: number): number => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
+      const mx = dz(pad.axes[0] ?? 0), my = dz(pad.axes[1] ?? 0);
+      const lx = dz(pad.axes[2] ?? 0), ly = dz(pad.axes[3] ?? 0);
+      this.padMove.x += mx;
+      this.padMove.y += -my;
+      this.padLook.x += lx;
+      this.padLook.y += ly;
+      for (const [action, idxs] of Object.entries(PAD_BUTTONS) as [Action, number[]][]) {
+        for (const i of idxs) {
+          const b = pad.buttons[i];
+          if (b && (b.pressed || b.value > 0.4)) this.padDown.add(action);
+        }
+      }
+      if (Math.abs(mx) + Math.abs(my) + Math.abs(lx) + Math.abs(ly) > 0 || this.padDown.size > 0) this.usingGamepad = true;
+      break;
+    }
+  }
+
+  isDown(a: Action): boolean {
+    if (this.padDown.has(a)) return true;
+    for (const c of this.bindings[a]) if (this.down.has(c)) return true;
+    return false;
+  }
+
+  pressed(a: Action): boolean {
+    if (this.padDown.has(a) && !this.padPrev.has(a)) return true;
+    for (const c of this.bindings[a]) if (this.pressedCodes.has(c)) return true;
+    return false;
+  }
+
+  released(a: Action): boolean {
+    if (!this.padDown.has(a) && this.padPrev.has(a)) return true;
+    for (const c of this.bindings[a]) if (this.releasedCodes.has(c)) return true;
+    return false;
+  }
+
+  /** Movement axis in [-1,1]² (x = right, y = forward). */
+  move(): { x: number; y: number } {
+    let x = (this.isDown('right') ? 1 : 0) - (this.isDown('left') ? 1 : 0);
+    let y = (this.isDown('forward') ? 1 : 0) - (this.isDown('back') ? 1 : 0);
+    x += this.padMove.x;
+    y += this.padMove.y;
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+    return { x, y };
+  }
+
+  /** Look delta in radians for this frame. */
+  look(dt: number): { x: number; y: number } {
+    const mouseScale = 0.0022 * this.mouseSensitivity;
+    const padScale = 3.2 * this.padSensitivity * dt;
+    const x = this.mouseDX * mouseScale + this.padLook.x * padScale;
+    let y = this.mouseDY * mouseScale + this.padLook.y * padScale;
+    if (this.invertY) y = -y;
+    return { x, y };
+  }
+
+  endFrame(): void {
+    this.pressedCodes.clear();
+    this.releasedCodes.clear();
+    this.mouseDX = 0;
+    this.mouseDY = 0;
+  }
+}

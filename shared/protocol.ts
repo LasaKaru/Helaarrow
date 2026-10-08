@@ -1,0 +1,201 @@
+/**
+ * Wire protocol between game clients and the room server.
+ *
+ * Topology (co-op phase, see README §14.8): the server owns rooms, membership
+ * and host election and relays traffic. The elected *host* client is
+ * authoritative for enemies, banner sites and the director; every client is
+ * authoritative for its own avatar. Messages are small JSON objects; the
+ * `t` field is the discriminator.
+ */
+
+export const PROTOCOL_VERSION = 1;
+export const MAX_ROOM_PLAYERS = 4;
+export const MAX_MESSAGE_BYTES = 16 * 1024;
+
+export interface PlayerLook {
+  hair: string;
+  skin: string;
+  cape: string;
+  top: string;
+  skirt: string;
+  legs: string;
+  bow: string;
+  inkReactive: boolean;
+}
+
+/** Compact avatar state sent ~20 Hz. */
+export interface AvatarState {
+  /** position x, y, z */
+  p: [number, number, number];
+  /** body yaw */
+  y: number;
+  /** aim pitch */
+  ap: number;
+  /** horizontal speed */
+  sp: number;
+  /** flags bitfield: 1 grounded, 2 aiming, 4 crow, 8 crouch, 16 sprint, 32 dead, 64 glide, 128 dodge */
+  f: number;
+  /** draw amount 0..1 */
+  d: number;
+  /** active ink */
+  i: number;
+  /** health 0..100 */
+  h: number;
+}
+
+/** Enemy snapshot row: [id, kind, x, y, z, yaw, hp01, state, burning(0/1), siteId] */
+export type EnemyRow = [number, number, number, number, number, number, number, number, number, number];
+
+export interface SiteRow {
+  id: number;
+  /** 0 corrupted, 1 siege running, 2 captured */
+  s: number;
+  wave: number;
+}
+
+export interface WorldSnapshot {
+  enemies: EnemyRow[];
+  sites: SiteRow[];
+  kills: number;
+  boss: number; // 0 none, 1 alive, 2 defeated
+  phase: string;
+  mode: string;
+}
+
+/** Gameplay events relayed to everyone in the room. */
+export type GameEvent =
+  | { k: 'arrow'; o: [number, number, number]; v: [number, number, number]; i: number }
+  | { k: 'hit'; e: number; dmg: number; i: number; head: boolean; dir: [number, number, number] }
+  | { k: 'hurt'; to: string; dmg: number; from: [number, number, number] }
+  | { k: 'fx'; f: 'explode' | 'flowers' | 'shards' | 'slam'; p: [number, number, number]; c?: number }
+  | { k: 'rock'; o: [number, number, number]; v: [number, number, number] }
+  | { k: 'plant'; site: number }
+  | { k: 'revive'; to: string }
+  | { k: 'kill'; by: string; kind: number }
+  | { k: 'chat'; text: string };
+
+export type ClientMessage =
+  | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook }
+  | { t: 'state'; s: AvatarState }
+  | { t: 'world'; w: WorldSnapshot }
+  | { t: 'ev'; e: GameEvent }
+  | { t: 'ping'; n: number };
+
+export interface PeerInfo {
+  id: string;
+  name: string;
+  look: PlayerLook;
+}
+
+export type ServerMessage =
+  | { t: 'welcome'; id: string; room: string; host: string; peers: PeerInfo[] }
+  | { t: 'join'; peer: PeerInfo }
+  | { t: 'leave'; id: string }
+  | { t: 'host'; id: string }
+  | { t: 'state'; id: string; s: AvatarState }
+  | { t: 'world'; w: WorldSnapshot }
+  | { t: 'ev'; id: string; e: GameEvent }
+  | { t: 'pong'; n: number }
+  | { t: 'error'; message: string };
+
+export const DEFAULT_LOOK: PlayerLook = {
+  hair: '#4b3fd1',
+  skin: '#f3c9a8',
+  cape: '#e0102f',
+  top: '#d9d9de',
+  skirt: '#4a4a52',
+  legs: '#e8752a',
+  bow: '#b5121b',
+  inkReactive: true,
+};
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+export function sanitizeName(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw : '';
+  const clean = s.replace(/[^\p{L}\p{N} _\-.]/gu, '').trim().slice(0, 16);
+  return clean.length > 0 ? clean : 'Archer';
+}
+
+export function sanitizeRoom(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw : '';
+  return s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+export function sanitizeLook(raw: unknown): PlayerLook {
+  const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const pick = (k: keyof PlayerLook): string => {
+    const v = src[k];
+    return typeof v === 'string' && HEX.test(v) ? v : (DEFAULT_LOOK[k] as string);
+  };
+  return {
+    hair: pick('hair'),
+    skin: pick('skin'),
+    cape: pick('cape'),
+    top: pick('top'),
+    skirt: pick('skirt'),
+    legs: pick('legs'),
+    bow: pick('bow'),
+    inkReactive: typeof src.inkReactive === 'boolean' ? src.inkReactive : true,
+  };
+}
+
+function isNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+function isVec3(v: unknown): v is [number, number, number] {
+  return Array.isArray(v) && v.length === 3 && v.every(isNum);
+}
+
+export function isAvatarState(s: unknown): s is AvatarState {
+  if (!s || typeof s !== 'object') return false;
+  const a = s as Record<string, unknown>;
+  return isVec3(a.p) && isNum(a.y) && isNum(a.ap) && isNum(a.sp) && isNum(a.f) && isNum(a.d) && isNum(a.i) && isNum(a.h);
+}
+
+export function isGameEvent(e: unknown): e is GameEvent {
+  if (!e || typeof e !== 'object') return false;
+  const k = (e as { k?: unknown }).k;
+  switch (k) {
+    case 'arrow': {
+      const a = e as Record<string, unknown>;
+      return isVec3(a.o) && isVec3(a.v) && isNum(a.i);
+    }
+    case 'hit': {
+      const a = e as Record<string, unknown>;
+      return isNum(a.e) && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= 1000 && isNum(a.i) && typeof a.head === 'boolean' && isVec3(a.dir);
+    }
+    case 'hurt': {
+      const a = e as Record<string, unknown>;
+      return typeof a.to === 'string' && isNum(a.dmg) && isVec3(a.from);
+    }
+    case 'fx': {
+      const a = e as Record<string, unknown>;
+      return (a.f === 'explode' || a.f === 'flowers' || a.f === 'shards' || a.f === 'slam') && isVec3(a.p);
+    }
+    case 'rock': {
+      const a = e as Record<string, unknown>;
+      return isVec3(a.o) && isVec3(a.v);
+    }
+    case 'plant':
+      return isNum((e as Record<string, unknown>).site);
+    case 'revive':
+      return typeof (e as Record<string, unknown>).to === 'string';
+    case 'kill':
+      return typeof (e as Record<string, unknown>).by === 'string';
+    case 'chat': {
+      const t = (e as Record<string, unknown>).text;
+      return typeof t === 'string' && t.length <= 200;
+    }
+    default:
+      return false;
+  }
+}
+
+export function encodeFlags(f: {
+  grounded: boolean; aiming: boolean; crow: boolean; crouch: boolean; sprint: boolean; dead: boolean; glide: boolean; dodge: boolean;
+}): number {
+  return (f.grounded ? 1 : 0) | (f.aiming ? 2 : 0) | (f.crow ? 4 : 0) | (f.crouch ? 8 : 0) |
+    (f.sprint ? 16 : 0) | (f.dead ? 32 : 0) | (f.glide ? 64 : 0) | (f.dodge ? 128 : 0);
+}
