@@ -551,3 +551,17 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .boon-key { position: absolute; left: 6px; top: 4px; font-family: var(--brush); opacity: 0.6; }
 .omen-chip { position: absolute; top: 320px; right: 16px; font-size: 15px; background: #111; color: #efede6; border: 2px solid #b5121b; padding: 1px 8px; scale: var(--ui-scale); transform-origin: top right; }
 .omen-chip.hidden { display: none; }
+
+/* Banner War (README §14.9). */
+.nameplate.team-blue { color: #1e3bd6; }
+.nameplate.team-crimson { color: #b5121b; }
+.warbar { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; font-family: var(--brush); background: var(--paper); border: 3px solid var(--ink); padding: 3px 12px; box-shadow: 3px 3px 0 rgba(17, 17, 17, 0.8); }
+.warbar.hidden { display: none; }
+.warbar b { font-size: 18px; }
+.warbar .t0 { color: #1e3bd6; }
+.warbar .t1 { color: #b5121b; }
+.warbar b.me { text-decoration: underline; }
+.war-site { width: 24px; height: 24px; border: 2px solid var(--ink); display: grid; place-items: center; font-size: 13px; background: linear-gradient(to top, var(--c) var(--p), transparent var(--p)); }
+.war-site.o0 { background: #1e3bd6; color: #fff; }
+.war-site.o1 { background: #b5121b; color: #fff; }
+.war-time { font-size: 14px; opacity: 0.8; margin-left: 4px; }

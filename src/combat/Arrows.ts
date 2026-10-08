@@ -41,6 +41,8 @@ interface Arrow {
   draw: number;
   perfect: boolean;
   local: boolean;
+  /** Shooter id (remote arrows; Banner War hits). */
+  owner: string;
   paint: boolean;
   life: number;
   stuck: boolean;
@@ -70,6 +72,10 @@ export class Arrows {
   ) {}
 
   /** Velocity that carries an arrow from `origin` to `target`. */
+  /** Banner War (README §14.9): archer hit test and the hit callback, set by the game. */
+  static pvp: ((a: { local: boolean; owner: string }, p0: THREE.Vector3, p1: THREE.Vector3) => { t: number; head: boolean; id: string } | null) | null = null;
+  static onPvp: (hit: { local: boolean; owner: string; ink: number; draw: number; perfect: boolean; head: boolean; id: string; pos: THREE.Vector3; dir: THREE.Vector3 }) => void = () => undefined;
+
   /** Weather wind pushing arrows in flight (m/s²). */
   static readonly wind = new THREE.Vector3();
 
@@ -86,7 +92,7 @@ export class Arrows {
     return out.set((dx / horiz) * c * speed, Math.sin(angle) * speed, (dz / horiz) * c * speed);
   }
 
-  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false): void {
+  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false, owner = ''): void {
     const mesh = new THREE.Mesh(this.geo, this.mat);
     mesh.castShadow = true;
     mesh.position.copy(origin);
@@ -94,7 +100,7 @@ export class Arrows {
     this.group.add(mesh, trail);
     const pts = Array.from({ length: TRAIL_POINTS }, () => origin.clone());
     this.arrows.push({
-      mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local, paint,
+      mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local, paint, owner,
       life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(),
     });
   }
@@ -157,6 +163,17 @@ export class Arrows {
     const dir = this._seg.subVectors(a.pos, a.prev);
     const len = dir.length();
     if (len < 1e-6) return;
+    // Rival archers (Banner War).
+    if (Arrows.pvp && !a.paint) {
+      const ph = Arrows.pvp(a, a.prev, a.pos);
+      if (ph) {
+        const p = a.prev.clone().lerp(a.pos, ph.t);
+        Arrows.onPvp({ local: a.local, owner: a.owner, ink: a.ink, draw: a.draw, perfect: a.perfect, head: ph.head, id: ph.id, pos: p, dir: dir.clone().normalize() });
+        a.life = 0;
+        a.mesh.visible = false;
+        return;
+      }
+    }
     // Enemies first (they stand in front of terrain).
     const hit = this.query.raycastEnemies(a.prev, a.pos, a.hitIds);
     if (hit) {

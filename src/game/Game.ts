@@ -48,6 +48,8 @@ import { Profile } from './Profile';
 import { buildCodexPanel } from '../ui/CodexPanel';
 import { placeId } from '../../shared/codex';
 import { BoonPicker } from '../ui/BoonPicker';
+import { War } from './War';
+import { PVP_DAMAGE, RESPAWN_TIME, TEAM_NAMES, owner as siteOwner } from '../../shared/war';
 import { CURSES, applyRunMods, curseEffects, rollBoons, scoreMultiplier, type CurseDef } from '../../shared/modifiers';
 import { buildChallengesPanel } from '../ui/ChallengesPanel';
 import { submitScore } from '../net/Leaderboard';
@@ -128,6 +130,10 @@ export class Game implements GameContext {
   private runBoons: string[] = [];
   private boons!: BoonPicker;
   private cursesSeen = 0;
+  /** Banner War controller while the mode is 'war' (README §14.9). */
+  private war: War | null = null;
+  private warTeamSeen = -1;
+  private warEnded = false;
   private movesSeen = 0;
   private driveAcc = 0;
   private xpPending = 0;
@@ -1041,8 +1047,12 @@ export class Game implements GameContext {
       this.loadZone(w.zone as ZoneId);
       this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
     }
-    if (w.mode !== this.siege.mode && (w.mode === 'campaign' || w.mode === 'endless')) {
+    if (w.mode !== this.siege.mode && (w.mode === 'campaign' || w.mode === 'endless' || w.mode === 'war')) {
       this.siege = this.makeSiege(w.mode);
+    }
+    if (w.war && this.siege.mode === 'war') {
+      this.syncWar();
+      for (const f of this.war!.apply(w.war)) this.onWarFlip(f.site, f.team);
     }
     const prevPhase = this.siege.phase;
     const res = this.siege.applySnapshot(w);
@@ -1063,9 +1073,12 @@ export class Game implements GameContext {
       case 'arrow': {
         const o = new THREE.Vector3(...e.o);
         const v = new THREE.Vector3(...e.v);
-        this.arrows.fire(o, v, e.i, 1, false, false);
+        this.arrows.fire(o, v, e.i, 1, false, false, false, id);
         break;
       }
+      case 'pvp':
+        this.onPvpEvent(id, e);
+        break;
       case 'hit':
         if (this.authority && e.e >= SEAL_ID) this.colossus.damage(e.e, Math.min(e.dmg, 400));
         else if (this.authority) {
@@ -1393,6 +1406,13 @@ export class Game implements GameContext {
 
   private syncBanners(): void {
     const banners = this.world.siteBanners;
+    if (this.siege.mode === 'war' && this.war) {
+      banners.forEach((b, i) => {
+        b.group.visible = i < this.zone.sites.length;
+        if (b.group.visible) b.setTeam(this.war!.ownerOf(i) === 0 ? 'blue' : 'red');
+      });
+      return;
+    }
     if (this.siege.mode === 'endless') {
       banners.forEach((b, i) => { b.group.visible = i === 0; });
     } else {
@@ -1677,6 +1697,143 @@ export class Game implements GameContext {
   lastPhoto = 0;
 
   /** Mission journal: sieges plus side missions. */
+  // --- Banner War (README §14.9) ------------------------------------------------------------
+  /** Create or drop the war controller to match the siege mode, and wire the arrow hooks. */
+  private syncWar(): void {
+    if (this.siege.mode !== 'war') {
+      if (this.war) {
+        this.war = null;
+        Arrows.pvp = null;
+        this.hud.setWar(null);
+        for (const r of this.remotes.values()) r.setTeam(-1);
+      }
+      return;
+    }
+    if (this.war) return;
+    this.war = new War(this.siege.sites.map((s) => s.pos));
+    this.warTeamSeen = -1;
+    this.warEnded = false;
+    Arrows.pvp = (a, p0, p1) => this.pvpTest(a, p0, p1);
+    Arrows.onPvp = (hit) => this.onPvpHit(hit);
+  }
+
+  /** Base for the local archer's team: Blue at the zone start, Crimson at the Warden's ring. */
+  private warBase(): THREE.Vector3 {
+    const t = this.war?.team(this.localId) ?? 0;
+    const [x, z] = t === 0 ? this.zone.spawn : this.zone.boss;
+    const a = Math.random() * Math.PI * 2;
+    return new THREE.Vector3(x + Math.cos(a) * 4, 0, z + Math.sin(a) * 4);
+  }
+
+  /** Arrow vs archer capsule: remote arrows test you (damage), your arrows test rivals (visuals). */
+  private pvpTest(a: { local: boolean; owner: string }, p0: THREE.Vector3, p1: THREE.Vector3): { t: number; head: boolean; id: string } | null {
+    const war = this.war;
+    if (!war || war.state.winner >= 0) return null;
+    const hit = (base: THREE.Vector3, id: string): { t: number; head: boolean; id: string } | null => {
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 6;
+        const x = p0.x + (p1.x - p0.x) * t, y = p0.y + (p1.y - p0.y) * t, z = p0.z + (p1.z - p0.z) * t;
+        if (Math.hypot(x - base.x, z - base.z) < 0.5 && y > base.y && y < base.y + 1.85) return { t, head: y > base.y + 1.45, id };
+      }
+      return null;
+    };
+    if (!a.local) {
+      const ts = war.team(a.owner), me = war.team(this.localId);
+      if (ts === undefined || me === undefined || ts === me || this.player.downed || this.player.isCrow) return null;
+      return hit(this.player.pos, this.localId);
+    }
+    const me = war.team(this.localId);
+    for (const r of this.remotes.values()) {
+      const t = war.team(r.id);
+      if (t === undefined || t === me || r.downed || r.isCrow) continue;
+      const h = hit(r.pos, r.id);
+      if (h) return h;
+    }
+    return null;
+  }
+
+  private onPvpHit(h: { local: boolean; owner: string; ink: number; draw: number; perfect: boolean; head: boolean; id: string; pos: THREE.Vector3; dir: THREE.Vector3 }): void {
+    this.effects.inkStar(h.pos, h.head ? 1.1 : 0.8, h.ink === 0 ? undefined : ARROW_COLORS[h.ink]);
+    if (h.local) return;
+    // You were hit: the victim decides and tells everyone.
+    const dmg = Math.round(arrowDamage({ ink: h.ink, draw: h.draw, perfect: h.perfect, head: h.head }) * PVP_DAMAGE);
+    const wasDown = this.player.downed;
+    this.player.takeDamage(dmg, h.pos.clone().sub(h.dir), this.cam.yaw);
+    const dead = !wasDown && this.player.downed;
+    this.send({ k: 'pvp', by: h.owner, dmg, dead, head: h.head });
+    if (dead) {
+      const who = this.remotes.get(h.owner)?.name ?? 'A rival';
+      this.hud.feedLine(`${who} banished you`);
+      if (this.authority) this.war?.kill(h.owner);
+    }
+  }
+
+  private onPvpEvent(victim: string, e: { by: string; dmg: number; dead: boolean; head: boolean }): void {
+    const vName = this.remotes.get(victim)?.name ?? 'Someone';
+    if (e.by === this.localId) {
+      this.hud.hitMarker(e.head, e.dead);
+      const r = this.remotes.get(victim);
+      if (r) this.hud.damageNumber(r.pos.clone().setY(r.pos.y + 1.8), e.dmg, e.head);
+      if (e.dead) {
+        this.hud.toast(`You banished ${vName} (+5)`);
+        this.gainXp(40);
+      }
+    }
+    if (e.dead) {
+      const by = e.by === this.localId ? this.player.name : this.remotes.get(e.by)?.name ?? 'Someone';
+      if (e.by !== this.localId) this.hud.feedLine(`${by} banished ${vName}`);
+      if (this.authority) this.war?.kill(e.by);
+    }
+  }
+
+  private onWarFlip(site: number, team: number): void {
+    const name = this.zone.siteNames[site] ?? `Site ${site + 1}`;
+    const mine = team === this.war?.team(this.localId);
+    this.hud.toast(`${mine ? '🔵' : '🔴'} ${TEAM_NAMES[team]} took ${name}`);
+    if (mine) this.audio.victory();
+    else this.audio.horn();
+    this.syncBanners();
+  }
+
+  /** Per-frame war upkeep: host scoring, team setup, HUD and the result. */
+  private updateWar(dt: number, playing: boolean): void {
+    this.syncWar();
+    const war = this.war;
+    if (!war) return;
+    if (this.authority && playing) {
+      const players = this.targets().filter((t) => t.id === this.localId || this.remotes.has(t.id));
+      for (const f of war.update(dt, players)) this.onWarFlip(f.site, f.team);
+    }
+    const me = war.team(this.localId) ?? -1;
+    if (me !== this.warTeamSeen && me >= 0) {
+      // First time we know our team: go to base.
+      this.warTeamSeen = me;
+      const b = this.warBase();
+      this.player.spawn(b.x, b.z, this.player.yaw);
+      this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
+      this.hud.showBanner(`TEAM ${TEAM_NAMES[me as 0 | 1].toUpperCase()}`, 'Hold the banner sites · banish rival archers', 3.5);
+      this.syncBanners();
+    }
+    for (const r of this.remotes.values()) r.setTeam(war.team(r.id) ?? -1);
+    const st = war.state;
+    this.hud.setWar({ score: st.score, owners: st.sites.map(siteOwner), progress: st.sites, time: st.time, myTeam: me });
+    if (st.winner >= 0 && !this.warEnded && this.state === 'playing') {
+      this.warEnded = true;
+      const title = st.winner === 2 ? 'DRAW' : st.winner === me ? 'VICTORY' : 'DEFEAT';
+      this.hud.showBanner(title, `Blue ${Math.floor(st.score[0])} · Crimson ${Math.floor(st.score[1])}`, 5);
+      this.audio.victory();
+      if (st.winner === me) this.gainXp(400);
+      window.setTimeout(() => {
+        if (this.state !== 'playing') return;
+        this.state = 'ended';
+        this.input.enabled = false;
+        this.input.exitPointerLock();
+        this.menu.inGame = true;
+        this.menu.showEnd(title, [`Blue ${Math.floor(st.score[0])} — ${Math.floor(st.score[1])} Crimson`, `You banished ${this.player.kills} Yakshas this match.`], null);
+      }, 4500);
+    }
+  }
+
   /** An Omen fell (README §6.4): announce the curse, then offer three boons. */
   private onOmen(c: CurseDef): void {
     const curses = this.siege.curses;
@@ -2065,6 +2222,7 @@ export class Game implements GameContext {
     }
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
     if (playing && this.storyOn && !this.photo.active) this.story.update();
+    this.updateWar(dt, playing);
     // Challenge stats that are easiest to sample per frame: parkour moves and distance driven.
     const mv = this.player.moves;
     const movesNow = mv.mantles + mv.vaults + mv.climbs + mv.wallRuns + mv.wallJumps + mv.rolls;
@@ -2213,7 +2371,7 @@ export class Game implements GameContext {
         this.worldSendT -= realDt;
         if (this.worldSendT <= 0) {
           this.worldSendT = 1 / 12;
-          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id });
+          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id, war: this.war?.state });
         }
       }
     }
@@ -2367,13 +2525,20 @@ export class Game implements GameContext {
       this.hud.setDowned(null);
       return;
     }
-    const alliesUp = [...this.remotes.values()].some((r) => !r.downed);
-    const wait = alliesUp ? 25 : 3.5;
+    const inWar = this.siege.mode === 'war';
+    const alliesUp = !inWar && [...this.remotes.values()].some((r) => !r.downed);
+    const wait = inWar ? RESPAWN_TIME : alliesUp ? 25 : 3.5;
     const left = Math.max(0, wait - p.downedTime);
     this.hud.setDowned(alliesUp ? `DOWN — an ally can revive you (${Math.ceil(left)}s)` : `Respawning in ${Math.ceil(left)}…`);
     if (left <= 0) {
-      // Respawn at the nearest reclaimed banner (or the start).
+      // Respawn at the nearest reclaimed banner (or the start); in Banner War, at your team's base.
       let spawn = new THREE.Vector3(this.zone.spawn[0], 0, this.zone.spawn[1]);
+      if (inWar) {
+        const b = this.warBase();
+        p.spawn(b.x, b.z, p.yaw);
+        this.cam.snapTo(p.pivot(new THREE.Vector3()));
+        return;
+      }
       let best = Infinity;
       for (const s of this.siege.sites) {
         if (s.state !== 2) continue;
@@ -2449,6 +2614,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
+    if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     this.hud.setObjective(obj);
 
     // Boss bar.

@@ -69,6 +69,8 @@ export class Hud {
   private readonly weatherChip: HTMLDivElement;
   private readonly comboEl: HTMLDivElement;
   private readonly omenChip: HTMLDivElement;
+  private readonly warBar: HTMLDivElement;
+  private warKey = '';
   private readonly levelFill: HTMLDivElement;
   private readonly levelText: HTMLSpanElement;
   private levelKey = '';
@@ -139,7 +141,8 @@ export class Hud {
     this.weatherChip = h('div', { class: 'weather-chip hidden' });
     this.comboEl = h('div', { class: 'combo hidden' });
     this.omenChip = h('div', { class: 'omen-chip hidden' });
-    this.root.append(this.weatherChip, this.comboEl, this.omenChip);
+    this.warBar = h('div', { class: 'warbar hidden' });
+    this.root.append(this.weatherChip, this.comboEl, this.omenChip, this.warBar);
     this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
@@ -251,6 +254,18 @@ export class Hud {
     void this.comboEl.offsetWidth;
     this.comboEl.classList.add('pop');
     this.comboEl.innerHTML = `<b>INK COMBO ×${count}</b><span style="color:${color}">${name}</span>`;
+  }
+
+  /** Banner War scoreboard: team scores, site owners and the clock. */
+  setWar(w: { score: [number, number]; owners: number[]; progress: number[]; time: number; myTeam: number } | null): void {
+    this.warBar.classList.toggle('hidden', !w);
+    if (!w) return;
+    const m = Math.floor(w.time / 60), s = Math.floor(w.time % 60);
+    const key = `${Math.floor(w.score[0])}|${Math.floor(w.score[1])}|${w.owners.join()}|${w.progress.map((p) => Math.round(p * 10)).join()}|${m}:${s}|${w.myTeam}`;
+    if (key === this.warKey) return;
+    this.warKey = key;
+    const site = (o: number, p: number, i: number): string => `<span class="war-site o${o}" style="--p:${Math.round(Math.abs(p) * 100)}%;--c:${p >= 0 ? '#1e3bd6' : '#b5121b'}">${'ABC'[i] ?? i + 1}</span>`;
+    this.warBar.innerHTML = `<b class="t0${w.myTeam === 0 ? ' me' : ''}">BLUE ${Math.floor(w.score[0])}</b>${w.owners.map((o, i) => site(o, w.progress[i], i)).join('')}<b class="t1${w.myTeam === 1 ? ' me' : ''}">${Math.floor(w.score[1])} CRIMSON</b><span class="war-time">${m}:${String(s).padStart(2, '0')}</span>`;
   }
 
   /** Endless Siege curses in play and the score multiplier. */

@@ -256,7 +256,8 @@ export class Menu {
     const code = h('input', { class: 'field code', maxlength: 6, placeholder: 'ROOM' }) as HTMLInputElement;
     const mode = h('select', { class: 'field' },
       h('option', { value: 'campaign', text: 'Campaign' }),
-      h('option', { value: 'endless', text: 'Endless Siege' })) as HTMLSelectElement;
+      h('option', { value: 'endless', text: 'Endless Siege' }),
+      h('option', { value: 'war', text: 'Banner War (PvP, teams)' })) as HTMLSelectElement;
     const zone = h('select', { class: 'field' }, ...Object.values(ZONES).map((z) =>
       h('option', { value: String(z.id), text: z.name, selected: z.id === this.selectedZone }))) as HTMLSelectElement;
     const saveName = (): void => {

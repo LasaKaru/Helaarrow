@@ -8,7 +8,7 @@ import type { GameContext, TargetInfo } from './context';
 import { TAU } from '../core/math';
 import { CURSES, curseEffects, omenAfterWave, rollCurse, type CurseDef } from '../../shared/modifiers';
 
-export type GameMode = 'campaign' | 'endless';
+export type GameMode = 'campaign' | 'endless' | 'war';
 export type Phase = 'explore' | 'siege' | 'boss' | 'victory';
 
 export interface SiteState {
@@ -68,7 +68,7 @@ export class Siege {
 
   /** Nearest corrupted site within plant range. */
   plantableSite(pos: THREE.Vector3): SiteState | null {
-    if (this.phase === 'siege' || this.phase === 'victory') return null;
+    if (this.phase === 'siege' || this.phase === 'victory' || this.mode === 'war') return null;
     for (const s of this.sites) {
       if (s.state === 0 && Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z) < 7) return s;
     }
@@ -179,7 +179,7 @@ export class Siege {
         this.roamTimer = 14 + Math.random() * 10;
         let roaming = 0;
         for (const e of this.enemies.enemies.values()) if (e.alive && e.siteId === -1) roaming++;
-        const cap = 4 + targets.length * 2;
+        const cap = this.mode === 'war' ? 2 + targets.length : 4 + targets.length * 2;
         if (roaming < cap) {
           const t = targets[Math.floor(Math.random() * targets.length)];
           const p = this.spawnPoint(t.pos, 45, 70, targets);

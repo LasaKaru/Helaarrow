@@ -85,6 +85,8 @@ export interface WorldSnapshot {
   zone?: number;
   /** Endless Siege curses in play (README §6.4). */
   curses?: string[];
+  /** Banner War state (README §14.9). */
+  war?: unknown;
 }
 
 export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder', 'bwave', 'bbone', 'bpool', 'bline', 'bleap', 'bphase', 'storm', 'react'] as const;
@@ -106,7 +108,9 @@ export type GameEvent =
   | { k: 'ping'; p: [number, number, number] }
   | { k: 'mission'; id: string }
   | { k: 'paint'; kind: 'bridge' | 'vine'; v: number[] }
-  | { k: 'colossus'; v: number[] };
+  | { k: 'colossus'; v: number[] }
+  /** Banner War: the victim reports a PvP hit (and whether it banished them). */
+  | { k: 'pvp'; by: string; dmg: number; dead: boolean; head: boolean };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook }
@@ -260,6 +264,10 @@ export function isGameEvent(e: unknown): e is GameEvent {
     case 'paint': {
       const a = e as Record<string, unknown>;
       return (a.kind === 'bridge' || a.kind === 'vine') && Array.isArray(a.v) && a.v.length === 6 && a.v.every(isNum);
+    }
+    case 'pvp': {
+      const a = e as Record<string, unknown>;
+      return typeof a.by === 'string' && a.by.length <= 40 && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= 500 && typeof a.dead === 'boolean' && typeof a.head === 'boolean';
     }
     case 'mission': {
       const id = (e as Record<string, unknown>).id;

@@ -77,6 +77,12 @@ export class RemotePlayer {
     this.lastState = s;
   }
 
+  /** Banner War team colour on the nameplate (-1 none). */
+  setTeam(team: number): void {
+    this.label.classList.toggle('team-blue', team === 0);
+    this.label.classList.toggle('team-crimson', team === 1);
+  }
+
   update(dt: number, camera: THREE.Camera, width: number, height: number): void {
     const renderT = performance.now() - 110;
     let a: Sample | undefined;
