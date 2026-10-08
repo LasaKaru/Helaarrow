@@ -9,6 +9,15 @@ import type { GameMode } from '../game/Siege';
 import { ZONES, type ZoneDef } from '../../shared/zones';
 import { ZoneId } from '../../shared/terrain';
 
+export interface SlotSummary {
+  slot: number;
+  zone: ZoneId;
+  updated: number;
+  playTime: string;
+  percent: number;
+  hero: string;
+}
+
 export interface MenuActions {
   play(mode: GameMode, zone: ZoneId): void;
   host(mode: GameMode, zone: ZoneId): void;
@@ -19,6 +28,10 @@ export interface MenuActions {
   map(): void;
   intro(): void;
   tutorial(): void;
+  slots(): (SlotSummary | null)[];
+  newGame(slot: number, zone: ZoneId): void;
+  loadSlot(slot: number): void;
+  deleteSlot(slot: number): void;
   skipTutorial(): void;
   quit(): void;
   settingsChanged(): void;
@@ -26,7 +39,7 @@ export interface MenuActions {
   click(): void;
 }
 
-type Screen = 'title' | 'zones' | 'inventory' | 'journal' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+type Screen = 'title' | 'slots' | 'zones' | 'inventory' | 'journal' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -64,6 +77,7 @@ export class Menu {
     const build: Record<Exclude<Screen, 'none'>, () => HTMLElement> = {
       title: () => this.title(),
       zones: () => this.zones(),
+      slots: () => this.slotsScreen(),
       coop: () => this.coop(),
       wardrobe: () => this.wardrobe(),
       settings: () => this.settingsScreen(),
@@ -143,7 +157,11 @@ export class Menu {
         h('h1', { class: 'logo', text: 'HELARROW' }),
         h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' })),
       h('div', { class: 'stack' },
-        this.button('Play', () => this.show('zones'), 'primary'),
+        ...(() => {
+          const latest = this.actions.slots().filter((s): s is SlotSummary => !!s).sort((a, b) => b.updated - a.updated)[0];
+          return latest ? [this.button(`Continue · ${ZONES[latest.zone].name}`, () => this.actions.loadSlot(latest.slot), 'primary')] : [];
+        })(),
+        this.button('Play', () => this.show('slots'), this.actions.slots().some((s) => s) ? '' : 'primary'),
         this.button('Tutorial', () => this.actions.tutorial()),
         this.button('Endless Siege', () => this.actions.play('endless', this.selectedZone)),
         this.button('Co-op Online', () => this.show('coop')),
@@ -171,13 +189,55 @@ export class Menu {
     return card;
   }
 
+  /** Pick a save slot: continue it, or start a new game in an empty one. */
+  pendingSlot: number | null = null;
+
+  private slotsScreen(): HTMLElement {
+    const cards = this.actions.slots().map((s, i) => {
+      if (!s) {
+        return h('button', { class: 'slot-card empty', onclick: () => { this.actions.click(); this.pendingSlot = i; this.show('zones'); } },
+          h('span', { class: 'slot-num', text: `Slot ${i + 1}` }), h('span', { class: 'slot-zone', text: 'New game' }), h('span', { class: 'slot-meta', text: 'Choose a zone to begin' }));
+      }
+      let armed = false;
+      const del = h('button', { class: 'btn chip ghost', text: 'Delete' }) as HTMLButtonElement;
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.actions.click();
+        if (!armed) {
+          armed = true;
+          del.textContent = 'Confirm delete';
+          return;
+        }
+        this.actions.deleteSlot(i);
+        this.show('slots');
+      });
+      return h('div', { class: 'slot-card' },
+        h('button', { class: 'slot-main', onclick: () => { this.actions.click(); this.actions.loadSlot(i); } },
+          h('span', { class: 'slot-num', text: `Slot ${i + 1} · ${s.hero}` }),
+          h('span', { class: 'slot-zone', text: ZONES[s.zone].name }),
+          h('span', { class: 'slot-meta', text: `${s.percent}% complete · ${s.playTime} · ${new Date(s.updated).toLocaleString()}` }),
+          h('span', { class: 'slot-bar' }, h('span', { style: `width:${s.percent}%` }))),
+        del);
+    });
+    return h('div', { class: 'panel wide' },
+      h('h2', { text: 'Save slots' }),
+      h('p', { class: 'lead', text: 'Progress saves automatically when you reclaim a banner, finish a mission, pause, or every minute.' }),
+      h('div', { class: 'slot-grid' }, ...cards),
+      h('div', { class: 'stack row-end' }, this.back('title')),
+    );
+  }
+
   private zones(): HTMLElement {
     const list = Object.values(ZONES);
     return h('div', { class: 'panel wide' },
       h('h2', { text: 'Choose a zone' }),
       h('p', { class: 'lead', text: 'Each zone has its own landmarks, banner sites and Zone Warden.' }),
-      h('div', { class: 'zone-grid' }, ...list.map((z) => this.zoneCard(z, () => this.actions.play('campaign', z.id)))),
-      h('div', { class: 'stack row-end' }, this.back('title')),
+      h('div', { class: 'zone-grid' }, ...list.map((z) => this.zoneCard(z, () => {
+        if (this.pendingSlot !== null) this.actions.newGame(this.pendingSlot, z.id);
+        else this.actions.play('campaign', z.id);
+        this.pendingSlot = null;
+      }))),
+      h('div', { class: 'stack row-end' }, this.back(this.pendingSlot !== null ? 'slots' : 'title')),
     );
   }
 

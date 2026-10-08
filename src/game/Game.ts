@@ -15,7 +15,7 @@ import { Loot } from '../combat/Loot';
 import { EnemyManager } from '../ai/EnemyManager';
 import { Siege, type GameMode } from './Siege';
 import { Player, BASE_STATS, type FireRequest, type PlayerStats } from '../player/Player';
-import { perksFor } from '../../shared/heroes';
+import { perksFor, HEROES } from '../../shared/heroes';
 import { Inventory } from './Inventory';
 import { inventoryScreen } from '../ui/InventoryPanel';
 import { journalScreen, type JournalEntry } from '../ui/JournalPanel';
@@ -43,6 +43,7 @@ import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
 import { Tutorial, type TutorialStats } from './Tutorial';
+import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
 import { MISSIONS } from '../../shared/missions';
@@ -89,6 +90,12 @@ export class Game implements GameContext {
   readonly tutStats: TutorialStats = { fired: 0, perfect: 0, inkFired: 0, kills: 0, casts: 0, items: 0, mapOpened: 0, talked: 0 };
   tutorial!: Tutorial;
   private dialogOpen = false;
+  /** Active save slot (campaign only), seconds played in it, and the autosave timer. */
+  private slot: number | null = null;
+  private playTime = 0;
+  private saveT = 60;
+  private slotZones: SaveData['zones'] = {};
+  private slotCreated = 0;
   private mapBase: { zone: ZoneId; canvas: HTMLCanvasElement } | null = null;
   private mapView: MapScreenHandle | null = null;
   /** Player-placed waypoint from the world map. */
@@ -203,7 +210,10 @@ export class Game implements GameContext {
         game.hud.setDialog(html);
       },
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
-      completed: (id) => game.send({ k: 'mission', id }),
+      completed: (id) => {
+        game.send({ k: 'mission', id });
+        game.saveNow();
+      },
     });
     this.missions.load(this.zone.id);
 
@@ -242,6 +252,13 @@ export class Game implements GameContext {
       map: () => this.openMap(),
       intro: () => this.playIntro(),
       tutorial: () => this.startGame('campaign', ZoneId.Meadows, true),
+      slots: () => allSlots().map((s) => s && {
+        slot: s.slot, zone: s.zone, updated: s.updated, playTime: formatPlayTime(s.playTime),
+        percent: Math.round(completion(s, (z) => MISSIONS[z].missions.length) * 100), hero: HEROES.find((x) => x.id === s.hero)?.name ?? '',
+      }),
+      newGame: (slot, zone) => this.newGame(slot, zone),
+      loadSlot: (slot) => this.loadSlot(slot),
+      deleteSlot: (slot) => deleteSlot(slot),
       skipTutorial: () => {
         this.tutorial.skip();
         this.menu.tutorialActive = false;
@@ -336,6 +353,73 @@ export class Game implements GameContext {
     this.send({ k: 'ping', p: [p.x, p.y, p.z] });
   }
 
+  // --- Save slots -------------------------------------------------------------------------------
+  private newGame(slot: number, zone: ZoneId): void {
+    deleteSlot(slot);
+    this.slotZones = {};
+    this.slotCreated = Date.now();
+    this.playTime = 0;
+    this.waypoint = null;
+    this.ultCharge = 0;
+    this.inventory.fromJSON(null);
+    this.startGame('campaign', zone, false, slot);
+    this.saveNow(true);
+  }
+
+  private loadSlot(slot: number): void {
+    const data = readSlot(slot);
+    if (!data) return;
+    this.slotZones = data.zones;
+    this.slotCreated = data.created;
+    this.playTime = data.playTime;
+    this.inventory.fromJSON(data.inventory);
+    this.settings.look = data.look;
+    this.settings.hero = data.hero;
+    if (data.loadout.length) this.settings.loadout = data.loadout;
+    this.applyLook(data.look);
+    this.applySettings();
+    this.startGame('campaign', data.zone, false, slot);
+    const [x, , z] = data.pos;
+    if (Math.hypot(x, z) < 320) {
+      this.player.spawn(x, z, data.pos[1]);
+      this.cam.yaw = data.pos[1];
+      this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
+    }
+    this.player.kills = data.kills;
+    this.ultCharge = data.ult;
+    this.waypoint = data.waypoint;
+    this.hud.toast(`Loaded slot ${slot + 1} · ${formatPlayTime(data.playTime)} played`);
+  }
+
+  /** Re-apply this slot's saved progress to the freshly loaded zone. */
+  private applyZoneProgress(): void {
+    const p = this.slotZones[this.zone.id];
+    if (!p) return;
+    this.missions.restore(p.missions);
+    this.siege.restore(p.captured, p.victory);
+    this.syncBanners();
+  }
+
+  /** Write the active slot (solo campaign only). */
+  saveNow(silent = false): void {
+    if (this.slot === null || this.net || this.siege.mode !== 'campaign' || this.state === 'title') return;
+    const progress: ZoneProgress = {
+      captured: this.siege.sites.filter((s) => s.state === 2).map((s) => s.id),
+      victory: this.siege.phase === 'victory',
+      missions: this.missions.doneIds(),
+    };
+    this.slotZones[this.zone.id] = progress;
+    const p = this.player;
+    const ok = writeSlot({
+      v: 1, slot: this.slot, created: this.slotCreated || Date.now(), updated: Date.now(), playTime: this.playTime,
+      zone: this.zone.id, pos: [p.pos.x, p.yaw, p.pos.z], kills: p.kills, ult: this.ultCharge,
+      look: this.settings.look, hero: this.settings.hero, loadout: this.settings.loadout as SaveData['loadout'],
+      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(),
+    });
+    this.saveT = 60;
+    if (ok && !silent) this.hud.saving();
+  }
+
   /** Leaving the title screen: stop the intro and the attract-mode bot. */
   private leaveTitle(): void {
     this.social.clear();
@@ -427,10 +511,12 @@ export class Game implements GameContext {
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
 
-  private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false): void {
+  private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null): void {
     this.audio.init();
     this.leaveTitle();
     this.tutorial.stop();
+    this.slot = mode === 'campaign' ? slot : null;
+    this.saveT = 60;
     this.loadZone(zone);
     this.player.exitVehicle();
     for (const v of this.vehicles.vehicles) v.reset();
@@ -459,6 +545,7 @@ export class Game implements GameContext {
     } else {
       this.hud.showBanner('ENDLESS SIEGE', 'Plant the banner. Hold as long as you can.', 4);
     }
+    if (this.slot !== null) this.applyZoneProgress();
     // First campaign run in Bone Meadows starts the guided tutorial.
     const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
     if (forceTutorial || firstRun) this.tutorial.start();
@@ -469,6 +556,7 @@ export class Game implements GameContext {
     if (this.social.wheelOpen) this.social.closeWheel();
     this.social.closeChat();
     this.menu.tutorialActive = this.tutorial.active;
+    this.saveNow();
     this.state = 'paused';
     this.input.enabled = false;
     this.input.clear();
@@ -490,6 +578,8 @@ export class Game implements GameContext {
   }
 
   private quitToTitle(): void {
+    this.saveNow();
+    this.slot = null;
     this.tutorial.stop();
     this.menu.tutorialActive = false;
     this.closeMapView();
@@ -815,6 +905,7 @@ export class Game implements GameContext {
   }
 
   private onSiteCaptured(): void {
+    window.setTimeout(() => this.saveNow(), 0);
     this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
     this.audio.victory();
     this.player.heal(PLAYER_MAX_HEALTH);
@@ -834,6 +925,7 @@ export class Game implements GameContext {
   private onVictory(): void {
     this.audio.victory();
     this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
+    this.saveNow();
     window.setTimeout(() => {
       if (this.state !== 'playing') return;
       this.state = 'ended';
@@ -843,7 +935,7 @@ export class Game implements GameContext {
       this.menu.showEnd('VICTORY', [
         `${this.siege.kills} ${this.enemyLabel(true).toLowerCase()} banished by your party.`,
         `You banished ${this.player.kills}.`,
-        'More zones — Crimson Steppe, Grey Ruins and Sketch Vale — are on the roadmap.',
+        'Your progress is saved. Choose another zone from the title screen to keep going.',
       ], 'Keep exploring', () => {
         this.state = 'playing';
         this.menu.show('none');
@@ -1153,6 +1245,11 @@ export class Game implements GameContext {
     this.powers.update(dt, this.cam.camera);
     if (this.state !== 'title') this.missions.update(dt);
     this.tutStats.casts = this.powers.casts;
+    if (playing && this.slot !== null) {
+      this.playTime += realDt;
+      this.saveT -= realDt;
+      if (this.saveT <= 0) this.saveNow();
+    }
     if (playing) this.tutorial.update(dt);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);

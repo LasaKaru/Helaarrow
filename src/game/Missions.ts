@@ -367,6 +367,19 @@ export class Missions {
     }
   }
 
+  /** Ids of finished missions (saving). */
+  doneIds(): string[] {
+    return [...this.runs.values()].filter((r) => r.status === 'done').map((r) => r.def.id);
+  }
+
+  /** Mark missions finished (loading a save). */
+  restore(done: string[]): void {
+    for (const id of done) {
+      const r = this.runs.get(id);
+      if (r) r.status = 'done';
+    }
+  }
+
   /** Map markers: mission givers with work on offer, and the active objective's points. */
   markers(): { kind: 'giver' | 'target' | 'relic'; x: number; z: number; label: string }[] {
     const out: { kind: 'giver' | 'target' | 'relic'; x: number; z: number; label: string }[] = [];

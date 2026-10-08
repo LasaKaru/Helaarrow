@@ -232,6 +232,20 @@ export class Hud {
   /** NPC dialogue box. */
   private tutorialEl: HTMLDivElement | null = null;
 
+  private saveEl: HTMLDivElement | null = null;
+  private saveTimer = 0;
+
+  /** Brief "saved" quill in the corner. */
+  saving(): void {
+    if (!this.saveEl) {
+      this.saveEl = h('div', { class: 'save-ind', text: '✎ Saved' });
+      this.root.append(this.saveEl);
+    }
+    this.saveEl.classList.add('on');
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => this.saveEl?.classList.remove('on'), 1600);
+  }
+
   /** Tutorial goal card (left side). */
   setTutorial(html: string | null, step: number, total: number): void {
     if (!this.tutorialEl) {

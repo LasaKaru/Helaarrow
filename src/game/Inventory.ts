@@ -154,9 +154,27 @@ export class Inventory {
     this.onUi();
   }
 
+  toJSON(): { bag: Stack[]; equipped: Equipped; shards: number } {
+    return { bag: this.bag.map((s) => ({ ...s })), equipped: { ...this.equipped }, shards: this.shards };
+  }
+
+  /** Replace the contents (save-slot load); invalid entries are dropped. */
+  fromJSON(raw: unknown): void {
+    this.bag = [];
+    this.shards = 0;
+    this.equipped = { bow: 'bow-yew', quiver: 'quiver-leather', charm: null };
+    this.apply(raw);
+    if (this.bag.length === 0 && this.shards === 0) {
+      this.add('herb', 3);
+      this.add('vial', 3);
+      this.shards = 60;
+    }
+    this.changed();
+  }
+
   save(): void {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ bag: this.bag, equipped: this.equipped, shards: this.shards }));
+      localStorage.setItem(KEY, JSON.stringify(this.toJSON()));
     } catch {
       // Storage unavailable: inventory lasts for this session only.
     }
@@ -169,6 +187,10 @@ export class Inventory {
     } catch {
       raw = null;
     }
+    this.apply(raw);
+  }
+
+  private apply(raw: unknown): void {
     if (!raw || typeof raw !== 'object') return;
     const r = raw as { bag?: unknown; equipped?: Partial<Equipped>; shards?: unknown };
     if (Array.isArray(r.bag)) {

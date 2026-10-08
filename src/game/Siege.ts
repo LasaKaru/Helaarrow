@@ -208,6 +208,15 @@ export class Siege {
     }
   }
 
+  /** Restore saved progress: reclaimed sites, and the boss or victory if the zone was finished. */
+  restore(captured: number[], victory: boolean): void {
+    if (this.mode !== 'campaign') return;
+    for (const s of this.sites) if (captured.includes(s.id)) s.state = 2;
+    if (victory) this.phase = 'victory';
+    else if (this.sites.length > 0 && this.capturedCount === this.sites.length) this.startBoss();
+    this.events.onSiteChanged();
+  }
+
   private startBoss(): void {
     this.phase = 'boss';
     this.boss = 1;

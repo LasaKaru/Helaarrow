@@ -369,3 +369,17 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 @keyframes tut-in { from { opacity: 0; transform: skewX(-3deg) translateX(-30px); } }
 .pad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; }
 .pad-glyph { font-family: var(--brush); letter-spacing: 0.05em; background: var(--ink); color: var(--paper); padding: 1px 8px; border-radius: 10px; font-weight: 400; }
+
+/* --- Save slots ------------------------------------------------------------------------------ */
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.slot-card { display: grid; gap: 8px; border: 3px solid var(--ink); background: #fff; box-shadow: 4px 4px 0 var(--ink); padding: 12px; text-align: left; font: inherit; color: var(--ink); }
+.slot-card.empty { cursor: pointer; border-style: dashed; background: rgba(255, 255, 255, 0.6); }
+.slot-card.empty:hover, .slot-card.empty:focus-visible, .slot-main:hover, .slot-main:focus-visible { background: #fff7d6; }
+.slot-main { display: grid; gap: 4px; text-align: left; border: 0; background: none; padding: 4px; font: inherit; color: inherit; cursor: pointer; }
+.slot-num { font-family: var(--brush); letter-spacing: 0.06em; color: var(--red); font-size: 14px; }
+.slot-zone { font-family: var(--brush); font-size: 26px; letter-spacing: 0.04em; }
+.slot-meta { font: 12px var(--ui); color: #444; }
+.slot-bar { height: 6px; background: rgba(17, 17, 17, 0.15); display: block; }
+.slot-bar span { display: block; height: 100%; background: var(--blue); }
+.save-ind { position: absolute; right: 18px; bottom: 96px; font-family: var(--hand); font-size: 14px; color: var(--ink); background: rgba(255, 255, 255, 0.85); padding: 2px 10px; border: 2px solid var(--ink); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+.save-ind.on { opacity: 1; }
