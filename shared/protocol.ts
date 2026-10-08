@@ -95,7 +95,9 @@ export type GameEvent =
   | { k: 'plant'; site: number }
   | { k: 'revive'; to: string }
   | { k: 'kill'; by: string; kind: number }
-  | { k: 'chat'; text: string };
+  | { k: 'chat'; text: string }
+  | { k: 'spawn'; kind: number; p: [number, number] }
+  | { k: 'emote'; e: number };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook }
@@ -228,6 +230,12 @@ export function isGameEvent(e: unknown): e is GameEvent {
       return typeof (e as Record<string, unknown>).to === 'string';
     case 'kill':
       return typeof (e as Record<string, unknown>).by === 'string';
+    case 'spawn': {
+      const a = e as Record<string, unknown>;
+      return isNum(a.kind) && [0, 1, 2].includes(a.kind as number) && Array.isArray(a.p) && a.p.length === 2 && a.p.every(isNum);
+    }
+    case 'emote':
+      return isNum((e as Record<string, unknown>).e);
     case 'chat': {
       const t = (e as Record<string, unknown>).text;
       return typeof t === 'string' && t.length <= 200;

@@ -110,6 +110,14 @@ html, body {
 .pm i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--blue); }
 .pm.down { color: var(--red); }
 .downed { position: absolute; bottom: 30%; left: 0; right: 0; text-align: center; font-family: var(--brush); font-size: 26px; letter-spacing: 0.05em; color: var(--red); text-shadow: 0 0 6px var(--paper); }
+.dialog {
+  position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); width: min(560px, 90vw); padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.96); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); font-size: 15px; line-height: 1.45;
+}
+.dialog p { margin: 6px 0; }
+.dlg-name { font-family: var(--brush); font-size: 22px; letter-spacing: 0.05em; }
+.dlg-name span { font-family: var(--hand); font-size: 13px; margin-left: 10px; color: var(--red); letter-spacing: 0; }
+.dlg-reward { font-weight: 700; color: #6a4ad6; font-size: 13px; }
 .speedo { position: absolute; right: 22px; bottom: 26px; text-align: right; font-family: var(--brush); text-shadow: 2px 2px 0 var(--paper); }
 .speedo b { font-size: 46px; letter-spacing: 0.04em; display: block; line-height: 1; }
 .speedo span { font-size: 14px; letter-spacing: 0.2em; }

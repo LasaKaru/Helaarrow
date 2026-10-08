@@ -37,6 +37,7 @@ import { INKS, type InkId } from '../../shared/inks';
 import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
 import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../../shared/protocol';
 import { Powers } from '../combat/Powers';
+import { Missions } from './Missions';
 import { clamp, damp, smoothstep, TAU } from '../core/math';
 
 type State = 'title' | 'playing' | 'paused' | 'ended';
@@ -70,6 +71,7 @@ export class Game implements GameContext {
   readonly inventory = new Inventory();
   ultCharge = 0;
   powers!: Powers;
+  missions!: Missions;
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
   private readonly enemies: EnemyManager;
@@ -165,6 +167,17 @@ export class Game implements GameContext {
       flash: (a) => { game.flash = Math.max(game.flash, a); },
       toast: (t) => game.hud.toast(t),
     });
+
+    this.missions = new Missions({
+      get ctx() { return game; },
+      get player() { return game.player; },
+      get inventory() { return game.inventory; },
+      toast: (t) => game.hud.toast(t),
+      banner: (a, b) => game.hud.showBanner(a, b, 3.5),
+      dialog: (html) => game.hud.setDialog(html),
+      requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
+    });
+    this.missions.load(this.zone.id);
 
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
@@ -275,6 +288,7 @@ export class Game implements GameContext {
     this.syncBanners();
     this.player.exitVehicle();
     this.vehicles.load(this.zone);
+    this.missions.load(this.zone.id);
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
 
@@ -486,6 +500,12 @@ export class Game implements GameContext {
         if (e.by === this.localId) this.player.kills++;
         break;
       }
+      case 'spawn':
+        if (this.authority && this.enemies.aliveCount < 60) {
+          const sp = this.enemies.spawn(e.kind as EnemyKind, e.p[0], e.p[1], -2);
+          this.effects.spawnBeam(sp.pos, 60, 2, 0xe0102f);
+        }
+        break;
       case 'chat':
         this.hud.feedLine(`${this.remotes.get(id)?.name ?? '?'}: ${e.text}`);
         break;
@@ -601,6 +621,7 @@ export class Game implements GameContext {
     if (drop) this.loot.dropItem(e.pos, drop);
     this.inventory.addShards([4, 15, 5, 150][e.kind] ?? 4);
     this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
+    this.missions.onEnemyDeath(e.kind, e.pos);
     this.audio.enemyDeath();
     if (this.authority) {
       this.siege.kills++;
@@ -718,18 +739,33 @@ export class Game implements GameContext {
     }, shop ? SHOP_STOCK : null));
   }
 
-  /** Mission journal (expanded by the mission system). */
+  /** Spawn an enemy for a mission (routed to the authority in co-op). */
+  requestSpawn(kind: EnemyKind, x: number, z: number): void {
+    if (this.authority) {
+      const e = this.enemies.spawn(kind, x, z, -2);
+      this.effects.spawnBeam(e.pos, 60, 2, 0xe0102f);
+    } else {
+      this.send({ k: 'spawn', kind, p: [x, z] });
+    }
+  }
+
+  /** Mission journal: sieges plus side missions. */
   private openJournal(): void {
     this.pause();
     this.menu.showCustom('journal', journalScreen(this.journalEntries(), () => this.resume(), () => this.audio.ui()));
   }
 
   private journalEntries(): JournalEntry[] {
-    return this.siege.sites.map((s, i) => ({
+    return [...this.siegeJournal(), ...this.missions.journal()];
+  }
+
+  private siegeJournal(): JournalEntry[] {
+    return this.siege.sites.map((s, i): JournalEntry => ({
       title: `Reclaim ${this.zone.siteNames[i] ?? `site ${i + 1}`}`,
       detail: s.state === 2 ? 'The banner flies blue again.' : s.state === 1 ? `Siege in progress — wave ${s.wave + 1}` : 'Plant the Blue Banner and hold against the waves.',
       state: s.state === 2 ? 'done' : s.state === 1 ? 'active' : 'open',
       kind: 'Siege',
+      reward: 'Merchant unlocked at the banner',
     }));
   }
 
@@ -853,6 +889,7 @@ export class Game implements GameContext {
     this.arrows.update(dt, this.cam.camera);
     this.effects.update(dt, this.cam.camera);
     this.powers.update(dt, this.cam.camera);
+    if (this.state !== 'title') this.missions.update(dt);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
 
@@ -985,6 +1022,12 @@ export class Game implements GameContext {
       else if (this.input.pressed('melee')) this.audio.horn2();
     } else {
       this.reviveT = 0;
+      const npcPrompt = !p.isCrow && !p.downed ? this.missions.interact(this.input.pressed('interact'), this.keyFor('interact')) : null;
+      if (npcPrompt !== null || this.missions.busy) {
+        prompt = npcPrompt;
+        this.hud.setPrompt(prompt);
+        return;
+      }
       const site = !p.isCrow && !p.downed ? this.siege.plantableSite(p.pos) : null;
       const car = !site && !p.isCrow && !p.downed ? this.vehicles.nearestFree(p.pos, 3.6) : null;
       const merchant = !site && !car && !p.isCrow && !p.downed
@@ -1108,11 +1151,14 @@ export class Game implements GameContext {
     // Objective line.
     let obj = '';
     const site = this.siege.activeSite();
+    const mission = this.missions.objective();
     if (this.siege.phase === 'siege' && site) {
       const alive = this.enemies.aliveForSite(site.id) + site.pending.length;
       obj = this.siege.mode === 'endless'
         ? `Endless siege — wave ${site.wave + 1} · ${alive} left`
         : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left`;
+    } else if (mission) {
+      obj = `${mission.text}${mission.target ? ` ${this.arrowTo(mission.target[0], mission.target[1])}` : ''}`;
     } else if (this.siege.phase === 'boss') {
       obj = `Defeat ${this.zone.bossName.split(',')[0]} ${this.arrowTo(this.zone.boss[0], this.zone.boss[1])}`;
     } else if (this.siege.phase === 'victory') {

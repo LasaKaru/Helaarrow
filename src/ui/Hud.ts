@@ -50,6 +50,7 @@ export class Hud {
   private readonly fps: HTMLDivElement;
   private readonly speedo: HTMLDivElement;
   private readonly quick: HTMLDivElement;
+  private readonly dialogEl: HTMLDivElement;
   private readonly powers: HTMLDivElement;
   private readonly shards: HTMLDivElement;
   private readonly numbers: DamageNumber[] = [];
@@ -65,6 +66,7 @@ export class Hud {
   constructor(parent: HTMLElement) {
     this.root = h('div', { class: 'hud hidden' });
     this.quick = h('div', { class: 'quick' });
+    this.dialogEl = h('div', { class: 'dialog hidden' });
     this.powers = h('div', { class: 'powers' });
     this.shards = h('div', { class: 'shard-count' });
     // Top-left: health / stamina / ink.
@@ -120,7 +122,7 @@ export class Hud {
     this.speedo = h('div', { class: 'speedo hidden' });
     this.numberLayer = h('div', { class: 'numbers' });
     this.labels = h('div', { class: 'labels' });
-    this.root.append(this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
+    this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
   }
 
@@ -220,6 +222,12 @@ export class Hud {
     const html = list.map((p) =>
       `<div class="pm${p.downed ? ' down' : ''}"><span>${escapeHtml(p.name)}</span><i style="width:${Math.max(0, p.health)}%"></i></div>`).join('');
     if (this.party.innerHTML !== html) this.party.innerHTML = html;
+  }
+
+  /** NPC dialogue box. */
+  setDialog(html: string | null): void {
+    this.dialogEl.classList.toggle('hidden', !html);
+    if (html && this.dialogEl.innerHTML !== html) this.dialogEl.innerHTML = html;
   }
 
   /** Power slots with radial cooldowns (README §17.1). */
