@@ -19,15 +19,23 @@
 
 ---
 
-## 🎮 Play & Develop (vertical slice, v0.1)
+## 🎮 Play & Develop (v0.2: three zones, heroes, vehicles, missions, co-op)
 
-The first playable build is in this repository: **Bone Meadows** campaign, Endless Siege and 4-player online co-op, running in any WebGL2 browser.
+This repository contains a playable build. It runs in any WebGL2 browser and includes **three zones**, **six heroes**, **drivable vehicles**, **inventory and loot**, **six powers**, **NPC missions**, a **cinematic intro** and **4-player online co-op** with chat and emotes.
 
 <p align="center">
+  <img src="docs/screenshots/intro-sigiriya.jpg" width="49%" alt="Intro shot: Sigiriya's Lion Rock with a colossus walking on the horizon" />
+  <img src="docs/screenshots/nine-arch.jpg" width="49%" alt="The Nine Arch Bridge with the blue-and-red train crossing" />
+  <img src="docs/screenshots/colosseum.jpg" width="49%" alt="The Colosseum in the Atlas of Wonders" />
+  <img src="docs/screenshots/taj.jpg" width="49%" alt="The Taj Mahal gardens" />
+  <img src="docs/screenshots/title-attract.jpg" width="49%" alt="Title screen with the live attract-mode battle behind it" />
+  <img src="docs/screenshots/heroes.jpg" width="49%" alt="The six playable heroes" />
+  <img src="docs/screenshots/jeep.jpg" width="49%" alt="Driving the jeep" />
+  <img src="docs/screenshots/powers.jpg" width="49%" alt="Crow Swarm power stunning a Yaksha pack" />
+  <img src="docs/screenshots/missions.jpg" width="49%" alt="Monk Ananda offering a mission" />
+  <img src="docs/screenshots/coop-social.jpg" width="49%" alt="Co-op: chat bubble, map ping and mission broadcast" />
+  <img src="docs/screenshots/inventory.jpg" width="49%" alt="Merchant and inventory screen" />
   <img src="docs/screenshots/battle.jpg" width="49%" alt="Archer loosing ink arrows at a Yaksha pack" />
-  <img src="docs/screenshots/kill.jpg" width="49%" alt="Confetti-cube death burst" />
-  <img src="docs/screenshots/portrait.jpg" width="49%" alt="The Sigil-Archer and three Yakshas" />
-  <img src="docs/screenshots/night.jpg" width="49%" alt="Crimson ink at night" />
 </p>
 
 ### Quick start
@@ -44,7 +52,19 @@ Production (one process serves the game **and** the multiplayer rooms):
 npm run build && npm start   # → http://localhost:8787  (PORT env var to change)
 ```
 
-Quality gates: `npm run typecheck` · `npm test` (Vitest) · `npm run build`.
+Quality gates: `npm run typecheck` · `npm test` (Vitest) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
+
+The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen. Add `?nointro` to the URL to skip it.
+
+### The zones
+
+| Zone | Landmarks | Warden |
+|---|---|---|
+| **Bone Meadows** | Mesa castle, cathedrals, gothic gates, the obelisk forest, fallen tablets | Maha Kola |
+| **Lanka Highlands** | Sigiriya's Lion Rock (lion paws, stairway, water gardens), Ella tea terraces, the Nine Arch Bridge with a running train and tunnels, dagobas, a village, the Lotus Tower and Little Adam's Peak on the horizon | Mahasona, Lord of the Lion Gate |
+| **Atlas of Wonders** | Colosseum (playable arena), Taj Mahal and gardens, El Castillo (Chichen Itza), the Great Wall, Petra's Treasury, Machu Picchu, an open-armed statue on a peak | The Ash Gladiator |
+
+Giant colossi walk the horizon of every zone. Each zone has its own palette tint, foliage (ink trees, palms, banyan, silver oak, bamboo, olive, cypress), roads, vehicles, banner sites and four mission givers.
 
 ### Default controls
 
@@ -56,33 +76,53 @@ Quality gates: `npm run typecheck` · `npm test` (Vitest) · `npm run build`.
 | Inks: Bone / Crimson / Azure / Dream | 1 / 2 / 3 / 4, mouse wheel | D-pad |
 | Sprint · Jump/Glide · Crouch/Slide · Dodge | Shift · Space (hold in air) · C · Alt/X | L3 · A · B (hold) · B |
 | Crow form | Q | Y |
-| Plant banner / revive ally | E | X |
+| Interact: talk, accept mission, enter/exit vehicle, plant banner, revive, shop | E | X |
 | Bow bash | F | RB |
+| Powers 1 / 2 / 3 · Ultimate (Thunder Sigil) | Z / R / T · G | — |
+| Quick items: Kothala herb / Ink vial / Ceylon tea | 5 / 6 / 7 | — |
+| Inventory · Mission journal | I · J | — |
+| Emote & ping wheel (hold, move mouse, release) | B | — |
+| Chat (co-op) | Enter | — |
+| Driving: throttle/steer · handbrake · boost · horn | WASD · Space · Shift · F | Sticks · A · L3 · RB |
 | First / third person · Shoulder swap | V · Tab | R3 |
 | Pause | Esc / P | Start |
 
-Every binding can be remapped in **Controls**. Sensitivity, FOV, invert-Y, graphics quality, outlines, paper grain, speed lines, camera shake, day/night and the enemy name ("Yakshas" or "Ogres") are in **Settings**. The heroine's hair, skin, cape, armour, skirt, leggings and bow can be dyed in the **Wardrobe**, with an option to make the cape react to the active ink.
+Every binding can be remapped in **Controls**. Sensitivity, FOV, invert-Y, graphics quality, outlines, paper grain, speed lines, camera shake, day/night and the enemy name ("Yakshas" or "Ogres") are in **Settings**.
+
+### Heroes, wardrobe and powers
+
+**Heroes & Wardrobe** offers six heroes, each with a look and a perk: Nila (Sigil-Archer), Kavi (Azure Warden), Sanda (Saffron Pilgrim), Rani (Dream Walker), Dara (Crimson Raider) and Ashan (Highland Ranger). You can change hair style, outfit, cape style, headgear, height and build, and dye seven colour slots. You also pick three of the five powers for your loadout: Rain of Quills, Ink Decoy, Ink Wall, Eagle Eye and Crow Swarm. The Thunder Sigil ultimate charges from kills.
+
+### Items, missions and vehicles
+
+- **Inventory (I):** 30-slot bag, bow/quiver/charm equipment with stat bonuses, consumables, rarity tiers, gear drops, Ink Shards currency. Reclaimed banners become merchants.
+- **Missions (E on a villager, J for the journal):** each zone has four. Types are elite hunts, relic hunts, crow-form ring races and timed vehicle deliveries. Villagers greet you with a wave or an *Ayubowan*.
+- **Vehicles:** tuk-tuk and jeep with a raycast-suspension car controller, drifting, boost and horn. Ramming damages Yakshas. In co-op, other players see your vehicle move.
+
+### Online co-op
+
+Host or join a 4-player room with a code. The host simulates the Yakshas and the server migrates authority if the host leaves. Zone, vehicles, powers and events are synced. Players can chat (sanitised and flood-limited on the server), use six emotes (Wave, Ayubowan, Cheer, Kandyan dance, Point, Rest) and **mark a spot** for the party. Completed missions are announced to the team.
 
 ### What is implemented
 
 | Area | Status |
 |---|---|
 | Ink-and-paper renderer: toon ramp, depth/colour ink lines, paper grain, hatching, line-only clouds, red sun, speed lines, ink-wave transition | ✅ |
-| Infinite GPU wind grass (camera-wrapped instances, parts around characters, sketch fade) | ✅ |
-| Four Inks: world palette + arrow type + cape tint (explosive, tether/grapple, healing/rooting flowers) | ✅ |
-| Procedural humanoid rig with terrain foot IK and arm IK; anime heroine with Verlet cape | ✅ |
-| Yakshas (grunt, club brute, stone thrower, Zone Warden boss) with tokens, crowd steering, slams and lobs | ✅ |
-| Ballistic arrows with honest-crosshair launch solve, pierce, stick, trails, headshots, hit-stop | ✅ |
-| Crow form flight with boost/dive and shockwave landing | ✅ |
-| Banner-site sieges, roaming packs, boss phases with adds, victory; Endless Siege | ✅ |
-| Third and first person, shoulder swap, aim zoom, collision camera, gamepad aim assist | ✅ |
-| Day/night cycle | ✅ |
-| Online co-op (≤4): rooms, host authority, host migration, revive, interpolation | ✅ |
+| Three zones with analytic terrain (CPU + identical GLSL), roads, zone palettes, procedural landmarks (Sri Lanka + world wonders) | ✅ |
+| Instanced foliage library with wind sway; infinite GPU wind grass; horizon colossi | ✅ |
+| Four Inks: world palette + arrow type + cape tint | ✅ |
+| Procedural humanoid rig (foot/arm IK, seated pose, emotes); six heroes with rebuildable hair/outfit/headgear/capes | ✅ |
+| Yakshas (grunt, brute, thrower, Zone Warden) with tokens, crowd steering, slams, lobs, stuns | ✅ |
+| Ballistic arrows, perfect shots, headshots, hit-stop; six powers with loadouts and an ultimate | ✅ |
+| Crow form flight; tuk-tuk and jeep car controller | ✅ |
+| Banner sieges, roaming packs, boss phases, Endless Siege; NPC missions + journal | ✅ |
+| Inventory, equipment stats, loot rarity, merchant | ✅ |
+| Cinematic intro; live attract-mode title screen (bot + virtual director) | ✅ |
+| Online co-op (≤4): rooms, host authority + migration, revive, vehicles, chat, emotes, pings | ✅ |
 | Procedural SFX + Geta Bera-inspired adaptive drums | ✅ |
-| HUD (reference layout) + menus, wardrobe, settings, rebinding, gamepad menus | ✅ |
-| Car controller, PvP Banner War, more zones, Steam (Electron + Steamworks) build | 🗺️ Roadmap (§10, §13, §30, §32) |
+| PvP Banner War, Steam (Electron + Steamworks) build, controller bindings for powers/items/emotes | 🗺️ Roadmap (§13, §30, §32) |
 
-Code map and conventions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+Code map and conventions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. Real-world landmark notes: **§35**.
 
 ---
 
@@ -1235,6 +1275,7 @@ Timeline estimates assume the core team in section 31. These estimates are reali
 - **User content:** a Terms of Service and a content policy for imported VRMs, Workshop items and chat. Use DMCA/notice-and-takedown workflows.
 - **Privacy:** a GDPR/CCPA-compliant privacy policy, consent for telemetry, account deletion and data export, and age gating for chat (COPPA considerations if under-13 players are possible).
 - **Trademark:** file "HELARROW" in your main markets (class 9: software; class 41: entertainment services) before the public announcement.
+- **Real-world landmarks:** the game uses stylised, low-poly interpretations of real places built entirely in code. No photos, scans or third-party models are used. Ancient monuments (Sigiriya, the Colosseum, the Taj Mahal, Petra, Machu Picchu, Chichen Itza, the Great Wall) are generally safe to depict. Before commercial release, review two cases. (1) **Christ the Redeemer:** the Archdiocese of Rio de Janeiro licenses the statue's image for commercial use. The game shows an unnamed "open-armed statue on a peak"; keep it generic or get a licence. (2) **The Lotus Tower (Colombo, 2019)** and other modern buildings may carry architectural copyright depending on the country's freedom-of-panorama rules. Get legal sign-off or replace them with a fictional tower. Do not use UNESCO or site-authority logos or names in marketing in a way that suggests endorsement.
 - **Store compliance:** follow the Steam content rules and refund policy. Disclose any **AI-generated content** in the Steamworks content survey, as Steam requires.
 
 ---

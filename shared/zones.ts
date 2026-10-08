@@ -64,7 +64,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     key: 'wonders',
     name: 'Atlas of Wonders',
     subtitle: 'The First Scribe’s sketchbook of the world’s marvels',
-    blurb: 'The Great Wall, the Colosseum, the Taj Mahal, Machu Picchu, Chichen Itza, Petra and the Redeemer on the peak.',
+    blurb: 'The Great Wall, the Colosseum, the Taj Mahal, Machu Picchu, Chichen Itza, Petra and an open-armed statue on the peak.',
     spawn: [-20, -150],
     spawnYaw: 0.05,
     sites: [[WONDERS.taj[0] + 40, WONDERS.taj[1] + 60], [WONDERS.pyramid[0] - 45, WONDERS.pyramid[1] + 10], [150, 120]],
