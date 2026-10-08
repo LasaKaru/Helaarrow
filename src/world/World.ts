@@ -28,22 +28,34 @@ export class World {
   private readonly kit: ZoneKit;
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
-  private readonly foliage: Foliage;
-  private readonly colossi: Colossi;
+  private foliage!: Foliage;
+  private colossi!: Colossi;
 
-  constructor(private readonly palette: Palette, readonly zone: ZoneDef, mats: ZoneMaterials) {
+  /**
+   * Build the world. With `deferred`, nothing is built yet: call `stages()`
+   * and advance it one step per frame (the loading screen does this).
+   */
+  constructor(private readonly palette: Palette, readonly zone: ZoneDef, mats: ZoneMaterials, deferred = false) {
     this.mats = mats;
     this.terrainMat = palette.bind(toonUnique(0xefede6), 'paper');
-    this.group.add(this.buildTerrain());
     const dynamic = new THREE.Group();
     dynamic.name = 'dynamic';
-    this.group.add(dynamic);
     this.kit = createKit(palette, this.colliders, dynamic, mats);
+    if (!deferred) for (const _ of this.stages()) { /* build everything now */ }
+  }
+
+  /** Build steps, each yielding a label for the loading screen. */
+  *stages(): Generator<string> {
+    const zone = this.zone;
+    this.group.add(this.buildTerrain());
+    yield 'Inking the terrain';
+    this.group.add(this.kit.group);
     this.kit.avoid.push(...zone.sites.map(([x, z]): [number, number, number] => [x, z, 22]));
     this.kit.avoid.push([zone.boss[0], zone.boss[1], 26], [zone.spawn[0], zone.spawn[1], 15]);
     if (zone.id === ZoneId.Lanka) buildLanka(this.kit);
     else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
     else buildMeadows(this.kit);
+    yield 'Raising the landmarks';
     const near = this.kit.batch.build(true, true);
     near.name = 'landmarks';
     this.group.add(near);
@@ -51,16 +63,23 @@ export class World {
     far.name = 'horizon';
     this.group.add(far);
     this.buildRoads();
-    this.foliage = new Foliage(zone.id, palette, this.colliders, this.kit.avoid);
+    yield 'Drawing the roads';
+    this.foliage = new Foliage(zone.id, this.palette, this.colliders, this.kit.avoid);
     this.foliage.group.name = 'foliage';
     this.group.add(this.foliage.group);
-    this.colossi = new Colossi(zone.id, palette);
+    yield 'Planting the trees';
+    this.colossi = new Colossi(zone.id, this.palette);
     this.colossi.group.name = 'colossi';
     this.group.add(this.colossi.group);
     this.kit.updaters.push((t, dt) => this.colossi.update(t, dt));
+    yield 'Waking the colossi';
     this.buildField();
     this.buildSites();
+    yield 'Raising the banners';
   }
+
+  /** Number of steps in `stages()` (for progress bars). */
+  static readonly STAGE_COUNT = 6;
 
   /** Dirt roads with darker wheel ruts, draped over the terrain. */
   private buildRoads(): void {

@@ -42,6 +42,7 @@ import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
+import { LoadingScreen } from '../ui/LoadingScreen';
 import { PHASE_LINES } from '../ai/Boss';
 import { Tutorial, type TutorialStats } from './Tutorial';
 import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
@@ -93,6 +94,11 @@ export class Game implements GameContext {
   private dialogOpen = false;
   /** Cinematic slow motion on wave-ending and boss kills. */
   private slowMoT = 0;
+  /** A zone is being built behind the loading screen. */
+  loading = false;
+  /** Tests and tools: switch zones synchronously (no loading screen). `?syncload` sets it. */
+  syncZoneLoads = new URLSearchParams(location.search).has('syncload');
+  private readonly loadingScreen: LoadingScreen;
   private stillT = 0;
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
   private dynScale = 1;
@@ -238,6 +244,7 @@ export class Game implements GameContext {
       spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
     });
     this.overlay = new CinematicOverlay(container);
+    this.loadingScreen = new LoadingScreen(container);
     this.tutorial = new Tutorial({
       get player() { return game.player; },
       get stats() { return game.tutStats; },
@@ -375,8 +382,7 @@ export class Game implements GameContext {
     this.waypoint = null;
     this.ultCharge = 0;
     this.inventory.fromJSON(null);
-    this.startGame('campaign', zone, false, slot);
-    this.saveNow(true);
+    this.startGame('campaign', zone, false, slot, () => this.saveNow(true));
   }
 
   private loadSlot(slot: number): void {
@@ -391,17 +397,18 @@ export class Game implements GameContext {
     if (data.loadout.length) this.settings.loadout = data.loadout;
     this.applyLook(data.look);
     this.applySettings();
-    this.startGame('campaign', data.zone, false, slot);
-    const [x, , z] = data.pos;
-    if (Math.hypot(x, z) < 320) {
-      this.player.spawn(x, z, data.pos[1]);
-      this.cam.yaw = data.pos[1];
-      this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
-    }
-    this.player.kills = data.kills;
-    this.ultCharge = data.ult;
-    this.waypoint = data.waypoint;
-    this.hud.toast(`Loaded slot ${slot + 1} · ${formatPlayTime(data.playTime)} played`);
+    this.startGame('campaign', data.zone, false, slot, () => {
+      const [x, , z] = data.pos;
+      if (Math.hypot(x, z) < 320) {
+        this.player.spawn(x, z, data.pos[1]);
+        this.cam.yaw = data.pos[1];
+        this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
+      }
+      this.player.kills = data.kills;
+      this.ultCharge = data.ult;
+      this.waypoint = data.waypoint;
+      this.hud.toast(`Loaded slot ${slot + 1} · ${formatPlayTime(data.playTime)} played`);
+    });
   }
 
   /** Re-apply this slot's saved progress to the freshly loaded zone. */
@@ -506,6 +513,36 @@ export class Game implements GameContext {
   /** Swap the whole world to another zone (terrain, landmarks, palette accents). */
   loadZone(id: ZoneId): void {
     if (id === this.zone.id && this.world) return;
+    const world = this.beginZone(id);
+    for (const _ of world.stages()) { /* build synchronously */ }
+    this.finishZone(world);
+  }
+
+  /** Zone switch behind the ink loading screen: builds one stage per frame. */
+  async loadZoneAsync(id: ZoneId): Promise<void> {
+    if (this.loading) return;
+    this.loading = true;
+    this.menu.show('none');
+    this.hud.show(false);
+    this.loadingScreen.show(zoneById(id));
+    const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => window.setTimeout(r, 0)));
+    await nextFrame();
+    const world = this.beginZone(id);
+    let i = 0;
+    for (const label of world.stages()) {
+      this.loadingScreen.progress(++i / (World.STAGE_COUNT + 1), label);
+      await nextFrame();
+    }
+    this.finishZone(world);
+    this.loadingScreen.progress(1, 'Unrolling the map');
+    await nextFrame();
+    this.zoneMap();
+    this.loading = false;
+    this.last = performance.now();
+    this.loadingScreen.hide();
+  }
+
+  private beginZone(id: ZoneId): World {
     this.enemies.clear();
     this.powers?.clear();
     this.loot.clear();
@@ -514,7 +551,11 @@ export class Game implements GameContext {
     this.palette.setZone(this.zone);
     this.scene.remove(this.world.group);
     this.world.dispose();
-    this.world = new World(this.palette, this.zone, this.zoneMats);
+    return new World(this.palette, this.zone, this.zoneMats, true);
+  }
+
+  private finishZone(world: World): void {
+    this.world = world;
     this.scene.add(this.world.group);
     this.siege = this.makeSiege(this.siege.mode);
     this.syncBanners();
@@ -525,8 +566,14 @@ export class Game implements GameContext {
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
 
-  private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null): void {
+  private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null, after?: () => void): void {
     this.audio.init();
+    if (zone !== this.zone.id && !this.syncZoneLoads) {
+      // Show the loading screen, then come back with the zone ready.
+      this.leaveTitle();
+      void this.loadZoneAsync(zone).then(() => this.startGame(mode, zone, forceTutorial, slot, after));
+      return;
+    }
     this.leaveTitle();
     this.tutorial.stop();
     this.slot = mode === 'campaign' ? slot : null;
@@ -563,6 +610,7 @@ export class Game implements GameContext {
     // First campaign run in Bone Meadows starts the guided tutorial.
     const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
     if (forceTutorial || firstRun) this.tutorial.start();
+    after?.();
   }
 
   private pause(): void {
@@ -677,15 +725,16 @@ export class Game implements GameContext {
 
   private onWelcome(id: string, room: string, host: string, peers: PeerInfo[], mode: GameMode, zone: ZoneId): void {
     const isHost = host === id;
-    this.startGame(mode, zone);
     this.localId = id;
     this.authority = isHost;
     for (const p of peers) this.addRemote(p);
-    if (!isHost) {
-      this.enemies.clear();
-    this.powers?.clear();
-    }
-    this.hud.showBanner(`ROOM ${room}`, isHost ? 'Share this code with up to 3 friends' : 'Joined — the host commands the Yakshas', 5);
+    this.startGame(mode, zone, false, null, () => {
+      if (!isHost) {
+        this.enemies.clear();
+        this.powers?.clear();
+      }
+      this.hud.showBanner(`ROOM ${room}`, isHost ? 'Share this code with up to 3 friends' : 'Joined — the host commands the Yakshas', 5);
+    });
   }
 
   private addRemote(peer: PeerInfo): void {
@@ -696,7 +745,7 @@ export class Game implements GameContext {
   }
 
   private onWorld(w: WorldSnapshot): void {
-    if (this.authority) return;
+    if (this.authority || this.loading) return;
     if (typeof w.zone === 'number' && w.zone !== this.zone.id && w.zone in ZoneId) {
       this.loadZone(w.zone as ZoneId);
       this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
@@ -1203,6 +1252,10 @@ export class Game implements GameContext {
     const realDt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.input.pollGamepad();
+    if (this.loading) {
+      this.input.endFrame();
+      return;
+    }
     try {
       this.update(realDt);
     } finally {
