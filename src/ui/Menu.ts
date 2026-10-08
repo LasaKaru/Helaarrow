@@ -27,6 +27,7 @@ export interface MenuActions {
   journal(): void;
   skills(): void;
   challenges(): void;
+  codex(): void;
   map(): void;
   photo(): void;
   intro(): void;
@@ -42,7 +43,7 @@ export interface MenuActions {
   click(): void;
 }
 
-type Screen = 'title' | 'slots' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+type Screen = 'title' | 'slots' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -91,6 +92,7 @@ export class Menu {
       journal: () => h('div'),
       skills: () => h('div'),
       challenges: () => h('div'),
+      codex: () => h('div'),
       map: () => h('div'),
     };
     this.root.append(build[screen]());
@@ -112,7 +114,7 @@ export class Menu {
   }
 
   /** Show an externally built screen (inventory, journal). */
-  showCustom(screen: 'inventory' | 'journal' | 'skills' | 'challenges' | 'map', el: HTMLElement): void {
+  showCustom(screen: 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map', el: HTMLElement): void {
     this.screen = screen;
     this.root.classList.remove('hidden');
     this.root.classList.add('dim');
@@ -147,7 +149,7 @@ export class Menu {
   /** Gamepad B / Esc in sub-menus: go back one screen. Returns false at the top level. */
   goBack(): boolean {
     if (this.screen === 'title' || this.screen === 'pause' || this.screen === 'none' || this.screen === 'end') return false;
-    if (this.screen === 'inventory' || this.screen === 'journal' || this.screen === 'skills' || this.screen === 'challenges' || this.screen === 'map') return false;
+    if (this.screen === 'inventory' || this.screen === 'journal' || this.screen === 'skills' || this.screen === 'challenges' || this.screen === 'codex' || this.screen === 'map') return false;
     this.show(this.screen === 'zones' || this.screen === 'coop' ? 'title' : this.returnTo);
     return true;
   }
@@ -173,6 +175,7 @@ export class Menu {
         this.button('Heroes & Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
         this.button('Hero Skills', () => this.actions.skills()),
         this.button('Challenges', () => this.actions.challenges()),
+        this.button('Achievements & Codex', () => this.actions.codex()),
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
@@ -520,6 +523,7 @@ export class Menu {
         this.button('Journal', () => this.actions.journal()),
         this.button('Hero Skills', () => this.actions.skills()),
         this.button('Challenges', () => this.actions.challenges()),
+        this.button('Achievements & Codex', () => this.actions.codex()),
         this.tutorialActive ? this.button('Skip tutorial', () => this.actions.skipTutorial(), 'ghost') : null,
         this.button('Map', () => this.actions.map()),
         this.button('Photo mode', () => this.actions.photo()),

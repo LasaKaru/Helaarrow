@@ -11,7 +11,7 @@ export type Action =
   | 'ink1' | 'ink2' | 'ink3' | 'ink4' | 'inkNext' | 'inkPrev'
   | 'crow' | 'interact' | 'melee'
   | 'camera' | 'shoulder' | 'pause'
-  | 'inventory' | 'journal' | 'skills' | 'item1' | 'item2' | 'item3'
+  | 'inventory' | 'journal' | 'skills' | 'codex' | 'item1' | 'item2' | 'item3'
   | 'ability1' | 'ability2' | 'ability3' | 'ultimate' | 'chat' | 'emote' | 'map' | 'photo' | 'sigil';
 
 export const ACTION_LABELS: Record<Action, string> = {
@@ -22,7 +22,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   inkNext: 'Next ink', inkPrev: 'Previous ink',
   crow: 'Crow form', interact: 'Interact / Plant banner / Revive', melee: 'Bow bash',
   camera: 'First / third person', shoulder: 'Swap shoulder', pause: 'Pause menu',
-  inventory: 'Inventory', journal: 'Mission journal', skills: 'Hero skills', item1: 'Use Kothala herb', item2: 'Use ink vial', item3: 'Use Ceylon tea',
+  inventory: 'Inventory', journal: 'Mission journal', skills: 'Hero skills', codex: 'Achievements & codex', item1: 'Use Kothala herb', item2: 'Use ink vial', item3: 'Use Ceylon tea',
   ability1: 'Power 1', ability2: 'Power 2', ability3: 'Power 3', ultimate: 'Ultimate (Thunder Sigil)', chat: 'Chat', emote: 'Emote wheel', map: 'World map', photo: 'Photo mode', sigil: 'Brush Sigil (hold, draw)',
 };
 
@@ -36,7 +36,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   inkNext: ['WheelDown'], inkPrev: ['WheelUp'],
   crow: ['KeyQ'], interact: ['KeyE'], melee: ['KeyF'],
   camera: ['KeyV'], shoulder: ['Tab'], pause: ['Escape', 'KeyP'],
-  inventory: ['KeyI'], journal: ['KeyJ'], skills: ['KeyK'], item1: ['Digit5'], item2: ['Digit6'], item3: ['Digit7'],
+  inventory: ['KeyI'], journal: ['KeyJ'], skills: ['KeyK'], codex: ['KeyL'], item1: ['Digit5'], item2: ['Digit6'], item3: ['Digit7'],
   ability1: ['KeyZ'], ability2: ['KeyR'], ability3: ['KeyT'], ultimate: ['KeyG'], chat: ['Enter'], emote: ['KeyB'], map: ['KeyM'], photo: ['F2'], sigil: ['Mouse1', 'KeyH'],
 };
 
@@ -62,7 +62,7 @@ export const PAD_GLYPHS: Partial<Record<Action, string>> = {
   sprint: 'L3', camera: 'R3', map: 'View', ink1: 'D↑', ink2: 'D→', ink3: 'D↓', ink4: 'D←',
   ability1: 'LB+X', ability2: 'LB+Y', ability3: 'LB+B', ultimate: 'LB+A',
   item1: 'LB+D←', item2: 'LB+D↑', item3: 'LB+D→', emote: 'LB+D↓', shoulder: 'LB+R3', sigil: 'LB+L3',
-  inventory: 'Menu', journal: 'Menu', skills: 'Menu', forward: 'L-stick', back: 'L-stick', left: 'L-stick', right: 'L-stick',
+  inventory: 'Menu', journal: 'Menu', skills: 'Menu', codex: 'Menu', forward: 'L-stick', back: 'L-stick', left: 'L-stick', right: 'L-stick',
 };
 
 export function keyLabel(code: string): string {

@@ -267,6 +267,20 @@ export class Wildlife {
     }
   }
 
+  /** Nearest animal species within `r` metres (codex discoveries). */
+  nearest(p: THREE.Vector3, r: number): Species | null {
+    let best: Species | null = null;
+    let bd = r * r;
+    for (const a of this.animals) {
+      const d = (a.pos.x - p.x) ** 2 + (a.pos.z - p.z) ** 2 + (a.species === 'eagle' ? 0 : (a.pos.y - p.y) ** 2);
+      if (d < bd) {
+        bd = d;
+        best = a.species;
+      }
+    }
+    return best;
+  }
+
   dispose(): void {
     for (const a of this.animals) {
       a.elephant?.dispose();

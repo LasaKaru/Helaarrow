@@ -518,3 +518,19 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .board-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 2px 0; border-bottom: 1px dashed rgba(17, 17, 17, 0.2); }
 .board-list li.me { font-weight: 700; color: #1e3bd6; }
 .b-hero { font-size: 12px; opacity: 0.7; }
+
+/* Achievements & Lore Codex (README §16.3). */
+.codex-panel { max-height: 92vh; overflow-y: auto; }
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.ach { display: grid; grid-template-columns: 38px 1fr; gap: 8px; border: 2px solid var(--ink); padding: 6px 8px; background: var(--paper); opacity: 0.55; }
+.ach.on { opacity: 1; box-shadow: 3px 3px 0 #e2a72e; }
+.ach-icon { font-size: 26px; text-align: center; line-height: 38px; }
+.ach small { display: block; font-size: 12px; opacity: 0.8; }
+.codex-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.codex-entry { border-left: 4px solid var(--ink); padding: 4px 10px; background: var(--paper); }
+.codex-entry p { margin: 4px 0 0; font-size: 13px; }
+.codex-entry.locked { opacity: 0.5; font-style: italic; }
+.ach-pop { position: absolute; right: 16px; bottom: 120px; display: grid; grid-template-columns: 42px 1fr; gap: 8px; align-items: center; background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 4px 0 #e2a72e; padding: 8px 12px; min-width: 240px; animation: ach-in 0.4s ease-out; pointer-events: none; }
+.ach-pop .ach-icon { font-size: 30px; }
+.ach-pop small { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #b58a12; }
+@keyframes ach-in { from { transform: translateX(120%); } to { transform: none; } }

@@ -44,6 +44,9 @@ import { buildSkillsPanel } from '../ui/SkillsPanel';
 import { XP } from '../../shared/skills';
 import { rollMaterials } from '../../shared/crafting';
 import { Challenges } from './Challenges';
+import { Profile } from './Profile';
+import { buildCodexPanel } from '../ui/CodexPanel';
+import { placeId } from '../../shared/codex';
 import { buildChallengesPanel } from '../ui/ChallengesPanel';
 import { submitScore } from '../net/Leaderboard';
 import type { BoardId } from '../../shared/challenges';
@@ -115,6 +118,10 @@ export class Game implements GameContext {
   weather!: Weather;
   readonly progression = new Progression();
   readonly challenges = new Challenges();
+  readonly profile = new Profile();
+  private discoverT = 0;
+  private colossusCounted = false;
+  private lastMoves = { wallRuns: 0, rolls: 0 };
   private movesSeen = 0;
   private driveAcc = 0;
   private xpPending = 0;
@@ -235,7 +242,11 @@ export class Game implements GameContext {
     this.enemies.onMaskBreak = (e) => {
       this.hud.toast(`${MASKS[e.mask].name} unmasked! It takes +50% damage`);
       this.tutStats.masks = (this.tutStats.masks ?? 0) + 1;
-      if (e.lastHitBy === this.localId || e.lastHitBy === '') this.challenges.bump('mask');
+      if (e.lastHitBy === this.localId || e.lastHitBy === '') {
+        this.challenges.bump('mask');
+        this.profile.add('mask');
+      }
+      this.profile.discover(`mask-${MASKS[e.mask].key}`);
     };
     this.enemies.onBossPhase = (phase, b) => this.onBossPhase(phase, b.pos);
     this.arrows = new Arrows(() => this.world.colliders, {
@@ -308,7 +319,12 @@ export class Game implements GameContext {
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       completed: (id) => {
         game.gainXp(XP.mission);
+        if (id === 'l-vesak' || id === 'l-perahera') {
+          game.profile.add('festival');
+          game.profile.discover(id === 'l-vesak' ? 'fest-vesak' : 'fest-perahera');
+        }
         game.challenges.bump('mission');
+        game.profile.add('mission');
         game.send({ k: 'mission', id });
         game.saveNow();
       },
@@ -345,6 +361,7 @@ export class Game implements GameContext {
       toast: (t) => self.hud.toast(t),
       reward: (shards, item) => {
         self.gainXp(XP.chapter);
+        self.profile.add('chapter', self.story.progress.chapter);
         self.inventory.addShards(shards);
         if (item) self.inventory.add(item, 1);
         self.audio.victory();
@@ -405,6 +422,7 @@ export class Game implements GameContext {
       journal: () => this.openJournal(),
       skills: () => this.openSkills(),
       challenges: () => this.openChallenges(),
+      codex: () => this.openCodex(),
       map: () => this.openMap(),
       photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
@@ -656,6 +674,7 @@ export class Game implements GameContext {
   private makeSiege(mode: GameMode): Siege {
     return new Siege(this, this.enemies, {
       onWave: (_site, wave, total) => {
+        if (this.siege.mode === 'endless' && !this.tutorial.active) this.profile.add('wave', wave);
         if (this.siege.mode === 'endless' && !this.tutorial.active && this.challenges.wave(wave)) {
           this.postScore('endless-daily', wave);
           this.postScore('endless-best', wave);
@@ -773,9 +792,12 @@ export class Game implements GameContext {
     this.comboCount = this.time - this.comboAt < COMBO_WINDOW ? this.comboCount + 1 : 1;
     this.comboAt = this.time;
     this.hud.setCombo(this.comboCount, r.name, r.css);
+    this.profile.add('combo', this.comboCount);
+    this.profile.discover(`react-${r.key}`);
     if (mine) {
       this.gainXp(XP.reaction);
       this.challenges.bump('reaction');
+      this.profile.add('reaction');
       if (Math.random() < 0.25) this.gainMaterial('mat-petal', 1, at);
       if (this.player.skills.reactionInk > 0) this.player.addInk(this.player.skills.reactionInk);
       this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 1 + this.player.skills.reactionUlt);
@@ -823,6 +845,7 @@ export class Game implements GameContext {
 
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null, after?: () => void): void {
     this.audio.init();
+    this.profile.discover(`hero-${this.settings.hero}`);
     if (zone !== this.zone.id && !this.syncZoneLoads) {
       // Show the loading screen, then come back with the zone ready.
       this.leaveTitle();
@@ -1104,9 +1127,11 @@ export class Game implements GameContext {
   // --- Gameplay events ------------------------------------------------------------------------
   private onFire(r: FireRequest): void {
     this.tutStats.fired++;
+    this.profile.discover(`ink-${INKS[r.ink].key}`);
     if (r.perfect) {
       this.tutStats.perfect++;
       this.challenges.bump('perfect');
+      this.profile.add('perfect');
     }
     if (r.ink !== 0) this.tutStats.inkFired++;
     const v = Arrows.aimVelocity(r.origin, r.aimPoint, r.draw);
@@ -1137,6 +1162,7 @@ export class Game implements GameContext {
         if (i.head) {
           this.gainXp(XP.headshot);
           this.challenges.bump('headshot');
+          this.profile.add('headshot');
         }
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
@@ -1278,6 +1304,7 @@ export class Game implements GameContext {
     const tier = [0, 1, 0, 3][e.kind] ?? 0;
     const drop = rollLoot(tier, Math.random);
     if (drop) this.loot.dropItem(e.pos, drop);
+    this.profile.discover(`yaksha-${['grunt', 'brute', 'thrower', 'warden'][e.kind] ?? 'grunt'}`);
     // Crafting materials go straight into the bag (README §22.3).
     if (!this.tutorial.active) {
       for (const [m, n] of rollMaterials(e.kind, (e.mask ?? -1) >= 0, Math.random)) this.gainMaterial(m, n, e.pos);
@@ -1294,6 +1321,7 @@ export class Game implements GameContext {
         this.story.onBanish();
         this.gainXp(XP.kill[e.kind] ?? 10);
         this.challenges.bump('banish');
+        this.profile.add('banish');
         if (e.kind === EnemyKind.Brute) this.challenges.bump('brute');
         if (this.challenges.bests.weekBanish % 25 === 0) this.postScore('banish-weekly', this.challenges.bests.weekBanish);
         if (this.player.skills.killHeal > 0) this.player.heal(this.player.skills.killHeal);
@@ -1308,6 +1336,7 @@ export class Game implements GameContext {
   private onSiteCaptured(): void {
     this.gainXp(XP.banner);
     this.challenges.bump('banner');
+    this.profile.add('banner');
     if (this.colossus.phase === 'idle' && this.siege.mode === 'campaign') this.colossusT = 70;
     window.setTimeout(() => this.saveNow(), 0);
     this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
@@ -1328,6 +1357,7 @@ export class Game implements GameContext {
 
   private onVictory(): void {
     this.gainXp(XP.victory);
+    this.profile.add('warden');
     this.audio.victory();
     this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
     this.saveNow();
@@ -1500,6 +1530,7 @@ export class Game implements GameContext {
     }
     const inLoadout = this.powers.loadout.includes(def.id);
     if (this.powers.castId(def.id, inLoadout ? 0 : 5)) {
+      this.profile.add('sigil');
       this.effects.ring(this.player.pos, 3.5, 0x111111, 0.4);
       this.effects.shardBurst(this.player.pos.clone().setY(this.player.pos.y + 1.2), 16, 5);
       this.tutStats.casts = this.powers.casts;
@@ -1535,6 +1566,7 @@ export class Game implements GameContext {
       this.send({ k: 'paint', kind: 'vine', v: [x, z, s.nx, s.nz, w.heightAt(x, z), s.c.y1] });
     }
     this.effects.shardBurst(i.pos, 14, 5, i.ink === 2 ? 0x1e3bd6 : 0x8f6bff);
+    this.profile.add('paint');
   }
 
   /** Leap onto a train car's roof; a pair of Yakshas is already riding further down. */
@@ -1546,6 +1578,7 @@ export class Game implements GameContext {
     this.audio.jump();
     this.trainWarned = false;
     if (this.authority) this.trainRaid = 2;
+    this.profile.add('train');
   }
 
   private trainWarned = false;
@@ -1597,6 +1630,7 @@ export class Game implements GameContext {
 
   /** Save the current frame as a PNG (with an optional HELARROW mark). */
   private capturePhoto(watermark: boolean): void {
+    this.profile.add('photo');
     this.render();
     const src = this.renderer.domElement;
     const out = document.createElement('canvas');
@@ -1631,6 +1665,36 @@ export class Game implements GameContext {
   lastPhoto = 0;
 
   /** Mission journal: sieges plus side missions. */
+  /** Achievements & Lore Codex (README §16.3). */
+  private openCodex(): void {
+    const fromTitle = this.state === 'title';
+    if (!fromTitle) this.pause();
+    this.menu.showCustom('codex', buildCodexPanel(this.profile, {
+      close: () => (fromTitle ? this.menu.show('title') : this.resume()),
+      click: () => this.audio.ui(),
+    }));
+  }
+
+  /** Codex discoveries that come from where you are: places, wildlife, weather (README §16.3). */
+  private discoverAround(dt: number): void {
+    this.discoverT -= dt;
+    if (this.discoverT > 0) return;
+    this.discoverT = 0.5;
+    const p = this.player.pos;
+    for (const [name, x, z] of this.zone.pois) if (Math.hypot(p.x - x, p.z - z) < 55) this.profile.discover(placeId(name));
+    const sp = this.wildlife?.nearest(p, 25);
+    if (sp) this.profile.discover(`animal-${sp}`);
+    const w = this.weather.mix;
+    const k = this.weather.kind;
+    if (k === 'clear' ? w.rain + w.mist + w.dust < 0.1 : this.weather.state.blend > 0.9) this.profile.discover(`weather-${k}`);
+    if (this.colossus.phase === 'felled' && !this.colossusCounted) {
+      this.colossusCounted = true;
+      this.profile.add('colossus');
+    } else if (this.colossus.phase !== 'felled') this.colossusCounted = false;
+    const v = this.player.vehicle;
+    if (v?.spec.kind === 'balloon') this.profile.add('altitude', Math.floor(v.pos.y - this.world.heightAt(v.pos.x, v.pos.z)));
+  }
+
   /** Challenges & leaderboards (README §16.2). */
   private openChallenges(): void {
     const fromTitle = this.state === 'title';
@@ -1650,14 +1714,26 @@ export class Game implements GameContext {
   }
 
   private setupChallenges(): void {
+    this.profile.onAchievement = (a) => {
+      this.hud.achievement(a.icon, a.name, a.text);
+      this.audio.victory();
+    };
+    this.profile.onDiscover = (e) => {
+      if (this.state !== 'title') this.hud.toast(`📖 Codex: ${e.title}`);
+    };
     this.challenges.onComplete = (c, weekly) => {
+      this.profile.add('challenge');
       this.inventory.addShards(c.reward.shards);
       if (c.reward.mat) this.inventory.add(c.reward.mat[0], c.reward.mat[1]);
       this.hud.showBanner(weekly ? 'WEEKLY CHALLENGE' : 'DAILY CHALLENGE', `${c.text} · +${c.reward.shards} ◆`, 3.5);
       this.audio.victory();
       if (c.reward.xp) this.gainXp(c.reward.xp);
     };
-    this.inventory.onCraft = () => this.challenges.bump('craft');
+    this.inventory.onCraft = () => {
+      this.challenges.bump('craft');
+      this.profile.add('craft');
+      this.profile.add('upgrade', Math.max(0, ...Object.values(this.inventory.upgrades)));
+    };
   }
 
   /** Hero skill trees (README §5.7): from the title or paused in game. */
@@ -1701,6 +1777,7 @@ export class Game implements GameContext {
     this.xpPending += amount;
     if (gained > 0) {
       const lvl = this.progression.level(hero);
+      this.profile.add('level', lvl);
       this.hud.showBanner(`LEVEL ${lvl}`, `${heroById(hero).name} earned ${gained > 1 ? `${gained} skill points` : 'a skill point'} — [${this.keyFor('skills')}] Hero Skills`, 3.5);
       this.audio.victory();
       this.effects.ring(this.player.pos, 4, 0x5a3fd6, 0.8);
@@ -1810,13 +1887,14 @@ export class Game implements GameContext {
     // Pause toggle.
     if (this.input.pressed('pause')) {
       if (this.state === 'playing') this.pause();
-      else if (this.state === 'paused' && ['pause', 'inventory', 'journal', 'skills', 'map'].includes(this.menu.current)) this.resume();
+      else if (this.state === 'paused' && ['pause', 'inventory', 'journal', 'skills', 'codex', 'map'].includes(this.menu.current)) this.resume();
     }
     if (this.photo.active && this.input.pressed('pause')) this.exitPhoto();
     else if (this.input.pressed('photo') && (this.state === 'playing' || (this.state === 'paused' && this.menu.current === 'pause'))) this.enterPhoto();
     else if (this.input.pressed('photo') && this.photo.active) this.exitPhoto();
     // Panel hotkeys toggle their screen.
-    const panels: [Action, 'inventory' | 'journal' | 'skills' | 'map', () => void][] = [
+    const panels: [Action, 'inventory' | 'journal' | 'skills' | 'codex' | 'map', () => void][] = [
+      ['codex', 'codex', () => this.openCodex()],
       ['skills', 'skills', () => this.openSkills()],
       ['inventory', 'inventory', () => this.openInventory(false)],
       ['journal', 'journal', () => this.openJournal()],
@@ -1945,12 +2023,24 @@ export class Game implements GameContext {
     // Challenge stats that are easiest to sample per frame: parkour moves and distance driven.
     const mv = this.player.moves;
     const movesNow = mv.mantles + mv.vaults + mv.climbs + mv.wallRuns + mv.wallJumps + mv.rolls;
-    if (movesNow > this.movesSeen && playing) this.challenges.bump('parkour', movesNow - this.movesSeen);
+    if (movesNow > this.movesSeen && playing) {
+      this.challenges.bump('parkour', movesNow - this.movesSeen);
+      this.profile.add('parkour', movesNow - this.movesSeen);
+      this.profile.add('wallrun', mv.wallRuns - this.lastMoves.wallRuns);
+      this.profile.add('roll', mv.rolls - this.lastMoves.rolls);
+    }
+    this.lastMoves.wallRuns = mv.wallRuns;
+    this.lastMoves.rolls = mv.rolls;
+    if (playing) {
+      this.discoverAround(realDt);
+      if (this.player.swimming) this.profile.add('swim', dt);
+    }
     this.movesSeen = movesNow;
     if (playing && this.player.vehicle) {
       this.driveAcc += Math.abs(this.player.vehicle.speed) * dt;
       if (this.driveAcc >= 10) {
         this.challenges.bump('drive', Math.floor(this.driveAcc));
+        this.profile.add('drive', Math.floor(this.driveAcc));
         this.driveAcc %= 1;
       }
     }

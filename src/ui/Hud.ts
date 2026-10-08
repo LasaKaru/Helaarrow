@@ -218,6 +218,13 @@ export class Hud {
     if (text && this.prompt.innerHTML !== text) this.prompt.innerHTML = text;
   }
 
+  /** Achievement unlocked card (README §16.3). */
+  achievement(icon: string, name: string, text: string): void {
+    const el = h('div', { class: 'ach-pop' }, h('span', { class: 'ach-icon', text: icon }), h('div', {}, h('small', { text: 'Achievement unlocked' }), h('b', { text: name }), h('div', { text })));
+    this.root.append(el);
+    window.setTimeout(() => el.remove(), 4500);
+  }
+
   /** Ink reaction name popping off a Yaksha (README §7.5). */
   reactionText(pos: THREE.Vector3, text: string, color: string): void {
     const el = h('div', { class: 'dmg react', text }) as HTMLDivElement;
