@@ -14,6 +14,7 @@ import {
   PLAYER_MAX_STAMINA, INK_REGEN,
 } from '../../shared/rules';
 import { encodeFlags, type AvatarState, type PlayerLook } from '../../shared/protocol';
+import { EMOTES } from '../../shared/emotes';
 
 /** Combined multipliers from hero perks and equipped gear. */
 export interface PlayerStats {
@@ -93,6 +94,9 @@ export class Player {
   private gliding = false;
   private sprinting = false;
   drawing = false;
+  /** Current social emote (-1 = none) and its running time. */
+  emote = -1;
+  private emoteT = 0;
   private drawT = 0;
   private perfectCued = false;
   private aimHeld = false;
@@ -591,6 +595,15 @@ export class Player {
     this.crow.update(dt, this.crowBoost ? 1 : mv.y > 0.1 || this.crowPitch > 0.2 ? 0.8 : 0.25, this.crowBank, this.crowPitch, this.crowBoost);
   }
 
+  /** Start an emote; returns false when it can't play right now. */
+  playEmote(id: number): boolean {
+    if (!EMOTES[id] || this.isCrow || this.vehicle || this.downed || !this.grounded) return false;
+    this.emote = id;
+    this.emoteT = 0;
+    this.drawing = false;
+    return true;
+  }
+
   enterVehicle(v: Vehicle): void {
     if (this.isCrow) this.setCrow(false, true);
     this.vehicle = v;
@@ -675,6 +688,13 @@ export class Player {
     a.roll = this.dodgeT;
     a.fall = this.downed ? Math.min(1, this.downedTime * 2.2) : 0;
     a.flinch = this.flinch;
+    if (this.emote >= 0) {
+      this.emoteT += dt;
+      const def = EMOTES[this.emote];
+      if (sp > 0.8 || this.aiming || !this.grounded || this.downed || this.vehicle || (!def.loop && this.emoteT > def.dur)) this.emote = -1;
+    }
+    a.emote = this.emote;
+    a.emoteT = this.emoteT;
     if (this.vehicle) {
       const v = this.vehicle;
       a.speed = 0;

@@ -77,9 +77,23 @@ describe('RoomServer', () => {
     const code = (a.inbox[0] as Extract<ServerMessage, { t: 'welcome' }>).room;
     rs.handle(mb, hello(code));
     const before = a.inbox.length;
-    for (let i = 0; i < 1000; i++) rs.handle(mb, { t: 'ev', e: { k: 'chat', text: 'spam' } });
+    for (let i = 0; i < 1000; i++) rs.handle(mb, { t: 'ev', e: { k: 'emote', e: 0 } });
     const relayed = a.inbox.length - before;
     expect(relayed).toBeLessThan(200);
     expect(relayed).toBeGreaterThan(50);
+  });
+
+  it('limits chat to a few lines per window and sanitises it', () => {
+    const rs = new RoomServer();
+    const a = fakeConn(), b = fakeConn();
+    const ma = rs.connect(a), mb = rs.connect(b);
+    rs.handle(ma, hello());
+    const code = (a.inbox[0] as Extract<ServerMessage, { t: 'welcome' }>).room;
+    rs.handle(mb, hello(code));
+    const before = a.inbox.length;
+    for (let i = 0; i < 20; i++) rs.handle(mb, { t: 'ev', e: { k: 'chat', text: `hi\u0007  there ${i}` } });
+    const got = a.inbox.slice(before) as Extract<ServerMessage, { t: 'ev' }>[];
+    expect(got.length).toBe(5);
+    expect(got[0].e).toEqual({ k: 'chat', text: 'hi there 0' });
   });
 });

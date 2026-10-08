@@ -7,6 +7,7 @@ import { inkById } from '../../shared/inks';
 import type { AvatarState, PlayerLook } from '../../shared/protocol';
 import type { Vehicle } from '../vehicles/Vehicle';
 import { dampAngle, wrapAngle, clamp } from '../core/math';
+import { EMOTES } from '../../shared/emotes';
 
 interface Sample {
   t: number;
@@ -31,6 +32,10 @@ export class RemotePlayer {
   private downedT = 0;
   private readonly aimDir = new THREE.Vector3();
   private lastState: AvatarState | null = null;
+  private emote = -1;
+  private emoteT = 0;
+  private readonly bubble: HTMLDivElement;
+  private bubbleT = 0;
 
   constructor(
     readonly id: string, public name: string, look: PlayerLook, private readonly scene: THREE.Scene, labelLayer: HTMLElement,
@@ -45,6 +50,21 @@ export class RemotePlayer {
     this.label.className = 'nameplate';
     this.label.textContent = name;
     labelLayer.appendChild(this.label);
+    this.bubble = document.createElement('div');
+    this.bubble.className = 'chat-bubble';
+    labelLayer.appendChild(this.bubble);
+  }
+
+  playEmote(id: number): void {
+    if (!EMOTES[id]) return;
+    this.emote = id;
+    this.emoteT = 0;
+  }
+
+  /** Speech bubble above the head for a chat line. */
+  say(text: string): void {
+    this.bubble.textContent = text;
+    this.bubbleT = 5;
   }
 
   push(s: AvatarState): void {
@@ -121,6 +141,13 @@ export class RemotePlayer {
       an.roll = (f & 128) !== 0 ? ((performance.now() / 480) % 1) : -1;
       this.downedT = this.downed ? this.downedT + dt : 0;
       an.fall = this.downed ? Math.min(1, this.downedT * 2.2) : 0;
+      if (this.emote >= 0) {
+        this.emoteT += dt;
+        const def = EMOTES[this.emote];
+        if ((an.speed > 1.5 && this.emoteT > 0.3) || aiming || this.downed || (!def.loop && this.emoteT > def.dur)) this.emote = -1;
+      }
+      an.emote = this.emote;
+      an.emoteT = this.emoteT;
       const car = this.vehicleOf(this.id);
       if (car) {
         // Seated driver: snap to the seat and grip the bars.
@@ -149,6 +176,13 @@ export class RemotePlayer {
       this.label.classList.toggle('downed', this.downed);
       this.label.textContent = this.downed ? `${this.name} — DOWN (hold E)` : this.name;
     }
+    this.bubbleT = Math.max(0, this.bubbleT - dt);
+    const showBubble = visible && this.bubbleT > 0;
+    this.bubble.style.display = showBubble ? 'block' : 'none';
+    if (showBubble) {
+      this.bubble.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height - 22}px)`;
+      this.bubble.style.opacity = String(Math.min(1, this.bubbleT * 2));
+    }
   }
 
   dispose(): void {
@@ -156,5 +190,6 @@ export class RemotePlayer {
     this.model.dispose();
     this.scene.remove(this.crow.root);
     this.label.remove();
+    this.bubble.remove();
   }
 }

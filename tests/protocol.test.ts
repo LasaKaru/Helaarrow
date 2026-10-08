@@ -15,6 +15,14 @@ describe('protocol validation', () => {
     expect(isGameEvent({ k: 'fx', f: 'explode', p: [0, 0, 0] })).toBe(true);
     expect(isGameEvent({ k: 'fx', f: 'nuke', p: [0, 0, 0] })).toBe(false);
     expect(isGameEvent({ k: 'chat', text: 'x'.repeat(500) })).toBe(false);
+    expect(isGameEvent({ k: 'chat', text: '' })).toBe(false);
+    expect(isGameEvent({ k: 'emote', e: 3 })).toBe(true);
+    expect(isGameEvent({ k: 'emote', e: 99 })).toBe(false);
+    expect(isGameEvent({ k: 'emote', e: 1.5 })).toBe(false);
+    expect(isGameEvent({ k: 'ping', p: [1, 2, 3] })).toBe(true);
+    expect(isGameEvent({ k: 'ping', p: [1, 2] })).toBe(false);
+    expect(isGameEvent({ k: 'mission', id: 'l-relics' })).toBe(true);
+    expect(isGameEvent({ k: 'mission', id: '<script>' })).toBe(false);
     expect(isGameEvent({ k: 'evil' })).toBe(false);
   });
 

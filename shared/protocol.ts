@@ -8,6 +8,8 @@
  * `t` field is the discriminator.
  */
 
+import { EMOTES, CHAT_MAX } from './emotes';
+
 export const PROTOCOL_VERSION = 1;
 export const MAX_ROOM_PLAYERS = 4;
 export const MAX_MESSAGE_BYTES = 16 * 1024;
@@ -97,7 +99,9 @@ export type GameEvent =
   | { k: 'kill'; by: string; kind: number }
   | { k: 'chat'; text: string }
   | { k: 'spawn'; kind: number; p: [number, number] }
-  | { k: 'emote'; e: number };
+  | { k: 'emote'; e: number }
+  | { k: 'ping'; p: [number, number, number] }
+  | { k: 'mission'; id: string };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook }
@@ -234,11 +238,19 @@ export function isGameEvent(e: unknown): e is GameEvent {
       const a = e as Record<string, unknown>;
       return isNum(a.kind) && [0, 1, 2].includes(a.kind as number) && Array.isArray(a.p) && a.p.length === 2 && a.p.every(isNum);
     }
-    case 'emote':
-      return isNum((e as Record<string, unknown>).e);
+    case 'emote': {
+      const v = (e as Record<string, unknown>).e;
+      return isNum(v) && Number.isInteger(v) && v >= 0 && v < EMOTES.length;
+    }
     case 'chat': {
       const t = (e as Record<string, unknown>).text;
-      return typeof t === 'string' && t.length <= 200;
+      return typeof t === 'string' && t.length > 0 && t.length <= CHAT_MAX;
+    }
+    case 'ping':
+      return isVec3((e as Record<string, unknown>).p);
+    case 'mission': {
+      const id = (e as Record<string, unknown>).id;
+      return typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id);
     }
     default:
       return false;

@@ -20,6 +20,8 @@ export interface MissionHost {
   dialog(html: string | null): void;
   /** Ask the authority to spawn an enemy (hunts). */
   requestSpawn(kind: EnemyKind, x: number, z: number): void;
+  /** A mission was completed (co-op partners get a feed line). */
+  completed?(id: string): void;
 }
 
 type Status = 'available' | 'active' | 'done';
@@ -40,6 +42,7 @@ interface Npc {
   marker: THREE.Group;
   anim: AnimInput;
   yaw: number;
+  greeted: boolean;
 }
 
 const ringGeo = new THREE.TorusGeometry(4, 0.35, 8, 32);
@@ -85,7 +88,7 @@ export class Missions {
       marker.add(stem, dot);
       marker.position.set(x, terrainHeight(x, z) + 2.4, z);
       this.group.add(marker);
-      this.npcs.push({ def, model, marker, anim: defaultAnimInput(terrainHeight), yaw: def.yaw });
+      this.npcs.push({ def, model, marker, anim: defaultAnimInput(terrainHeight), yaw: def.yaw, greeted: false });
     }
   }
 
@@ -238,6 +241,7 @@ export class Missions {
     const item = r.item ? ITEMS[r.item] : undefined;
     this.host.banner('MISSION COMPLETE', `${run.def.title} · +${r.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}`);
     this.host.ctx.audio.victory();
+    this.host.completed?.(run.def.id);
     this.host.ctx.effects.confettiBurst(this.host.player.pos.clone().setY(this.host.player.pos.y + 2), 60, [0xf2c22e, 0x8f6bff, 0xe0102f], 9);
   }
 
@@ -261,6 +265,15 @@ export class Missions {
       const target = d < 8 ? Math.atan2(p.pos.x - n.def.pos[0], p.pos.z - n.def.pos[1]) : n.def.yaw;
       n.yaw = dampAngle(n.yaw, target, 4, dt);
       n.model.root.rotation.y = n.yaw;
+      if (d < 6 && !n.greeted) {
+        n.greeted = true;
+        n.anim.emote = n.def.id.charCodeAt(0) % 2 === 0 ? 1 : 0;
+        n.anim.emoteT = 0;
+      } else if (d > 14) n.greeted = false;
+      if (n.anim.emote >= 0) {
+        n.anim.emoteT += dt;
+        if (n.anim.emoteT > 2.6) n.anim.emote = -1;
+      }
       n.anim.dt = dt;
       n.anim.lookYaw = 0;
       n.model.update(n.anim, new THREE.Vector3(0, 0, 1), false);

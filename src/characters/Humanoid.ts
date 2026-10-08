@@ -65,13 +65,16 @@ export interface AnimInput {
   flinch: number;
   /** Seated (driving): world-space hand targets on the handlebar/wheel. */
   seated: { handL: THREE.Vector3; handR: THREE.Vector3 } | null;
+  /** Social emote id (shared/emotes.ts) or -1, and seconds since it started. */
+  emote: number;
+  emoteT: number;
   groundAt: (x: number, z: number) => number;
 }
 
 export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
   return {
     dt: 0, speed: 0, moveX: 0, moveZ: 1, grounded: true, verticalVelocity: 0, crouch: 0, sprint: false,
-    upper: 'relaxed', action: 0, actionStage: 0, aimPitch: 0, lookYaw: 0, roll: -1, fall: 0, flinch: 0, seated: null, groundAt,
+    upper: 'relaxed', action: 0, actionStage: 0, aimPitch: 0, lookYaw: 0, roll: -1, fall: 0, flinch: 0, seated: null, emote: -1, emoteT: 0, groundAt,
   };
 }
 
@@ -116,6 +119,9 @@ export class Humanoid {
   private airBlend = 0;
   private bowBlend = 0;
   private glideBlend = 0;
+  private emoteBlend = 0;
+  private emoteId = -1;
+  private emoteT = 0;
   private lean = 0;
   private time = 0;
   private readonly rollPivot: number;
@@ -208,6 +214,16 @@ export class Humanoid {
     if (inp.grounded) this.phase += (Math.PI * sp) / Math.max(stride, 0.1) * dt;
     const moving = smoothstep(0.15, 0.8, sp);
 
+    // Emotes blend out as soon as the character moves.
+    if (inp.emote >= 0) {
+      this.emoteId = inp.emote;
+      this.emoteT = inp.emoteT;
+    }
+    this.emoteBlend = damp(this.emoteBlend, inp.emote >= 0 && !inp.seated ? 1 - moving : 0, 7, dt);
+    const eb = this.emoteBlend;
+    const et = this.emoteT;
+    const em = eb > 0.001 ? this.emoteId : -1;
+
     // --- Root-level poses: death fall and dodge roll ---------------------------------------
     this.fallRoot.rotation.x = -inp.fall * Math.PI * 0.5;
     this.fallRoot.position.y = Math.sin(inp.fall * Math.PI) * 0.15;
@@ -233,16 +249,40 @@ export class Humanoid {
     hipY += Math.max(minFoot, -0.25) * (1 - this.airBlend);
     // Seated: the root is placed on the seat and the hips rest on it.
     if (inp.seated) hipY = 0.06 - this.rollPivot;
+    // Emote body motion: cheering bounce, dance sway, resting crouch, the Ayubowan bow.
+    let hipX = 0, hipYaw = 0, bow = 0, chestYaw = 0, headPitch = 0, headRoll = 0;
+    if (em === 2) {
+      hipY += Math.abs(Math.sin(et * 7)) * 0.05 * eb;
+      headPitch = -0.25;
+    } else if (em === 3) {
+      hipY += (Math.abs(Math.sin(et * 5)) * 0.04 - 0.07) * eb;
+      hipX = Math.sin(et * 5) * 0.06;
+      hipYaw = Math.sin(et * 2.5) * 0.35;
+      chestYaw = Math.sin(et * 2.5 + 1) * 0.25;
+      headRoll = Math.sin(et * 5) * 0.12;
+    } else if (em === 5) {
+      hipY -= 0.36 * eb;
+      bow = 0.18;
+      headPitch = 0.15;
+    } else if (em === 1) {
+      bow = 0.38 * smoothstep(0.4, 1.0, et) * (1 - smoothstep(1.9, 2.5, et));
+      headPitch = bow * 0.6;
+    } else if (em === 0) {
+      headRoll = 0.15;
+    } else if (em === 4) {
+      chestYaw = -0.2;
+    }
     this.hips.position.y = hipY;
-    this.hips.rotation.set(0, Math.sin(this.phase) * 0.12 * moving * (1 - this.bowBlend), Math.cos(this.phase) * 0.04 * moving);
+    this.hips.position.x = hipX * eb;
+    this.hips.rotation.set(0, Math.sin(this.phase) * 0.12 * moving * (1 - this.bowBlend) + hipYaw * eb, Math.cos(this.phase) * 0.04 * moving);
 
     const targetLean = (0.06 * runF + 0.16 * sprintF) * (1 - this.bowBlend) + this.smoothCrouch * 0.25 - inp.flinch * 0.35 + this.glideBlend * 0.35;
     this.lean = damp(this.lean, targetLean, 8, dt);
     const pitch = inp.aimPitch * this.bowBlend;
-    this.spine.rotation.set(this.lean * 0.5 - pitch * 0.35, -this.hips.rotation.y * 0.6, -this.hips.rotation.z * 0.5);
-    this.chest.rotation.set(this.lean * 0.5 - pitch * 0.55, -this.hips.rotation.y * 0.5 + inp.lookYaw * 0.25, 0);
+    this.spine.rotation.set(this.lean * 0.5 - pitch * 0.35 + bow * eb, -this.hips.rotation.y * 0.6, -this.hips.rotation.z * 0.5);
+    this.chest.rotation.set(this.lean * 0.5 - pitch * 0.55 + bow * 0.5 * eb, -this.hips.rotation.y * 0.5 + inp.lookYaw * 0.25 + chestYaw * eb, 0);
     this.neck.rotation.set(-pitch * 0.1 - this.lean * 0.4, inp.lookYaw * 0.35, 0);
-    this.head.rotation.set(-inp.aimPitch * (1 - this.bowBlend) * 0.4 + inp.flinch * 0.2, inp.lookYaw * 0.4, 0);
+    this.head.rotation.set(-inp.aimPitch * (1 - this.bowBlend) * 0.4 + inp.flinch * 0.2 + headPitch * eb, inp.lookYaw * 0.4, headRoll * eb);
     this.root.updateMatrixWorld(true);
 
     // --- Legs ---------------------------------------------------------------------------------
@@ -398,6 +438,60 @@ export class Humanoid {
     } else if (inp.upper === 'bash') {
       const a = Math.sin(clamp(inp.action, 0, 1) * Math.PI);
       tL.lerp(new THREE.Vector3(0.0, d.shoulderHeight + 0.05, armLen * 0.95), a);
+    }
+
+    if (this.emoteBlend > 0.001 && this.emoteId >= 0) {
+      const w = this.emoteBlend;
+      const et = this.emoteT;
+      const sh = d.shoulderHeight, sw = d.shoulderWidth;
+      const L = new THREE.Vector3(), R = new THREE.Vector3();
+      let pL = new THREE.Vector3(0.6, -0.5, -0.4), pR = new THREE.Vector3(-0.6, -0.5, -0.4);
+      let useL = true;
+      switch (this.emoteId) {
+        case 0: // Wave: right hand up by the head, waggling.
+          R.set(-sw - 0.2 + Math.sin(et * 10) * 0.1, sh + armLen * 0.72, 0.1);
+          pR.set(-1, -0.4, 0);
+          useL = false;
+          break;
+        case 1: // Ayubowan: palms together at the chest.
+          L.set(0.03, sh - 0.17, 0.2);
+          R.set(-0.03, sh - 0.17, 0.2);
+          pL.set(1, -0.7, -0.2);
+          pR.set(-1, -0.7, -0.2);
+          break;
+        case 2: { // Cheer: both arms up, pumping.
+          const pump = Math.sin(et * 7) * 0.08;
+          L.set(sw + 0.24, sh + armLen * 0.86 + pump, 0.05);
+          R.set(-sw - 0.24, sh + armLen * 0.86 - pump, 0.05);
+          pL.set(1, 0, -0.3);
+          pR.set(-1, 0, -0.3);
+          break;
+        }
+        case 3: { // Kandyan dance: arms out, elbows up, alternating.
+          const k = Math.sin(et * 5);
+          L.set(sw + armLen * 0.68, sh + 0.12 + k * 0.16, 0.12);
+          R.set(-sw - armLen * 0.68, sh + 0.12 - k * 0.16, 0.12);
+          pL.set(0.2, 1, -0.3);
+          pR.set(-0.2, 1, -0.3);
+          break;
+        }
+        case 4: // Point ahead, other hand on the hip.
+          R.set(-0.1, sh + 0.22, armLen * 0.96);
+          L.set(sw + 0.13, sh - 0.42, -0.03);
+          pR.set(-0.8, -0.3, -0.3);
+          pL.set(1, 0, -0.6);
+          break;
+        default: // Rest: forearms on the knees.
+          L.set(sw * 0.75, sh - armLen * 0.95, 0.3);
+          R.set(-sw * 0.75, sh - armLen * 0.95, 0.3);
+          break;
+      }
+      if (useL) {
+        tL.lerp(L, w);
+        poleL = poleL.clone().lerp(pL, w);
+      }
+      tR.lerp(R, w);
+      poleR = poleR.clone().lerp(pR, w);
     }
 
     if (inp.seated) {

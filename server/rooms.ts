@@ -2,6 +2,7 @@ import {
   MAX_ROOM_PLAYERS, PROTOCOL_VERSION, sanitizeLook, sanitizeName, sanitizeRoom, isAvatarState, isGameEvent,
   type ClientMessage, type PeerInfo, type ServerMessage,
 } from '../shared/protocol';
+import { sanitizeChat } from '../shared/emotes';
 
 /** Transport-agnostic connection, so rooms are unit-testable without sockets. */
 export interface Conn {
@@ -17,6 +18,8 @@ export interface Member {
   /** Token bucket for rate limiting. */
   tokens: number;
   lastRefill: number;
+  /** Recent chat timestamps (ms) for the chat flood limit. */
+  chatTimes: number[];
 }
 
 export class Room {
@@ -42,7 +45,7 @@ export class RoomServer {
   readonly rate = 60;
 
   connect(conn: Conn): Member {
-    return { id: `p${this.nextId++}`, conn, info: { id: '', name: '', look: sanitizeLook(null) }, room: null, tokens: this.rate * 2, lastRefill: Date.now() };
+    return { id: `p${this.nextId++}`, conn, info: { id: '', name: '', look: sanitizeLook(null) }, room: null, tokens: this.rate * 2, lastRefill: Date.now(), chatTimes: [] };
   }
 
   private newCode(): string {
@@ -51,6 +54,15 @@ export class RoomServer {
       for (let i = 0; i < 4; i++) c += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
       if (!this.rooms.has(c)) return c;
     }
+  }
+
+  /** At most 5 chat lines per 5 seconds per player. */
+  private allowChat(m: Member): boolean {
+    const now = Date.now();
+    m.chatTimes = m.chatTimes.filter((t) => now - t < 5000);
+    if (m.chatTimes.length >= 5) return false;
+    m.chatTimes.push(now);
+    return true;
   }
 
   private allow(m: Member): boolean {
@@ -84,7 +96,9 @@ export class RoomServer {
         break;
       case 'ev':
         if (isGameEvent(msg.e)) {
-          const e = msg.e.k === 'chat' ? { k: 'chat' as const, text: msg.e.text.slice(0, 200) } : msg.e;
+          if (msg.e.k === 'chat' && !this.allowChat(m)) break;
+          const e = msg.e.k === 'chat' ? { k: 'chat' as const, text: sanitizeChat(msg.e.text) } : msg.e;
+          if (e.k === 'chat' && !e.text) break;
           room.broadcast({ t: 'ev', id: m.id, e }, m.id);
         }
         break;

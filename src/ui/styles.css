@@ -313,3 +313,29 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .cine-title.slam .logo, .cine-title.slam .cine-splat { animation-duration: 0.01s; }
 }
+
+/* --- Co-op social: chat, emote wheel, pings ------------------------------------------------- */
+.chat-log { position: absolute; left: 16px; bottom: 150px; width: min(420px, calc(100% - 32px)); display: grid; gap: 3px; max-height: 32vh; overflow: hidden; align-content: end; pointer-events: none; }
+.chat-line { font-family: var(--ui); font-size: 13px; line-height: 1.3; background: rgba(255, 255, 255, 0.86); border-left: 3px solid var(--blue); padding: 2px 8px; justify-self: start; max-width: 100%; overflow-wrap: anywhere; transition: opacity 0.8s ease; }
+.chat-line b { font-family: var(--brush); font-weight: 400; letter-spacing: 0.04em; color: var(--blue); }
+.chat-line.self { border-color: var(--red); }
+.chat-line.self b { color: var(--red); }
+.chat-line.system { border-color: var(--saffron); font-style: italic; color: #444; }
+.chat-line.old { opacity: 0; }
+.chat-log.open .chat-line.old { opacity: 0.85; }
+.chat-entry { position: absolute; left: 16px; bottom: 112px; width: min(420px, calc(100% - 32px)); display: grid; gap: 2px; pointer-events: auto; }
+.chat-hint { font-family: var(--hand); font-size: 11px; color: var(--ink); text-shadow: 0 0 3px #fff; }
+.chat-input { font: 14px var(--ui); padding: 7px 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 3px 3px 0 var(--ink); outline: none; }
+.chat-input:focus { border-color: var(--blue); }
+.chat-bubble { position: absolute; left: 0; top: 0; max-width: 240px; font: 13px var(--ui); background: #fff; color: var(--ink); border: 2px solid var(--ink); padding: 4px 8px; border-radius: 10px; box-shadow: 2px 2px 0 var(--ink); display: none; pointer-events: none; overflow-wrap: anywhere; }
+.wheel { position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; transform: translate(-50%, -50%); pointer-events: none; }
+.wheel-hub { position: absolute; inset: 40px; border-radius: 50%; border: 3px solid rgba(17, 17, 17, 0.85); background: radial-gradient(circle, rgba(239, 237, 230, 0.75) 0 55%, rgba(239, 237, 230, 0.35) 56%); }
+.wheel-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--brush); letter-spacing: 0.06em; font-size: 16px; color: var(--ink); white-space: nowrap; }
+.wheel-item { position: absolute; width: 52px; height: 52px; transform: translate(-50%, -50%); display: grid; place-items: center; font-size: 26px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 3px 3px 0 var(--ink); transition: transform 0.12s ease, background 0.12s ease; }
+.wheel-item.on { transform: translate(-50%, -50%) scale(1.22); background: var(--saffron); }
+.ping { position: absolute; left: 0; top: 0; display: grid; justify-items: center; font-family: var(--brush); letter-spacing: 0.05em; color: var(--blue); text-shadow: 0 0 4px #fff, 0 0 2px #fff; pointer-events: none; white-space: nowrap; }
+.ping.mine { color: var(--red); }
+.ping-pin { font-size: 26px; animation: ping-bob 1s ease-in-out infinite; }
+.ping-name { font-size: 14px; }
+.ping-dist { font-size: 12px; font-family: var(--hand); color: var(--ink); }
+@keyframes ping-bob { 50% { transform: translateY(-5px); } }

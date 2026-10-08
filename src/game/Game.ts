@@ -41,6 +41,9 @@ import { Missions } from './Missions';
 import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
+import { Social } from '../ui/Social';
+import { WHEEL_SLOTS } from '../../shared/emotes';
+import { MISSIONS } from '../../shared/missions';
 import { clamp, damp, smoothstep, TAU } from '../core/math';
 
 type State = 'title' | 'playing' | 'paused' | 'ended';
@@ -79,6 +82,8 @@ export class Game implements GameContext {
   intro: Intro | null = null;
   private readonly overlay: CinematicOverlay;
   private titleFade = 0;
+  private readonly social: Social;
+  private chatHintShown = false;
   private introMusic = 0;
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
@@ -146,6 +151,7 @@ export class Game implements GameContext {
 
     this.input = new Input(this.renderer.domElement, settings.bindings);
     this.hud = new Hud(container);
+    this.social = new Social(this.hud.root, this.hud.labels);
     this.enemies = new EnemyManager(this);
     this.enemies.onDeath = (d) => this.onEnemyDeath(d.enemy, d.by);
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
@@ -184,6 +190,7 @@ export class Game implements GameContext {
       banner: (a, b) => game.hud.showBanner(a, b, 3.5),
       dialog: (html) => game.hud.setDialog(html),
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
+      completed: (id) => game.send({ k: 'mission', id }),
     });
     this.missions.load(this.zone.id);
 
@@ -222,6 +229,11 @@ export class Game implements GameContext {
       if (this.state === 'playing') this.input.requestPointerLock();
     });
     document.addEventListener('pointerlockchange', () => {
+      // Esc while typing releases the pointer: just close the chat box.
+      if (!document.pointerLockElement && this.social.chatOpen) {
+        this.social.closeChat();
+        return;
+      }
       if (!document.pointerLockElement && this.state === 'playing') this.pause();
     });
     document.addEventListener('visibilitychange', () => {
@@ -261,8 +273,36 @@ export class Game implements GameContext {
     this.intro.start();
   }
 
+  private openChat(): void {
+    this.input.clear();
+    this.social.openChat((text) => {
+      this.social.line(this.player.name, text, 'self');
+      if (this.net?.connected) this.send({ k: 'chat', text });
+      else if (!this.chatHintShown) {
+        this.chatHintShown = true;
+        this.social.line('', 'Playing solo — host or join a co-op room to chat with friends.', 'system');
+      }
+    }, () => this.input.clear());
+  }
+
+  /** Emote wheel choice: play an emote, or mark the spot under the crosshair for the party. */
+  private useWheelSlot(slot: number): void {
+    const s = WHEEL_SLOTS[slot];
+    if (!s) return;
+    if (s.emote !== null) {
+      if (this.player.playEmote(s.emote)) this.send({ k: 'emote', e: s.emote });
+      return;
+    }
+    const p = this.player.aimPoint(this.cam);
+    this.social.ping(p, this.player.name, true);
+    this.effects.spawnBeam(p, 25, 1.4, 0xe0102f);
+    this.audio.ui();
+    this.send({ k: 'ping', p: [p.x, p.y, p.z] });
+  }
+
   /** Leaving the title screen: stop the intro and the attract-mode bot. */
   private leaveTitle(): void {
+    this.social.clear();
     this.intro?.abort();
     this.intro = null;
     this.attract.stop();
@@ -386,6 +426,8 @@ export class Game implements GameContext {
 
   private pause(): void {
     if (this.state !== 'playing') return;
+    if (this.social.wheelOpen) this.social.closeWheel();
+    this.social.closeChat();
     this.state = 'paused';
     this.input.enabled = false;
     this.input.clear();
@@ -406,6 +448,7 @@ export class Game implements GameContext {
   }
 
   private quitToTitle(): void {
+    this.social.clear();
     this.net?.close();
     this.net = null;
     for (const r of this.remotes.values()) r.dispose();
@@ -568,9 +611,27 @@ export class Game implements GameContext {
           this.effects.spawnBeam(sp.pos, 60, 2, 0xe0102f);
         }
         break;
-      case 'chat':
-        this.hud.feedLine(`${this.remotes.get(id)?.name ?? '?'}: ${e.text}`);
+      case 'chat': {
+        const r = this.remotes.get(id);
+        this.social.line(r?.name ?? '?', e.text);
+        r?.say(e.text);
         break;
+      }
+      case 'emote':
+        this.remotes.get(id)?.playEmote(e.e);
+        break;
+      case 'ping': {
+        const p = new THREE.Vector3(...e.p);
+        this.social.ping(p, this.remotes.get(id)?.name ?? '?', false);
+        this.effects.spawnBeam(p, 25, 1.4, 0x1e3bd6);
+        this.audio.ui();
+        break;
+      }
+      case 'mission': {
+        const def = Object.values(MISSIONS).flatMap((z) => z.missions).find((m) => m.id === e.id);
+        if (def) this.hud.feedLine(`${this.remotes.get(id)?.name ?? 'An ally'} completed “${def.title}”`);
+        break;
+      }
     }
   }
 
@@ -894,7 +955,10 @@ export class Game implements GameContext {
       if (this.state === 'playing') this.openInventory(false);
       else if (this.state === 'paused' && this.menu.current === 'inventory') this.resume();
     }
-    if (this.state === 'playing') {
+    if (this.state === 'playing' && !this.social.chatOpen) {
+      if (this.input.pressed('chat')) this.openChat();
+      if (this.input.pressed('emote') && !this.social.wheelOpen && !this.player.isCrow && !this.player.vehicle) this.social.openWheel();
+      if (this.social.wheelOpen && !this.input.isDown('emote')) this.useWheelSlot(this.social.closeWheel());
       if (this.input.pressed('item1')) this.useItem('herb');
       if (this.input.pressed('item2')) this.useItem('vial');
       if (this.input.pressed('item3')) this.useItem('tea');
@@ -934,8 +998,11 @@ export class Game implements GameContext {
       }
       if (this.input.pressed('shoulder')) this.cam.shoulder *= -1;
       const look = this.input.look(realDt);
-      this.applyAimAssist(look, realDt);
-      this.cam.look(look.x, look.y);
+      if (this.social.wheelOpen) this.social.steerWheel(look.x, look.y);
+      else if (!this.social.chatOpen) {
+        this.applyAimAssist(look, realDt);
+        this.cam.look(look.x, look.y);
+      }
       // Chase camera swings behind the vehicle when the player isn't looking around.
       this.lookIdle = Math.abs(look.x) + Math.abs(look.y) > 0.0005 ? 0 : this.lookIdle + realDt;
       const v = this.player.vehicle;
@@ -949,7 +1016,7 @@ export class Game implements GameContext {
     const titleBot = this.state === 'title' && this.attract.active;
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
-    this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, playing || titleBot);
+    this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen) || titleBot);
     this.attract.input.endFrame();
     if (titleBot) {
       this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
@@ -1267,6 +1334,7 @@ export class Game implements GameContext {
 
     this.hud.setParty([...this.remotes.values()].map((r) => ({ id: r.id, name: r.name, health: r.health, downed: r.downed })));
     this.hud.update(dt, this.cam.camera, this.width, this.height);
+    this.social.update(dt, this.cam.camera, this.player.pos, this.width, this.height);
   }
 
   /** Arrow glyph pointing toward a world position relative to the camera. */
