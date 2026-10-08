@@ -1,5 +1,6 @@
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
 import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
+import { ABILITIES } from '../../shared/abilities';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -7,6 +8,8 @@ export interface Settings {
   name: string;
   /** Selected roster hero (perks). */
   hero: string;
+  /** Three equipped powers (the ultimate is always the Thunder Sigil). */
+  loadout: string[];
   look: PlayerLook;
   mouseSensitivity: number;
   padSensitivity: number;
@@ -35,6 +38,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   name: 'Nila',
   hero: 'nila',
+  loadout: ['rain', 'swarm', 'wall'],
   look: { ...DEFAULT_LOOK },
   mouseSensitivity: 1,
   padSensitivity: 1,
@@ -74,10 +78,11 @@ export function loadSettings(): Settings {
     const r = raw as Partial<Settings>;
     for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
       const v = r[k];
-      if (v === undefined || k === 'look' || k === 'bindings' || k === 'name') continue;
+      if (v === undefined || k === 'look' || k === 'bindings' || k === 'name' || k === 'loadout') continue;
       if (typeof v === typeof DEFAULT_SETTINGS[k]) (s as unknown as Record<string, unknown>)[k] = v;
     }
     s.name = sanitizeName(r.name ?? s.name);
+    if (Array.isArray(r.loadout) && r.loadout.length === 3 && r.loadout.every((x) => typeof x === 'string' && x in ABILITIES && x !== 'thunder')) s.loadout = r.loadout.slice();
     s.look = sanitizeLook(r.look);
     if (r.bindings && typeof r.bindings === 'object') {
       for (const a of Object.keys(DEFAULT_BINDINGS) as Action[]) {

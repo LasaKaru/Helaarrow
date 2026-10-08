@@ -1,0 +1,423 @@
+import * as THREE from 'three';
+import { ABILITIES, ULT_KILLS, type AbilityId } from '../../shared/abilities';
+import type { FxKind } from '../../shared/protocol';
+import { terrainHeight } from '../../shared/terrain';
+import type { GameContext, TargetInfo } from '../game/context';
+import type { EnemyManager } from '../ai/EnemyManager';
+import type { Arrows } from './Arrows';
+import type { Player } from '../player/Player';
+import type { CameraRig } from '../player/CameraRig';
+import { CrowModel } from '../characters/CrowModel';
+import { HeroModel } from '../characters/HeroModel';
+import { defaultAnimInput } from '../characters/Humanoid';
+import { DEFAULT_LOOK } from '../../shared/protocol';
+import { TAU } from '../core/math';
+
+export interface PowerHost {
+  ctx: GameContext;
+  enemies: EnemyManager;
+  arrows: Arrows;
+  player: Player;
+  cam: CameraRig;
+  /** Charge (kills) toward the ultimate. */
+  ultCharge: number;
+  flash(amount: number): void;
+  toast(text: string): void;
+}
+
+interface Decoy {
+  id: string;
+  model: HeroModel;
+  pos: THREE.Vector3;
+  until: number;
+  hp: number;
+}
+
+interface WallFx {
+  mesh: THREE.Mesh;
+  until: number;
+  born: number;
+}
+
+interface SwarmCrow {
+  crow: CrowModel;
+  from: THREE.Vector3;
+  to: THREE.Vector3;
+  t: number;
+  dur: number;
+}
+
+interface Pending {
+  at: number;
+  run: () => void;
+}
+
+const DECOY_LOOK = { ...DEFAULT_LOOK, hair: '#111111', skin: '#2a2a2a', cape: '#111111', top: '#3a3a3a', skirt: '#1a1a1a', legs: '#1a1a1a', bow: '#111111', inkReactive: false };
+
+/**
+ * Powers (README §7.5): cooldown abilities plus the kill-charged Thunder
+ * Sigil. Casting is local; every effect is broadcast as an `fx` event so
+ * all clients draw it, and only the authority applies damage and control.
+ */
+export class Powers {
+  loadout: AbilityId[] = ['rain', 'swarm', 'wall', 'thunder'];
+  readonly cooldown: Record<AbilityId, number> = { rain: 0, decoy: 0, wall: 0, eagle: 0, swarm: 0, thunder: 0 };
+  readonly decoys: Decoy[] = [];
+  private readonly walls: WallFx[] = [];
+  private readonly swarm: SwarmCrow[] = [];
+  private readonly pending: Pending[] = [];
+  private readonly bolts: { mesh: THREE.Mesh; life: number }[] = [];
+  /** Eagle Eye marks (local): enemy id → time the mark ends. */
+  readonly marks = new Map<number, number>();
+  private readonly markMeshes = new Map<number, THREE.Mesh>();
+  private readonly markGeo = new THREE.OctahedronGeometry(0.35, 0);
+  private readonly markMat = new THREE.MeshBasicMaterial({ color: 0xe0102f, depthTest: false, transparent: true });
+  private decoySeq = 0;
+  private readonly group = new THREE.Group();
+
+  constructor(private readonly host: PowerHost) {
+    host.ctx.scene.add(this.group);
+  }
+
+  /** Attempt to cast the power in slot 0..3. */
+  cast(slot: number): void {
+    const id = this.loadout[slot];
+    if (!id) return;
+    const def = ABILITIES[id];
+    const h = this.host;
+    const p = h.player;
+    if (p.downed || p.isCrow || p.driving) {
+      h.toast('Powers need both feet on the ground');
+      return;
+    }
+    if (def.ultimate) {
+      if (h.ultCharge < ULT_KILLS) {
+        h.toast(`${def.name} charging — ${ULT_KILLS - h.ultCharge} more banishments`);
+        return;
+      }
+    } else if (this.cooldown[id] > 0) {
+      return;
+    }
+    if (p.ink < def.inkCost) {
+      h.toast(`Not enough ink for ${def.name}`);
+      return;
+    }
+    p.ink -= def.inkCost;
+    if (def.ultimate) h.ultCharge = 0;
+    else this.cooldown[id] = def.cooldown;
+    const fwd = h.cam.flatForward(new THREE.Vector3());
+    const yaw = Math.atan2(fwd.x, fwd.z);
+    let at: THREE.Vector3;
+    switch (id) {
+      case 'rain':
+      case 'thunder': {
+        at = p.aimPoint(h.cam);
+        // Clamp to a sensible casting range.
+        const d = at.clone().sub(p.pos);
+        if (d.length() > 70) at = p.pos.clone().add(d.setLength(70));
+        at.y = terrainHeight(at.x, at.z);
+        break;
+      }
+      case 'wall':
+        at = p.pos.clone().addScaledVector(fwd, 4);
+        break;
+      case 'decoy':
+        at = p.pos.clone().addScaledVector(fwd, 2.5);
+        break;
+      default:
+        at = p.pos.clone();
+    }
+    if (id === 'eagle') {
+      this.eagleEye();
+      h.ctx.audio.perfectWindow();
+      return;
+    }
+    const kind = id as FxKind;
+    this.handle(kind, at, yaw, h.ctx.localId);
+    h.ctx.send({ k: 'fx', f: kind, p: [at.x, at.y, at.z], c: yaw });
+  }
+
+  /** Run an effect (local cast or received from a peer). */
+  handle(kind: FxKind, at: THREE.Vector3, c: number | undefined, by: string): void {
+    const h = this.host;
+    const now = h.ctx.time;
+    const auth = h.ctx.isAuthority;
+    switch (kind) {
+      case 'rain': {
+        h.ctx.effects.ring(at, 7, 0x1e3bd6, 1.0);
+        h.ctx.audio.tether();
+        for (let i = 0; i < 46; i++) {
+          this.pending.push({
+            at: now + 0.45 + Math.random() * 1.4,
+            run: () => {
+              const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 6.5;
+              const target = new THREE.Vector3(at.x + Math.cos(a) * d, 0, at.z + Math.sin(a) * d);
+              target.y = terrainHeight(target.x, target.z);
+              const origin = target.clone().add(new THREE.Vector3((Math.random() - 0.5) * 6, 32, (Math.random() - 0.5) * 6));
+              const v = target.clone().sub(origin).normalize().multiplyScalar(70);
+              h.arrows.fire(origin, v, 0, 1, false, false);
+            },
+          });
+        }
+        if (auth) for (let k = 0; k < 6; k++) this.pending.push({ at: now + 0.7 + k * 0.25, run: () => h.enemies.areaDamage(at, 6.5, 14, 0, by) });
+        break;
+      }
+      case 'thunder': {
+        h.ctx.effects.ring(at, 9, 0xf2d22e, 0.6);
+        this.pending.push({
+          at: now + 0.45,
+          run: () => {
+            this.bolt(at);
+            h.flash(0.8);
+            h.ctx.shake(0.9);
+            h.ctx.audio.explosion();
+            h.ctx.audio.slam();
+            h.ctx.effects.ring(at, 12, 0x111111, 0.7);
+            h.ctx.effects.inkStar(at.clone().setY(at.y + 1), 5, 0xf2d22e);
+            h.ctx.effects.shardBurst(at.clone().setY(at.y + 1), 60, 14, 0x111111);
+            if (auth) {
+              h.enemies.areaDamage(at, 9, 160, 9, by);
+              for (const e of h.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(at) < 9) h.enemies.stun(e.id, 2.2);
+            }
+          },
+        });
+        break;
+      }
+      case 'wall':
+        this.spawnWall(at, c ?? 0, now);
+        break;
+      case 'decoy':
+        this.spawnDecoy(at, c ?? 0, now, by);
+        break;
+      case 'swarm':
+        this.spawnSwarm(at, c ?? 0, by, auth);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private eagleEye(): void {
+    const h = this.host;
+    const until = h.ctx.time + 8;
+    let n = 0;
+    for (const e of h.enemies.enemies.values()) {
+      if (!e.alive || e.pos.distanceTo(h.player.pos) > 120) continue;
+      this.marks.set(e.id, until);
+      n++;
+    }
+    h.toast(n ? `Eagle Eye: ${n} marked — they take 25% more damage` : 'Eagle Eye: no Yakshas nearby');
+  }
+
+  /** Damage multiplier for marked enemies. */
+  damageMul(enemyId: number): number {
+    return (this.marks.get(enemyId) ?? 0) > this.host.ctx.time ? 1.25 : 1;
+  }
+
+  private bolt(at: THREE.Vector3): void {
+    // A jagged column of ink lightning built from short boxes.
+    const pts: THREE.Vector3[] = [];
+    let p = at.clone().add(new THREE.Vector3(0, 60, 0));
+    for (let i = 0; i < 12; i++) {
+      pts.push(p.clone());
+      p = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, -5, (Math.random() - 0.5) * 4));
+    }
+    pts.push(at.clone());
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), 48, 0.45, 5, false);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff6c8 }));
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    this.bolts.push({ mesh, life: 0.35 });
+  }
+
+  private spawnWall(at: THREE.Vector3, yaw: number, now: number): void {
+    const h = this.host;
+    const width = 11;
+    const geo = new THREE.PlaneGeometry(width, 3.6, 24, 4);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const base = terrainHeight(at.x, at.z);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      // Ragged brush top and a wobble along the stroke.
+      const top = y > 1.7 ? (Math.sin(x * 3.1) * 0.35 + Math.sin(x * 7.7) * 0.2) : 0;
+      pos.setXYZ(i, x, y + top, Math.sin(x * 0.9) * 0.25);
+    }
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color: 0x111111, side: THREE.DoubleSide }));
+    mesh.position.set(at.x, base + 1.8, at.z);
+    mesh.rotation.y = yaw;
+    mesh.castShadow = true;
+    mesh.scale.y = 0.01;
+    this.group.add(mesh);
+    this.walls.push({ mesh, until: now + 9, born: now });
+    const half = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(width / 2);
+    h.enemies.walls.push({ a: at.clone().add(half), b: at.clone().sub(half), until: now + 9 });
+    h.ctx.effects.shardBurst(at.clone().setY(base + 1), 24, 6);
+    h.ctx.audio.slam();
+  }
+
+  private spawnDecoy(at: THREE.Vector3, yaw: number, now: number, by: string): void {
+    const h = this.host;
+    const model = new HeroModel(DECOY_LOOK);
+    model.addTo(h.ctx.scene);
+    at.y = terrainHeight(at.x, at.z);
+    model.root.position.copy(at);
+    model.root.rotation.y = yaw;
+    const id = `decoy:${by}:${this.decoySeq++}`;
+    this.decoys.push({ id, model, pos: at.clone(), until: now + 8, hp: 120 });
+    h.ctx.effects.shardBurst(at.clone().setY(at.y + 1), 30, 5);
+    h.ctx.audio.transform();
+  }
+
+  /** Decoys appear to the AI as extra targets. */
+  targets(): TargetInfo[] {
+    return this.decoys.map((d) => ({ id: d.id, pos: d.pos, alive: d.hp > 0, crow: false, name: 'Decoy' }));
+  }
+
+  damageDecoy(id: string, dmg: number): boolean {
+    const d = this.decoys.find((x) => x.id === id);
+    if (!d) return false;
+    d.hp -= dmg;
+    this.host.ctx.effects.inkStar(d.pos.clone().setY(d.pos.y + 1.2), 0.8);
+    return true;
+  }
+
+  private spawnSwarm(at: THREE.Vector3, yaw: number, by: string, auth: boolean): void {
+    const h = this.host;
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    for (let i = 0; i < 14; i++) {
+      const crow = new CrowModel();
+      crow.root.scale.setScalar(0.45);
+      const from = at.clone().add(new THREE.Vector3(0, 1.5, 0));
+      const spread = (Math.random() - 0.5) * 1.3;
+      const dir = fwd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+      const to = from.clone().addScaledVector(dir, 18 + Math.random() * 10).add(new THREE.Vector3(0, Math.random() * 3, 0));
+      crow.root.position.copy(from);
+      this.group.add(crow.root);
+      this.swarm.push({ crow, from, to, t: -i * 0.03, dur: 0.9 + Math.random() * 0.4 });
+    }
+    h.ctx.audio.flap();
+    h.ctx.audio.transform();
+    if (!auth) return;
+    for (const e of h.enemies.enemies.values()) {
+      if (!e.alive) continue;
+      const d = new THREE.Vector3(e.pos.x - at.x, 0, e.pos.z - at.z);
+      const dist = d.length();
+      if (dist > 28 || dist < 0.1) continue;
+      if (d.normalize().dot(fwd) < Math.cos(0.75)) continue;
+      h.enemies.applyDamage(e.id, 20, 2, false, fwd, by);
+      h.enemies.stun(e.id, 2.5);
+    }
+  }
+
+  update(dt: number, camera: THREE.Camera): void {
+    const h = this.host;
+    const now = h.ctx.time;
+    for (const k of Object.keys(this.cooldown) as AbilityId[]) this.cooldown[k] = Math.max(0, this.cooldown[k] - dt);
+    for (let i = this.pending.length - 1; i >= 0; i--) {
+      if (this.pending[i].at <= now) {
+        const p = this.pending[i];
+        this.pending.splice(i, 1);
+        p.run();
+      }
+    }
+    for (let i = this.bolts.length - 1; i >= 0; i--) {
+      const b = this.bolts[i];
+      b.life -= dt;
+      b.mesh.visible = Math.floor(b.life * 30) % 2 === 0;
+      if (b.life <= 0) {
+        this.group.remove(b.mesh);
+        b.mesh.geometry.dispose();
+        (b.mesh.material as THREE.Material).dispose();
+        this.bolts.splice(i, 1);
+      }
+    }
+    for (let i = this.walls.length - 1; i >= 0; i--) {
+      const w = this.walls[i];
+      const grow = Math.min(1, (now - w.born) / 0.3);
+      const fade = Math.min(1, (w.until - now) / 0.5);
+      w.mesh.scale.y = Math.max(0.01, Math.min(grow, fade));
+      if (now >= w.until) {
+        this.group.remove(w.mesh);
+        w.mesh.geometry.dispose();
+        (w.mesh.material as THREE.Material).dispose();
+        this.walls.splice(i, 1);
+      }
+    }
+    for (let i = this.decoys.length - 1; i >= 0; i--) {
+      const d = this.decoys[i];
+      const anim = defaultAnimInput(terrainHeight);
+      anim.dt = dt;
+      anim.upper = 'bow';
+      anim.action = 0.6 + Math.sin(now * 2) * 0.2;
+      d.model.update(anim, new THREE.Vector3(Math.sin(d.model.root.rotation.y), 0, Math.cos(d.model.root.rotation.y)), true);
+      if (now >= d.until || d.hp <= 0) {
+        h.ctx.effects.shardBurst(d.pos.clone().setY(d.pos.y + 1), 40, 7);
+        d.model.removeFrom(h.ctx.scene);
+        d.model.dispose();
+        this.decoys.splice(i, 1);
+      }
+    }
+    for (let i = this.swarm.length - 1; i >= 0; i--) {
+      const s = this.swarm[i];
+      s.t += dt;
+      const k = Math.max(0, s.t / s.dur);
+      s.crow.root.position.lerpVectors(s.from, s.to, k).add(new THREE.Vector3(0, Math.sin(k * Math.PI) * 2, 0));
+      s.crow.root.lookAt(s.to);
+      s.crow.update(dt, 1, Math.sin(s.t * 9) * 0.4, 0, true);
+      if (k >= 1) {
+        h.ctx.effects.shardBurst(s.to, 6, 3);
+        this.group.remove(s.crow.root);
+        this.swarm.splice(i, 1);
+      }
+    }
+    // Eagle Eye markers float above marked heads and show through walls.
+    for (const [id, until] of this.marks) {
+      const e = h.enemies.enemies.get(id);
+      let m = this.markMeshes.get(id);
+      if (!e || !e.alive || until < now) {
+        this.marks.delete(id);
+        if (m) {
+          this.group.remove(m);
+          this.markMeshes.delete(id);
+        }
+        continue;
+      }
+      if (!m) {
+        m = new THREE.Mesh(this.markGeo, this.markMat);
+        m.renderOrder = 10;
+        this.group.add(m);
+        this.markMeshes.set(id, m);
+      }
+      m.position.copy(e.pos).setY(e.pos.y + 2.7 * e.def.scale + Math.sin(now * 4) * 0.15);
+      m.rotation.y = now * 2;
+      m.scale.setScalar(Math.max(1, camera.position.distanceTo(m.position) / 25));
+    }
+  }
+
+  /** HUD view: icon, key, cooldown fraction, readiness. */
+  hudState(): { icon: string; name: string; cd: number; ready: boolean; ult: boolean }[] {
+    return this.loadout.map((id) => {
+      const def = ABILITIES[id];
+      if (def.ultimate) {
+        const c = Math.min(1, this.host.ultCharge / ULT_KILLS);
+        return { icon: def.icon, name: def.name, cd: 1 - c, ready: c >= 1, ult: true };
+      }
+      return { icon: def.icon, name: def.name, cd: this.cooldown[id] / def.cooldown, ready: this.cooldown[id] <= 0, ult: false };
+    });
+  }
+
+  clear(): void {
+    for (const d of this.decoys) {
+      d.model.removeFrom(this.host.ctx.scene);
+      d.model.dispose();
+    }
+    this.decoys.length = 0;
+    for (const w of this.walls) this.group.remove(w.mesh);
+    this.walls.length = 0;
+    this.pending.length = 0;
+    this.marks.clear();
+    for (const m of this.markMeshes.values()) this.group.remove(m);
+    this.markMeshes.clear();
+  }
+}

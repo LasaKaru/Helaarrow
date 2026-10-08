@@ -20,6 +20,13 @@ interface Rock {
   authoritative: boolean;
 }
 
+/** Temporary ink wall segment that blocks Yakshas. */
+export interface InkWall {
+  a: THREE.Vector3;
+  b: THREE.Vector3;
+  until: number;
+}
+
 export interface FlowerZone {
   pos: THREE.Vector3;
   radius: number;
@@ -43,6 +50,7 @@ export class EnemyManager {
   private readonly rockGeo = new THREE.DodecahedronGeometry(0.22, 0);
   private readonly rockMat = toon(0x9a9890);
   readonly zones: FlowerZone[] = [];
+  readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
 
@@ -123,6 +131,15 @@ export class EnemyManager {
     }
   }
 
+  /** Freeze an enemy in place (bosses resist: half duration). */
+  stun(id: number, seconds: number): void {
+    const e = this.enemies.get(id);
+    if (!e || !e.alive) return;
+    this.releaseToken(e);
+    e.stun = Math.max(e.stun, e.kind === EnemyKind.Warden ? seconds * 0.5 : seconds);
+    e.setState(AIState.Stagger);
+  }
+
   areaDamage(center: THREE.Vector3, radius: number, dmg: number, ink: number, by: string): void {
     for (const e of this.enemies.values()) {
       if (!e.alive) continue;
@@ -163,6 +180,7 @@ export class EnemyManager {
   update(dt: number, camera: THREE.Camera): void {
     const now = this.ctx.time;
     for (let i = this.zones.length - 1; i >= 0; i--) if (this.zones[i].until < now) this.zones.splice(i, 1);
+    for (let i = this.walls.length - 1; i >= 0; i--) if (this.walls[i].until < now) this.walls.splice(i, 1);
     if (this.ctx.isAuthority) {
       const targets = this.ctx.targets();
       for (const e of this.enemies.values()) this.think(e, dt, targets);
@@ -193,6 +211,12 @@ export class EnemyManager {
     e.cooldown = Math.max(0, e.cooldown - dt);
     if (e.state === AIState.Dead) {
       e.vel.multiplyScalar(0.9);
+      return;
+    }
+    if (e.stun > 0) {
+      e.stun -= dt;
+      e.vel.multiplyScalar(0.8);
+      if (e.stun <= 0 && e.alive) e.setState(AIState.Chase);
       return;
     }
     // Status effects.
@@ -327,6 +351,21 @@ export class EnemyManager {
     e.pos.z += (e.vel.z + e.impulse.z) * dt;
     e.impulse.multiplyScalar(Math.exp(-5 * dt));
     this.ctx.world.colliders.resolve(e.pos, 0.4 * d.scale, 2 * d.scale);
+    // Ink walls: push back out of any wall segment.
+    for (const w of this.walls) {
+      const r = 0.5 + 0.4 * d.scale;
+      const abx = w.b.x - w.a.x, abz = w.b.z - w.a.z;
+      const t = Math.max(0, Math.min(1, ((e.pos.x - w.a.x) * abx + (e.pos.z - w.a.z) * abz) / (abx * abx + abz * abz)));
+      const cx = w.a.x + abx * t, cz = w.a.z + abz * t;
+      const dx = e.pos.x - cx, dz = e.pos.z - cz;
+      const dist = Math.hypot(dx, dz);
+      if (dist < r) {
+        const nx = dist > 1e-4 ? dx / dist : -abz, nz = dist > 1e-4 ? dz / dist : abx;
+        const nl = Math.hypot(nx, nz) || 1;
+        e.pos.x = cx + (nx / nl) * r;
+        e.pos.z = cz + (nz / nl) * r;
+      }
+    }
     const r = Math.hypot(e.pos.x, e.pos.z);
     if (r > PLAY_RADIUS + 25) {
       e.pos.x *= (PLAY_RADIUS + 25) / r;

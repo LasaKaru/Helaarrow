@@ -82,12 +82,15 @@ export interface WorldSnapshot {
   zone?: number;
 }
 
+export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder'] as const;
+export type FxKind = (typeof FX_KINDS)[number];
+
 /** Gameplay events relayed to everyone in the room. */
 export type GameEvent =
   | { k: 'arrow'; o: [number, number, number]; v: [number, number, number]; i: number }
   | { k: 'hit'; e: number; dmg: number; i: number; head: boolean; dir: [number, number, number] }
   | { k: 'hurt'; to: string; dmg: number; from: [number, number, number] }
-  | { k: 'fx'; f: 'explode' | 'flowers' | 'shards' | 'slam'; p: [number, number, number]; c?: number }
+  | { k: 'fx'; f: FxKind; p: [number, number, number]; c?: number }
   | { k: 'rock'; o: [number, number, number]; v: [number, number, number] }
   | { k: 'plant'; site: number }
   | { k: 'revive'; to: string }
@@ -213,7 +216,7 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'fx': {
       const a = e as Record<string, unknown>;
-      return (a.f === 'explode' || a.f === 'flowers' || a.f === 'shards' || a.f === 'slam') && isVec3(a.p);
+      return typeof a.f === 'string' && (FX_KINDS as readonly string[]).includes(a.f) && isVec3(a.p) && (a.c === undefined || isNum(a.c));
     }
     case 'rock': {
       const a = e as Record<string, unknown>;

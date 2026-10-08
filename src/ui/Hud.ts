@@ -50,6 +50,7 @@ export class Hud {
   private readonly fps: HTMLDivElement;
   private readonly speedo: HTMLDivElement;
   private readonly quick: HTMLDivElement;
+  private readonly powers: HTMLDivElement;
   private readonly shards: HTMLDivElement;
   private readonly numbers: DamageNumber[] = [];
   private readonly numberLayer: HTMLDivElement;
@@ -64,6 +65,7 @@ export class Hud {
   constructor(parent: HTMLElement) {
     this.root = h('div', { class: 'hud hidden' });
     this.quick = h('div', { class: 'quick' });
+    this.powers = h('div', { class: 'powers' });
     this.shards = h('div', { class: 'shard-count' });
     // Top-left: health / stamina / ink.
     this.healthGhost = h('div', { class: 'bar-ghost' });
@@ -105,7 +107,7 @@ export class Hud {
       slotRow.append(el);
     });
     this.prompt = h('div', { class: 'prompt hidden' });
-    this.root.append(h('div', { class: 'hud-bc' }, this.prompt, h('div', { class: 'hud-row' }, this.quick, slotRow)));
+    this.root.append(h('div', { class: 'hud-bc' }, this.prompt, h('div', { class: 'hud-row' }, this.quick, slotRow, this.powers)));
     // Centre banner.
     this.banner = h('div', { class: 'banner-text' });
     this.bannerSub = h('div', { class: 'banner-sub' });
@@ -218,6 +220,15 @@ export class Hud {
     const html = list.map((p) =>
       `<div class="pm${p.downed ? ' down' : ''}"><span>${escapeHtml(p.name)}</span><i style="width:${Math.max(0, p.health)}%"></i></div>`).join('');
     if (this.party.innerHTML !== html) this.party.innerHTML = html;
+  }
+
+  /** Power slots with radial cooldowns (README §17.1). */
+  setPowers(list: { icon: string; name: string; cd: number; ready: boolean; ult: boolean }[], keys: string[]): void {
+    const html = list.map((p, i) => {
+      const deg = Math.round(p.cd * 360);
+      return `<div class="power${p.ready ? ' ready' : ''}${p.ult ? ' ult' : ''}" title="${p.name}" style="--cd:${deg}deg"><span class="pi">${p.icon}</span><b>${keys[i] ?? ''}</b></div>`;
+    }).join('');
+    if (this.powers.innerHTML !== html) this.powers.innerHTML = html;
   }
 
   /** Consumable quick-bar (keys 5–7) and Ink Shard balance. */

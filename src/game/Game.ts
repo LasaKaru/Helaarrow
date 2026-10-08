@@ -20,12 +20,12 @@ import { Inventory } from './Inventory';
 import { inventoryScreen } from '../ui/InventoryPanel';
 import { journalScreen, type JournalEntry } from '../ui/JournalPanel';
 import { ITEMS, rollLoot } from '../../shared/items';
-import { ULT_KILLS } from '../../shared/abilities';
+import { ULT_KILLS, type AbilityId } from '../../shared/abilities';
 
 /** What the Scribe's merchant sells at reclaimed banners. */
 const SHOP_STOCK = ['herb', 'vial', 'tea', 'bow-dunu', 'bow-swift', 'quiver-lacquer', 'charm-lotus', 'charm-feather', 'bow-colossus', 'charm-elephant'];
 import { CameraRig } from '../player/CameraRig';
-import { Input } from '../core/Input';
+import { Input, keyLabel } from '../core/Input';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
 import { Menu } from '../ui/Menu';
@@ -35,7 +35,8 @@ import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
 import type { GameContext, TargetInfo } from './context';
 import { INKS, type InkId } from '../../shared/inks';
 import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
-import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo } from '../../shared/protocol';
+import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../../shared/protocol';
+import { Powers } from '../combat/Powers';
 import { clamp, damp, smoothstep, TAU } from '../core/math';
 
 type State = 'title' | 'playing' | 'paused' | 'ended';
@@ -68,6 +69,7 @@ export class Game implements GameContext {
   readonly vehicles: VehicleManager;
   readonly inventory = new Inventory();
   ultCharge = 0;
+  powers!: Powers;
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
   private readonly enemies: EnemyManager;
@@ -150,6 +152,19 @@ export class Game implements GameContext {
       onMessage: (t) => this.hud.toast(t),
     });
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const game = this;
+    this.powers = new Powers({
+      get ctx() { return game; },
+      get enemies() { return game.enemies; },
+      get arrows() { return game.arrows; },
+      get player() { return game.player; },
+      get cam() { return game.cam; },
+      get ultCharge() { return game.ultCharge; },
+      set ultCharge(v: number) { game.ultCharge = v; },
+      flash: (a) => { game.flash = Math.max(game.flash, a); },
+      toast: (t) => game.hud.toast(t),
+    });
 
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
@@ -195,10 +210,15 @@ export class Game implements GameContext {
       list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name });
     }
     for (const r of this.remotes.values()) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
+    list.push(...this.powers.targets());
     return list;
   }
 
   damagePlayer(id: string, dmg: number, from: THREE.Vector3): void {
+    if (id.startsWith('decoy:')) {
+      this.powers.damageDecoy(id, dmg);
+      return;
+    }
     if (id === this.localId) this.player.takeDamage(dmg, from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
@@ -242,6 +262,7 @@ export class Game implements GameContext {
   loadZone(id: ZoneId): void {
     if (id === this.zone.id && this.world) return;
     this.enemies.clear();
+    this.powers?.clear();
     this.loot.clear();
     this.zone = zoneById(id);
     setTerrainZone(this.zone.id);
@@ -263,6 +284,7 @@ export class Game implements GameContext {
     this.player.exitVehicle();
     for (const v of this.vehicles.vehicles) v.reset();
     this.enemies.clear();
+    this.powers?.clear();
     this.loot.clear();
     this.siege = this.makeSiege(mode);
     this.syncBanners();
@@ -317,6 +339,7 @@ export class Game implements GameContext {
     this.authority = true;
     this.localId = 'local';
     this.enemies.clear();
+    this.powers?.clear();
     this.loot.clear();
     this.siege = this.makeSiege('campaign');
     this.syncBanners();
@@ -391,6 +414,7 @@ export class Game implements GameContext {
     for (const p of peers) this.addRemote(p);
     if (!isHost) {
       this.enemies.clear();
+    this.powers?.clear();
     }
     this.hud.showBanner(`ROOM ${room}`, isHost ? 'Share this code with up to 3 friends' : 'Joined — the host commands the Yakshas', 5);
   }
@@ -485,7 +509,7 @@ export class Game implements GameContext {
     this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
     if (i.enemyId !== null) {
       if (i.local) {
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head }) * this.player.stats.damage);
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
         this.hud.hitMarker(i.head);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
@@ -512,7 +536,7 @@ export class Game implements GameContext {
     }
   }
 
-  private handleFx(f: 'explode' | 'flowers' | 'shards' | 'slam', p: THREE.Vector3, c: number | undefined, by: string): void {
+  private handleFx(f: FxKind, p: THREE.Vector3, c: number | undefined, by: string): void {
     switch (f) {
       case 'explode':
         this.effects.inkStar(p.clone().setY(p.y + 0.3), 2.6, 0xe0102f);
@@ -533,6 +557,9 @@ export class Game implements GameContext {
         break;
       case 'slam':
         this.enemies.slamFx(p, c ?? 4);
+        break;
+      default:
+        this.powers.handle(f, p, c, by);
         break;
     }
   }
@@ -654,6 +681,7 @@ export class Game implements GameContext {
     this.hud.showDamageNumbers = s.damageNumbers;
     this.hud.showFps = s.showFps;
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
+    if (this.powers) this.powers.loadout = [...s.loadout.slice(0, 3), 'thunder'] as AbilityId[];
     const q = QUALITY_PRESETS[s.quality];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale);
     if (this.player) {
@@ -767,6 +795,10 @@ export class Game implements GameContext {
       if (this.input.pressed('item1')) this.useItem('herb');
       if (this.input.pressed('item2')) this.useItem('vial');
       if (this.input.pressed('item3')) this.useItem('tea');
+      if (this.input.pressed('ability1')) this.powers.cast(0);
+      if (this.input.pressed('ability2')) this.powers.cast(1);
+      if (this.input.pressed('ability3')) this.powers.cast(2);
+      if (this.input.pressed('ultimate')) this.powers.cast(3);
     }
     const playing = this.state === 'playing';
     if (!playing && this.menu.visible && this.input.usingGamepad) {
@@ -820,6 +852,7 @@ export class Game implements GameContext {
     this.siege.update(dt);
     this.arrows.update(dt, this.cam.camera);
     this.effects.update(dt, this.cam.camera);
+    this.powers.update(dt, this.cam.camera);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
 
@@ -1065,6 +1098,7 @@ export class Game implements GameContext {
     this.hud.setKills(this.siege.kills, this.enemyLabel(true));
     const inv = this.inventory;
     this.hud.setInventory(inv.shards, inv.count('herb'), inv.count('vial'), inv.count('tea'));
+    this.hud.setPowers(this.powers.hudState(), (['ability1', 'ability2', 'ability3', 'ultimate'] as const).map((a) => keyLabel(this.settings.bindings[a][0] ?? '')));
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
     this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {

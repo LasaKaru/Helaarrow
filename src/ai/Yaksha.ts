@@ -40,6 +40,8 @@ export class Yaksha {
   burning = 0;
   rooted = 0;
   stagger = 0;
+  /** Stun seconds (crow swarm, thunder): frozen in place. */
+  stun = 0;
   readonly impulse = new THREE.Vector3();
   siteId = -1;
   struck = false;

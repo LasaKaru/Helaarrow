@@ -4,6 +4,7 @@ import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS } fr
 import type { PlayerLook } from '../../shared/protocol';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
+import { ABILITIES, type AbilityId } from '../../shared/abilities';
 import type { GameMode } from '../game/Siege';
 import { ZONES, type ZoneDef } from '../../shared/zones';
 import { ZoneId } from '../../shared/terrain';
@@ -253,6 +254,23 @@ export class Menu {
       return card;
     });
     const current = HEROES.find((x) => x.id === this.settings.hero) ?? HEROES[0];
+    const powerIds = (Object.keys(ABILITIES) as AbilityId[]).filter((id) => !ABILITIES[id].ultimate);
+    const powerPick = [0, 1, 2].map((slot) => {
+      const sel = h('select', { class: 'field' }, ...powerIds.map((id) =>
+        h('option', { value: id, text: `${ABILITIES[id].icon} ${ABILITIES[id].name}`, selected: this.settings.loadout[slot] === id }))) as HTMLSelectElement;
+      sel.addEventListener('change', () => {
+        const next = this.settings.loadout.slice();
+        // Swap if the power is already equipped in another slot.
+        const other = next.indexOf(sel.value);
+        if (other >= 0 && other !== slot) next[other] = next[slot];
+        next[slot] = sel.value;
+        this.settings.loadout = next;
+        this.actions.settingsChanged();
+        this.show('wardrobe');
+      });
+      const key = ['Z', 'R', 'T'][slot];
+      return h('label', { class: 'row' }, h('span', { text: `Power ${slot + 1} (${key})` }), sel);
+    });
     return h('div', { class: 'panel side wardrobe' },
       h('h2', { text: 'Heroes & Wardrobe' }),
       h('p', { class: 'lead', text: current.bio }),
@@ -264,6 +282,9 @@ export class Menu {
       select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat' }),
       slider('Height', 'height', 0.9, 1.1),
       slider('Build', 'build', 0.85, 1.2),
+      h('h3', { text: 'Powers' }),
+      ...powerPick,
+      h('p', { class: 'lead small', text: `Ultimate (G): ${ABILITIES.thunder.icon} ${ABILITIES.thunder.name} — ${ABILITIES.thunder.description}` }),
       h('h3', { text: 'Dyes' }),
       h('div', { class: 'swatches' }, ...fields),
       h('label', { class: 'row check' }, reactive, h('span', { text: 'Ink-reactive cape (recolours with your active ink)' })),
