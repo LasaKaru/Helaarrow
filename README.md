@@ -1,0 +1,1220 @@
+<div align="center">
+
+# 🏹 HELARROW
+### *Draw the line. Loose the arrow. Become the crow.*
+
+**A stylised ink-and-paper action-archery game for the browser and Steam: open fields, fights against masked ogres, shapeshifting into a crow, and co-op and PvP multiplayer. Built on Three.js.**
+
+`Genre: Third/First-Person Action-Archery · Open-Zone Adventure · Co-op & PvP`
+`Platforms: Web (WebGPU / WebGL2) · Steam (Windows / macOS / Linux / Steam Deck)`
+`Engine: Three.js + TypeScript (custom engine layer)`
+
+</div>
+
+---
+
+> **What this document is:** the complete Game Design Document (GDD) and Technical Design Document (TDD) for building HELARROW. It contains **no source code**. It describes *what* to build, *why*, *how the systems connect*, *which technologies to use*, and *in what order*. A team that follows it should be able to go from an empty repository to a published Steam game.
+>
+> It is based on a frame-by-frame analysis of the reference gameplay video (52 s, 1276×720, 30 fps). Section 2 lists every observation. We **reproduce the patterns** (camera, art technique, game feel, structure) and **never the assets or characters** of the reference.
+
+---
+
+## 📑 Table of Contents
+
+1. [Name, Identity & Branding](#1-name-identity--branding)
+2. [Reference Video Analysis (frame by frame)](#2-reference-video-analysis-frame-by-frame)
+3. [Vision & Design Pillars](#3-vision--design-pillars)
+4. [Core Gameplay Loops](#4-core-gameplay-loops)
+5. [The Player Character (Human-Shaped Hero)](#5-the-player-character-human-shaped-hero)
+6. [Cameras: Third-Person & First-Person](#6-cameras-third-person--first-person)
+7. [Combat System — The Bow & Beyond](#7-combat-system--the-bow--beyond)
+8. [The Four Inks (World-Palette System)](#8-the-four-inks-world-palette-system)
+9. [Crow Form (Flight Traversal)](#9-crow-form-flight-traversal)
+10. [Vehicles & the Car Controller (Phase 2)](#10-vehicles--the-car-controller-phase-2)
+11. [Enemies, AI & the Encounter Director](#11-enemies-ai--the-encounter-director)
+12. [World, Zones & Level Design](#12-world-zones--level-design)
+13. [Game Modes](#13-game-modes)
+14. [Multiplayer Design & Network Architecture](#14-multiplayer-design--network-architecture)
+15. [Customisation (Character, Gear, Controls, World)](#15-customisation-character-gear-controls-world)
+16. [Controls & Input Map](#16-controls--input-map)
+17. [HUD & UI Specification](#17-hud--ui-specification)
+18. [Art Direction & Rendering Pipeline (Three.js)](#18-art-direction--rendering-pipeline-threejs)
+19. [Animation System](#19-animation-system)
+20. [Physics](#20-physics)
+21. [Audio Design](#21-audio-design)
+22. [Progression, Economy & Monetisation](#22-progression-economy--monetisation)
+23. [Technology Stack](#23-technology-stack)
+24. [Project Structure (Repository Layout)](#24-project-structure-repository-layout)
+25. [Asset Pipeline](#25-asset-pipeline)
+26. [Performance Budgets & Scalability](#26-performance-budgets--scalability)
+27. [Save System, Accounts & Cloud](#27-save-system-accounts--cloud)
+28. [Accessibility](#28-accessibility)
+29. [QA, Testing & Telemetry](#29-qa-testing--telemetry)
+30. [Production Roadmap & Milestones](#30-production-roadmap--milestones)
+31. [Team & Roles](#31-team--roles)
+32. [Publishing on Steam — Complete Checklist](#32-publishing-on-steam--complete-checklist)
+33. [Marketing & Community](#33-marketing--community)
+34. [Risks & Mitigations](#34-risks--mitigations)
+35. [Legal, Licensing & Originality](#35-legal-licensing--originality)
+36. [Glossary](#36-glossary)
+37. [Definition of Done (per feature)](#37-definition-of-done-per-feature)
+
+---
+
+## 1. Name, Identity & Branding
+
+### 1.1 Chosen title: **HELARROW**
+
+| Aspect | Rationale |
+|---|---|
+| **Hela** | The old name for the island and people of Sri Lanka (*Hela Diva*). It gives the game a distinctive cultural root and lore direction (see 1.3) that no other archery game on Steam has. |
+| **Arrow** | Says exactly what the core verb is. |
+| **One word, 8 letters** | Easy to search, works as a hashtag and a URL, fits small Steam capsules and the in-game logo. |
+| **Pronunciation** | "HEH-la-row". Short and memorable. |
+
+**Full store title:** `HELARROW` (optionally with the subtitle `HELARROW: The Ink Wilds` for launch marketing).
+
+**Tagline options**
+- *Draw the line. Loose the arrow. Become the crow.* (primary)
+- *A world sketched in ink. A war painted in red.*
+- *Every arrow leaves a mark.*
+
+**Backup names** (use these if trademark checks fail):
+1. **INKWILD**
+2. **Crimson Quill**
+3. **Paperwind**
+4. **Yaksha Fields**
+5. **Ashen Quiver**
+
+> ⚠️ Before announcing, search the Steam store, the itch.io catalogue, the USPTO/WIPO/EUIPO trademark databases (class 9 and class 41), and domain and social-handle availability (`helarrow.com`, `@helarrowgame`). Register the handles the same day.
+
+### 1.2 Brand identity
+- **Logo:** a single brush stroke that forms a drawn bow, with a red ink arrow crossing it. The wordmark uses a hand-inked display font. The reference HUD uses a bold brush/comic face; choose a licensed equivalent such as *Bangers*, *Permanent Marker* or a custom face.
+- **Brand colours** (all taken from the reference):
+  - Paper White `#EFEDE6`
+  - Ink Black `#111111`
+  - Vermilion Red `#E0102F` (sun, capes, ogres)
+  - Royal Blue `#1E3BD6` (banner, team colour, crow mode)
+  - Saffron `#F2D22E` (slot 1, arrow trails)
+  - Magenta `#E0179A` (slot 4, dream mode)
+- **Visual motif:** red against blue on white paper. Every piece of key art should have mostly white space, black line work and one or two saturated accents.
+
+### 1.3 Recommended lore direction (original, culturally grounded)
+The red, masked, horned enemies with spiked clubs map closely onto the **Yaksha / Raksha** figures of South Asian and Sri Lankan folklore, including the red *Raksha* masks used in traditional dance. HELARROW uses this as **original lore**:
+
+> *The world of Hela was drawn by the First Scribe. When the scribe's ink spilled, the **Yakshas** (the game calls them ogres) crawled out of the red stains and began painting the world crimson. You are a **Sigil-Archer**, one of the few who can still draw on reality. Each arrow you loose redraws the world, and the crow is your ink-familiar.*
+
+- The HUD's kill counter, "OGRES SLAIN", becomes **"YAKSHAS BANISHED"**. Keep "Ogres" as a localisation option.
+- The four world palettes are **inks** spilled by the First Scribe (section 8).
+- Hire a cultural consultant to review masks, patterns and names. The aim is to celebrate the folklore, not caricature it.
+
+---
+
+## 2. Reference Video Analysis (frame by frame)
+
+The source video is 52 s at 30 fps, 1276×720, analysed at one frame per second plus HUD close-ups.
+
+### 2.1 Timeline breakdown
+
+| Time | Active slot (HUD) | World palette | What happens | Systems revealed |
+|---|---|---|---|---|
+| 00–02 s | **1 · Yellow** | White paper and black ink-line grass | A purple-haired heroine in a **flowing red cape** runs uphill through dense, wind-blown grass. Red pennant flags stand on the ridge. | Third-person chase camera, cloth/cape simulation, instanced stylised grass with wind, outline rendering |
+| 02–04 s | 1 | Same | The camera crests the ridge and reveals a vista: **a red sun disk**, ruined cathedral, arches, a **castle on a mesa** and obelisks. A tall **blue banner** carries runic symbols. | Landmark-driven navigation, flat-colour sky elements, team/objective flags |
+| 04–08 s | 1 | Same | Sprinting with the camera low behind the hero. **Coloured petals** are scattered in the grass and distant enemy silhouettes are visible. | Sprint state, camera FOV and lag, decorative scatter, long draw distance with impostors |
+| 08–12 s | 1 | Same | **Draws the bow** over the right shoulder. A yellow arrow trail flies towards ogres on the ridge, and the camera shifts into an aim offset. | Aim mode, over-the-shoulder offset, projectile trails |
+| 13–16 s | 1 | **Night variant**: dark teal sky, green grass, painterly clouds, mountain silhouettes | Ogres with **spiked clubs** advance. **Yellow light beams** stand up from the ground in the distance. | Dynamic time of day or palette shift, spawn beacons |
+| 16–18 s | 1 → 2 | Back to ink white | A big **red disk** fills the lower-right screen, either a hit indicator or a sun or ink splat. Ogres close in. A **black spiky "ink star" burst** appears on impact, with an enemy health bar above the head. | Directional damage indicator, hit VFX, enemy health bars |
+| 17–24 s | **2 · Red** | **Crimson grass**, pale sky, pastel mountains | Close fight. The **cape becomes blue**. Ogres swing clubs. Kills burst into **confetti cubes** (red, blue, yellow) and **coin and bubble particles**. A **ragdoll** ogre falls. The counter goes 0 → 5. | Melee-range enemy AI, ragdolls, loot drops, kill counter, outfit swap per palette |
+| 25–32 s | **3 · Blue** | Crimson grass | Groups of 3–5 ogres. Rapid shooting. **Grey smoke puffs** mark deaths. Loot cubes float. **"OGRES SLAIN 6"**. A team meter (blue/red) sits under the counter. | Pack AI, death VFX, team score |
+| 33–40 s | 3 | **Greyscale world** (pure white, grey solids) | **Transforms into a black crow** and flies low across a field of ruins, obelisks, mesas and rocks. On boost, **manga radial speed lines** frame the screen. Frame 40 is a dark transition flash. | Shapeshift, flight controller, speed-line post effect, large-scale ruins |
+| 41 s | 3 | Greyscale | **Lands and re-forms in an explosion of black ink shards.** The red cape returns. | Transform VFX, shatter particles |
+| 42–52 s | **4 · Magenta** | **Pencil sketch**: cream paper, thin hatched lines, **violet star-flowers** | Walks towards a **Gothic gate** and a **giant monolith with a light seam**. A second outfit variant appears (orange leggings, plaid skirt). | Sketch/hatching shader, quest landmark, star-flower interactables |
+
+### 2.2 HUD close-up findings
+- **Top-left:** a thin black bar, read as **health** (or stamina). It has no frame and no number.
+- **Top-right:** the text **"OGRES SLAIN N"** in a bold brush font. Below it is a **mini team indicator**: a blue icon followed by a red bar, read as team score or objective progress.
+- **Bottom-centre:** **four slanted pill-shaped buttons** with key numbers (`1`–`4`). Their underline colours are yellow, orange/red, blue and magenta. The selected slot fills with its colour. The slots switch **arrow type, world palette and outfit** together.
+- **Centre:** a small circular reticle appears only when aiming.
+- The overall HUD is **minimal, diegetic-leaning and comic-styled**, and uses less than 6% of the screen.
+
+### 2.3 Visual technique checklist (what makes the look)
+1. **Screen-space outlines** on everything, detected from depth and normal discontinuities.
+2. **Flat or two-tone toon shading** with very few gradients.
+3. **Hand-drawn clouds as line-only curves** in the sky; the sky has no fill.
+4. **Thousands of grass blades** drawn as dark strokes that bend in wind.
+5. **Paper grain plus vignette** over the whole frame.
+6. **Very limited palette per scene**, with one saturated accent such as the red cape.
+7. **Manga speed lines** at high speed.
+8. **Shape-based VFX** (spiky ink stars, cubes, circles) instead of realistic fire or smoke.
+9. **Anime-proportioned characters** in a VRM/MMD-like style, with readable silhouettes.
+
+### 2.4 Weaknesses to improve on
+| Reference weakness | HELARROW improvement |
+|---|---|
+| Arrows have little visible weight | Arrow drop, draw-tension zoom, release camera kick, hit-stop on crits |
+| Enemies walk in straight lines | Behaviour trees, flanking, shield bearers, ranged throwers, leaping heavies |
+| Palette swaps look random | The four inks are a **gameplay system** with tactical effects (section 8) |
+| Bare HUD | Keep it minimal, but add quiver count, cooldown radials, ping markers and objective compass |
+| No visible multiplayer | Full co-op and PvP built around the blue and red banners that already appear in the reference |
+| No vehicles | Ink-chariots and cars in phase 2 (section 10) |
+
+---
+
+## 3. Vision & Design Pillars
+
+**One-sentence vision:** *A hand-drawn world you can run, fly and later drive across, where every arrow you fire changes the colour of the world and sets the rules of the fight. Play it alone or with friends, straight from a browser or on Steam.*
+
+### Pillars
+1. **🖋️ Living Ink.** The world looks like a moving sketchbook. Every system (VFX, UI, transitions) obeys the ink-on-paper rules.
+2. **🏹 The Perfect Draw.** Archery is the main verb and must feel great: tension, release, impact and feedback.
+3. **🐦 Freedom of Form.** Run, sprint, slide, climb, glide, fly as a crow, and later drive. Moving around is part of the fun, not dead time between fights.
+4. **🎨 Your Colours.** Deep customisation of the hero, gear, ink colours, controls and private game rules.
+5. **🤝 Better Together.** Every mode supports 1–4-player co-op, and PvP supports up to 16 players (Red vs Blue).
+6. **⚡ Instant Play.** A link opens the game in under 10 seconds on the web, and the same build ships on Steam.
+
+### Target audience
+- **Primary:** age 16–35, players of stylised action games (Genshin, Sable, Hi-Fi Rush, Okami, Splatoon fans).
+- **Secondary:** streamers and clip-makers. The striking visuals produce clips that people share.
+- **Rating target:** PEGI 12 / ESRB T. Violence is stylised and shown as ink, not blood.
+
+### Comparable titles (for pitch and store tags)
+*Sable* (look), *Okami* (ink and brush), *Hi-Fi Rush* (game feel), *Risk of Rain 2* (co-op horde), *Splatoon* (team ink), *Ghost of Tsushima* (wind and grass flow), *Deep Rock Galactic* (co-op loop).
+
+---
+
+## 4. Core Gameplay Loops
+
+### 4.1 Moment-to-moment loop (about 30 seconds)
+```
+Spot ogres → Choose ink (1–4) → Position (run / crow / cover)
+     → Draw → Aim → Release → Impact feedback → Loot burst → Repeat
+```
+
+### 4.2 Encounter loop (3–8 minutes)
+1. Reach a **Banner Site** (blue flag = ally, red flag = corrupted).
+2. Plant your banner, which starts the **Ink Siege**: 3 waves plus an elite.
+3. Defend the zone, then choose a **reward card**: a buff, a cosmetic shard or an ink upgrade.
+4. The site turns blue. Your world map gains territory, fast-travel and a new crow perch.
+
+### 4.3 Session loop (30–90 minutes)
+- Pick a **Zone** → finish 3–5 Banner Sites → face the **Zone Warden** (boss) → unlock the next Zone and the cosmetic sets that drop there.
+
+### 4.4 Meta loop (weeks)
+- **Sigil Tree** progression (skills), **Wardrobe** (cosmetics), **Bow Forge** (bow parts), **Seasons** (free cosmetic track), **Community Challenges** (global count of Yakshas banished).
+
+```mermaid
+flowchart LR
+  A[Explore Zone] --> B[Banner Site]
+  B --> C[Ink Siege Waves]
+  C --> D[Reward Card + Loot]
+  D --> E[Territory Gained]
+  E --> A
+  E --> F[Zone Warden Boss]
+  F --> G[New Zone + Cosmetics]
+  G --> H[Sigil Tree / Bow Forge / Wardrobe]
+  H --> A
+```
+
+---
+
+## 5. The Player Character (Human-Shaped Hero)
+
+### 5.1 Body & proportions
+- **Humanoid rig** following the **VRM 1.0 humanoid bone standard**. It is compatible with Mixamo-style retargeting and supports user-made avatars later.
+- **Proportions:** stylised anime, about 6.5 heads tall. This stays readable at the distances seen in the reference while looking human.
+- **Body types:** 2 base frames (A and B) × 3 heights × a body-width slider. Every outfit fits every body.
+- **Secondary motion:** **cape** (cloth simulation), hair strands, skirt, quiver straps and bow string, all driven by **spring bones** (VRM SpringBone).
+- **Face:** blend shapes for blinking, emotions (joy, anger, pain, focus) and visemes for voice lines.
+
+### 5.2 Locomotion set
+| Move | Input | Notes |
+|---|---|---|
+| Walk / Run | Analog stick or WASD | Speed blends with input magnitude |
+| Sprint | Hold Shift / L3 | Drains stamina. The cape lifts and the camera FOV goes +8° (seen at 04–08 s) |
+| Crouch / Sneak | C / B (tap) | Grass hides you (gameplay stealth) |
+| Slide | Crouch while sprinting | Keeps momentum. You can aim while sliding (slow motion) |
+| Jump | Space / A | Variable height. Coyote time 120 ms, jump buffer 150 ms |
+| Mantle / Vault | Automatic near ledges up to 1.8 m | Uses ledge detection by raycast |
+| Climb | Hold jump on climbable surfaces (ink-vine marked) | Stamina-limited |
+| Glide (cape) | Hold jump while airborne | Slow descent. Leads into crow form |
+| Dodge-roll | Alt / B | I-frames 0–250 ms. Stamina cost |
+| Swim | Automatic in water | Ink water: no bow use |
+| Crow form | Q / LB+RB | See section 9 |
+| Mount vehicle | E / Y near a vehicle | Phase 2 (section 10) |
+
+### 5.3 Stats
+| Stat | Base | Meaning |
+|---|---|---|
+| Health | 100 | The top-left bar from the reference |
+| Stamina | 100 | Sprint, dodge, climb and crow boost. A thin bar under health that is shown only when not full |
+| Ink | 100 | Resource for special arrows and ink abilities |
+| Focus | 0–100 | Builds from precision hits. Spend it on **Focus Draw** (slow motion) |
+
+### 5.4 Character controller rules (feel targets)
+- **Kinematic capsule** controller (not a rigid body) with step-up of 0.35 m, slope limit 50° and snap-to-ground.
+- **Acceleration:** reach full run speed in 0.18 s and stop in 0.12 s. This keeps movement snappy.
+- **Turning:** the root rotates toward movement or camera direction, with a rotation lerp of 720°/s. While aiming, the hero **strafes** and always faces the camera.
+- **Momentum preservation** between slide, jump and glide.
+- **Root motion** only for special actions (heavy melee, mantle). Normal locomotion is driven procedurally for responsiveness.
+
+---
+
+## 6. Cameras: Third-Person & First-Person
+
+Toggle with **V** (keyboard) or **press R3** (gamepad). The choice is saved per mode and can be locked by server rules in PvP.
+
+### 6.1 Third-person camera (default, from the reference)
+| Mode | Offset (right, up, back) | FOV | Behaviour |
+|---|---|---|---|
+| Explore | (0.0, 1.6, 3.6) m | 60° | Lazy follow, auto-centres after 2 s idle, looks ahead along velocity |
+| Sprint | (0.0, 1.4, 4.2) m | 68° | Lower and wider (matches 04–08 s), slight camera shake on footsteps (toggleable) |
+| Aim | (0.55, 1.55, 1.6) m | 50° → 38° while drawing | Over-the-shoulder (matches 08–12 s). **Shoulder swap** with Tab / L3 |
+| Combat-lock | Dynamic | 60° | Optional soft lock-on frames the target and the player |
+| Crow | (0, 0.8, 4.5) behind the bird | 70°, rising to 85° on boost | Banking roll follows the bird (33–40 s) |
+| Vehicle | Spring-arm chase camera | 65–80° by speed | Phase 2 |
+| Photo | Free-fly | 20–110° | Depth of field, filters, hide HUD |
+
+**Camera rules**
+- **Collision** uses a sphere cast from the head to the desired position, pulling in quickly and easing out slowly.
+- **Occlusion fading:** grass and props between the camera and the hero dissolve with a dithered fade, so the hero is never hidden. This matters because the reference grass is very tall.
+- **Damping:** critically damped springs for position and rotation. No frame-rate-dependent lerps.
+- **Look-ahead** in the direction of movement, up to 0.8 m.
+
+### 6.2 First-person camera
+- **True first-person body:** the player sees their own arms, bow, legs and cape when looking down. It uses the same full-body rig, with the head bones hidden from the first-person camera.
+- **Bow in first person:** the string hand comes to the cheek (anchor point). The arrow fletching is visible, and the bow arm shakes slightly as the draw holds (stamina-based).
+- **FOV:** 75° by default, adjustable from 60° to 110°.
+- **Head bob:** subtle and can be turned off (accessibility).
+- **Weapon rendering:** the first-person bow is drawn in a separate pass with its own FOV, so it never clips into walls.
+- **The animation set is shared** between perspectives. Additive first-person "camera bones" layers adjust the arm pose.
+
+### 6.3 Switching rules
+- The switch blends over 0.35 s and is never instant. The camera travels into the head while the head mesh fades.
+- When aiming in third person, an option lets the camera automatically switch to first person ("ADS goes first-person"). This option is enabled by default in **Hardcore PvP**.
+
+---
+
+## 7. Combat System — The Bow & Beyond
+
+### 7.1 The draw cycle (core feel)
+| Phase | Duration | Feedback |
+|---|---|---|
+| **Nock** | 0.15 s | Click sound. The arrow appears on the string |
+| **Draw** | 0.35 s to full | FOV narrows, string creak, reticle shrinks, controller trigger resistance (DualSense) |
+| **Full-draw window** | 0.4 s "perfect" window | A white ink circle closes. Releasing in the window = **Perfect Shot** (+50% damage, a pierce, +Focus) |
+| **Hold** | Up to 3 s | Arm tremor grows and the reticle sways. Stamina drains |
+| **Release** | Instant | Camera kick, string thrum, ink trail appears |
+| **Recover** | 0.25 s | You can cancel into a dodge |
+
+- **Ballistics:** real projectiles with gravity (not hitscan), a speed of 60–90 m/s based on draw strength, and drag. A **predicted arc** appears only in Training and Assist mode.
+- **Hit zones:** head ×2.0, body ×1.0, limbs ×0.7. Weak points on armour (glowing ink cracks) count ×2.5.
+- **Hit-stop:** 40 ms freeze on a crit, 80 ms on a kill. This is a key part of the game feel.
+- **Hit feedback (from the reference):** **black spiky ink-star burst** at the impact point, white flash on the enemy, and a damage number in comic font (optional).
+- **Death feedback (from the reference):** the enemy ragdolls, then dissolves into **grey ink bubbles** and drops **confetti cubes** (loot in the ink colours).
+
+### 7.2 The Four Ink Arrows (HUD slots 1–4)
+Each slot changes **arrow behaviour + world palette + hero outfit tint** together. This is the reference's slot system turned into a real mechanic.
+
+| Slot | Ink | Arrow effect | Ink cost | World/palette effect (section 8) |
+|---|---|---|---|---|
+| **1** | 🟡 **Bone Ink** (Saffron) | Standard arrow. Fast, precise and free. Charged shots pierce | 0 | White paper world. Neutral |
+| **2** | 🔴 **Crimson Ink** | Explosive splash. Ignites ink-grass and causes damage over time (DOT) | 15 | Grass turns red. Fire spreads through grass |
+| **3** | 🔵 **Azure Ink** | Tether arrow. Pulls enemies or **grapples you** to the hit point. Unlocks **Crow Form** | 20 | World goes grey-blue. Wind currents become visible (flight) |
+| **4** | 🟣 **Dream Ink** (Magenta) | Seed arrow. Plants **star-flowers** that heal allies, slow enemies or reveal secrets | 25 | Pencil-sketch world. Hidden glyphs and paths appear |
+
+- **Swapping:** press 1–4 or use the D-pad. A radial wheel opens on hold. Swapping is instant, but the world palette changes over 0.6 s with an ink-wash sweep that starts at the hero.
+- **Multiplayer rule:** in co-op, the **world palette is local per player**, and only the gameplay effects are shared. In PvP, each team's palette is shown on its own half of the map. See section 14.
+
+### 7.3 Arrow modifiers (Bow Forge)
+- Shapes: split-shot (3 arrows), ricochet, homing (weak), heavy (knockback), silent (stealth).
+- Fletching: speed versus stability.
+- Each modifier is a **component** stacked on an arrow entity. They mix freely with inks, which gives designers a large number of combinations.
+
+### 7.4 Melee & close defence
+The reference shows ogres reaching melee range, so the archer needs answers:
+- **Bow Bash** (F / RB): short-range stagger.
+- **Point-Blank Shot:** a release in under 2 m triggers a slow-motion flourish with bonus damage.
+- **Dodge-roll** with a **Perfect Dodge** (dodging in the last 120 ms) → 1 s slow motion.
+- **Kick** after a slide: launches small enemies.
+
+### 7.5 Abilities (Sigil Tree, 3 equipped)
+Examples: **Rain of Quills** (arrow storm in a circle), **Ink Decoy** (a paper clone that taunts), **Ink Wall** (a temporary brush-stroke cover), **Eagle Eye** (marks enemies through walls for the team), **Crow Swarm** (a flock that blinds).
+
+### 7.6 Damage model
+- Damage = base × draw% × zone × ink modifier × crit, then minus armour (flat) and resistances (% per ink).
+- **Status effects:** Burning (crimson), Tethered (azure), Rooted (dream), Stagger (any heavy hit), Blind (crow swarm).
+- **Friendly fire:** off in co-op, configurable in custom games.
+
+---
+
+## 8. The Four Inks (World-Palette System)
+
+This is HELARROW's signature system. In the reference, the world changes between white ink, a night version, crimson grass, greyscale and pencil sketch. Here those changes are a **rendering and gameplay system**.
+
+### 8.1 How it works (conceptually)
+- Every material in the game uses the **same toon shader**. The shader reads a shared set of **palette parameters**: paper colour, ink line colour, grass base and tip colour, sky colour, accent colour, line thickness, hatching amount and paper grain.
+- Each Ink is a **palette preset** plus a **post-process preset** (LUT, line style, grain, vignette).
+- A **transition** is a radial **ink-wash wipe** in screen space and world space. The new palette spreads from an origin point (the hero or an arrow impact) as a noisy, brush-edged circle.
+- Gameplay effects (fire spread, wind currents, hidden glyphs) are **separate systems** that listen for the active ink. They are not tied to the visuals, so multiplayer stays fair.
+
+### 8.2 Palette presets
+| Ink | Paper / sky | Lines | Grass | Accent | Post-FX |
+|---|---|---|---|---|---|
+| Bone | Warm white #EFEDE6, grey gradient top | Pure black, 1.5 px | Black strokes | Red sun, red cape | Paper grain 6%, vignette 25% |
+| Crimson | Pale pink-white | Dark maroon | Red to orange gradient | Blue cape (complement) | Warm LUT, heat shimmer near fire |
+| Azure | Pure white | Mid grey, 1 px | Grey-white | Black crow | Desaturate 90%, speed lines on boost |
+| Dream | Cream paper #F1EAD8 | Pencil grey with **hatching** | Thin sketch strokes | Violet star-flowers, magenta | Pencil cross-hatch shader, edge wobble |
+| **Night** (time of day) | Deep teal #0F2A33 with painterly clouds | Black | Deep green | Yellow beams | Bloom on beams, cool LUT |
+
+### 8.3 Time of day & weather
+- A full day cycle (20 real minutes by default, configurable in custom games). Each ink has day, dusk and night variants (the 13–16 s night look).
+- Weather: wind strength (grass and cape), ink rain (lines streak down the screen), fog banks drawn as hatching.
+
+---
+
+## 9. Crow Form (Flight Traversal)
+
+Seen at 33–41 s.
+
+### 9.1 Transformation
+- **Enter:** press Q while Azure is unlocked (or from a glide). The hero bursts into **black ink feathers** (a shard particle burst) and the crow appears with an upward impulse.
+- **Exit:** press Q or land on the ground. The crow dives, and the hero re-forms in an **ink-shard explosion** (41 s) that knocks back nearby enemies. This is an offensive landing.
+- **Cooldown:** 4 s after exit. Flight time is limited by **Stamina**, which regenerates on **perches** (banners, obelisk tips) and in **wind currents**.
+
+### 9.2 Flight model (arcade, feel-first)
+| Parameter | Value |
+|---|---|
+| Cruise speed | 18 m/s |
+| Boost speed | 38 m/s (drains stamina, triggers **manga speed lines**, FOV 85°) |
+| Dive | Up to 55 m/s; trades height for speed |
+| Climb | Costs speed (energy model: height ↔ speed) |
+| Roll and bank | Visual roll up to 60° when turning, with auto-level |
+| Stall | Under 6 m/s → glide down |
+| Collision | Soft. The crow bounces off and loses 30% speed. No instant death |
+
+### 9.3 Crow abilities
+- **Scout Mark:** looks at enemies to tag them for the team (ping).
+- **Feather Drop:** drops a single ink feather bomb (small damage).
+- **Carry (co-op):** in later upgrades, a crow can lift a downed ally a short distance.
+- **PvP rule:** crows can be shot down. A hit forces a transformation back to human and causes fall damage.
+
+---
+
+## 10. Vehicles & the Car Controller (Phase 2)
+
+Vehicles ship **after** the core archery and multiplayer loop is proven (see section 30, milestone M5). The architecture prepares for them from day one.
+
+### 10.1 Vehicle roster (in the ink world style)
+| Vehicle | Class | Seats | Notes |
+|---|---|---|---|
+| **Ink Runner** | Light buggy (car) | 2 (driver + archer) | Main car. The passenger can shoot 360° |
+| **Paper Chariot** | Horse-drawn style, with ink-beast steeds | 3 | Lore vehicle for the story zones |
+| **Scribe Truck** | Heavy | 4 + turret | PvP objective-escort mode |
+| **Kite Glider** | Air | 1 | Late-game. Bridges crow form and vehicles |
+| **Ink Bike** | Motorcycle | 1 | Fastest. Racing mode |
+
+### 10.2 Car controller design (no code, behaviour spec)
+- **Model:** a **raycast-vehicle** model (Rapier's vehicle controller): a single rigid-body chassis with four suspension rays. It is stable, cheap and suits networking.
+- **Suspension:** each wheel has spring stiffness, damping, travel, rest length and anti-roll bar strength.
+- **Tyres:** a simplified **Pacejka-like** grip curve per surface (grass, dirt, stone, ink puddles, which are slippery). Grip is split into longitudinal and lateral.
+- **Drivetrain:** RWD, FWD or AWD per vehicle, with a torque curve, 5 automatic gears, reverse and an engine-braking value.
+- **Arcade assists** (sliders in Customisation):
+  - Steering assist (reduces oversteer)
+  - Traction control
+  - Drift assist (holds a drift angle; this is the fun mode)
+  - Air control (pitch and roll mid-air for stunts)
+  - Auto-flip when upside down for over 2 s
+- **Handbrake drift:** lowers rear lateral grip. The rear wheels leave **ink-stroke skid marks**, which are decals that fade over 30 s.
+- **Camera:** a chase spring arm that looks ahead into turns, adds FOV with speed, and shows speed lines above 120 km/h (reusing the crow effect).
+- **Damage:** comic-style body deformation in 3 states per panel, ink smoke when damaged, and explosion into confetti paper on destruction (no gore).
+- **Enter and exit:** E or Y. The hero animates to the door seat (IK on the steering wheel). First- and third-person views both work inside vehicles (cockpit and dashboard modelled in ink style).
+- **Networking:** vehicles are **server-authoritative with client prediction for the driver** (section 14.5).
+
+### 10.3 Vehicle customisation
+Body kits, paint (any of the four inks plus custom), decals (brush stamps), wheels, horn sounds, engine audio profile, and handling tune (grip, weight, suspension) with presets.
+
+---
+
+## 11. Enemies, AI & the Encounter Director
+
+### 11.1 Enemy roster (the Yaksha / Ogre family)
+The reference shows red-skinned, horned, masked, slender humanoids with oversized **spiked clubs**. Our versions are **original designs** in that pattern.
+
+| Enemy | Role | Behaviour | Weak point |
+|---|---|---|---|
+| **Yakka Grunt** | Melee fodder | Walks in packs of 3–5 (25–32 s) and swings a spiked club in a wide arc | Head mask |
+| **Club Brute** | Heavy | 2.5× size. Ground-slam shockwave. **Health bar over head** (16 s) | Glowing back crack |
+| **Stone Thrower** | Ranged | Lobs boulders and keeps its distance | Throwing arm |
+| **Mask Shaman** | Support | Buffs the pack and **summons yellow spawn beams** (13–16 s) | Floating mask |
+| **Shield Yakka** | Tank | Blocks from the front. Flank it or use an Azure pull | Back |
+| **Leaper** | Assassin | Hides in tall grass and pounces. **Crimson fire reveals it** | Legs |
+| **Ink Hound** | Swarm | Fast quadruped that hunts crows (jumps high) | Body |
+| **Zone Warden** (boss ×5) | Boss | Multi-phase, giant, ties into its zone's landmark | Per boss |
+
+**Zone Wardens (bosses)**
+1. **Maha Kola** — a giant on the mesa castle. Phases change with each ink.
+2. **The Red Sun** — the red sun disk itself (seen in the reference) descends as a boss. A bullet-hell sky fight in crow form.
+3. **Monolith Sentinel** — the monolith with the light seam (42–52 s) awakens. A puzzle-fight using Dream Ink glyphs.
+4. **Gurulu Matriarch** — a giant bird boss and the crow's rival. An aerial chase.
+5. **The Spilled Scribe** — the final boss. Transitions through all four inks.
+
+### 11.2 AI architecture
+- **Behaviour Trees** for each enemy archetype, built in a **visual editor** (a data file, not code) so designers can tune them.
+- **Utility scoring** inside selector nodes picks targets by weighted factors: distance, threat, low health, whether the target is a crow, and objective proximity.
+- **Perception:** sight cone, hearing (sprinting is loud and crouching in grass is quiet), and team alert propagation.
+- **Navigation:** a navmesh baked per zone from the terrain, with dynamic obstacles (ink walls, vehicles) and off-mesh links for leaps.
+- **Crowd steering:** separation, alignment and avoidance so packs move like a crowd and not in single file.
+- **Attack tokens:** only N enemies may attack a given player at once, with the others circling. This keeps fights readable and fair.
+- **LOD for AI:** full behaviour tree within 60 m, simplified ticks to 150 m, and frozen and impostor-rendered beyond that.
+
+### 11.3 Encounter Director (inspired by the "AI Director" concept)
+- Tracks **player stress**: health lost, ammo, ink, recent deaths and team spread.
+- Adjusts **wave composition, spawn timing and spawn location**, always off-screen and behind ridges.
+- **Pacing curve:** build up → peak → relief (loot burst) → explore. This repeats per Banner Site.
+- **Scales with player count**: 1–4 in co-op, with enemy count ×(1 + 0.6 per extra player) and elite chance raised.
+
+---
+
+## 12. World, Zones & Level Design
+
+### 12.1 World structure
+**Hub plus open zones.** Each zone is about 1.5 × 1.5 km and streamed in chunks. That is large enough for crow flight and cars, but still realistic for the browser.
+
+| # | Zone | Default ink | Landmarks (from the reference) | Activities |
+|---|---|---|---|---|
+| 0 | **Scribe's Rest** (hub) | All (gallery) | Library tower, wardrobe, forge, matchmaking banner | Social, shops, training range |
+| 1 | **Bone Meadows** | Bone | Rolling grass hills, red pennants, **blue banner pole**, red sun | Tutorial, first Banner Sites |
+| 2 | **Crimson Steppe** | Crimson | Red grass seas, pastel mountains, stone tablets | Fire-spread fights, Leapers |
+| 3 | **Grey Ruins** | Azure | **Ruined cathedral, arches, mesa castle, obelisk forest** | Crow flight, aerial races, perches |
+| 4 | **Sketch Vale** | Dream | **Gothic gate, light-seam monolith, star-flower fields** | Puzzles, hidden glyph paths, story |
+| 5 | **The Blot** (endgame) | Shifting | Melting landmarks | Endgame rotation, final boss |
+
+### 12.2 Level-design rules
+- **Silhouette landmarks** are visible from at least 800 m for navigation (as in the 02–04 s vista).
+- **Ridgelines** hide enemy spawns and create "crest reveal" moments (as at 02 s).
+- **Grass as gameplay:** tall grass gives stealth, burns (Crimson) and hides Leapers. Paths of trampled grass show where enemies have been.
+- **Perch network:** a crow perch about every 150 m, so flight is always possible.
+- **Readable combat arenas:** Banner Sites are 60–90 m bowls with cover rocks, elevation and two exits.
+- **Secrets:** Dream Ink glyphs reveal hidden ledges, chests and lore pages.
+
+### 12.3 World-building tools (in-editor, data-driven)
+- **Terrain:** heightmap with splat-like **ink masks** (grass density, rock, path).
+- **Scatter painter:** grass, flowers, rocks and petals placed by density maps, then baked into instance buffers.
+- **Landmark prefabs:** modular ruins (arches, columns, walls, towers).
+- **Spline tools:** paths, rivers, banners on ropes and race tracks (for cars).
+
+---
+
+## 13. Game Modes
+
+| Mode | Players | Description |
+|---|---|---|
+| **Story Campaign** | 1–4 co-op | 5 zones, about 12–15 h. Drop-in and drop-out co-op |
+| **Banner Siege** (co-op) | 1–4 | Endless waves with escalating modifiers and leaderboards |
+| **Yaksha Hunt** | 1–4 | Timed hunt for elite targets across the open zone. Crow scouting matters |
+| **Banner War** (PvP) | 8v8 | **Red vs Blue** capture-and-hold of banner points. The team colours come straight from the reference flags |
+| **Ink Duel** (PvP) | 1v1, 2v2 | Small arena. Best of 5 rounds. Ink loadouts are locked per round |
+| **Crimson Tide** (PvPvE) | 4×4 squads | Teams compete to banish the most Yakshas. Kill-steals allowed. Extraction at the end |
+| **Crow Race** | 2–12 | Flight races through rings over the ruins |
+| **Ink Rally** (phase 2) | 2–12 | Car races with combat (the passenger shoots) |
+| **Training Range** | 1 | Moving targets, a damage dummy and a **trick-shot challenges** ladder |
+| **Custom Games** | 1–16 | Every rule exposed (section 15.5) |
+| **Photo Mode** | 1 | Free camera, poses, filters, ink presets |
+| **Creator Mode** (post-launch) | 1–8 | Level editor plus Steam Workshop sharing |
+
+---
+
+## 14. Multiplayer Design & Network Architecture
+
+### 14.1 Goals
+- Play with friends **from a browser link** or **Steam invite**, with cross-play between web and Steam.
+- **Server-authoritative** for fairness (PvP) and security.
+- Feels responsive at **≤ 120 ms** latency; playable up to 200 ms.
+
+### 14.2 Topology
+```mermaid
+flowchart TB
+  subgraph Clients
+    W[Web Browser Client]
+    S[Steam Desktop Client]
+  end
+  W & S -->|HTTPS| API[Account / Lobby / Matchmaking API]
+  W & S -->|WebTransport or WebSocket / WebRTC DataChannel| GS[(Authoritative Game Server instances)]
+  API --> MM[Matchmaker]
+  MM --> FLEET[Game Server Fleet Orchestrator]
+  FLEET --> GS
+  API --> DB[(Player DB: profiles, cosmetics, progression)]
+  GS --> TEL[Telemetry & Anti-Cheat Analysis]
+  S -.Steamworks.-> STEAM[Steam: friends, invites, achievements, cloud]
+```
+
+### 14.3 Transport choices
+| Need | Choice | Why |
+|---|---|---|
+| Real-time gameplay (unreliable, unordered) | **WebTransport (datagrams)**, falling back to **WebRTC DataChannel** (unreliable mode), then to **WebSocket** | UDP-like behaviour in the browser. WebSocket is the universal fallback |
+| Reliable events (chat, inventory, lobby) | WebSocket / WebTransport streams | Ordered and reliable |
+| Voice chat | WebRTC audio (peer-to-peer within a party, SFU for larger lobbies) | Push-to-talk, proximity voice in open zones |
+| Steam client | Same protocols (Chromium wrapper) plus Steam Networking Sockets as an optional relay | Cross-play compatible |
+
+### 14.4 Simulation model
+- **Server tick:** 30 Hz (PvP) or 20 Hz (co-op PvE, to save cost). Snapshot send rate 20–30 Hz.
+- **Client:** renders at display refresh. **Interpolates** remote entities with a 100 ms buffer.
+- **Client-side prediction** for the local player's movement, with **server reconciliation** (rewind and replay inputs).
+- **Inputs, not positions:** clients send input frames (movement axes, aim yaw and pitch, buttons, draw %) with sequence numbers.
+- **Delta-compressed snapshots** with quantised positions (cm), rotations (smallest-three quaternion) and per-client interest sets.
+
+### 14.5 Archery-specific netcode
+- **Arrow spawn is predicted locally** (an instant visual) and confirmed by the server.
+- **Lag compensation:** the server rewinds hitboxes to the shooter's view time (capped at 200 ms) for the first segment of the arrow's flight. After that, the arrow is simulated live on the server.
+- **Hit confirmation** comes from the server. The client shows a tentative hit marker, then upgrades it to confirmed (the ink star bursts only when confirmed in PvP; immediately in co-op).
+- **Vehicles:** the driver predicts and the server is authoritative. Passengers see interpolated motion. The vehicle state is a compact rigid-body snapshot.
+- **Crow:** same prediction as the human, with a different movement model.
+
+### 14.6 Interest management & scale
+- A spatial grid of 64 m cells. Clients receive entities within about 250 m, plus "always relevant" items (team members, objectives, bosses).
+- Lower update rate for distant entities (priority accumulator).
+- **Ink palette changes** are **local cosmetic state** and do not use bandwidth beyond a "player X switched to ink N" event.
+
+### 14.7 Sessions, lobbies & matchmaking
+- **Parties** of up to 4, through friend codes, Steam friends or a shareable URL (`helarrow.gg/join/XXXX`).
+- **Matchmaking** by region (ping), skill (Glicko-2 rating for ranked PvP), party size and mode.
+- **Backfill** for co-op and casual PvP. **Host migration** is not needed because servers are dedicated.
+- **Custom servers:** players can rent or self-host (Docker image) for communities. These can be listed in a server browser.
+
+### 14.8 Server hosting
+- Containerised game servers (Node.js or Bun runtime with the simulation core shared with the client) orchestrated on a game-server fleet manager (e.g. Agones on Kubernetes, Edgegap, Hathora or similar).
+- Regions at launch: NA-East, NA-West, EU-West, Asia-South (Singapore/Mumbai) and Oceania.
+- **Cost guardrail:** PvE co-op can fall back to **listen-server** (player-hosted via WebRTC) for private games, keeping costs under control.
+
+### 14.9 Anti-cheat (browser-realistic)
+- Server authority over movement, damage, inventory and cooldowns.
+- Sanity checks: speed, aim snap-rate statistics, fire rate and impossible trajectories.
+- Replay recording of flagged matches for review.
+- Rate limits and signed session tokens. Never trust the client for currency or unlocks.
+- On Steam, tie bans to the Steam account ID (SteamID) so banned players cannot simply make a new web guest account to return to ranked play.
+
+### 14.10 Social
+Text chat (with filtering), ping wheel (enemy, go here, need help, loot), emotes, quick-chat lines, report and block, and spectator mode for PvP.
+
+---
+
+## 15. Customisation (Character, Gear, Controls, World)
+
+### 15.1 Character creator
+- **Body:** frame A/B, height, build, skin tone (any colour, including ink-fantasy tones), body ink tattoos.
+- **Face:** eye shape and colour, brows, mouth presets, face paint (Kolam-mask-inspired patterns), scars.
+- **Hair:** 30+ styles at launch, two-tone colours with highlights, and spring-bone physics strength.
+- **Voice:** 4 voice sets per frame, plus pitch slider.
+- **Import:** user **VRM avatars** (Custom Games and offline only at first, with moderation for online use later).
+
+### 15.2 Outfit system (layered)
+Slots: **Head, Mask, Cape** (signature item, with physics), **Torso, Arms, Legs, Feet, Quiver, Back charm**.
+- Each item has **dye channels** (primary, secondary, accent, ink trim).
+- **Ink-reactive outfits:** clothes recolour with the active ink. The reference shows this: a red cape in Bone, blue cape in Crimson. Players can turn this off or set colours per ink.
+- **Loadouts:** 5 saved outfits that can be swapped at banners.
+
+### 15.3 Bow Forge
+- Parts: **limbs** (draw weight vs speed), **riser** (stability), **string** (draw time), **sight** (reticle style), **charm**.
+- Visual skins per part. Arrow trail colour and shape. Hit-burst style: ink star, petals, paper confetti or calligraphy kanji/Sinhala letter stamps.
+
+### 15.4 Crow & vehicle customisation
+- Crow: feather colours, tail shape, trail effect, call sound.
+- Vehicles: see 10.3.
+
+### 15.5 Game-rules customisation (Custom Games)
+Every rule is a data value: player count, team sizes, friendly fire, enemy density, Director difficulty, allowed inks, crow on/off, vehicles on/off, time of day lock, gravity, arrow speed multiplier, health multiplier, respawn rules, score limits, first-person-only, and hit markers on/off. Rule presets can be shared as codes.
+
+### 15.6 Controls & interface customisation
+Full remapping (keyboard, mouse, gamepad), separate sensitivities (hip, aim, crow, vehicle), invert per axis, toggle or hold for everything, dead zones, aim assist strength (gamepad, PvE only by default), HUD scale, HUD element toggles, crosshair editor, subtitle size and background, and colour-blind palettes (section 28).
+
+### 15.7 Graphics customisation
+Presets (Potato / Low / Medium / High / Ultra / Custom) with sliders for render scale, grass density, outline quality, shadow quality, draw distance, cloth simulation quality, FPS cap, V-sync, motion blur (speed lines only), film grain (paper strength), FOV, and **Art-Style Override**. Players can lock their favourite ink look, which is purely cosmetic.
+
+---
+
+## 16. Controls & Input Map
+
+### 16.1 Keyboard & mouse (default)
+| Action | Key |
+|---|---|
+| Move | W A S D |
+| Sprint | Left Shift (hold or toggle) |
+| Jump / Glide | Space |
+| Crouch / Slide | C / Left Ctrl |
+| Dodge | Left Alt |
+| Aim / Draw | Right Mouse (hold) |
+| Fire | Left Mouse (release fires if drawn; tap = quick shot) |
+| Ink slots | 1 · 2 · 3 · 4, or the mouse wheel |
+| Ink wheel | Hold Q (tap Q = crow) |
+| Crow form | Q (tap) |
+| Melee / Bow Bash | F |
+| Interact / Mount | E |
+| Abilities | Z · X · R |
+| Shoulder swap | Tab |
+| First/third-person toggle | V |
+| Ping | Middle Mouse |
+| Map | M |
+| Inventory | I |
+| Chat / Team chat | Enter / Y |
+| Push-to-talk | T |
+| Scoreboard | ` (backtick) hold |
+| Photo mode | P |
+| Menu | Esc |
+
+### 16.2 Gamepad (Xbox layout; PlayStation equivalents auto-mapped, Steam Input supported)
+| Action | Button |
+|---|---|
+| Move / Look | LS / RS |
+| Aim / Fire | LT / RT |
+| Jump / Glide | A |
+| Dodge | B |
+| Crouch / Slide | B (hold) or R3 (configurable) |
+| Interact | X |
+| Crow form | Y |
+| Ink slots | D-pad (↑1 →2 ↓3 ←4) |
+| Abilities | LB + A/X/Y |
+| Melee | RB |
+| Sprint | L3 |
+| Camera toggle | R3 |
+| Ping | RB (hold for wheel) |
+| Map / Menu | View / Menu |
+
+**Gamepad extras:** gyro aiming (DualSense, Switch Pro and Steam Deck via Steam Input), adaptive trigger resistance on draw, and haptics on release and impact.
+
+### 16.3 Vehicle controls (phase 2)
+Throttle RT/W, brake and reverse LT/S, steer LS/A-D, handbrake A/Space, boost LB/Shift, horn L3/H, camera RS/mouse, exit Y/E, seat swap D-pad/F1–F4.
+
+### 16.4 Touch (web mobile, stretch goal)
+Virtual stick on the left, drag-to-look on the right, a large draw button that is pulled back like a slingshot (a natural fit for archery), and ink buttons above.
+
+---
+
+## 17. HUD & UI Specification
+
+### 17.1 HUD layout (matches the reference, extended)
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ ▬▬▬▬▬▬▬▬ Health                          YAKSHAS BANISHED 6      │
+│ ▬▬▬▬ Stamina (only when used)              🔵▮▮▮▮▮▬▬ 🔴 Team bar │
+│                                                                  │
+│                     ⟵ objective compass ⟶                        │
+│                                                                  │
+│                              ◦  (reticle only while aiming)      │
+│                                                                  │
+│ [party portraits                                    [quiver 24]  │
+│  + health]                                          [ink ▮▮▮▮▯]  │
+│              ⟦1 BONE⟧ ⟦2 CRIMSON⟧ ⟦3 AZURE⟧ ⟦4 DREAM⟧              │
+│                    (Z)(X)(R) ability radials                     │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+### 17.2 HUD rules
+- **Style:** slanted comic pills with a coloured underline, a bold brush font and a black outline, as in the reference.
+- **Contextual visibility:** stamina, ink and quiver fade out after 3 s of no change. A **Cinematic HUD** option hides everything except the reticle while aiming.
+- **Damage direction:** a **red ink splat** at the screen edge pointing to the source. The reference shows a big red disk at 16 s; ours is smaller and directional.
+- **Enemy health bars:** above heads for elites and brutes only, as seen at 16 s. Normal enemies show only a hit flash.
+- **Kill feed** (PvP): top-right, under the score, in brush font.
+- **Ping markers:** diegetic ink circles in the world plus edge-of-screen arrows.
+
+### 17.3 Menus
+- **Main menu:** a living sketchbook. The camera hovers over the hero in the meadow, and menu items are written in as if by brush.
+- **Screens:** Play (mode select), Wardrobe, Bow Forge, Sigil Tree, Codex (lore and bestiary), Settings, Social, Store (cosmetics only), Credits.
+- **UI tech:** an HTML/CSS overlay above the WebGL canvas (section 23). It is accessible to screen readers for menus, and fully navigable by gamepad (focus management).
+- **Loading screens:** ink drawings that complete themselves as loading progresses, plus gameplay tips.
+
+---
+
+## 18. Art Direction & Rendering Pipeline (Three.js)
+
+### 18.1 Style guide summary
+- **"A sketchbook come to life."** White space is a feature, not a lack of detail.
+- Line weight: **thicker on silhouettes, thinner on inner creases**, varying with distance.
+- At most **3 colours plus black and white per scene**, with one hero accent (the cape).
+- Characters use **cel shading** (2 bands plus rim), and the environment uses **flat-colour shading** with hatching for shadow.
+- VFX are **shape-based**: stars, circles, cubes, feathers, brush strokes, never photographic.
+
+### 18.2 Render pipeline (frame order)
+```mermaid
+flowchart LR
+  A[Shadow pass<br/>sun, low-res, stylised] --> B[G-Buffer-lite pass<br/>colour + normals + depth]
+  B --> C[Toon lighting<br/>ramp + rim + hatch]
+  C --> D[Instanced grass pass<br/>GPU wind]
+  D --> E[Transparent & VFX<br/>ink particles, trails]
+  E --> F[Edge detection<br/>depth + normal Sobel → ink lines]
+  F --> G[Ink-wash palette transition<br/>radial brush mask]
+  G --> H[Post stack<br/>LUT, paper grain, vignette,<br/>speed lines, bloom on beams]
+  H --> I[UI overlay HTML/CSS]
+```
+
+### 18.3 Key rendering techniques and how to build them (described, not coded)
+| Effect | Technique |
+|---|---|
+| **Outlines** | Post-process edge detection on the **depth and normal buffers** (Sobel/Roberts). Line width scales with distance. A **per-object ID buffer** gives clean silhouettes. Characters also get an **inverted-hull outline** for thicker, clean silhouettes |
+| **Toon shading** | Custom material in **TSL (Three Shading Language)**. The light term is quantised through a **ramp texture** that can be swapped per ink, plus a fresnel rim and a stylised specular dot on hair |
+| **Hatching** (Dream Ink) | A screen-space or tri-planar hatch texture set (3–4 densities) chosen by light intensity. A small UV wobble gives a hand-drawn jitter at about 8 fps ("boiling lines") |
+| **Grass** (key to the look) | **GPU-instanced blades** (InstancedMesh or BatchedMesh) in chunked tiles of 32 m. The vertex shader adds wind from scrolling noise, bending from player and enemy positions (a trail texture), and burn state from a fire texture. LOD: 3D blades near the camera, card clumps in the middle, and a **painted texture** in the far distance. Target: 200k–600k visible blades on High |
+| **Ink-line clouds** | Spline curves drawn as **screen-aligned thick lines** (Line2 / meshline). They drift slowly and are never filled, as in the reference |
+| **Red sun** | A flat unlit disk with an ink-bleed edge shader. Always faces the camera |
+| **Paper grain** | A full-screen overlay of a tiled paper texture plus fibre noise, multiplied in, with a strength that depends on the ink |
+| **Speed lines** | Full-screen radial lines (procedural, in polar coordinates) whose intensity is driven by speed (crow boost, sprint, cars) |
+| **Ink transition** | A world-space distance from the origin, modulated by noise. Each pixel picks the old or new palette, with a brush-edge band in between |
+| **Ink-star hit burst** | A spiky star mesh scaled up quickly, followed by a dissolve. Billboarded, unlit black. Paired with hit-stop |
+| **Confetti cubes / bubbles** | GPU particles (instanced) with simple physics, coloured from the active palette |
+| **Ink shards** (crow transform) | Pre-fractured flat shards that burst out and fade (41 s) |
+| **Cloth / cape** | A Verlet cloth grid (about 12×16) on the GPU or CPU, with collision against capsules on the body. It falls back to spring bones on Low |
+| **Shadows** | One cascaded directional shadow, softened and then **posterised** to flat ink shadows. Contact shadows for characters |
+| **Far landmarks** | Impostors (octahedral billboards) for ruins and castles more than 500 m away |
+| **Fog** | Height plus distance fog that **fades geometry toward paper colour** rather than grey. This creates the reference's "unfinished sketch" horizon |
+
+### 18.4 Renderer strategy
+- **Primary:** Three.js **WebGPURenderer**, with all materials written in **TSL**, so the same shader graph compiles to WGSL (WebGPU) and GLSL (WebGL2 fallback).
+- **Fallback:** WebGL2 automatically, for browsers without WebGPU.
+- **Steam build:** a bundled Chromium (Electron) with WebGPU enabled, so the renderer is consistent on Windows, macOS and Linux (Steam Deck).
+
+---
+
+## 19. Animation System
+
+### 19.1 Sources
+- **Motion capture** (an affordable suit or a mocap studio day) for locomotion, archery and melee.
+- **Hand-keyed** animation for stylised anime poses, the crow and ogre attacks.
+- **Library packs** (licensed) for filler animations, all retargeted to the VRM humanoid rig.
+
+### 19.2 Animation graph (human)
+```mermaid
+stateDiagram-v2
+  [*] --> Grounded
+  state Grounded {
+    Idle --> Locomotion
+    Locomotion --> Idle
+    Locomotion --> Sprint
+    Sprint --> Slide
+    Locomotion --> Crouch
+  }
+  Grounded --> Airborne: jump / fall
+  Airborne --> Grounded: land
+  Airborne --> Glide: hold jump
+  Glide --> Crow: Q
+  Grounded --> Crow: Q
+  Crow --> Grounded: land / Q
+  Grounded --> Mantle: ledge
+  Grounded --> Dodge: dodge
+  Grounded --> Vehicle: mount
+  Vehicle --> Grounded: exit
+  Grounded --> Downed: HP 0 (co-op)
+```
+- **Upper-body layer** (masked, additive): bow states (idle → nock → draw → hold → release → recover), which run **on top of any locomotion**, so the player can shoot while running, sliding or gliding.
+- **Aim offsets:** a 2D blend space (yaw ±90°, pitch ±75°) for the bow arm and spine.
+- **Locomotion blend space:** 8-direction strafe while aiming, forward-only with turn-in-place while exploring.
+- **Inverse kinematics:**
+  - **Foot IK** on slopes and rocks (two-bone IK plus pelvis offset).
+  - **Hand IK** for the string hand on the bowstring and the vehicle steering wheel.
+  - **Look-at IK** so the head tracks the aim point and points of interest.
+- **Procedural extras:** lean into turns, breathing, landing compression, cape lifting with speed.
+- **Animation LOD:** distant characters update at a lower rate and skip IK.
+
+### 19.3 Networking animation
+Only **state plus parameters** (speed, direction, aim yaw and pitch, draw %, ink, flags) are sent. Every client runs the same animation graph locally. Animations are never streamed.
+
+---
+
+## 20. Physics
+
+- **Engine:** **Rapier 3D** (WebAssembly), deterministic enough for prediction and fast in the browser. The same build runs on the server.
+- **Uses:**
+  - Kinematic **character controller** for the hero (capsule)
+  - Arrows: **swept raycasts** per tick (not rigid bodies), which suits fast projectiles and avoids tunnelling
+  - Ragdolls for ogres on death (from the reference), with active ragdoll blending for hit reactions on brutes
+  - Raycast **vehicle controller** (phase 2)
+  - Debris, loot cubes and ink shards: simple rigid bodies or GPU-only particles (cosmetic)
+- **Collision layers:** world, player, enemy, projectile, vehicle, trigger, crow and cosmetic, with a matrix that controls what hits what.
+- **Arrows stick** into surfaces (a decal or child mesh) and stay for 20 s. In PvP, arrows stuck in players are visible until respawn (a readability cue).
+
+---
+
+## 21. Audio Design
+
+- **Music:** an adaptive score. Use **traditional Sri Lankan percussion** (Geta Bera, Thammattama, Yak Bera) and flute, blended with modern orchestral and lo-fi textures. Each ink has a **musical layer**: Bone (flute and strings), Crimson (war drums), Azure (airy pads and choir), Dream (music box and sitar-like plucks). Layers crossfade with the ink transition.
+- **Combat intensity** stems are driven by the Director's stress value.
+- **SFX highlights:** a deep layered bow-string thrum, an arrow whoosh with Doppler, a meaty "ink splat" on hit, the comic boing of a confetti burst, crow wing flaps, wind through grass that varies with grass density around the listener.
+- **Spatial audio:** Web Audio API with HRTF panning for nearby sounds, distance attenuation and occlusion (low-pass behind terrain).
+- **Voice:** hero barks (perfect shot, low health, ink swap), Yaksha growls and chants, and a narrator for the lore pages.
+- **Mix:** dialogue ducks music. Hit confirmation sounds get priority. Separate volume sliders exist for every bus.
+
+---
+
+## 22. Progression, Economy & Monetisation
+
+### 22.1 Progression
+- **Player Level** (1–60): unlocks Sigil points, bow parts and modes.
+- **Sigil Tree:** 4 branches, one per ink, plus a Crow/Traversal branch. Builds can be **respecced for free**, so players can experiment.
+- **Mastery tracks** per ink and per weapon part (cosmetic rewards).
+- **Codex completion:** bestiary, landmark sketches and lore pages.
+
+### 22.2 Economy
+- **Ink Shards** (earned in play): crafting bow parts and dyes.
+- **Scribe Seals** (premium, optional): cosmetics only.
+- **No pay-to-win.** All gameplay-affecting items are earned. Loot boxes are not sold; the store sells direct purchases only.
+
+### 22.3 Business model (recommended)
+| Option | Recommendation |
+|---|---|
+| **Premium on Steam** (US$19.99–24.99) | ✅ **Primary.** Full campaign, all modes, all gameplay content |
+| **Free web demo** (Bone Meadows plus Banner Siege) | ✅ Funnel to Steam wishlists. The demo is playable instantly in the browser |
+| **Cosmetic DLC packs** (outfit sets, bow skins, crow skins) | ✅ After launch |
+| **Free seasonal updates** (new zones, modes, events) | ✅ Keeps the community engaged |
+| Free-to-play with a battle pass | ⚠️ Consider only if multiplayer numbers justify it after 1.0 |
+
+---
+
+## 23. Technology Stack
+
+| Layer | Choice | Purpose |
+|---|---|---|
+| Language | **TypeScript** (strict) | One language for client, server and tools |
+| Rendering | **Three.js** (latest stable, `WebGPURenderer` + **TSL**, WebGL2 fallback) | Core 3D engine |
+| Build | **Vite** | Fast dev server, code splitting, asset hashing |
+| Architecture | **ECS** (e.g. *bitECS* or *Miniplex*) | Thousands of entities (grass chunks, arrows, particles, AI) with data-oriented performance. The simulation is shared by client and server |
+| Physics | **Rapier 3D** (`@dimforge/rapier3d-compat`, WASM) | Character controller, ragdolls, vehicles |
+| Spatial queries | **three-mesh-bvh** | Fast raycasts against complex static meshes (arrows, camera collision) |
+| Characters | **@pixiv/three-vrm** | VRM avatars, spring bones, expressions, humanoid retargeting |
+| Animation | Three.js `AnimationMixer` plus a custom layered graph | Blend trees, layers, IK |
+| Post-processing | Three.js node-based post-processing (TSL) / *pmndrs postprocessing* on WebGL | Outlines, LUT, grain, speed lines |
+| Pathfinding | **Recast/Detour** (e.g. *recast-navigation-js*) | Navmesh baking and crowd agents |
+| Audio | **Web Audio API** (with *Howler.js* for simple cases) | Spatial audio and an adaptive music engine |
+| UI | **SolidJS** or **React** + CSS (HTML overlay) | Menus, HUD, accessible UI |
+| State / data | JSON/YAML data tables (validated with **Zod** schemas) | Designer-editable balance values, behaviour trees, rules |
+| Networking (client) | **WebTransport** + **WebRTC** (e.g. *geckos.io*) + WebSocket fallback | Real-time gameplay |
+| Game server | **Node.js / Bun** with the shared ECS simulation; *Colyseus* for rooms and lobbies (optional) | Authoritative simulation |
+| Backend services | REST/GraphQL API, **PostgreSQL** (profiles, inventory), **Redis** (sessions, matchmaking queue) | Accounts and persistence |
+| Fleet hosting | Agones/Kubernetes, Edgegap, Hathora or similar | Server orchestration by region |
+| Desktop wrapper | **Electron** (bundled Chromium for consistent WebGPU) | Steam build |
+| Steam integration | **steamworks.js** (Steamworks SDK bindings for Electron/Node) | Achievements, Cloud, friends, invites, overlay, Steam Input |
+| Testing | **Vitest** (unit), **Playwright** (end-to-end and visual), headless bot clients (network load) | Quality |
+| CI/CD | GitHub Actions → web deploy (CDN) + Steam build upload (SteamPipe via `steamcmd`) | Automated releases |
+| Analytics | Self-hosted event pipeline (e.g. PostHog) plus crash reporting (e.g. Sentry) | Telemetry and stability |
+| Editor tools | In-browser **level editor** (the game itself in editor mode) + **Blender** add-on for export rules | Content creation |
+
+**Why a custom engine layer on Three.js (not a full engine):** Three.js gives complete rendering control, which this unusual ink style requires, and runs natively in the web. Everything above rendering (ECS, physics, networking, animation graph) is assembled from proven libraries with clear boundaries, so each part can be replaced.
+
+---
+
+## 24. Project Structure (Repository Layout)
+
+A **monorepo** (pnpm workspaces), shown as a folder plan only:
+
+```
+helarrow/
+├── README.md                 ← this document
+├── docs/                     ← split-out GDD chapters, art bible, ADRs (decision records)
+│   ├── art-bible/
+│   ├── design/
+│   ├── tech/
+│   └── adr/
+├── apps/
+│   ├── client-web/           ← browser game (Vite app)
+│   ├── client-steam/         ← Electron wrapper + Steamworks bridge
+│   ├── server-game/          ← authoritative game server
+│   ├── server-api/           ← accounts, lobbies, matchmaking, store
+│   └── editor/               ← in-browser level / behaviour-tree / rules editor
+├── packages/
+│   ├── engine-core/          ← ECS, time step, scheduler, events
+│   ├── engine-render/        ← Three.js renderer, TSL materials, post-FX, ink palettes
+│   ├── engine-physics/       ← Rapier wrappers, character + vehicle controllers
+│   ├── engine-anim/          ← animation graph, IK, VRM helpers
+│   ├── engine-audio/         ← spatial audio, adaptive music
+│   ├── engine-net/           ← transport, snapshots, prediction, interpolation
+│   ├── game-sim/             ← gameplay systems shared by client and server
+│   ├── game-data/            ← schemas + data tables (weapons, enemies, inks, rules)
+│   ├── game-ui/              ← HUD and menus
+│   └── tools/                ← asset validators, bakers (navmesh, grass, impostors)
+├── assets-src/               ← source art (Blender, textures, audio sessions) – Git LFS
+├── assets/                   ← exported runtime assets (glTF/KTX2/Opus) – generated
+├── tests/                    ← e2e, visual regression, bot load tests
+└── .github/workflows/        ← CI: lint, test, build web, build Steam depots
+```
+
+**Golden rule:** `game-sim` must never import rendering or browser APIs. It must run headless on the server, in tests and in bots.
+
+---
+
+## 25. Asset Pipeline
+
+| Asset | Authoring | Runtime format | Notes |
+|---|---|---|---|
+| Characters | Blender (VRM add-on) / VRoid Studio for base → custom sculpt | **VRM 1.0 / glTF 2.0** | 15–30k triangles for the hero, 8–15k for enemies |
+| Environment | Blender, modular kits | glTF + **Meshopt** or **Draco** compression | Merged per chunk, LOD0–LOD3, impostors |
+| Textures | Substance / Krita (hand-painted, mostly flat) | **KTX2 (Basis Universal)** | Small palettes compress very well, with tiny downloads |
+| Animations | Mocap + Blender cleanup | glTF animation clips | Retargeted to the VRM humanoid rig. Compressed keyframes |
+| Grass / scatter | Density maps painted in the editor | Baked instance buffers per chunk | Streamed with the terrain |
+| Audio | DAW sessions | **Opus/WebM** (music streamed), OGG fallback | Adaptive stems |
+| UI | Figma | SVG + WOFF2 fonts | Brush font licensed for games |
+| Data | YAML in the repository | JSON (validated) | Hot-reload in dev |
+
+**Pipeline automation:** every commit to `assets-src` runs validators (triangle budgets, naming, bone names, texture sizes), converts the files and publishes **content-hashed** bundles to the CDN. The web client streams what it needs. The Steam build packs everything locally.
+
+**Download budget (web):** the first playable load is **≤ 25 MB** (menu plus Bone Meadows starter chunk). The rest streams while playing.
+
+---
+
+## 26. Performance Budgets & Scalability
+
+### 26.1 Targets
+| Platform | Resolution | FPS target | Preset |
+|---|---|---|---|
+| High-end PC (RTX 3070 class) | 1440p | 120+ | Ultra |
+| Mid PC (GTX 1660 / RX 6600) | 1080p | 60 | High |
+| Integrated GPU laptop (Iris Xe / Radeon 680M) | 900p (dynamic) | 45–60 | Low/Medium |
+| **Steam Deck** | 800p | 40–60 (Deck Verified goal) | Deck preset |
+| Mobile browser (stretch) | Dynamic | 30 | Potato |
+
+### 26.2 Frame budget (16.6 ms at 60 fps, mid PC)
+| System | Budget |
+|---|---|
+| Gameplay sim (ECS, AI, physics) | 3.0 ms (CPU) |
+| Animation and IK | 1.5 ms |
+| Render submission (CPU) | 2.5 ms |
+| GPU: scene + grass | 7.0 ms |
+| GPU: post (edges, palette, grain) | 2.5 ms |
+| Network, audio, UI | 1.0 ms |
+| Headroom | ~1 ms |
+
+### 26.3 Techniques
+- **Instancing and batching** everywhere (grass, rocks, ruins, particles). Target under 600 draw calls.
+- **Chunk streaming** with frustum and occlusion culling (hierarchical depth or landmark occluders).
+- **Dynamic resolution scaling** that holds the FPS target.
+- **Web Workers:** physics and AI pathfinding on a worker, and asset decoding (KTX2 and Meshopt transcoders) on workers.
+- **Object pools** for arrows, particles and audio voices, so no garbage-collection spikes occur during combat.
+- **Shader warm-up** during loading, so the first ink transition does not stutter.
+- **Memory caps:** 1.5 GB GPU on High and 700 MB on Deck/Low.
+
+---
+
+## 27. Save System, Accounts & Cloud
+
+- **Account options:** play as a guest on the web (local save, which can be upgraded later), a HELARROW account (email/OAuth), or **Steam login** (automatic on Steam). Steam and web accounts can be linked for cross-progression.
+- **What is stored server-side:** progression, cosmetics, inventory and settings sync. The server is authoritative for anything tradeable or premium.
+- **Local saves:** IndexedDB on the web. On Steam, files use **Steam Cloud** (Auto-Cloud) for offline single-player.
+- **Versioned save schema** with migrations, so old saves always upgrade cleanly.
+
+---
+
+## 28. Accessibility
+
+- Full remapping, hold/toggle for every action, one-handed preset.
+- **Colour-blind modes:** the four inks also differ by **pattern and icon** (dots, stripes, waves, stars), not only by colour. Team colours red and blue can be replaced (for example orange and teal).
+- **High-contrast outlines** mode (thicker lines and enemy silhouettes always visible).
+- Aim assist and auto-draw options in PvE, adjustable game speed in single-player (70–100%).
+- Subtitles with speaker names, size and background options. Visual cues for important sounds (directional sound indicators).
+- Toggles for camera shake, speed lines, head bob, flashes and paper grain (motion sensitivity).
+- Screen-reader-friendly menus, and a UI scale from 75% to 200%.
+- Text-to-speech and speech-to-text for multiplayer chat.
+
+---
+
+## 29. QA, Testing & Telemetry
+
+| Layer | What | How |
+|---|---|---|
+| Unit | Damage math, ballistics, ink rules, schema validation | Automated on every commit |
+| Simulation | Deterministic replays of recorded inputs; the result must match | Catches netcode desyncs |
+| Visual regression | Fixed camera shots per ink and zone, compared against baselines | Headless browser screenshots in CI |
+| Performance | Automated fly-through benchmarks per preset; fails if a budget is exceeded | Nightly on reference hardware |
+| Network | Bot clients (headless) joining servers with simulated latency and packet loss | 100–1000 bots per load test |
+| Playtests | Weekly internal, monthly external (Discord), with recorded sessions and surveys | Questions on feel, clarity and fun |
+| Compatibility | Chrome, Edge, Firefox, Safari (WebGPU and WebGL2 paths), Windows, macOS, Linux, Steam Deck | Device lab plus cloud browsers |
+| Certification-style | Steam Deck Verified checklist, controller-only flows, text legibility at 800p | Before launch |
+
+**Telemetry events (privacy-respecting, opt-out):** session start and end, FPS percentiles, load times, deaths (position and cause), ink usage, weapon pick rates, mode popularity, match quality (ping and quits), crash reports. These feed balance and performance dashboards.
+
+---
+
+## 30. Production Roadmap & Milestones
+
+Timeline estimates assume the core team in section 31. These estimates are realistic for an indie team aiming at AAA-quality *feel and style* rather than AAA *content volume*.
+
+| Phase | Duration | Milestone | Exit criteria |
+|---|---|---|---|
+| **M0 — Pre-production** | 6–8 weeks | GDD (this doc), art bible, tech spikes | Ink shader prototype matches the reference look; Rapier character controller and WebGPU/WebGL2 pipeline are proven; the name is legally cleared |
+| **M1 — "Fun Prototype"** | 8 weeks | Greybox meadow, hero with third-person camera, bow draw/release, 1 enemy type, hit feedback | **10-minute playtest is fun with grey boxes.** Archery feel is approved |
+| **M2 — Vertical Slice** | 12 weeks | Bone Meadows final-quality chunk, all 4 inks, crow form, 4 enemy types, 1 Banner Site, first-person mode, HUD as specified, 2-player co-op online | Looks and plays like the final game for 20 minutes. **Trailer capture + Steam page goes live (wishlists start)** |
+| **M3 — Multiplayer Alpha** | 12 weeks | 4-player co-op, Banner War 8v8, matchmaking, accounts, character creator v1, Bow Forge v1 | Closed alpha with 200+ testers; netcode is stable at 150 ms |
+| **M4 — Content Beta** | 16 weeks | Zones 1–4, 3 bosses, all modes except vehicles, progression, store, Steam integration (achievements, cloud, invites), accessibility pass | **Steam Next Fest demo** (web demo too); retention metrics hit their targets |
+| **M5 — Vehicles & Polish** | 10 weeks | **Car controller (Ink Runner) + Ink Rally mode**, zone 5, final bosses, localisation (EN, SI, TA, JA, ES, PT-BR, FR, DE, ZH-CN, KO), Deck Verified | Content complete, with no blocker bugs |
+| **M6 — Launch** | 6 weeks | Gold master, marketing beats, launch day ops | **1.0 release on Steam + free web demo** |
+| **Live ops** | Ongoing | Seasons every 3 months: new zone or mode, cosmetics, Creator Mode + Workshop, more vehicles | Community-driven roadmap |
+
+**About 18–20 months to 1.0.** An **Early Access** launch after M4 (about 12 months) is a valid alternative that lowers risk and funds development.
+
+### 30.1 Prototype priority order (what to build first)
+1. Ink rendering look (outlines + toon + paper) on a simple scene → **confirm the visual identity is achievable**
+2. Character controller + third-person camera
+3. Bow draw/release + projectile + hit feedback → **the archery feel**
+4. Grass system with wind and occlusion fade
+5. One ogre with a behaviour tree + ragdoll
+6. Ink swap system (palette transition)
+7. Crow form
+8. Networking (2 players) → then scale
+9. First-person mode
+10. Everything else
+
+---
+
+## 31. Team & Roles
+
+**Core team (about 10–14 people for the plan above; a smaller team means a longer timeline):**
+
+| Role | Count | Key responsibilities |
+|---|---|---|
+| Creative Director / Game Director | 1 | Vision, pillars, final decisions on feel |
+| Producer | 1 | Schedule, scope, milestones, Steam relations |
+| Lead Engineer (engine/rendering) | 1 | Three.js pipeline, TSL shaders, performance |
+| Gameplay Engineers | 2 | Character, combat, crow, vehicles, AI |
+| Network Engineer | 1 | Netcode, servers, matchmaking, anti-cheat |
+| Tools / Backend Engineer | 1 | Editor, asset pipeline, accounts, CI/CD |
+| Technical Artist | 1 | Shaders, VFX, grass, ink transitions, asset budgets |
+| Character Artist | 1 | Hero, outfits, Yakshas (VRM rigs) |
+| Environment Artist | 1–2 | Modular ruins, landmarks, scatter |
+| Animator | 1 | Mocap cleanup, keyframe, animation graph |
+| Game / Level Designer | 1–2 | Encounters, zones, balance, modes |
+| UI/UX Designer | 1 (part-time) | HUD, menus, accessibility |
+| Audio Designer / Composer | 1 (contract) | Music, SFX, mix |
+| QA | 1 + community | Test plans, regression, compatibility |
+| Community / Marketing | 1 (from M2) | Discord, socials, Steam page, influencers |
+
+**Solo or duo developers:** keep everything in this document, but **cut the scope**. Ship a single zone, co-op only (no PvP), no vehicles, Steam Early Access, and grow from there.
+
+---
+
+## 32. Publishing on Steam — Complete Checklist
+
+### 32.1 Business setup
+- [ ] Create a **Steamworks partner account**, complete the identity and banking/tax interview, and pay the **Steam Direct fee** (US$100 per app, recoupable after US$1,000 in revenue).
+- [ ] Reserve the **App ID** for *HELARROW*, plus a separate App ID for the **Demo** and for the **Playtest** (Steam Playtest feature).
+- [ ] Choose the company or label name shown as Developer and Publisher.
+
+### 32.2 Store page ("Coming Soon" as early as M2)
+- [ ] **Capsule art** (Steam's current required sizes — confirm them in the Steamworks docs before production):
+  - Header capsule **920×430**
+  - Small capsule **462×174**
+  - Main capsule **1232×706**
+  - Vertical capsule **748×896**
+  - Page background **1438×810** (optional)
+  - **Library assets:** capsule **600×900**, hero **3840×1240**, logo (transparent PNG, up to 1280×720), header **920×430**
+  - Community icon **184×184**, client icon (ICO/PNG)
+- [ ] **Screenshots:** at least 5 at **1920×1080**, each showing a different ink or mode. Never use UI mock-ups.
+- [ ] **Trailer:** 60–90 s. The first 5 seconds must show the ink look and an arrow hit. End on the logo and "Wishlist now".
+- [ ] **Short description** (about 300 characters), a long description with GIFs, the feature list and system requirements.
+- [ ] **Tags:** Action, Archery, Co-op, Online Co-Op, PvP, Stylized, Hand-drawn, Open World, Third Person, First Person, Fantasy, Anime, Multiplayer, Shooter, Atmospheric.
+- [ ] **Content survey** and the **IARC age rating** questionnaire.
+- [ ] **Languages** and which have full audio versus subtitles.
+
+### 32.3 Technical integration
+- [ ] Electron build signed (Windows code signing, macOS notarisation) and Linux build tested on **Steam Deck**.
+- [ ] **steamworks.js** integration: initialise with the App ID, the **Steam Overlay** (requires the right Chromium flags in Electron), **achievements** (define 40–60 in the Steamworks admin), **stats**, **leaderboards** (Banner Siege, Crow Race), **Rich Presence** ("Defending a banner in Crimson Steppe"), **friends, invites and join-game**.
+- [ ] **Steam Cloud** (Auto-Cloud paths for local saves).
+- [ ] **Steam Input** API or a controller configuration template, plus Steam Deck glyphs.
+- [ ] **SteamPipe** depots per OS, with the **build upload automated in CI** through `steamcmd`, and branches: `default`, `beta`, `playtest`, `staging`.
+- [ ] **DRM:** none. Online modes are protected by the server-side Steam ownership check (auth session ticket) at login.
+- [ ] **Workshop** (post-launch, Creator Mode maps and outfits).
+
+### 32.4 Launch plan
+- [ ] Coming Soon page live **at least 6–12 months before launch**, with a wishlist goal of **30k–50k+** for a healthy launch.
+- [ ] **Steam Next Fest** with the demo (one appearance per game, so make it count).
+- [ ] **Playtest** waves through Steam Playtest (sign-up button on the store page).
+- [ ] Press kit page, key giveaway to creators (Keymailer, Lurkit or direct).
+- [ ] Launch **discount** (10–15%) and a plan for seasonal sales.
+- [ ] **Deck Verified** review submission.
+- [ ] Day-one patch pipeline and support channels (Discord, Steam forums, an email address).
+
+### 32.5 Web release alongside Steam
+- [ ] Web demo on your own domain (CDN) plus portals (itch.io, CrazyGames, Poki-style) to drive wishlists. Every web build includes a **"Wishlist on Steam"** button.
+- [ ] Shared accounts allow web demo progress to carry over to the Steam version.
+
+---
+
+## 33. Marketing & Community
+
+- **Hook for content creators:** striking ink visuals plus sharp hit feedback (black ink stars, confetti) plus crow flights. Every 5–15 s of gameplay should be clip-worthy.
+- **Short-form video plan:** "watch the world change colour" transitions, trick shots, crow speed-line dives, ogre ragdolls.
+- **Devlog cadence:** a weekly GIF on X/Bluesky/Reddit (r/IndieDev, r/threejs, r/gamedev) and a monthly YouTube devlog explaining the Three.js techniques. The Three.js community spreads browser games that push the tech.
+- **Discord:** playtest sign-ups, fan art (the ink style is easy for fans to draw), bug reports, and a weekly "Trick Shot Tuesday".
+- **Cultural angle:** Sri Lankan folklore inspiration gives the game press interest and a home audience. Partner with Sri Lankan artists and musicians.
+- **Events:** Steam Next Fest, regional festivals (e.g. Sri Lanka / South Asia game showcases), Gamescom Indie Arena Booth, IGF submissions.
+
+---
+
+## 34. Risks & Mitigations
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Browser performance with dense grass + outlines | High | High | Grass LOD, painted far field, dynamic resolution, a Deck preset; test integrated GPUs from M1 |
+| WebGPU support gaps (Safari, Linux) | Medium | Medium | TSL materials compile to both back ends; the WebGL2 fallback is tested in CI; the Steam build bundles Chromium |
+| Netcode complexity (arrows + lag compensation) | High | High | Prototype 2-player netcode in M2, not later; keep the shared ECS simulation deterministic-friendly; bot load tests |
+| Scope creep ("AAA") | Very high | Very high | Pillars decide what is in or out. Vehicles are deliberately phase 2. Early Access fallback. Cut zones before cutting polish |
+| Style looks "unfinished" rather than "artistic" | Medium | High | An art bible with do/don't examples; a technical artist from day one; weekly look reviews against the reference frames |
+| Too close to the reference game | Medium | High | Original characters, lore (Yakshas, Hela), names and assets. The patterns are reused; the assets never are. Legal review before announcement |
+| Server costs for multiplayer | Medium | Medium | Listen-server for private co-op, regional autoscaling, a 20 Hz tick for PvE |
+| Cheating in PvP | Medium | Medium | Server authority, statistical detection, replay review, report pipeline |
+| Low wishlists | Medium | High | Steam page live at M2, web demo funnel, consistent devlogs, Next Fest timing |
+| Cultural misrepresentation | Low | High | Cultural consultant, Sri Lankan collaborators, respectful design reviews |
+
+---
+
+## 35. Legal, Licensing & Originality
+
+- **Originality:** the reference video is used **only for analysis** of patterns: camera, palette swaps, HUD layout and pacing. Never trace or extract any character model, texture, UI art, font, music or name from it. All HELARROW characters, Yakshas, landmarks and UI are original.
+- **Third-party licences:** keep a `THIRD_PARTY_LICENSES` register. Three.js and Rapier are permissive, but verify every dependency. **VRM models** carry their own usage licence field; only use avatars whose licence allows commercial and online use. Animation packs, fonts and sound libraries must be licensed for **commercial games**.
+- **User content:** a Terms of Service and a content policy for imported VRMs, Workshop items and chat. Use DMCA/notice-and-takedown workflows.
+- **Privacy:** a GDPR/CCPA-compliant privacy policy, consent for telemetry, account deletion and data export, and age gating for chat (COPPA considerations if under-13 players are possible).
+- **Trademark:** file "HELARROW" in your main markets (class 9: software; class 41: entertainment services) before the public announcement.
+- **Store compliance:** follow the Steam content rules and refund policy. Disclose any **AI-generated content** in the Steamworks content survey, as Steam requires.
+
+---
+
+## 36. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Ink** | One of four world-palette and arrow-type states (Bone, Crimson, Azure, Dream) |
+| **Banner Site** | A capture or defend objective, marked by the blue or red flags from the reference |
+| **Yaksha / Ogre** | The main enemy faction |
+| **Sigil-Archer** | The player's class and lore identity |
+| **Crow Form** | The flight transformation |
+| **Director** | The AI system that controls pacing and spawns |
+| **TSL** | Three Shading Language: Three.js's node-based shader system that compiles to WebGPU and WebGL |
+| **VRM** | An open humanoid avatar format built on glTF |
+| **ECS** | Entity-Component-System, a data-oriented game architecture |
+| **Hit-stop** | A brief freeze-frame on impact that makes hits feel heavier |
+| **Interest management** | Sending each client only the entities relevant to it |
+| **Lag compensation** | The server rewinds time to judge hits from the shooter's point of view |
+| **Impostor** | A billboard that stands in for a distant 3D object |
+
+---
+
+## 37. Definition of Done (per feature)
+
+A feature is **done** only when all of these are true:
+1. ✅ It matches this GDD (or the GDD has been updated through a decision record).
+2. ✅ It works in **both third- and first-person** (where relevant).
+3. ✅ It works in **multiplayer** (predicted, synced, server-validated) or is explicitly marked single-player-only.
+4. ✅ It is **customisable** where the GDD says so (rebindable, toggleable, tunable via data tables).
+5. ✅ It works with **keyboard and mouse, gamepad and Steam Deck**.
+6. ✅ It respects the **ink art rules** (outlines, palette, shape-based VFX).
+7. ✅ It meets **performance budgets** on the mid-PC and Deck presets.
+8. ✅ It is **accessible** (colour-independent cues, subtitles, motion toggles).
+9. ✅ It has **automated tests** (unit or simulation) plus a manual test case.
+10. ✅ It has **telemetry events** where balancing needs them.
+11. ✅ Its **localisation strings** are externalised.
+12. ✅ It has been **playtested** and the feel has been signed off by the Game Director.
+
+---
+
+<div align="center">
+
+### 🏹 HELARROW
+*Every arrow redraws the world.*
+
+**Status:** Pre-production · **Document version:** 1.0 · **Last updated:** 2026-10-08
+
+</div>
