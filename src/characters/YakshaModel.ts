@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Humanoid, YAKSHA_DIMS, type AnimInput } from './Humanoid';
-import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeometry } from './parts';
+import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
 import { toonUnique, flat } from '../render/Materials';
 
 export interface YakshaLook {
@@ -121,6 +121,8 @@ export class YakshaModel {
       this.weapon = null;
       this.rock = add(r.socketR, new THREE.DodecahedronGeometry(0.16, 0), mat(0x9a9890));
     }
+    // Fold each bone's decorative pieces into one draw per material (README §26).
+    mergeRigParts(r.root, new Set([this.weapon, this.rock].filter((m): m is THREE.Mesh => !!m)));
   }
 
   get root(): THREE.Group {

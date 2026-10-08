@@ -76,6 +76,7 @@ export class Missions {
     for (const m of set.missions) this.runs.set(m.id, { def: m, status: 'available', progress: 0, timer: 0, started: false, objects: [], relics: [] });
     for (const def of set.npcs) {
       const model = new HeroModel(def.look);
+      model.freeze();
       model.addTo(this.group);
       const [x, z] = def.pos;
       model.root.position.set(x, terrainHeight(x, z), z);
@@ -274,6 +275,11 @@ export class Missions {
         n.anim.emoteT += dt;
         if (n.anim.emoteT > 2.6) n.anim.emote = -1;
       }
+      // Villagers far away are not drawn or animated.
+      const visible = d < 160;
+      n.model.root.visible = visible;
+      n.model.cape.mesh.visible = visible;
+      if (!visible) continue;
       n.anim.dt = dt;
       n.anim.lookYaw = 0;
       n.model.update(n.anim, new THREE.Vector3(0, 0, 1), false);

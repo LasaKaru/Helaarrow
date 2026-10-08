@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { InstancedChunks } from '../Chunks';
 import { terrainHeight, LANKA } from '../../../shared/terrain';
 import { rng, randRange, TAU } from '../../core/math';
 import type { ZoneKit } from './kit';
@@ -274,8 +275,9 @@ function buildTrain(k: ZoneKit, curve: THREE.CatmullRomCurve3, len: number): voi
 // --- Ella tea terraces ------------------------------------------------------------------------
 function buildTeaTerraces(k: ZoneKit): void {
   const r = rng(404);
-  const bush = roughen(new THREE.IcosahedronGeometry(1, 2), 0.08, 5, 0.6);
+  const bush = roughen(new THREE.IcosahedronGeometry(1, 1), 0.08, 5, 0.6);
   bush.scale(1.1, 0.7, 1.1);
+  const bushFar = new THREE.IcosahedronGeometry(1, 0).scale(1.1, 0.7, 1.1);
   const pts: THREE.Matrix4[] = [];
   const step = 2.2;
   const q = new THREE.Quaternion();
@@ -291,10 +293,10 @@ function buildTeaTerraces(k: ZoneKit): void {
       pts.push(new THREE.Matrix4().compose(new THREE.Vector3(jx, h + s * 0.45, jz), q, new THREE.Vector3(s, s, s)));
     }
   }
-  const inst = new THREE.InstancedMesh(bush, k.mats.tea, pts.length);
-  pts.forEach((mx, i) => inst.setMatrixAt(i, mx));
-  inst.receiveShadow = true;
-  k.group.add(inst);
+  // Thousands of bushes: chunked so off-screen rows cull, with a 20-triangle far LOD.
+  const tea = new InstancedChunks(bush, bushFar, k.mats.tea, pts, { cell: 48, lodDistance: 60, cullDistance: 320 });
+  k.group.add(tea.group);
+  k.chunks.push(tea);
   // Planter's bungalow with a red roof overlooking the estate.
   const bx = 205, bz = -60, by = terrainHeight(bx, bz);
   k.batch.add(BOX, k.mats.white, bx, by + 2, bz, 0, 0.4, 0, 14, 4, 9);

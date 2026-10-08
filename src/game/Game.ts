@@ -94,6 +94,10 @@ export class Game implements GameContext {
   /** Cinematic slow motion on wave-ending and boss kills. */
   private slowMoT = 0;
   private stillT = 0;
+  /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
+  private dynScale = 1;
+  private frameAvg = 1 / 60;
+  private dynT = 0;
   /** Camera turns toward a point (boss phase change) while > 0. */
   private focusT = 0;
   private readonly focusPos = new THREE.Vector3();
@@ -1024,7 +1028,8 @@ export class Game implements GameContext {
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
     if (this.powers) this.powers.loadout = [...s.loadout.slice(0, 3), 'thunder'] as AbilityId[];
     const q = QUALITY_PRESETS[s.quality];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale * this.dynScale);
+    this.resize();
     if (this.player) {
       this.player.name = s.name;
       this.refreshStats();
@@ -1175,8 +1180,26 @@ export class Game implements GameContext {
   }
 
   // --- Frame ----------------------------------------------------------------------------------
+  /** Keep ~60 FPS by trading resolution (README §26). Adjusts at most every 2 s. */
+  private adaptResolution(frameDt: number): void {
+    if (!this.settings.dynamicResolution || this.state !== 'playing') return;
+    this.frameAvg += (frameDt - this.frameAvg) * 0.05;
+    this.dynT += frameDt;
+    if (this.dynT < 2) return;
+    let next = this.dynScale;
+    if (this.frameAvg > 1 / 50) next = Math.max(0.6, this.dynScale - 0.1);
+    else if (this.frameAvg < 1 / 58 && this.dynScale < 1) next = Math.min(1, this.dynScale + 0.05);
+    this.dynT = 0;
+    if (Math.abs(next - this.dynScale) < 1e-3) return;
+    this.dynScale = next;
+    const q = QUALITY_PRESETS[this.settings.quality];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * this.settings.renderScale * next);
+    this.resize();
+  }
+
   private frame(): void {
     const now = performance.now();
+    this.adaptResolution(Math.min(0.25, (now - this.last) / 1000));
     const realDt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.input.pollGamepad();
@@ -1371,6 +1394,7 @@ export class Game implements GameContext {
       this.cam.camera.lookAt(this.debugCamera.target);
     }
     this.grass.update(this.cam.camera);
+    this.world.setViewer(this.cam.camera.position);
     this.sky.update(this.cam.camera, realDt, this.width, this.height);
 
     // Shadows follow the action.

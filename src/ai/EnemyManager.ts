@@ -66,6 +66,7 @@ export class EnemyManager {
   }
 
   readonly hazards: Hazards;
+  private frame = 0;
   /** Warden brain (authority only, while a Warden lives). */
   boss: BossDirector | null = null;
   zoneId: ZoneId = ZoneId.Meadows;
@@ -225,8 +226,13 @@ export class EnemyManager {
     } else {
       for (const e of this.enemies.values()) e.interpolate(dt);
     }
+    this.frame++;
+    const cam = camera.position;
     for (const e of this.enemies.values()) {
-      e.animate(dt, camera);
+      // Far enemies animate at a third of the rate (their rigs are the costliest CPU work).
+      const far = e.pos.distanceToSquared(cam) > 75 * 75 && e.state !== AIState.Dead;
+      if (far && (this.frame + e.id) % 3 !== 0) continue;
+      e.animate(far ? dt * 3 : dt, camera);
       if (e.burning > 0 && Math.random() < dt * 25) {
         this.ctx.effects.ember(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, Math.random() * 1.8 * e.def.scale, (Math.random() - 0.5) * 0.6)));
       }

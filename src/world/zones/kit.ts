@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { InstancedChunks } from '../Chunks';
 import type { Palette } from '../../render/Palette';
 import { toonUnique } from '../../render/Materials';
 import { GeoBatch } from '../GeoBatch';
@@ -49,6 +50,8 @@ export interface ZoneKit {
   avoid: [number, number, number][];
   /** Per-frame animation hooks. */
   updaters: ((time: number, dt: number) => void)[];
+  /** Chunked instanced props that pick LOD from the viewer each frame. */
+  chunks: InstancedChunks[];
 }
 
 export function createZoneMaterials(palette: Palette): ZoneMaterials {
@@ -94,5 +97,5 @@ export function createZoneMaterials(palette: Palette): ZoneMaterials {
 }
 
 export function createKit(palette: Palette, colliders: ColliderGrid, group: THREE.Group, mats: ZoneMaterials): ZoneKit {
-  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [] };
+  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [] };
 }

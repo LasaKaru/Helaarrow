@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH } from '../../shared/terrain';
 import type { Palette } from '../render/Palette';
@@ -206,6 +207,7 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
 export class Foliage {
   readonly group = new THREE.Group();
   private readonly materials: THREE.Material[] = [];
+  readonly chunks: InstancedChunks[] = [];
 
   constructor(zone: ZoneId, palette: Palette, colliders: ColliderGrid, avoid: [number, number, number][]) {
     const lib = species();
@@ -241,12 +243,10 @@ export class Foliage {
       const trunkMat = palette.blend(swayMaterial(rule.trunk ?? 0x4a3a2a, palette.uniforms, def.sway * 0.6, def.height), rule.trunk ?? 0x4a3a2a, 'stone', 0.1);
       this.materials.push(canopyMat, trunkMat);
       for (const [geo, mat] of [[def.trunk, trunkMat], [def.canopy, canopyMat]] as const) {
-        const inst = new THREE.InstancedMesh(geo, mat, mats.length);
-        mats.forEach((m, i) => inst.setMatrixAt(i, m));
-        inst.castShadow = rule.species !== 'bush';
-        inst.receiveShadow = true;
-        inst.computeBoundingSphere();
-        this.group.add(inst);
+        // Chunked so each grid cell frustum-culls on its own; far cells drop out entirely.
+        const chunks = new InstancedChunks(geo, null, mat, mats, { cell: 80, cullDistance: 460, castShadow: rule.species !== 'bush' });
+        this.group.add(chunks.group);
+        this.chunks.push(chunks);
       }
     }
   }

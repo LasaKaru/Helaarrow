@@ -432,6 +432,7 @@ export class Menu {
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
           slider('Render scale', 'renderScale', 0.5, 1.5, 0.05),
+          toggle('Dynamic resolution (holds 60 FPS)', 'dynamicResolution'),
           toggle('Shadows', 'shadows'),
           slider('Ink outlines', 'outlines', 0, 1.5, 0.05),
           slider('Paper grain', 'grain', 0, 2, 0.05),

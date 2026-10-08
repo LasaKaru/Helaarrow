@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
  * Procedural body-part geometry. Everything is generated from profiles so the
@@ -161,4 +162,56 @@ export function arrowGeometry(): THREE.BufferGeometry {
     m.computeVertexNormals();
     return m;
   });
+}
+
+/**
+ * Draw-call reduction for rigs: merge every bone's static child meshes that
+ * share a material (and shadow flags) into one mesh. Bones keep animating;
+ * only the decorative pieces glued to each bone are combined. Meshes in
+ * `keep` (toggled or animated on their own) are left alone.
+ */
+export function mergeRigParts(root: THREE.Object3D, keep: ReadonlySet<THREE.Object3D> = new Set()): number {
+  const nodes: THREE.Object3D[] = [];
+  root.traverse((o) => nodes.push(o));
+  let saved = 0;
+  for (const node of nodes) {
+    const groups = new Map<string, THREE.Mesh[]>();
+    for (const c of node.children) {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || keep.has(m) || m.children.length > 0 || (m as unknown as THREE.InstancedMesh).isInstancedMesh || !m.visible) continue;
+      if (Array.isArray(m.material)) continue;
+      const key = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}|${m.renderOrder}`;
+      let list = groups.get(key);
+      if (!list) groups.set(key, (list = []));
+      list.push(m);
+    }
+    for (const list of groups.values()) {
+      if (list.length < 2) continue;
+      const geos: THREE.BufferGeometry[] = [];
+      for (const m of list) {
+        m.updateMatrix();
+        let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+        if (!g.getAttribute('normal')) g.computeVertexNormals();
+        g = g.applyMatrix4(m.matrix);
+        geos.push(g);
+      }
+      const merged = mergeGeometries(geos, false);
+      for (const g of geos) g.dispose();
+      if (!merged) continue;
+      merged.computeBoundingSphere();
+      const first = list[0];
+      const mesh = new THREE.Mesh(merged, first.material);
+      mesh.castShadow = first.castShadow;
+      mesh.receiveShadow = first.receiveShadow;
+      mesh.renderOrder = first.renderOrder;
+      node.add(mesh);
+      for (const m of list) {
+        node.remove(m);
+        if (!shared.has(m.geometry)) m.geometry.dispose();
+      }
+      saved += list.length - 1;
+    }
+  }
+  return saved;
 }

@@ -78,7 +78,6 @@ export class Colossi {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = false;
-      mesh.frustumCulled = false;
       const mat = mesh.material as THREE.MeshToonMaterial;
       if (!(mat instanceof THREE.MeshToonMaterial)) return;
       // Clone shared materials so hazing never leaks into gameplay models.
@@ -90,7 +89,14 @@ export class Colossi {
     });
   }
 
+  private acc = 0;
+
   update(time: number, dt: number): void {
+    // Distant giants move slowly: animate them at 20 Hz.
+    this.acc += dt;
+    if (this.acc < 1 / 20) return;
+    dt = this.acc;
+    this.acc = 0;
     for (const w of this.walkers) {
       w.angle += w.speed * dt;
       const x = Math.sin(w.angle) * w.radius, z = Math.cos(w.angle) * w.radius;

@@ -36,6 +36,7 @@ export class World {
     this.terrainMat = palette.bind(toonUnique(0xefede6), 'paper');
     this.group.add(this.buildTerrain());
     const dynamic = new THREE.Group();
+    dynamic.name = 'dynamic';
     this.group.add(dynamic);
     this.kit = createKit(palette, this.colliders, dynamic, mats);
     this.kit.avoid.push(...zone.sites.map(([x, z]): [number, number, number] => [x, z, 22]));
@@ -51,8 +52,10 @@ export class World {
     this.group.add(far);
     this.buildRoads();
     this.foliage = new Foliage(zone.id, palette, this.colliders, this.kit.avoid);
+    this.foliage.group.name = 'foliage';
     this.group.add(this.foliage.group);
     this.colossi = new Colossi(zone.id, palette);
+    this.colossi.group.name = 'colossi';
     this.group.add(this.colossi.group);
     this.kit.updaters.push((t, dt) => this.colossi.update(t, dt));
     this.buildField();
@@ -279,6 +282,12 @@ export class World {
     }
     this.siteBanners[this.siteBanners.length - 1].group.visible = false; // boss banner appears later
     this.group.add(b.build(true, true));
+  }
+
+  /** Per-frame LOD / distance culling for chunked instanced props. */
+  setViewer(p: THREE.Vector3): void {
+    for (const c of this.kit.chunks) c.update(p);
+    for (const c of this.foliage.chunks) c.update(p);
   }
 
   update(time: number, dt = 1 / 60): void {

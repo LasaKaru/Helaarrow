@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Humanoid, HERO_DIMS, type AnimInput } from './Humanoid';
 import { Cape } from './Cape';
-import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry } from './parts';
+import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
 import { buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
 import { toonUnique, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
@@ -261,6 +261,15 @@ export class HeroModel {
 
   get baseCapeColor(): THREE.Color {
     return this.capeColor;
+  }
+
+  /**
+   * Bake the current look into fewer draw calls. Only for characters whose
+   * look never changes again (villagers): wardrobe edits and first-person
+   * hiding need the separate meshes.
+   */
+  freeze(): void {
+    mergeRigParts(this.rig.root, new Set<THREE.Object3D>([this.nocked, this.cape.mesh]));
   }
 
   setFirstPerson(on: boolean): void {

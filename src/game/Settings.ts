@@ -42,6 +42,7 @@ export interface Settings {
   aimToggle: boolean;
   reducedMotion: boolean;
   readableFont: boolean;
+  dynamicResolution: boolean;
   bindings: Bindings;
 }
 
@@ -78,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aimToggle: false,
   reducedMotion: false,
   readableFont: false,
+  dynamicResolution: true,
   bindings: structuredClone(DEFAULT_BINDINGS),
 };
 
