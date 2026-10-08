@@ -1,7 +1,7 @@
 /**
  * Item database (README §22). Pure data shared by client, server and tests.
  */
-export type ItemSlot = 'bow' | 'quiver' | 'charm' | 'consumable' | 'relic';
+export type ItemSlot = 'bow' | 'quiver' | 'charm' | 'consumable' | 'relic' | 'material';
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export interface ItemStats {
@@ -49,6 +49,12 @@ export const ITEMS: Record<string, ItemDef> = {
   'herb': { id: 'herb', name: 'Kothala Herb', slot: 'consumable', rarity: 'common', icon: '🌿', description: 'Restores 45 health.', use: { heal: 45 }, price: 25, stack: 10 },
   'vial': { id: 'vial', name: 'Ink Vial', slot: 'consumable', rarity: 'common', icon: '🧪', description: 'Restores 50 ink.', use: { ink: 50 }, price: 25, stack: 10 },
   'tea': { id: 'tea', name: 'Ceylon Tea', slot: 'consumable', rarity: 'rare', icon: '🍵', description: 'Full stamina and a 30-point shield.', use: { stamina: 100, shield: 30 }, price: 60, stack: 5 },
+  // Crafting materials (README §22.3).
+  'mat-resin': { id: 'mat-resin', name: 'Ink Resin', slot: 'material', rarity: 'common', icon: '🟤', description: 'Sticky black resin left where a Yaksha is banished.', price: 6, stack: 99 },
+  'mat-petal': { id: 'mat-petal', name: 'Star Petal', slot: 'material', rarity: 'common', icon: '🌼', description: 'A petal from a Dream bloom, still glowing.', price: 6, stack: 99 },
+  'mat-horn': { id: 'mat-horn', name: 'Yaksha Horn', slot: 'material', rarity: 'rare', icon: '🦴', description: 'Snapped from a brute. Hard as stone, light as reed.', price: 18, stack: 99 },
+  'mat-mask': { id: 'mat-mask', name: 'Sanni Mask Shard', slot: 'material', rarity: 'epic', icon: '🎭', description: 'A painted shard of a broken demon mask.', price: 40, stack: 99 },
+  'mat-ember': { id: 'mat-ember', name: 'Warden Ember', slot: 'material', rarity: 'legendary', icon: '🔥', description: 'The last coal of a Zone Warden. It never cools.', price: 120, stack: 99 },
   // Relics (mission collectibles; sellable).
   'relic-shard': { id: 'relic-shard', name: 'Scribe Relic Shard', slot: 'relic', rarity: 'epic', icon: '💠', description: 'A fragment of the First Scribe’s inkstone.', price: 75, stack: 99 },
 };

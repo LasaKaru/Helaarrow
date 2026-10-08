@@ -1,4 +1,5 @@
 import { ITEMS, type ItemDef, type ItemStats } from '../../shared/items';
+import { RECIPES, UPGRADE_MAX, canSalvage, salvageYield, upgradeCost, upgradeStats, type Cost } from '../../shared/crafting';
 
 export interface Stack {
   id: string;
@@ -30,6 +31,8 @@ export class Inventory {
   bag: Stack[] = [];
   equipped: Equipped = { bow: 'bow-yew', quiver: 'quiver-leather', charm: null };
   shards = 0;
+  /** Upgrade level (0..5) per gear item id (README §22.3). */
+  upgrades: Record<string, number> = {};
   /** Gameplay hook (stats refresh) and UI hook (panel re-render). */
   onChange: () => void = () => undefined;
   onUi: () => void = () => undefined;
@@ -137,13 +140,61 @@ export class Inventory {
     this.changed();
   }
 
+  level(id: string): number {
+    return this.upgrades[id] ?? 0;
+  }
+
+  canAfford(c: Cost): boolean {
+    return this.shards >= c.shards && Object.entries(c.mats).every(([id, n]) => this.count(id) >= n);
+  }
+
+  private pay(c: Cost): void {
+    this.shards -= c.shards;
+    for (const [id, n] of Object.entries(c.mats)) this.remove(id, n);
+  }
+
+  /** Upgrade a piece of gear one level; returns the reason if it can't. */
+  upgrade(id: string): string | null {
+    const def = ITEMS[id];
+    if (!def || (def.slot !== 'bow' && def.slot !== 'quiver' && def.slot !== 'charm')) return 'Only gear can be upgraded';
+    const to = this.level(id) + 1;
+    if (to > UPGRADE_MAX) return 'Already at +5';
+    const c = upgradeCost(def, to);
+    if (!this.canAfford(c)) return 'Not enough materials';
+    this.pay(c);
+    this.upgrades[id] = to;
+    this.changed();
+    return null;
+  }
+
+  craft(recipeId: string): string | null {
+    const r = RECIPES.find((x) => x.id === recipeId);
+    if (!r) return 'Unknown recipe';
+    if (!this.canAfford(r.cost)) return 'Not enough materials';
+    const free = BAG_SLOTS - this.bag.length;
+    if (free <= 0 && !this.bag.some((s) => s.id === r.out && s.qty < (ITEMS[r.out].stack ?? 1))) return 'Bag full';
+    this.pay(r.cost);
+    this.add(r.out, r.qty);
+    return null;
+  }
+
+  /** Break a spare piece of gear down into materials. */
+  salvage(id: string): boolean {
+    const def = ITEMS[id];
+    if (!canSalvage(def) || !this.remove(id, 1)) return false;
+    for (const [m, n] of Object.entries(salvageYield(def!))) this.add(m, n);
+    return true;
+  }
+
   /** Product of equipped stat multipliers. */
   stats(): Required<ItemStats> {
     const out: Required<ItemStats> = { damage: 1, drawSpeed: 1, maxHealth: 1, stamina: 1, inkRegen: 1, maxInk: 1, moveSpeed: 1, crowSpeed: 1 };
     for (const id of [this.equipped.bow, this.equipped.quiver, this.equipped.charm]) {
-      const st = id ? ITEMS[id]?.stats : undefined;
-      if (!st) continue;
-      for (const k of Object.keys(st) as (keyof ItemStats)[]) out[k] *= st[k] ?? 1;
+      const def = id ? ITEMS[id] : undefined;
+      if (!def) continue;
+      for (const st of [def.stats ?? {}, upgradeStats(def, this.level(def.id))]) {
+        for (const k of Object.keys(st) as (keyof ItemStats)[]) out[k] *= st[k] ?? 1;
+      }
     }
     return out;
   }
@@ -154,14 +205,15 @@ export class Inventory {
     this.onUi();
   }
 
-  toJSON(): { bag: Stack[]; equipped: Equipped; shards: number } {
-    return { bag: this.bag.map((s) => ({ ...s })), equipped: { ...this.equipped }, shards: this.shards };
+  toJSON(): { bag: Stack[]; equipped: Equipped; shards: number; upgrades: Record<string, number> } {
+    return { bag: this.bag.map((s) => ({ ...s })), equipped: { ...this.equipped }, shards: this.shards, upgrades: { ...this.upgrades } };
   }
 
   /** Replace the contents (save-slot load); invalid entries are dropped. */
   fromJSON(raw: unknown): void {
     this.bag = [];
     this.shards = 0;
+    this.upgrades = {};
     this.equipped = { bow: 'bow-yew', quiver: 'quiver-leather', charm: null };
     this.apply(raw);
     if (this.bag.length === 0 && this.shards === 0) {
@@ -192,7 +244,13 @@ export class Inventory {
 
   private apply(raw: unknown): void {
     if (!raw || typeof raw !== 'object') return;
-    const r = raw as { bag?: unknown; equipped?: Partial<Equipped>; shards?: unknown };
+    const r = raw as { bag?: unknown; equipped?: Partial<Equipped>; shards?: unknown; upgrades?: unknown };
+    this.upgrades = {};
+    if (r.upgrades && typeof r.upgrades === 'object') {
+      for (const [id, v] of Object.entries(r.upgrades as Record<string, unknown>)) {
+        if (ITEMS[id] && typeof v === 'number' && Number.isFinite(v) && v > 0) this.upgrades[id] = Math.min(UPGRADE_MAX, Math.floor(v));
+      }
+    }
     if (Array.isArray(r.bag)) {
       this.bag = r.bag
         .filter((s): s is Stack => !!s && typeof s.id === 'string' && ITEMS[s.id] !== undefined && typeof s.qty === 'number' && s.qty > 0)

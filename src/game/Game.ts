@@ -42,6 +42,7 @@ import { Story } from './Story';
 import { Progression } from './Progression';
 import { buildSkillsPanel } from '../ui/SkillsPanel';
 import { XP } from '../../shared/skills';
+import { rollMaterials } from '../../shared/crafting';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import { NEW_STORY } from '../../shared/story';
@@ -759,6 +760,7 @@ export class Game implements GameContext {
     this.hud.setCombo(this.comboCount, r.name, r.css);
     if (mine) {
       this.gainXp(XP.reaction);
+      if (Math.random() < 0.25) this.gainMaterial('mat-petal', 1, at);
       if (this.player.skills.reactionInk > 0) this.player.addInk(this.player.skills.reactionInk);
       this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 1 + this.player.skills.reactionUlt);
       this.inventory.addShards(2 * this.comboCount);
@@ -1229,7 +1231,7 @@ export class Game implements GameContext {
     }
   }
 
-  private onEnemyDeath(e: { id: number; kind: EnemyKind; pos: THREE.Vector3; def: { loot: number; scale: number } }, by: string): void {
+  private onEnemyDeath(e: { id: number; kind: EnemyKind; pos: THREE.Vector3; def: { loot: number; scale: number }; mask?: number }, by: string): void {
     const p = e.pos.clone().setY(e.pos.y + 1.1 * e.def.scale);
     this.effects.confettiBurst(p, 26 + e.def.loot * 2, [0xe0102f, 0x1e3bd6, 0xf2d22e, 0xe0179a, 0x111111], 7);
     this.effects.bubbleBurst(p, 10, 0.6 * e.def.scale);
@@ -1254,6 +1256,10 @@ export class Game implements GameContext {
     const tier = [0, 1, 0, 3][e.kind] ?? 0;
     const drop = rollLoot(tier, Math.random);
     if (drop) this.loot.dropItem(e.pos, drop);
+    // Crafting materials go straight into the bag (README §22.3).
+    if (!this.tutorial.active) {
+      for (const [m, n] of rollMaterials(e.kind, (e.mask ?? -1) >= 0, Math.random)) this.gainMaterial(m, n, e.pos);
+    }
     this.inventory.addShards([4, 15, 5, 150][e.kind] ?? 4);
     this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
     this.missions.onEnemyDeath(e.kind, e.pos);
@@ -1394,6 +1400,7 @@ export class Game implements GameContext {
       use: (id) => this.useItem(id),
       close: () => this.resume(),
       click: () => this.audio.ui(),
+      toast: (t) => this.hud.toast(t),
     }, shop ? SHOP_STOCK : null));
   }
 
@@ -1621,6 +1628,13 @@ export class Game implements GameContext {
       }));
     };
     render();
+  }
+
+  /** Add a crafting material with a small popup where it came from. */
+  private gainMaterial(id: string, n: number, at: THREE.Vector3): void {
+    if (this.inventory.add(id, n) >= n) return;
+    const def = ITEMS[id];
+    this.hud.reactionText(at.clone().setY(at.y + 1.6), `+${n} ${def?.icon ?? ''}`, '#8a5a3a');
   }
 
   /** Hero XP (README §5.7): batched into one popup, level-ups announced. */
