@@ -1,0 +1,265 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH } from '../../shared/terrain';
+import type { Palette } from '../render/Palette';
+import { toonRamp } from '../render/Materials';
+import type { ColliderGrid } from './Colliders';
+import { rng, randRange, TAU } from '../core/math';
+
+export type Species = 'palm' | 'banyan' | 'broadleaf' | 'cypress' | 'silverOak' | 'bush' | 'inkTree' | 'olive' | 'bamboo';
+
+interface SpeciesDef {
+  trunk: THREE.BufferGeometry;
+  canopy: THREE.BufferGeometry;
+  height: number;
+  trunkRadius: number;
+  sway: number;
+}
+
+function clean(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const n = g.index ? g.toNonIndexed() : g;
+  for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
+  if (!n.getAttribute('normal')) n.computeVertexNormals();
+  return n;
+}
+
+function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const g = mergeGeometries(list.map(clean), false)!;
+  g.computeVertexNormals();
+  return g;
+}
+
+function blob(r: number, x: number, y: number, z: number, sy = 0.8, detail = 1, seed = 0): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(r, detail);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+    const n = 1 + 0.12 * Math.sin(vx * 3.1 + seed) * Math.cos(vz * 2.7 + seed) + 0.08 * Math.sin(vy * 4 + seed);
+    p.setXYZ(i, vx * n, vy * n * sy, vz * n);
+  }
+  g.translate(x, y, z);
+  return g;
+}
+
+/** A curved tube trunk following a quadratic bend. */
+function trunk(h: number, r0: number, r1: number, bend: number, segments = 8): THREE.BufferGeometry {
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(bend * 0.2, h * 0.5, 0), new THREE.Vector3(bend, h, 0));
+  const g = new THREE.TubeGeometry(curve, segments, 1, 7, false);
+  // Taper radius along the tube.
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const c = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const ring = Math.floor(i / 8);
+    const t = Math.min(1, ring / segments);
+    curve.getPoint(t, c);
+    const r = r0 + (r1 - r0) * t;
+    p.setXYZ(i, c.x + (p.getX(i) - c.x) * r, c.y + (p.getY(i) - c.y) * r, c.z + (p.getZ(i) - c.z) * r);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Drooping palm frond: a tapered strip bent along a parabola. */
+function frond(len: number, width: number, droop: number, yaw: number, pitch: number): THREE.BufferGeometry {
+  const seg = 8;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg;
+    const w = width * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - t * 0.3);
+    const x = t * len;
+    const y = Math.sin(pitch) * x - droop * t * t * len;
+    pos.push(x, y, -w / 2, x, y - w * 0.15, w / 2);
+    if (i < seg) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.rotateY(yaw);
+  return g;
+}
+
+let speciesCache: Record<Species, SpeciesDef> | null = null;
+
+/** Procedural species library (built once, shared by every zone). */
+function species(): Record<Species, SpeciesDef> {
+  if (speciesCache) return speciesCache;
+  const palmFronds: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 9; i++) {
+    const f = frond(4.6, 1.1, 0.55, (i / 9) * TAU + 0.2, 0.35 - (i % 3) * 0.12);
+    f.translate(1.6, 9.2, 0);
+    palmFronds.push(f);
+  }
+  palmFronds.push(blob(0.55, 1.6, 9.0, 0, 1, 0)); // coconut cluster
+  const banyanCanopy: THREE.BufferGeometry[] = [];
+  const r = rng(5);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU;
+    banyanCanopy.push(blob(randRange(r, 2.6, 3.6), Math.cos(a) * 3.8, randRange(r, 6.5, 8.5), Math.sin(a) * 3.8, 0.7, 1, i));
+  }
+  banyanCanopy.push(blob(3.6, 0, 9.4, 0, 0.75, 1, 9));
+  // Aerial roots hang from banyan branches.
+  const banyanTrunk: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.7, 1.3, 7, 9).translate(0, 3.5, 0)];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + 0.4;
+    banyanTrunk.push(new THREE.CylinderGeometry(0.09, 0.12, 6, 4).translate(Math.cos(a) * 3.2, 3, Math.sin(a) * 3.2));
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU;
+    banyanTrunk.push(new THREE.CylinderGeometry(0.25, 0.45, 4.2, 6).rotateZ(0.9).rotateY(a).translate(Math.cos(a) * 1.6, 6.5, Math.sin(a) * 1.6));
+  }
+  const broad: THREE.BufferGeometry[] = [blob(2.6, 0, 6.2, 0, 0.85, 1, 1), blob(1.9, 1.5, 5.4, 0.6, 0.8, 1, 2), blob(1.8, -1.3, 5.6, -0.5, 0.8, 1, 3), blob(1.6, 0.2, 7.6, -0.8, 0.8, 1, 4)];
+  const ink: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    ink.push(new THREE.CylinderGeometry(0.03, 0.09, 2.2, 4).rotateZ(0.8).rotateY(a).translate(Math.cos(a) * 0.8, 4.2 + (i % 2) * 0.6, Math.sin(a) * 0.8));
+  }
+  const silver: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) silver.push(blob(1.5 - i * 0.2, (i % 2) * 0.6 - 0.3, 8 + i * 2.6, (i % 2) * -0.4, 0.45, 1, i + 20));
+  const olive: THREE.BufferGeometry[] = [blob(1.8, 0.4, 3.6, 0, 0.6, 1, 30), blob(1.5, -1, 3.2, 0.4, 0.6, 1, 31), blob(1.3, 0.2, 4.4, -0.8, 0.6, 1, 32)];
+  const bambooStalks: THREE.BufferGeometry[] = [];
+  const bambooLeaves: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU, d = 0.25 + (i % 3) * 0.2;
+    const lean = (i % 2 ? 1 : -1) * 0.6;
+    bambooStalks.push(trunk(6 + (i % 3), 0.07, 0.05, lean, 6).rotateY(a).translate(Math.cos(a) * d, 0, Math.sin(a) * d));
+    for (let j = 0; j < 3; j++) bambooLeaves.push(frond(1.4, 0.3, 0.4, a + j * 2, 0.2).translate(Math.cos(a) * d + lean * Math.cos(a), 4.5 + j * 0.8, Math.sin(a) * d));
+  }
+  speciesCache = {
+    palm: { trunk: trunk(9.2, 0.32, 0.2, 1.6), canopy: merge(palmFronds), height: 10, trunkRadius: 0.35, sway: 0.35 },
+    banyan: { trunk: merge(banyanTrunk), canopy: merge(banyanCanopy), height: 12, trunkRadius: 1.3, sway: 0.08 },
+    broadleaf: { trunk: trunk(5.2, 0.32, 0.18, 0.3), canopy: merge(broad), height: 9, trunkRadius: 0.35, sway: 0.12 },
+    cypress: { trunk: new THREE.CylinderGeometry(0.12, 0.2, 1.4, 6).translate(0, 0.7, 0), canopy: merge([blob(1, 0, 4.6, 0, 1, 1, 7).scale(1, 4, 1).translate(0, -13.2, 0)]), height: 9, trunkRadius: 0.3, sway: 0.1 },
+    silverOak: { trunk: trunk(15, 0.25, 0.1, 0.4, 10), canopy: merge(silver), height: 16, trunkRadius: 0.3, sway: 0.2 },
+    bush: { trunk: new THREE.CylinderGeometry(0.05, 0.08, 0.4, 4).translate(0, 0.2, 0), canopy: merge([blob(1.0, 0, 0.8, 0, 0.7, 1, 40), blob(0.8, 0.7, 0.6, 0.3, 0.7, 1, 41), blob(0.7, -0.6, 0.6, -0.2, 0.7, 1, 42)]), height: 1.6, trunkRadius: 0, sway: 0.05 },
+    inkTree: { trunk: merge([trunk(4.6, 0.2, 0.07, 0.6, 6), ...ink]), canopy: merge([blob(0.9, 0.6, 4.9, 0, 0.6, 0, 50), blob(0.7, -0.4, 4.4, 0.5, 0.6, 0, 51)]), height: 5.5, trunkRadius: 0.22, sway: 0.15 },
+    olive: { trunk: trunk(3.2, 0.3, 0.15, -0.5, 6), canopy: merge(olive), height: 5.5, trunkRadius: 0.3, sway: 0.1 },
+    bamboo: { trunk: merge(bambooStalks), canopy: merge(bambooLeaves), height: 8, trunkRadius: 0.6, sway: 0.3 },
+  };
+  return speciesCache;
+}
+
+/** Toon material with GPU wind sway (amount grows with height²). */
+function swayMaterial(color: number, uniforms: { uTime: { value: number }; uWind: { value: number } }, amount: number, height: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial {
+  const m = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp(), side });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = uniforms.uTime;
+    shader.uniforms.uWind = uniforms.uWind;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWind;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.11;
+        #else
+          float ph = 0.0;
+        #endif
+        float hk = clamp(position.y / ${height.toFixed(1)}, 0.0, 1.2);
+        float sw = (sin(uTime * 1.3 + ph) * 0.7 + sin(uTime * 2.9 + ph * 1.7) * 0.3) * ${amount.toFixed(3)} * uWind * hk * hk;
+        transformed.x += sw;
+        transformed.z += sw * 0.4;`);
+  };
+  m.customProgramCacheKey = () => `sway-${amount}-${height}`;
+  return m;
+}
+
+export interface FoliageRule {
+  species: Species;
+  count: number;
+  /** Optional region filter. */
+  where?: (x: number, z: number) => boolean;
+  scale?: [number, number];
+  canopy: number;
+  trunk?: number;
+  /** Extra radius (beyond the play area) for backdrop trees. */
+  maxRadius?: number;
+}
+
+const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
+  [ZoneId.Meadows]: [
+    { species: 'inkTree', count: 90, canopy: 0x2a2a2a, trunk: 0x1a1a1a, scale: [0.8, 1.5] },
+    { species: 'broadleaf', count: 70, canopy: 0x9a9a96, trunk: 0x3a3a3a, scale: [0.8, 1.4], maxRadius: 520 },
+    { species: 'bush', count: 160, canopy: 0x6a6a66, scale: [0.6, 1.3] },
+  ],
+  [ZoneId.Lanka]: [
+    { species: 'palm', count: 260, canopy: 0x3f7a3a, trunk: 0x7a6248, scale: [0.85, 1.35], maxRadius: 480 },
+    { species: 'banyan', count: 26, canopy: 0x2f6a34, trunk: 0x6a5a48, scale: [0.9, 1.4] },
+    { species: 'silverOak', count: 70, canopy: 0x5f8a58, trunk: 0x8a7a68, where: (x) => x > 90, scale: [0.8, 1.2] },
+    { species: 'bamboo', count: 60, canopy: 0x6a9a3a, trunk: 0x8aa04a, where: (_x, z) => z < -40, scale: [0.9, 1.3] },
+    { species: 'bush', count: 380, canopy: 0x3a6a32, scale: [0.6, 1.5] },
+  ],
+  [ZoneId.Wonders]: [
+    { species: 'olive', count: 140, canopy: 0x7a8a5a, trunk: 0x5a4a3a, scale: [0.8, 1.4] },
+    { species: 'cypress', count: 70, canopy: 0x24482a, trunk: 0x4a3a2a, scale: [0.9, 1.5], maxRadius: 480 },
+    { species: 'palm', count: 50, canopy: 0x5a7a3a, trunk: 0x8a7258, where: (x, z) => Math.hypot(x + 150, z + 20) < 140, scale: [0.9, 1.2] },
+    { species: 'bush', count: 220, canopy: 0x6a7a4a, scale: [0.6, 1.3] },
+  ],
+};
+
+/**
+ * Instanced trees and shrubs for a zone (README §12.3 scatter painter):
+ * one draw call per species part, GPU wind sway, palette-aware colours,
+ * trunk colliders, and avoidance of roads, sites and landmarks.
+ */
+export class Foliage {
+  readonly group = new THREE.Group();
+  private readonly materials: THREE.Material[] = [];
+
+  constructor(zone: ZoneId, palette: Palette, colliders: ColliderGrid, avoid: [number, number, number][]) {
+    const lib = species();
+    const r = rng(9000 + zone * 31);
+    const blocked = (x: number, z: number, pad: number): boolean =>
+      avoid.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar + pad) || roadDistance(x, z) < ROAD_HALF_WIDTH + pad + 1.5;
+    for (const rule of ZONE_RULES[zone]) {
+      const def = lib[rule.species];
+      const mats: THREE.Matrix4[] = [];
+      const maxR = rule.maxRadius ?? PLAY_RADIUS + 20;
+      let tries = 0;
+      while (mats.length < rule.count && tries++ < rule.count * 30) {
+        const a = r() * TAU, d = Math.sqrt(r()) * maxR;
+        const x = Math.sin(a) * d, z = Math.cos(a) * d;
+        if (rule.where && !rule.where(x, z)) continue;
+        const s = randRange(r, ...(rule.scale ?? [0.9, 1.2]));
+        if (blocked(x, z, def.trunkRadius * s + 1)) continue;
+        // Light clustering: prefer spots near earlier trees of the species.
+        if (mats.length > 4 && r() < 0.5) {
+          const near = mats[Math.floor(r() * mats.length)];
+          const p = new THREE.Vector3().setFromMatrixPosition(near);
+          const nx = p.x + randRange(r, -9, 9), nz = p.z + randRange(r, -9, 9);
+          if (!blocked(nx, nz, def.trunkRadius * s + 1)) {
+            this.place(mats, nx, nz, s, r);
+            if (def.trunkRadius > 0.1) colliders.add({ kind: 'cyl', x: nx, z: nz, r: def.trunkRadius * s, y0: -5, y1: terrainHeight(nx, nz) + def.height * s });
+            continue;
+          }
+        }
+        this.place(mats, x, z, s, r);
+        if (def.trunkRadius > 0.1) colliders.add({ kind: 'cyl', x, z, r: def.trunkRadius * s, y0: -5, y1: terrainHeight(x, z) + def.height * s });
+      }
+      const canopyMat = palette.blend(swayMaterial(rule.canopy, palette.uniforms, def.sway, def.height, THREE.DoubleSide), rule.canopy, 'grassTip', zone === ZoneId.Meadows ? 0 : 0.1);
+      const trunkMat = palette.blend(swayMaterial(rule.trunk ?? 0x4a3a2a, palette.uniforms, def.sway * 0.6, def.height), rule.trunk ?? 0x4a3a2a, 'stone', 0.1);
+      this.materials.push(canopyMat, trunkMat);
+      for (const [geo, mat] of [[def.trunk, trunkMat], [def.canopy, canopyMat]] as const) {
+        const inst = new THREE.InstancedMesh(geo, mat, mats.length);
+        mats.forEach((m, i) => inst.setMatrixAt(i, m));
+        inst.castShadow = rule.species !== 'bush';
+        inst.receiveShadow = true;
+        inst.computeBoundingSphere();
+        this.group.add(inst);
+      }
+    }
+  }
+
+  private place(list: THREE.Matrix4[], x: number, z: number, s: number, r: () => number): void {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 0.08, r() * TAU, (r() - 0.5) * 0.08));
+    list.push(new THREE.Matrix4().compose(new THREE.Vector3(x, terrainHeight(x, z) - 0.1, z), q, new THREE.Vector3(s, s, s)));
+  }
+
+  dispose(palette: Palette): void {
+    for (const m of this.materials) {
+      palette.unbind(m);
+      m.dispose();
+    }
+  }
+}

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS } from '../../shared/terrain';
+import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH } from '../../shared/terrain';
+import { Foliage } from './Foliage';
+import { Colossi } from './Colossi';
 import type { ZoneDef } from '../../shared/zones';
 import type { Palette } from '../render/Palette';
 import { toonUnique } from '../render/Materials';
@@ -25,6 +27,9 @@ export class World {
   private readonly mats: ZoneMaterials;
   private readonly kit: ZoneKit;
   private readonly terrainMat: THREE.MeshToonMaterial;
+  private readonly roadMats: THREE.MeshToonMaterial[] = [];
+  private readonly foliage: Foliage;
+  private readonly colossi: Colossi;
 
   constructor(private readonly palette: Palette, readonly zone: ZoneDef, mats: ZoneMaterials) {
     this.mats = mats;
@@ -44,8 +49,62 @@ export class World {
     const far = this.kit.farBatch.build(false, false);
     far.name = 'horizon';
     this.group.add(far);
+    this.buildRoads();
+    this.foliage = new Foliage(zone.id, palette, this.colliders, this.kit.avoid);
+    this.group.add(this.foliage.group);
+    this.colossi = new Colossi(zone.id, palette);
+    this.group.add(this.colossi.group);
+    this.kit.updaters.push((t, dt) => this.colossi.update(t, dt));
     this.buildField();
     this.buildSites();
+  }
+
+  /** Dirt roads with darker wheel ruts, draped over the terrain. */
+  private buildRoads(): void {
+    const dirt = this.palette.blend(toonUnique(0xd2c3a2), 0xd2c3a2, 'paper', 0.45);
+    const rut = this.palette.blend(toonUnique(0xa89676), 0xa89676, 'paper', 0.35);
+    this.roadMats.push(dirt, rut);
+    const strip = (pts: THREE.Vector2[], offset: number, half: number, lift: number): THREE.BufferGeometry => {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = b.x - a.x, dz = b.y - a.y;
+        const l = Math.hypot(dx, dz) || 1;
+        const nx = -dz / l, nz = dx / l;
+        for (const s of [-1, 1]) {
+          const x = pts[i].x + nx * (offset + s * half), z = pts[i].y + nz * (offset + s * half);
+          pos.push(x, terrainHeight(x, z) + lift, z);
+        }
+        if (i < pts.length - 1) {
+          const k = i * 2;
+          idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    };
+    for (const road of ROADS[this.zone.id]) {
+      // Resample each polyline every 1.5 m so the ribbon hugs the ground.
+      const pts: THREE.Vector2[] = [];
+      for (let i = 1; i < road.length; i++) {
+        const [ax, az] = road[i - 1], [bx, bz] = road[i];
+        const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5));
+        for (let k = 0; k < n; k++) pts.push(new THREE.Vector2(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n));
+      }
+      pts.push(new THREE.Vector2(...road[road.length - 1]));
+      const main = new THREE.Mesh(strip(pts, 0, ROAD_HALF_WIDTH + 0.4, 0.07), dirt);
+      main.receiveShadow = true;
+      this.group.add(main);
+      for (const o of [-0.85, 0.85]) {
+        const m = new THREE.Mesh(strip(pts, o, 0.16, 0.09), rut);
+        m.receiveShadow = true;
+        this.group.add(m);
+      }
+    }
   }
 
   heightAt(x: number, z: number): number {
@@ -77,6 +136,9 @@ export class World {
   /** Release GPU resources when leaving the zone. */
   dispose(): void {
     this.palette.unbind(this.terrainMat);
+    for (const m of this.roadMats) this.palette.unbind(m);
+    this.foliage.dispose(this.palette);
+    this.colossi.dispose();
     this.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh) mesh.geometry.dispose();
@@ -91,8 +153,9 @@ export class World {
     const avoid = this.kit.avoid;
     const clear = (x: number, z: number, d: number): boolean => avoid.every(([ax, az, ar]) => Math.hypot(x - ax, z - az) > Math.max(d, ar));
 
-    // Standing stones.
-    for (let i = 0; i < 46; i++) {
+    // Standing stones (the Bone Meadows signature; sparse elsewhere).
+    const stones = this.zone.id === ZoneId.Meadows ? 46 : 10;
+    for (let i = 0; i < stones; i++) {
       const a = r() * TAU, d = randRange(r, 30, PLAY_RADIUS - 20);
       const x = Math.sin(a) * d, z = Math.cos(a) * d;
       if (!clear(x, z, 22)) continue;

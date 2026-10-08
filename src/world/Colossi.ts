@@ -1,0 +1,125 @@
+import * as THREE from 'three';
+import { YakshaModel } from '../characters/YakshaModel';
+import { CrowModel } from '../characters/CrowModel';
+import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
+import { terrainHeight, ZoneId } from '../../shared/terrain';
+import type { Palette } from '../render/Palette';
+
+interface Walker {
+  model: YakshaModel;
+  anim: AnimInput;
+  radius: number;
+  angle: number;
+  /** Radians per second around the horizon (sign = direction). */
+  speed: number;
+  scale: number;
+}
+
+interface Glider {
+  crow: CrowModel;
+  radius: number;
+  height: number;
+  angle: number;
+  speed: number;
+}
+
+const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown: number }[]> = {
+  [ZoneId.Meadows]: [
+    { body: 0xb30d22, armor: 0x3a3a42, scale: 110, crown: 9 },
+    { body: 0x8e8c86, armor: 0x5a5852, scale: 140, crown: 6 },
+  ],
+  [ZoneId.Lanka]: [
+    // Stone dvarapala guardians, weathered and mossy.
+    { body: 0x9a8f80, armor: 0x5f7a52, scale: 130, crown: 8 },
+    { body: 0xb30d22, armor: 0xe2a72e, scale: 100, crown: 10 },
+  ],
+  [ZoneId.Wonders]: [
+    // A bronze colossus in the spirit of Rhodes, and an ash titan.
+    { body: 0x8a6a3a, armor: 0x5a4a2a, scale: 150, crown: 7 },
+    { body: 0x4a4a52, armor: 0x2a2a30, scale: 115, crown: 9 },
+  ],
+};
+
+/**
+ * Background colossi: giant figures that walk slowly around the horizon and
+ * a vast ink crow circling high above — scale and wonder in every vista.
+ * Hazed toward the fog colour so they read as far away, but never fogged out.
+ */
+export class Colossi {
+  readonly group = new THREE.Group();
+  private readonly walkers: Walker[] = [];
+  private readonly gliders: Glider[] = [];
+  private readonly hazed: THREE.Material[] = [];
+
+  constructor(zone: ZoneId, private readonly palette: Palette) {
+    LOOKS[zone].forEach((look, i) => {
+      const model = new YakshaModel({ scale: look.scale, body: look.body, armor: look.armor, weapon: 'club', crownSpikes: look.crown });
+      this.haze(model.root, 0.3);
+      this.group.add(model.root);
+      this.walkers.push({
+        model,
+        anim: defaultAnimInput(terrainHeight),
+        radius: 560 + i * 120,
+        angle: i * Math.PI + 0.8,
+        speed: (i % 2 ? -1 : 1) * 0.0035,
+        scale: look.scale,
+      });
+    });
+    const crow = new CrowModel();
+    crow.root.scale.setScalar(26);
+    this.haze(crow.root, 0.35);
+    this.group.add(crow.root);
+    this.gliders.push({ crow, radius: 420, height: 230, angle: 0, speed: 0.012 });
+  }
+
+  /** Fade a model's materials toward the fog so it sits in the far haze. */
+  private haze(root: THREE.Object3D, amount: number): void {
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = false;
+      mesh.frustumCulled = false;
+      const mat = mesh.material as THREE.MeshToonMaterial;
+      if (!(mat instanceof THREE.MeshToonMaterial)) return;
+      // Clone shared materials so hazing never leaks into gameplay models.
+      const m = mat.clone();
+      m.fog = false;
+      this.palette.blend(m, mat.color.getHex(), 'fog', amount);
+      mesh.material = m;
+      this.hazed.push(m);
+    });
+  }
+
+  update(time: number, dt: number): void {
+    for (const w of this.walkers) {
+      w.angle += w.speed * dt;
+      const x = Math.sin(w.angle) * w.radius, z = Math.cos(w.angle) * w.radius;
+      const root = w.model.root;
+      root.position.set(x, terrainHeight(x, z) - 2, z);
+      // Face along the direction of travel (tangent to the circle).
+      root.rotation.y = w.angle + (w.speed > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const a = w.anim;
+      a.dt = dt;
+      a.speed = Math.abs(w.speed) * w.radius;
+      a.upper = 'club';
+      a.actionStage = 0;
+      a.lookYaw = Math.sin(time * 0.05) * 0.4;
+      w.model.update(a, false);
+    }
+    for (const g of this.gliders) {
+      g.angle += g.speed * dt;
+      const x = Math.sin(g.angle) * g.radius, z = Math.cos(g.angle) * g.radius;
+      g.crow.root.position.set(x, g.height + Math.sin(time * 0.1) * 15, z);
+      g.crow.root.rotation.y = g.angle + Math.PI / 2;
+      g.crow.update(dt, 0.15 + 0.15 * Math.max(0, Math.sin(time * 0.3)), 0.35, 0.05, false);
+    }
+  }
+
+  dispose(): void {
+    for (const m of this.hazed) {
+      this.palette.unbind(m);
+      m.dispose();
+    }
+    for (const w of this.walkers) w.model.dispose();
+  }
+}

@@ -14,6 +14,10 @@ export class Sky {
   readonly lineMaterial: LineMaterial;
   private readonly sunMat: THREE.MeshBasicMaterial;
   private readonly clouds: THREE.Object3D[] = [];
+  private readonly ridgeLine: LineMaterial;
+  private readonly birds: THREE.InstancedMesh;
+  private readonly flocks: { centre: THREE.Vector3; radius: number; speed: number; phase: number; count: number; start: number }[] = [];
+  private time = 0;
   readonly sunDirection = new THREE.Vector3(-0.55, 0.32, 0.77).normalize();
 
   constructor(private readonly palette: Palette) {
@@ -82,6 +86,34 @@ export class Sky {
       this.group.add(l);
     }
 
+    // Two layered distant ridges give the horizon depth (aerial perspective).
+    this.ridgeLine = new LineMaterial({ color: 0x111111, linewidth: 1.3, worldUnits: false, transparent: true, opacity: 0.55 });
+    this.ridgeLine.depthWrite = false;
+    palette.bind(this.ridgeLine, 'line');
+    this.addRidge(r, 1350, 70, 150, 0x8c968c, 0.62, -93);
+    this.addRidge(r, 1200, 30, 90, 0x6e7a70, 0.45, -92);
+
+    // Bird flocks: ink-stroke "V" shapes that flap and wheel slowly.
+    const v = new THREE.BufferGeometry();
+    v.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 0, 0.15, -1.2, 0.35, -0.1, -1.2, 0.5, 0.05,
+      0, 0, 0.15, 1.2, 0.5, 0.05, 1.2, 0.35, -0.1,
+    ], 3));
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide, fog: false });
+    palette.bind(birdMat, 'line');
+    const total = 30;
+    this.birds = new THREE.InstancedMesh(v, birdMat, total);
+    this.birds.frustumCulled = false;
+    this.birds.renderOrder = -80;
+    let start = 0;
+    for (let f = 0; f < 3; f++) {
+      const count = 8 + f * 2;
+      const a = r() * TAU;
+      this.flocks.push({ centre: new THREE.Vector3(Math.sin(a) * 380, 90 + r() * 60, Math.cos(a) * 380), radius: 60 + r() * 60, speed: 0.05 + r() * 0.04, phase: r() * TAU, count, start });
+      start += count;
+    }
+    this.group.add(this.birds);
+
     // The flat red sun with a slightly ragged ink-bleed edge.
     const sunGeo = new THREE.CircleGeometry(60, 48);
     const pos = sunGeo.attributes.position as THREE.BufferAttribute;
@@ -125,8 +157,16 @@ export class Sky {
       const rr = height * 0.18 * (1 - i / 40);
       g2.push(cx + Math.cos(a) * rr * 1.6, cy + Math.sin(a) * rr, 0);
     }
+    // Light hatching in the cloud's belly.
+    const hatch: number[][] = [];
+    const strokes = 3 + Math.floor(r() * 5);
+    for (let i = 0; i < strokes; i++) {
+      const x = (r() - 0.5) * width * 0.6;
+      const y = -height * 0.1 + r() * height * 0.15;
+      hatch.push([x, y, 0, x + 8, y + 6, 0]);
+    }
     const holder = new THREE.Group();
-    for (const list of [pts, g2]) {
+    for (const list of [pts, g2, ...hatch]) {
       const g = new LineGeometry();
       g.setPositions(list);
       const line = new Line2(g, this.lineMaterial);
@@ -138,9 +178,71 @@ export class Sky {
     return holder;
   }
 
+  private addRidge(r: () => number, radius: number, hMin: number, hMax: number, color: number, haze: number, order: number): void {
+    const n = 180;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    const top: number[] = [];
+    const p1 = r() * 10, p2 = r() * 10, p3 = r() * 10;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * TAU;
+      // Layered sines make rolling ranges with occasional sharp peaks.
+      const k = 0.5 + 0.25 * Math.sin(a * 3 + p1) + 0.15 * Math.sin(a * 7 + p2) + 0.1 * Math.abs(Math.sin(a * 17 + p3));
+      const h = hMin + (hMax - hMin) * k;
+      const x = Math.sin(a) * radius, z = Math.cos(a) * radius;
+      pos.push(x, -120, z, x, h - 40, z);
+      top.push(x, h - 40, z);
+      if (i < n) {
+        const b = i * 2;
+        idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, fog: false, depthWrite: false });
+    this.palette.blend(mat, color, 'skyBottom', haze);
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    const lg = new LineGeometry();
+    lg.setPositions(top);
+    const line = new Line2(lg, this.ridgeLine);
+    line.computeLineDistances();
+    line.renderOrder = order;
+    line.frustumCulled = false;
+    this.group.add(line);
+  }
+
+  private readonly _m = new THREE.Matrix4();
+  private readonly _q = new THREE.Quaternion();
+  private readonly _p = new THREE.Vector3();
+  private readonly _s = new THREE.Vector3();
+
   update(camera: THREE.Camera, dt: number, width: number, height: number): void {
     this.group.position.copy(camera.position);
     this.lineMaterial.resolution.set(width, height);
+    this.ridgeLine.resolution.set(width, height);
+    this.time += dt;
+    for (const f of this.flocks) {
+      const t = this.time * f.speed + f.phase;
+      const heading = t + Math.PI / 2;
+      for (let i = 0; i < f.count; i++) {
+        // V formation trailing behind the leader.
+        const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
+        const back = row * 6, lateral = side * row * 5;
+        const cx = f.centre.x + Math.cos(t) * f.radius, cz = f.centre.z + Math.sin(t) * f.radius;
+        const fx = Math.cos(heading), fz = Math.sin(heading);
+        this._p.set(cx - fx * back - fz * lateral, f.centre.y + Math.sin(this.time * 0.7 + i) * 2, cz - fz * back + fx * lateral);
+        this._q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -heading + Math.PI / 2);
+        const flap = 0.4 + Math.abs(Math.sin(this.time * 6 + i * 0.7)) * 1.2;
+        this._s.set(2.2, 2.2 * flap, 2.2);
+        this._m.compose(this._p, this._q, this._s);
+        this.birds.setMatrixAt(f.start + i, this._m);
+      }
+    }
+    this.birds.instanceMatrix.needsUpdate = true;
     this.sunMat.opacity = this.palette.scalars.sunOpacity;
     this.sunMat.visible = this.sunMat.opacity > 0.01;
     // Slow drift.

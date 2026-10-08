@@ -142,12 +142,54 @@ export function terrainNormal(x: number, z: number, out: [number, number, number
   return out;
 }
 
+
+/**
+ * Road polylines per zone ([x, z] control points). Grass is cleared along
+ * them (CPU + GLSL) and World draws a dirt ribbon on top.
+ */
+export const ROADS: Record<ZoneId, [number, number][][]> = {
+  [ZoneId.Meadows]: [
+    [[6, -82], [10, -40], [30, 20], [38, 42], [-20, 90], [-118, 112]],
+    [[30, 20], [90, 90], [132, 150], [60, 200], [-10, 218]],
+  ],
+  [ZoneId.Lanka]: [
+    [[-30, 8], [-40, 40], [-60, 70], [-30, 100], [0, 111]],
+    [[-30, 8], [20, -10], [70, 10], [118, 30], [180, 20], [230, -40]],
+    [[-40, 40], [-110, 80], [-150, 120]],
+    [[-30, 8], [-62, -40], [-62, -78]],
+  ],
+  [ZoneId.Wonders]: [
+    [[-20, -160], [-10, -100], [0, -20], [0, 60], [0, 108]],
+    [[-10, -100], [-80, -90], [-150, -78]],
+    [[0, -20], [60, -30], [95, -30]],
+    [[0, 60], [80, 80], [150, 120], [168, 118]],
+  ],
+};
+
+export const ROAD_HALF_WIDTH = 2.2;
+
+function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+  const vx = bx - ax, vz = bz - az;
+  const t = Math.min(1, Math.max(0, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz)));
+  return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
+}
+
+/** Distance from (x, z) to the nearest road centre line in the active zone. */
+export function roadDistance(x: number, z: number): number {
+  let d = 1e9;
+  for (const road of ROADS[zone]) {
+    for (let i = 1; i < road.length; i++) d = Math.min(d, segDist(x, z, road[i - 1][0], road[i - 1][1], road[i][0], road[i][1]));
+  }
+  return d;
+}
+
 /** Grass density 0..1 — clearings, bare rim, zone exclusions. Mirrors `grassMask` in GLSL. */
 export function grassDensity(x: number, z: number): number {
   const n = Math.sin(x * 0.043 + Math.sin(z * 0.031) * 2.0) * Math.cos(z * 0.039 - x * 0.012);
   let m = smoothstep(-0.75, -0.45, n);
   const r = Math.sqrt(x * x + z * z);
   m *= 1 - smoothstep(RIM_END - 40, RIM_END + 40, r);
+  m *= smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 1.2, roadDistance(x, z));
   if (zone === ZoneId.Lanka) {
     // Tea terraces are planted with bushes, not grass.
     m *= 1.0 - smoothstep(80, 110, x) * 0.85;
@@ -161,6 +203,16 @@ export function grassDensity(x: number, z: number): number {
 }
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+function roadGlsl(z: ZoneId): string {
+  const lines: string[] = [];
+  for (const road of ROADS[z]) {
+    for (let i = 1; i < road.length; i++) {
+      lines.push(`d = min(d, tSeg(p, vec2(${f(road[i - 1][0])}, ${f(road[i - 1][1])}), vec2(${f(road[i][0])}, ${f(road[i][1])})));`);
+    }
+  }
+  return lines.join('\n    ');
+}
 
 export const TERRAIN_GLSL = /* glsl */ `
 uniform float uZone;
@@ -207,6 +259,22 @@ float tWonders(vec2 p) {
   h = max(h, d < ${f(WONDERS.pyramidHalf)} ? py : -1000.0);
   return h + tRim(p);
 }
+float tSeg(vec2 p, vec2 a, vec2 b) {
+  vec2 v = b - a;
+  float t = clamp(dot(p - a, v) / dot(v, v), 0.0, 1.0);
+  return length(p - (a + v * t));
+}
+float roadDistance(vec2 p) {
+  float d = 1e9;
+  if (uZone > 1.5) {
+    ${roadGlsl(ZoneId.Wonders)}
+  } else if (uZone > 0.5) {
+    ${roadGlsl(ZoneId.Lanka)}
+  } else {
+    ${roadGlsl(ZoneId.Meadows)}
+  }
+  return d;
+}
 float terrainHeight(vec2 p) {
   if (uZone > 1.5) return tWonders(p);
   if (uZone > 0.5) return tLanka(p);
@@ -216,6 +284,7 @@ float grassMask(vec2 p) {
   float n = sin(p.x * 0.043 + sin(p.y * 0.031) * 2.0) * cos(p.y * 0.039 - p.x * 0.012);
   float m = smoothstep(-0.75, -0.45, n);
   m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
+  m *= smoothstep(${f(ROAD_HALF_WIDTH)}, ${f(ROAD_HALF_WIDTH + 1.2)}, roadDistance(p));
   if (uZone > 1.5) {
     float dc = length(vec2((p.x - ${f(WONDERS.colosseum[0])}) / 1.2, p.y - ${f(WONDERS.colosseum[1])}));
     m *= smoothstep(30.0, 34.0, dc);
