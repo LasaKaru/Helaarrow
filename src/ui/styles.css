@@ -444,3 +444,6 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 /* Weather chip under the minimap (README §8.4). */
 .weather-chip { position: absolute; top: 290px; right: 16px; font-family: var(--brush); font-size: 14px; background: var(--paper); border: 2px solid var(--ink); padding: 1px 8px; box-shadow: 3px 3px 0 rgba(17, 17, 17, 0.85); scale: var(--ui-scale); transform-origin: top right; }
 @media (max-width: 760px) { .weather-chip { top: 246px; } }
+
+/* Story cutscenes hide the HUD (README §5.6). */
+.hud.cine-hide > * { visibility: hidden; }

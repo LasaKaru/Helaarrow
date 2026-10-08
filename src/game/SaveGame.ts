@@ -2,6 +2,7 @@ import { ZoneId } from '../../shared/terrain';
 import { sanitizeLook, type PlayerLook } from '../../shared/protocol';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
 import { ZONES } from '../../shared/zones';
+import { parseStory, type StoryProgress } from '../../shared/story';
 
 export const SLOT_COUNT = 3;
 const KEY = (slot: number): string => `helarrow.save.v1.slot${slot}`;
@@ -29,6 +30,8 @@ export interface SaveData {
   loadout: AbilityId[];
   waypoint: [number, number] | null;
   zones: Partial<Record<ZoneId, ZoneProgress>>;
+  /** Story chapter progress (README §5.6). */
+  story?: StoryProgress;
   inventory: unknown;
 }
 
@@ -76,6 +79,7 @@ export function parseSave(raw: unknown, slot: number): SaveData | null {
     waypoint: wp,
     zones,
     inventory: r.inventory ?? null,
+    story: parseStory(r.story),
   };
 }
 

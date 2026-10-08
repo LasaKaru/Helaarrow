@@ -134,6 +134,11 @@ export class Hud {
     parent.append(this.root);
   }
 
+  /** Hide the HUD under a story cutscene's letterbox. */
+  cinematic(on: boolean): void {
+    this.root.classList.toggle('cine-hide', on);
+  }
+
   show(on: boolean): void {
     this.root.classList.toggle('hidden', !on);
   }

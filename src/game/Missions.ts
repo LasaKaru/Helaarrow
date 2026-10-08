@@ -62,6 +62,11 @@ export class Missions {
   private readonly runs = new Map<string, Runtime>();
   activeId: string | null = null;
   private talkingTo: Npc | null = null;
+
+  /** NPC currently in conversation (story goals). */
+  get talkingId(): string | null {
+    return this.talkingTo?.def.id ?? null;
+  }
   private readonly gold = new THREE.MeshBasicMaterial({ color: 0xf2c22e });
   private readonly beaconMat = new THREE.MeshBasicMaterial({ color: 0xf2c22e, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
   private readonly ringMat = new THREE.MeshBasicMaterial({ color: 0x111111 });

@@ -38,6 +38,9 @@ import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } fr
 import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../../shared/protocol';
 import { Powers } from '../combat/Powers';
 import { Weather } from './Weather';
+import { Story } from './Story';
+import { CutscenePlayer } from './Cutscene';
+import { NEW_STORY } from '../../shared/story';
 import { WEATHER } from '../../shared/weather';
 import { Missions } from './Missions';
 import { Attract } from './Attract';
@@ -100,6 +103,8 @@ export class Game implements GameContext {
   readonly tutStats: TutorialStats = { fired: 0, perfect: 0, inkFired: 0, kills: 0, casts: 0, items: 0, mapOpened: 0, talked: 0 };
   tutorial!: Tutorial;
   weather!: Weather;
+  story!: Story;
+  cutscene!: CutscenePlayer;
   private dialogOpen = false;
   /** Cinematic slow motion on wave-ending and boss kills. */
   private slowMoT = 0;
@@ -294,6 +299,33 @@ export class Game implements GameContext {
       spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
     });
     this.overlay = new CinematicOverlay(container);
+    this.cutscene = new CutscenePlayer(this.overlay, this.cam.camera, () => this.player.pos);
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
+    this.story = new Story({
+      zoneId: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      captured: () => self.siege.capturedCount,
+      victory: () => self.siege.phase === 'victory',
+      missionDone: (id) => Object.values(self.slotZones).some((z) => z?.missions.includes(id)) || self.missions.doneIds().includes(id),
+      talkingTo: () => self.missions.talkingId,
+      colossusFelled: () => self.colossus.phase === 'felled',
+      play: (scene, done) => {
+        self.player.iFrames = Math.max(self.player.iFrames, 999);
+        self.cutscene.play(scene, () => {
+          self.player.iFrames = 1;
+          done();
+        });
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, item) => {
+        self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+        self.audio.victory();
+      },
+      save: () => self.saveNow(true),
+    });
     this.spawnWildlife();
     this.loadingScreen = new LoadingScreen(container);
     this.colossus = new ColossusEvent({
@@ -460,6 +492,7 @@ export class Game implements GameContext {
     this.waypoint = null;
     this.ultCharge = 0;
     this.inventory.fromJSON(null);
+    this.story.load(NEW_STORY);
     this.startGame('campaign', zone, false, slot, () => this.saveNow(true));
   }
 
@@ -470,6 +503,7 @@ export class Game implements GameContext {
     this.slotCreated = data.created;
     this.playTime = data.playTime;
     this.inventory.fromJSON(data.inventory);
+    this.story.load(data.story ?? NEW_STORY);
     this.settings.look = data.look;
     this.settings.hero = data.hero;
     if (data.loadout.length) this.settings.loadout = data.loadout;
@@ -512,7 +546,7 @@ export class Game implements GameContext {
       v: 1, slot: this.slot, created: this.slotCreated || Date.now(), updated: Date.now(), playTime: this.playTime,
       zone: this.zone.id, pos: [p.pos.x, p.yaw, p.pos.z], kills: p.kills, ult: this.ultCharge,
       look: this.settings.look, hero: this.settings.hero, loadout: this.settings.loadout as SaveData['loadout'],
-      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(),
+      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress,
     });
     this.saveT = 60;
     if (ok && !silent) this.hud.saving();
@@ -523,6 +557,7 @@ export class Game implements GameContext {
     this.social.clear();
     this.intro?.abort();
     this.intro = null;
+    this.cutscene.abort();
     this.attract.stop();
     this.titleFade = 0;
     this.overlay.fade(0);
@@ -530,6 +565,11 @@ export class Game implements GameContext {
   }
 
   // --- GameContext ----------------------------------------------------------------------------
+  /** Story chapters run in the solo campaign once the tutorial is done. */
+  get storyOn(): boolean {
+    return !this.net && this.siege.mode === 'campaign' && this.state !== 'title' && !this.tutorial.active;
+  }
+
   get isAuthority(): boolean {
     return this.authority;
   }
@@ -1138,6 +1178,7 @@ export class Game implements GameContext {
       if (by) this.send({ k: 'kill', by, kind: e.kind });
       if (by === this.localId || by === '') {
         this.player.kills++;
+        this.story.onBanish();
         if (this.remotes.size > 0) this.hud.feedLine(`${this.player.name} banished a ${ENEMIES[e.kind].name}`);
       } else {
         const who = this.remotes.get(by)?.name ?? 'Someone';
@@ -1469,7 +1510,7 @@ export class Game implements GameContext {
   }
 
   private journalEntries(): JournalEntry[] {
-    return [...this.siegeJournal(), ...this.missions.journal()];
+    return [...(this.storyOn ? this.story.journal() : []), ...this.siegeJournal(), ...this.missions.journal()];
   }
 
   private siegeJournal(): JournalEntry[] {
@@ -1687,12 +1728,13 @@ export class Game implements GameContext {
     const titleBot = this.state === 'title' && this.attract.active;
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
-    this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen) || titleBot);
+    this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active) || titleBot);
     this.attract.input.endFrame();
     if (titleBot) {
       this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
     }
-    if (playing) this.updateInteraction(dt);
+    if (playing && !this.cutscene.active) this.updateInteraction(dt);
+    if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.updateDowned();
 
     this.vehicles.update(dt, this.localId, this.world.colliders);
@@ -1774,6 +1816,9 @@ export class Game implements GameContext {
       const pivot = this.player.pivot(new THREE.Vector3());
       const eye = this.player.isCrow ? pivot : this.player.eye(new THREE.Vector3());
       this.cam.update(realDt, pivot, eye, this.world, this.player.speed);
+      // Story cutscenes take the camera (the world keeps moving).
+      if (this.cutscene.active) this.cutscene.update(realDt);
+      this.hud.cinematic(this.cutscene.active);
     }
     if (this.photo.active) {
       const look = this.input.pointerLocked ? this.input.look(realDt) : { x: 0, y: 0 };
@@ -2025,6 +2070,9 @@ export class Game implements GameContext {
       obj = this.siege.mode === 'endless'
         ? `Endless siege — wave ${site.wave + 1} · ${alive} left`
         : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left`;
+    } else if (!mission && this.storyOn && this.story.objective([]) && this.siege.phase !== 'boss') {
+      const so = this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0 })))!;
+      obj = `${so.text}${so.target ? ` · ${Math.round(Math.hypot(so.target[0] - p.pos.x, so.target[1] - p.pos.z))} m ${this.arrowTo(so.target[0], so.target[1])}` : ''}`;
     } else if (mission) {
       obj = `${mission.text}${mission.target ? ` ${this.arrowTo(mission.target[0], mission.target[1])}` : ''}`;
     } else if (this.siege.phase === 'boss') {

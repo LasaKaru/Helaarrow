@@ -84,7 +84,7 @@ export class Player {
   downed = false;
   downedTime = 0;
   /** Accumulated invulnerability after respawn / dodge. */
-  private iFrames = 0;
+  iFrames = 0;
   private coyote = 0;
   private jumpBuffer = 0;
   private crouching = false;
