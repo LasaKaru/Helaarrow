@@ -90,6 +90,8 @@ export class Player {
   private crouching = false;
   /** On a Dream vine. */
   climbing = false;
+  /** Swimming in a river. */
+  swimming = false;
   /** Train car being ridden (-1 none). */
   riding = -1;
   private slideT = -1;
@@ -502,6 +504,21 @@ export class Player {
       this.riding = -1;
     }
 
+    // Water: swim at the surface, slowly.
+    const water = this.ctx.world.waterAt(this.pos.x, this.pos.z);
+    this.swimming = water !== null && this.pos.y < water - 1.0;
+    if (this.swimming && water !== null) {
+      this.pos.y = water - 1.0;
+      this.vel.y = Math.max(0, this.vel.y);
+      this.grounded = true;
+      const hs = Math.hypot(this.vel.x, this.vel.z);
+      if (hs > 3) {
+        this.vel.x *= 3 / hs;
+        this.vel.z *= 3 / hs;
+      }
+      if (Math.random() < dt * 4) this.ctx.effects.bubbleBurst(new THREE.Vector3(this.pos.x, water, this.pos.z), 2, 0.4);
+    }
+
     // Props and world bounds.
     this.ctx.world.colliders.resolve(this.pos, 0.36, 1.7);
     const r = Math.hypot(this.pos.x, this.pos.z);
@@ -716,7 +733,7 @@ export class Player {
     a.verticalVelocity = this.vel.y;
     a.crouch = this.crouching ? 1 : this.slideT >= 0 ? 0.8 : 0;
     a.sprint = this.sprinting;
-    a.upper = this.aiming ? 'bow' : this.gliding || this.climbing ? 'glide' : this.bashT >= 0 ? 'bash' : 'relaxed';
+    a.upper = this.aiming ? 'bow' : this.gliding || this.climbing || this.swimming ? 'glide' : this.bashT >= 0 ? 'bash' : 'relaxed';
     a.action = this.aiming ? this.drawAmount : this.bashT >= 0 ? this.bashT : 0;
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;

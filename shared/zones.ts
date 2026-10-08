@@ -22,7 +22,9 @@ export interface ZoneDef {
   /** Named landmarks for the map: [name, x, z]. */
   pois: [string, number, number][];
   /** Parked vehicles: [kind, x, z, yaw, colour]. */
-  vehicles: ['tuktuk' | 'jeep', number, number, number, number][];
+  vehicles: ['tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon', number, number, number, number][];
+  /** A flat water surface flooding terrain below `level` inside a rectangle (rivers, lakes). */
+  water?: { level: number; x0: number; x1: number; z0: number; z1: number };
   /** Per-ink palette accents layered over the shared ink palettes. */
   tint: Partial<Record<number, Partial<InkPalette>>>;
 }
@@ -41,7 +43,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     boss: [-10, 218],
     bossName: 'Maha Kola, Zone Warden',
     pois: [['Mesa Castle', -40, 470], ['Black Cathedral', -260, 400], ['North Colonnade', 210, 420], ['East Colonnade', 360, 180], ['West Gate', -400, -170], ['The Monolith', 330, -330], ['South Cathedral', 60, -470], ['Hollow Gate', -150, 430], ['Warden’s Ring', -10, 218]],
-    vehicles: [['jeep', 10.5, -58, 0.1, 0x5a6a3a], ['tuktuk', 5.5, -54, 0.1, 0xb5121b]],
+    vehicles: [['jeep', 10.5, -58, 0.1, 0x5a6a3a], ['tuktuk', 5.5, -54, 0.1, 0xb5121b], ['bike', 1.5, -50, 0.1, 0x1e3bd6]],
     tint: {},
   },
   [ZoneId.Lanka]: {
@@ -57,7 +59,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     boss: [LANKA.sigiriya[0], LANKA.sigiriya[1] - 94],
     bossName: 'Mahasona, Lord of the Lion Gate',
     pois: [['Sigiriya', 0, 205], ['Lion Gate', 0, 111], ['Water Gardens', -95, 150], ['Nine Arch Bridge', -100, -120], ['Tea Estate', 200, -66], ['Village', -60, 50], ['Lotus Tower', -470, 380]],
-    vehicles: [['tuktuk', -14, 2.5, 1.92, 0xb5121b], ['tuktuk', -62, 51, -1.05, 0x1f4fa0], ['jeep', 92, 19, 1.18, 0x5a6a3a], ['tuktuk', 44, 0, 1.19, 0x1f7a3a]],
+    vehicles: [['tuktuk', -14, 2.5, 1.92, 0xb5121b], ['tuktuk', -62, 51, -1.05, 0x1f4fa0], ['jeep', 92, 19, 1.18, 0x5a6a3a], ['tuktuk', 44, 0, 1.19, 0x1f7a3a], ['bike', -18, 9, 1.92, 0x1e3bd6], ['oruwa', -70, -140, 1.57, 0x8a5a3a], ['balloon', -40, 150, 0, 0xe0102f]],
+    water: { level: -8.5, x0: -320, x1: 80, z0: -215, z1: -40 },
     tint: {
       0: { grassBase: 0x183a1e, grassTip: 0x0a1a0d, petalA: 0xe8457a, petalB: 0xf2b12e, stone: 0xe8dccb },
       3: { petalA: 0xe8457a, petalB: 0xffffff },
@@ -76,7 +79,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     boss: [WONDERS.colosseum[0], WONDERS.colosseum[1]],
     bossName: 'The Ash Gladiator',
     pois: [['Colosseum', 0, 150], ['Taj Mahal', -150, -60], ['El Castillo', 140, -40], ['Great Wall', 205, -130], ['Petra', -312, 70], ['Machu Picchu', -280, -470], ['Statue Peak', -420, 330]],
-    vehicles: [['jeep', -13, -130, 0.165, 0x8a6a3a], ['tuktuk', -17.5, -142, 0.165, 0xf2a01e]],
+    vehicles: [['jeep', -13, -130, 0.165, 0x8a6a3a], ['tuktuk', -17.5, -142, 0.165, 0xf2a01e], ['bike', -24, -136, 0.165, 0xb5121b], ['balloon', 95, -70, 0, 0x1e3bd6]],
     tint: {
       0: { stone: 0xe6d6b8, petalA: 0xe0102f, petalB: 0x2a9d8f },
     },

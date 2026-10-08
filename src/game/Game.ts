@@ -5,7 +5,7 @@ import { Sky } from '../render/Sky';
 import { Grass } from '../render/Grass';
 import { World } from '../world/World';
 import { VehicleManager } from '../vehicles/VehicleManager';
-import type { VehiclePose } from '../vehicles/Vehicle';
+import { Vehicle, type VehiclePose } from '../vehicles/Vehicle';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
 import { setTerrainZone, ZoneId } from '../../shared/terrain';
@@ -193,6 +193,7 @@ export class Game implements GameContext {
     this.scene.add(this.grass.group);
     this.scene.add(this.effects.group, this.loot.group);
     this.vehicles = new VehicleManager(this.scene);
+    Vehicle.waterAt = (x, z) => this.world.waterAt(x, z);
     this.vehicles.load(this.zone);
 
     this.input = new Input(this.renderer.domElement, settings.bindings);
@@ -1813,7 +1814,12 @@ export class Game implements GameContext {
       } else this.reviveT = 0;
     } else if (p.vehicle) {
       this.reviveT = 0;
-      prompt = `<b>[${this.keyFor('interact')}]</b> Get out · <b>${this.keyFor('jump')}</b> handbrake · <b>${this.keyFor('sprint')}</b> boost · <b>${this.keyFor('melee')}</b> horn`;
+      const k = p.vehicle.spec.kind;
+      prompt = k === 'balloon'
+        ? `<b>[${this.keyFor('interact')}]</b> Climb out · <b>${this.keyFor('jump')}</b> burner · <b>${this.keyFor('forward')}</b> drift · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> turn`
+        : k === 'oruwa'
+          ? `<b>[${this.keyFor('interact')}]</b> Step ashore · <b>${this.keyFor('forward')}</b> paddle · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> steer`
+          : `<b>[${this.keyFor('interact')}]</b> Get out · <b>${this.keyFor('jump')}</b> handbrake · <b>${this.keyFor('sprint')}</b> boost · <b>${this.keyFor('melee')}</b> horn`;
       if (this.input.pressed('interact')) p.exitVehicle();
       else if (this.input.pressed('melee')) this.audio.horn2();
     } else {

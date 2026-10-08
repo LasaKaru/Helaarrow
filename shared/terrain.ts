@@ -193,6 +193,9 @@ export function grassDensity(x: number, z: number): number {
   if (zone === ZoneId.Lanka) {
     // Tea terraces are planted with bushes, not grass.
     m *= 1.0 - smoothstep(80, 110, x) * 0.85;
+    // No grass on the flooded valley floor.
+    const vd = Math.abs(z - (LANKA.valleyZ + LANKA.valleyAmp * Math.sin(x * LANKA.valleyFreq)));
+    m *= mix(smoothstep(9, 14, vd), 1, smoothstep(40, 90, x));
   } else if (zone === ZoneId.Wonders) {
     const dc = Math.hypot((x - WONDERS.colosseum[0]) / 1.2, z - WONDERS.colosseum[1]);
     m *= smoothstep(30, 34, dc);
@@ -292,6 +295,8 @@ float grassMask(vec2 p) {
     m *= smoothstep(${f(WONDERS.pyramidHalf)}, ${f(WONDERS.pyramidHalf + 3)}, dp);
   } else if (uZone > 0.5) {
     m *= 1.0 - smoothstep(80.0, 110.0, p.x) * 0.85;
+    float rv = abs(p.y - (${f(LANKA.valleyZ)} + ${f(LANKA.valleyAmp)} * sin(p.x * ${f(LANKA.valleyFreq)})));
+    m *= mix(smoothstep(9.0, 14.0, rv), 1.0, smoothstep(40.0, 90.0, p.x));
   }
   return m;
 }

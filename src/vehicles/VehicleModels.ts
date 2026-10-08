@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { toonUnique, flat } from '../render/Materials';
 
-export type VehicleKind = 'tuktuk' | 'jeep';
+export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon';
 
 export interface VehicleSpec {
   kind: VehicleKind;
@@ -35,6 +35,21 @@ export const SPECS: Record<VehicleKind, VehicleSpec> = {
     kind: 'jeep', name: 'Highland Jeep', wheels: [[0.85, 0, 1.35], [-0.85, 0, 1.35], [0.85, 0, -1.35], [-0.85, 0, -1.35]], wheelRadius: 0.42,
     rideHeight: 0.62, maxSpeed: 27, accel: 12, brake: 22, grip: 9, wheelbase: 2.7, maxSteer: 0.5, radius: 1.8,
     seat: [0.42, 0.75, -0.1], handL: [0.62, 1.32, 0.45], handR: [0.24, 1.32, 0.45], color: 0x5a6a3a,
+  },
+  bike: {
+    kind: 'bike', name: 'Motorbike', wheels: [[0, 0, 0.72], [0, 0, -0.66]], wheelRadius: 0.34,
+    rideHeight: 0.5, maxSpeed: 32, accel: 15, brake: 24, grip: 8, wheelbase: 1.4, maxSteer: 0.55, radius: 0.8,
+    seat: [0, 0.62, -0.18], handL: [0.3, 1.0, 0.42], handR: [-0.3, 1.0, 0.42], color: 0xb5121b,
+  },
+  oruwa: {
+    kind: 'oruwa', name: 'Oruwa canoe', wheels: [[0, 0, 1.8], [0, 0, -1.8], [1.3, 0, 0]], wheelRadius: 0.3,
+    rideHeight: 0.22, maxSpeed: 9, accel: 4, brake: 6, grip: 3, wheelbase: 3, maxSteer: 0.8, radius: 1.3,
+    seat: [0, 0.3, -0.6], handL: [0.35, 0.75, 0.15], handR: [-0.35, 0.75, 0.15], color: 0x8a5a3a,
+  },
+  balloon: {
+    kind: 'balloon', name: 'Hot-air balloon', wheels: [[0, 0, 0]], wheelRadius: 0.3,
+    rideHeight: 0.15, maxSpeed: 8, accel: 2.5, brake: 3, grip: 1, wheelbase: 2, maxSteer: 0.6, radius: 1.4,
+    seat: [0, 0.35, -0.3], handL: [0.35, 1.25, 0.25], handR: [-0.35, 1.25, 0.25], color: 0xe0102f,
   },
 };
 
@@ -94,7 +109,71 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
   const steer: THREE.Group[] = [];
   let handlebar: THREE.Object3D | null = null;
 
-  if (kind === 'tuktuk') {
+  if (kind === 'bike') {
+    // Frame, tank, seat, exhaust and a steering head with handlebars.
+    add(body, BOX, dark, 0, 0.42, 0, 0.18, 0.2, 1.1).rotation.x = -0.1;
+    add(body, new THREE.SphereGeometry(0.22, 12, 8), paint, 0, 0.72, 0.22, 1, 0.8, 1.5);
+    add(body, BOX, seatMat, 0, 0.66, -0.22, 0.28, 0.1, 0.6);
+    add(body, BOX, paint, 0, 0.62, -0.62, 0.3, 0.12, 0.3);
+    const ex = new THREE.CylinderGeometry(0.05, 0.06, 0.8, 8);
+    ex.rotateX(Math.PI / 2);
+    add(body, ex, chrome, 0.2, 0.35, -0.35);
+    const head = new THREE.Group();
+    head.position.set(0, 0.75, 0.55);
+    body.add(head);
+    steer.push(head);
+    add(head, BOX, chrome, 0, 0.18, 0, 0.7, 0.05, 0.05);
+    add(head, new THREE.SphereGeometry(0.1, 10, 8), yellow, 0, 0.0, 0.12);
+    const fork = new THREE.CylinderGeometry(0.035, 0.035, 0.6, 6);
+    for (const sx of [0.08, -0.08]) add(head, fork, chrome, sx, -0.3, 0.12).rotation.x = 0.3;
+    const front = wheel(new THREE.Group(), spec.wheelRadius, 0.12, dark, chrome);
+    const fp = new THREE.Group();
+    fp.position.set(0, spec.wheelRadius - spec.rideHeight + 0.5, 0.72);
+    body.add(fp);
+    fp.add(front);
+    steer.push(fp);
+    wheels.push(front);
+    const rear = wheel(body, spec.wheelRadius, 0.14, dark, chrome);
+    rear.position.set(0, spec.wheelRadius - spec.rideHeight + 0.5, -0.66);
+    wheels.push(rear);
+  } else if (kind === 'oruwa') {
+    // Dugout hull, raised washstrakes, outrigger float on two booms, and a paddle.
+    const hull = new THREE.CylinderGeometry(0.42, 0.3, 4.4, 14, 1, false, 0, Math.PI);
+    hull.rotateX(Math.PI / 2);
+    hull.rotateZ(Math.PI);
+    add(body, hull, paint, 0, 0.42, 0);
+    for (const sx of [1, -1]) add(body, BOX, toonUnique(0x5a3a22), sx * 0.4, 0.55, 0, 0.06, 0.25, 4.0);
+    for (const z of [1.1, -1.1]) {
+      const boom = new THREE.CylinderGeometry(0.04, 0.04, 1.8, 6);
+      boom.rotateZ(Math.PI / 2);
+      add(body, boom, toonUnique(0x8a6a4a), 0.85, 0.65, z);
+    }
+    const float = new THREE.CylinderGeometry(0.13, 0.13, 3, 8);
+    float.rotateX(Math.PI / 2);
+    add(body, float, toonUnique(0x6a4a2a), 1.6, 0.28, 0);
+    add(body, BOX, toonUnique(0x8a6a4a), 0, 0.95, 0.4, 0.05, 1.3, 0.05).rotation.z = 0.5;
+  } else if (kind === 'balloon') {
+    // Striped envelope, ropes, wicker basket and a burner that flares.
+    const stripes = [paint, yellow, toonUnique(0x1e3bd6), yellow];
+    const prof = [[0.2, 0], [1.2, 0.6], [3.4, 2.6], [4.2, 4.6], [4.0, 6.2], [3.0, 7.6], [1.4, 8.4], [0, 8.6]].map(([r, y]) => new THREE.Vector2(r, y));
+    const gores = 12;
+    for (let i = 0; i < gores; i++) {
+      const g = new THREE.LatheGeometry(prof, 6, (i / gores) * Math.PI * 2, (Math.PI * 2) / gores);
+      const m = add(body, g, stripes[i % stripes.length], 0, 3.2, 0);
+      (m.material as THREE.MeshToonMaterial).side = THREE.DoubleSide;
+    }
+    add(body, BOX, toonUnique(0x8a6a3a), 0, 0.45, 0, 1.4, 0.9, 1.4);
+    add(body, BOX, toonUnique(0x6a4a2a), 0, 0.92, 0, 1.5, 0.08, 1.5);
+    for (const [x, z] of [[0.65, 0.65], [-0.65, 0.65], [0.65, -0.65], [-0.65, -0.65]]) {
+      const rope = new THREE.CylinderGeometry(0.015, 0.015, 2.5, 4);
+      const r = add(body, rope, dark, x * 0.9, 2.15, z * 0.9);
+      r.rotation.set(-z * 0.2, 0, x * 0.2);
+    }
+    add(body, new THREE.CylinderGeometry(0.18, 0.22, 0.3, 10), chrome, 0, 3.2, 0);
+    const flame = add(body, new THREE.ConeGeometry(0.22, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xf2a01e }), 0, 3.85, 0);
+    flame.name = 'flame';
+    flame.visible = false;
+  } else if (kind === 'tuktuk') {
     // Floor pan and rear body.
     add(body, BOX, paint, 0, 0.18, -0.35, 1.32, 0.42, 1.55);
     // Front cowl tapering to the nose.

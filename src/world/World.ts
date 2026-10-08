@@ -67,6 +67,7 @@ export class World {
     far.name = 'horizon';
     this.group.add(far);
     this.buildRoads();
+    this.buildWater();
     yield 'Drawing the roads';
     this.foliage = new Foliage(zone.id, this.palette, this.colliders, this.kit.avoid);
     this.foliage.group.name = 'foliage';
@@ -145,6 +146,28 @@ export class World {
       if (hit && hit.top > g) g = hit.top;
     }
     return g;
+  }
+
+  /** Water surface height at (x, z), or null on dry land. */
+  waterAt(x: number, z: number): number | null {
+    const w = this.zone.water;
+    if (!w || x < w.x0 || x > w.x1 || z < w.z0 || z > w.z1) return null;
+    return terrainHeight(x, z) < w.level - 0.2 ? w.level : null;
+  }
+
+  private buildWater(): void {
+    const w = this.zone.water;
+    if (!w) return;
+    const geo = new THREE.PlaneGeometry(w.x1 - w.x0, w.z1 - w.z0, 1, 1).rotateX(-Math.PI / 2);
+    const mat = this.palette.blend(toonUnique(0x5f8fb4), 0x5f8fb4, 'paper', 0.25);
+    mat.transparent = true;
+    mat.opacity = 0.86;
+    this.roadMats.push(mat);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set((w.x0 + w.x1) / 2, w.level, (w.z0 + w.z1) / 2);
+    mesh.receiveShadow = true;
+    mesh.name = 'water';
+    this.group.add(mesh);
   }
 
   /** The moving platform (train roof) under a point, if any. */

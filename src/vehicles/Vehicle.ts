@@ -24,6 +24,11 @@ const GRAVITY = 20;
  * drops rear grip for drifts.
  */
 export class Vehicle {
+  /** Water surface at a point (null on land); set per zone by the game. */
+  static waterAt: (x: number, z: number) => number | null = () => null;
+  /** Balloon burner on (visual + lift). */
+  burning = false;
+
   readonly spec: VehicleSpec;
   readonly rig: VehicleRig;
   readonly pos = new THREE.Vector3();
@@ -46,7 +51,7 @@ export class Vehicle {
   constructor(readonly id: number, kind: VehicleKind, x: number, z: number, yaw: number, color?: number) {
     this.spec = SPECS[kind];
     this.rig = buildVehicle(kind, color);
-    this.pos.set(x, terrainHeight(x, z) + this.spec.rideHeight, z);
+    this.pos.set(x, (kind === 'oruwa' ? Vehicle.waterAt(x, z) ?? terrainHeight(x, z) : terrainHeight(x, z)) + this.spec.rideHeight, z);
     this.spawn.copy(this.pos);
     this.yaw = yaw;
     this.spawnYaw = yaw;
@@ -71,6 +76,7 @@ export class Vehicle {
     const wx = this.pos.x + lx * c + lz * s;
     const wz = this.pos.z - lx * s + lz * c;
     this._w.set(wx, 0, wz);
+    if (this.spec.kind === 'oruwa') return Vehicle.waterAt(wx, wz) ?? terrainHeight(wx, wz);
     return terrainHeight(wx, wz);
   }
 
@@ -84,6 +90,7 @@ export class Vehicle {
     }
     const c = controls ?? { throttle: 0, steer: 0, handbrake: true, boost: false };
     const sp = this.spec;
+    if (sp.kind === 'balloon') return this.updateBalloon(dt, controls, colliders);
     let impact = 0;
     const steps = 2;
     const h = dt / steps;
@@ -149,11 +156,21 @@ export class Vehicle {
         this.vy = Math.max(this.vy, 0);
       }
       this.pitch = damp(this.pitch, this.airborne ? this.pitch * 0.98 : targetPitch, 10, h);
-      this.roll = damp(this.roll, this.airborne ? 0 : targetRoll + clamp(vs * 0.02, -0.15, 0.15), 10, h);
+      // Bikes lean into turns; boats rock gently.
+      const lean = sp.kind === 'bike' ? -this.steer * clamp(Math.abs(vf) / 14, 0, 1) * 0.5 : sp.kind === 'oruwa' ? Math.sin(performance.now() * 0.0012) * 0.05 : 0;
+      this.roll = damp(this.roll, this.airborne ? 0 : targetRoll + lean + clamp(vs * 0.02, -0.15, 0.15), 10, h);
 
       // Move and collide.
+      const px = this.pos.x, pz = this.pos.z;
       this.pos.x += this.vel.x * h;
       this.pos.z += this.vel.z * h;
+      // Canoes stay on the water: the shore stops them.
+      if (sp.kind === 'oruwa' && Vehicle.waterAt(this.pos.x, this.pos.z) === null) {
+        impact = Math.max(impact, Math.min(4, this.speed * 0.5));
+        this.pos.x = px;
+        this.pos.z = pz;
+        this.vel.multiplyScalar(-0.2);
+      }
       const foot = new THREE.Vector3(this.pos.x, this.pos.y - sp.rideHeight, this.pos.z);
       if (colliders.resolve(foot, sp.radius, 1.8)) {
         const n = new THREE.Vector3(foot.x - this.pos.x, 0, foot.z - this.pos.z);
@@ -181,6 +198,62 @@ export class Vehicle {
     }
     this.syncRig(dt);
     return impact;
+  }
+
+  /** Balloon flight: burner (jump) lifts, gravity sinks, WASD drifts and turns. */
+  private updateBalloon(dt: number, controls: VehicleControls | null, colliders: ColliderGrid): number {
+    const sp = this.spec;
+    const c = controls;
+    this.burning = !!c?.handbrake;
+    const ground = terrainHeight(this.pos.x, this.pos.z) + sp.rideHeight;
+    const lift = this.burning ? 3.2 : c ? -1.0 : -2.5;
+    this.vy = damp(this.vy, lift, 0.8, dt);
+    this.pos.y += this.vy * dt;
+    const maxY = ground + 130;
+    if (this.pos.y > maxY) {
+      this.pos.y = maxY;
+      this.vy = Math.min(0, this.vy);
+    }
+    const onGround = this.pos.y <= ground;
+    if (onGround) {
+      this.pos.y = ground;
+      this.vy = Math.max(0, this.vy);
+    }
+    this.airborne = !onGround;
+    // Steering turns the basket; throttle drifts forward (slowly, like catching a breeze).
+    if (c && this.airborne) {
+      this.yaw = wrapAngle(this.yaw - c.steer * 0.6 * dt);
+      const want = c.throttle * sp.maxSpeed * (c.boost ? 1.4 : 1);
+      const f = this.forwardSpeed;
+      const nf = damp(f, want, 0.6, dt);
+      this.vel.x = Math.sin(this.yaw) * nf;
+      this.vel.z = Math.cos(this.yaw) * nf;
+    } else {
+      this.vel.multiplyScalar(Math.exp(-(onGround ? 4 : 0.3) * dt));
+    }
+    this.pos.x += this.vel.x * dt;
+    this.pos.z += this.vel.z * dt;
+    const r = Math.hypot(this.pos.x, this.pos.z);
+    if (r > PLAY_RADIUS + 25) {
+      this.pos.x *= (PLAY_RADIUS + 25) / r;
+      this.pos.z *= (PLAY_RADIUS + 25) / r;
+    }
+    if (onGround) {
+      const foot = new THREE.Vector3(this.pos.x, this.pos.y - sp.rideHeight, this.pos.z);
+      if (colliders.resolve(foot, sp.radius, 1.8)) {
+        this.pos.x = foot.x;
+        this.pos.z = foot.z;
+      }
+    }
+    this.pitch = damp(this.pitch, 0, 2, dt);
+    this.roll = damp(this.roll, Math.sin(performance.now() * 0.0008) * 0.03, 2, dt);
+    const flame = this.rig.body.getObjectByName('flame');
+    if (flame) {
+      flame.visible = this.burning;
+      flame.scale.setScalar(0.8 + Math.random() * 0.4);
+    }
+    this.syncRig(dt);
+    return 0;
   }
 
   /** Remote drivers send poses; we interpolate toward them. */
