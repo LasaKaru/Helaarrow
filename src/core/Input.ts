@@ -12,7 +12,7 @@ export type Action =
   | 'crow' | 'interact' | 'melee'
   | 'camera' | 'shoulder' | 'pause'
   | 'inventory' | 'journal' | 'item1' | 'item2' | 'item3'
-  | 'ability1' | 'ability2' | 'ability3' | 'ultimate' | 'chat' | 'emote' | 'map';
+  | 'ability1' | 'ability2' | 'ability3' | 'ultimate' | 'chat' | 'emote' | 'map' | 'photo';
 
 export const ACTION_LABELS: Record<Action, string> = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
@@ -23,7 +23,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   crow: 'Crow form', interact: 'Interact / Plant banner / Revive', melee: 'Bow bash',
   camera: 'First / third person', shoulder: 'Swap shoulder', pause: 'Pause menu',
   inventory: 'Inventory', journal: 'Mission journal', item1: 'Use Kothala herb', item2: 'Use ink vial', item3: 'Use Ceylon tea',
-  ability1: 'Power 1', ability2: 'Power 2', ability3: 'Power 3', ultimate: 'Ultimate (Thunder Sigil)', chat: 'Chat', emote: 'Emote wheel', map: 'World map',
+  ability1: 'Power 1', ability2: 'Power 2', ability3: 'Power 3', ultimate: 'Ultimate (Thunder Sigil)', chat: 'Chat', emote: 'Emote wheel', map: 'World map', photo: 'Photo mode',
 };
 
 export type Bindings = Record<Action, string[]>;
@@ -37,7 +37,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   crow: ['KeyQ'], interact: ['KeyE'], melee: ['KeyF'],
   camera: ['KeyV'], shoulder: ['Tab'], pause: ['Escape', 'KeyP'],
   inventory: ['KeyI'], journal: ['KeyJ'], item1: ['Digit5'], item2: ['Digit6'], item3: ['Digit7'],
-  ability1: ['KeyZ'], ability2: ['KeyR'], ability3: ['KeyT'], ultimate: ['KeyG'], chat: ['Enter'], emote: ['KeyB'], map: ['KeyM'],
+  ability1: ['KeyZ'], ability2: ['KeyR'], ability3: ['KeyT'], ultimate: ['KeyG'], chat: ['Enter'], emote: ['KeyB'], map: ['KeyM'], photo: ['F2'],
 };
 
 /** Standard-mapping gamepad button indices → actions (README §16.2). */

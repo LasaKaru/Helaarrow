@@ -420,3 +420,14 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .load-tip { font: 14px/1.4 var(--ui); max-width: 520px; margin: 4px 0 0; color: #333; }
 .load-enso { width: 34px; height: 34px; border-radius: 50%; border: 5px solid var(--ink); border-right-color: transparent; animation: enso 0.9s linear infinite; margin-top: 6px; }
 @keyframes enso { to { transform: rotate(360deg); } }
+
+/* --- Photo mode -------------------------------------------------------------------------------- */
+.photo-panel { position: absolute; right: 16px; top: 16px; bottom: 16px; width: min(320px, calc(100vw - 32px)); overflow: auto; z-index: 20; background: rgba(255, 255, 255, 0.94); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px 14px; display: grid; align-content: start; gap: 6px; }
+.photo-panel h2 { margin: 0; font-family: var(--brush); letter-spacing: 0.05em; }
+.photo-panel h3 { margin: 6px 0 0; font-family: var(--brush); letter-spacing: 0.05em; font-size: 16px; }
+.photo-panel .row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; font: 13px var(--ui); }
+.photo-panel .row.check { grid-template-columns: auto 1fr; }
+.photo-panel .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.photo-panel .btn.chip { font-size: 12px; padding: 3px 8px; border-left: 6px solid var(--chip, var(--ink)); }
+.photo-panel .row input[type='range'], .photo-panel .row select { width: 100%; min-width: 0; box-sizing: border-box; }
+.photo-panel .row { grid-template-columns: 96px minmax(0, 1fr); }

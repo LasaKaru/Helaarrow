@@ -43,6 +43,7 @@ import { Intro, introSeen } from './Intro';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
 import { LoadingScreen } from '../ui/LoadingScreen';
+import { PhotoMode } from './PhotoMode';
 import { PHASE_LINES } from '../ai/Boss';
 import { Tutorial, type TutorialStats } from './Tutorial';
 import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
@@ -99,6 +100,7 @@ export class Game implements GameContext {
   /** Tests and tools: switch zones synchronously (no loading screen). `?syncload` sets it. */
   syncZoneLoads = new URLSearchParams(location.search).has('syncload');
   private readonly loadingScreen: LoadingScreen;
+  photo!: PhotoMode;
   private stillT = 0;
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
   private dynScale = 1;
@@ -245,6 +247,18 @@ export class Game implements GameContext {
     });
     this.overlay = new CinematicOverlay(container);
     this.loadingScreen = new LoadingScreen(container);
+    this.photo = new PhotoMode(container, {
+      get camera() { return game.cam.camera; },
+      setInk: (id) => game.palette.setInk(id as InkId),
+      pose: (e) => game.photoPose(e),
+      showHero: (on) => {
+        game.player.model.setVisible(on);
+        game.player.model.cape.mesh.visible = on;
+      },
+      capture: (wm) => game.capturePhoto(wm),
+      click: () => game.audio.ui(),
+      exit: () => game.exitPhoto(),
+    });
     this.tutorial = new Tutorial({
       get player() { return game.player; },
       get stats() { return game.tutStats; },
@@ -270,6 +284,7 @@ export class Game implements GameContext {
       inventory: () => this.openInventory(false),
       journal: () => this.openJournal(),
       map: () => this.openMap(),
+      photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
       tutorial: () => this.startGame('campaign', ZoneId.Meadows, true),
       slots: () => allSlots().map((s) => s && {
@@ -299,7 +314,7 @@ export class Game implements GameContext {
     window.addEventListener('resize', () => this.resize());
     this.resize();
     this.renderer.domElement.addEventListener('click', () => {
-      if (this.state === 'playing') this.input.requestPointerLock();
+      if (this.state === 'playing' || this.photo.active) this.input.requestPointerLock();
     });
     document.addEventListener('pointerlockchange', () => {
       // Esc while typing releases the pointer: just close the chat box.
@@ -1173,6 +1188,73 @@ export class Game implements GameContext {
     this.mapView = null;
   }
 
+  // --- Photo mode ---------------------------------------------------------------------------------
+  enterPhoto(): void {
+    if (this.photo.active || (this.state !== 'playing' && this.state !== 'paused')) return;
+    if (this.state === 'playing') this.pause();
+    this.menu.show('none');
+    this.hud.show(false);
+    this.input.enabled = true;
+    this.photo.enter();
+  }
+
+  exitPhoto(): void {
+    if (!this.photo.active) return;
+    this.photo.exit();
+    this.player.model.setVisible(!this.player.isCrow);
+    this.player.model.cape.mesh.visible = !this.player.isCrow;
+    this.palette.setInk(this.player.inkId);
+    this.input.exitPointerLock();
+    this.input.enabled = false;
+    this.hud.show(true);
+    this.menu.show('pause');
+    this.cam.camera.fov = this.cam.baseFov;
+    this.cam.camera.updateProjectionMatrix();
+  }
+
+  /** Strike an emote pose and advance the rig so it shows even while time is frozen. */
+  private photoPose(emote: number): void {
+    const p = this.player;
+    if (emote < 0) p.emote = -1;
+    else p.playEmote(emote);
+    for (let i = 0; i < 45; i++) p.update(1 / 60, this.attract.input, this.attract.rig, false);
+  }
+
+  /** Save the current frame as a PNG (with an optional HELARROW mark). */
+  private capturePhoto(watermark: boolean): void {
+    this.render();
+    const src = this.renderer.domElement;
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const ctx = out.getContext('2d')!;
+    ctx.drawImage(src, 0, 0);
+    if (watermark) {
+      const size = Math.round(out.height * 0.045);
+      ctx.font = `${size}px Bangers, Impact, sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#e0102f';
+      ctx.fillText('HELARROW', out.width - size * 0.6 + 3, out.height - size * 0.6 + 3);
+      ctx.fillStyle = '#111111';
+      ctx.fillText('HELARROW', out.width - size * 0.6, out.height - size * 0.6);
+    }
+    this.flash = 0.6;
+    this.audio.ui();
+    out.toBlob((blob) => {
+      if (!blob) return;
+      this.lastPhoto = blob.size;
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      a.href = URL.createObjectURL(blob);
+      a.download = `helarrow-${stamp}.png`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  }
+
+  /** Size of the last captured photo in bytes (tests). */
+  lastPhoto = 0;
+
   /** Mission journal: sieges plus side missions. */
   private openJournal(): void {
     this.pause();
@@ -1277,6 +1359,9 @@ export class Game implements GameContext {
       if (this.state === 'playing') this.pause();
       else if (this.state === 'paused' && ['pause', 'inventory', 'journal', 'map'].includes(this.menu.current)) this.resume();
     }
+    if (this.photo.active && this.input.pressed('pause')) this.exitPhoto();
+    else if (this.input.pressed('photo') && (this.state === 'playing' || (this.state === 'paused' && this.menu.current === 'pause'))) this.enterPhoto();
+    else if (this.input.pressed('photo') && this.photo.active) this.exitPhoto();
     // Panel hotkeys toggle their screen.
     const panels: [Action, 'inventory' | 'journal' | 'map', () => void][] = [
       ['inventory', 'inventory', () => this.openInventory(false)],
@@ -1316,6 +1401,7 @@ export class Game implements GameContext {
       }
     }
     let dt = this.state === 'paused' && !this.net ? 0 : realDt;
+    if (this.photo.active && !this.net) dt = realDt * this.photo.timeScale;
     if (this.hitStopT > 0) {
       this.hitStopT -= realDt;
       dt *= 0.05;
@@ -1332,7 +1418,7 @@ export class Game implements GameContext {
     const night = this.settings.dayCycle && this.state !== 'title'
       ? smoothstep(0.35, 0.95, Math.sin((this.time / 300) * TAU - Math.PI / 2) * 0.5 + 0.5) * 0.85
       : 0;
-    this.palette.night = night;
+    this.palette.night = this.photo.active ? this.photo.look.night : night;
     this.palette.uniforms.uWind.value = 0.85 + Math.sin(this.time * 0.13) * 0.25;
     this.palette.update(realDt, this.time);
     this.ambient.intensity = 1.6 * (0.75 + 0.25 * this.palette.scalars.light);
@@ -1441,6 +1527,11 @@ export class Game implements GameContext {
       const pivot = this.player.pivot(new THREE.Vector3());
       const eye = this.player.isCrow ? pivot : this.player.eye(new THREE.Vector3());
       this.cam.update(realDt, pivot, eye, this.world, this.player.speed);
+    }
+    if (this.photo.active) {
+      const look = this.input.pointerLocked ? this.input.look(realDt) : { x: 0, y: 0 };
+      const wheel = (this.input.pressed('inkNext') ? 1 : 0) - (this.input.pressed('inkPrev') ? 1 : 0);
+      this.photo.update(realDt, this.input, look, wheel);
     }
     if (this.debugCamera) {
       this.cam.camera.position.copy(this.debugCamera.pos);
@@ -1750,11 +1841,12 @@ export class Game implements GameContext {
     u.uNear.value = this.cam.camera.near;
     u.uFar.value = this.cam.camera.far;
     u.uLine.value.copy(this.palette.current.colors.line);
-    u.uLineStrength.value = s.lineStrength * this.settings.outlines;
-    u.uGrain.value = s.grain * this.settings.grain;
-    u.uVignette.value = s.vignette;
+    const pl = this.photo?.active ? this.photo.look : null;
+    u.uLineStrength.value = s.lineStrength * this.settings.outlines * (pl?.outlines ?? 1);
+    u.uGrain.value = s.grain * this.settings.grain * (pl?.grain ?? 1);
+    u.uVignette.value = s.vignette * (pl?.vignette ?? 1);
     u.uHatch.value = s.hatch;
-    u.uSaturation.value = s.saturation;
+    u.uSaturation.value = s.saturation * (pl?.saturation ?? 1);
     u.uTime.value = this.time;
     u.uWave.value = this.palette.wave;
     u.uWaveColor.value.set(INKS[this.palette.ink].trail);

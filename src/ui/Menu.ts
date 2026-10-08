@@ -26,6 +26,7 @@ export interface MenuActions {
   inventory(): void;
   journal(): void;
   map(): void;
+  photo(): void;
   intro(): void;
   tutorial(): void;
   slots(): (SlotSummary | null)[];
@@ -512,6 +513,7 @@ export class Menu {
         this.button('Journal', () => this.actions.journal()),
         this.tutorialActive ? this.button('Skip tutorial', () => this.actions.skipTutorial(), 'ghost') : null,
         this.button('Map', () => this.actions.map()),
+        this.button('Photo mode', () => this.actions.photo()),
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'pause'; this.show('controls'); }),
