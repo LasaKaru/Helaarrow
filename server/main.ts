@@ -72,6 +72,9 @@ const server = http.createServer((req, res) => {
 });
 
 const rooms = new RoomServer();
+rooms.allowDedicated = process.env.DEDICATED !== '0';
+// Dedicated rooms simulate at 20 Hz.
+setInterval(() => rooms.tick(0.05), 50).unref?.();
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MESSAGE_BYTES });
 
 wss.on('connection', (ws: WebSocket) => {

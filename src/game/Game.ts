@@ -429,7 +429,7 @@ export class Game implements GameContext {
 
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
-      host: (mode, zone, pub) => this.connect('', mode, zone, pub),
+      host: (mode, zone, pub, ded) => this.connect('', mode, zone, pub, ded),
       quickMatch: (mode, zone) => {
         this.menu.setStatus('Finding a room…');
         void fetch(`/api/match?mode=${mode}`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((res: { code?: string | null } | null) => {
@@ -989,7 +989,7 @@ export class Game implements GameContext {
   private roomPub: boolean | null = null;
   private metaT = 0;
 
-  private connect(code: string, mode: GameMode, zone: ZoneId, pub = false): void {
+  private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false): void {
     this.roomPub = code ? null : pub;
     this.audio.init();
     this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
@@ -1043,7 +1043,7 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, this.settings.look, undefined, { mode, zone, pub });
+    net.connect(code, this.settings.name, this.settings.look, undefined, { mode, zone, pub, ded: dedicated && mode !== 'war' });
   }
 
   /** Back in the room after a dropped connection: same game, refreshed roster. */
@@ -1072,7 +1072,7 @@ export class Game implements GameContext {
         this.enemies.clear();
         this.powers?.clear();
       }
-      this.hud.showBanner(`ROOM ${room}`, isHost ? 'Share this code with up to 3 friends' : 'Joined — the host commands the Yakshas', 5);
+      this.hud.showBanner(`ROOM ${room}`, isHost ? 'Share this code with up to 3 friends' : host === 'srv' ? 'Dedicated server — the server commands the Yakshas' : 'Joined — the host commands the Yakshas', 5);
     });
   }
 

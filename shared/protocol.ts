@@ -18,6 +18,8 @@ export interface RoomMeta {
   mode: string;
   zone: number;
   pub: boolean;
+  /** The server simulates the Yakshas (dedicated host; campaign/endless only). */
+  ded?: boolean;
 }
 
 export interface RoomListing {
@@ -34,7 +36,7 @@ export function sanitizeMeta(raw: unknown): RoomMeta | null {
   const r = raw as Record<string, unknown>;
   const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war'].includes(r.mode) ? r.mode : null;
   if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || r.zone < 0 || r.zone > 9) return null;
-  return { mode, zone: r.zone, pub: r.pub === true };
+  return { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && mode !== 'war' };
 }
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 

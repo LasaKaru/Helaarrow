@@ -3,6 +3,8 @@ import {
   type ClientMessage, type PeerInfo, type RoomListing, type RoomMeta, type ServerMessage,
 } from '../shared/protocol';
 import { sanitizeChat } from '../shared/emotes';
+import { ServerSim, SERVER_HOST_ID } from './sim/ServerSim';
+import type { ZoneId } from '../shared/terrain';
 
 /** Transport-agnostic connection, so rooms are unit-testable without sockets. */
 export interface Conn {
@@ -30,6 +32,8 @@ export class Room {
   readonly members = new Map<string, Member>();
   hostId = '';
   meta: RoomMeta = { mode: 'campaign', zone: 0, pub: false };
+  /** Dedicated rooms: the server simulates the world and is the host. */
+  sim: ServerSim | null = null;
   constructor(readonly code: string) {}
 
   broadcast(msg: ServerMessage, except?: string): void {
@@ -50,6 +54,13 @@ export class RoomServer {
   readonly rate = 60;
   /** Seconds a dropped player's slot is held for a reconnect. */
   graceMs = 20_000;
+  /** Allow rooms whose world the server simulates (README §14.11). */
+  allowDedicated = true;
+
+  /** Advance every dedicated room's simulation. */
+  tick(dt: number): void {
+    for (const r of this.rooms.values()) r.sim?.tick(dt);
+  }
 
   connect(conn: Conn): Member {
     return { id: `p${this.nextId++}`, conn, info: { id: '', name: '', look: sanitizeLook(null) }, room: null, tokens: this.rate * 2, lastRefill: Date.now(), chatTimes: [], token: '', away: null };
@@ -93,7 +104,10 @@ export class RoomServer {
     const room = m.room;
     switch (msg.t) {
       case 'state':
-        if (isAvatarState(msg.s)) room.broadcast({ t: 'state', id: m.id, s: msg.s }, m.id);
+        if (isAvatarState(msg.s)) {
+          room.broadcast({ t: 'state', id: m.id, s: msg.s }, m.id);
+          room.sim?.onState(m.id, msg.s);
+        }
         break;
       case 'world':
         // Only the elected host may publish world state.
@@ -107,6 +121,7 @@ export class RoomServer {
           const e = msg.e.k === 'chat' ? { k: 'chat' as const, text: sanitizeChat(msg.e.text) } : msg.e;
           if (e.k === 'chat' && !e.text) break;
           room.broadcast({ t: 'ev', id: m.id, e }, m.id);
+          room.sim?.onEvent(m.id, e);
         }
         break;
       case 'ping':
@@ -115,7 +130,7 @@ export class RoomServer {
       case 'meta': {
         const meta = sanitizeMeta(msg.meta);
         // A migrated host doesn't know whether the room was public: keep the old flag unless told.
-        if (meta && m.id === room.hostId) room.meta = { ...meta, pub: typeof (msg.meta as { pub?: unknown }).pub === 'boolean' ? meta.pub : room.meta.pub };
+        if (meta && m.id === room.hostId && !room.sim) room.meta = { ...meta, pub: typeof (msg.meta as { pub?: unknown }).pub === 'boolean' ? meta.pub : room.meta.pub };
         break;
       }
       default:
@@ -157,6 +172,11 @@ export class RoomServer {
       code = this.newCode();
       room = new Room(code);
       room.meta = sanitizeMeta(msg.meta) ?? room.meta;
+      if (room.meta.ded && this.allowDedicated && (room.meta.mode === 'campaign' || room.meta.mode === 'endless')) {
+        const r = room;
+        r.sim = new ServerSim(r.meta.zone as ZoneId, r.meta.mode as 'campaign' | 'endless', { broadcast: (msg) => r.broadcast(msg) });
+        r.hostId = SERVER_HOST_ID;
+      } else room.meta.ded = false;
       this.rooms.set(code, room);
     }
     if (room.members.size >= MAX_ROOM_PLAYERS) {
@@ -207,6 +227,7 @@ export class RoomServer {
     const room = m.room;
     if (!room || room.members.get(m.id) !== m) return;
     room.members.delete(m.id);
+    room.sim?.onLeave(m.id);
     m.room = null;
     room.broadcast({ t: 'leave', id: m.id });
     const present = [...room.members.values()].filter((x) => !x.away);
@@ -215,7 +236,7 @@ export class RoomServer {
       this.rooms.delete(room.code);
       return;
     }
-    if (room.hostId === m.id) {
+    if (room.hostId === m.id && !room.sim) {
       // Host migration: promote the longest-connected player still here.
       room.hostId = present[0].id;
       room.broadcast({ t: 'host', id: room.hostId });

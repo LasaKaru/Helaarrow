@@ -20,7 +20,7 @@ export interface SlotSummary {
 
 export interface MenuActions {
   play(mode: GameMode, zone: ZoneId): void;
-  host(mode: GameMode, zone: ZoneId, pub: boolean): void;
+  host(mode: GameMode, zone: ZoneId, pub: boolean, dedicated?: boolean): void;
   /** Quick match: join the fullest public room of this mode, or host one. */
   quickMatch(mode: GameMode, zone: ZoneId): void;
   /** Public rooms for the server browser (null when offline). */
@@ -272,6 +272,7 @@ export class Menu {
     };
     this.status = h('div', { class: 'status' });
     const pub = h('input', { type: 'checkbox' }) as HTMLInputElement;
+    const ded = h('input', { type: 'checkbox' }) as HTMLInputElement;
     const list = h('div', { class: 'room-list' }, h('p', { class: 'small', text: 'Looking for rooms…' }));
     const refresh = (): void => {
       void this.actions.browse().then((rooms) => {
@@ -295,7 +296,8 @@ export class Menu {
           h('label', { class: 'row' }, h('span', { text: 'Mode' }), mode),
           h('label', { class: 'row' }, h('span', { text: 'Zone' }), zone),
           h('label', { class: 'row check' }, pub, h('span', { text: 'Public (listed in the server browser)' })),
-          this.button('Create room', () => { saveName(); this.actions.host(mode.value as GameMode, Number(zone.value) as ZoneId, pub.checked); }, 'primary'),
+          h('label', { class: 'row check' }, ded, h('span', { text: 'Dedicated server runs the Yakshas (Campaign / Endless)' })),
+          this.button('Create room', () => { saveName(); this.actions.host(mode.value as GameMode, Number(zone.value) as ZoneId, pub.checked, ded.checked); }, 'primary'),
           this.button('Quick match', () => { saveName(); this.actions.quickMatch(mode.value as GameMode, Number(zone.value) as ZoneId); })),
         h('div', { class: 'card' },
           h('h3', { text: 'Join a room' }),
