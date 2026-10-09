@@ -28,6 +28,10 @@ export interface Settings {
   weather: boolean;
   /** Solo kill-cam replay when you are banished. */
   killCam: boolean;
+  /** Twitch channel for stream mode (README §18); '' = off. */
+  twitchChannel: string;
+  /** Streamer privacy: hide room codes on screen. */
+  hideRoomCodes: boolean;
   cameraShake: boolean;
   headBob: boolean;
   damageNumbers: boolean;
@@ -68,6 +72,8 @@ export const DEFAULT_SETTINGS: Settings = {
   speedLines: true,
   weather: true,
   killCam: true,
+  twitchChannel: '',
+  hideRoomCodes: false,
   cameraShake: true,
   headBob: true,
   damageNumbers: true,

@@ -33,6 +33,8 @@ export interface MenuActions {
   challenges(): void;
   codex(): void;
   editor(): void;
+  /** Stream mode: start reading a Twitch channel's chat (null stops). */
+  stream(channel: string | null): void;
   map(): void;
   photo(): void;
   intro(): void;
@@ -496,7 +498,16 @@ export class Menu {
           toggle('Toggle sprint (instead of hold)', 'sprintToggle'),
           toggle('Toggle aim (instead of hold)', 'aimToggle'),
           toggle('Reduced motion (no shake, bob, speed lines, flashes)', 'reducedMotion'),
-          toggle('Readable fonts', 'readableFont'))),
+          toggle('Readable fonts', 'readableFont'),
+          h('h3', { text: 'Streaming' }),
+          (() => {
+            const ch = h('input', { class: 'field', value: this.settings.twitchChannel, maxlength: 25, placeholder: 'twitch channel' }) as HTMLInputElement;
+            return h('div', { class: 'row' }, ch,
+              this.button('Connect chat', () => { this.settings.twitchChannel = ch.value.trim(); this.actions.settingsChanged(); this.actions.stream(ch.value); }),
+              this.button('Stop', () => this.actions.stream(null), 'ghost'));
+          })(),
+          h('p', { class: 'small', text: 'Reads public chat anonymously. Viewers type !1, !2 or !3 to vote in Chat decides polls.' }),
+          toggle('Hide room codes on screen', 'hideRoomCodes'))),
       h('div', { class: 'stack row-end' }, this.back(this.returnTo)),
     );
   }

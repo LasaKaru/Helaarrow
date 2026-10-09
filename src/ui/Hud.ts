@@ -70,6 +70,7 @@ export class Hud {
   private readonly comboEl: HTMLDivElement;
   private readonly omenChip: HTMLDivElement;
   private readonly warBar: HTMLDivElement;
+  readonly streamWidget: HTMLDivElement;
   private warKey = '';
   private readonly levelFill: HTMLDivElement;
   private readonly levelText: HTMLSpanElement;
@@ -142,6 +143,8 @@ export class Hud {
     this.comboEl = h('div', { class: 'combo hidden' });
     this.omenChip = h('div', { class: 'omen-chip hidden' });
     this.warBar = h('div', { class: 'warbar hidden' });
+    this.streamWidget = h('div', { class: 'stream-widget hidden' });
+    this.root.append(this.streamWidget);
     this.root.append(this.weatherChip, this.comboEl, this.omenChip, this.warBar);
     this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);

@@ -53,6 +53,9 @@ import { War } from './War';
 import { Replay } from './Replay';
 import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
+import { StreamMode } from './StreamMode';
+import { cleanChannel, type StreamEffect } from '../../shared/twitch';
+import type { WeatherKind } from '../../shared/weather';
 import type { MapDef } from '../../shared/maps';
 import { PVP_DAMAGE, RESPAWN_TIME, TEAM_NAMES, owner as siteOwner } from '../../shared/war';
 import { CURSES, applyRunMods, curseEffects, rollBoons, scoreMultiplier, type CurseDef } from '../../shared/modifiers';
@@ -142,6 +145,9 @@ export class Game implements GameContext {
   editor!: Editor;
   /** The custom map being played (README §17). */
   customMap: MapDef | null = null;
+  stream!: StreamMode;
+  /** Weather forced by a stream poll until a time. */
+  private streamWeather: { kind: WeatherKind; until: number } | null = null;
   private wasDowned = false;
   /** Joined as a spectator: invisible, invulnerable, watching. */
   spectating = false;
@@ -388,6 +394,15 @@ export class Game implements GameContext {
       author: () => self2.settings.name,
     }, container);
     window.addEventListener('keydown', (e) => this.editor.key(e));
+    this.stream = new StreamMode({
+      get time() { return self2.time; },
+      playing: () => self2.state === 'playing',
+      apply: (fx, voters) => self2.applyStreamEffect(fx, voters),
+      toast: (t) => self2.hud.toast(t),
+      playerPos: () => self2.player.pos,
+    }, this.hud.streamWidget, this.hud.labels);
+    const savedChannel = cleanChannel(this.settings.twitchChannel ?? '');
+    if (savedChannel) this.stream.chat.connect(savedChannel);
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self2 = this;
     this.cutscene = new CutscenePlayer(this.overlay, this.cam.camera, () => this.player.pos);
@@ -488,6 +503,16 @@ export class Game implements GameContext {
       challenges: () => this.openChallenges(),
       codex: () => this.openCodex(),
       editor: () => this.openEditor(),
+      stream: (channel) => {
+        if (channel === null) {
+          this.stream.stop();
+          this.hud.toast('📺 Stream mode off');
+          return;
+        }
+        const c = cleanChannel(channel);
+        if (!c) this.menu.setStatus('Enter a valid Twitch channel name.');
+        else this.stream.chat.connect(c);
+      },
       map: () => this.openMap(),
       photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
@@ -1126,7 +1151,7 @@ export class Game implements GameContext {
         this.enemies.clear();
         this.powers?.clear();
       }
-      this.hud.showBanner(`ROOM ${room}`, isHost ? 'Share this code with up to 3 friends' : host === 'srv' ? 'Dedicated server — the server commands the Yakshas' : 'Joined — the host commands the Yakshas', 5);
+      this.hud.showBanner(`ROOM ${this.settings.hideRoomCodes ? '••••' : room}`, isHost ? 'Share this code with up to 3 friends' : host === 'srv' ? 'Dedicated server — the server commands the Yakshas' : 'Joined — the host commands the Yakshas', 5);
     });
   }
 
@@ -1425,6 +1450,8 @@ export class Game implements GameContext {
     const drop = rollLoot(tier, Math.random);
     if (drop) this.loot.dropItem(e.pos, drop);
     this.profile.discover(`yaksha-${['grunt', 'brute', 'thrower', 'warden'][e.kind] ?? 'grunt'}`);
+    const chatName = this.stream.nameOf(e.id);
+    if (chatName) this.hud.feedLine(`📺 ${chatName}'s Yaksha was banished`);
     // Crafting materials go straight into the bag (README §22.3).
     if (!this.tutorial.active) {
       for (const [m, n] of rollMaterials(e.kind, (e.mask ?? -1) >= 0, Math.random)) this.gainMaterial(m, n, e.pos);
@@ -2003,6 +2030,55 @@ export class Game implements GameContext {
     });
   }
 
+  // --- Stream mode (README §18) ---------------------------------------------------------------
+  /** Land a poll's winning effect. Chat-spawned Yakshas wear their voters' names. */
+  applyStreamEffect(fx: StreamEffect, voters: string[]): void {
+    const p = this.player;
+    const near = (d: number): [number, number] => {
+      const a = Math.random() * Math.PI * 2;
+      return [p.pos.x + Math.cos(a) * d, p.pos.z + Math.sin(a) * d];
+    };
+    const spawn = (kind: EnemyKind, name: string | undefined): void => {
+      const [x, z] = near(18 + Math.random() * 6);
+      if (this.authority) {
+        const e = this.enemies.spawn(kind, x, z, -1);
+        this.effects.spawnBeam(e.pos, 40, 1.4, 0x8f6bff);
+        if (name) this.stream.name(e.id, name);
+      } else this.requestSpawn(kind, x, z);
+    };
+    switch (fx.id) {
+      case 'pack':
+        for (let i = 0; i < 4; i++) spawn(i === 3 ? EnemyKind.Thrower : EnemyKind.Grunt, voters[i]);
+        break;
+      case 'brute':
+        spawn(EnemyKind.Brute, voters[0]);
+        break;
+      case 'storm':
+      case 'mist':
+        this.streamWeather = { kind: fx.id === 'storm' ? 'storm' : 'mist', until: this.time + 60 };
+        break;
+      case 'heal':
+        p.heal(PLAYER_MAX_HEALTH);
+        this.effects.ring(p.pos, 3, 0x2f7a3a, 0.6);
+        break;
+      case 'ink':
+        p.addInk(100);
+        this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + 2);
+        break;
+      case 'treasure':
+        this.inventory.addShards(60);
+        this.inventory.add('mat-resin', 3);
+        this.inventory.add('mat-petal', 2);
+        this.effects.confettiBurst(p.pos.clone().setY(p.pos.y + 3), 80, [0xf2c22e, 0x8f6bff, 0xe0102f], 10);
+        break;
+      case 'freeze':
+        if (this.authority) for (const e of this.enemies.enemies.values()) if (e.alive) this.enemies.stun(e.id, 4);
+        break;
+    }
+    this.hud.showBanner('CHAT CHOSE', `${fx.icon} ${fx.name} · ${voters.length} vote${voters.length === 1 ? '' : 's'}`, 3);
+    this.audio.horn();
+  }
+
   // --- Map editor & custom maps (README §17) ------------------------------------------------
   private openEditor(): void {
     if (this.state !== 'title') return;
@@ -2352,7 +2428,9 @@ export class Game implements GameContext {
       this.siege.mode === 'endless' && this.siege.curses.includes('nightfall') ? 0.8 : 0);
     // Weather (README §8.4): follows the shared schedule unless photo mode or the tutorial pins it.
     this.weather.enabled = this.settings.weather && this.state !== 'title';
+    if (this.streamWeather && this.time > this.streamWeather.until) this.streamWeather = null;
     this.weather.override = this.photo.active ? this.photo.look.weather : this.tutorial.active ? 'clear'
+      : this.streamWeather ? this.streamWeather.kind
       : this.siege.mode === 'endless' && this.siege.curses.includes('tempest') ? 'storm' : null;
     this.weather.update(realDt, playing && !this.photo.active);
     const wx = this.weather.mix;
@@ -2454,6 +2532,7 @@ export class Game implements GameContext {
         this.driveAcc %= 1;
       }
     }
+    this.stream.update(dt, this.enemies.enemies, this.cam.camera, this.width, this.height);
     this.xpFlushT -= realDt;
     if (this.xpPending > 0 && this.xpFlushT <= 0) {
       this.hud.reactionText(this.player.pos.clone().setY(this.player.pos.y + 2.4), `+${this.xpPending} XP`, '#5a3fd6');
@@ -2800,7 +2879,7 @@ export class Game implements GameContext {
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
     this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {
-      this.hud.setNetInfo(`ROOM ${this.net.room} · ${this.net.ping} ms${this.authority ? ' · HOST' : ''}`);
+      this.hud.setNetInfo(`ROOM ${this.settings.hideRoomCodes ? '••••' : this.net.room} · ${this.net.ping} ms${this.authority ? ' · HOST' : ''}`);
     } else this.hud.setNetInfo('');
 
     // Objective line.
