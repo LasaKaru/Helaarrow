@@ -570,3 +570,18 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .room-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; margin: 4px 0; }
 .room-row { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; text-align: left; background: var(--paper); border: 2px solid var(--ink); padding: 4px 8px; cursor: pointer; font: inherit; }
 .room-row:hover { background: #e6ecff; }
+
+/* Map editor & Workshop (README §17). */
+.editor-panel { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 300px; overflow-y: auto; background: var(--paper); border: 3px solid var(--ink); box-shadow: 5px 5px 0 rgba(17, 17, 17, 0.8); padding: 10px 12px; z-index: 20; }
+.editor-panel.hidden { display: none; }
+.editor-panel h2 { margin: 0 0 6px; font-family: var(--brush); }
+.editor-panel .stack { display: flex; flex-direction: column; gap: 5px; }
+.palette { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0; }
+.pal { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 2px solid var(--ink); background: var(--paper); cursor: pointer; font: inherit; }
+.pal span { font-size: 20px; }
+.pal small { font-size: 10px; }
+.pal.on { background: #e6ecff; box-shadow: 2px 2px 0 #1e3bd6; }
+.ws-list h3 { margin: 10px 0 4px; }
+.ws-row { display: flex; gap: 4px; align-items: center; font-size: 12px; border-bottom: 1px dashed rgba(17, 17, 17, 0.25); padding: 3px 0; }
+.ws-row span { flex: 1; }
+@media (max-width: 760px) { .editor-panel { width: auto; right: 12px; top: auto; height: 45vh; } }

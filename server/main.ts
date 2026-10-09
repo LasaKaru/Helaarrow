@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { RoomServer } from './rooms';
 import { LeaderboardApi } from './leaderboard';
+import { MapStore } from './maps';
 import { MAX_MESSAGE_BYTES, type ServerMessage } from '../shared/protocol';
 
 /**
@@ -28,6 +29,7 @@ const MIME: Record<string, string> = {
 };
 
 const leaderboards = new LeaderboardApi();
+const maps = new MapStore();
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
@@ -39,6 +41,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
       return;
     }
+    if (maps.handle(req, res, url)) return;
     if (!leaderboards.handle(req, res, url)) res.writeHead(404, { 'content-type': 'application/json' }).end('{"error":"not found"}');
     return;
   }

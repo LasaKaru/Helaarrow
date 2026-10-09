@@ -32,6 +32,7 @@ export interface MenuActions {
   skills(): void;
   challenges(): void;
   codex(): void;
+  editor(): void;
   map(): void;
   photo(): void;
   intro(): void;
@@ -182,6 +183,7 @@ export class Menu {
         this.button('Hero Skills', () => this.actions.skills()),
         this.button('Challenges', () => this.actions.challenges()),
         this.button('Achievements & Codex', () => this.actions.codex()),
+        this.button('Map Editor & Workshop', () => this.actions.editor()),
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),

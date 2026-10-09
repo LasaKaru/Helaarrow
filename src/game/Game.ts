@@ -51,6 +51,9 @@ import { BoonPicker } from '../ui/BoonPicker';
 import type { RoomListing } from '../../shared/protocol';
 import { War } from './War';
 import { Replay } from './Replay';
+import { Editor } from './Editor';
+import { buildProps } from '../world/CustomProps';
+import type { MapDef } from '../../shared/maps';
 import { PVP_DAMAGE, RESPAWN_TIME, TEAM_NAMES, owner as siteOwner } from '../../shared/war';
 import { CURSES, applyRunMods, curseEffects, rollBoons, scoreMultiplier, type CurseDef } from '../../shared/modifiers';
 import { buildChallengesPanel } from '../ui/ChallengesPanel';
@@ -136,6 +139,9 @@ export class Game implements GameContext {
   private war: War | null = null;
   /** Kill-cam recorder and player (README §16.4). */
   private readonly replay = new Replay();
+  editor!: Editor;
+  /** The custom map being played (README §17). */
+  customMap: MapDef | null = null;
   private wasDowned = false;
   /** Joined as a spectator: invisible, invulnerable, watching. */
   spectating = false;
@@ -361,6 +367,29 @@ export class Game implements GameContext {
     });
     this.overlay = new CinematicOverlay(container);
     this.boons = new BoonPicker(container);
+    this.editor = new Editor({
+      get camera() { return self2.cam.camera; },
+      get scene() { return self2.scene; },
+      get canvas() { return self2.renderer.domElement; },
+      get mats() { return self2.zoneMats; },
+      zoneId: () => self2.zone.id,
+      switchZone: async (id) => {
+        if (self2.syncZoneLoads) self2.loadZone(id as ZoneId);
+        else await self2.loadZoneAsync(id as ZoneId);
+        self2.enemies.clear();
+      },
+      play: (map) => {
+        self2.editor.close();
+        self2.playCustomMap(map);
+      },
+      exit: () => self2.closeEditor(),
+      toast: (t) => self2.hud.toast(t),
+      click: () => self2.audio.ui(),
+      author: () => self2.settings.name,
+    }, container);
+    window.addEventListener('keydown', (e) => this.editor.key(e));
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self2 = this;
     this.cutscene = new CutscenePlayer(this.overlay, this.cam.camera, () => this.player.pos);
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
@@ -458,6 +487,7 @@ export class Game implements GameContext {
       skills: () => this.openSkills(),
       challenges: () => this.openChallenges(),
       codex: () => this.openCodex(),
+      editor: () => this.openEditor(),
       map: () => this.openMap(),
       photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
@@ -502,6 +532,8 @@ export class Game implements GameContext {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.pause();
     });
+    const mapLink = new URLSearchParams(location.search).get('map');
+    if (mapLink && /^[a-z0-9]{1,12}$/.test(mapLink)) window.setTimeout(() => void this.editor.fetchMap(mapLink, true), 300);
     const invite = new URLSearchParams(location.search).get('join');
     if (invite && /^[A-Za-z0-9]{4,6}$/.test(invite)) {
       // Invite link: skip the intro and join the party's room.
@@ -653,7 +685,7 @@ export class Game implements GameContext {
   // --- GameContext ----------------------------------------------------------------------------
   /** Story chapters run in the solo campaign once the tutorial is done. */
   get storyOn(): boolean {
-    return !this.net && this.siege.mode === 'campaign' && this.state !== 'title' && !this.tutorial.active;
+    return !this.net && this.siege.mode === 'campaign' && this.state !== 'title' && !this.tutorial.active && !this.customMap;
   }
 
   get isAuthority(): boolean {
@@ -965,6 +997,11 @@ export class Game implements GameContext {
 
   private quitToTitle(): void {
     this.saveNow();
+    if (this.customMap) {
+      // Drop the custom props and sites with a fresh copy of the zone.
+      this.customMap = null;
+      window.setTimeout(() => this.loadZone(this.zone.id), 0);
+    }
     if (this.spectating) {
       this.spectating = false;
       this.player.model.setVisible(true);
@@ -1966,6 +2003,56 @@ export class Game implements GameContext {
     });
   }
 
+  // --- Map editor & custom maps (README §17) ------------------------------------------------
+  private openEditor(): void {
+    if (this.state !== 'title') return;
+    this.intro?.abort();
+    this.intro = null;
+    this.overlay.show(false);
+    this.attract.stop();
+    this.enemies.clear();
+    this.menu.show('none');
+    this.hud.show(false);
+    this.player.model.setVisible(false);
+    this.overlay.fade(0);
+    void this.editor.open();
+  }
+
+  private closeEditor(): void {
+    this.editor.close();
+    this.player.model.setVisible(true);
+    this.menu.show('title');
+    this.attract.start();
+  }
+
+  /** Play a custom map: its zone, props, banner sites, spawn and Warden ring. */
+  playCustomMap(map: MapDef): void {
+    this.player.model.setVisible(true);
+    this.customMap = map;
+    this.startGame('campaign', map.zone as ZoneId, false, null, () => this.applyCustomMap(map));
+  }
+
+  private applyCustomMap(map: MapDef): void {
+    const { group } = buildProps(map.props, this.zoneMats, this.world.colliders);
+    this.world.group.add(group);
+    if (map.sites.length) {
+      const sites = map.sites.map(([x, z]) => [x, z] as [number, number]);
+      this.zone = { ...this.zone, sites, siteNames: sites.map((_, i) => `Banner ${'ABC'[i]}`), boss: map.boss ?? this.zone.boss };
+      this.siege = this.makeSiege('campaign');
+      const banners = this.world.siteBanners;
+      sites.forEach(([x, z], i) => banners[i]?.group.position.set(x, this.world.heightAt(x, z), z));
+      const boss = banners[banners.length - 1];
+      boss.group.position.set(this.zone.boss[0], this.world.heightAt(this.zone.boss[0], this.zone.boss[1]), this.zone.boss[1]);
+      this.syncBanners();
+    }
+    if (map.spawn) {
+      this.player.spawn(map.spawn[0], map.spawn[1], map.spawn[2]);
+      this.cam.yaw = map.spawn[2];
+      this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
+    }
+    this.hud.showBanner(map.name.toUpperCase(), `A custom map${map.author ? ` by ${map.author}` : ''}`, 4);
+  }
+
   /** Achievements & Lore Codex (README §16.3). */
   private openCodex(): void {
     const fromTitle = this.state === 'title';
@@ -2443,6 +2530,7 @@ export class Game implements GameContext {
     // Camera.
     if (this.state === 'title') {
       if (this.intro) this.intro.update(realDt);
+      else if (this.editor.active) this.editor.update(realDt, this.input);
       else if (this.attract.active) this.attract.direct(realDt, this.cam.camera, this.menu.current === 'wardrobe');
       else this.updateTitleCamera(realDt);
       this.player.model.setFirstPerson(false);
