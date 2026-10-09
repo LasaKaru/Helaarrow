@@ -26,6 +26,8 @@ export interface Settings {
   speedLines: boolean;
   /** Dynamic weather (rain, mist, storms, sandstorms). */
   weather: boolean;
+  /** Solo kill-cam replay when you are banished. */
+  killCam: boolean;
   cameraShake: boolean;
   headBob: boolean;
   damageNumbers: boolean;
@@ -65,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   grain: 1,
   speedLines: true,
   weather: true,
+  killCam: true,
   cameraShake: true,
   headBob: true,
   damageNumbers: true,

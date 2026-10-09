@@ -261,6 +261,7 @@ export class Player {
   }
 
   takeDamage(dmg: number, from: THREE.Vector3, camYaw: number): void {
+    this.lastHitFrom.copy(from);
     dmg = Math.round(dmg * this.skills.damageTaken);
     if (this.downed || this.iFrames > 0 || dmg <= 0) return;
     if (this.shield > 0) {
@@ -940,6 +941,21 @@ export class Player {
   get crowBoosting(): boolean {
     return this.isCrow && this.crowBoost;
   }
+
+  /** Snapshot of the visible pose (kill-cam recording). */
+  pose(): { anim: AnimInput; aim: [number, number, number]; drawing: boolean } {
+    return { anim: { ...this.anim, seated: null }, aim: [this.aimDir.x, this.aimDir.y, this.aimDir.z], drawing: this.drawing };
+  }
+
+  /** Put a recorded pose back on the model (kill-cam playback); the simulation is untouched. */
+  applyPose(x: number, y: number, z: number, yaw: number, anim: AnimInput, aim: [number, number, number], drawing: boolean, dt: number): void {
+    this.model.root.position.set(x, y, z);
+    this.model.root.rotation.set(0, yaw, 0, 'YXZ');
+    this.model.update({ ...anim, dt }, new THREE.Vector3(...aim), drawing);
+  }
+
+  /** Where the last hit came from (kill-cam: who banished you). */
+  readonly lastHitFrom = new THREE.Vector3();
 
   private animate(dt: number, cam: CameraRig): void {
     if (this.isCrow) return;

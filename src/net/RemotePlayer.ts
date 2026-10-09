@@ -67,7 +67,12 @@ export class RemotePlayer {
     this.bubbleT = 5;
   }
 
+  /** Spectators send flag 256 and stay invisible. */
+  spectator = false;
+  private wasSpectator = false;
+
   push(s: AvatarState): void {
+    this.spectator = (s.f & 256) !== 0;
     this.buffer.push({ t: performance.now(), s });
     if (this.buffer.length > 30) this.buffer.shift();
     if (!this.lastState) {
@@ -113,10 +118,11 @@ export class RemotePlayer {
     const crow = (f & 4) !== 0;
     this.downed = (f & 32) !== 0;
     this.health = s.h;
-    if (crow !== this.isCrow) {
+    if (crow !== this.isCrow || this.spectator !== this.wasSpectator) {
       this.isCrow = crow;
-      this.model.setVisible(!crow);
-      this.crow.root.visible = crow;
+      this.wasSpectator = this.spectator;
+      this.model.setVisible(!crow && !this.spectator);
+      this.crow.root.visible = crow && !this.spectator;
     }
     if (crow) {
       this.crow.root.position.copy(this.pos);
@@ -175,7 +181,7 @@ export class RemotePlayer {
     }
     // Nameplate.
     const p = this.pos.clone().setY(this.pos.y + (crow ? 1.2 : 2.1)).project(camera);
-    const visible = p.z < 1 && p.z > -1;
+    const visible = p.z < 1 && p.z > -1 && !this.spectator;
     this.label.style.display = visible ? 'block' : 'none';
     if (visible) {
       this.label.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px)`;

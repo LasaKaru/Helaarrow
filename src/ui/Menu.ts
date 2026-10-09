@@ -25,7 +25,7 @@ export interface MenuActions {
   quickMatch(mode: GameMode, zone: ZoneId): void;
   /** Public rooms for the server browser (null when offline). */
   browse(): Promise<RoomListing[] | null>;
-  join(code: string): void;
+  join(code: string, spectate?: boolean): void;
   resume(): void;
   inventory(): void;
   journal(): void;
@@ -308,6 +308,12 @@ export class Menu {
             if (c.length < 4) this.setStatus('Enter the 4-letter room code.');
             else this.actions.join(c);
           }, 'primary'),
+          this.button('Watch as spectator', () => {
+            saveName();
+            const c = sanitizeRoom(code.value);
+            if (c.length < 4) this.setStatus('Enter the 4-letter room code.');
+            else this.actions.join(c, true);
+          }, 'ghost'),
           h('h3', { text: 'Public rooms' }), list,
           this.button('Refresh', () => refresh(), 'ghost'))),
       this.status,
@@ -475,6 +481,7 @@ export class Menu {
           slider('Paper grain', 'grain', 0, 2, 0.05),
           toggle('Speed lines', 'speedLines'),
           toggle('Dynamic weather', 'weather'),
+          toggle('Kill-cam replays (solo)', 'killCam'),
           toggle('Day / night cycle', 'dayCycle'),
           h('h3', { text: 'Interface' }),
           toggle('Damage numbers', 'damageNumbers'),

@@ -50,6 +50,7 @@ import { placeId } from '../../shared/codex';
 import { BoonPicker } from '../ui/BoonPicker';
 import type { RoomListing } from '../../shared/protocol';
 import { War } from './War';
+import { Replay } from './Replay';
 import { PVP_DAMAGE, RESPAWN_TIME, TEAM_NAMES, owner as siteOwner } from '../../shared/war';
 import { CURSES, applyRunMods, curseEffects, rollBoons, scoreMultiplier, type CurseDef } from '../../shared/modifiers';
 import { buildChallengesPanel } from '../ui/ChallengesPanel';
@@ -133,6 +134,13 @@ export class Game implements GameContext {
   private cursesSeen = 0;
   /** Banner War controller while the mode is 'war' (README §14.9). */
   private war: War | null = null;
+  /** Kill-cam recorder and player (README §16.4). */
+  private readonly replay = new Replay();
+  private wasDowned = false;
+  /** Joined as a spectator: invisible, invulnerable, watching. */
+  spectating = false;
+  /** Spectate target index among living allies. */
+  private watchIndex = 0;
   private warTeamSeen = -1;
   private warEnded = false;
   private movesSeen = 0;
@@ -439,7 +447,11 @@ export class Game implements GameContext {
       },
       browse: () => fetch('/api/rooms').then((r) => (r.ok ? r.json() : null)).then((res: { rooms?: RoomListing[] } | null) => res?.rooms ?? null).catch(() => null),
       invite: () => (this.net?.room ? `${location.origin}${location.pathname}?join=${this.net.room}` : null),
-      join: (code) => this.connect(code, 'campaign', this.zone.id),
+      join: (code, spectate) => {
+        this.spectating = !!spectate;
+        this.player.model.setVisible(!spectate);
+        this.connect(code, 'campaign', this.zone.id);
+      },
       resume: () => this.resume(),
       inventory: () => this.openInventory(false),
       journal: () => this.openJournal(),
@@ -651,9 +663,9 @@ export class Game implements GameContext {
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
     if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
-      list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name });
+      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name });
     }
-    for (const r of this.remotes.values()) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
+    for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
     if (this.state === 'playing' || this.state === 'paused') list.push(...this.festivals.targets());
     return list;
@@ -953,6 +965,11 @@ export class Game implements GameContext {
 
   private quitToTitle(): void {
     this.saveNow();
+    if (this.spectating) {
+      this.spectating = false;
+      this.player.model.setVisible(true);
+    }
+    this.replay.clear();
     this.slot = null;
     this.tutorial.stop();
     this.menu.tutorialActive = false;
@@ -1876,6 +1893,59 @@ export class Game implements GameContext {
     }
   }
 
+  // --- Kill-cam & spectating (README §16.4) ------------------------------------------------
+  /** The ally the camera follows: while down in co-op, or always as a spectator. */
+  private watchTarget(): RemotePlayer | null {
+    if (!this.net || this.state !== 'playing') return null;
+    if (!this.spectating && !this.player.downed) return null;
+    const allies = [...this.remotes.values()].filter((r) => !r.downed && !r.spectator);
+    if (!allies.length) return null;
+    if (this.input.pressed('inkNext') || this.input.pressed('interact')) this.watchIndex++;
+    if (this.input.pressed('inkPrev')) this.watchIndex--;
+    const r = allies[((this.watchIndex % allies.length) + allies.length) % allies.length];
+    this.hud.setDowned(`${this.spectating ? 'SPECTATING' : 'DOWN — watching'} ${r.name} · [${this.keyFor('interact')}] next`);
+    return r;
+  }
+
+  /** Solo death: replay the last seconds from behind whoever banished you. */
+  private maybeKillCam(): void {
+    const downed = this.player.downed;
+    const fresh = downed && !this.wasDowned;
+    this.wasDowned = downed;
+    if (!fresh || this.net || !this.settings.killCam || this.tutorial.active || this.state !== 'playing') return;
+    const ok = this.replay.start(this.player, this.enemies.enemies, this.player.lastHitFrom, () => {
+      this.overlay.show(false);
+      this.hud.cinematic(false);
+    });
+    if (!ok) return;
+    const killer = this.replay.killerId !== null ? this.enemies.enemies.get(this.replay.killerId) : undefined;
+    this.overlay.show(true);
+    this.overlay.setCaption(`KILL CAM — banished by ${killer ? ENEMIES[killer.kind].name : 'the Yakshas'}`);
+    this.hud.cinematic(true);
+    const skip = (): void => {
+      window.removeEventListener('keydown', skip);
+      this.replay.stop(this.player, this.enemies.enemies, this.cam.camera);
+    };
+    window.setTimeout(() => window.addEventListener('keydown', skip), 600);
+  }
+
+  private updateKillCam(realDt: number): void {
+    const alive = this.replay.update(realDt * 0.75, this.player, this.enemies.enemies, this.cam.camera);
+    if (!alive) return;
+    const cam = this.cam.camera;
+    const f = this.replay.focus;
+    if (this.replay.killerId !== null) {
+      // Over the killer's shoulder, looking at you.
+      const k = this.replay.killerPos, fw = this.replay.killerFwd;
+      cam.position.set(k.x - fw.x * 4 + fw.z * 1.4, k.y + 2.6, k.z - fw.z * 4 - fw.x * 1.4);
+    } else {
+      const a = performance.now() * 0.0004;
+      cam.position.set(f.x + Math.sin(a) * 6, f.y + 2.5, f.z + Math.cos(a) * 6);
+    }
+    cam.position.y = Math.max(cam.position.y, this.world.heightAt(cam.position.x, cam.position.z) + 0.6);
+    cam.lookAt(f);
+  }
+
   /** An Omen fell (README §6.4): announce the curse, then offer three boons. */
   private onOmen(c: CurseDef): void {
     const curses = this.siege.curses;
@@ -2168,6 +2238,7 @@ export class Game implements GameContext {
     }
     let dt = this.state === 'paused' && !this.net ? 0 : realDt;
     if (this.photo.active && !this.net) dt = realDt * this.photo.timeScale;
+    if (this.replay.playing) dt = 0;
     if (this.boons.open) {
       if (!this.net) dt = 0;
       (['ink1', 'ink2', 'ink3'] as const).forEach((a, i) => { if (this.input.pressed(a)) this.boons.pick(i); });
@@ -2257,12 +2328,13 @@ export class Game implements GameContext {
     const titleBot = this.state === 'title' && this.attract.active;
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
-    this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active) || titleBot);
+    if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating) || titleBot);
     this.attract.input.endFrame();
     if (titleBot) {
       this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
     }
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
+    if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.updateWar(dt, playing);
     // Host keeps the room's server-browser listing current.
@@ -2306,7 +2378,7 @@ export class Game implements GameContext {
 
     this.vehicles.update(dt, this.localId, this.world.colliders);
     if (playing) this.updateRamming();
-    this.enemies.update(dt, this.cam.camera);
+    if (!this.replay.playing) this.enemies.update(dt, this.cam.camera);
     this.siege.update(dt);
     this.arrows.update(dt, this.cam.camera);
     this.effects.update(dt, this.cam.camera);
@@ -2382,10 +2454,17 @@ export class Game implements GameContext {
       this.player.model.setFirstPerson(this.cam.firstPerson && !this.player.isCrow && !this.player.downed);
       const pivot = this.player.pivot(new THREE.Vector3());
       const eye = this.player.isCrow ? pivot : this.player.eye(new THREE.Vector3());
-      this.cam.update(realDt, pivot, eye, this.world, this.player.speed);
+      const watch = this.watchTarget();
+      if (watch) {
+        // Spectating an ally (while down in co-op, or as a spectator).
+        const wp = watch.pos.clone().setY(watch.pos.y + 1.5);
+        this.cam.update(realDt, wp, wp, this.world, 0);
+      } else this.cam.update(realDt, pivot, eye, this.world, this.player.speed);
+      if (this.replay.playing) this.updateKillCam(realDt);
+      else if (playing && !this.net) this.replay.record(dt, this.time, this.player, this.enemies.enemies.values());
       // Story cutscenes take the camera (the world keeps moving).
       if (this.cutscene.active) this.cutscene.update(realDt);
-      this.hud.cinematic(this.cutscene.active);
+      this.hud.cinematic(this.cutscene.active || this.replay.playing);
     }
     if (this.photo.active) {
       const look = this.input.pointerLocked ? this.input.look(realDt) : { x: 0, y: 0 };
@@ -2412,6 +2491,7 @@ export class Game implements GameContext {
       if (this.stateSendT <= 0) {
         this.stateSendT = 1 / 20;
         const st = this.player.netState();
+        if (this.spectating) st.f |= 256;
         if (this.player.vehicle) st.v = [this.player.vehicle.id, ...this.player.vehicle.pose()];
         this.net.sendState(st);
       }
