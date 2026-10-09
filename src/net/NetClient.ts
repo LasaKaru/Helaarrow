@@ -1,10 +1,12 @@
 import {
   PROTOCOL_VERSION, type ClientMessage, type ServerMessage, type PlayerLook, type AvatarState, type GameEvent,
-  type WorldSnapshot, type PeerInfo,
+  type WorldSnapshot, type PeerInfo, type RoomMeta,
 } from '../../shared/protocol';
 
 export interface NetHandlers {
-  onWelcome(id: string, room: string, host: string, peers: PeerInfo[]): void;
+  onWelcome(id: string, room: string, host: string, peers: PeerInfo[], resumed: boolean): void;
+  /** The connection dropped and we are trying again (attempt 1..). */
+  onReconnecting?(attempt: number): void;
   onJoin(peer: PeerInfo): void;
   onLeave(id: string): void;
   onHost(id: string): void;
@@ -28,6 +30,14 @@ export class NetClient {
   ping = 0;
   private pingTimer = 0;
   private closedByUser = false;
+  /** Session token from the server, used to reclaim our slot after a drop. */
+  private token = '';
+  private args: { name: string; look: PlayerLook; url?: string; meta?: RoomMeta } | null = null;
+  private attempts = 0;
+  private retryTimer = 0;
+  /** True from the first welcome until close(). */
+  private joined = false;
+  reconnecting = false;
 
   constructor(private readonly handlers: NetHandlers) {}
 
@@ -39,14 +49,20 @@ export class NetClient {
     return this.id !== '' && this.id === this.hostId;
   }
 
-  connect(room: string, name: string, look: PlayerLook, url?: string): void {
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const target = url ?? `${proto}//${location.host}/ws`;
+  connect(room: string, name: string, look: PlayerLook, url?: string, meta?: RoomMeta): void {
+    this.args = { name, look, url, meta };
     this.closedByUser = false;
+    this.open(room);
+  }
+
+  private open(room: string): void {
+    const a = this.args!;
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const target = a.url ?? `${proto}//${location.host}/ws`;
     const ws = new WebSocket(target);
     this.ws = ws;
     ws.onopen = () => {
-      this.send({ t: 'hello', v: PROTOCOL_VERSION, room, name, look });
+      this.send({ t: 'hello', v: PROTOCOL_VERSION, room, name: a.name, look: a.look, token: this.token || undefined, meta: a.meta });
       this.pingTimer = window.setInterval(() => this.send({ t: 'ping', n: performance.now() }), 2000);
     };
     ws.onmessage = (ev) => {
@@ -58,20 +74,38 @@ export class NetClient {
       }
       this.dispatch(msg);
     };
-    ws.onerror = () => this.handlers.onError('Could not reach the game server.');
+    ws.onerror = () => {
+      if (!this.reconnecting) this.handlers.onError('Could not reach the game server.');
+    };
     ws.onclose = () => {
       window.clearInterval(this.pingTimer);
-      if (!this.closedByUser) this.handlers.onClose('Disconnected from the server.');
+      if (this.closedByUser || this.ws !== ws) return;
+      // Dropped mid-game: retry with backoff (1, 2, 4, 8, 8 s), keeping our room and token.
+      if (this.joined && this.attempts < 5) {
+        this.reconnecting = true;
+        this.attempts++;
+        this.handlers.onReconnecting?.(this.attempts);
+        this.retryTimer = window.setTimeout(() => this.open(this.room), Math.min(8000, 1000 * 2 ** (this.attempts - 1)));
+        return;
+      }
+      this.reconnecting = false;
+      this.handlers.onClose('Disconnected from the server.');
     };
   }
 
   private dispatch(msg: ServerMessage): void {
     switch (msg.t) {
-      case 'welcome':
+      case 'welcome': {
+        const resumed = this.reconnecting;
         this.id = msg.id;
         this.room = msg.room;
         this.hostId = msg.host;
-        this.handlers.onWelcome(msg.id, msg.room, msg.host, msg.peers);
+        if (msg.token) this.token = msg.token;
+        this.joined = true;
+        this.reconnecting = false;
+        this.attempts = 0;
+        this.handlers.onWelcome(msg.id, msg.room, msg.host, msg.peers, resumed);
+      }
         break;
       case 'join':
         this.handlers.onJoin(msg.peer);
@@ -113,12 +147,20 @@ export class NetClient {
     this.send({ t: 'world', w });
   }
 
+  /** Host: keep the room's public listing current. */
+  sendMeta(meta: RoomMeta): void {
+    this.send({ t: 'meta', meta });
+  }
+
   sendEvent(e: GameEvent): void {
     this.send({ t: 'ev', e });
   }
 
   close(): void {
     this.closedByUser = true;
+    this.joined = false;
+    this.reconnecting = false;
+    window.clearTimeout(this.retryTimer);
     window.clearInterval(this.pingTimer);
     this.ws?.close();
     this.ws = null;

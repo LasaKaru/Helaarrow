@@ -32,6 +32,13 @@ const leaderboards = new LeaderboardApi();
 const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
+    // Server browser and quick match (README §14.10).
+    if (url.pathname === '/api/rooms' || url.pathname === '/api/match') {
+      const mode = url.searchParams.get('mode') ?? undefined;
+      const body = url.pathname === '/api/rooms' ? { rooms: rooms.list(mode) } : { code: rooms.match(mode ?? 'campaign') };
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
+      return;
+    }
     if (!leaderboards.handle(req, res, url)) res.writeHead(404, { 'content-type': 'application/json' }).end('{"error":"not found"}');
     return;
   }

@@ -12,6 +12,30 @@ import { EMOTES, CHAT_MAX } from './emotes';
 
 export const PROTOCOL_VERSION = 1;
 export const MAX_ROOM_PLAYERS = 4;
+
+/** Public room listing info (README §14.10). */
+export interface RoomMeta {
+  mode: string;
+  zone: number;
+  pub: boolean;
+}
+
+export interface RoomListing {
+  code: string;
+  host: string;
+  mode: string;
+  zone: number;
+  players: number;
+  max: number;
+}
+
+export function sanitizeMeta(raw: unknown): RoomMeta | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war'].includes(r.mode) ? r.mode : null;
+  if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || r.zone < 0 || r.zone > 9) return null;
+  return { mode, zone: r.zone, pub: r.pub === true };
+}
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
 export const HAIR_STYLES = ['bob', 'ponytail', 'long', 'twin', 'short', 'bun'] as const;
@@ -113,7 +137,9 @@ export type GameEvent =
   | { k: 'pvp'; by: string; dmg: number; dead: boolean; head: boolean };
 
 export type ClientMessage =
-  | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook }
+  | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
+  /** Host: update the room's listing (mode, zone, public). */
+  | { t: 'meta'; meta: RoomMeta }
   | { t: 'state'; s: AvatarState }
   | { t: 'world'; w: WorldSnapshot }
   | { t: 'ev'; e: GameEvent }
@@ -126,7 +152,7 @@ export interface PeerInfo {
 }
 
 export type ServerMessage =
-  | { t: 'welcome'; id: string; room: string; host: string; peers: PeerInfo[] }
+  | { t: 'welcome'; id: string; room: string; host: string; peers: PeerInfo[]; token?: string; resumed?: boolean }
   | { t: 'join'; peer: PeerInfo }
   | { t: 'leave'; id: string }
   | { t: 'host'; id: string }

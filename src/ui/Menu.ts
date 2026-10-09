@@ -1,7 +1,7 @@
 import { h } from './dom';
 import { COLOR_BLIND_MODES, type Settings, type Quality, type ColorBlind } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
-import type { PlayerLook } from '../../shared/protocol';
+import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
@@ -20,7 +20,11 @@ export interface SlotSummary {
 
 export interface MenuActions {
   play(mode: GameMode, zone: ZoneId): void;
-  host(mode: GameMode, zone: ZoneId): void;
+  host(mode: GameMode, zone: ZoneId, pub: boolean): void;
+  /** Quick match: join the fullest public room of this mode, or host one. */
+  quickMatch(mode: GameMode, zone: ZoneId): void;
+  /** Public rooms for the server browser (null when offline). */
+  browse(): Promise<RoomListing[] | null>;
   join(code: string): void;
   resume(): void;
   inventory(): void;
@@ -38,6 +42,8 @@ export interface MenuActions {
   deleteSlot(slot: number): void;
   skipTutorial(): void;
   quit(): void;
+  /** Invite link for the current online room (null offline). */
+  invite(): string | null;
   settingsChanged(): void;
   lookChanged(look: PlayerLook): void;
   click(): void;
@@ -265,6 +271,20 @@ export class Menu {
       this.actions.settingsChanged();
     };
     this.status = h('div', { class: 'status' });
+    const pub = h('input', { type: 'checkbox' }) as HTMLInputElement;
+    const list = h('div', { class: 'room-list' }, h('p', { class: 'small', text: 'Looking for rooms…' }));
+    const refresh = (): void => {
+      void this.actions.browse().then((rooms) => {
+        list.innerHTML = '';
+        if (!rooms) list.append(h('p', { class: 'small', text: 'No game server reachable.' }));
+        else if (!rooms.length) list.append(h('p', { class: 'small', text: 'No public rooms right now — host one!' }));
+        for (const r of rooms ?? []) {
+          list.append(h('button', { class: 'room-row', onclick: () => { saveName(); this.actions.click(); this.actions.join(r.code); } },
+            h('b', { text: r.code }), h('span', { text: `${r.host} · ${r.mode === 'war' ? 'Banner War' : r.mode === 'endless' ? 'Endless' : 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }), h('span', { text: `${r.players}/${r.max}` })));
+        }
+      });
+    };
+    refresh();
     return h('div', { class: 'panel' },
       h('h2', { text: 'Co-op Online' }),
       h('p', { class: 'lead', text: 'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.' }),
@@ -274,7 +294,9 @@ export class Menu {
           h('h3', { text: 'Host a room' }),
           h('label', { class: 'row' }, h('span', { text: 'Mode' }), mode),
           h('label', { class: 'row' }, h('span', { text: 'Zone' }), zone),
-          this.button('Create room', () => { saveName(); this.actions.host(mode.value as GameMode, Number(zone.value) as ZoneId); }, 'primary')),
+          h('label', { class: 'row check' }, pub, h('span', { text: 'Public (listed in the server browser)' })),
+          this.button('Create room', () => { saveName(); this.actions.host(mode.value as GameMode, Number(zone.value) as ZoneId, pub.checked); }, 'primary'),
+          this.button('Quick match', () => { saveName(); this.actions.quickMatch(mode.value as GameMode, Number(zone.value) as ZoneId); })),
         h('div', { class: 'card' },
           h('h3', { text: 'Join a room' }),
           h('label', { class: 'row' }, h('span', { text: 'Code' }), code),
@@ -283,7 +305,9 @@ export class Menu {
             const c = sanitizeRoom(code.value);
             if (c.length < 4) this.setStatus('Enter the 4-letter room code.');
             else this.actions.join(c);
-          }, 'primary'))),
+          }, 'primary'),
+          h('h3', { text: 'Public rooms' }), list,
+          this.button('Refresh', () => refresh(), 'ghost'))),
       this.status,
       h('div', { class: 'stack row-end' }, this.back('title')),
     );
@@ -531,6 +555,11 @@ export class Menu {
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'pause'; this.show('controls'); }),
+        this.actions.invite() ? this.button('Copy invite link', () => {
+          const link = this.actions.invite()!;
+          void navigator.clipboard?.writeText(link).catch(() => undefined);
+          this.setStatus(`Invite link copied: ${link}`);
+        }) : null,
         this.button('Leave to title', () => this.actions.quit(), 'ghost')),
     );
   }

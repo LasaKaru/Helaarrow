@@ -48,6 +48,7 @@ import { Profile } from './Profile';
 import { buildCodexPanel } from '../ui/CodexPanel';
 import { placeId } from '../../shared/codex';
 import { BoonPicker } from '../ui/BoonPicker';
+import type { RoomListing } from '../../shared/protocol';
 import { War } from './War';
 import { PVP_DAMAGE, RESPAWN_TIME, TEAM_NAMES, owner as siteOwner } from '../../shared/war';
 import { CURSES, applyRunMods, curseEffects, rollBoons, scoreMultiplier, type CurseDef } from '../../shared/modifiers';
@@ -428,7 +429,16 @@ export class Game implements GameContext {
 
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
-      host: (mode, zone) => this.connect('', mode, zone),
+      host: (mode, zone, pub) => this.connect('', mode, zone, pub),
+      quickMatch: (mode, zone) => {
+        this.menu.setStatus('Finding a room…');
+        void fetch(`/api/match?mode=${mode}`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((res: { code?: string | null } | null) => {
+          if (res?.code) this.connect(res.code, mode, zone);
+          else this.connect('', mode, zone, true);
+        });
+      },
+      browse: () => fetch('/api/rooms').then((r) => (r.ok ? r.json() : null)).then((res: { rooms?: RoomListing[] } | null) => res?.rooms ?? null).catch(() => null),
+      invite: () => (this.net?.room ? `${location.origin}${location.pathname}?join=${this.net.room}` : null),
       join: (code) => this.connect(code, 'campaign', this.zone.id),
       resume: () => this.resume(),
       inventory: () => this.openInventory(false),
@@ -480,7 +490,12 @@ export class Game implements GameContext {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.pause();
     });
-    if (!introSeen() && !new URLSearchParams(location.search).has('nointro')) this.playIntro();
+    const invite = new URLSearchParams(location.search).get('join');
+    if (invite && /^[A-Za-z0-9]{4,6}$/.test(invite)) {
+      // Invite link: skip the intro and join the party's room.
+      this.attract.start();
+      window.setTimeout(() => this.connect(invite.toUpperCase(), 'campaign', this.zone.id), 300);
+    } else if (!introSeen() && !new URLSearchParams(location.search).has('nointro')) this.playIntro();
     else this.attract.start();
     this.renderer.setAnimationLoop(() => this.frame());
   }
@@ -970,12 +985,23 @@ export class Game implements GameContext {
   }
 
   // --- Online ---------------------------------------------------------------------------------
-  private connect(code: string, mode: GameMode, zone: ZoneId): void {
+  /** Public flag for rooms we created (null when joined, so a migrated host keeps the listing). */
+  private roomPub: boolean | null = null;
+  private metaT = 0;
+
+  private connect(code: string, mode: GameMode, zone: ZoneId, pub = false): void {
+    this.roomPub = code ? null : pub;
     this.audio.init();
     this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
     this.net?.close();
     const net = new NetClient({
-      onWelcome: (id, room, host, peers) => this.onWelcome(id, room, host, peers, mode, zone),
+      onWelcome: (id, room, host, peers, resumed) => {
+        if (resumed) this.onResumed(id, host, peers);
+        else this.onWelcome(id, room, host, peers, mode, zone);
+      },
+      onReconnecting: (n) => {
+        this.hud.showBanner('CONNECTION LOST', `Reconnecting… (attempt ${n} of 5)`, 3);
+      },
       onJoin: (peer) => this.addRemote(peer),
       onLeave: (id) => {
         this.vehicles.releaseRemote(id);
@@ -1017,7 +1043,23 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, this.settings.look);
+    net.connect(code, this.settings.name, this.settings.look, undefined, { mode, zone, pub });
+  }
+
+  /** Back in the room after a dropped connection: same game, refreshed roster. */
+  private onResumed(id: string, host: string, peers: PeerInfo[]): void {
+    const wasAuthority = this.authority;
+    this.localId = id;
+    this.authority = host === id;
+    const ids = new Set(peers.map((p) => p.id));
+    for (const [rid, r] of this.remotes) {
+      if (ids.has(rid)) continue;
+      r.dispose();
+      this.remotes.delete(rid);
+    }
+    for (const p of peers) this.addRemote(p);
+    if (!this.authority && wasAuthority) this.enemies.clear();
+    this.hud.showBanner('RECONNECTED', this.authority ? 'You are hosting the room' : 'Back with your party', 2.5);
   }
 
   private onWelcome(id: string, room: string, host: string, peers: PeerInfo[], mode: GameMode, zone: ZoneId): void {
@@ -2223,6 +2265,12 @@ export class Game implements GameContext {
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.updateWar(dt, playing);
+    // Host keeps the room's server-browser listing current.
+    this.metaT -= realDt;
+    if (this.net?.connected && this.authority && this.metaT <= 0 && !this.loading && this.state !== 'title') {
+      this.metaT = 10;
+      this.net.sendMeta({ mode: this.siege.mode, zone: this.zone.id, ...(this.roomPub !== null ? { pub: this.roomPub } : {}) } as { mode: string; zone: number; pub: boolean });
+    }
     // Challenge stats that are easiest to sample per frame: parkour moves and distance driven.
     const mv = this.player.moves;
     const movesNow = mv.mantles + mv.vaults + mv.climbs + mv.wallRuns + mv.wallJumps + mv.rolls;

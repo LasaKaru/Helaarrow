@@ -1,6 +1,6 @@
 import {
-  MAX_ROOM_PLAYERS, PROTOCOL_VERSION, sanitizeLook, sanitizeName, sanitizeRoom, isAvatarState, isGameEvent,
-  type ClientMessage, type PeerInfo, type ServerMessage,
+  MAX_ROOM_PLAYERS, PROTOCOL_VERSION, sanitizeLook, sanitizeMeta, sanitizeName, sanitizeRoom, isAvatarState, isGameEvent,
+  type ClientMessage, type PeerInfo, type RoomListing, type RoomMeta, type ServerMessage,
 } from '../shared/protocol';
 import { sanitizeChat } from '../shared/emotes';
 
@@ -20,15 +20,20 @@ export interface Member {
   lastRefill: number;
   /** Recent chat timestamps (ms) for the chat flood limit. */
   chatTimes: number[];
+  /** Session token for reconnecting within the grace period. */
+  token: string;
+  /** Disconnected but held for a reconnect (timer handle). */
+  away: ReturnType<typeof setTimeout> | null;
 }
 
 export class Room {
   readonly members = new Map<string, Member>();
   hostId = '';
+  meta: RoomMeta = { mode: 'campaign', zone: 0, pub: false };
   constructor(readonly code: string) {}
 
   broadcast(msg: ServerMessage, except?: string): void {
-    for (const m of this.members.values()) if (m.id !== except) m.conn.send(msg);
+    for (const m of this.members.values()) if (m.id !== except && !m.away) m.conn.send(msg);
   }
 }
 
@@ -43,9 +48,11 @@ export class RoomServer {
   private nextId = 1;
   /** Messages per second allowed per connection (burst = 2x). */
   readonly rate = 60;
+  /** Seconds a dropped player's slot is held for a reconnect. */
+  graceMs = 20_000;
 
   connect(conn: Conn): Member {
-    return { id: `p${this.nextId++}`, conn, info: { id: '', name: '', look: sanitizeLook(null) }, room: null, tokens: this.rate * 2, lastRefill: Date.now(), chatTimes: [] };
+    return { id: `p${this.nextId++}`, conn, info: { id: '', name: '', look: sanitizeLook(null) }, room: null, tokens: this.rate * 2, lastRefill: Date.now(), chatTimes: [], token: '', away: null };
   }
 
   private newCode(): string {
@@ -105,6 +112,12 @@ export class RoomServer {
       case 'ping':
         m.conn.send({ t: 'pong', n: Number(msg.n) || 0 });
         break;
+      case 'meta': {
+        const meta = sanitizeMeta(msg.meta);
+        // A migrated host doesn't know whether the room was public: keep the old flag unless told.
+        if (meta && m.id === room.hostId) room.meta = { ...meta, pub: typeof (msg.meta as { pub?: unknown }).pub === 'boolean' ? meta.pub : room.meta.pub };
+        break;
+      }
       default:
         break;
     }
@@ -117,6 +130,23 @@ export class RoomServer {
     }
     let code = sanitizeRoom(msg.room);
     let room: Room | undefined;
+    // Reconnect within the grace period: take the held slot back (same id).
+    if (code && typeof msg.token === 'string' && msg.token) {
+      const held = [...(this.rooms.get(code)?.members.values() ?? [])].find((x) => x.away && x.token === msg.token);
+      if (held && held.room) {
+        const r = held.room;
+        clearTimeout(held.away!);
+        r.members.delete(held.id);
+        m.id = held.id;
+        m.info = held.info;
+        m.token = held.token;
+        m.room = r;
+        r.members.set(m.id, m);
+        const peers = [...r.members.values()].filter((x) => x.id !== m.id).map((x) => x.info);
+        m.conn.send({ t: 'welcome', id: m.id, room: r.code, host: r.hostId, peers, token: m.token, resumed: true });
+        return;
+      }
+    }
     if (code) {
       room = this.rooms.get(code);
       if (!room) {
@@ -126,6 +156,7 @@ export class RoomServer {
     } else {
       code = this.newCode();
       room = new Room(code);
+      room.meta = sanitizeMeta(msg.meta) ?? room.meta;
       this.rooms.set(code, room);
     }
     if (room.members.size >= MAX_ROOM_PLAYERS) {
@@ -133,27 +164,60 @@ export class RoomServer {
       return;
     }
     m.info = { id: m.id, name: sanitizeName(msg.name), look: sanitizeLook(msg.look) };
+    m.token = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     m.room = room;
     const peers = [...room.members.values()].map((x) => x.info);
     room.members.set(m.id, m);
     if (!room.hostId) room.hostId = m.id;
-    m.conn.send({ t: 'welcome', id: m.id, room: code, host: room.hostId, peers });
+    m.conn.send({ t: 'welcome', id: m.id, room: code, host: room.hostId, peers, token: m.token });
     room.broadcast({ t: 'join', peer: m.info }, m.id);
+  }
+
+  /** Public rooms with space (server browser). */
+  list(mode?: string): RoomListing[] {
+    const out: RoomListing[] = [];
+    for (const r of this.rooms.values()) {
+      const players = [...r.members.values()].filter((x) => !x.away).length;
+      if (!r.meta.pub || players === 0 || r.members.size >= MAX_ROOM_PLAYERS || (mode && r.meta.mode !== mode)) continue;
+      out.push({ code: r.code, host: r.members.get(r.hostId)?.info.name ?? '?', mode: r.meta.mode, zone: r.meta.zone, players, max: MAX_ROOM_PLAYERS });
+    }
+    return out.sort((a, b) => b.players - a.players).slice(0, 50);
+  }
+
+  /** Quick match: the fullest public room of this mode that still has space. */
+  match(mode: string): string | null {
+    return this.list(mode)[0]?.code ?? null;
   }
 
   disconnect(m: Member): void {
     const room = m.room;
-    if (!room) return;
+    if (!room || m.away) return;
+    // A player (not the host) who drops is held for a reconnect.
+    if (room.hostId !== m.id && room.members.size > 1 && this.graceMs > 0) {
+      m.away = setTimeout(() => {
+        m.away = null;
+        this.leave(m);
+      }, this.graceMs);
+      return;
+    }
+    this.leave(m);
+  }
+
+  private leave(m: Member): void {
+    const room = m.room;
+    if (!room || room.members.get(m.id) !== m) return;
     room.members.delete(m.id);
     m.room = null;
     room.broadcast({ t: 'leave', id: m.id });
-    if (room.members.size === 0) {
+    const present = [...room.members.values()].filter((x) => !x.away);
+    if (present.length === 0) {
+      for (const x of room.members.values()) if (x.away) clearTimeout(x.away);
       this.rooms.delete(room.code);
       return;
     }
     if (room.hostId === m.id) {
-      // Host migration: promote the longest-connected remaining player.
-      room.hostId = room.members.keys().next().value as string;
+      // Host migration: promote the longest-connected player still here.
+      room.hostId = present[0].id;
       room.broadcast({ t: 'host', id: room.hostId });
     }
   }

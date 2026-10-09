@@ -565,3 +565,8 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .war-site.o0 { background: #1e3bd6; color: #fff; }
 .war-site.o1 { background: #b5121b; color: #fff; }
 .war-time { font-size: 14px; opacity: 0.8; margin-left: 4px; }
+
+/* Server browser (README §14.10). */
+.room-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; margin: 4px 0; }
+.room-row { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; text-align: left; background: var(--paper); border: 2px solid var(--ink); padding: 4px 8px; cursor: pointer; font: inherit; }
+.room-row:hover { background: #e6ecff; }
