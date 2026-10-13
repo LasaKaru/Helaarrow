@@ -148,7 +148,15 @@ export type GameEvent =
   /** A melee swing: weapon index, combo step (-1 heavy), position, facing, and its damage (for Banner War victims). */
   | { k: 'swing'; w: number; s: number; p: [number, number, number]; d: [number, number]; dmg: number }
   /** A thrown weapon (chakram / vel javelin). */
-  | { k: 'throw'; w: number; o: [number, number, number]; v: [number, number, number]; h: boolean };
+  | { k: 'throw'; w: number; o: [number, number, number]; v: [number, number, number]; h: boolean }
+  /** Rescue raids (host → all): start with cage street nodes, a cage freed (anyone), the end. */
+  | { k: 'raid'; s: 'start'; n: number[] }
+  | { k: 'raid'; s: 'free'; i: number }
+  | { k: 'raid'; s: 'end'; won: boolean }
+  /** Assassination contracts (host → all): the named target's enemy id appears, falls or escapes. */
+  | { k: 'contract'; s: 'spawn' | 'done' | 'escape'; e: number; n: string }
+  /** A player switched companion pet mid-session. */
+  | { k: 'pet'; p: PetId };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -324,6 +332,19 @@ export function isGameEvent(e: unknown): e is GameEvent {
       const id = (e as Record<string, unknown>).id;
       return typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id);
     }
+    case 'raid': {
+      const a = e as Record<string, unknown>;
+      if (a.s === 'start') return Array.isArray(a.n) && a.n.length > 0 && a.n.length <= 8 && a.n.every((x) => isNum(x) && Number.isInteger(x) && x >= 0 && x < 512);
+      if (a.s === 'free') return isNum(a.i) && Number.isInteger(a.i) && a.i >= 0 && a.i < 8;
+      if (a.s === 'end') return typeof a.won === 'boolean';
+      return false;
+    }
+    case 'contract': {
+      const a = e as Record<string, unknown>;
+      return (a.s === 'spawn' || a.s === 'done' || a.s === 'escape') && isNum(a.e) && Number.isInteger(a.e) && a.e >= 0 && typeof a.n === 'string' && a.n.length > 0 && a.n.length <= 40;
+    }
+    case 'pet':
+      return isPetId((e as Record<string, unknown>).p);
     default:
       return false;
   }

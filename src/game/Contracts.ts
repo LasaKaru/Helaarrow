@@ -5,6 +5,7 @@ import type { Yaksha } from '../ai/Yaksha';
 import type { MapMarker } from '../ui/MapView';
 import { ASHGRAVE_PHASES, RED_RAIN, VILLAINS, bossPhase } from '../../shared/villains';
 import type { BarkKey } from '../../shared/barks';
+import type { GameEvent } from '../../shared/protocol';
 
 export interface ContractHost {
   readonly authority: boolean;
@@ -23,6 +24,10 @@ export interface ContractHost {
   damagePlayer(dmg: number, from: THREE.Vector3): void;
   ring(pos: THREE.Vector3, radius: number, color: number): void;
   bark(key: BarkKey, pos: THREE.Vector3, speaker: string): void;
+  /** Co-op: tell partners about the target. */
+  send(e: GameEvent): void;
+  /** Co-op: find an enemy by id (partners mirror the host's target). */
+  enemy(id: number): Yaksha | undefined;
 }
 
 interface Rain {
@@ -56,6 +61,9 @@ export class Contracts {
   private rains: Rain[] = [];
   private respawnT = 0;
   private readonly rainGeo = new THREE.RingGeometry(0.85, 1, 40);
+  /** Partners: the host's target (enemy id + name) and targets already eliminated. */
+  private remoteTarget: { id: number; name: string } | null = null;
+  private readonly remoteDone = new Set<string>();
   private readonly rainMat = new THREE.MeshBasicMaterial({ color: 0xe0102f, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
 
   constructor(private readonly host: ContractHost) {
@@ -77,6 +85,10 @@ export class Contracts {
 
   update(dt: number, active: ActiveContract | null): void {
     this.t += dt;
+    if (!this.host.authority) {
+      this.clientUpdate(dt, active);
+      return;
+    }
     if (!active || this.done.has(active.key)) {
       this.marker.visible = false;
       if (!active) this.reset();
@@ -103,6 +115,7 @@ export class Contracts {
       this.host.banner('TARGET ELIMINATED', unseen ? `${this.name} — unseen` : this.name);
       this.host.reward(unseen ? 400 : this.boss ? 800 : 250, unseen ? 150 : this.boss ? 400 : 80);
       this.host.sound('done');
+      this.host.send({ k: 'contract', s: 'done', e: e.id, n: this.name });
       this.clearRain();
       for (const s of this.summons) if (s.alive) this.host.despawn(s);
       this.summons = [];
@@ -127,6 +140,7 @@ export class Contracts {
       }
     }
     if (e.escaped) {
+      this.host.send({ k: 'contract', s: 'escape', e: e.id, n: this.name });
       this.host.despawn(e);
       this.target = null;
       this.marker.visible = false;
@@ -169,6 +183,42 @@ export class Contracts {
     }
     this.host.toast(`${this.name} is near — strike unseen for a bonus`);
     this.host.sound('appear');
+    this.host.send({ k: 'contract', s: 'spawn', e: t.id, n: this.name });
+  }
+
+  /** Co-op: a contract event from the host. */
+  remote(e: Extract<GameEvent, { k: 'contract' }>): void {
+    if (e.s === 'spawn') {
+      this.remoteTarget = { id: e.e, name: e.n };
+      this.host.toast(`${e.n} is near — strike unseen for a bonus`);
+    } else {
+      this.remoteTarget = null;
+      this.marker.visible = false;
+      if (e.s === 'done') {
+        this.remoteDone.add(e.n);
+        this.host.banner('TARGET ELIMINATED', e.n);
+        this.host.reward(250, 80);
+        this.host.sound('done');
+      } else {
+        this.host.banner('TARGET ESCAPED', `${e.n} will return to their post`);
+      }
+    }
+  }
+
+  /** Partners: dress the host's target, float the marker, and finish matching story steps. */
+  private clientUpdate(dt: number, active: ActiveContract | null): void {
+    if (active && this.remoteDone.has(active.goal.name)) this.done.add(active.key);
+    const r = this.remoteTarget;
+    const e = r ? this.host.enemy(r.id) : undefined;
+    if (!r || !e || !e.alive) {
+      this.marker.visible = false;
+      return;
+    }
+    const v = VILLAINS[r.name];
+    if (v && !e.isHuman) e.setHuman(v.look, v.weapon, v.scale);
+    this.marker.visible = true;
+    this.marker.position.set(e.pos.x, e.pos.y + (e.isHuman ? 2.9 : 3.4 * e.def.scale) + Math.sin(this.t * 3) * 0.15, e.pos.z);
+    this.marker.rotation.y += dt * 2;
   }
 
   /** Lord Ashgrave's phases: summons with a shield, then red rain. */
@@ -241,6 +291,9 @@ export class Contracts {
   }
 
   markers(): MapMarker[] {
+    const r = this.remoteTarget;
+    const re = r ? this.host.enemy(r.id) : undefined;
+    if (r && re?.alive) return [{ kind: 'boss', x: re.pos.x, z: re.pos.z, label: r.name }];
     const e = this.target;
     return e?.alive ? [{ kind: 'boss', x: e.pos.x, z: e.pos.z, label: this.name }] : [];
   }

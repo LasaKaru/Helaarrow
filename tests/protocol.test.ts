@@ -38,3 +38,18 @@ describe('protocol validation', () => {
     expect(encodeFlags({ grounded: true, aiming: false, crow: true, crouch: false, sprint: false, dead: false, glide: false, dodge: false })).toBe(5);
   });
 });
+
+describe('co-op city events', () => {
+  it('validates raid, contract and pet events', () => {
+    expect(isGameEvent({ k: 'raid', s: 'start', n: [3, 7, 12] })).toBe(true);
+    expect(isGameEvent({ k: 'raid', s: 'start', n: [] })).toBe(false);
+    expect(isGameEvent({ k: 'raid', s: 'free', i: 2 })).toBe(true);
+    expect(isGameEvent({ k: 'raid', s: 'free', i: 99 })).toBe(false);
+    expect(isGameEvent({ k: 'raid', s: 'end', won: true })).toBe(true);
+    expect(isGameEvent({ k: 'raid', s: 'boom' })).toBe(false);
+    expect(isGameEvent({ k: 'contract', s: 'spawn', e: 41, n: 'Captain Varga' })).toBe(true);
+    expect(isGameEvent({ k: 'contract', s: 'spawn', e: -1, n: 'x' })).toBe(false);
+    expect(isGameEvent({ k: 'pet', p: 'cat' })).toBe(true);
+    expect(isGameEvent({ k: 'pet', p: 'dragon' })).toBe(false);
+  });
+});

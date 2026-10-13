@@ -84,7 +84,7 @@ export class RemotePlayer {
   /** Spectators send flag 256 and stay invisible. */
   spectator = false;
   /** Companion pet (README §15.4), from the player's look. */
-  readonly pet: PetId;
+  pet: PetId;
   private wasSpectator = false;
 
   push(s: AvatarState): void {

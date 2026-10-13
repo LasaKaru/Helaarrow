@@ -593,6 +593,7 @@ export class Game implements GameContext {
         else self.audio.pickup();
       },
       cityFound: () => self.cityFound,
+      send: (e) => self.send(e),
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
@@ -688,6 +689,8 @@ export class Game implements GameContext {
       damagePlayer: (dmg, from) => self.damagePlayer(self.localId, dmg, from),
       ring: (pos, r, color) => self.effects.ring(pos, r, color, 0.5),
       bark: (key, pos, speaker) => self.bark(key, pos, 'man', speaker, 3, 6),
+      send: (e) => self.send(e),
+      enemy: (id) => self.enemies.enemies.get(id),
     });
     this.scene.add(this.contracts.group);
     this.allies = new Allies({
@@ -1585,6 +1588,17 @@ export class Game implements GameContext {
         else this.world.paint.addVine(v[0], v[1], v[2], v[3], v[4], Math.min(v[5], v[4] + 40));
         break;
       }
+      case 'raid':
+        this.civilians.remote(e);
+        break;
+      case 'contract':
+        if (!this.authority) this.contracts.remote(e);
+        break;
+      case 'pet': {
+        const r = this.remotes.get(id);
+        if (r) r.pet = e.p;
+        break;
+      }
       case 'mission': {
         const def = Object.values(MISSIONS).flatMap((z) => z.missions).find((m) => m.id === e.id);
         if (def) this.hud.feedLine(`${this.remotes.get(id)?.name ?? 'An ally'} completed “${def.title}”`);
@@ -1993,7 +2007,10 @@ export class Game implements GameContext {
   // --- Settings -------------------------------------------------------------------------------
   private applySettings(): void {
     const s = this.settings;
-    this.pets?.setLocal(s.pet, this.player.pos);
+    if (this.pets && this.pets.localPet !== s.pet) {
+      this.pets.setLocal(s.pet, this.player.pos);
+      this.send({ k: 'pet', p: s.pet });
+    }
     this.input.mouseSensitivity = s.mouseSensitivity;
     this.input.padSensitivity = s.padSensitivity;
     this.input.invertY = s.invertY;
