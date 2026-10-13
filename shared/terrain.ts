@@ -21,6 +21,7 @@ export enum ZoneId {
   Meadows = 0,
   Lanka = 1,
   Wonders = 2,
+  Highlands = 3,
 }
 
 let zone: ZoneId = ZoneId.Meadows;
@@ -77,8 +78,21 @@ export const WONDERS = {
   pyramidSteps: 9,
 };
 
+/** The Northern Highlands (Act VI): a long loch with a castle island, a stone circle, a viaduct glen. */
+export const HIGHLANDS = {
+  /** Loch centre line: z = lochZ + lochAmp * sin(x * lochFreq); deepest along the line. */
+  lochZ: -40,
+  lochAmp: 60,
+  lochFreq: 0.006,
+  lochWidth: 42,
+  lochLevel: -9,
+  castle: [-60, -61] as const,
+  stones: [150, 165] as const,
+  viaduct: [-250, 140] as const,
+};
+
 // --- Secret cities (README §12.5): a flat plateau per zone ------------------------------------
-export type CityStyle = 'tudor' | 'colonial' | 'victorian';
+export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial';
 export interface CityDef {
   key: string;
   name: string;
@@ -93,6 +107,7 @@ export const CITIES: Record<ZoneId, CityDef> = {
   [ZoneId.Meadows]: { key: 'ravensmoor', name: 'Ravensmoor', style: 'tudor', x: 220, z: -205, r: 62 },
   [ZoneId.Lanka]: { key: 'galle', name: 'Galle Fort', style: 'colonial', x: -255, z: -250, r: 64 },
   [ZoneId.Wonders]: { key: 'kingsbridge', name: 'Kingsbridge', style: 'victorian', x: -200, z: 330, r: 64 },
+  [ZoneId.Highlands]: { key: 'dunmarrow', name: 'Dunmarrow', style: 'baronial', x: 255, z: 250, r: 62 },
 };
 
 function meadows(x: number, z: number): number {
@@ -107,9 +122,13 @@ function wonders(x: number, z: number): number {
   return city(wondersBase(x, z), x, z, ZoneId.Wonders) + rim(x, z);
 }
 
+function highlands(x: number, z: number): number {
+  return city(highlandsBase(x, z), x, z, ZoneId.Highlands) + rim(x, z) * 1.6;
+}
+
 /** Plateau height for each city: the natural ground at its centre, rounded so the GLSL literal matches. */
 const CITY_H: Record<ZoneId, number> = {
-  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0,
+  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0,
 };
 
 function city(h: number, x: number, z: number, zn: ZoneId): number {
@@ -161,9 +180,25 @@ function wondersBase(x: number, z: number): number {
   return h;
 }
 
+function highlandsBase(x: number, z: number): number {
+  let h = Math.sin(x * 0.007 + 0.5) * Math.cos(z * 0.009) * 13.0
+    + Math.sin(x * 0.018 + 1.7) * Math.sin(z * 0.016 + 0.3) * 5.5
+    + Math.sin((x + z) * 0.045) * 1.0 + Math.cos((x - z) * 0.052) * 0.7;
+  // Bens rising to the north.
+  h += smoothstep(150, 400, z) * (14.0 + 8.0 * Math.sin(x * 0.013));
+  // The loch: a long flooded glen winding east-west.
+  const ld = Math.abs(z - (HIGHLANDS.lochZ + HIGHLANDS.lochAmp * Math.sin(x * HIGHLANDS.lochFreq)));
+  h -= Math.exp(-(ld / HIGHLANDS.lochWidth) * (ld / HIGHLANDS.lochWidth)) * 24.0 * (1.0 - smoothstep(170, 260, x));
+  // The castle island, the stone circle's level hilltop.
+  h = flatten(h, x, z, HIGHLANDS.castle[0], HIGHLANDS.castle[1], 14, 24, -5.0);
+  h = flatten(h, x, z, HIGHLANDS.stones[0], HIGHLANDS.stones[1], 22, 42, 6.0);
+  return h;
+}
+
 CITY_H[ZoneId.Meadows] = Math.round(meadowsBase(CITIES[ZoneId.Meadows].x, CITIES[ZoneId.Meadows].z) * 10) / 10;
 CITY_H[ZoneId.Lanka] = Math.round(lankaBase(CITIES[ZoneId.Lanka].x, CITIES[ZoneId.Lanka].z) * 10) / 10;
 CITY_H[ZoneId.Wonders] = Math.round(wondersBase(CITIES[ZoneId.Wonders].x, CITIES[ZoneId.Wonders].z) * 10) / 10;
+CITY_H[ZoneId.Highlands] = Math.round(highlandsBase(CITIES[ZoneId.Highlands].x, CITIES[ZoneId.Highlands].z) * 10) / 10;
 
 /** The city plateau height in a zone (world builders put streets on it). */
 export function cityHeight(zn: ZoneId): number {
@@ -173,6 +208,7 @@ export function cityHeight(zn: ZoneId): number {
 export function terrainHeight(x: number, z: number): number {
   if (zone === ZoneId.Lanka) return lanka(x, z);
   if (zone === ZoneId.Wonders) return wonders(x, z);
+  if (zone === ZoneId.Highlands) return highlands(x, z);
   return meadows(x, z);
 }
 
@@ -218,6 +254,12 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[0, 60], [80, 80], [150, 120], [168, 118]],
     [[0, 108], [-60, 200], [-130, 280], [-140, 290]],
   ],
+  [ZoneId.Highlands]: [
+    [[0, -190], [20, -140], [60, -120], [130, -100], [200, -40], [230, 60], [245, 180]],
+    [[60, -120], [10, -105], [-40, -100]],
+    [[200, -40], [190, 60], [160, 120], [150, 140]],
+    [[0, -190], [-80, -170], [-180, -150], [-260, -120]],
+  ],
 };
 
 export const ROAD_HALF_WIDTH = 2.2;
@@ -252,6 +294,11 @@ export function grassDensity(x: number, z: number): number {
     // No grass on the flooded valley floor.
     const vd = Math.abs(z - (LANKA.valleyZ + LANKA.valleyAmp * Math.sin(x * LANKA.valleyFreq)));
     m *= mix(smoothstep(9, 14, vd), 1, smoothstep(40, 90, x));
+  } else if (zone === ZoneId.Highlands) {
+    // Bare stone inside the circle; no grass on the loch bed.
+    m *= smoothstep(16, 20, Math.hypot(x - HIGHLANDS.stones[0], z - HIGHLANDS.stones[1]));
+    const ld = Math.abs(z - (HIGHLANDS.lochZ + HIGHLANDS.lochAmp * Math.sin(x * HIGHLANDS.lochFreq)));
+    m *= mix(smoothstep(24, 32, ld), 1, smoothstep(170, 260, x));
   } else if (zone === ZoneId.Wonders) {
     const dc = Math.hypot((x - WONDERS.colosseum[0]) / 1.2, z - WONDERS.colosseum[1]);
     m *= smoothstep(30, 34, dc);
@@ -321,6 +368,17 @@ float tWonders(vec2 p) {
   h = max(h, d < ${f(WONDERS.pyramidHalf)} ? py : -1000.0);
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}), ${f(CITIES[ZoneId.Wonders].r)}, ${f(CITY_H[ZoneId.Wonders])}) + tRim(p);
 }
+float tHighlands(vec2 p) {
+  float h = sin(p.x * 0.007 + 0.5) * cos(p.y * 0.009) * 13.0
+    + sin(p.x * 0.018 + 1.7) * sin(p.y * 0.016 + 0.3) * 5.5
+    + sin((p.x + p.y) * 0.045) * 1.0 + cos((p.x - p.y) * 0.052) * 0.7;
+  h += smoothstep(150.0, 400.0, p.y) * (14.0 + 8.0 * sin(p.x * 0.013));
+  float ld = abs(p.y - (${f(HIGHLANDS.lochZ)} + ${f(HIGHLANDS.lochAmp)} * sin(p.x * ${f(HIGHLANDS.lochFreq)})));
+  h -= exp(-(ld / ${f(HIGHLANDS.lochWidth)}) * (ld / ${f(HIGHLANDS.lochWidth)})) * 24.0 * (1.0 - smoothstep(170.0, 260.0, p.x));
+  h = tFlatten(h, p, vec2(${f(HIGHLANDS.castle[0])}, ${f(HIGHLANDS.castle[1])}), 14.0, 24.0, -5.0);
+  h = tFlatten(h, p, vec2(${f(HIGHLANDS.stones[0])}, ${f(HIGHLANDS.stones[1])}), 22.0, 42.0, 6.0);
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}), ${f(CITIES[ZoneId.Highlands].r)}, ${f(CITY_H[ZoneId.Highlands])}) + tRim(p) * 1.6;
+}
 float tSeg(vec2 p, vec2 a, vec2 b) {
   vec2 v = b - a;
   float t = clamp(dot(p - a, v) / dot(v, v), 0.0, 1.0);
@@ -328,7 +386,9 @@ float tSeg(vec2 p, vec2 a, vec2 b) {
 }
 float roadDistance(vec2 p) {
   float d = 1e9;
-  if (uZone > 1.5) {
+  if (uZone > 2.5) {
+    ${roadGlsl(ZoneId.Highlands)}
+  } else if (uZone > 1.5) {
     ${roadGlsl(ZoneId.Wonders)}
   } else if (uZone > 0.5) {
     ${roadGlsl(ZoneId.Lanka)}
@@ -338,6 +398,7 @@ float roadDistance(vec2 p) {
   return d;
 }
 float terrainHeight(vec2 p) {
+  if (uZone > 2.5) return tHighlands(p);
   if (uZone > 1.5) return tWonders(p);
   if (uZone > 0.5) return tLanka(p);
   return tMeadows(p);
@@ -347,10 +408,14 @@ float grassMask(vec2 p) {
   float m = smoothstep(-0.75, -0.45, n);
   m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
   m *= smoothstep(${f(ROAD_HALF_WIDTH)}, ${f(ROAD_HALF_WIDTH + 1.2)}, roadDistance(p));
-  vec2 cc = uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
-  float cr = uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
+  vec2 cc = uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
+  float cr = uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
   m *= smoothstep(cr - 4.0, cr + 8.0, length(p - cc));
-  if (uZone > 1.5) {
+  if (uZone > 2.5) {
+    m *= smoothstep(16.0, 20.0, length(p - vec2(${f(HIGHLANDS.stones[0])}, ${f(HIGHLANDS.stones[1])})));
+    float hl = abs(p.y - (${f(HIGHLANDS.lochZ)} + ${f(HIGHLANDS.lochAmp)} * sin(p.x * ${f(HIGHLANDS.lochFreq)})));
+    m *= mix(smoothstep(24.0, 32.0, hl), 1.0, smoothstep(170.0, 260.0, p.x));
+  } else if (uZone > 1.5) {
     float dc = length(vec2((p.x - ${f(WONDERS.colosseum[0])}) / 1.2, p.y - ${f(WONDERS.colosseum[1])}));
     m *= smoothstep(30.0, 34.0, dc);
     float dp = max(abs(p.x - ${f(WONDERS.pyramid[0])}), abs(p.y - ${f(WONDERS.pyramid[1])}));

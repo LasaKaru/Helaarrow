@@ -52,6 +52,13 @@ const PLACES: [string, string][] = [
   ['Petra', 'A city carved into rose-red cliffs, its Treasury hidden at the end of a narrow canyon.'],
   ['Machu Picchu', 'An Inca citadel on a ridge in the clouds, its terraces stitched to the mountain.'],
   ['Statue Peak', 'A giant figure with open arms watches over the atlas from the highest summit.'],
+  ['Dunmarrow', 'A granite burgh of crow-stepped gables at the top of the atlas, its keep watching the loch through a year of grey mist.'],
+  ['Eilean Mhor Castle', 'A castle on an island in the loch, joined to nothing. The Grey Lady keeps her court there and the mist keeps her company.'],
+  ['Stones of Callan', 'A ring of standing stones older than the scribes. When the wind is right, they sing.'],
+  ['Glen Viaduct', 'A curving viaduct of many arches striding across the glen, built for a train that has not yet been drawn.'],
+  ['Loch Dubh', 'The Black Loch: long, deep and cold. Water-horses are said to graze its shallows at dusk.'],
+  ['Ben Ardach', 'The highest ben in the north, snow on its shoulders all year round.'],
+  ['Old Man of Storr', 'A crooked pinnacle of rock on a broken ridge, like a giant’s finger pointing at the sky.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [

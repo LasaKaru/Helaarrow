@@ -45,11 +45,12 @@ export const WEATHER_FADE = 14;
 /** Mist sight radius for Yakshas picking up a new target. */
 export const MIST_SIGHT = 26;
 
-/** Per-zone weights: Meadows, Lanka Highlands, World Wonders. */
+/** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands. */
 const TABLES: [WeatherKind, number][][] = [
   [['clear', 0.45], ['rain', 0.25], ['mist', 0.2], ['storm', 0.1]],
   [['clear', 0.3], ['rain', 0.3], ['mist', 0.25], ['storm', 0.15]],
   [['clear', 0.55], ['dust', 0.3], ['storm', 0.15]],
+  [['clear', 0.25], ['rain', 0.3], ['mist', 0.35], ['storm', 0.1]],
 ];
 
 function hash01(a: number, b: number): number {

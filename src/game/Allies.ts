@@ -14,6 +14,7 @@ export const ALLIES: Record<string, { zone: ZoneId; mission: string; name: strin
   edmund: { zone: ZoneId.Meadows, mission: 'm-bells', name: 'Edmund' },
   leela: { zone: ZoneId.Lanka, mission: 'l-ramparts', name: 'Leela' },
   ada: { zone: ZoneId.Wonders, mission: 'w-ripper', name: 'Ada' },
+  isla: { zone: ZoneId.Highlands, mission: 'h-kelpie', name: 'Isla' },
 };
 
 export interface AllyHost {

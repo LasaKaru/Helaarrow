@@ -1,4 +1,4 @@
-import { ZoneId, LANKA, WONDERS } from './terrain';
+import { ZoneId, LANKA, WONDERS, HIGHLANDS } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -82,6 +82,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     vehicles: [['jeep', -13, -130, 0.165, 0x8a6a3a], ['tuktuk', -17.5, -142, 0.165, 0xf2a01e], ['bike', -24, -136, 0.165, 0xb5121b], ['balloon', 95, -70, 0, 0x1e3bd6], ['horse', -6, -136, 0.165, 0x2a1a12], ['elephant', -118, -100, 0.6, 0x5a5450], ['horse', -198, 257, 3.14, 0x6a4024], ['carriage', -163, 330, 0, 0x4a1a22]],
     tint: {
       0: { stone: 0xe6d6b8, petalA: 0xe0102f, petalB: 0x2a9d8f },
+    },
+  },
+  [ZoneId.Highlands]: {
+    id: ZoneId.Highlands,
+    key: 'highlands',
+    name: 'Northern Highlands',
+    subtitle: 'The unwritten margin at the top of the atlas',
+    blurb: 'A long loch with a castle on its island, the Stones of Callan, a viaduct glen and the granite burgh of Dunmarrow.',
+    spawn: [0, -192],
+    spawnYaw: 0.1,
+    sites: [[60, 110], [-200, -200], [330, 40]],
+    siteNames: ['Heather Moor', 'Pass of the Ravens', 'Eastern Corrie'],
+    boss: [HIGHLANDS.stones[0], HIGHLANDS.stones[1]],
+    bossName: 'The Cailleach, Winter Warden',
+    pois: [['Eilean Mhor Castle', HIGHLANDS.castle[0], HIGHLANDS.castle[1]], ['Stones of Callan', HIGHLANDS.stones[0], HIGHLANDS.stones[1]], ['Glen Viaduct', HIGHLANDS.viaduct[0], HIGHLANDS.viaduct[1]], ['Loch Dubh', -200, -60], ['Ben Ardach', 0, 400], ['Old Man of Storr', 380, -200]],
+    vehicles: [['horse', 8, -186, 0.1, 0x6a4024], ['horse', 255, 178, 0, 0x1a1210], ['carriage', 291, 250, 0, 0x1e4a2a], ['sloop', -20, -95, 1.4, 0x8a1a1a], ['oruwa', -120, -40, 1.2, 0x8a5a3a], ['jeep', 16, -182, 0.1, 0x3a4a3a]],
+    water: { level: HIGHLANDS.lochLevel, x0: -480, x1: 250, z0: -170, z1: 140 },
+    tint: {
+      0: { grassBase: 0x2a3a24, grassTip: 0x141c10, petalA: 0x9a4ab0, petalB: 0xd8a0e0, stone: 0xb8b4ac },
     },
   },
 };

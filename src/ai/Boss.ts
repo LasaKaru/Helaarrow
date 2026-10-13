@@ -177,12 +177,14 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Meadows]: ['bone', 'wave', 'bone'],
   [ZoneId.Lanka]: ['leap', 'wave', 'leap'],
   [ZoneId.Wonders]: ['charge', 'wave', 'charge'],
+  [ZoneId.Highlands]: ['bone', 'charge', 'leap'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Meadows]: ['', 'Maha Kola calls down the bone rain', 'Maha Kola is enraged'],
   [ZoneId.Lanka]: ['', 'Mahasona bares the Lion Gate’s fangs', 'Mahasona’s fury shakes the highlands'],
   [ZoneId.Wonders]: ['', 'The Ash Gladiator lowers his spear', 'The arena burns for the Ash Gladiator'],
+  [ZoneId.Highlands]: ['', 'The Cailleach calls the winter down', 'The stones crack with the Cailleach’s frost'],
 };
 
 /**

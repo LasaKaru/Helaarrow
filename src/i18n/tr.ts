@@ -25,6 +25,7 @@ export const TR: Record<string, string> = {
   'Bone Meadows': 'Kemik Çayırları',
   'Lanka Highlands': 'Lanka Yaylaları',
   'Atlas of Wonders': 'Harikalar Atlası',
+  'Northern Highlands': 'Kuzey Yaylaları',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'En fazla 4 okçu. Yakşaları oda sahibi yönetir; ayrılırsa başka bir oyuncu kesintisiz devralır.',
   'Name': 'Ad',

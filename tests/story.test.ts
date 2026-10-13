@@ -1,3 +1,4 @@
+import { ZoneId } from '../shared/terrain';
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, NEW_STORY, advance, parseStory, storyComplete, storyFraction, trialTotal } from '../shared/story';
 import { WEAPONS } from '../shared/weapons';
@@ -33,9 +34,9 @@ describe('story chapters', () => {
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
     const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
-    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 2, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 3, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
-    expect(parseStory({ id: 'done', v: 2 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 3 }).chapter).toBe(CHAPTERS.length);
   });
 
   it('sends stories finished before Act V into the secret cities', () => {
@@ -43,7 +44,22 @@ describe('story chapters', () => {
     expect(red).toBeGreaterThan(0);
     expect(parseStory({ id: 'done' })).toMatchObject({ chapter: red, step: 0, seen: false, id: 'red-quill' });
     expect(parseStory({ id: 'finale', step: 2 }).chapter).toBe(red);
-    expect(parseStory({ id: 'finale', step: 2, v: 2 }).chapter).toBe(CHAPTERS.length - 1);
+    expect(parseStory({ id: 'finale', step: 2, v: 2 }).chapter).toBe(CHAPTERS.findIndex((c) => c.id === 'finale'));
+  });
+
+  it('sends stories finished before Act VI north to the Highlands', () => {
+    const north = CHAPTERS.findIndex((c) => c.id === 'north');
+    expect(north).toBeGreaterThan(CHAPTERS.findIndex((c) => c.id === 'finale'));
+    expect(parseStory({ id: 'done', v: 2 })).toMatchObject({ chapter: north, step: 0, id: 'north' });
+    expect(parseStory({ id: 'done', v: 3 }).chapter).toBe(CHAPTERS.length);
+  });
+
+  it('Act VI crosses the Northern Highlands to the Grey Lady', () => {
+    const act6 = CHAPTERS.filter((c) => c.act === 6);
+    expect(act6.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(act6.map((c) => c.zone))).toEqual(new Set([ZoneId.Highlands]));
+    const last = act6[act6.length - 1].steps.at(-1)!.goal;
+    expect(last.kind === 'assassinate' && last.boss).toBe(true);
   });
 
   it('Act V hunts the Red Quill through all three secret cities', () => {
@@ -68,11 +84,11 @@ describe('story chapters', () => {
     expect(done.seen).toBe(false);
   });
 
-  it('is a five-act campaign that ends with the finale', () => {
-    expect(CHAPTERS.length).toBeGreaterThanOrEqual(23);
-    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5]));
+  it('is a six-act campaign that ends with the epilogue', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(28);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
     expect(CHAPTERS[0].id).toBe('prologue');
-    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('finale');
+    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('grey-lady');
     for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);
     expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
     // Trials sit inside the play area and level gates climb.

@@ -196,6 +196,7 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .zone-meadows { --zone: var(--red); }
 .zone-lanka { --zone: #2f6b34; }
 .zone-wonders { --zone: #d99a7c; }
+.zone-highlands { --zone: #6a3a6a; }
 .zone-name { font-family: var(--brush); font-size: 26px; letter-spacing: 0.05em; margin-top: 6px; }
 .zone-blurb { font-size: 14px; line-height: 1.4; opacity: 0.85; }
 .zone-boss { font-family: var(--hand); font-size: 13px; color: var(--red); margin-top: auto; }

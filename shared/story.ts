@@ -1,14 +1,14 @@
 /**
- * Story mode (README §5.6): "The Unfinished Scroll". A five-act campaign —
- * twenty-three chapters across the three zones and their secret cities —
- * from the first trial in the meadow, through the hunt for the Red Quill,
- * to the Last Page. Steps reuse the systems the world already has
+ * Story mode (README §5.6): "The Unfinished Scroll". A six-act campaign —
+ * twenty-eight chapters across the four zones and their secret cities —
+ * from the first trial in the meadow, through the hunt for the Red Quill
+ * and the Last Page, to the Grey Lady in the unwritten north. Steps reuse the systems the world already has
  * (banner sieges, wardens, missions, NPCs, the colossus) and add combat
  * trials, weapon trials, mission chains and level gates, framed by short
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { CITIES, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, ZoneId } from './terrain';
 
 export type StoryGoal =
   | { kind: 'talk'; npc: string }
@@ -82,14 +82,14 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
   const c = CITIES[zone];
   return [Math.round(c.x + Math.sin(ang) * rad), Math.round(c.z + Math.cos(ang) * rad)];
 }
-const RAVEN = CITIES[ZoneId.Meadows], GALLE = CITIES[ZoneId.Lanka], KINGS = CITIES[ZoneId.Wonders];
+const RAVEN = CITIES[ZoneId.Meadows], GALLE = CITIES[ZoneId.Lanka], KINGS = CITIES[ZoneId.Wonders], DUN = CITIES[ZoneId.Highlands];
 const ringR = (r: number): number => Math.round(r * 0.58);
 const [ravenSpireX, ravenSpireZ] = cityAt(ZoneId.Meadows, ringR(RAVEN.r) + 7, Math.PI / 4);
 const [malverneX, malverneZ] = cityAt(ZoneId.Meadows, ringR(RAVEN.r), Math.PI / 4 + 0.25);
@@ -97,6 +97,11 @@ const [vargaX, vargaZ] = cityAt(ZoneId.Lanka, ringR(GALLE.r), Math.PI * 0.75);
 const [clockX, clockZ] = cityAt(ZoneId.Wonders, ringR(KINGS.r) + 14, Math.PI / 4);
 const [vaneX, vaneZ] = cityAt(ZoneId.Wonders, ringR(KINGS.r), Math.PI / 4 - 0.25);
 const ASH = 'Lord Ashgrave';
+const [keepX, keepZ] = cityAt(ZoneId.Highlands, ringR(DUN.r) + 14, Math.PI / 4);
+const [castX, castZ] = HIGHLANDS.castle;
+const [stoneX, stoneZ] = HIGHLANDS.stones;
+const MOR = 'Morwen, the Grey Lady';
+const THANE = 'Thane Corrach';
 
 const S = 'The Scribe';
 /** A short player-framed shot with dialogue (used by most chapter intros). */
@@ -434,16 +439,105 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 1200, item: 'bow-swift' },
   },
+  // --- ACT VI · The Unwritten North: the Northern Highlands --------------------------------------
+  {
+    id: 'north', act: 6, numeral: 'CHAPTER', title: 'The Margin of the Map', zone: ZoneId.Highlands,
+    synopsis: 'When the red quill snapped, its nib flew off the last page and into the margin — a northern land no scribe ever finished. Rhea’s compass has pointed there ever since.',
+    intro: { zone: ZoneId.Highlands, shots: [
+      { dur: 6, from: [castX + 120, 45, castZ - 90], to: [castX + 70, 30, castZ - 50], look: [castX, 10, castZ], lines: [{ speaker: S, text: 'Past the top of the atlas, where the ink thins to pencil, there was a loch, a castle, and a mist that never lifted.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'The nib of the Red Quill is up here, archer. A broken pen still wants a hand.' }, { speaker: 'Archivist Rhea', text: 'Find the burgh of Dunmarrow. If anyone knows where the mist comes from, its people will.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Northern Highlands', goal: { kind: 'zone', zone: ZoneId.Highlands } },
+      { text: 'Find the granite burgh of Dunmarrow', goal: { kind: 'reach', x: DUN.x, z: DUN.z, radius: DUN.r - 8 } },
+      { text: 'Talk to Isla MacRae in the Dunmarrow square', goal: { kind: 'talk', npc: 'isla' } },
+      { text: 'Climb Dunmarrow Keep and synchronise', goal: { kind: 'viewpoint', name: 'Dunmarrow Keep', x: keepX, z: keepZ } },
+    ],
+    outro: { zone: ZoneId.Highlands, shots: [
+      talk([{ speaker: 'Isla', text: 'A year ago a lady in grey rowed out to Eilean Mhor with a shard of red iron in her hand. The mist came the next morning.' }, { speaker: 'Isla', text: 'Now the stones have stopped singing, and things come up out of the loch.' }], 8),
+    ] },
+    reward: { shards: 800 },
+  },
+  {
+    id: 'stones', act: 6, numeral: 'CHAPTER', title: 'The Singing Stones', zone: ZoneId.Highlands,
+    synopsis: 'The Stones of Callan once sang the winter away. The Grey Lady silenced them and woke the Cailleach, the old winter hag, to stand guard in the circle.',
+    intro: { zone: ZoneId.Highlands, shots: [
+      { dur: 6, from: [stoneX - 40, 20, stoneZ - 40], to: [stoneX - 20, 10, stoneZ - 20], look: [stoneX, 3, stoneZ], lines: [{ speaker: 'Fergus the Piper', text: 'Thirteen stones, and not one of them with a voice left. I play to them every night. They do not answer.' }] },
+      talk([{ speaker: 'Fergus the Piper', text: 'Find their song-stones and bring them home. Then deal with what sleeps in the middle.' }], 6),
+    ] },
+    steps: [
+      { text: 'Talk to Fergus the Piper by the loch road', goal: { kind: 'talk', npc: 'fergus' } },
+      { text: 'Return the song-stones to the Stones of Callan', goal: { kind: 'mission', id: 'h-stones' } },
+      { text: 'Defeat the Cailleach, Winter Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Highlands, shots: [
+      { dur: 6, from: [stoneX - 20, 6, stoneZ - 20], to: [stoneX - 12, 4, stoneZ - 12], look: [stoneX, 3, stoneZ], lines: [{ speaker: S, text: 'The circle hummed, then sang, and for a moment the mist drew back from the loch.' }, { speaker: 'Fergus the Piper', text: 'Look — the castle. For the first time in a year, you can see the castle.' }] },
+    ] },
+    reward: { shards: 850 },
+  },
+  {
+    id: 'water-horse', act: 6, numeral: 'CHAPTER', title: 'The Water-Horse', zone: ZoneId.Highlands,
+    synopsis: 'An Each-Uisge, a water-horse black as peat, drags travellers into Loch Dubh. Isla wants it gone before she will row anyone toward the castle.',
+    intro: { zone: ZoneId.Highlands, shots: [
+      talk([{ speaker: 'Isla', text: 'My father hunted the water-horse for twenty years. It took him in the end.' }, { speaker: 'Isla', text: 'Help me finish it, and help Dunmarrow hold its own walls. Then I will take you to the Grey Lady.' }], 8),
+    ] },
+    steps: [
+      { text: 'Banish the Each-Uisge for Isla', goal: { kind: 'mission', id: 'h-kelpie' } },
+      { text: 'Reclaim banner sites in the Highlands', goal: { kind: 'banners', count: 2 } },
+      { text: 'Save townsfolk in a Dunmarrow rescue raid', goal: { kind: 'count', stat: 'saved', count: 4 } },
+    ],
+    outro: { zone: ZoneId.Highlands, shots: [
+      talk([{ speaker: 'Isla', text: 'The loch is quiet. Thane Corrach holds the causeway to the castle with the Grey Lady’s men.' }, { speaker: 'Isla', text: 'He was our laird’s champion once. Now he guards her door.' }], 8),
+    ] },
+    reward: { shards: 900 },
+  },
+  {
+    id: 'causeway', act: 6, numeral: 'CHAPTER', title: 'The Thane of the Causeway', zone: ZoneId.Highlands,
+    synopsis: 'Thane Corrach and his masked guard hold the stone causeway to Eilean Mhor. No boat crosses the loch while he lives.',
+    intro: { zone: ZoneId.Highlands, shots: [
+      { dur: 6, from: [castX + 30, 10, castZ - 110], to: [castX + 14, 8, castZ - 90], look: [castX, 2, castZ - 70], lines: [{ speaker: 'Isla', text: 'There — on the shore end of the causeway. Corrach never sleeps, but his guards do.' }] },
+      talk([{ speaker: 'Isla', text: 'Quietly, archer. If the Grey Lady hears the alarm, she will pull the mist over the whole loch.' }], 6),
+    ] },
+    steps: [
+      { text: 'Reach hero level 17', goal: { kind: 'level', level: 17 } },
+      { text: 'Perform silent takedowns on the Grey Lady’s guards', goal: { kind: 'count', stat: 'takedown', count: 4 } },
+      { text: 'Assassinate Thane Corrach at the causeway', goal: { kind: 'assassinate', name: THANE, x: castX, z: castZ - 72, hp: 4.5, guards: 6 } },
+    ],
+    outro: { zone: ZoneId.Highlands, shots: [
+      talk([{ speaker: THANE, text: 'You think she holds the nib? Fool. The nib holds her. It is writing her, the way it wrote Ashgrave.' }, { speaker: 'Isla', text: 'Then we take it off her before it finishes the sentence.' }], 8),
+    ] },
+    reward: { shards: 950 },
+  },
+  {
+    id: 'grey-lady', act: 6, numeral: 'EPILOGUE', title: 'The Unwritten North', zone: ZoneId.Highlands,
+    synopsis: 'On Eilean Mhor, Morwen the Grey Lady writes the mist with the last shard of the Red Quill. Cross the causeway and take the pen out of the world for good.',
+    intro: { zone: ZoneId.Highlands, shots: [
+      { dur: 6, from: [castX - 40, 30, castZ - 60], to: [castX - 20, 22, castZ - 30], look: [castX, 14, castZ], lines: [{ speaker: S, text: 'The mist rolled off the castle walls like ink off a page held upright.' }] },
+      { dur: 6, from: [castX - 8, 3, castZ - 14], to: [castX - 5, 3, castZ - 9], look: [castX, 2, castZ], lines: [{ speaker: MOR, text: 'Ashgrave wrote with anger. I write with patience. Every mist I draw is a page you cannot read.' }, { speaker: MOR, text: 'Stay, archer. Be the last word in my margin.' }] },
+      talk([{ speaker: 'Isla', text: 'The causeway is ours. Go — I will hold the shore.' }], 5),
+    ] },
+    steps: [
+      { text: 'Hold the causeway shore against the mist', goal: { kind: 'trial', name: 'The Mist Rises', x: castX, z: castZ - 80, radius: 24, waves: [[10, 3, 2, 4], [10, 4, 3, 6], [8, 5, 4, 8], [6, 6, 6, 10], [0, 4, 8, 12]] } },
+      { text: 'Cross the causeway to Eilean Mhor', goal: { kind: 'reach', x: castX, z: castZ, radius: 10 } },
+      { text: 'Defeat Morwen, the Grey Lady', goal: { kind: 'assassinate', name: MOR, x: castX - 3, z: castZ - 3, hp: 10, guards: 6, boss: true } },
+    ],
+    outro: { zone: ZoneId.Highlands, shots: [
+      { dur: 6, from: [castX - 8, 3, castZ - 14], to: [castX - 6, 5, castZ - 10], look: [castX, 1.5, castZ], lines: [{ speaker: MOR, text: 'It was so quiet… in the mist…' }, { speaker: 'Isla', text: 'Quiet is not the same as peace.' }] },
+      { dur: 6, from: [castX + 120, 45, castZ - 90], to: [castX + 70, 30, castZ - 50], look: [castX, 10, castZ], lines: [{ speaker: S, text: 'The last shard of the Red Quill cracked in the archer’s hand, and the mist ran off the loch like a tide going home.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'The margin is blank again — truly blank. No one is writing it for us now.' }, { speaker: S, text: 'And so the scroll had room for more, and the archer picked up a brush.' }], 8),
+    ] },
+    reward: { shards: 1500, item: 'charm-lotus' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
 CHAPTERS.forEach((c, i) => {
-  if (c.numeral !== 'PROLOGUE' && c.numeral !== 'FINALE') (c as { numeral: string }).numeral = `CHAPTER ${ROMAN[i] ?? i}`;
+  if (c.numeral !== 'PROLOGUE' && c.numeral !== 'FINALE' && c.numeral !== 'EPILOGUE') (c as { numeral: string }).numeral = `CHAPTER ${ROMAN[i] ?? i}`;
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V (older finished saves continue into it). */
+  /** Story version: 2 added Act V, 3 added Act VI (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -455,7 +549,7 @@ export interface StoryProgress {
   id?: string;
 }
 
-export const STORY_VERSION = 2;
+export const STORY_VERSION = 3;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -475,6 +569,10 @@ export function parseStory(raw: unknown): StoryProgress {
   // A story finished (or at the finale) before Act V existed continues into the secret cities.
   if ((typeof r.v !== 'number' || r.v < 2) && (r.id === 'done' || r.id === 'finale')) {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'red-quill'), step: 0, count: 0, seen: false, id: 'red-quill' };
+  }
+  // A story finished before Act VI existed continues north into the Highlands.
+  if (r.v === 2 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'north'), step: 0, count: 0, seen: false, id: 'north' };
   }
   const byId = typeof r.id === 'string' ? CHAPTERS.findIndex((c) => c.id === r.id) : -1;
   if (byId >= 0) chapter = byId;

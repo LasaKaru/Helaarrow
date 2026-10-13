@@ -71,6 +71,8 @@ const WARDROBE: Record<CityStyle, { tops: string[]; lowers: string[]; legs: stri
   colonial: { tops: ['#f4f0e6', '#ffffff', '#f2c22e', '#e0702a', '#2a8a7a', '#d0305a'], lowers: ['#f4f0e6', '#2a4a8a', '#8a2a4a', '#e8d8b0'], legs: ['#e8e0d0', '#3a3a4a', '#6a4a2a'], capes: ['#f2c22e', '#d0305a', '#2a8a7a'], headgear: ['none', 'none', 'hat', 'circlet'] },
   // Kingsbridge: Victorian dark coats, waistcoats and top hats.
   victorian: { tops: ['#2a2a3a', '#3a2a2a', '#4a4a5a', '#e8e4dc', '#5a1a2a'], lowers: ['#1a1a24', '#2a2a2a', '#3a2a3a', '#4a3a4a'], legs: ['#1a1a1a', '#2a2a32', '#3a3a3a'], capes: ['#5a1a2a', '#1a2a4a', '#3a3a3a'], headgear: ['hat', 'hat', 'none', 'hood'] },
+  // Dunmarrow: tartan plaids, knitted wool and bonnets.
+  baronial: { tops: ['#e8e0d0', '#5a6a5a', '#8a1a1a', '#2a3a5a', '#6a5a3a'], lowers: ['#8a1a1a', '#1e4a2a', '#2a3a5a', '#4a3a2a', '#5a2a4a'], legs: ['#3a3a3a', '#5a4a3a', '#2a2a2a'], capes: ['#8a1a1a', '#1e4a2a', '#2a3a5a'], headgear: ['hat', 'none', 'none', 'hood'] },
 };
 
 export interface CivilianLook {

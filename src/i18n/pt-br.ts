@@ -25,6 +25,7 @@ export const PT_BR: Record<string, string> = {
   'Bone Meadows': 'Prados de Osso',
   'Lanka Highlands': 'Planaltos de Lanka',
   'Atlas of Wonders': 'Atlas das Maravilhas',
+  'Northern Highlands': 'Terras Altas do Norte',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Até 4 arqueiros. O anfitrião controla os Yakshas; se ele sair, outro jogador assume sem interrupção.',
   'Name': 'Nome',

@@ -77,6 +77,7 @@ const VISTAS: Record<ZoneId, [number, number, number][]> = {
   [ZoneId.Meadows]: [[-40, 470, 45], [-10, 218, 8], [60, -470, 40]],
   [ZoneId.Lanka]: [[0, 205, 45], [-470, 380, 120], [-100, -140, 6]],
   [ZoneId.Wonders]: [[0, 150, 12], [-150, -20, 18], [140, -40, 14]],
+  [ZoneId.Highlands]: [[-60, -61, 14], [150, 165, 6], [-250, 140, 12]],
 };
 
 const UP = new THREE.Vector3(0, 1, 0);

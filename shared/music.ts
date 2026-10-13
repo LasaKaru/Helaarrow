@@ -18,7 +18,7 @@ export interface ZoneTheme {
   scale: number[];
 }
 
-/** Zone index matches ZoneId (Meadows, Lanka, Wonders). */
+/** Zone index matches ZoneId (Meadows, Lanka, Wonders, Highlands). */
 export const ZONE_THEMES: ZoneTheme[] = [
   // Bone Meadows: bare minor pentatonic, open and ghostly.
   { name: 'Meadow pentatonic', root: 146.83, scale: [0, 3, 5, 7, 10] },
@@ -26,6 +26,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Highland raga', root: 155.56, scale: [0, 1, 4, 5, 7, 8, 11] },
   // Atlas of Wonders: Dorian, brighter and travelling.
   { name: 'Wanderer dorian', root: 130.81, scale: [0, 2, 3, 5, 7, 9, 10] },
+  // Northern Highlands: mixolydian over a drone, like a pipe tune.
+  { name: 'Glen mixolydian', root: 116.54, scale: [0, 2, 4, 5, 7, 9, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {

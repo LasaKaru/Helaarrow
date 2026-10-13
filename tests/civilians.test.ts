@@ -33,7 +33,7 @@ describe('civilians', () => {
   });
 
   it('dresses townsfolk per city and gives them a voice', () => {
-    for (const style of ['tudor', 'colonial', 'victorian'] as const) {
+    for (const style of ['tudor', 'colonial', 'victorian', 'baronial'] as const) {
       for (let i = 0; i < 30; i++) {
         const { look, voice } = civilianLook(style, i);
         expect(look.height).toBeGreaterThanOrEqual(0.85);

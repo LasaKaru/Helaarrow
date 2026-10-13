@@ -97,6 +97,13 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 1.02, skin: '#f1c9a5', hair: '#3a2a1a', cape: '#1a1a24', top: '#4a4a5a', skirt: '#2a2a32', legs: '#1a1a1a', bow: '#5a1a2a', hairStyle: 'bun', outfit: 'robe', capeStyle: 'long', headgear: 'hat' },
     perks: { stealth: 0.7, inkRegen: 1.15 },
   },
+  {
+    id: 'isla', name: 'Isla', title: 'Dunmarrow Ghillie',
+    bio: 'Isla MacRae tracks deer over the bens and pipes the lament at every burial on the loch. She has watched the Grey Lady’s mist creep down from the castle for a year.',
+    perkText: '+12% max health, +12% stamina.',
+    look: { ...base, height: 1.0, build: 1.0, skin: '#f1d0b5', hair: '#b0502a', cape: '#1e4a2a', top: '#e8e0d0', skirt: '#8a1a1a', legs: '#3a3a3a', bow: '#4a3a2a', hairStyle: 'ponytail', outfit: 'skirt', capeStyle: 'long', headgear: 'none' },
+    perks: { maxHealth: 1.12, stamina: 1.12 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {

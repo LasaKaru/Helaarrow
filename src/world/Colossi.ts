@@ -38,6 +38,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0x8a6a3a, armor: 0x5a4a2a, scale: 150, crown: 7 },
     { body: 0x4a4a52, armor: 0x2a2a30, scale: 115, crown: 9 },
   ],
+  [ZoneId.Highlands]: [
+    // A granite giant and a frost-blue winter titan striding over the bens.
+    { body: 0x8a8a86, armor: 0x4a5a4a, scale: 135, crown: 6 },
+    { body: 0x9ab0c0, armor: 0x3a4a5a, scale: 120, crown: 11 },
+  ],
 };
 
 /**

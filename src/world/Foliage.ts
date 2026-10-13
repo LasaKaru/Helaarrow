@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -200,7 +200,19 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'palm', count: 50, canopy: 0x5a7a3a, trunk: 0x8a7258, where: (x, z) => Math.hypot(x + 150, z + 20) < 140, scale: [0.9, 1.2] },
     { species: 'bush', count: 220, canopy: 0x6a7a4a, scale: [0.6, 1.3] },
   ],
+  [ZoneId.Highlands]: [
+    // Caledonian pines on the slopes, birches in the glens, heather and gorse on the moor.
+    { species: 'cypress', count: 220, canopy: 0x1e3a24, trunk: 0x5a3a2a, where: dryLand, scale: [1.0, 1.7], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'silverOak', count: 70, canopy: 0x7a9a5a, trunk: 0xd8d4c8, where: (x, z) => dryLand(x, z) && z < 150, scale: [0.7, 1.1] },
+    { species: 'bush', count: 420, canopy: 0x6a3a6a, where: dryLand, scale: [0.5, 1.1] },
+    { species: 'bush', count: 140, canopy: 0x8a8a2a, where: dryLand, scale: [0.5, 1.0] },
+  ],
 };
+
+/** Above the loch shore. */
+function dryLand(x: number, z: number): boolean {
+  return terrainHeight(x, z) > HIGHLANDS.lochLevel + 1.5;
+}
 
 /**
  * Instanced trees and shrubs for a zone (README §12.3 scatter painter):

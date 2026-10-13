@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { ZoneId } from './terrain';
+import { HIGHLANDS, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -47,6 +47,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Wonders, 'wc-andes', 'Andes Foothill Camp', -300, -360, [7, 3, 2, 2], 220, 'charm-sun'),
   camp(ZoneId.Wonders, 'wc-dunes', 'Dune Raiders', 380, 260, [8, 2, 2, 3], 230),
   camp(ZoneId.Wonders, 'wc-peak', 'Statue Peak Watch', -360, 260, [9, 3, 2, 3], 260, 'quiver-well'),
+  camp(ZoneId.Highlands, 'hc-corrie', 'Corrie Reivers', -380, 260, [8, 3, 2, 2], 230, 'tea'),
+  camp(ZoneId.Highlands, 'hc-storr', 'Under the Old Man', 380, -200, [8, 2, 2, 3], 240, 'charm-feather'),
+  camp(ZoneId.Highlands, 'hc-pass', 'Raven Pass Bothy', -330, -260, [9, 3, 2, 3], 250),
+  camp(ZoneId.Highlands, 'hc-ben', 'Ben Ardach Cairn', 60, 330, [9, 3, 3, 3], 280, 'quiver-well'),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -71,10 +75,17 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
   const out: ShrineDef[] = [];
   for (let i = 0; i < SHRINES_PER_ZONE; i++) {
     const a = ((i + r() * 0.7) / SHRINES_PER_ZONE) * Math.PI * 2;
-    const d = 120 + r() * 340;
+    let d = 120 + r() * 340;
+    // Highlands: keep shrines out of the loch (step outward until the shore).
+    while (zone === ZoneId.Highlands && d < 460 && inLoch(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     out.push({ id: `sh-${zone}-${i}`, zone, x: Math.round(Math.sin(a) * d), z: Math.round(Math.cos(a) * d) });
   }
   return out;
+}
+
+function inLoch(x: number, z: number): boolean {
+  const ld = Math.abs(z - (HIGHLANDS.lochZ + HIGHLANDS.lochAmp * Math.sin(x * HIGHLANDS.lochFreq)));
+  return x < 230 && ld < HIGHLANDS.lochWidth * 0.9;
 }
 
 export function campsFor(zone: ZoneId): CampDef[] {

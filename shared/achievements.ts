@@ -34,6 +34,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('all-blue', '🔵', 'Every Banner Blue', 'Reclaim 9 banner sites', 'banner', 9),
   A('wardenbreaker', '👹', 'Wardenbreaker', 'Defeat a Zone Warden', 'warden', 1),
   A('three-lands', '👑', 'Lord of Three Lands', 'Defeat three Zone Wardens', 'warden', 3),
+  A('four-lands', '🏰', 'Lord of the North', 'Defeat all four Zone Wardens', 'warden', 4),
   A('giant-slayer', '🗿', 'Giant Slayer', 'Bring down the walking Colossus', 'colossus', 1),
   A('mask-collector', '🎭', 'Mask Collector', 'Shatter 25 Sanni masks', 'mask', 25),
   A('helping-hand', '🤝', 'Helping Hand', 'Complete 10 missions', 'mission', 10),
@@ -62,7 +63,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('unseen', '🗡', 'Unseen Blade', 'Perform 25 silent takedowns', 'assassinate', 25),
   A('birds-eye', '🦅', 'Bird’s-Eye', 'Synchronise 4 viewpoints', 'sync', 4),
   A('leap-of-faith', '🪂', 'Leap of Faith', 'Dive from a viewpoint into a hay cart', 'leap', 1),
-  A('hidden-cities', '🗺', 'Hidden Cities', 'Discover all three secret cities', 'city', 3, true),
+  A('hidden-cities', '🗺', 'Hidden Cities', 'Discover all four secret cities', 'city', 4, true),
   A('harbour-master', '⚓', 'Harbour Master', 'Beat back a smuggler raid on Galle harbour', 'harbour', 1),
   A('broadside', '💥', 'Broadside', 'Sink 25 smuggler boats', 'sink', 25),
 ];

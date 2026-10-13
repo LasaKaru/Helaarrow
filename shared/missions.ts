@@ -1,4 +1,4 @@
-import { CITIES, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, ZoneId } from './terrain';
 import { heroById } from './heroes';
 import type { PlayerLook } from './protocol';
 import { DEFAULT_LOOK } from './protocol';
@@ -58,7 +58,7 @@ const runRoute = (zone: ZoneId, start: number): [number, number][] => [
 const RUN_HEIGHTS = [1.8, 1.8, 1.8, 1.6, 1.8, 1.8, 1.8, 1.8];
 
 /** Act V allies (README §12.5): they live in the secret cities and fight beside you once you have helped them. */
-export const ALLY_NPCS = ['edmund', 'leela', 'ada'] as const;
+export const ALLY_NPCS = ['edmund', 'leela', 'ada', 'isla'] as const;
 
 export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }> = {
   [ZoneId.Meadows]: {
@@ -129,6 +129,22 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'w-chimney', type: 'rooftop', title: 'The Sweep’s Dash', pitch: 'Chim-chiminey! I can cross Kingsbridge without touching the cobbles twice. Through my rings, over the gatehouse, and back — go!', objective: 'Run through the rings around Kingsbridge', done: 'Blimey, you’re quick! Have my lucky brush-feather.', points: runRoute(ZoneId.Wonders, 2.2), heights: RUN_HEIGHTS, timeLimit: 120, reward: { shards: 160, item: 'charm-feather' } },
       { id: 'w-escort', type: 'escort', title: 'The Doctor’s Rounds', pitch: 'A child is sick by the east gate, and the fog is full of teeth tonight. Walk with me, archer — I cannot hold a bow and a bag at once.', objective: 'Walk Dr. Hale safely to the east gate', done: 'Just in time. The child will live — thanks to you.', points: [inCity(ZoneId.Wonders, 3, -11), gateAt(ZoneId.Wonders, Math.PI / 2)], timeLimit: 150, reward: { shards: 180, item: 'charm-sun' } },
       { id: 'w-race', type: 'race', title: 'Dragon’s Spine', pitch: 'Fly the Great Wall from tower to tower as a crow. The wind will help the brave.', objective: 'Fly through the rings along the Great Wall', done: 'You rode the dragon’s spine! Here is your reward.', points: [[180, -150], [215, -90], [225, -10], [195, 60], [180, 130], [210, 210]], heights: [20, 26, 22, 30, 24, 28], timeLimit: 50, reward: { shards: 110, item: 'bow-swift' } },
+    ],
+  },
+  [ZoneId.Highlands]: {
+    npcs: [
+      { id: 'isla', name: 'Isla MacRae', role: 'Ghillie of Dunmarrow', pos: inCity(ZoneId.Highlands, -9, 9), yaw: 2.4, mission: 'h-kelpie', look: heroById('isla').look },
+      { id: 'hamish', name: 'Hamish the Distiller', role: 'Keeper of the Dunmarrow still', pos: inCity(ZoneId.Highlands, 9, 9), yaw: -2.4, mission: 'h-cask', look: villager({ skin: '#f1c9a5', hair: '#a8743a', top: '#e8e0d0', skirt: '#1e4a2a', legs: '#5a4a3a', hairStyle: 'short', outfit: 'robe', headgear: 'hat', build: 1.2 }) },
+      { id: 'callum', name: 'Callum the Slater', role: 'Roofs every gable in the burgh', pos: inCity(ZoneId.Highlands, -11, -3), yaw: 1.6, mission: 'h-slates', look: villager({ skin: '#e8c4a0', hair: '#3a2a1a', top: '#5a6a5a', skirt: '#3a3a3a', legs: '#3a3a3a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
+      { id: 'elspeth', name: 'Old Elspeth', role: 'Spinner of the Wool Exchange', pos: inCity(ZoneId.Highlands, 3, -11), yaw: 0.2, mission: 'h-escort', look: villager({ skin: '#f1d0b5', hair: '#e8e8e8', top: '#2a3a5a', skirt: '#8a1a1a', legs: '#2a2a2a', hairStyle: 'bun', outfit: 'robe', headgear: 'hood', height: 0.92 }) },
+      { id: 'fergus', name: 'Fergus the Piper', role: 'Plays the lament on the shore', pos: [14, -176], yaw: 0.3, mission: 'h-stones', look: villager({ skin: '#e0ac86', hair: '#6b4a2a', top: '#1e4a2a', skirt: '#8a1a1a', legs: '#e8e0d0', hairStyle: 'short', outfit: 'skirt', headgear: 'hat' }) },
+    ],
+    missions: [
+      { id: 'h-kelpie', type: 'hunt', title: 'The Each-Uisge', pitch: 'A water-horse has come up out of the loch, black as peat, and it drags folk under. My father’s bow could not touch it. Yours might.', objective: 'Banish the Each-Uisge on the loch shore', done: 'It is gone back to the dark water. I will walk the bens with you now, archer — wherever you go.', points: [[-140, -140]], reward: { shards: 260, item: 'charm-feather' } },
+      { id: 'h-cask', type: 'courier', title: 'The Laird’s Cask', pitch: 'The gatekeeper at the south port is owed a dram before the bell, and I promised it warm. Run it, lass — no cart, the cobbles crack the casks.', objective: 'Run the cask to the south gate of Dunmarrow', done: 'Just in time! Here — and a wee bit for the road.', points: [inCity(ZoneId.Highlands, 9, 9), gateAt(ZoneId.Highlands, Math.PI)], timeLimit: 45, reward: { shards: 130, item: 'tea' } },
+      { id: 'h-slates', type: 'rooftop', title: 'Over the Gables', pitch: 'I slate every roof in Dunmarrow and never touch the street. Through my rings, over the gatehouse and home — faster than me, if you can.', objective: 'Run through the rings around Dunmarrow', done: 'Ye’re lighter on the slates than a cat. Take my lucky feather.', points: runRoute(ZoneId.Highlands, 0.8), heights: RUN_HEIGHTS, timeLimit: 120, reward: { shards: 170, item: 'charm-feather' } },
+      { id: 'h-escort', type: 'escort', title: 'Wool for the Weaver', pitch: 'My grandson weaves by the west port, and the mist has eyes in it these nights. Walk with an old woman, will you?', objective: 'Walk Old Elspeth safely to the west gate', done: 'There now. Take this — I spun it for a braver soul than me.', points: [inCity(ZoneId.Highlands, 3, -11), gateAt(ZoneId.Highlands, Math.PI * 1.5)], timeLimit: 150, reward: { shards: 190, item: 'charm-lotus' } },
+      { id: 'h-stones', type: 'relics', title: 'The Singing Stones', pitch: 'The Stones of Callan have lost their voices — five song-stones, scattered round the circle. Bring them back and I will play them home.', objective: 'Collect the song-stones around the Stones of Callan', done: 'Hear that? The circle is singing again. Thank you, archer.', points: [[HIGHLANDS.stones[0], HIGHLANDS.stones[1]]], count: 5, reward: { shards: 230, item: 'quiver-well' } },
     ],
   },
 };

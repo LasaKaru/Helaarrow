@@ -29,6 +29,7 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.Meadows]: [['deer', 70, 60, 5], ['deer', -90, 40, 4], ['egret', 20, -20, 6], ['egret', -40, 150, 5], ['eagle', 0, 0, 2]],
   [ZoneId.Lanka]: [['elephant', -110, 170, 4], ['peacock', -60, 40, 3], ['peacock', 30, 70, 2], ['monkey', -20, 60, 5], ['monkey', 150, -10, 4], ['leopard', 60, 150, 1], ['egret', -100, -100, 4]],
   [ZoneId.Wonders]: [['camel', -250, 60, 4], ['camel', 120, -90, 3], ['eagle', 0, 0, 3], ['deer', -120, -140, 3]],
+  [ZoneId.Highlands]: [['deer', 60, 120, 6], ['deer', -180, 220, 5], ['deer', 330, 40, 4], ['eagle', 0, 0, 3], ['egret', -200, -150, 4]],
 };
 
 const SPEED: Record<Species, number> = { elephant: 1.6, peacock: 1.2, monkey: 3, leopard: 2.4, camel: 1.8, deer: 2.2, egret: 1.4, eagle: 9 };

@@ -11,6 +11,8 @@ export const VILLAINS: Record<string, { look: PlayerLook; weapon: 'kastane' | 'v
   'Brother Malverne': { look: look({ skin: '#e8c4a0', hair: '#8a8a8a', cape: '#5a1a1a', top: '#3a1a1a', skirt: '#2a1010', legs: '#1a1a1a', hairStyle: 'short', outfit: 'robe', capeStyle: 'long', headgear: 'hood', height: 1.05, build: 1.05 }), weapon: 'gada', scale: 1.1 },
   'Captain Varga': { look: look({ skin: '#c98e62', hair: '#1a1a1a', cape: '#8a1a1a', top: '#1a2a4a', skirt: '#1a1a2a', legs: '#e8e0d0', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'short', headgear: 'hat', height: 1.08, build: 1.15 }), weapon: 'kastane', scale: 1.12 },
   'Lady Hester Vane': { look: look({ skin: '#f1d0b5', hair: '#2a1a12', cape: '#2a0a14', top: '#5a0a1a', skirt: '#1a0a10', legs: '#1a1a1a', hairStyle: 'bun', outfit: 'skirt', capeStyle: 'long', headgear: 'hat', height: 1.02 }), weapon: 'vel', scale: 1.08 },
+  'Thane Corrach': { look: look({ skin: '#e8c4a0', hair: '#b0502a', cape: '#3a3a3a', top: '#5a5a5a', skirt: '#2a3a5a', legs: '#3a3a3a', hairStyle: 'long', outfit: 'skirt', capeStyle: 'long', headgear: 'none', height: 1.1, build: 1.2 }), weapon: 'gada', scale: 1.14 },
+  'Morwen, the Grey Lady': { look: look({ skin: '#e8e4e0', hair: '#c8c8cc', cape: '#8a8a90', top: '#5a5a62', skirt: '#3a3a42', legs: '#2a2a30', bow: '#b00d1e', hairStyle: 'long', outfit: 'robe', capeStyle: 'long', headgear: 'hood', height: 1.06 }), weapon: 'vel', scale: 1.1 },
   'Lord Ashgrave': { look: look({ skin: '#d8c0b0', hair: '#e8e8e8', cape: '#b00d1e', top: '#1a1a1a', skirt: '#2a0a0a', legs: '#111111', bow: '#b00d1e', hairStyle: 'long', outfit: 'robe', capeStyle: 'long', headgear: 'mask', height: 1.1, build: 1.1 }), weapon: 'vel', scale: 1.25 },
 };
 
@@ -28,6 +30,18 @@ export interface BossPhase {
   speed: number;
 }
 
+/** Morwen's fight: the mist summons her guard, then she rains frost-ink from the nib. */
+export const MORWEN_PHASES: BossPhase[] = [
+  { at: 1, title: 'THE GREY LADY', line: 'Hush, archer. The mist is listening.', summons: 0, rain: 0, speed: 1 },
+  { at: 0.66, title: 'THE MIST RISES', line: 'Come out of the grey, my ink. Come and hold them.', summons: 5, rain: 0, speed: 1.1 },
+  { at: 0.33, title: 'THE LAST SHARD', line: 'Then I will write the winter on you.', summons: 3, rain: 2.2, speed: 1.35 },
+];
+
+/** Boss phases for a named target (Ashgrave's by default). */
+export function phasesFor(name: string): BossPhase[] {
+  return name === 'Morwen, the Grey Lady' ? MORWEN_PHASES : ASHGRAVE_PHASES;
+}
+
 export const ASHGRAVE_PHASES: BossPhase[] = [
   { at: 1, title: 'LORD ASHGRAVE', line: 'Come, archer. Let me read you your ending.', summons: 0, rain: 0, speed: 1 },
   { at: 0.66, title: 'THE QUILL WRITES', line: 'Rise, my ink! Rise and kneel!', summons: 4, rain: 0, speed: 1.1 },
@@ -35,9 +49,9 @@ export const ASHGRAVE_PHASES: BossPhase[] = [
 ];
 
 /** Which phase applies at a health fraction. */
-export function bossPhase(hp01: number): number {
+export function bossPhase(hp01: number, phases: BossPhase[] = ASHGRAVE_PHASES): number {
   let p = 0;
-  ASHGRAVE_PHASES.forEach((ph, i) => { if (hp01 <= ph.at) p = i; });
+  phases.forEach((ph, i) => { if (hp01 <= ph.at) p = i; });
   return p;
 }
 

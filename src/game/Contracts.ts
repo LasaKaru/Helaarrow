@@ -3,7 +3,7 @@ import { EnemyKind } from '../../shared/rules';
 import type { ActiveContract } from './Story';
 import type { Yaksha } from '../ai/Yaksha';
 import type { MapMarker } from '../ui/MapView';
-import { ASHGRAVE_PHASES, GUARD_LOOKS, RED_RAIN, VILLAINS, bossPhase } from '../../shared/villains';
+import { GUARD_LOOKS, RED_RAIN, VILLAINS, bossPhase, phasesFor } from '../../shared/villains';
 import type { BarkKey } from '../../shared/barks';
 import type { GameEvent } from '../../shared/protocol';
 
@@ -171,7 +171,7 @@ export class Contracts {
       // The final duel: Ashgrave hunts you from the start.
       t.aware = true;
       t.alert = 1;
-      this.host.banner(ASHGRAVE_PHASES[0].title, ASHGRAVE_PHASES[0].line);
+      this.host.banner(phasesFor(this.name)[0].title, phasesFor(this.name)[0].line);
     }
     this.guards = [];
     for (let i = 0; i < g.guards; i++) {
@@ -228,10 +228,10 @@ export class Contracts {
 
   /** Lord Ashgrave's phases: summons with a shield, then red rain. */
   private bossUpdate(dt: number, e: Yaksha, p: THREE.Vector3): void {
-    const ph = bossPhase(e.hp01);
+    const ph = bossPhase(e.hp01, phasesFor(this.name));
     if (ph > this.phase) {
       this.phase = ph;
-      const def = ASHGRAVE_PHASES[ph];
+      const def = phasesFor(this.name)[ph];
       this.host.banner(def.title, def.line);
       this.host.sound('phase');
       for (let i = 0; i < def.summons; i++) {
@@ -241,7 +241,7 @@ export class Contracts {
       }
       this.rainT = 2;
     }
-    const def = ASHGRAVE_PHASES[this.phase];
+    const def = phasesFor(this.name)[this.phase];
     // Shielded while his summons stand.
     this.summons = this.summons.filter((s) => s.alive && !s.removed);
     e.invuln = this.summons.length > 0;

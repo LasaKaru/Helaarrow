@@ -25,6 +25,7 @@ export const VI: Record<string, string> = {
   'Bone Meadows': 'Đồng Cỏ Xương',
   'Lanka Highlands': 'Cao Nguyên Lanka',
   'Atlas of Wonders': 'Bản Đồ Kỳ Quan',
+  'Northern Highlands': 'Cao nguyên phương Bắc',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Tối đa 4 cung thủ. Chủ phòng điều khiển Dạ Xoa; nếu họ rời đi, người chơi khác sẽ tiếp quản liền mạch.',
   'Name': 'Tên',

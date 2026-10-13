@@ -52,6 +52,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     return { ...base, wall: t(0xfbf6ea), wall2: t(0xe9c27a), wall3: t(0xa9c6cf), trim: t(0xffffff, 0.1), roof: k.mats.roof, roof2: t(0xa8452a),
       cityWall: t(0xc9b48c, 0.3), cloth: t(0xe2a72e, 0.1), cloth2: t(0x2f6b34, 0.1), timber: t(0x5a3a22, 0.05) };
   }
+  if (style === 'baronial') {
+    // Dunmarrow: grey granite, harled walls, dark slate and tartan banners.
+    return { ...base, wall: t(0x9a9893, 0.3), wall2: t(0xb8b2a6, 0.25), wall3: t(0x8a8580, 0.3), trim: t(0x6e6a66, 0.3), roof: t(0x353a44), roof2: t(0x2a2e36),
+      cityWall: t(0x7a7672, 0.3), cloth: t(0x8a1a1a, 0.1), cloth2: t(0x1e4a2a, 0.1) };
+  }
   return { ...base, wall: k.mats.brick, wall2: t(0x9a4532), wall3: t(0xc9a27a), trim: t(0xefe9dc, 0.12), roof: t(0x3e434d), roof2: t(0x2f333b),
     cityWall: t(0x8f4a36, 0.25), cloth: t(0x1f4f2a, 0.1), cloth2: t(0x6a1f2a, 0.1) };
 }
@@ -258,6 +263,24 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       B.add(new THREE.ConeGeometry(2, 2, 12), m.roof, lx, y + 28, lz);
       k.colliders.add({ kind: 'cyl', x: lx, z: lz, r: 2.9, y0: y - 2, y1: y + 24 });
       summit('Galle Lighthouse', lx, lz, 3.3, y + 24.6);
+    } else if (def.style === 'baronial') {
+      // Dunmarrow Keep: a granite tower house with corner bartizans and a parapet walk.
+      box(m.wall3, x, y + 13, z, 9, 26, 9);
+      box(m.trim, x, y + 26.4, z, 10, 0.8, 10);
+      for (let i = -2; i <= 2; i++) for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        box(m.trim, x + sx * 4.8 + sz * i * 2, y + 27.3, z + sz * 4.8 + sx * i * 2, sz ? 1 : 0.5, 1, sx ? 1 : 0.5);
+      }
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        B.add(new THREE.CylinderGeometry(1.3, 1.1, 5, 10), m.wall3, x + sx * 4.6, y + 24.5, z + sz * 4.6);
+        B.add(new THREE.ConeGeometry(1.6, 3.4, 10), m.roof, x + sx * 4.6, y + 28.7, z + sz * 4.6);
+      }
+      box(m.wall3, x, y + 29.5, z, 4.4, 5, 4.4);
+      B.add(gableRoof(4.4, 4.4, 2.6), m.roof, x, y + 32, z, 0, 0, 0);
+      for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) box(m.window, x + sd * 4.55, y + 4 + i * 4.5, z, 0.1, 1.8, 0.9, 0);
+      for (let i = 0; i < 4; i++) clockFace(B, m, frame(x, z, (i * Math.PI) / 2), 0, 4.6, y + 21, (i * Math.PI) / 2, 1.8);
+      solid(x, z, 4.5, 4.5, 0, y + 26);
+      k.colliders.add({ kind: 'box', x, z, hx: 5, hz: 5, yaw: 0, y0: y + 25.9, y1: y + 26.8 });
+      summit('Dunmarrow Keep', x, z, 4.4, y + 26.8);
     } else {
       // A great clock tower over Kingsbridge.
       box(m.wall3, x, y + 16, z, 6.5, 32, 6.5);
@@ -277,7 +300,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : 'The Brass Lantern';
+    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -319,6 +342,12 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     } else if (def.style === 'colonial') {
       B.add(CYL, m.wall, cx, y + 0.4, cz, 0, 0, 0, 6, 0.8, 6);
       B.add(new THREE.ConeGeometry(1.4, 4, 8), m.leaf, cx, y + 3, cz);
+    } else if (def.style === 'baronial') {
+      // A mercat cross with a unicorn finial.
+      B.add(new THREE.CylinderGeometry(3.6, 3.8, 1.6, 8), m.trim, cx, y + 0.8, cz);
+      B.add(CYL, m.wall3, cx, y + 4, cz, 0, 0, 0, 0.7, 5, 0.7);
+      B.add(new THREE.SphereGeometry(0.7, 10, 8), m.wall2, cx, y + 6.9, cz);
+      B.add(new THREE.ConeGeometry(0.12, 1.4, 6), k.mats.gold, cx, y + 7.9, cz);
     } else {
       B.add(CYL, m.trim, cx, y + 0.5, cz, 0, 0, 0, 7, 1, 7);
       B.add(CYL, k.mats.water, cx, y + 0.9, cz, 0, 0, 0, 6, 0.2, 6);
@@ -355,7 +384,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     if (Math.min(Math.abs(lx), Math.abs(lz)) < 3.6 + rad * 0.75) return;
     if (!free(x, z, rad * 0.95)) return;
     reserve(x, z, rad * 0.95);
-    const floors = def.style === 'victorian' ? 3 : 2 + (r() < 0.25 ? 1 : 0);
+    const floors = def.style === 'victorian' || def.style === 'baronial' ? 3 : 2 + (r() < 0.25 ? 1 : 0);
     const enterable = houses % 3 === 1;
     house(B, k, m, def.style, x, z, yaw, wd, dp, floors, enterable, enterable ? houseName(def.style, houses) : '', info, r, solid, y);
     houses++;
@@ -416,6 +445,7 @@ function houseName(style: CityStyle, i: number): string {
     tudor: ['the Weaver’s Cottage', 'the Cooper’s House', 'the Old Bakehouse', 'the Chandler’s', 'the Scrivener’s Rooms', 'the Apothecary'],
     colonial: ['the Spice Merchant’s', 'the Gem Trader’s', 'the Customs House', 'the Lace Maker’s', 'the Harbour Clerk’s', 'the Tea Broker’s'],
     victorian: ['No. 7 Lamplight Row', 'the Printing House', 'the Clockmaker’s', 'the Tailor’s', 'the Reading Room', 'the Tea Room'],
+    baronial: ['the Weaver’s Close', 'the Distillery', 'the Piper’s House', 'the Wool Exchange', 'the Kirk Manse', 'the Tartan Mill'],
   };
   const list = names[style];
   return list[i % list.length];
@@ -523,6 +553,22 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
     const [vx, vz] = f(0, dp / 2 + 0.9);
     B.add(BOX, m.roof2, vx, y + 3.2, vz, -0.25, yaw, 0, wd + 0.4, 0.15, 2.2);
     B.add(hipRoof(wd, dp, 2.4), m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
+  } else if (style === 'baronial') {
+    // Scots baronial: crow-stepped gables, a corner bartizan, slate roof, gable chimneys.
+    B.add(gableRoof(wd, dp, 3.2, 0.1), m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
+    for (const sx of [-1, 1]) {
+      for (let st = 0; st < 4; st++) {
+        const half = (dp / 2) * (1 - st / 4);
+        for (const sz of [-1, 1]) add(m.trim, sx * (wd / 2 + 0.05), y + H + st * 0.8 + 0.4, sz * (half - 0.35), 0.5, 0.8, 0.7);
+      }
+      add(m.wall3, sx * (wd / 2 - 0.3), y + H + 3.6, 0, 0.8, 1.6, 1.4);
+    }
+    for (let fl = 1; fl < floors; fl++) add(m.trim, 0, y + fl * fh, dp / 2 + 0.06, wd + 0.1, 0.14, 0.1);
+    if (r() < 0.55) {
+      const [tx, tz] = f(wd / 2 - 0.2, dp / 2 - 0.2);
+      B.add(new THREE.CylinderGeometry(0.9, 0.7, fh * 1.2, 10), wall, tx, y + H - fh * 0.4, tz);
+      B.add(new THREE.ConeGeometry(1.15, 2.4, 10), m.roof, tx, y + H + 1.4, tz);
+    }
   } else {
     // Victorian: bay window, stone string courses, chimney stacks.
     add(m.wall, -wd * 0.22, y + fh * 0.9, dp / 2 + 0.6, wd * 0.36, fh * 1.6, 1.2);

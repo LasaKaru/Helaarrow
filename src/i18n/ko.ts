@@ -25,6 +25,7 @@ export const KO: Record<string, string> = {
   'Bone Meadows': '뼈의 초원',
   'Lanka Highlands': '랑카 고원',
   'Atlas of Wonders': '경이의 지도첩',
+  'Northern Highlands': '북부 하일랜드',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '최대 4명의 궁수. 호스트가 야차를 제어하며, 호스트가 나가도 다른 플레이어가 끊김 없이 이어받습니다.',
   'Name': '이름',
