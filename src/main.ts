@@ -12,7 +12,7 @@ import '@fontsource/noto-sans-thai/400.css';
 import './ui/styles.css';
 import { Game } from './game/Game';
 import { loadSettings } from './game/Settings';
-import { setLanguage } from './i18n';
+import { loadLanguage, setLanguage } from './i18n';
 import { Telemetry } from './platform/Telemetry';
 
 function webgl2Available(): boolean {
@@ -24,7 +24,7 @@ function webgl2Available(): boolean {
   }
 }
 
-function boot(): void {
+async function boot(): Promise<void> {
   const app = document.getElementById('app')!;
   const bootEl = document.getElementById('boot');
   if (!webgl2Available()) {
@@ -37,6 +37,8 @@ function boot(): void {
   telemetry.errors = settings.shareErrors;
   telemetry.analytics = settings.shareAnalytics;
   telemetry.install();
+  // Only the chosen language's text is downloaded, before the first menu is built.
+  await loadLanguage(settings.language);
   setLanguage(settings.language);
   const game = new Game(app, settings, telemetry);
   // Expose for debugging and automated smoke tests.
@@ -45,4 +47,4 @@ function boot(): void {
   window.setTimeout(() => bootEl?.remove(), 800);
 }
 
-boot();
+void boot();

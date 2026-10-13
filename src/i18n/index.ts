@@ -4,24 +4,6 @@
  * are translated by walking their DOM after they are built, and HUD text
  * (banners, toasts, objectives, prompts) goes through `t()`.
  */
-import { SI } from './si';
-import { TA } from './ta';
-import { HI } from './hi';
-import { ES } from './es';
-import { ZH_CN } from './zh-cn';
-import { ZH_TW } from './zh-tw';
-import { RU } from './ru';
-import { UK } from './uk';
-import { PT_BR } from './pt-br';
-import { FR } from './fr';
-import { DE } from './de';
-import { IT } from './it';
-import { JA } from './ja';
-import { KO } from './ko';
-import { PL } from './pl';
-import { TR } from './tr';
-import { TH } from './th';
-import { VI } from './vi';
 
 export type Lang = 'en' | 'zh-cn' | 'ru' | 'es' | 'pt-br' | 'de' | 'ja' | 'fr' | 'pl' | 'ko' | 'tr' | 'zh-tw' | 'it' | 'uk' | 'th' | 'vi' | 'si' | 'ta' | 'hi';
 
@@ -48,10 +30,31 @@ export const LANGUAGES: { id: Lang; name: string; tag: string }[] = [
   { id: 'hi', name: 'हिन्दी', tag: 'hi' },
 ];
 
-const DICTS: Record<Exclude<Lang, 'en'>, Record<string, string>> = {
-  'zh-cn': ZH_CN, ru: RU, es: ES, 'pt-br': PT_BR, de: DE, ja: JA, fr: FR, pl: PL, ko: KO, tr: TR,
-  'zh-tw': ZH_TW, it: IT, uk: UK, th: TH, vi: VI, si: SI, ta: TA, hi: HI,
-};
+/**
+ * Interface dictionaries, one chunk per language, loaded on demand: only the
+ * language you play in is downloaded (README §20, bundle size).
+ */
+const DICT_FILES = import.meta.glob<Record<string, Record<string, string>>>(['./*.ts', '!./index.ts']);
+const DICTS = new Map<Lang, Record<string, string>>();
+const ready = new Map<Lang, Promise<void>>();
+const listeners: (() => void)[] = [];
+
+/** Fetch a language's interface (and story) text; resolves once it is usable. */
+export function loadLanguage(l: Lang): Promise<void> {
+  if (l === 'en' || DICTS.has(l)) return Promise.resolve();
+  let p = ready.get(l);
+  if (!p) {
+    const load = DICT_FILES[`./${l}.ts`];
+    p = load ? load().then((m) => { DICTS.set(l, Object.values(m)[0]); }).catch(() => undefined) : Promise.resolve();
+    ready.set(l, p);
+  }
+  return p;
+}
+
+/** Called when a language finishes loading after it was chosen (menus re-translate). */
+export function onLanguageLoaded(cb: () => void): void {
+  listeners.push(cb);
+}
 
 /** Story text (chapter titles, steps, cutscene lines) per language, loaded on demand to keep the bundle small. */
 const STORY = import.meta.glob<{ default: Record<string, string> }>('./story/*.json');
@@ -100,8 +103,21 @@ function compile(dict: Record<string, string>): void {
 
 export function setLanguage(l: Lang): void {
   lang = LANGUAGES.some((x) => x.id === l) ? l : 'en';
-  compile(lang === 'en' ? {} : DICTS[lang]);
-  if (lang !== 'en') loadStory(lang);
+  const want = lang;
+  const dict = want === 'en' ? {} : DICTS.get(want);
+  if (dict) {
+    compile(dict);
+    if (want !== 'en') loadStory(want);
+  } else {
+    // Not downloaded yet: English for a moment, then switch over when it arrives.
+    compile({});
+    void loadLanguage(want).then(() => {
+      if (lang !== want) return;
+      compile(DICTS.get(want) ?? {});
+      loadStory(want);
+      for (const cb of listeners) cb();
+    });
+  }
   if (typeof document !== 'undefined') {
     document.documentElement.lang = LANGUAGES.find((x) => x.id === lang)?.tag ?? 'en';
     document.documentElement.dataset.lang = lang;
@@ -152,7 +168,8 @@ export function translateTree(root: Node): void {
   walk(root);
 }
 
-/** Keys every dictionary should cover (tests check this). */
-export function dictionaries(): Record<string, Record<string, string>> {
-  return DICTS;
+/** Every dictionary, loading them all first (tests check they cover the same keys). */
+export async function dictionaries(): Promise<Record<string, Record<string, string>>> {
+  await Promise.all(LANGUAGES.map((l) => loadLanguage(l.id)));
+  return Object.fromEntries(DICTS);
 }

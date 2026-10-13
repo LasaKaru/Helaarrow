@@ -33,7 +33,7 @@ import { Menu } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
-import { setLanguage, language, t, LANGUAGES } from '../i18n';
+import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
@@ -1039,6 +1039,8 @@ export class Game implements GameContext {
         this.audio.ui();
       },
     });
+    // A language picked mid-session arrives a moment later: re-translate the open menu.
+    onLanguageLoaded(() => { if (this.state !== 'playing') this.menu.show(this.menu.current); });
 
     this.inventory.onChange = () => this.refreshStats();
     this.applySettings();

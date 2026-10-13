@@ -19,9 +19,9 @@ function storyStrings(): Set<string> {
 }
 
 describe('story translations', () => {
-  it('every interface language has a complete story file', () => {
+  it('every interface language has a complete story file', async () => {
     const keys = storyStrings();
-    for (const lang of Object.keys(dictionaries())) {
+    for (const lang of Object.keys(await dictionaries())) {
       const file = new URL(`../src/i18n/story/${lang}.json`, import.meta.url);
       const dict = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
       for (const k of keys) expect(dict[k]?.trim(), `${lang}: ${k}`).toBeTruthy();

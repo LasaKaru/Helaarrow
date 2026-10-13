@@ -75,6 +75,8 @@ interface Civ {
   home: { x: number; z: number; yaw: number } | null;
   /** Night owls stay out late; homebodies (high values) go indoors first. */
   homebody: number;
+  /** Animation time not yet applied (far townsfolk animate less often). */
+  animDt: number;
   /** Carries an umbrella in the rain when below ROUTINE's share. */
   brolly: number;
   umbrella: THREE.Object3D | null;
@@ -98,6 +100,8 @@ interface Cage {
 }
 
 const _v = new THREE.Vector3();
+/** Beyond these distances (m) townsfolk animate every 2nd / 3rd frame. */
+export const CROWD_LOD = { near: 28, far: 55 } as const;
 
 /**
  * Townsfolk of the secret cities (README §12.6). A crowd walks the street
@@ -177,7 +181,7 @@ export class Civilians {
         walk: WALK_SPEED[0] + this.rand() * (WALK_SPEED[1] - WALK_SPEED[0]), lane: 0.6 + this.rand() * 1.3, node, prev: -1, target: node, spot: null,
         state: merchant ? 'merchant' : 'walk', t: this.rand() * 5, greetAt: -99, door: null, cage: null,
         home: merchant ? { x: stalls[i].x, z: stalls[i].z, yaw: stalls[i].yaw + Math.PI } : null, pose: merchant ? POSE.lean : -1,
-        homebody: this.rand(), brolly: this.rand(), umbrella: null, lamplighter: i >= CIVILIANS_PER_CITY - 2, lamp: -1,
+        homebody: this.rand(), brolly: this.rand(), animDt: 0, umbrella: null, lamplighter: i >= CIVILIANS_PER_CITY - 2, lamp: -1,
       };
       if (c.lamplighter) this.givePole(c);
       model.setVisible(false);
@@ -228,6 +232,9 @@ export class Civilians {
   get marketDay(): boolean {
     return this.market;
   }
+
+  /** Frame counter for staggering far-away animation updates. */
+  private frame = 0;
 
   /** The lamplighter's long pole with a little flame on top. */
   private givePole(c: Civ): void {
@@ -364,6 +371,7 @@ export class Civilians {
     this.routines(dt, inside);
     // The crowd only lives while you are around the city.
     const near = dCity < city.def.r + CROWD_DRAW;
+    this.frame++;
     for (const c of this.civs) {
       const dCam = Math.hypot(c.x - camera.x, c.z - camera.z);
       const show = near && c.state !== 'hide' && dCam < CROWD_DRAW;
@@ -373,8 +381,13 @@ export class Civilians {
       this.separate(c, p);
       if (!show) continue;
       this.place(c);
+      // Crowd LOD: townsfolk far from the camera animate every 2nd or 3rd frame (README §19).
+      c.animDt += dt;
+      const every = dCam > CROWD_LOD.far ? 3 : dCam > CROWD_LOD.near ? 2 : 1;
+      if ((this.frame + c.id) % every !== 0) continue;
       const a = c.anim;
-      a.dt = dt;
+      a.dt = c.animDt;
+      c.animDt = 0;
       a.speed = c.speed;
       a.moveX = 0;
       a.moveZ = 1;
@@ -384,12 +397,12 @@ export class Civilians {
       // Poses: cowering, sitting on benches, chatting, leaning; greetings play once.
       const want = c.state === 'cower' || c.state === 'caged' ? POSE.cower : c.state === 'idle' || c.state === 'merchant' || (c.state === 'lamp' && c.t > 0) ? c.pose : -1;
       if (a.emote >= 0 && !EMOTES[a.emote]?.loop) {
-        a.emoteT += dt;
+        a.emoteT += a.dt;
         if (a.emoteT > 2.6) a.emote = -1;
       } else if (a.emote !== want) {
         a.emote = want;
         a.emoteT = 0;
-      } else a.emoteT += dt;
+      } else a.emoteT += a.dt;
       c.model.update(a, _v.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)), false);
     }
     for (const cage of this.cages) cage.door.rotation.y = THREE.MathUtils.lerp(cage.door.rotation.y, cage.freed ? -1.9 : 0, 1 - Math.exp(-4 * dt));
