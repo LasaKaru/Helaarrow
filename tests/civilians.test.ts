@@ -64,3 +64,21 @@ describe('civilians', () => {
     expect(BARKS.thanks.length).toBeGreaterThan(0);
   });
 });
+
+describe('daily routines', () => {
+  it('sends most townsfolk home after dark', async () => {
+    const { outFraction, ROUTINE } = await import('../shared/civilians');
+    expect(outFraction(0)).toBe(1);
+    expect(outFraction(0.4)).toBe(1);
+    expect(outFraction(0.85)).toBeCloseTo(ROUTINE.nightOut);
+    expect(outFraction(0.6)).toBeLessThan(1);
+    expect(outFraction(0.6)).toBeGreaterThan(ROUTINE.nightOut);
+  });
+  it('holds market every other day', async () => {
+    const { dayIndex, isMarketDay } = await import('../shared/civilians');
+    expect(dayIndex(0)).toBe(0);
+    expect(dayIndex(301)).toBe(1);
+    expect(isMarketDay(0)).toBe(true);
+    expect(isMarketDay(1)).toBe(false);
+  });
+});

@@ -24,6 +24,8 @@ export interface CityInfo {
   doors: { x: number; z: number; yaw: number; name: string }[];
   /** Benches and stalls civilians can loiter at. */
   spots: { x: number; z: number; yaw: number; kind: 'bench' | 'stall' | 'door' | 'plaza' }[];
+  /** Street lamps (x, z) the lamplighter walks to at dusk. */
+  lamps: [number, number][];
 }
 
 interface Mats {
@@ -97,7 +99,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
   const RW = R - 3; // wall radius
   const RR = Math.round(R * 0.58); // ring street radius
   const PL = 13; // plaza half size
-  const info: CityInfo = { def, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [] };
+  const info: CityInfo = { def, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [], lamps: [] };
   const footprints: { x: number; z: number; rad: number }[] = [];
   const free = (x: number, z: number, rad: number): boolean => footprints.every((f) => Math.hypot(f.x - x, f.z - z) > f.rad + rad);
   const reserve = (x: number, z: number, rad: number): void => { footprints.push({ x, z, rad }); };
@@ -382,6 +384,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       for (const s of [-1, 1]) {
         const [x, z] = w(Math.sin(a) * t + Math.cos(a) * s * 4.2, Math.cos(a) * t - Math.sin(a) * s * 4.2);
         lamp(B, m, k, x, z, y, def.style);
+        info.lamps.push([x, z]);
         k.colliders.add({ kind: 'cyl', x, z, r: 0.15, y0: y - 1, y1: y + 3.4 });
       }
     }

@@ -20,6 +20,29 @@ export const CROWD_DRAW = 95;
 
 /** Rescue raids: cages to break, guards per cage, time limit (s), hold-to-free (s). */
 export const RAID = { cages: 3, guards: 2, time: 240, hold: 1.5, cooldown: 420, firstDelay: 50, reach: 2.6 } as const;
+/**
+ * Daily routines (README §12.6). Game days last DAY_SECONDS of play (matching
+ * the day/night cycle). After dark most townsfolk go home; market days
+ * (every other day) staff every stall; in rain umbrellas come out.
+ */
+export const ROUTINE = { daySeconds: 300, nightHome: 0.45, nightOut: 0.22, rainUmbrella: 0.35, rainHurry: 1.35, lampLit: 0.3, lampOut: 0.15 } as const;
+
+/** Share of townsfolk still out on the streets at this much night (0 day … 0.85 full night). */
+export function outFraction(night: number): number {
+  const k = Math.min(1, Math.max(0, (night - ROUTINE.nightHome) / 0.3));
+  return 1 - k * (1 - ROUTINE.nightOut);
+}
+
+/** In-game day number for a play time in seconds. */
+export function dayIndex(seconds: number): number {
+  return Math.floor(seconds / ROUTINE.daySeconds);
+}
+
+/** Every other day is market day. */
+export function isMarketDay(day: number): boolean {
+  return day % 2 === 0;
+}
+
 export const RAID_XP = { perCaptive: 60, finish: 250 } as const;
 export const RAID_SHARDS = { perCaptive: 20, finish: 120 } as const;
 

@@ -5,8 +5,8 @@ import { toon } from '../render/Materials';
 import { EnemyKind } from '../../shared/rules';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import {
-  CIVILIANS_PER_CITY, COWER_RADIUS, CROWD_DRAW, FLEE_RADIUS, RAID, RAID_SHARDS, RAID_XP, RUN_SPEED, WALK_SPEED,
-  adjacency, cageNodes, civilianLook, fleeNode, nearestNode, rng, wanderNode,
+  CIVILIANS_PER_CITY, COWER_RADIUS, CROWD_DRAW, FLEE_RADIUS, RAID, RAID_SHARDS, RAID_XP, ROUTINE, RUN_SPEED, WALK_SPEED,
+  adjacency, cageNodes, civilianLook, dayIndex, fleeNode, isMarketDay, nearestNode, outFraction, rng, wanderNode,
 } from '../../shared/civilians';
 import type { CityInfo } from '../world/City';
 import type { GameEvent } from '../../shared/protocol';
@@ -38,9 +38,13 @@ export interface CivilianHost {
   send(e: GameEvent): void;
   /** Mended walls make raids rarer (multiplies the wait between raids). */
   raidDelayMul?(): number;
+  /** Daily routines: how dark it is (0 day … 0.85 night), rain (0..1) and play time in seconds. */
+  night?(): number;
+  rain?(): number;
+  clock?(): number;
 }
 
-type CivState = 'walk' | 'idle' | 'flee' | 'cower' | 'hide' | 'caged' | 'merchant' | 'escort';
+type CivState = 'walk' | 'idle' | 'flee' | 'cower' | 'hide' | 'caged' | 'merchant' | 'escort' | 'home' | 'lamp';
 
 interface Civ {
   id: number;
@@ -69,6 +73,15 @@ interface Civ {
   pose: number;
   /** Merchants go back to their stall. */
   home: { x: number; z: number; yaw: number } | null;
+  /** Night owls stay out late; homebodies (high values) go indoors first. */
+  homebody: number;
+  /** Carries an umbrella in the rain when below ROUTINE's share. */
+  brolly: number;
+  umbrella: THREE.Object3D | null;
+  /** The city lamplighter lights the street lamps at dusk. */
+  lamplighter: boolean;
+  /** Lamp index the lamplighter is walking to. */
+  lamp: number;
 }
 
 interface Cage {
@@ -110,6 +123,20 @@ export class Civilians {
   private readonly cageMat = toon(0x2a2a30);
   private readonly cageFloor = toon(0x5a4a3a);
   private readonly glow = new THREE.MeshBasicMaterial({ color: 0xf2c22e, transparent: true, opacity: 0.35, depthWrite: false });
+  /** Street-lamp halos and which lamps are lit tonight. */
+  private halos: THREE.Mesh[] = [];
+  private lit: boolean[] = [];
+  private readonly haloGeo = new THREE.SphereGeometry(0.5, 10, 8);
+  private readonly haloMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  private readonly stickGeo = new THREE.CylinderGeometry(0.014, 0.014, 1, 5);
+  private readonly canopyGeo = new THREE.ConeGeometry(0.58, 0.26, 10, 1, true);
+  private readonly canopyMats = [0x1a1a1e, 0x1e2a4a, 0x5a1a22, 0x1e3a2a, 0x3a2a1a].map((c) => { const m = toon(c); m.side = THREE.DoubleSide; return m; });
+  private readonly poleMat = toon(0x3a2a1a);
+  private night = 0;
+  private rain = 0;
+  private day = -1;
+  private market = false;
+  private marketToast = -1;
 
   constructor(private readonly host: CivilianHost) {}
 
@@ -134,11 +161,22 @@ export class Civilians {
         walk: WALK_SPEED[0] + this.rand() * (WALK_SPEED[1] - WALK_SPEED[0]), lane: 0.6 + this.rand() * 1.3, node, prev: -1, target: node, spot: null,
         state: merchant ? 'merchant' : 'walk', t: this.rand() * 5, greetAt: -99, door: null, cage: null,
         home: merchant ? { x: stalls[i].x, z: stalls[i].z, yaw: stalls[i].yaw + Math.PI } : null, pose: merchant ? POSE.lean : -1,
+        homebody: this.rand(), brolly: this.rand(), umbrella: null, lamplighter: i >= CIVILIANS_PER_CITY - 2, lamp: -1,
       };
+      if (c.lamplighter) this.givePole(c);
       model.setVisible(false);
       this.place(c);
       this.civs.push(c);
     }
+    for (const [x, z] of city.lamps) {
+      const halo = new THREE.Mesh(this.haloGeo, this.haloMat);
+      halo.position.set(x, this.host.groundAt(x, z) + 3.5, z);
+      halo.visible = false;
+      this.group.add(halo);
+      this.halos.push(halo);
+      this.lit.push(false);
+    }
+    this.day = -1;
   }
 
   clear(): void {
@@ -148,8 +186,106 @@ export class Civilians {
       c.model.dispose();
     }
     this.civs = [];
+    for (const h of this.halos) this.group.remove(h);
+    this.halos = [];
+    this.lit = [];
     this.city = null;
   }
+
+  /** Street lamps lit right now (tests). */
+  get litLamps(): number {
+    return this.lit.filter(Boolean).length;
+  }
+
+  get marketDay(): boolean {
+    return this.market;
+  }
+
+  /** The lamplighter's long pole with a little flame on top. */
+  private givePole(c: Civ): void {
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(this.stickGeo, this.poleMat);
+    pole.scale.set(1.6, 2.3, 1.6);
+    pole.position.y = 0.55;
+    const flame = new THREE.Mesh(this.haloGeo, this.haloMat);
+    flame.scale.setScalar(0.16);
+    flame.position.y = 1.72;
+    g.add(pole, flame);
+    g.position.set(-0.3, 0, 0.16);
+    c.model.rig.chest.add(g);
+  }
+
+  /** Show or hide a townsperson's umbrella (built the first time it rains). */
+  private setUmbrella(c: Civ, on: boolean): void {
+    if (!on && !c.umbrella) return;
+    if (!c.umbrella) {
+      const g = new THREE.Group();
+      const stick = new THREE.Mesh(this.stickGeo, this.poleMat);
+      stick.position.y = 0.45;
+      const canopy = new THREE.Mesh(this.canopyGeo, this.canopyMats[c.id % this.canopyMats.length]);
+      canopy.position.y = 0.98;
+      g.add(stick, canopy);
+      g.position.set(-0.18, 0.05, 0.2);
+      g.rotation.z = 0.12;
+      c.model.rig.chest.add(g);
+      c.umbrella = g;
+    }
+    c.umbrella.visible = on;
+  }
+
+  /** Market day: every stall gets a keeper (townsfolk 2 and 3 open the spare stalls). */
+  private setMarket(on: boolean): void {
+    this.market = on;
+    const stalls = this.city!.spots.filter((s) => s.kind === 'stall');
+    for (const c of this.civs) {
+      if (c.id < 2 || c.id >= stalls.length || c.lamplighter) continue;
+      const st = stalls[c.id];
+      if (on) {
+        c.home = { x: st.x, z: st.z, yaw: st.yaw + Math.PI };
+        if (c.state === 'walk' || c.state === 'idle') {
+          c.state = 'walk';
+          c.spot = { x: st.x, z: st.z, yaw: st.yaw + Math.PI };
+        }
+      } else {
+        c.home = null;
+        if (c.state === 'merchant') {
+          c.state = 'walk';
+          c.node = nearestNode(this.city!.nodes, c.x, c.z);
+          c.target = c.node;
+        }
+      }
+    }
+  }
+
+  /** Night falls, rain starts, market days come and go. */
+  private routines(dt: number, inside: boolean): void {
+    const city = this.city!;
+    this.night = this.host.night?.() ?? 0;
+    this.rain = this.host.rain?.() ?? 0;
+    const day = dayIndex(this.host.clock?.() ?? 0);
+    if (day !== this.day) {
+      this.day = day;
+      this.setMarket(isMarketDay(day));
+    }
+    if (this.market && inside && this.marketToast !== day && this.night < ROUTINE.nightHome && this.host.cityFound()) {
+      this.marketToast = day;
+      this.host.toast(`Market day in ${city.def.name} — every stall is open`);
+    }
+    // Lamps: lit one by one by the lamplighters, all out at dawn. Out of sight, a
+    // lamp far from you lights itself every couple of seconds so the town is lit by full dark.
+    if (this.night < ROUTINE.lampOut) this.lit.fill(false);
+    else if (this.night > ROUTINE.lampLit && Math.random() < dt * 0.5) {
+      const p = this.host.playerPos();
+      const i = city.lamps.findIndex(([x, z], k) => !this.lit[k] && Math.hypot(x - p.x, z - p.z) > 60);
+      if (i >= 0) this.lit[i] = true;
+    }
+    const flicker = 1 + Math.sin(this.time * 9) * 0.04;
+    this.halos.forEach((h, i) => {
+      h.visible = this.lit[i] && this.night > 0.1;
+      if (h.visible) h.scale.setScalar(flicker * (0.8 + this.night * 0.5));
+    });
+  }
+
 
   /** How many townsfolk are out on the streets (tests and the HUD). */
   get count(): number {
@@ -159,7 +295,7 @@ export class Civilians {
   /** Townsfolk walking or standing within r metres (crowd blending, README §8.6). */
   crowdNear(x: number, z: number, r: number): number {
     let n = 0;
-    for (const c of this.civs) if ((c.state === 'walk' || c.state === 'idle' || c.state === 'merchant' || c.state === 'escort') && Math.hypot(c.x - x, c.z - z) < r) n++;
+    for (const c of this.civs) if ((c.state === 'walk' || c.state === 'idle' || c.state === 'merchant' || c.state === 'escort' || c.state === 'home' || c.state === 'lamp') && Math.hypot(c.x - x, c.z - z) < r) n++;
     return n;
   }
 
@@ -190,6 +326,7 @@ export class Civilians {
       if (inside && this.raidCool <= 0 && this.host.authority) this.startRaid();
     }
     this.updateRaid(dt, p);
+    this.routines(dt, inside);
     // The crowd only lives while you are around the city.
     const near = dCity < city.def.r + CROWD_DRAW;
     for (const c of this.civs) {
@@ -210,7 +347,7 @@ export class Civilians {
       a.crouch = 0;
       a.lookYaw = 0;
       // Poses: cowering, sitting on benches, chatting, leaning; greetings play once.
-      const want = c.state === 'cower' || c.state === 'caged' ? POSE.cower : c.state === 'idle' || c.state === 'merchant' ? c.pose : -1;
+      const want = c.state === 'cower' || c.state === 'caged' ? POSE.cower : c.state === 'idle' || c.state === 'merchant' || (c.state === 'lamp' && c.t > 0) ? c.pose : -1;
       if (a.emote >= 0 && !EMOTES[a.emote]?.loop) {
         a.emoteT += dt;
         if (a.emoteT > 2.6) a.emote = -1;
@@ -226,13 +363,17 @@ export class Civilians {
   private think(c: Civ, dt: number, p: THREE.Vector3): void {
     const city = this.city!;
     c.t -= dt;
+    const wet = this.rain > ROUTINE.rainUmbrella;
+    this.setUmbrella(c, wet && c.brolly < 0.75 && !c.lamplighter && c.state !== 'caged' && c.state !== 'hide' && c.pose !== POSE.cower);
+    const pace = wet ? ROUTINE.rainHurry : 1;
+    const goHome = !this.raiding && !c.lamplighter && c.homebody > outFraction(this.night);
     if (c.state === 'caged') {
       c.speed = 0;
       if (c.cage && Math.hypot(p.x - c.x, p.z - c.z) < 14 && this.rand() < dt * 0.25) this.say(c, 'rescue', 2, 9);
       return;
     }
     if (c.state === 'hide') {
-      if (c.t <= 0 && !this.raiding) this.reappear(c);
+      if (c.t <= 0 && !this.raiding && !goHome) this.reappear(c);
       return;
     }
     // Danger first: the nearest Yaksha decides everything.
@@ -279,7 +420,59 @@ export class Civilians {
       c.target = fleeNode(city.nodes, this.adj, c.node, tx, tz);
       this.say(c, 'panic', 2, 7);
     }
+    if (goHome && (c.state === 'walk' || c.state === 'idle' || c.state === 'merchant')) this.walkHome(c);
+    if (c.lamplighter && c.state !== 'lamp' && (c.state === 'walk' || c.state === 'idle') && this.night > ROUTINE.lampLit && this.lit.includes(false)) {
+      c.state = 'lamp';
+      c.spot = null;
+      c.lamp = -1;
+    }
     switch (c.state) {
+      case 'home':
+        if (!goHome) {
+          c.state = 'walk';
+          c.door = null;
+          c.node = nearestNode(city.nodes, c.x, c.z);
+          c.target = c.node;
+          return;
+        }
+        if (c.door && this.moveTo(c, c.door.x, c.door.z, c.walk * 1.25 * pace, dt)) {
+          c.state = 'hide';
+          c.t = 4 + this.rand() * 26; // staggered return at dawn
+          c.door = null;
+        }
+        return;
+      case 'lamp': {
+        if (this.night < ROUTINE.lampOut || !this.lit.includes(false)) {
+          c.state = 'walk';
+          c.node = nearestNode(city.nodes, c.x, c.z);
+          c.target = c.node;
+          return;
+        }
+        if (c.lamp < 0 || this.lit[c.lamp]) {
+          let bd = Infinity;
+          city.lamps.forEach(([x, z], i) => {
+            const d = Math.hypot(x - c.x, z - c.z);
+            if (!this.lit[i] && d < bd && !this.civs.some((o) => o !== c && o.lamplighter && o.lamp === i)) {
+              bd = d;
+              c.lamp = i;
+            }
+          });
+          c.t = 0;
+        }
+        const [lx, lz] = city.lamps[c.lamp];
+        if (c.t > 0) {
+          // Reaching up with the pole.
+          c.speed = 0;
+          c.pose = POSE.lookout;
+          if (c.t < 0.05) this.lit[c.lamp] = true;
+          return;
+        }
+        if (this.moveTo(c, lx, lz, c.walk * 1.7, dt)) {
+          c.t = 0.9;
+          c.yaw = Math.atan2(lx - c.x, lz - c.z);
+        }
+        return;
+      }
       case 'cower':
         c.speed = 0;
         if (td < Infinity) c.yaw = dampAngle(c.yaw, Math.atan2(tx - c.x, tz - c.z), 6, dt);
@@ -336,7 +529,15 @@ export class Civilians {
       case 'walk': {
         this.maybeGreet(c, p, dt);
         if (c.spot) {
-          if (this.moveTo(c, c.spot.x, c.spot.z, c.walk, dt)) {
+          if (this.moveTo(c, c.spot.x, c.spot.z, c.walk * pace, dt)) {
+            if (c.home && Math.hypot(c.home.x - c.x, c.home.z - c.z) < 1) {
+              // Opening a market-day stall.
+              c.state = 'merchant';
+              c.spot = null;
+              c.yaw = c.home.yaw;
+              c.pose = POSE.lean;
+              return;
+            }
             c.state = 'idle';
             c.t = 6 + this.rand() * 10;
             c.pose = c.spot.bench ? POSE.sit : [POSE.talk, POSE.lookout, POSE.lean][Math.floor(this.rand() * 3)];
@@ -349,13 +550,13 @@ export class Civilians {
           return;
         }
         const [nx, nz] = city.nodes[c.target];
-        if (this.moveTo(c, nx, nz, c.walk, dt, c.lane)) {
+        if (this.moveTo(c, nx, nz, c.walk * pace, dt, c.lane)) {
           c.prev = c.node;
           c.node = c.target;
           const r = this.rand();
-          if (r < 0.18) {
-            // Wander over to a bench, stall or doorstep close by.
-            const near = city.spots.filter((s) => Math.hypot(s.x - c.x, s.z - c.z) < 16);
+          if (r < (this.market ? 0.3 : 0.18)) {
+            // Wander over to a bench, stall or doorstep close by (stalls draw crowds on market day; nobody sits in the rain).
+            const near = city.spots.filter((s) => Math.hypot(s.x - c.x, s.z - c.z) < (this.market && s.kind === 'stall' ? 40 : 16) && !(wet && s.kind === 'bench'));
             if (near.length) {
               const s = near[Math.floor(this.rand() * near.length)];
               c.spot = { x: s.x, z: s.z, yaw: s.kind === 'bench' ? s.yaw : s.yaw + Math.PI, bench: s.kind === 'bench' };
@@ -431,6 +632,23 @@ export class Civilians {
 
   private say(c: Civ, key: BarkKey, priority: number, cooldown: number): void {
     this.host.bark(key, new THREE.Vector3(c.x, this.host.groundAt(c.x, c.z) + 2.1, c.z), c.voice, `civ-${c.id}`, priority, cooldown);
+  }
+
+  /** Evening: stroll to the nearest doorway and stay in until morning. */
+  private walkHome(c: Civ): void {
+    const doors = this.city!.doors;
+    if (!doors.length) return;
+    let best = doors[0], bd = Infinity;
+    for (const d of doors) {
+      const dd = Math.hypot(d.x - c.x, d.z - c.z);
+      if (dd < bd) {
+        bd = dd;
+        best = d;
+      }
+    }
+    c.state = 'home';
+    c.spot = null;
+    c.door = { x: best.x, z: best.z };
   }
 
   /** Run for the nearest doorway and stay indoors until it is safe. */

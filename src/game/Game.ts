@@ -608,6 +608,9 @@ export class Game implements GameContext {
       cityFound: () => self.cityFound,
       send: (e) => self.send(e),
       raidDelayMul: () => (self.restoration?.has('walls') ? 1.8 : 1),
+      night: () => self.palette.night,
+      rain: () => self.weather.mix.rain,
+      clock: () => self.time,
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
