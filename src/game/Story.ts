@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t } from '../i18n';
 import { ACTS, CHAPTERS, NEW_STORY, advance, storyComplete, trialTotal, type Chapter, type CountStat, type Cutscene, type StoryGoal, type StoryProgress } from '../../shared/story';
 import { WEAPONS, type WeaponId } from '../../shared/weapons';
 import type { ZoneId } from '../../shared/terrain';
@@ -125,7 +126,7 @@ export class Story {
       this.busy = true;
       h.play(ch.intro, () => {
         this.busy = false;
-        h.banner(`${ch.numeral} · ${ch.title.toUpperCase()}`, ch.steps[p.step]?.text ?? '');
+        h.banner(`${t(ch.numeral)} · ${t(ch.title).toUpperCase()}`, t(ch.steps[p.step]?.text ?? ''));
         h.save();
       });
       return;
@@ -134,11 +135,11 @@ export class Story {
     else if (this.announced !== p.chapter && !here) {
       // Chapter set somewhere else: point the way.
       this.announced = p.chapter;
-      h.toast(`${ch.numeral}: ${ch.title} — ${ch.steps[p.step]?.text ?? ''}`);
+      h.toast(`${t(ch.numeral)}: ${t(ch.title)} — ${t(ch.steps[p.step]?.text ?? '')}`);
     }
     const step = ch.steps[p.step];
     if (!step || !this.met(step.goal)) return;
-    h.toast(`✓ ${step.text}`);
+    h.toast(`✓ ${t(step.text)}`);
     const finished = advance(p);
     if (!finished) {
       h.save();
@@ -149,10 +150,10 @@ export class Story {
       h.reward(ch.reward.shards, ch.reward.item, ch.reward.weapon);
       const item = ch.reward.item ? ITEMS[ch.reward.item] : undefined;
       const weapon = ch.reward.weapon ? WEAPONS[ch.reward.weapon as WeaponId] : undefined;
-      h.banner(`${ch.numeral} COMPLETE`, `${ch.title} · +${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`);
+      h.banner(t('{0} COMPLETE').replace('{0}', t(ch.numeral)), `${t(ch.title)} · +${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`);
       const next = this.chapter;
       if (this.complete) window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), 4200);
-      else if (next && next.act !== ch.act) window.setTimeout(() => h.banner(ACTS[next.act].toUpperCase(), next.synopsis), 4200);
+      else if (next && next.act !== ch.act) window.setTimeout(() => h.banner(t(ACTS[next.act]).toUpperCase(), t(next.synopsis)), 4200);
       h.save();
     };
     if (ch.outro && h.zoneId() === ch.outro.zone) {
@@ -194,7 +195,7 @@ export class Story {
     if (!step) return null;
     const g = step.goal;
     const here = this.host.zoneId() === ch.zone;
-    let text = `${ch.numeral}: ${step.text}`;
+    let text = `${t(ch.numeral)}: ${t(step.text)}`;
     let target: [number, number] | null = null;
     if (g.kind === 'banish' || g.kind === 'count') text += ` (${Math.min(this.progress.count, g.count)}/${g.count})`;
     if (g.kind === 'level') text += ` (Lv ${this.host.level()}/${g.level})`;
@@ -204,7 +205,7 @@ export class Story {
       text += st ? ` — ${st}` : ` (${g.waves.length} waves, ${trialTotal(g.waves)} Yakshas)`;
     }
     if (g.kind === 'banners' && here) text += ` (${this.host.captured()}/${g.count})`;
-    if (!here && g.kind !== 'zone') text = `${ch.numeral}: Travel to ${ZONES[ch.zone].name}`;
+    if (!here && g.kind !== 'zone') text = `${t(ch.numeral)}: ${t('Travel to {0}').replace('{0}', t(ZONES[ch.zone].name))}`;
     else if (g.kind === 'reach' || g.kind === 'trial' || g.kind === 'viewpoint') target = [g.x, g.z];
     else if (g.kind === 'assassinate') target = this.host.contractPos(`${ch.id}:${this.progress.step}`) ?? [g.x, g.z];
     else if (g.kind === 'talk') {
@@ -230,12 +231,12 @@ export class Story {
     const p = this.progress;
     return CHAPTERS.filter((_, i) => i <= p.chapter).map((c, i): JournalEntry => {
       const state = i < p.chapter ? 'done' : 'active';
-      const detail = state === 'done' ? c.synopsis
-        : `${c.synopsis} ${c.steps.map((s, k) => `${k < p.step ? '✓' : k === p.step ? '▸' : '·'} ${s.text}`).join(' ')}`;
+      const detail = state === 'done' ? t(c.synopsis)
+        : `${t(c.synopsis)} ${c.steps.map((s, k) => `${k < p.step ? '✓' : k === p.step ? '▸' : '·'} ${t(s.text)}`).join(' ')}`;
       const item = c.reward.item ? ITEMS[c.reward.item] : undefined;
       const weapon = c.reward.weapon ? WEAPONS[c.reward.weapon as WeaponId] : undefined;
       const watch = replay && state === 'done' && c.intro.zone === this.host.zoneId() ? () => replay(c) : undefined;
-      return { replay: watch, title: `${c.numeral} — ${c.title}`, detail, state, kind: ACTS[c.act]?.split(' · ')[0] ?? 'Story', reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
+      return { replay: watch, title: `${t(c.numeral)} — ${t(c.title)}`, detail, state, kind: t(ACTS[c.act] ?? 'Story').split(' · ')[0], reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
     });
   }
 }

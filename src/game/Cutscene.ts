@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t } from '../i18n';
 import type { Cutscene, ScenePoint } from '../../shared/story';
 import { terrainHeight } from '../../shared/terrain';
 import { clamp, smoothstep } from '../core/math';
@@ -81,7 +82,7 @@ export class CutscenePlayer {
       const li = Math.min(lines.length - 1, Math.floor(this.t / per));
       const lt = this.t - li * per;
       const l = lines[li];
-      this.overlay.setCaption(lt > 0.3 && lt < per - 0.25 ? `${l.speaker} — “${l.text}”` : '');
+      this.overlay.setCaption(lt > 0.3 && lt < per - 0.25 ? `${t(l.speaker)} — “${t(l.text)}”` : '');
     } else this.overlay.setCaption('');
     this.place();
   }

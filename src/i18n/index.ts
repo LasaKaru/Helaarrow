@@ -53,6 +53,24 @@ const DICTS: Record<Exclude<Lang, 'en'>, Record<string, string>> = {
   'zh-tw': ZH_TW, it: IT, uk: UK, th: TH, vi: VI, si: SI, ta: TA, hi: HI,
 };
 
+/** Story text (chapter titles, steps, cutscene lines) per language, loaded on demand to keep the bundle small. */
+const STORY = import.meta.glob<{ default: Record<string, string> }>('./story/*.json');
+let storyReady: Promise<void> = Promise.resolve();
+
+function loadStory(l: Lang): void {
+  const load = STORY[`./story/${l}.json`];
+  if (!load) return;
+  storyReady = load().then((m) => {
+    if (lang !== l) return;
+    for (const [k, v] of Object.entries(m.default)) if (!exact.has(k) && v) exact.set(k, v);
+  }).catch(() => undefined);
+}
+
+/** Resolves once the current language's story text is in (tests, loading screen). */
+export function storyLoaded(): Promise<void> {
+  return storyReady;
+}
+
 /** Best interface language for a browser language list (first-run default). */
 export function detectLanguage(prefs: readonly string[]): Lang {
   for (const raw of prefs) {
@@ -83,6 +101,7 @@ function compile(dict: Record<string, string>): void {
 export function setLanguage(l: Lang): void {
   lang = LANGUAGES.some((x) => x.id === l) ? l : 'en';
   compile(lang === 'en' ? {} : DICTS[lang]);
+  if (lang !== 'en') loadStory(lang);
   if (typeof document !== 'undefined') {
     document.documentElement.lang = LANGUAGES.find((x) => x.id === lang)?.tag ?? 'en';
     document.documentElement.dataset.lang = lang;
