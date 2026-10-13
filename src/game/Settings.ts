@@ -49,6 +49,8 @@ export interface Settings {
   cameraShake: boolean;
   headBob: boolean;
   damageNumbers: boolean;
+  /** One-time field-guide hints (README §8.6). */
+  hints: boolean;
   showFps: boolean;
   masterVolume: number;
   musicVolume: number;
@@ -100,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraShake: true,
   headBob: true,
   damageNumbers: true,
+  hints: true,
   showFps: false,
   masterVolume: 0.8,
   musicVolume: 0.5,

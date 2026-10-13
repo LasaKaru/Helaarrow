@@ -443,6 +443,21 @@ export class Hud {
     if (html) this.tutorialEl.innerHTML = `<div class="tut-step">Tutorial ${step} / ${total} · Esc → Skip tutorial</div>${html}`;
   }
 
+  private hintEl: HTMLDivElement | null = null;
+  private hintT = 0;
+
+  /** A one-time field-guide card (README §8.6); hides itself after a few seconds. */
+  hint(title: string, html: string): void {
+    if (!this.hintEl) {
+      this.hintEl = h('div', { class: 'tutorial hint hidden' }) as HTMLDivElement;
+      this.root.append(this.hintEl);
+    }
+    this.hintEl.innerHTML = `<div class="tut-step">Field guide</div><div class="tut-title">${title}</div><div>${html}</div>`;
+    translateTree(this.hintEl);
+    this.hintEl.classList.remove('hidden');
+    this.hintT = 8.5;
+  }
+
   setDialog(html: string | null): void {
     this.dialogEl.classList.toggle('hidden', !html);
     if (html && this.dialogEl.innerHTML !== html) this.dialogEl.innerHTML = html;
@@ -511,6 +526,10 @@ export class Hud {
       }
       n.el.style.transform = `translate(-50%, -50%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px) scale(${0.8 + n.life * 0.4})`;
       n.el.style.opacity = String(Math.min(1, n.life * 3));
+    }
+    if (this.hintT > 0) {
+      this.hintT -= dt;
+      if (this.hintT <= 0) this.hintEl?.classList.add('hidden');
     }
     for (let i = this.bubbles.length - 1; i >= 0; i--) {
       const b = this.bubbles[i];

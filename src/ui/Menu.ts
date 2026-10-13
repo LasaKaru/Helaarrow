@@ -551,6 +551,7 @@ export class Menu {
           toggle('Day / night cycle', 'dayCycle'),
           h('h3', { text: 'Interface' }),
           toggle('Damage numbers', 'damageNumbers'),
+          toggle('Field-guide hints', 'hints'),
           toggle('Show FPS', 'showFps'),
           h('label', { class: 'row' }, h('span', { text: 'Enemy name' }), label),
           h('h3', { text: 'Accessibility' }),

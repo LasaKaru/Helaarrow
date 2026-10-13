@@ -672,3 +672,7 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 .pet-card .pet-icon { font-size: 22px; }
 .pet-card .pet-name { font-family: var(--brush); font-size: 15px; }
 .pet-card .pet-text { font-size: 12px; line-height: 1.25; }
+
+/* Field-guide hints (README §8.6) */
+.tutorial.hint { top: 22%; border-color: var(--blue); box-shadow: 4px 4px 0 var(--blue); }
+.tutorial.hint .tut-step { color: var(--blue); }

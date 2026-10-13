@@ -42,6 +42,7 @@ import { Civilians } from './Civilians';
 import { Stealth } from './Stealth';
 import { Pets } from './Pets';
 import { Contracts } from './Contracts';
+import { Hints } from './Hints';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
 import { Voice } from '../audio/Voice';
@@ -216,6 +217,8 @@ export class Game implements GameContext {
   stealth!: Stealth;
   pets!: Pets;
   contracts!: Contracts;
+  hints!: Hints;
+  private hintScanT = 0;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
@@ -580,7 +583,7 @@ export class Game implements GameContext {
         for (let i = 0; i < n; i++) self.story.onEvent('saved');
       },
       raidCue: (k) => {
-        if (k === 'start') { self.audio.bell(6, 20); self.audio.horn(); self.audio.stinger('wave'); self.cityCheckpoint(self.player.pos.x, self.player.pos.z, 'Rescue raid'); }
+        if (k === 'start') { self.audio.bell(6, 20); self.audio.horn(); self.audio.stinger('wave'); self.cityCheckpoint(self.player.pos.x, self.player.pos.z, 'Rescue raid'); self.hints.trigger('raid'); }
         else if (k === 'won') { self.audio.bell(4, 20); self.audio.victory('banner'); self.story.onEvent('raid'); }
         else if (k === 'lost') self.audio.hurt();
         else self.audio.pickup();
@@ -625,8 +628,8 @@ export class Game implements GameContext {
       sound: (k) => {
         if (k === 'takedown') self.audio.takedown();
         else if (k === 'hay') self.audio.hay();
-        else if (k === 'eagle') self.audio.eagle();
-        else self.audio.spotted();
+        else if (k === 'eagle') { self.audio.eagle(); self.hints.trigger('leap'); }
+        else { self.audio.spotted(); self.hints.trigger('spotted'); }
       },
       checkpoint: (x, z, label) => self.cityCheckpoint(x, z, label),
       spin: (dt) => {
@@ -663,6 +666,11 @@ export class Game implements GameContext {
       },
     });
     this.scene.add(this.contracts.group);
+    this.hints = new Hints({
+      enabled: () => self.settings.hints && !self.tutorial.active && !self.customMap,
+      key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
+      show: (title, html) => { self.hud.hint(title, html); self.audio.ui(); },
+    });
     this.pets.setLocal(this.settings.pet, this.player.pos);
     this.voice = new Voice({
       listener: () => self.cam.camera.position,
@@ -2122,6 +2130,26 @@ export class Game implements GameContext {
     this.hud.toast(`✓ Checkpoint — ${label}`);
   }
 
+  /** Field-guide triggers (README §8.6), sampled a few times a second. */
+  private updateHints(dt: number): void {
+    this.hints.update(dt);
+    this.hintScanT -= dt;
+    if (this.hintScanT > 0) return;
+    this.hintScanT = 0.5;
+    const p = this.player.pos;
+    const city = this.world.city;
+    const inCity = Math.hypot(p.x - city.def.x, p.z - city.def.z) < city.def.r - 6;
+    if (inCity && this.cityFound) this.hints.trigger('city');
+    for (const e of this.enemies.enemies.values()) {
+      if (e.alive && e.sentry && !e.aware && e.pos.distanceTo(p) < 30) {
+        this.hints.trigger('sentry');
+        break;
+      }
+    }
+    if (inCity && city.hay.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 8)) this.hints.trigger('hide');
+    if (this.cityFound && city.viewpoints.some((v) => Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 30)) this.hints.trigger('viewpoint');
+  }
+
   /** A checkpoint on the city street nearest to a point. */
   private cityCheckpoint(x: number, z: number, label: string): void {
     const nodes = this.world.city.nodes;
@@ -3097,7 +3125,10 @@ export class Game implements GameContext {
       this.checkCity(dt);
     }
     if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
-    if (playing) this.stealth.update(dt);
+    if (playing) {
+      this.stealth.update(dt);
+      this.updateHints(dt);
+    }
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
@@ -3363,6 +3394,7 @@ export class Game implements GameContext {
       }
       const stealthPrompt = this.stealth.interact(this.input.pressed('melee'), this.input.pressed('interact'), { melee: this.keyFor('melee'), interact: this.keyFor('interact') });
       if (stealthPrompt !== null) {
+        if (/takedown|assassination/i.test(stealthPrompt)) this.hints.trigger('takedown');
         this.hud.setPrompt(stealthPrompt);
         return;
       }
@@ -3435,7 +3467,7 @@ export class Game implements GameContext {
 
   private keyFor(action: Action): string {
     if (this.input.usingGamepad) return PAD_GLYPHS[action] ?? '—';
-    return keyLabel(this.settings.bindings[action][0] ?? '') || '?';
+    return keyLabel(this.settings.bindings[action]?.[0] ?? '') || '?';
   }
 
   private updateDowned(): void {
