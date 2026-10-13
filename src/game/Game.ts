@@ -6,6 +6,7 @@ import { Grass } from '../render/Grass';
 import { World } from '../world/World';
 import { VehicleManager } from '../vehicles/VehicleManager';
 import { Vehicle, type VehiclePose } from '../vehicles/Vehicle';
+import { isMount } from '../vehicles/VehicleModels';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
 import { CITIES, setTerrainZone, ZoneId } from '../../shared/terrain';
@@ -256,6 +257,7 @@ export class Game implements GameContext {
   private introMusic = 0;
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
+  private hoofT = 0;
   private readonly enemies: EnemyManager;
   private siege: Siege;
   private readonly player: Player;
@@ -3592,13 +3594,18 @@ export class Game implements GameContext {
     } else if (p.vehicle) {
       this.reviveT = 0;
       const k = p.vehicle.spec.kind;
-      prompt = k === 'balloon'
+      prompt = isMount(k)
+        ? `<b>[${this.keyFor('interact')}]</b> ${k === 'carriage' ? 'Climb down' : 'Dismount'} · <b>${this.keyFor('jump')}</b> rein in · <b>${this.keyFor('sprint')}</b> ${k === 'elephant' ? 'charge' : 'gallop'} · <b>${this.keyFor('melee')}</b> ${k === 'elephant' ? 'trumpet' : 'whinny'}`
+        : k === 'balloon'
         ? `<b>[${this.keyFor('interact')}]</b> Climb out · <b>${this.keyFor('jump')}</b> burner · <b>${this.keyFor('forward')}</b> drift · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> turn`
         : k === 'oruwa'
           ? `<b>[${this.keyFor('interact')}]</b> Step ashore · <b>${this.keyFor('forward')}</b> paddle · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> steer`
           : `<b>[${this.keyFor('interact')}]</b> Get out · <b>${this.keyFor('jump')}</b> handbrake · <b>${this.keyFor('sprint')}</b> boost · <b>${this.keyFor('melee')}</b> horn`;
       if (this.input.pressed('interact')) p.exitVehicle();
-      else if (this.input.pressed('melee')) this.audio.horn2();
+      else if (this.input.pressed('melee')) {
+        if (isMount(k)) this.audio.animal(k === 'elephant' ? 'elephant' : 'horse');
+        else this.audio.horn2();
+      }
     } else {
       this.reviveT = 0;
       const npcPrompt = !p.isCrow && !p.downed ? this.missions.interact(this.input.pressed('interact'), this.keyFor('interact')) : null;
@@ -3638,10 +3645,15 @@ export class Game implements GameContext {
         if (this.input.pressed('interact')) this.openInventory(true);
       }
       if (car) {
-        prompt = `<b>[${this.keyFor('interact')}]</b> Drive the ${car.spec.name}`;
+        const kind = car.spec.kind;
+        prompt = kind === 'horse' ? `<b>[${this.keyFor('interact')}]</b> Ride the horse`
+          : kind === 'elephant' ? `<b>[${this.keyFor('interact')}]</b> Climb onto the elephant`
+          : kind === 'carriage' ? `<b>[${this.keyFor('interact')}]</b> Take the carriage reins`
+          : `<b>[${this.keyFor('interact')}]</b> Drive the ${car.spec.name}`;
         if (this.input.pressed('interact')) {
           p.enterVehicle(car);
-          this.audio.horn2();
+          if (isMount(kind)) this.audio.animal(kind === 'elephant' ? 'elephant' : 'horse');
+          else this.audio.horn2();
         }
       }
       // The Nine Arch train: hop onto a passing car's roof.
@@ -3680,7 +3692,9 @@ export class Game implements GameContext {
     if (!v) return;
     const speed = v.speed;
     const now = this.time;
-    if (speed < 6) return;
+    // An elephant tramples at a walk and hits much harder.
+    const stomp = v.spec.kind === 'elephant' ? 2.4 : 1;
+    if (speed < (stomp > 1 ? 3 : 6)) return;
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive) continue;
       const d = Math.hypot(e.pos.x - v.pos.x, e.pos.z - v.pos.z);
@@ -3688,7 +3702,7 @@ export class Game implements GameContext {
       if ((this.rammed.get(e.id) ?? -1) > now) continue;
       this.rammed.set(e.id, now + 0.6);
       const dir = new THREE.Vector3(e.pos.x - v.pos.x, 0, e.pos.z - v.pos.z).normalize().add(v.vel.clone().normalize()).normalize();
-      const dmg = Math.round(speed * 5);
+      const dmg = Math.round(speed * 5 * stomp);
       this.damageEnemy(e.id, dmg, 9, false, dir);
       const hp = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
       this.effects.inkStar(hp, 1.2);
@@ -3879,7 +3893,18 @@ export class Game implements GameContext {
       paused: this.state === 'paused',
     });
     const v = this.player.vehicle;
-    this.audio.engine(v && this.state === 'playing' ? Math.min(1, v.speed / v.spec.maxSpeed) : null);
+    const mount = !!v && isMount(v.spec.kind);
+    this.audio.engine(v && !mount && this.state === 'playing' ? Math.min(1, v.speed / v.spec.maxSpeed) : null);
+    if (v && mount && this.state === 'playing' && v.speed > 0.5) {
+      // Hoofbeats: faster with the gait; an elephant's slow heavy footfalls.
+      const heavy = v.spec.kind === 'elephant';
+      this.hoofT -= dt * (heavy ? 0.9 + v.speed * 0.25 : 2.2 + v.speed * 0.55);
+      if (this.hoofT <= 0) {
+        this.hoofT = 1;
+        this.audio.hoof(heavy ? 1 : 0.3);
+        if (heavy) this.shake(0.05);
+      }
+    }
     this.hud.setSpeed(v ? Math.round(v.speed * 3.6) : null, v?.drifting ?? false);
     this.audio.update(dt, this.palette.uniforms.uWind.value);
   }

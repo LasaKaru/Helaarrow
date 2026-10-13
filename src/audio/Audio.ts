@@ -462,6 +462,31 @@ export class GameAudio {
     this.stinger(stinger);
   }
 
+  /** One hoofbeat (weight 0 light horse … 1 elephant footfall). */
+  hoof(weight: number): void {
+    if (weight > 0.7) {
+      this.tone(55, 0.22, 0.16, 'sine', 35);
+      this.noise(0.18, 300, 0.7, 0.08, 'lowpass', 120);
+      return;
+    }
+    this.tone(420 + Math.random() * 80, 0.05, 0.05, 'triangle', 260);
+    this.noise(0.05, 1800, 2.5, 0.07, 'bandpass', 900);
+  }
+
+  /** Mount calls: a horse whinnies, an elephant trumpets. */
+  animal(kind: 'horse' | 'elephant'): void {
+    if (kind === 'horse') {
+      this.onCue?.('[Horse whinnies]');
+      for (let i = 0; i < 5; i++) this.tone(880 - i * 70, 0.12, 0.05, 'sawtooth', 700 - i * 60, i * 0.1);
+      this.noise(0.3, 600, 1, 0.04, 'bandpass', 300, undefined);
+    } else {
+      this.onCue?.('[Elephant trumpets]');
+      this.tone(220, 0.9, 0.12, 'sawtooth', 480);
+      this.tone(440, 0.8, 0.06, 'square', 720, 0.05);
+      this.noise(0.8, 900, 1.2, 0.05, 'bandpass', 1600);
+    }
+  }
+
   /** Tuk-tuk style double beep. */
   horn2(): void {
     this.tone(520, 0.14, 0.14, 'square');

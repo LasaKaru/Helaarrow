@@ -287,6 +287,7 @@ export class Vehicle {
     r.root.rotation.y = this.yaw;
     r.body.rotation.set(-this.pitch, 0, this.roll);
     for (const w of r.wheels) w.rotation.x = this.wheelSpin;
+    for (const a of r.animals) a.update(dt, Math.abs(this.forwardSpeed));
     const steerAngle = -this.steer * this.spec.maxSteer;
     for (const s of r.steer) s.rotation.y = steerAngle;
     if (r.handlebar) {
@@ -318,5 +319,6 @@ export class Vehicle {
       if (m.isMesh) m.geometry.dispose();
     });
     for (const m of this.rig.materials) m.dispose();
+    for (const a of this.rig.animals) a.dispose();
   }
 }

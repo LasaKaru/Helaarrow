@@ -8,6 +8,8 @@ export interface ElephantLook {
   tusks: boolean;
   /** Perahera caparison: embroidered cloth, gold trim and lights. */
   caparison: number | null;
+  /** Roofed howdah over the seat (off for a rideable elephant). */
+  canopy?: boolean;
 }
 
 /**
@@ -111,7 +113,8 @@ export class ElephantModel {
       }
       // A howdah-like canopy seat.
       mesh(new THREE.BoxGeometry(0.9, 0.35, 1.1), gold, body, 0, 3.15, -0.1);
-      mesh(new THREE.ConeGeometry(0.75, 0.6, 4), cloth, body, 0, 3.75, -0.1).rotation.y = Math.PI / 4;
+      if (look.canopy !== false) mesh(new THREE.ConeGeometry(0.75, 0.6, 4), cloth, body, 0, 3.75, -0.1).rotation.y = Math.PI / 4;
+      else for (const sx of [1, -1]) mesh(new THREE.BoxGeometry(0.06, 0.3, 1.1), gold, body, sx * 0.45, 3.4, -0.1);
     }
   }
 

@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { toonUnique, flat } from '../render/Materials';
+import { HorseModel } from '../characters/HorseModel';
+import { ElephantModel } from '../characters/ElephantModel';
 
-export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon';
+export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant';
+
+/** Mounts are animals (or drawn by them): hoofbeats instead of an engine, a call instead of a horn. */
+export const MOUNTS: readonly VehicleKind[] = ['horse', 'carriage', 'elephant'];
+export function isMount(kind: VehicleKind): boolean {
+  return MOUNTS.includes(kind);
+}
 
 export interface VehicleSpec {
   kind: VehicleKind;
@@ -51,6 +59,21 @@ export const SPECS: Record<VehicleKind, VehicleSpec> = {
     rideHeight: 0.15, maxSpeed: 8, accel: 2.5, brake: 3, grip: 1, wheelbase: 2, maxSteer: 0.6, radius: 1.4,
     seat: [0, 0.35, -0.3], handL: [0.35, 1.25, 0.25], handR: [-0.35, 1.25, 0.25], color: 0xe0102f,
   },
+  horse: {
+    kind: 'horse', name: 'Horse', wheels: [[0.2, 0, 0.62], [-0.2, 0, 0.62], [0.2, 0, -0.62], [-0.2, 0, -0.62]], wheelRadius: 0.4,
+    rideHeight: 0.4, maxSpeed: 19, accel: 8, brake: 16, grip: 11, wheelbase: 1.3, maxSteer: 0.62, radius: 0.9,
+    seat: [0, 1.68, -0.02], handL: [0.14, 1.98, 0.42], handR: [-0.14, 1.98, 0.42], color: 0x6a4024,
+  },
+  carriage: {
+    kind: 'carriage', name: 'Carriage', wheels: [[0.78, 0, -0.55], [-0.78, 0, -0.55], [0.78, 0, -2.2], [-0.78, 0, -2.2]], wheelRadius: 0.55,
+    rideHeight: 0.55, maxSpeed: 15, accel: 5.5, brake: 12, grip: 8, wheelbase: 3, maxSteer: 0.5, radius: 1.6,
+    seat: [0, 1.62, -0.42], handL: [0.14, 1.85, 0.12], handR: [-0.14, 1.85, 0.12], color: 0x1a2a4a,
+  },
+  elephant: {
+    kind: 'elephant', name: 'Elephant', wheels: [[0.7, 0, 1.05], [-0.7, 0, 1.05], [0.68, 0, -1.22], [-0.68, 0, -1.22]], wheelRadius: 0.6,
+    rideHeight: 0.6, maxSpeed: 10, accel: 3.5, brake: 8, grip: 12, wheelbase: 2.3, maxSteer: 0.5, radius: 2.0,
+    seat: [0, 3.62, -0.1], handL: [0.32, 3.92, 0.32], handR: [-0.32, 3.92, 0.32], color: 0x6a625e,
+  },
 };
 
 export interface VehicleRig {
@@ -62,6 +85,8 @@ export interface VehicleRig {
   steer: THREE.Group[];
   handlebar: THREE.Object3D | null;
   materials: THREE.Material[];
+  /** Animals that walk with the vehicle's speed (mounts and carriage horses). */
+  animals: { update(dt: number, speed: number): void; dispose(): void }[];
 }
 
 function add(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): THREE.Mesh {
@@ -108,8 +133,51 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
   const wheels: THREE.Group[] = [];
   const steer: THREE.Group[] = [];
   let handlebar: THREE.Object3D | null = null;
+  const animals: VehicleRig['animals'] = [];
 
-  if (kind === 'bike') {
+  if (kind === 'horse') {
+    const horse = new HorseModel({ coat: color ?? spec.color, mane: 0x1a1210, tack: 'saddle', tackColor: 0x4a2a18 });
+    body.add(horse.root);
+    animals.push(horse);
+  } else if (kind === 'elephant') {
+    const el = new ElephantModel({ size: 2.9, skin: color ?? spec.color, tusks: true, caparison: 0xb5121b, canopy: false });
+    body.add(el.root);
+    animals.push(el);
+  } else if (kind === 'carriage') {
+    // Two horses in harness ahead of an enclosed cab with a driver's bench.
+    for (const sx of [0.45, -0.45]) {
+      const h = new HorseModel({ coat: sx > 0 ? 0x2a1a12 : 0x3a2418, mane: 0x111111, tack: 'harness', tackColor: 0x1a1a1a });
+      h.root.position.set(sx, 0, 1.75);
+      h.root.scale.setScalar(0.95);
+      body.add(h.root);
+      animals.push(h);
+    }
+    // Shaft poles from the cab to the horses.
+    for (const sx of [0.8, -0.8]) add(body, BOX, dark, sx, 1.05, 0.7, 0.05, 0.05, 2.4);
+    const cab = new THREE.Group();
+    body.add(cab);
+    add(cab, BOX, paint, 0, 1.45, -1.55, 1.45, 1.3, 1.7);
+    add(cab, BOX, dark, 0, 2.15, -1.55, 1.55, 0.1, 1.85);
+    add(cab, BOX, toonUnique(0xc8a040), 0, 2.24, -1.55, 0.5, 0.08, 0.5);
+    for (const sx of [0.73, -0.73]) {
+      add(cab, BOX, glass, sx, 1.65, -1.55, 0.02, 0.5, 0.75);
+      add(cab, BOX, toonUnique(0xc8a040), sx, 1.25, -1.55, 0.03, 0.05, 1.6);
+      // Carriage lamps.
+      add(cab, new THREE.BoxGeometry(0.12, 0.2, 0.12), flat(0xffe08a), sx * 1.05, 1.95, -0.72);
+    }
+    // Driver's box seat up front, footboard and boot.
+    add(cab, BOX, seatMat, 0, 1.55, -0.45, 1.0, 0.12, 0.45);
+    add(cab, BOX, dark, 0, 1.12, -0.38, 1.1, 0.7, 0.35);
+    add(cab, BOX, dark, 0, 0.92, 0.0, 1.1, 0.06, 0.45);
+    add(cab, BOX, dark, 0, 0.95, -2.55, 1.2, 0.55, 0.35);
+    for (const [i, p] of spec.wheels.entries()) {
+      const g = new THREE.Group();
+      g.position.set(p[0], spec.wheelRadius, p[2]);
+      body.add(g);
+      wheels.push(wheel(g, spec.wheelRadius, 0.1, toonUnique(0x2a1a10), toonUnique(0xc8a040)));
+      if (i < 2) steer.push(g);
+    }
+  } else if (kind === 'bike') {
     // Frame, tank, seat, exhaust and a steering head with handlebars.
     add(body, BOX, dark, 0, 0.42, 0, 0.18, 0.2, 1.1).rotation.x = -0.1;
     add(body, new THREE.SphereGeometry(0.22, 12, 8), paint, 0, 0.72, 0.22, 1, 0.8, 1.5);
@@ -260,5 +328,5 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
       if (i < 2) steer.push(g);
     }
   }
-  return { root, body, wheels, steer, handlebar, materials: [paint, dark, chrome, seatMat, yellow, glass] };
+  return { root, body, wheels, steer, handlebar, materials: [paint, dark, chrome, seatMat, yellow, glass], animals };
 }
