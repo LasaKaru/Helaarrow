@@ -50,6 +50,8 @@ export interface PlayerEvents {
   onThrow(weapon: WeaponDef, swing: Swing, heavy: boolean, origin: THREE.Vector3, aimPoint: THREE.Vector3): void;
   onWeaponChange(id: WeaponId): void;
   onCrowLanding(pos: THREE.Vector3): void;
+  /** A big landing; return true to soften it (hay carts, air assassinations). */
+  onLanding?(impact: number, pos: THREE.Vector3): boolean;
   onDowned(): void;
   onMessage(text: string): void;
 }
@@ -264,6 +266,11 @@ export class Player {
 
   get isSprinting(): boolean {
     return this.sprinting;
+  }
+
+  /** Stealth inputs (README §8.6). */
+  get isCrouching(): boolean {
+    return this.crouching;
   }
 
   get speed(): number {
@@ -829,6 +836,7 @@ export class Player {
   private land(impact: number): void {
     this.parkour = this.parkour === 'climb' ? 'none' : this.parkour;
     if (impact < 17 || this.isCrow) return;
+    if (this.events.onLanding?.(impact, this.pos)) return;
     if (this.rollBuffer > 0) {
       this.rollBuffer = 0;
       this.dodgeT = 0;

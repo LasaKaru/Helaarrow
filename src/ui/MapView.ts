@@ -9,7 +9,7 @@ const BASE = 1024;
 
 export type MarkerKind =
   | 'player' | 'ally' | 'enemy' | 'brute' | 'boss' | 'site-red' | 'site-siege' | 'site-blue'
-  | 'giver' | 'target' | 'relic' | 'vehicle' | 'ping' | 'waypoint' | 'poi' | 'camp-red' | 'camp-blue' | 'shrine' | 'fog';
+  | 'giver' | 'target' | 'relic' | 'vehicle' | 'ping' | 'waypoint' | 'poi' | 'camp-red' | 'camp-blue' | 'shrine' | 'fog' | 'viewpoint' | 'viewpoint-done';
 
 export interface MapMarker {
   kind: MarkerKind;
@@ -271,6 +271,23 @@ function glyph(ctx: CanvasRenderingContext2D, m: MapMarker, x: number, y: number
       ctx.quadraticCurveTo(-6 * s, 1 * s, 0, -7 * s);
       ctx.fillStyle = VIOLET;
       ctx.fill();
+      ctx.stroke();
+      break;
+    }
+    case 'viewpoint':
+    case 'viewpoint-done': {
+      // An eagle's wings over a peak.
+      ctx.beginPath();
+      ctx.moveTo(-7 * s, 5 * s);
+      ctx.lineTo(0, -6 * s);
+      ctx.lineTo(7 * s, 5 * s);
+      ctx.closePath();
+      ctx.fillStyle = m.kind === 'viewpoint-done' ? BLUE : '#f2efe6';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-5 * s, -1 * s);
+      ctx.quadraticCurveTo(0, -5 * s, 5 * s, -1 * s);
       ctx.stroke();
       break;
     }

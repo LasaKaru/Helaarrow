@@ -70,6 +70,22 @@ export class Yaksha {
   cooldown = 0;
   lastHitBy = '';
   hitShowT = 0;
+  /** Stealth (README §8.6): sentries must notice you before they hunt. */
+  sentry = false;
+  /** Awareness 0..1 (1 = spotted) and whether it is hunting. */
+  alert = 0;
+  aware = true;
+  readonly home = new THREE.Vector3();
+  readonly patrol = new THREE.Vector3();
+  readonly lastSeen = new THREE.Vector3();
+  /** Seconds left searching the last place it saw you; pause between patrol legs; line-of-sight cache. */
+  searchT = 0;
+  lostT = 0;
+  pauseT = 0;
+  losT = 0;
+  losOk = false;
+  suspicious = false;
+  spottedAt = -99;
   /** Directional hit tilt in body space (decays). */
   private tiltX = 0;
   private teleArea: THREE.Mesh | null = null;

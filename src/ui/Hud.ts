@@ -247,6 +247,50 @@ export class Hud {
     while (this.bubbles.length > 6) this.bubbles.shift()!.el.remove();
   }
 
+  private readonly alertEls = new Map<number, { el: HTMLDivElement; fill: HTMLElement; mark: HTMLElement }>();
+  private stealthTag: HTMLDivElement | null = null;
+
+  /** Stealth awareness over sentries' heads: a filling “?” that turns into a red “!” (README §8.6). */
+  alerts(list: { id: number; pos: THREE.Vector3; level: number; spotted: boolean }[], camera: THREE.Camera, width: number, height: number): void {
+    const seen = new Set<number>();
+    for (const a of list) {
+      seen.add(a.id);
+      let item = this.alertEls.get(a.id);
+      if (!item) {
+        const fill = h('span', { class: 'alert-fill' });
+        const mark = h('b', { text: '?' });
+        const el = h('div', { class: 'alert-icon' }, fill, mark) as HTMLDivElement;
+        this.numberLayer.append(el);
+        item = { el, fill, mark };
+        this.alertEls.set(a.id, item);
+      }
+      const p = a.pos.clone().project(camera);
+      const off = p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
+      item.el.style.display = off ? 'none' : 'block';
+      if (off) continue;
+      item.el.classList.toggle('spotted', a.spotted);
+      item.mark.textContent = a.spotted ? '!' : '?';
+      item.fill.style.height = `${Math.round(Math.min(1, a.level) * 100)}%`;
+      item.el.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px)`;
+    }
+    for (const [id, item] of this.alertEls) {
+      if (seen.has(id)) continue;
+      item.el.remove();
+      this.alertEls.delete(id);
+    }
+  }
+
+  /** “Hidden” / “Blending in” tag above the vitals (null hides it). */
+  setStealth(state: string | null): void {
+    if (!this.stealthTag) {
+      this.stealthTag = h('div', { class: 'stealth-tag hidden' }) as HTMLDivElement;
+      this.root.append(this.stealthTag);
+    }
+    const text = state ? tr(state) : '';
+    if (this.stealthTag.textContent !== text) this.stealthTag.textContent = text;
+    this.stealthTag.classList.toggle('hidden', !state);
+  }
+
   /** Weapon bar: owned weapons, the equipped one highlighted (README §7.4). */
   setWeapons(list: WeaponId[], active: WeaponId, key: string): void {
     const sig = `${list.join(',')}|${active}|${key}`;

@@ -145,6 +145,13 @@ export class Civilians {
     return this.civs.filter((c) => c.state !== 'hide' && c.state !== 'caged').length;
   }
 
+  /** Townsfolk walking or standing within r metres (crowd blending, README §8.6). */
+  crowdNear(x: number, z: number, r: number): number {
+    let n = 0;
+    for (const c of this.civs) if ((c.state === 'walk' || c.state === 'idle' || c.state === 'merchant') && Math.hypot(c.x - x, c.z - z) < r) n++;
+    return n;
+  }
+
   get raiding(): boolean {
     return this.raidT > 0;
   }

@@ -372,6 +372,35 @@ export class GameAudio {
     this.noise(0.15, 1600, 0.8, 0.08, 'bandpass', 800);
   }
 
+  /** Eagle cry over a synchronised viewpoint. */
+  eagle(): void {
+    this.onCue?.('[Eagle cries]');
+    this.tone(2600, 0.5, 0.06, 'sawtooth', 1500);
+    this.tone(3100, 0.35, 0.04, 'sine', 1800, 0.05);
+    this.tone(2400, 0.7, 0.05, 'sawtooth', 1200, 0.55);
+    this.noise(0.9, 2000, 0.4, 0.05, 'highpass', 3000);
+  }
+
+  /** Silent takedown: a muffled thud and a blade hiss. */
+  takedown(): void {
+    this.noise(0.18, 4200, 1.2, 0.12, 'bandpass', 1800);
+    this.tone(90, 0.18, 0.18, 'sine', 50, 0.06);
+  }
+
+  /** Landing in a hay cart. */
+  hay(): void {
+    this.onCue?.('[Hay rustles]');
+    this.noise(0.45, 1800, 0.6, 0.22, 'lowpass', 500);
+    this.tone(70, 0.2, 0.12, 'sine', 45);
+  }
+
+  /** A sentry has spotted you: a sharp rising sting. */
+  spotted(): void {
+    this.onCue?.('[Spotted!]');
+    this.tone(330, 0.18, 0.09, 'square', 660);
+    this.tone(990, 0.22, 0.05, 'triangle', 1320, 0.12);
+  }
+
   horn(): void {
     this.onCue?.('[War horn]');
     // Conch-like call announcing a wave.

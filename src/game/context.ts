@@ -14,6 +14,10 @@ export interface TargetInfo {
   alive: boolean;
   crow: boolean;
   name: string;
+  /** Stealth (README §8.6): 0 hidden (hay, crowd) … 1 plain sight; crouching and sprinting change how far sentries notice. */
+  vis?: number;
+  crouch?: boolean;
+  sprint?: boolean;
 }
 
 /**

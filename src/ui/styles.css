@@ -652,3 +652,14 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 .bark { position: absolute; left: 0; top: 0; max-width: 220px; padding: 4px 9px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; font-family: var(--hand); font-size: 14px; white-space: nowrap; pointer-events: none; box-shadow: 2px 2px 0 var(--ink); }
 .bark::after { content: ''; position: absolute; left: 50%; bottom: -8px; border: 6px solid transparent; border-top-color: var(--ink); transform: translateX(-50%); }
 .bark.enemy { background: #fff1ee; color: #6a0a10; border-color: #6a0a10; box-shadow: 2px 2px 0 #e0102f; font-family: var(--brush); letter-spacing: 0.04em; font-size: 16px; }
+
+/* Stealth (README §8.6) */
+.alert-icon { position: absolute; left: 0; top: 0; width: 22px; height: 30px; border: 2px solid var(--ink); border-radius: 50% 50% 46% 46%; background: #fff; overflow: hidden; pointer-events: none; box-shadow: 2px 2px 0 var(--ink); }
+.alert-icon .alert-fill { position: absolute; left: 0; right: 0; bottom: 0; background: #f2c22e; }
+.alert-icon b { position: relative; display: block; text-align: center; font-family: var(--brush); font-size: 20px; line-height: 28px; color: var(--ink); }
+.alert-icon.spotted { border-color: #6a0a10; box-shadow: 2px 2px 0 #e0102f; animation: alert-pop 0.3s ease-out; }
+.alert-icon.spotted .alert-fill { background: #e0102f; }
+.alert-icon.spotted b { color: #fff; }
+@keyframes alert-pop { from { scale: 1.8; } to { scale: 1; } }
+.stealth-tag { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); padding: 3px 12px; background: rgba(20, 20, 30, 0.82); color: #f2efe6; font-family: var(--brush); letter-spacing: 0.12em; font-size: 15px; border-radius: 3px; pointer-events: none; }
+.stealth-tag.hidden { display: none; }

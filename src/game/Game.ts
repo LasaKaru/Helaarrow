@@ -39,6 +39,7 @@ import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
 import { Outposts } from './Outposts';
 import { Civilians } from './Civilians';
+import { Stealth } from './Stealth';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { MASKS } from '../../shared/masks';
@@ -208,6 +209,7 @@ export class Game implements GameContext {
   trial!: TrialRunner;
   outposts!: Outposts;
   civilians!: Civilians;
+  stealth!: Stealth;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
@@ -348,6 +350,7 @@ export class Game implements GameContext {
       onThrow: (w, sw, heavy, o, aim) => this.onThrow(w, sw, heavy, o, aim),
       onWeaponChange: (id) => this.onWeaponChange(id),
       onCrowLanding: (p) => this.onCrowLanding(p),
+      onLanding: (i, p) => this.stealth?.landing(i, p) ?? false,
       onDowned: () => this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last banner…'),
       onMessage: (t) => this.hud.toast(t),
     });
@@ -519,6 +522,7 @@ export class Game implements GameContext {
       spawn: (kind, x, z, masked) => {
         const e = self.enemies.spawn(kind, x, z, -1);
         if (masked) e.setMask(Math.floor(Math.random() * MASKS.length));
+        self.enemies.makeSentry(e);
         return e.id;
       },
       alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
@@ -547,7 +551,7 @@ export class Game implements GameContext {
       spawn: (kind, x, z) => {
         const e = self.enemies.spawn(kind, x, z, -1);
         if (Math.random() < 0.4) e.setMask(Math.floor(Math.random() * MASKS.length));
-        self.effects.spawnBeam(e.pos, 16, 1, 0xe0102f);
+        self.enemies.makeSentry(e);
         return e.id;
       },
       alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
@@ -571,6 +575,45 @@ export class Game implements GameContext {
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.stealth = new Stealth({
+      get player() { return self.player; },
+      get localId() { return self.localId; },
+      get time() { return self.time; },
+      enemies: () => self.enemies.enemies.values(),
+      city: () => self.world.city,
+      cityFound: () => self.cityFound,
+      crowd: (x, z, r) => self.civilians.crowdNear(x, z, r),
+      kill: (e, dir) => self.damageEnemy(e.id, 99999, 9, false, dir),
+      reward: (xp, shards) => {
+        if (xp) self.gainXp(xp);
+        if (shards) self.inventory.addShards(shards);
+      },
+      stat: (key, n = 1) => self.profile.add(key, n),
+      banner: (a, b) => self.hud.showBanner(a, b, 3.5),
+      toast: (t) => self.hud.toast(t),
+      fx: (kind, p) => {
+        if (kind === 'takedown') {
+          self.effects.inkStar(p, 1.5, ARROW_COLORS[self.player.inkId]);
+          self.effects.shardBurst(p, 18, 6);
+          self.hitStop(0.07);
+          self.shake(0.25);
+        } else if (kind === 'hay') self.effects.shardBurst(p.clone().setY(p.y + 1), 30, 6, 0xd9b94a);
+        else {
+          self.effects.spawnBeam(p, 40, 2.4, 0xf2c22e);
+          self.effects.shardBurst(p.clone().setY(p.y + 1.5), 40, 9, 0x1e3bd6);
+        }
+      },
+      sound: (k) => {
+        if (k === 'takedown') self.audio.takedown();
+        else if (k === 'hay') self.audio.hay();
+        else if (k === 'eagle') self.audio.eagle();
+        else self.audio.spotted();
+      },
+      spin: (dt) => {
+        self.cam.yaw += dt * 1.85;
+        self.cam.pitch += (-0.32 - self.cam.pitch) * (1 - Math.exp(-3 * dt));
+      },
+    });
     this.voice = new Voice({
       listener: () => self.cam.camera.position,
       bubble: (p, text, v) => self.hud.bark(p, text, v === 'yaksha' || v === 'brute' || v === 'warden'),
@@ -883,7 +926,7 @@ export class Game implements GameContext {
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
     if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
-      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name });
+      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: this.stealth?.vis ?? 1, crouch: this.player.isCrouching, sprint: this.player.isSprinting });
     }
     for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
@@ -1959,8 +2002,8 @@ export class Game implements GameContext {
       const kind = e.kind === EnemyKind.Warden ? 'boss' : e.kind === EnemyKind.Brute ? 'brute' : 'enemy';
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
-    for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z)) out.push(o);
-    out.push(...this.civilians.markers());
+    for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
+    out.push(...this.civilians.markers(), ...this.stealth.markers());
     const city = this.world.city.def;
     if (this.cityFound) out.push({ kind: 'poi', x: city.x, z: city.z, label: city.name });
     else out.push({ kind: 'fog', x: city.x, z: city.z, r: city.r + 22 });
@@ -2939,7 +2982,7 @@ export class Game implements GameContext {
     const titleBot = this.state === 'title' && this.attract.active;
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
-    if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating) || titleBot);
+    if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating && !this.stealth.syncing) || titleBot);
     this.attract.input.endFrame();
     if (titleBot) {
       this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
@@ -2953,6 +2996,7 @@ export class Game implements GameContext {
       this.checkCity(dt);
     }
     if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
+    if (playing) this.stealth.update(dt);
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.
     this.presenceT -= realDt;
@@ -3214,6 +3258,11 @@ export class Game implements GameContext {
         this.hud.setPrompt(cagePrompt);
         return;
       }
+      const stealthPrompt = this.stealth.interact(this.input.pressed('melee'), this.input.pressed('interact'), { melee: this.keyFor('melee'), interact: this.keyFor('interact') });
+      if (stealthPrompt !== null) {
+        this.hud.setPrompt(stealthPrompt);
+        return;
+      }
       const site = !p.isCrow && !p.downed ? this.siege.plantableSite(p.pos) : null;
       const car = !site && !p.isCrow && !p.downed ? this.vehicles.nearestFree(p.pos, 3.6) : null;
       const merchant = !site && !car && !p.isCrow && !p.downed
@@ -3382,6 +3431,8 @@ export class Game implements GameContext {
     }
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     this.hud.setObjective(obj);
+    this.hud.alerts(this.stealth.alerts(), this.cam.camera, this.width, this.height);
+    this.hud.setStealth(this.state === 'playing' ? this.stealth.tag : null);
 
     // Boss bar.
     let boss: { name: string; hp: number } | null = null;

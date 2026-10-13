@@ -9,6 +9,7 @@ import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
 import type { EnemyRow } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from '../game/context';
 import { segmentCapsule, segmentSphere, clamp, damp } from '../core/math';
+import { ALARM_RADIUS, ALERT_DECAY, LOSE_TIME, SIGHT_RANGE, SPRINT_HEAR, detectRate, facingCos } from '../../shared/stealth';
 import { toon } from '../render/Materials';
 
 export interface DeathInfo {
@@ -108,6 +109,80 @@ export class EnemyManager {
     return e;
   }
 
+  /** A guard that patrols its post and must see you before it hunts (camps, raids, story). */
+  makeSentry(e: Yaksha): void {
+    e.sentry = true;
+    e.aware = false;
+    e.alert = 0;
+    e.home.copy(e.pos);
+    e.patrol.copy(e.pos);
+    e.pauseT = Math.random() * 3;
+  }
+
+  /** Spotted: hunt, and shout for the guards nearby. */
+  alarm(e: Yaksha): void {
+    if (e.aware && e.alert >= 1) return;
+    e.aware = true;
+    e.alert = 1;
+    e.searchT = 0;
+    e.spottedAt = this.ctx.time;
+    let others = 0;
+    for (const o of this.enemies.values()) {
+      if (o === e || !o.alive || !o.sentry || o.aware || o.pos.distanceToSquared(e.pos) > ALARM_RADIUS * ALARM_RADIUS) continue;
+      o.aware = true;
+      o.alert = 1;
+      o.spottedAt = this.ctx.time;
+      o.lastSeen.copy(e.lastSeen);
+      others++;
+    }
+    if (others > 0) setTimeout(() => { if (e.alive) this.voiceOf(e, 'alarm', 2); }, 900);
+  }
+
+  /** Clear sight from a Yaksha's eyes to a point (sampled against building colliders). */
+  private lineOfSight(e: Yaksha, to: THREE.Vector3): boolean {
+    const eyeY = e.pos.y + 1.7 * e.def.scale;
+    const dx = to.x - e.pos.x, dy = to.y + 1.2 - eyeY, dz = to.z - e.pos.z;
+    const d = Math.hypot(dx, dz);
+    const n = Math.min(30, Math.floor(d / 1.4));
+    const p = new THREE.Vector3();
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      p.set(e.pos.x + dx * t, eyeY + dy * t, e.pos.z + dz * t);
+      if (this.ctx.world.colliders.pointInside(p)) return false;
+    }
+    return true;
+  }
+
+  /** An unaware sentry: patrol around its post, or creep towards something it half-noticed. */
+  private sentryIdle(e: Yaksha, want: THREE.Vector3, dt: number): void {
+    const d = e.def;
+    let goal: THREE.Vector3 | null = null;
+    let speed = d.walkSpeed * 0.45;
+    if (e.alert > 0.3 || e.searchT > 0) {
+      goal = e.lastSeen;
+      speed = e.alert > 0.55 || e.searchT > 0 ? d.walkSpeed * 0.7 : 0;
+      if (e.searchT > 0) {
+        e.searchT -= dt;
+        if (e.searchT <= 0) {
+          this.voiceOf(e, 'lost', 1);
+          e.patrol.copy(e.home);
+        }
+      }
+    } else {
+      if (e.pauseT > 0) e.pauseT -= dt;
+      else if (Math.hypot(e.patrol.x - e.pos.x, e.patrol.z - e.pos.z) < 0.8) {
+        const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 6;
+        e.patrol.set(e.home.x + Math.sin(a) * r, e.home.y, e.home.z + Math.cos(a) * r);
+        e.pauseT = 2 + Math.random() * 4;
+      } else goal = e.patrol;
+    }
+    if (!goal) return;
+    const dx = goal.x - e.pos.x, dz = goal.z - e.pos.z;
+    const dist = Math.hypot(dx, dz);
+    e.faceToward(goal.x, goal.z, dt, 3);
+    if (dist > 1 && speed > 0) want.set((dx / dist) * speed, 0, (dz / dist) * speed);
+  }
+
   get aliveCount(): number {
     let n = 0;
     for (const e of this.enemies.values()) if (e.alive) n++;
@@ -185,6 +260,11 @@ export class EnemyManager {
       }
     }
     e.hp -= dmg;
+    // A wounded sentry knows you are here.
+    if (e.sentry && e.hp > 0 && !e.aware) {
+      e.lastSeen.copy(e.pos).addScaledVector(dir, -8);
+      this.alarm(e);
+    }
     if (e.hp > 0 && Math.random() < 0.12) this.voiceOf(e, 'hurt', 1);
     e.lastHitBy = by;
     e.flinchNow();
@@ -407,10 +487,12 @@ export class EnemyManager {
     // Wardens: scripted signature moves and phase roars take over when active.
     if (e.kind === EnemyKind.Warden && this.boss && e.alive && this.boss.control(e, dt, targets)) return;
 
+    // Stealth: an unaware sentry has to notice someone first.
+    if (e.sentry && !e.aware) this.perceive(e, dt, targets);
     // Target: nearest living player (crows high in the sky are ignored by melee).
     let target: TargetInfo | null = null;
     let best = Infinity;
-    for (const t of targets) {
+    for (const t of (e.sentry && !e.aware ? [] : targets)) {
       if (!t.alive) continue;
       const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
       if (t.crow && alt > 4 && e.kind !== EnemyKind.Thrower) continue;
@@ -420,6 +502,24 @@ export class EnemyManager {
       if (dd < best) {
         best = dd;
         target = t;
+      }
+    }
+    // A hunting sentry loses you when you hide or get far away.
+    if (e.sentry && e.aware && target) {
+      if ((target.vis ?? 1) <= 0) e.lostT = LOSE_TIME;
+      else if (best > 50) e.lostT += dt;
+      else {
+        e.lostT = 0;
+        e.lastSeen.copy(target.pos);
+      }
+      if (e.lostT >= LOSE_TIME) {
+        e.lostT = 0;
+        e.aware = false;
+        e.alert = 0.6;
+        e.searchT = 9;
+        target = null;
+        best = Infinity;
+        this.voiceOf(e, 'search', 2);
       }
     }
     if (target?.id !== e.targetId) {
@@ -440,7 +540,8 @@ export class EnemyManager {
       case AIState.Chase:
       case AIState.Circle: {
         if (!tp || !target) {
-          e.setState(AIState.Idle);
+          if (e.state !== AIState.Idle) e.setState(AIState.Idle);
+          if (e.sentry) this.sentryIdle(e, want, dt);
           break;
         }
         const to = new THREE.Vector3(tp.x - e.pos.x, 0, tp.z - e.pos.z);
@@ -554,6 +655,45 @@ export class EnemyManager {
       e.pos.z *= (PLAY_RADIUS + 25) / r;
     }
     e.pos.y = this.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y);
+  }
+
+  /** Sight and hearing for an unaware sentry (README §8.6). */
+  private perceive(e: Yaksha, dt: number, targets: TargetInfo[]): void {
+    let gain = 0;
+    let seen: TargetInfo | null = null;
+    e.losT -= dt;
+    for (const t of targets) {
+      if (!t.alive) continue;
+      const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
+      if (t.crow && alt > 4) continue;
+      const dd = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      if (dd > Math.max(SIGHT_RANGE, SPRINT_HEAR) + 2) continue;
+      const fc = facingCos(e.yaw, e.pos.x, e.pos.z, t.pos.x, t.pos.z);
+      if (e.losT <= 0) {
+        e.losOk = this.lineOfSight(e, t.pos);
+        e.losT = 0.25;
+      }
+      const rate = detectRate({ dist: dd, facingCos: fc, crouch: !!t.crouch, sprint: !!t.sprint, vis: t.vis ?? 1, night: this.ctx.palette.night, los: e.losOk, maxSight: EnemyManager.weather.sight });
+      if (rate > gain) {
+        gain = rate;
+        seen = t;
+      }
+    }
+    if (seen && gain > 0) {
+      e.alert = Math.min(1, e.alert + gain * dt);
+      e.lastSeen.copy(seen.pos);
+      if (e.alert > 0.35 && !e.suspicious) {
+        e.suspicious = true;
+        this.voiceOf(e, 'search', 1);
+      }
+      if (e.alert >= 1) this.alarm(e);
+    } else {
+      e.alert = Math.max(0, e.alert - ALERT_DECAY * dt);
+      if (e.alert < 0.3 && e.suspicious) {
+        e.suspicious = false;
+        if (e.searchT <= 0) e.searchT = 4;
+      }
+    }
   }
 
   private meleeHit(e: Yaksha, targets: TargetInfo[]): void {

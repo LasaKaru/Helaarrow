@@ -16,7 +16,7 @@ export interface CityInfo {
   /** Hay carts (leap of faith targets), world space, top of the hay. */
   hay: THREE.Vector3[];
   /** Tall climbable landmarks: top of the climb, where a viewpoint syncs. */
-  viewpoints: { name: string; pos: THREE.Vector3 }[];
+  viewpoints: { name: string; pos: THREE.Vector3; hay: THREE.Vector3 }[];
   /** Street graph for civilians: node positions (x, z) and edges (index pairs). */
   nodes: [number, number][];
   edges: [number, number][];
@@ -195,6 +195,29 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     box(m.cloth, ...withY(f(0, 2.3), y + 8), 3.2, 3.6, 0.1, yaw);
   }
 
+  /**
+   * A viewpoint summit: a beam jutting out from a tower top towards the city
+   * centre, with a hay cart right below it for the leap of faith.
+   */
+  const summit = (name: string, tx: number, tz: number, inner: number, top: number): void => {
+    const dx = cx - tx, dz = cz - tz;
+    const dl = Math.hypot(dx, dz) || 1;
+    const ux = dx / dl, uz = dz / dl;
+    const yaw = Math.atan2(ux, uz);
+    const outer = inner + 2;
+    const mid = (inner - 0.6 + outer) / 2;
+    box(m.wood, tx + ux * mid, top - 0.15, tz + uz * mid, 0.6, 0.3, outer - inner + 0.6, yaw);
+    box(m.wood, tx + ux * (outer - 0.1), top - 0.9, tz + uz * (outer - 0.1), 0.12, 1.2, 0.12, yaw + Math.PI / 4);
+    k.colliders.add({ kind: 'box', x: tx + ux * mid, z: tz + uz * mid, hx: 0.3, hz: (outer - inner + 0.6) / 2, yaw, y0: top - 0.3, y1: top });
+    const hx = tx + ux * (outer + 0.6), hz = tz + uz * (outer + 0.6);
+    hayCart(B, m, hx, hz, yaw, y);
+    k.colliders.add({ kind: 'box', x: hx, z: hz, hx: 1.1, hz: 1.7, yaw, y0: y - 1, y1: y + 0.9 });
+    reserve(hx, hz, 2.2);
+    const hay = new THREE.Vector3(hx, y + 1.6, hz);
+    info.hay.push(hay);
+    info.viewpoints.push({ name, pos: new THREE.Vector3(tx + ux * (outer - 0.4), top + 0.05, tz + uz * (outer - 0.4)), hay });
+  };
+
   // --- Landmarks ------------------------------------------------------------------------------
   const lm = (rad: number, ang: number): [number, number, number] => {
     const [x, z] = w(Math.sin(ang) * rad, Math.cos(ang) * rad);
@@ -216,14 +239,15 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       solid(tx, tz, 2.75, 2.75, yaw, y + 18);
       for (let i = 0; i < 3; i++) box(m.window, ...withY(f(-4.55, -10 + i * 6), y + 4.5), 0.1, 3.4, 1.4, yaw);
       clockFace(B, m, f, 0, 9.8, y + 14, yaw);
-      info.viewpoints.push({ name: 'St. Corvin’s Spire', pos: new THREE.Vector3(tx, y + 18.1, tz) });
+      summit('St. Corvin’s Spire', tx, tz, 3.6, y + 18);
     } else if (def.style === 'colonial') {
       box(m.trim, x, y + 9, z, 4.4, 18, 4.4);
       box(m.wall, x, y + 18.6, z, 3.6, 1.2, 3.6);
       B.add(new THREE.ConeGeometry(2.4, 3.6, 4), m.roof, x, y + 21, z, 0, Math.PI / 4, 0);
       for (let i = 0; i < 4; i++) clockFace(B, m, frame(x, z, (i * Math.PI) / 2), 0, 2.25, y + 15, (i * Math.PI) / 2);
       solid(x, z, 2.2, 2.2, 0, y + 18);
-      info.viewpoints.push({ name: 'The Clock Tower', pos: new THREE.Vector3(x, y + 18.1, z) });
+      k.colliders.add({ kind: 'box', x, z, hx: 1.8, hz: 1.8, yaw: 0, y0: y + 18, y1: y + 19.2 });
+      summit('The Clock Tower', x, z, 2.6, y + 18);
       // The lighthouse on the ramparts.
       const [lx, lz] = w(Math.sin(Math.PI * 0.75) * (RW - 2), Math.cos(Math.PI * 0.75) * (RW - 2));
       B.add(new THREE.CylinderGeometry(2.2, 3.2, 24, 16), m.wall, lx, y + 12, lz);
@@ -231,7 +255,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       B.add(new THREE.CylinderGeometry(1.6, 1.6, 2.4, 12), k.mats.glow, lx, y + 25.8, lz);
       B.add(new THREE.ConeGeometry(2, 2, 12), m.roof, lx, y + 28, lz);
       k.colliders.add({ kind: 'cyl', x: lx, z: lz, r: 2.9, y0: y - 2, y1: y + 24 });
-      info.viewpoints.push({ name: 'Galle Lighthouse', pos: new THREE.Vector3(lx, y + 24.6, lz) });
+      summit('Galle Lighthouse', lx, lz, 3.3, y + 24.6);
     } else {
       // A great clock tower over Kingsbridge.
       box(m.wall3, x, y + 16, z, 6.5, 32, 6.5);
@@ -242,7 +266,9 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       for (let i = 0; i < 4; i++) clockFace(B, m, frame(x, z, (i * Math.PI) / 2), 0, 3.3, y + 28, (i * Math.PI) / 2, 2.4);
       for (let i = 0; i < 6; i++) for (const s of [-1, 1]) box(m.window, x + s * 3.3, y + 4 + i * 4, z, 0.1, 2.4, 1, 0);
       solid(x, z, 3.25, 3.25, 0, y + 32);
-      info.viewpoints.push({ name: 'The Great Clock', pos: new THREE.Vector3(x, y + 33.4, z) });
+      k.colliders.add({ kind: 'box', x, z, hx: 3.7, hz: 3.7, yaw: 0, y0: y + 31.9, y1: y + 33.3 });
+      k.colliders.add({ kind: 'box', x, z, hx: 2.8, hz: 2.8, yaw: 0, y0: y + 33.2, y1: y + 36.8 });
+      summit('The Great Clock', x, z, 4.1, y + 33.3);
     }
   }
   {
