@@ -35,6 +35,8 @@ export interface MenuActions {
   editor(): void;
   /** Stream mode: start reading a Twitch channel's chat (null stops). */
   stream(channel: string | null): void;
+  /** Desktop build only: leave the game (null in the browser). */
+  quitApp: (() => void) | null;
   map(): void;
   photo(): void;
   intro(): void;
@@ -189,6 +191,7 @@ export class Menu {
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
+        this.actions.quitApp ? this.button('Quit to desktop', () => this.actions.quitApp?.(), 'ghost') : null,
       ),
       h('p', { class: 'footnote', html: 'WASD move · Mouse aim · <b>Hold LMB</b> draw, release to loose · <b>1–4</b> inks · <b>Q</b> crow · <b>E</b> plant banner' }),
     );

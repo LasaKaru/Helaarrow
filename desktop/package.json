@@ -1,0 +1,29 @@
+{
+  "name": "helarrow-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HELARROW desktop build (Electron) with optional Steamworks",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "build": {
+    "appId": "com.helarrow.game",
+    "productName": "HELARROW",
+    "files": ["main.cjs", "preload.cjs", "steam.cjs", "app-server.cjs", "web/**/*"],
+    "extraFiles": [{ "from": "steam_appid.txt", "to": "steam_appid.txt" }],
+    "asarUnpack": ["node_modules/steamworks.js/**"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["nsis", "dir"] },
+    "mac": { "target": ["dmg"], "category": "public.app-category.games" },
+    "linux": { "target": ["AppImage", "dir"], "category": "Game" }
+  }
+}

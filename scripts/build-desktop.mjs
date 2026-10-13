@@ -1,0 +1,21 @@
+// Prepare the desktop build: bundle the game server for Node (CommonJS) and
+// copy the built web client next to it. Run after `npm run build`.
+import { build } from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const desktop = path.join(root, 'desktop');
+await build({
+  entryPoints: [path.join(root, 'server', 'app.ts')],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node20',
+  outfile: path.join(desktop, 'app-server.cjs'),
+  logLevel: 'info',
+});
+const web = path.join(desktop, 'web');
+fs.rmSync(web, { recursive: true, force: true });
+fs.cpSync(path.join(root, 'dist'), web, { recursive: true });
+console.log('desktop/ ready: cd desktop && npm install && npm start');

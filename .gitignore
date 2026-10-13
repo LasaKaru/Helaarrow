@@ -8,3 +8,9 @@ playwright-report/
 
 # Leaderboard storage (server)
 data/
+
+# Desktop build outputs
+desktop/web/
+desktop/app-server.cjs
+desktop/node_modules/
+desktop/dist/

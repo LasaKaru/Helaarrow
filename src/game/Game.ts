@@ -54,6 +54,7 @@ import { Replay } from './Replay';
 import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
+import { native } from '../platform/Native';
 import { cleanChannel, type StreamEffect } from '../../shared/twitch';
 import type { WeatherKind } from '../../shared/weather';
 import type { MapDef } from '../../shared/maps';
@@ -503,6 +504,7 @@ export class Game implements GameContext {
       challenges: () => this.openChallenges(),
       codex: () => this.openCodex(),
       editor: () => this.openEditor(),
+      quitApp: native() ? () => void native()!.quit() : null,
       stream: (channel) => {
         if (channel === null) {
           this.stream.stop();
@@ -1067,6 +1069,7 @@ export class Game implements GameContext {
   /** Public flag for rooms we created (null when joined, so a migrated host keeps the listing). */
   private roomPub: boolean | null = null;
   private metaT = 0;
+  private presenceT = 0;
 
   private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false): void {
     this.roomPub = code ? null : pub;
@@ -2180,6 +2183,7 @@ export class Game implements GameContext {
   private setupChallenges(): void {
     this.profile.onAchievement = (a) => {
       this.hud.achievement(a.icon, a.name, a.text);
+      void native()?.unlockAchievement(a.id);
       this.audio.victory();
     };
     this.profile.onDiscover = (e) => {
@@ -2502,6 +2506,15 @@ export class Game implements GameContext {
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.updateWar(dt, playing);
+    // Desktop: Steam rich presence every few seconds.
+    this.presenceT -= realDt;
+    const nb = native();
+    if (nb && this.presenceT <= 0) {
+      this.presenceT = 15;
+      const what = this.state === 'title' ? 'At the title screen' : this.customMap ? `Playing “${this.customMap.name}”`
+        : `${this.siege.mode === 'war' ? 'Banner War' : this.siege.mode === 'endless' ? 'Endless Siege' : 'Campaign'} · ${this.zone.name}${this.net ? ' · online' : ''}`;
+      void nb.setPresence(what);
+    }
     // Host keeps the room's server-browser listing current.
     this.metaT -= realDt;
     if (this.net?.connected && this.authority && this.metaT <= 0 && !this.loading && this.state !== 'title') {
