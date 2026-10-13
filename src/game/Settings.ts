@@ -1,7 +1,7 @@
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
 import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
-import { LANGUAGES, type Lang } from '../i18n';
+import { LANGUAGES, detectLanguage, type Lang } from '../i18n';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export type ColorBlind = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
@@ -120,6 +120,8 @@ export function loadSettings(): Settings {
     raw = null;
   }
   const s: Settings = structuredClone(DEFAULT_SETTINGS);
+  // First run: follow the browser / OS language when we have it.
+  if (typeof navigator !== 'undefined') s.language = detectLanguage(navigator.languages ?? [navigator.language]);
   if (raw && typeof raw === 'object') {
     const r = raw as Partial<Settings>;
     for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {

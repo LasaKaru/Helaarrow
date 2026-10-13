@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { dictionaries, setLanguage, t } from '../src/i18n';
+import { LANGUAGES, detectLanguage, dictionaries, setLanguage, t } from '../src/i18n';
 import { SI } from '../src/i18n/si';
 
 describe('localisation', () => {
@@ -38,5 +38,18 @@ describe('localisation', () => {
   it('falls back to English for unknown languages', () => {
     setLanguage('xx' as never);
     expect(t('Play')).toBe('Play');
+  });
+
+  it('ships 19 languages and picks one from the browser', () => {
+    expect(LANGUAGES).toHaveLength(19);
+    expect(Object.keys(dictionaries())).toHaveLength(18);
+    expect(detectLanguage(['ja-JP', 'en'])).toBe('ja');
+    expect(detectLanguage(['zh-TW'])).toBe('zh-tw');
+    expect(detectLanguage(['zh-Hans-CN'])).toBe('zh-cn');
+    expect(detectLanguage(['pt-PT'])).toBe('pt-br');
+    expect(detectLanguage(['nl-NL', 'de-AT'])).toBe('de');
+    expect(detectLanguage(['nl-NL'])).toBe('en');
+    setLanguage('ru');
+    expect(t('Play')).not.toBe('Play');
   });
 });

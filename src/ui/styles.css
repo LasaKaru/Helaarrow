@@ -5,9 +5,10 @@
   --blue: #1e3bd6;
   --saffron: #f2d22e;
   --magenta: #e0179a;
-  --brush: 'Bangers', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Impact', system-ui, sans-serif;
-  --hand: 'Permanent Marker', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Comic Sans MS', system-ui, sans-serif;
-  --ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
+  --cjk: 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR';
+  --brush: 'Bangers', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Thai', 'Noto Sans', var(--cjk), 'Impact', system-ui, sans-serif;
+  --hand: 'Permanent Marker', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Thai', 'Noto Sans', var(--cjk), 'Comic Sans MS', system-ui, sans-serif;
+  --ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Thai', 'Noto Sans', var(--cjk), sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -621,3 +622,10 @@ html[data-lang='si'] .banner-text, html[data-lang='ta'] .banner-text, html[data-
 .trailer-key .field { width: auto; min-width: 0; flex: 1; padding: 4px 6px; }
 .trailer-key .btn { padding: 3px 8px; font-size: 12px; width: auto; }
 .trailer-panel .row .btn { width: auto; }
+
+/* CJK: pick the right regional glyphs; no faux tracking on ideographs, Thai or Korean. */
+html[data-lang='zh-tw'] { --cjk: 'Noto Sans TC', 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR'; }
+html[data-lang='ja'] { --cjk: 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans KR'; }
+html[data-lang='ko'] { --cjk: 'Noto Sans KR', 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans TC'; }
+html[data-lang='zh-cn'] .btn, html[data-lang='zh-tw'] .btn, html[data-lang='ja'] .btn, html[data-lang='ko'] .btn, html[data-lang='th'] .btn,
+html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html[data-lang='ja'] .banner-text, html[data-lang='ko'] .banner-text, html[data-lang='th'] .banner-text { letter-spacing: 0; line-height: 1.4; }

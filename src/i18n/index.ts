@@ -8,18 +8,62 @@ import { SI } from './si';
 import { TA } from './ta';
 import { HI } from './hi';
 import { ES } from './es';
+import { ZH_CN } from './zh-cn';
+import { ZH_TW } from './zh-tw';
+import { RU } from './ru';
+import { UK } from './uk';
+import { PT_BR } from './pt-br';
+import { FR } from './fr';
+import { DE } from './de';
+import { IT } from './it';
+import { JA } from './ja';
+import { KO } from './ko';
+import { PL } from './pl';
+import { TR } from './tr';
+import { TH } from './th';
+import { VI } from './vi';
 
-export type Lang = 'en' | 'si' | 'ta' | 'hi' | 'es';
+export type Lang = 'en' | 'zh-cn' | 'ru' | 'es' | 'pt-br' | 'de' | 'ja' | 'fr' | 'pl' | 'ko' | 'tr' | 'zh-tw' | 'it' | 'uk' | 'th' | 'vi' | 'si' | 'ta' | 'hi';
 
-export const LANGUAGES: { id: Lang; name: string }[] = [
-  { id: 'en', name: 'English' },
-  { id: 'si', name: 'සිංහල' },
-  { id: 'ta', name: 'தமிழ்' },
-  { id: 'hi', name: 'हिन्दी' },
-  { id: 'es', name: 'Español' },
+/** Ordered roughly by Steam's language share, then the Sri Lankan and Indian languages. `tag` is the BCP 47 code. */
+export const LANGUAGES: { id: Lang; name: string; tag: string }[] = [
+  { id: 'en', name: 'English', tag: 'en' },
+  { id: 'zh-cn', name: '简体中文', tag: 'zh-CN' },
+  { id: 'ru', name: 'Русский', tag: 'ru' },
+  { id: 'es', name: 'Español', tag: 'es' },
+  { id: 'pt-br', name: 'Português (Brasil)', tag: 'pt-BR' },
+  { id: 'de', name: 'Deutsch', tag: 'de' },
+  { id: 'ja', name: '日本語', tag: 'ja' },
+  { id: 'fr', name: 'Français', tag: 'fr' },
+  { id: 'pl', name: 'Polski', tag: 'pl' },
+  { id: 'ko', name: '한국어', tag: 'ko' },
+  { id: 'tr', name: 'Türkçe', tag: 'tr' },
+  { id: 'zh-tw', name: '繁體中文', tag: 'zh-TW' },
+  { id: 'it', name: 'Italiano', tag: 'it' },
+  { id: 'uk', name: 'Українська', tag: 'uk' },
+  { id: 'th', name: 'ไทย', tag: 'th' },
+  { id: 'vi', name: 'Tiếng Việt', tag: 'vi' },
+  { id: 'si', name: 'සිංහල', tag: 'si' },
+  { id: 'ta', name: 'தமிழ்', tag: 'ta' },
+  { id: 'hi', name: 'हिन्दी', tag: 'hi' },
 ];
 
-const DICTS: Record<Exclude<Lang, 'en'>, Record<string, string>> = { si: SI, ta: TA, hi: HI, es: ES };
+const DICTS: Record<Exclude<Lang, 'en'>, Record<string, string>> = {
+  'zh-cn': ZH_CN, ru: RU, es: ES, 'pt-br': PT_BR, de: DE, ja: JA, fr: FR, pl: PL, ko: KO, tr: TR,
+  'zh-tw': ZH_TW, it: IT, uk: UK, th: TH, vi: VI, si: SI, ta: TA, hi: HI,
+};
+
+/** Best interface language for a browser language list (first-run default). */
+export function detectLanguage(prefs: readonly string[]): Lang {
+  for (const raw of prefs) {
+    const p = raw.toLowerCase();
+    if (p.startsWith('zh')) return /tw|hk|mo|hant/.test(p) ? 'zh-tw' : 'zh-cn';
+    if (p.startsWith('pt')) return 'pt-br';
+    const hit = LANGUAGES.find((l) => l.id === p.split('-')[0]);
+    if (hit) return hit.id;
+  }
+  return 'en';
+}
 
 let lang: Lang = 'en';
 let exact = new Map<string, string>();
@@ -40,7 +84,7 @@ export function setLanguage(l: Lang): void {
   lang = LANGUAGES.some((x) => x.id === l) ? l : 'en';
   compile(lang === 'en' ? {} : DICTS[lang]);
   if (typeof document !== 'undefined') {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = LANGUAGES.find((x) => x.id === lang)?.tag ?? 'en';
     document.documentElement.dataset.lang = lang;
   }
 }
