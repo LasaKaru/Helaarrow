@@ -1205,7 +1205,10 @@ export class Game implements GameContext {
     this.social.clear();
     this.intro?.abort();
     this.intro = null;
+    // An interrupted story cutscene must not leave the story waiting for it to end.
+    const story = this.cutscene.active;
     this.cutscene.abort();
+    if (story) this.story.load({ ...this.story.progress });
     this.boons?.close();
     this.attract.stop();
     this.titleFade = 0;
