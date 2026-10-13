@@ -183,6 +183,12 @@ export class Yaksha {
     this.model.root.visible = false;
   }
 
+  /** Move the mouth while a bark is spoken. */
+  talk(seconds: number): void {
+    if (this.human) this.human.talk(seconds);
+    else this.model.talk(seconds);
+  }
+
   get isHuman(): boolean {
     return this.human !== null;
   }

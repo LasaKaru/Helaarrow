@@ -11,9 +11,17 @@ export class CinematicOverlay {
   private readonly fadeEl: HTMLDivElement;
   private readonly skip: HTMLDivElement;
   private captionText = '';
+  private readonly line: HTMLDivElement;
+  private readonly lineName: HTMLSpanElement;
+  private readonly lineText: HTMLSpanElement;
+  private lineKey = '';
+  private lineShown = -1;
 
   constructor(parent: HTMLElement) {
     this.caption = h('div', { class: 'cine-caption' });
+    this.lineName = h('span', { class: 'cine-speaker' });
+    this.lineText = h('span', { class: 'cine-line-text' });
+    this.line = h('div', { class: 'cine-line' }, this.lineName, this.lineText);
     this.title = h('div', { class: 'cine-title' },
       h('div', { class: 'cine-splat' }),
       h('h1', { class: 'logo', text: 'HELARROW' }),
@@ -23,7 +31,7 @@ export class CinematicOverlay {
     this.root = h('div', { class: 'cine hidden' },
       h('div', { class: 'cine-bar top' }),
       h('div', { class: 'cine-bar bottom' }),
-      this.caption, this.title, this.skip, this.fadeEl);
+      this.caption, this.line, this.title, this.skip, this.fadeEl);
     parent.append(this.root);
   }
 
@@ -33,6 +41,7 @@ export class CinematicOverlay {
     requestAnimationFrame(() => this.root.classList.toggle('bars', on));
     if (!on) {
       this.setCaption('');
+      this.setLine('', '', 0);
       this.title.classList.remove('slam');
       this.skip.classList.remove('visible');
     }
@@ -53,6 +62,32 @@ export class CinematicOverlay {
     // Restart the transition.
     void this.caption.offsetWidth;
     this.caption.classList.add('visible');
+  }
+
+  /**
+   * A spoken line: the speaker's name on an ink plate and the words typed
+   * out `shown` characters at a time (the whole line once it is spoken).
+   */
+  setLine(speaker: string, text: string, shown: number): void {
+    const key = `${speaker}|${text}`;
+    if (!text) {
+      if (this.lineKey) this.line.classList.remove('visible');
+      this.lineKey = '';
+      return;
+    }
+    if (key !== this.lineKey) {
+      this.lineKey = key;
+      this.lineShown = -1;
+      this.lineName.textContent = speaker;
+      this.line.classList.remove('visible');
+      void this.line.offsetWidth;
+      this.line.classList.add('visible');
+    }
+    const n = Math.min(text.length, Math.max(0, Math.floor(shown)));
+    if (n === this.lineShown) return;
+    this.lineShown = n;
+    // Keep the full line laid out (invisible tail) so the box does not grow as it types.
+    this.lineText.replaceChildren(document.createTextNode(text.slice(0, n)), h('span', { class: 'cine-tail', text: text.slice(n) }));
   }
 
   slam(): void {

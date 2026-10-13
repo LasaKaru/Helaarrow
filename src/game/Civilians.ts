@@ -287,6 +287,11 @@ export class Civilians {
   }
 
 
+  /** Lip movement for a townsperson's bark (speaker id civ-N). */
+  talk(id: number, seconds: number): void {
+    this.civs.find((c) => c.id === id)?.model.talk(seconds);
+  }
+
   /** How many townsfolk are out on the streets (tests and the HUD). */
   get count(): number {
     return this.civs.filter((c) => c.state !== 'hide' && c.state !== 'caged').length;

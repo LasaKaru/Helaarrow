@@ -116,6 +116,7 @@ export class HeroModel {
     }
     const mouth = hm(add(r.head, new THREE.PlaneGeometry(0.018, 0.004), flat(0x7a2a2a), 0, 0.012, 0.113)) as THREE.Mesh;
     mouth.castShadow = false;
+    this.mouth = mouth;
 
     // Arms.
     for (const s of [1, -1]) {
@@ -271,7 +272,7 @@ export class HeroModel {
    * hiding need the separate meshes.
    */
   freeze(): void {
-    mergeRigParts(this.rig.root, new Set<THREE.Object3D>([this.nocked, this.cape.mesh]));
+    mergeRigParts(this.rig.root, new Set<THREE.Object3D>([this.nocked, this.cape.mesh, ...(this.mouth ? [this.mouth] : [])]));
   }
 
   setFirstPerson(on: boolean): void {
@@ -335,9 +336,31 @@ export class HeroModel {
   private readonly _n = new THREE.Vector3();
   private readonly _q = new THREE.Quaternion();
 
+  /** Seconds of speech left (lip movement) and its phase. */
+  private talkT = 0;
+  private talkPhase = 0;
+  private mouth: THREE.Mesh | null = null;
+
+  /** Move the mouth for `seconds` (a spoken line). */
+  talk(seconds: number): void {
+    this.talkT = Math.max(this.talkT, seconds);
+  }
+
+  get talking(): boolean {
+    return this.talkT > 0;
+  }
+
   update(input: AnimInput, aimDir: THREE.Vector3, showNocked: boolean): void {
     const r = this.rig;
     r.update(input);
+    if (this.mouth && (this.talkT > 0 || this.mouth.scale.y !== 1)) {
+      // Syllable-like flaps: two beats mixed so it never looks like a metronome.
+      this.talkT = Math.max(0, this.talkT - input.dt);
+      this.talkPhase += input.dt;
+      const open = this.talkT > 0 ? Math.abs(Math.sin(this.talkPhase * 13)) * 0.7 + Math.abs(Math.sin(this.talkPhase * 7.3)) * 0.5 : 0;
+      this.mouth.scale.set(1 - open * 0.15, 1 + open * 3.2, 1);
+      if (this.talkT <= 0) this.mouth.scale.set(1, 1, 1);
+    }
     // --- Bow socket -------------------------------------------------------------------------
     const aiming = input.upper === 'bow';
     r.handWorld(true, this._p);

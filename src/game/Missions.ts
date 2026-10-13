@@ -117,6 +117,14 @@ export class Missions {
     return this.activeId ? this.runs.get(this.activeId) ?? null : null;
   }
 
+  /** Lip movement for an NPC speaking (by id, full name or first name). */
+  talk(who: string, seconds: number): boolean {
+    const w = who.toLowerCase();
+    const n = this.npcs.find((x) => x.def.id === w || x.def.name.toLowerCase() === w || x.def.name.toLowerCase().split(' ')[0] === w.split(' ')[0]);
+    n?.model.talk(seconds);
+    return !!n;
+  }
+
   /** E-key interaction with NPCs; returns a HUD prompt or null. */
   interact(pressed: boolean, key: string): string | null {
     const p = this.host.player.pos;

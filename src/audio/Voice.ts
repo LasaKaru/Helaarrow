@@ -36,10 +36,18 @@ export class Voice {
     this.synth?.addEventListener?.('voiceschanged', load);
   }
 
-  private pick(female: boolean): SpeechSynthesisVoice | null {
+  private pick(female: boolean, lang = 'en'): SpeechSynthesisVoice | null {
     if (this.voices.length === 0) return null;
+    const want = lang.toLowerCase();
+    const local = this.voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(want.split('-')[0]));
     const en = this.voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-    const pool = en.length ? en : this.voices;
+    const pool = want.startsWith('en') ? (en.length ? en : this.voices) : local.length ? local : en.length ? en : this.voices;
+    if (!want.startsWith('en') && local.length) {
+      const exact = local.filter((v) => v.lang.toLowerCase().replace('_', '-') === want);
+      const list = exact.length ? exact : local;
+      const g = list.filter((v) => (female ? /female|woman/i : /male|man/i).test(v.name));
+      return g[0] ?? list[0];
+    }
     const gb = pool.filter((v) => /gb|uk/i.test(v.lang) || /british|uk|daniel|kate|serena|arthur|libby|ryan/i.test(v.name));
     const byGender = (list: SpeechSynthesisVoice[]): SpeechSynthesisVoice[] =>
       list.filter((v) => (female ? /female|woman|kate|serena|libby|sonia|samantha|victoria|zira|susan|hazel/i : /male|man|daniel|arthur|ryan|george|alex|fred|david|mark/i).test(v.name));
@@ -82,6 +90,37 @@ export class Voice {
       this.synth.speak(u);
     }
     return line;
+  }
+
+  /** True when a voice for this language is installed (cutscenes fall back to subtitles only). */
+  hasVoice(lang: string): boolean {
+    const l = lang.toLowerCase().split('-')[0];
+    return this.voices.some((v) => v.lang.toLowerCase().startsWith(l));
+  }
+
+  /**
+   * Speak a cutscene line in the player's language (README §21.3). Cuts off
+   * whatever was playing. Returns how long the line will take.
+   */
+  line(text: string, voice: VoiceKind, lang: string): number {
+    const dur = 0.6 + text.length * 0.06;
+    this.busyUntil = performance.now() / 1000 + dur;
+    this.priorityNow = 3;
+    if (!this.enabled || !this.synth) return dur;
+    this.synth.cancel();
+    if (!this.hasVoice(lang) && !lang.toLowerCase().startsWith('en')) return dur;
+    const prof = VOICE_OF[voice];
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    const v = this.pick(prof.female, lang);
+    if (v) u.voice = v;
+    // Cutscene voices stay intelligible: monsters are deep but never unreadable.
+    u.pitch = Math.max(0.3, prof.pitch);
+    u.rate = Math.max(0.8, prof.rate) * 0.95;
+    u.volume = Math.min(1, this.volume);
+    this.synth.speak(u);
+    if (prof.growl > 0) this.host.growl(prof.growl, 0.3 * this.volume);
+    return dur;
   }
 
   stop(): void {

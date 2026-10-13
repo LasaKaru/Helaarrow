@@ -83,6 +83,7 @@ export class YakshaModel {
     }
     const mouth = add(r.head, new THREE.PlaneGeometry(0.05, 0.008), flat(0x220000), 0, 0.02, 0.1);
     mouth.castShadow = false;
+    this.mouth = mouth;
     add(r.head, sphereShell(0.108, 0, Math.PI * 2, 0, Math.PI * 0.38), armor, 0, 0.1, -0.005, 1, 1.05, 1);
     const spikes = look.crownSpikes;
     for (let k = 0; k < spikes; k++) {
@@ -212,9 +213,25 @@ export class YakshaModel {
   private readonly _z = new THREE.Vector3();
   private readonly _q = new THREE.Quaternion();
 
+  private talkT = 0;
+  private talkPhase = 0;
+  private mouth: THREE.Mesh | null = null;
+
+  /** Snarl the jaw for `seconds` (a spoken bark). */
+  talk(seconds: number): void {
+    this.talkT = Math.max(this.talkT, seconds);
+  }
+
   update(input: AnimInput, burning: boolean): void {
     const r = this.rig;
     r.update(input);
+    if (this.mouth && (this.talkT > 0 || this.mouth.scale.y !== 1)) {
+      this.talkT = Math.max(0, this.talkT - input.dt);
+      this.talkPhase += input.dt;
+      const open = this.talkT > 0 ? Math.abs(Math.sin(this.talkPhase * 9)) * 0.8 + Math.abs(Math.sin(this.talkPhase * 5.1)) * 0.6 : 0;
+      this.mouth.scale.set(1 + open * 0.1, 1 + open * 4, 1);
+      if (this.talkT <= 0) this.mouth.scale.set(1, 1, 1);
+    }
     // Weapon socket follows the right hand; the club direction is authored
     // per attack stage in body space (rests on the shoulder, raised overhead
     // on windup, smashes forward-down on strike).

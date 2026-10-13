@@ -27,6 +27,13 @@ export class CutscenePlayer {
     this.skipT = 0;
   };
 
+  /** Last line started (shot index × 100 + line), so each line is voiced once. */
+  private lineId = -1;
+  /** A new line begins: voice it and move the speaker's mouth. */
+  onLine: ((speaker: string, text: string) => void) | null = null;
+  /** The cutscene ended or was skipped (silence the voice). */
+  onStop: (() => void) | null = null;
+
   constructor(private readonly overlay: CinematicOverlay, private readonly camera: THREE.PerspectiveCamera, private readonly playerPos: () => THREE.Vector3) {}
 
   get active(): boolean {
@@ -40,6 +47,7 @@ export class CutscenePlayer {
     this.t = 0;
     this.elapsed = 0;
     this.skipT = -1;
+    this.lineId = -1;
     this.anchor.copy(this.playerPos());
     this.overlay.show(true);
     this.overlay.fade(1);
@@ -82,8 +90,16 @@ export class CutscenePlayer {
       const li = Math.min(lines.length - 1, Math.floor(this.t / per));
       const lt = this.t - li * per;
       const l = lines[li];
-      this.overlay.setCaption(lt > 0.3 && lt < per - 0.25 ? `${t(l.speaker)} — “${t(l.text)}”` : '');
-    } else this.overlay.setCaption('');
+      const id = this.index * 100 + li;
+      if (id !== this.lineId && lt > 0.2) {
+        this.lineId = id;
+        this.onLine?.(l.speaker, l.text);
+      }
+      // Typed out at a reading pace, finished well before the line ends.
+      const text = t(l.text);
+      const cps = Math.max(28, text.length / Math.max(0.5, per * 0.6));
+      this.overlay.setLine(lt > 0.2 && lt < per - 0.2 ? t(l.speaker) : '', lt > 0.2 && lt < per - 0.2 ? text : '', (lt - 0.2) * cps);
+    } else this.overlay.setLine('', '', 0);
     this.place();
   }
 
@@ -116,6 +132,7 @@ export class CutscenePlayer {
     this.scene = null;
     this.overlay.show(false);
     this.overlay.fade(0);
+    this.onStop?.();
     const cb = this.onDone;
     this.onDone = null;
     cb?.();

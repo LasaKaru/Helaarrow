@@ -33,7 +33,7 @@ import { Menu } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
-import { setLanguage, language } from '../i18n';
+import { setLanguage, language, t, LANGUAGES } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
@@ -56,6 +56,7 @@ import { nearestNode } from '../../shared/civilians';
 import { NOTORIETY } from '../../shared/notoriety';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
+import { lineSeconds, speakerVoice } from '../../shared/voices';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
@@ -490,6 +491,13 @@ export class Game implements GameContext {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self2 = this;
     this.cutscene = new CutscenePlayer(this.overlay, this.cam.camera, () => this.player.pos);
+    // Cutscene dialogue is spoken in the player's language, and the speaker's mouth moves.
+    this.cutscene.onLine = (speaker, text) => {
+      const tag = LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
+      const dur = this.voice.line(t(text), speakerVoice(speaker), tag);
+      this.lipSync(speaker, dur);
+    };
+    this.cutscene.onStop = () => this.voice.stop();
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
     this.story = new Story({
@@ -2338,7 +2346,27 @@ export class Game implements GameContext {
 
   bark(key: BarkKey, pos: THREE.Vector3, voice: VoiceKind, speaker: string, priority = 1, cooldown = 6): void {
     if (this.state !== 'playing' || this.replay.playing) return;
-    this.voice.say(key, pos, voice, speaker, priority, cooldown);
+    const line = this.voice.say(key, pos, voice, speaker, priority, cooldown);
+    if (line) this.lipSync(speaker, lineSeconds(line));
+  }
+
+  /** Move a speaker's mouth: Yakshas (y<id>), townsfolk (civ-<n>), the companion and named NPCs. */
+  private lipSync(speaker: string, seconds: number): void {
+    const y = /^y(\d+)$/.exec(speaker);
+    if (y) {
+      this.enemies.enemies.get(Number(y[1]))?.talk(seconds);
+      return;
+    }
+    const c = /^civ-(\d+)$/.exec(speaker);
+    if (c) {
+      this.civilians.talk(Number(c[1]), seconds);
+      return;
+    }
+    this.allies?.talk(speaker.toLowerCase(), seconds);
+    if (!this.missions.talk(speaker, seconds)) {
+      // Lines spoken by the hero's own party (the Scribe narrates off-screen).
+      if (speaker === this.player.name || speaker === heroById(this.settings.hero).name) this.player.model.talk(seconds);
+    }
   }
 
   /** Codex id of this zone's secret city. */

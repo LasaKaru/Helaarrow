@@ -60,6 +60,11 @@ export class Allies {
   private recruited = new Set<string>();
   private comp: Companion | null = null;
 
+  /** Lip movement for the companion's lines. */
+  talk(id: string, seconds: number): void {
+    if (this.comp && (this.comp.id === id || id === `ally-${this.comp.id}`)) this.comp.model.talk(seconds);
+  }
+
   constructor(private readonly host: AllyHost) {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;

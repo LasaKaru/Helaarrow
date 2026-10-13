@@ -280,7 +280,22 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 
 /* --- Cinematic intro ------------------------------------------------------------------------- */
 .cine { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
-.cine.hidden .cine-bar, .cine.hidden .cine-caption, .cine.hidden .cine-title, .cine.hidden .cine-skip { display: none; }
+.cine.hidden .cine-bar, .cine.hidden .cine-caption, .cine.hidden .cine-line, .cine.hidden .cine-title, .cine.hidden .cine-skip { display: none; }
+/* Cutscene dialogue: an ink name plate over typed-out words. */
+.cine-line {
+  position: absolute; left: 50%; bottom: calc(12vh + 22px); transform: translate(-50%, 10px); width: min(860px, calc(100% - 32px));
+  display: grid; justify-items: start; gap: 6px; opacity: 0; transition: opacity 0.35s ease, transform 0.45s ease; pointer-events: none;
+}
+.cine-line.visible { opacity: 1; transform: translate(-50%, 0); }
+.cine-speaker {
+  font-family: var(--brush); font-size: clamp(15px, 1.8vw, 22px); letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--ink); color: var(--paper); padding: 2px 14px 3px; transform: skew(-8deg); box-shadow: 3px 3px 0 #e0102f;
+}
+.cine-line-text {
+  font-family: var(--hand); font-size: clamp(18px, 2.4vw, 31px); color: var(--paper); line-height: 1.28; text-align: left;
+  text-shadow: 0 0 2px var(--ink), 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 0 0 18px rgba(0, 0, 0, 0.6);
+}
+.cine-tail { visibility: hidden; }
 .cine-bar { position: absolute; left: 0; right: 0; height: 12vh; background: var(--ink); transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .cine-bar.top { top: 0; transform: translateY(-100%); }
 .cine-bar.bottom { bottom: 0; transform: translateY(100%); }
