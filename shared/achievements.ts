@@ -5,7 +5,8 @@
 export type LifeStat =
   | 'banish' | 'headshot' | 'perfect' | 'reaction' | 'combo' | 'banner' | 'warden' | 'colossus' | 'mask'
   | 'mission' | 'chapter' | 'craft' | 'upgrade' | 'parkour' | 'wallrun' | 'roll' | 'drive' | 'altitude'
-  | 'swim' | 'train' | 'photo' | 'sigil' | 'paint' | 'wave' | 'level' | 'heroes' | 'challenge' | 'festival' | 'codex';
+  | 'swim' | 'train' | 'photo' | 'sigil' | 'paint' | 'wave' | 'level' | 'heroes' | 'challenge' | 'festival' | 'codex'
+  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city';
 
 export interface AchievementDef {
   id: string;
@@ -35,7 +36,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('giant-slayer', '🗿', 'Giant Slayer', 'Bring down the walking Colossus', 'colossus', 1),
   A('mask-collector', '🎭', 'Mask Collector', 'Shatter 25 Sanni masks', 'mask', 25),
   A('helping-hand', '🤝', 'Helping Hand', 'Complete 10 missions', 'mission', 10),
-  A('scroll', '📜', 'The Scroll Is Finished', 'Complete the story', 'chapter', 7),
+  A('scroll', '📜', 'The Scroll Is Finished', 'Complete the story', 'chapter', 19),
   A('artisan', '🔨', 'Artisan', 'Craft or upgrade 20 times', 'craft', 20),
   A('masterwork', '⭐', 'Masterwork', 'Upgrade a piece of gear to +5', 'upgrade', 5),
   A('freerunner', '🏃', 'Freerunner', 'Vault, mantle, climb or wall-run 100 times', 'parkour', 100),
@@ -55,10 +56,16 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('festival', '🏮', 'Festival Lights', 'Take part in Vesak or the Perahera', 'festival', 1),
   A('archivist', '📚', 'Archivist', 'Fill half of the Lore Codex', 'codex', 50),
   A('stormcaller', '⚡', 'Stormcaller', 'Chain an ink combo of ×10', 'combo', 10, true),
+  A('guardian', '🛡', 'Guardian of the Streets', 'Save 10 townsfolk', 'saved', 10),
+  A('hero-of-hela', '🏰', 'Hero of Hela', 'Save 50 townsfolk', 'saved', 50),
+  A('unseen', '🗡', 'Unseen Blade', 'Perform 25 silent takedowns', 'assassinate', 25),
+  A('birds-eye', '🦅', 'Bird’s-Eye', 'Synchronise 4 viewpoints', 'sync', 4),
+  A('leap-of-faith', '🪂', 'Leap of Faith', 'Dive from a viewpoint into a hay cart', 'leap', 1),
+  A('hidden-cities', '🗺', 'Hidden Cities', 'Discover all three secret cities', 'city', 3, true),
 ];
 
 /** Stats that keep their maximum instead of adding up. */
-export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter']);
+export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter', 'city']);
 
 /** Achievements whose goals are met by `stats` but are not yet in `unlocked`. */
 export function newlyUnlocked(stats: Partial<Record<LifeStat, number>>, unlocked: ReadonlySet<string>): AchievementDef[] {

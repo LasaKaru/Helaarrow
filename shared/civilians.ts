@@ -1,0 +1,151 @@
+import type { PlayerLook, HairStyle, Outfit, Headgear } from './protocol';
+import type { CityStyle } from './terrain';
+import type { VoiceKind } from './barks';
+
+/**
+ * Townsfolk of the secret cities (README §12.6): period clothes per city,
+ * street-graph helpers and the numbers behind rescue raids. Pure data and
+ * maths so it can be unit tested.
+ */
+
+export const CIVILIANS_PER_CITY = 20;
+/** Townsfolk run when a Yaksha comes this close… */
+export const FLEE_RADIUS = 16;
+/** …and curl up on the ground when it is right on top of them. */
+export const COWER_RADIUS = 5;
+export const WALK_SPEED: [number, number] = [1.2, 1.7];
+export const RUN_SPEED = 4.6;
+/** Only townsfolk this close to the camera are animated and drawn. */
+export const CROWD_DRAW = 95;
+
+/** Rescue raids: cages to break, guards per cage, time limit (s), hold-to-free (s). */
+export const RAID = { cages: 3, guards: 2, time: 240, hold: 1.5, cooldown: 420, firstDelay: 50, reach: 2.6 } as const;
+export const RAID_XP = { perCaptive: 60, finish: 250 } as const;
+export const RAID_SHARDS = { perCaptive: 20, finish: 120 } as const;
+
+/** Small seeded generator (mulberry32). */
+export function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const pick = <T>(r: () => number, list: readonly T[]): T => list[Math.floor(r() * list.length) % list.length];
+
+const SKINS = ['#f1c9a5', '#e0ac86', '#c98e62', '#b9784f', '#8d5a3b', '#6b4029'];
+const HAIRS = ['#1b1b1b', '#3a2a1a', '#6b4a2a', '#a8743a', '#d9c49a', '#8a8a8a', '#e8e8e8'];
+
+/** Period wardrobes: tops, skirts/coats, legs, scarves and headgear. */
+const WARDROBE: Record<CityStyle, { tops: string[]; lowers: string[]; legs: string[]; capes: string[]; headgear: Headgear[] }> = {
+  // Ravensmoor: Tudor wool and linen, browns, russets, forest greens.
+  tudor: { tops: ['#e8dcc0', '#d8c8a0', '#7a4a2a', '#5a6a3a', '#8a2a1a'], lowers: ['#4a3a2a', '#6a3a1a', '#3a4a2a', '#5a2a2a'], legs: ['#3a2a1a', '#4a3a2a', '#2a2a2a'], capes: ['#6a3a1a', '#3a4a2a', '#7a1a1a'], headgear: ['none', 'none', 'hood', 'hat'] },
+  // Galle Fort: colonial whites and bright cottons.
+  colonial: { tops: ['#f4f0e6', '#ffffff', '#f2c22e', '#e0702a', '#2a8a7a', '#d0305a'], lowers: ['#f4f0e6', '#2a4a8a', '#8a2a4a', '#e8d8b0'], legs: ['#e8e0d0', '#3a3a4a', '#6a4a2a'], capes: ['#f2c22e', '#d0305a', '#2a8a7a'], headgear: ['none', 'none', 'hat', 'circlet'] },
+  // Kingsbridge: Victorian dark coats, waistcoats and top hats.
+  victorian: { tops: ['#2a2a3a', '#3a2a2a', '#4a4a5a', '#e8e4dc', '#5a1a2a'], lowers: ['#1a1a24', '#2a2a2a', '#3a2a3a', '#4a3a4a'], legs: ['#1a1a1a', '#2a2a32', '#3a3a3a'], capes: ['#5a1a2a', '#1a2a4a', '#3a3a3a'], headgear: ['hat', 'hat', 'none', 'hood'] },
+};
+
+export interface CivilianLook {
+  look: PlayerLook;
+  voice: VoiceKind;
+}
+
+/** A townsperson's clothes and voice, seeded by city and index. */
+export function civilianLook(style: CityStyle, seed: number): CivilianLook {
+  const r = rng(seed * 7919 + style.length * 131);
+  const w = WARDROBE[style];
+  const female = r() < 0.5;
+  const elder = r() < 0.2;
+  const child = !elder && r() < 0.14;
+  const hairStyle: HairStyle = female ? pick(r, ['long', 'bun', 'ponytail', 'bob'] as const) : pick(r, ['short', 'short', 'bob'] as const);
+  const outfit: Outfit = female ? pick(r, ['skirt', 'skirt', 'robe'] as const) : pick(r, ['pants', 'pants', 'robe'] as const);
+  const look: PlayerLook = {
+    hair: elder ? pick(r, ['#8a8a8a', '#d0d0d0', '#e8e8e8']) : pick(r, HAIRS),
+    skin: pick(r, SKINS),
+    cape: pick(r, w.capes),
+    top: pick(r, w.tops),
+    skirt: pick(r, w.lowers),
+    legs: pick(r, w.legs),
+    bow: '#3a2a1a',
+    inkReactive: false,
+    height: child ? 0.9 : elder ? 0.93 + r() * 0.03 : 0.95 + r() * 0.13,
+    build: child ? 0.86 : 0.9 + r() * 0.3,
+    hairStyle,
+    outfit,
+    capeStyle: r() < 0.3 ? 'scarf' : 'none',
+    headgear: pick(r, w.headgear),
+  };
+  const voice: VoiceKind = child ? 'child' : elder ? 'elder' : female ? 'woman' : 'man';
+  return { look, voice };
+}
+
+/** Neighbours of each node in an undirected edge list. */
+export function adjacency(count: number, edges: readonly [number, number][]): number[][] {
+  const adj: number[][] = Array.from({ length: count }, () => []);
+  for (const [a, b] of edges) {
+    if (a === b || a < 0 || b < 0 || a >= count || b >= count) continue;
+    if (!adj[a].includes(b)) adj[a].push(b);
+    if (!adj[b].includes(a)) adj[b].push(a);
+  }
+  return adj;
+}
+
+/** The neighbour that takes a fleeing townsperson farthest from the threat. */
+export function fleeNode(nodes: readonly [number, number][], adj: readonly number[][], from: number, tx: number, tz: number): number {
+  let best = from, bestD = -1;
+  for (const n of adj[from] ?? []) {
+    const d = Math.hypot(nodes[n][0] - tx, nodes[n][1] - tz);
+    if (d > bestD) {
+      bestD = d;
+      best = n;
+    }
+  }
+  return best;
+}
+
+/** A wandering step: any neighbour except where we came from (unless it is a dead end). */
+export function wanderNode(adj: readonly number[][], from: number, prev: number, rand: () => number): number {
+  const opts = (adj[from] ?? []).filter((n) => n !== prev);
+  const list = opts.length ? opts : adj[from] ?? [];
+  return list.length ? list[Math.floor(rand() * list.length) % list.length] : from;
+}
+
+/** Nearest node index to a point. */
+export function nearestNode(nodes: readonly [number, number][], x: number, z: number): number {
+  let best = 0, bd = Infinity;
+  nodes.forEach(([nx, nz], i) => {
+    const d = (nx - x) ** 2 + (nz - z) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Spread raid cages around the ring street: `count` nodes as far apart as possible. */
+export function cageNodes(nodes: readonly [number, number][], cx: number, cz: number, ringR: number, count: number, rand: () => number): number[] {
+  const ring = nodes.map((n, i) => ({ i, a: Math.atan2(n[1] - cz, n[0] - cx), d: Math.hypot(n[0] - cx, n[1] - cz) })).filter((n) => Math.abs(n.d - ringR) < ringR * 0.3);
+  if (ring.length === 0) return [];
+  const start = rand() * Math.PI * 2;
+  const out: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const want = start + (k / count) * Math.PI * 2;
+    let best = ring[0], bd = Infinity;
+    for (const n of ring) {
+      if (out.includes(n.i)) continue;
+      const da = Math.abs(Math.atan2(Math.sin(n.a - want), Math.cos(n.a - want)));
+      if (da < bd) {
+        bd = da;
+        best = n;
+      }
+    }
+    if (!out.includes(best.i)) out.push(best.i);
+  }
+  return out;
+}

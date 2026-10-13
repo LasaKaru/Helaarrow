@@ -8,7 +8,7 @@ import { VehicleManager } from '../vehicles/VehicleManager';
 import { Vehicle, type VehiclePose } from '../vehicles/Vehicle';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { setTerrainZone, ZoneId } from '../../shared/terrain';
+import { CITIES, setTerrainZone, ZoneId } from '../../shared/terrain';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
 import { Loot } from '../combat/Loot';
@@ -38,6 +38,7 @@ import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
 import { Outposts } from './Outposts';
+import { Civilians } from './Civilians';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { MASKS } from '../../shared/masks';
@@ -206,6 +207,7 @@ export class Game implements GameContext {
   thrown!: Thrown;
   trial!: TrialRunner;
   outposts!: Outposts;
+  civilians!: Civilians;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
@@ -532,6 +534,43 @@ export class Game implements GameContext {
       save: () => self.saveNow(true),
     });
     this.scene.add(this.outposts.group);
+    this.civilians = new Civilians({
+      get authority() { return self.authority; },
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.siege.phase !== 'siege',
+      playerPos: () => self.player.pos,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      threats: (x, z, r) => {
+        const out: THREE.Vector3[] = [];
+        for (const e of self.enemies.enemies.values()) if (e.alive && Math.abs(e.pos.x - x) < r && Math.abs(e.pos.z - z) < r) out.push(e.pos);
+        return out;
+      },
+      spawn: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        if (Math.random() < 0.4) e.setMask(Math.floor(Math.random() * MASKS.length));
+        self.effects.spawnBeam(e.pos, 16, 1, 0xe0102f);
+        return e.id;
+      },
+      alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
+      bark: (key, pos, voice, speaker, priority, cooldown) => self.bark(key, pos, voice, speaker, priority, cooldown),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      saved: (n) => {
+        self.profile.add('saved', n);
+      },
+      raidCue: (k) => {
+        if (k === 'start') { self.audio.bell(6, 20); self.audio.horn(); self.audio.stinger('wave'); }
+        else if (k === 'won') { self.audio.bell(4, 20); self.audio.victory('banner'); }
+        else if (k === 'lost') self.audio.hurt();
+        else self.audio.pickup();
+      },
+      cityFound: () => self.cityFound,
+    });
+    this.scene.add(this.civilians.group);
+    this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.voice = new Voice({
       listener: () => self.cam.camera.position,
       bubble: (p, text, v) => self.hud.bark(p, text, v === 'yaksha' || v === 'brute' || v === 'warden'),
@@ -1068,6 +1107,7 @@ export class Game implements GameContext {
     this.enemies.zoneId = this.zone.id;
     this.enemies.maskChance = this.zone.id === ZoneId.Lanka ? 0.35 : 0.22;
     this.missions.load(this.zone.id);
+    this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
 
@@ -1920,6 +1960,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z)) out.push(o);
+    out.push(...this.civilians.markers());
     const city = this.world.city.def;
     if (this.cityFound) out.push({ kind: 'poi', x: city.x, z: city.z, label: city.name });
     else out.push({ kind: 'fog', x: city.x, z: city.z, r: city.r + 22 });
@@ -1980,6 +2021,7 @@ export class Game implements GameContext {
     const c = this.world.city.def;
     if (Math.hypot(this.player.pos.x - c.x, this.player.pos.z - c.z) > c.r + 18) return;
     this.profile.discover(this.cityCodexId());
+    this.profile.add('city', Object.values(CITIES).filter((x) => this.profile.codex.has(placeId(x.name))).length);
     this.hud.showBanner('SECRET CITY DISCOVERED', c.name, 4.5);
     this.audio.bell(5, 30);
     this.gainXp(250);
@@ -2910,6 +2952,7 @@ export class Game implements GameContext {
       this.outposts.update(dt, this.palette.uniforms.uWind.value);
       this.checkCity(dt);
     }
+    if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.
     this.presenceT -= realDt;
@@ -3166,6 +3209,11 @@ export class Game implements GameContext {
         this.hud.setPrompt(prompt);
         return;
       }
+      const cagePrompt = !p.isCrow && !p.downed ? this.civilians.interact(dt, this.input.isDown('interact'), this.keyFor('interact')) : null;
+      if (cagePrompt !== null) {
+        this.hud.setPrompt(cagePrompt);
+        return;
+      }
       const site = !p.isCrow && !p.downed ? this.siege.plantableSite(p.pos) : null;
       const car = !site && !p.isCrow && !p.downed ? this.vehicles.nearestFree(p.pos, 3.6) : null;
       const merchant = !site && !car && !p.isCrow && !p.downed
@@ -3306,7 +3354,10 @@ export class Game implements GameContext {
     let obj = '';
     const site = this.siege.activeSite();
     const mission = this.missions.objective();
-    if (this.siege.phase === 'siege' && site) {
+    const raid = this.civilians.objective();
+    if (raid && this.siege.phase !== 'siege') {
+      obj = `${raid.text}${raid.target ? ` · ${Math.round(Math.hypot(raid.target[0] - p.pos.x, raid.target[1] - p.pos.z))} m ${this.arrowTo(raid.target[0], raid.target[1])}` : ''}`;
+    } else if (this.siege.phase === 'siege' && site) {
       const alive = this.enemies.aliveForSite(site.id) + site.pending.length;
       obj = this.siege.mode === 'endless'
         ? `Endless siege — wave ${site.wave + 1} · ${alive} left`
