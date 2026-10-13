@@ -28,10 +28,18 @@ export interface StoryHost {
   trialDone(key: string): boolean;
   /** Live trial status line for the HUD (null when it is not running). */
   trialStatus(key: string): string | null;
+  /** A viewpoint has been synchronised. */
+  synced(name: string): boolean;
+  /** The assassination contract for this step key is complete. */
+  contractDone(key: string): boolean;
+  /** Where the live contract target is (null before it appears). */
+  contractPos(key: string): [number, number] | null;
 }
 
 /** A trial step the game should run right now. */
 export type ActiveTrial = { key: string; goal: Extract<StoryGoal, { kind: 'trial' }> };
+/** An assassination contract the game should run right now. */
+export type ActiveContract = { key: string; goal: Extract<StoryGoal, { kind: 'assassinate' }> };
 
 /**
  * Story director (README §5.6): tracks chapter and step progress, plays a
@@ -71,6 +79,21 @@ export class Story {
   onEvent(stat: Exclude<CountStat, 'weapon'>): void {
     const g = this.goal();
     if (!this.busy && g?.kind === 'count' && g.stat === stat) this.progress.count++;
+  }
+
+  /** The assassination contract for the current step (in its zone), if any. */
+  activeContract(): ActiveContract | null {
+    const ch = this.chapter;
+    const g = this.goal();
+    if (!ch || !g || g.kind !== 'assassinate' || this.busy || this.host.zoneId() !== ch.zone) return null;
+    return { key: `${ch.id}:${this.progress.step}`, goal: g };
+  }
+
+  /** The current step asks for a rescue raid in this zone's city. */
+  wantsRaid(): boolean {
+    const ch = this.chapter;
+    const g = this.goal();
+    return !!ch && !this.busy && this.host.zoneId() === ch.zone && g?.kind === 'count' && (g.stat === 'raid' || g.stat === 'saved');
   }
 
   /** The trial the game should run for the current step (in its zone), if any. */
@@ -152,6 +175,8 @@ export class Story {
       case 'level': return h.level() >= g.level;
       case 'missions': return h.missionsDone(g.zone) >= g.count;
       case 'trial': return h.trialDone(`${ch.id}:${this.progress.step}`);
+      case 'viewpoint': return h.synced(g.name);
+      case 'assassinate': return h.contractDone(`${ch.id}:${this.progress.step}`);
     }
   }
 
@@ -174,7 +199,8 @@ export class Story {
     }
     if (g.kind === 'banners' && here) text += ` (${this.host.captured()}/${g.count})`;
     if (!here && g.kind !== 'zone') text = `${ch.numeral}: Travel to ${ZONES[ch.zone].name}`;
-    else if (g.kind === 'reach' || g.kind === 'trial') target = [g.x, g.z];
+    else if (g.kind === 'reach' || g.kind === 'trial' || g.kind === 'viewpoint') target = [g.x, g.z];
+    else if (g.kind === 'assassinate') target = this.host.contractPos(`${ch.id}:${this.progress.step}`) ?? [g.x, g.z];
     else if (g.kind === 'talk') {
       const npc = MISSIONS[ch.zone].npcs.find((n) => n.id === g.npc);
       if (npc) target = npc.pos;
@@ -193,8 +219,8 @@ export class Story {
     return { text, target };
   }
 
-  /** Journal: every chapter, with the current one's steps. */
-  journal(): JournalEntry[] {
+  /** Journal: every chapter, with the current one's steps; finished chapters filmed in this zone can be replayed. */
+  journal(replay?: (c: Chapter) => void): JournalEntry[] {
     const p = this.progress;
     return CHAPTERS.filter((_, i) => i <= p.chapter).map((c, i): JournalEntry => {
       const state = i < p.chapter ? 'done' : 'active';
@@ -202,7 +228,8 @@ export class Story {
         : `${c.synopsis} ${c.steps.map((s, k) => `${k < p.step ? '✓' : k === p.step ? '▸' : '·'} ${s.text}`).join(' ')}`;
       const item = c.reward.item ? ITEMS[c.reward.item] : undefined;
       const weapon = c.reward.weapon ? WEAPONS[c.reward.weapon as WeaponId] : undefined;
-      return { title: `${c.numeral} — ${c.title}`, detail, state, kind: ACTS[c.act]?.split(' · ')[0] ?? 'Story', reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
+      const watch = replay && state === 'done' && c.intro.zone === this.host.zoneId() ? () => replay(c) : undefined;
+      return { replay: watch, title: `${c.numeral} — ${c.title}`, detail, state, kind: ACTS[c.act]?.split(' · ')[0] ?? 'Story', reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
     });
   }
 }

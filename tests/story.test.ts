@@ -33,9 +33,28 @@ describe('story chapters', () => {
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
     const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
-    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 2, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
-    expect(parseStory({ id: 'done' }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 2 }).chapter).toBe(CHAPTERS.length);
+  });
+
+  it('sends stories finished before Act V into the secret cities', () => {
+    const red = CHAPTERS.findIndex((c) => c.id === 'red-quill');
+    expect(red).toBeGreaterThan(0);
+    expect(parseStory({ id: 'done' })).toMatchObject({ chapter: red, step: 0, seen: false, id: 'red-quill' });
+    expect(parseStory({ id: 'finale', step: 2 }).chapter).toBe(red);
+    expect(parseStory({ id: 'finale', step: 2, v: 2 }).chapter).toBe(CHAPTERS.length - 1);
+  });
+
+  it('Act V hunts the Red Quill through all three secret cities', () => {
+    const act5 = CHAPTERS.filter((c) => c.act === 5);
+    expect(act5.length).toBeGreaterThanOrEqual(5);
+    const kinds = act5.flatMap((c) => c.steps.map((s) => s.goal.kind));
+    expect(kinds.filter((k) => k === 'assassinate').length).toBeGreaterThanOrEqual(4);
+    expect(kinds).toContain('viewpoint');
+    expect(new Set(act5.map((c) => c.zone)).size).toBe(3);
+    // Contract targets stand inside the play area.
+    for (const c of act5) for (const s of c.steps) if (s.goal.kind === 'assassinate') expect(Math.hypot(s.goal.x, s.goal.z)).toBeLessThan(440);
   });
 
   it('migrates saves from the seven-chapter story by chapter id', () => {
@@ -49,9 +68,9 @@ describe('story chapters', () => {
     expect(done.seen).toBe(false);
   });
 
-  it('is a four-act campaign that ends with the finale', () => {
-    expect(CHAPTERS.length).toBeGreaterThanOrEqual(18);
-    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4]));
+  it('is a five-act campaign that ends with the finale', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(23);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5]));
     expect(CHAPTERS[0].id).toBe('prologue');
     expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('finale');
     for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);

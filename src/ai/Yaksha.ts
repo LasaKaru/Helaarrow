@@ -86,6 +86,8 @@ export class Yaksha {
   losOk = false;
   suspicious = false;
   spottedAt = -99;
+  /** Story bosses cannot be taken down in one blow. */
+  noTakedown = false;
   /** Directional hit tilt in body space (decays). */
   private tiltX = 0;
   private teleArea: THREE.Mesh | null = null;

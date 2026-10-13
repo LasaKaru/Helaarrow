@@ -1,3 +1,4 @@
+import { CHAPTERS } from './story';
 /**
  * Achievements (README §16.3): lifetime goals over a profile's stats.
  * Pure data and a checker; the game counts stats and calls `newlyUnlocked`.
@@ -36,7 +37,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('giant-slayer', '🗿', 'Giant Slayer', 'Bring down the walking Colossus', 'colossus', 1),
   A('mask-collector', '🎭', 'Mask Collector', 'Shatter 25 Sanni masks', 'mask', 25),
   A('helping-hand', '🤝', 'Helping Hand', 'Complete 10 missions', 'mission', 10),
-  A('scroll', '📜', 'The Scroll Is Finished', 'Complete the story', 'chapter', 19),
+  A('scroll', '📜', 'The Scroll Is Finished', 'Complete the story', 'chapter', CHAPTERS.length),
   A('artisan', '🔨', 'Artisan', 'Craft or upgrade 20 times', 'craft', 20),
   A('masterwork', '⭐', 'Masterwork', 'Upgrade a piece of gear to +5', 'upgrade', 5),
   A('freerunner', '🏃', 'Freerunner', 'Vault, mantle, climb or wall-run 100 times', 'parkour', 100),

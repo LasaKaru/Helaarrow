@@ -1,13 +1,14 @@
 /**
- * Story mode (README §5.6): "The Unfinished Scroll". A four-act campaign —
- * nineteen chapters across the three zones — from the first trial in the
- * meadow to the Last Page. Steps reuse the systems the world already has
+ * Story mode (README §5.6): "The Unfinished Scroll". A five-act campaign —
+ * twenty-three chapters across the three zones and their secret cities —
+ * from the first trial in the meadow, through the hunt for the Red Quill,
+ * to the Last Page. Steps reuse the systems the world already has
  * (banner sieges, wardens, missions, NPCs, the colossus) and add combat
  * trials, weapon trials, mission chains and level gates, framed by short
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { ZoneId } from './terrain';
+import { CITIES, ZoneId } from './terrain';
 
 export type StoryGoal =
   | { kind: 'talk'; npc: string }
@@ -25,9 +26,13 @@ export type StoryGoal =
   /** Reach a hero level (paces the campaign with side content). */
   | { kind: 'level'; level: number }
   /** Finish any `count` missions in a zone. */
-  | { kind: 'missions'; zone: ZoneId; count: number };
+  | { kind: 'missions'; zone: ZoneId; count: number }
+  /** Synchronise a named viewpoint (README §8.6). */
+  | { kind: 'viewpoint'; name: string; x: number; z: number }
+  /** Assassinate a named target guarded by sentries; `boss` targets cannot be taken down in one blow. */
+  | { kind: 'assassinate'; name: string; x: number; z: number; hp: number; guards: number; boss?: boolean };
 
-export type CountStat = 'headshot' | 'reaction' | 'mask' | 'perfect' | 'weapon';
+export type CountStat = 'headshot' | 'reaction' | 'mask' | 'perfect' | 'weapon' | 'saved' | 'takedown' | 'leap' | 'raid';
 /** [grunts, throwers, brutes, masked extras] */
 export type TrialWave = [number, number, number, number];
 
@@ -77,7 +82,21 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · The Last Page'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill'];
+
+/** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
+function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
+  const c = CITIES[zone];
+  return [Math.round(c.x + Math.sin(ang) * rad), Math.round(c.z + Math.cos(ang) * rad)];
+}
+const RAVEN = CITIES[ZoneId.Meadows], GALLE = CITIES[ZoneId.Lanka], KINGS = CITIES[ZoneId.Wonders];
+const ringR = (r: number): number => Math.round(r * 0.58);
+const [ravenSpireX, ravenSpireZ] = cityAt(ZoneId.Meadows, ringR(RAVEN.r) + 7, Math.PI / 4);
+const [malverneX, malverneZ] = cityAt(ZoneId.Meadows, ringR(RAVEN.r), Math.PI / 4 + 0.25);
+const [vargaX, vargaZ] = cityAt(ZoneId.Lanka, ringR(GALLE.r), Math.PI * 0.75);
+const [clockX, clockZ] = cityAt(ZoneId.Wonders, ringR(KINGS.r) + 14, Math.PI / 4);
+const [vaneX, vaneZ] = cityAt(ZoneId.Wonders, ringR(KINGS.r), Math.PI / 4 - 0.25);
+const ASH = 'Lord Ashgrave';
 
 const S = 'The Scribe';
 /** A short player-framed shot with dialogue (used by most chapter intros). */
@@ -321,11 +340,81 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
     reward: { shards: 420, item: 'bow-dunu' },
   },
+  // --- ACT V · The Red Quill: the secret cities -----------------------------------------------
   {
-    id: 'finale', act: 4, numeral: 'FINALE', title: 'The Last Page', zone: ZoneId.Wonders,
-    synopsis: 'Under the Colosseum, the first scribe’s inkwell is bleeding red. Whatever writes the Yakshas is waiting there.',
+    id: 'red-quill', act: 5, numeral: 'CHAPTER', title: 'Whispers of the Red Quill', zone: ZoneId.Meadows,
+    synopsis: 'Among the ash of the Lion Gate lay a quill of red iron, stamped with a raven crest no map of Hela shows. Piyal knows where it was forged: a walled city that was never meant to be found.',
+    intro: { zone: ZoneId.Meadows, shots: [
+      { dur: 6, from: [RAVEN.x + 120, 50, RAVEN.z - 110], to: [RAVEN.x + 80, 38, RAVEN.z - 70], look: [RAVEN.x, 12, RAVEN.z], lines: [{ speaker: S, text: 'Behind the eastern hills, where no road was drawn, a city had been waiting with its gates shut for forty years.' }] },
+      talk([{ speaker: 'Old Scribe Piyal', text: 'That crest is Ravensmoor’s. The old kings hid it from the maps. If the Yakshas have a master, he learned his letters there.' }, { speaker: 'Old Scribe Piyal', text: 'Go softly, archer. Walls that hide a city hide other things too.' }], 7),
+    ] },
+    steps: [
+      { text: 'Find the secret city of Ravensmoor beyond the eastern hills', goal: { kind: 'reach', x: RAVEN.x, z: RAVEN.z, radius: RAVEN.r - 8 } },
+      { text: 'Climb St. Corvin’s Spire and synchronise', goal: { kind: 'viewpoint', name: 'St. Corvin’s Spire', x: ravenSpireX, z: ravenSpireZ } },
+      { text: 'Break the cages: save the townsfolk in a rescue raid', goal: { kind: 'count', stat: 'raid', count: 1 } },
+    ],
+    outro: { zone: ZoneId.Meadows, shots: [
+      talk([{ speaker: 'Edmund', text: 'You broke those cages like they were paper. I am Edmund, the last of the Ravensmoor watch.' }, { speaker: 'Edmund', text: 'The man who opened our gates to the Yakshas still rings the spire bell every hour. Every hour, more of them come.' }], 8),
+    ] },
+    reward: { shards: 450 },
+  },
+  {
+    id: 'bell-ringer', act: 5, numeral: 'CHAPTER', title: 'The Bell-Ringer', zone: ZoneId.Meadows,
+    synopsis: 'Brother Malverne rings St. Corvin’s bell for a master he calls the Red Quill. Edmund wants that bell silent — and Malverne with it.',
+    intro: { zone: ZoneId.Meadows, shots: [
+      { dur: 5.5, from: [ravenSpireX - 30, 8, ravenSpireZ - 30], to: [ravenSpireX - 18, 22, ravenSpireZ - 18], look: [ravenSpireX, 20, ravenSpireZ], lines: [{ speaker: 'Edmund', text: 'Malverne walks the ring street under the spire with a guard of masked Yakshas.' }] },
+      talk([{ speaker: 'Edmund', text: 'Hide in the hay, walk with the crowd, and strike where they cannot see you. A blade from behind ends a Yaksha without a sound.' }], 6),
+    ] },
+    steps: [
+      { text: 'Perform silent takedowns (melee from behind or unseen)', goal: { kind: 'count', stat: 'takedown', count: 3 } },
+      { text: 'Assassinate Brother Malverne beneath the spire', goal: { kind: 'assassinate', name: 'Brother Malverne', x: malverneX, z: malverneZ, hp: 3, guards: 4 } },
+      { text: 'Escape: take a leap of faith from a viewpoint', goal: { kind: 'count', stat: 'leap', count: 1 } },
+    ],
+    outro: { zone: ZoneId.Meadows, shots: [
+      talk([{ speaker: 'Brother Malverne', text: 'The Quill… writes in every city, archer. Galle… Kingsbridge… Lord Ashgrave will finish what we began.' }, { speaker: S, text: 'A name, at last. The ink had a hand behind it.' }], 8),
+    ] },
+    reward: { shards: 520 },
+  },
+  {
+    id: 'galle-lanterns', act: 5, numeral: 'CHAPTER', title: 'Lanterns over Galle', zone: ZoneId.Lanka,
+    synopsis: 'In Galle Fort, red ink comes ashore in tea chests under the lighthouse. Leela, a harbour pilot, has been counting the ships that never unload.',
+    intro: { zone: ZoneId.Lanka, shots: [
+      { dur: 6, from: [GALLE.x - 110, 40, GALLE.z + 90], to: [GALLE.x - 70, 30, GALLE.z + 60], look: [GALLE.x, 10, GALLE.z], lines: [{ speaker: S, text: 'On the southern coast, behind ramparts older than the tea estates, Galle Fort kept its lamps lit for no one.' }] },
+      talk([{ speaker: 'Leela', text: 'Captain Varga runs this harbour for the Quill. Half the fort is in his cages.' }, { speaker: 'Leela', text: 'Free the people first. When the cages break, Varga always comes down from the lighthouse to see who is costing him money.' }], 8),
+    ] },
+    steps: [
+      { text: 'Find Galle Fort on the southern coast', goal: { kind: 'reach', x: GALLE.x, z: GALLE.z, radius: GALLE.r - 8 } },
+      { text: 'Save townsfolk from the cages', goal: { kind: 'count', stat: 'saved', count: 5 } },
+      { text: 'Assassinate Captain Varga near the lighthouse', goal: { kind: 'assassinate', name: 'Captain Varga', x: vargaX, z: vargaZ, hp: 3.5, guards: 5 } },
+    ],
+    outro: { zone: ZoneId.Lanka, shots: [
+      talk([{ speaker: 'Captain Varga', text: 'You think the Quill is a man? It is a pen, girl. And it is already writing your ending.' }, { speaker: 'Leela', text: 'Every ink ship sails for one port: Kingsbridge. The fog city behind the Wonders.' }], 8),
+    ] },
+    reward: { shards: 600 },
+  },
+  {
+    id: 'magistrate', act: 5, numeral: 'CHAPTER', title: 'The Magistrate’s Clock', zone: ZoneId.Wonders,
+    synopsis: 'The Great Clock of Kingsbridge has not struck midnight in forty years. Inspector Ada Crane believes the city’s magistrate stopped it — and signs her warrants in red.',
+    intro: { zone: ZoneId.Wonders, shots: [
+      { dur: 6, from: [KINGS.x + 100, 55, KINGS.z + 100], to: [KINGS.x + 60, 45, KINGS.z + 60], look: [clockX, 30, clockZ], lines: [{ speaker: S, text: 'Kingsbridge stood in its own fog, all brick and iron, its great clock frozen a minute before midnight.' }] },
+      talk([{ speaker: 'Ada', text: 'Lady Hester Vane. Magistrate, philanthropist, and the Red Quill’s right hand. I have watched her for years.' }, { speaker: 'Ada', text: 'Climb the Great Clock and study her guards. Then we end this — quietly, if you can.' }], 8),
+    ] },
+    steps: [
+      { text: 'Find Kingsbridge beyond the Wonders', goal: { kind: 'reach', x: KINGS.x, z: KINGS.z, radius: KINGS.r - 8 } },
+      { text: 'Climb the Great Clock and synchronise', goal: { kind: 'viewpoint', name: 'The Great Clock', x: clockX, z: clockZ } },
+      { text: 'Assassinate Lady Hester Vane', goal: { kind: 'assassinate', name: 'Lady Hester Vane', x: vaneX, z: vaneZ, hp: 4, guards: 6 } },
+    ],
+    outro: { zone: ZoneId.Wonders, shots: [
+      talk([{ speaker: 'Lady Hester Vane', text: 'Ashgrave waits where the first ink was spilled — beneath the arena. He has been writing you since the meadow, archer.' }, { speaker: 'Ada', text: 'Then let us go and correct his spelling.' }], 8),
+    ] },
+    reward: { shards: 700, item: 'charm-sun' },
+  },
+  {
+    id: 'finale', act: 5, numeral: 'FINALE', title: 'The Last Page', zone: ZoneId.Wonders,
+    synopsis: 'Under the Colosseum, the first scribe’s inkwell is bleeding red. Lord Ashgrave, the Red Quill, is waiting there with the last page.',
     intro: { zone: ZoneId.Wonders, shots: [
       { dur: 6, from: [60, 40, 60], to: [20, 30, 110], look: [0, 14, 150], lines: [{ speaker: S, text: 'Every wonder fell silent at once. In the arena, the sand turned to ink.' }] },
+      { dur: 6, from: [14, 4, 136], to: [8, 3, 142], look: [0, 2.5, 150], lines: [{ speaker: ASH, text: 'Every Yaksha you banished, I wrote. Every banner you raised, I allowed.' }, { speaker: ASH, text: 'Tonight I write the last page of Hela, and you are in it.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'This is the last page of my atlas. After it, there is nothing written at all.' }, { speaker: S, text: 'Then write it yourself, archer.' }], 6),
     ] },
     steps: [
@@ -333,12 +422,14 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Talk to Archivist Rhea', goal: { kind: 'talk', npc: 'rhea' } },
       { text: 'Reach hero level 15', goal: { kind: 'level', level: 15 } },
       { text: 'Write the Last Page: survive the final battle in the Colosseum', goal: { kind: 'trial', name: 'The Last Page', x: 0, z: 150, radius: 32, waves: [[10, 3, 2, 4], [10, 4, 2, 5], [10, 4, 3, 6], [8, 5, 4, 7], [8, 5, 5, 8], [6, 4, 6, 10], [6, 6, 6, 12], [0, 4, 8, 12]] } },
+      { text: 'Strike down Lord Ashgrave, the Red Quill', goal: { kind: 'assassinate', name: ASH, x: 0, z: 150, hp: 9, guards: 6, boss: true } },
     ],
     outro: { zone: ZoneId.Wonders, shots: [
-      { dur: 6, from: [60, 40, 60], to: [20, 30, 110], look: [0, 14, 150], lines: [{ speaker: S, text: 'The last Yaksha fell, and the red ink ran out of the world like a tide going home.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'Listen. The wonders are making sound again.' }, { speaker: S, text: 'And this time, the scroll was truly finished — by the hand that drew the bow.' }], 7),
+      { dur: 6, from: [14, 4, 136], to: [10, 6, 140], look: [0, 1.5, 150], lines: [{ speaker: ASH, text: 'You cannot unwrite me. Ink never dries…' }, { speaker: 'Edmund', text: 'Then we will paint over you.' }] },
+      { dur: 6, from: [60, 40, 60], to: [20, 30, 110], look: [0, 14, 150], lines: [{ speaker: S, text: 'The red quill snapped, and the red ink ran out of the world like a tide going home.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Listen. The wonders are making sound again — and the bells of three hidden cities with them.' }, { speaker: S, text: 'And this time, the scroll was truly finished — by the hand that drew the bow.' }], 7),
     ] },
-    reward: { shards: 1000, item: 'bow-swift' },
+    reward: { shards: 1200, item: 'bow-swift' },
   },
 ];
 
@@ -349,6 +440,8 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
+  /** Story version: 2 added Act V (older finished saves continue into it). */
+  v?: number;
   chapter: number;
   step: number;
   /** Banishes counted toward the current step. */
@@ -359,7 +452,8 @@ export interface StoryProgress {
   id?: string;
 }
 
-export const NEW_STORY: StoryProgress = { chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
+export const STORY_VERSION = 2;
+export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
 const LEGACY = ['prologue', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
@@ -374,6 +468,11 @@ export function parseStory(raw: unknown): StoryProgress {
   const r = raw as Record<string, unknown>;
   const int = (v: unknown, max: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
   let chapter: number;
+  const v = STORY_VERSION;
+  // A story finished (or at the finale) before Act V existed continues into the secret cities.
+  if ((typeof r.v !== 'number' || r.v < 2) && (r.id === 'done' || r.id === 'finale')) {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'red-quill'), step: 0, count: 0, seen: false, id: 'red-quill' };
+  }
   const byId = typeof r.id === 'string' ? CHAPTERS.findIndex((c) => c.id === r.id) : -1;
   if (byId >= 0) chapter = byId;
   else if (r.id === 'done') chapter = CHAPTERS.length;
@@ -382,10 +481,10 @@ export function parseStory(raw: unknown): StoryProgress {
     const n = int(r.chapter, LEGACY.length);
     chapter = CHAPTERS.findIndex((c) => c.id === (n >= LEGACY.length ? 'return' : LEGACY[n]));
     if (chapter < 0) chapter = 0;
-    if (n >= LEGACY.length) return { chapter, step: 0, count: 0, seen: false, id: CHAPTERS[chapter].id };
+    if (n >= LEGACY.length) return { v, chapter, step: 0, count: 0, seen: false, id: CHAPTERS[chapter].id };
   }
   const steps = CHAPTERS[chapter]?.steps.length ?? 0;
-  return { chapter, step: int(r.step, steps), count: int(r.count, 9999), seen: r.seen === true, id: CHAPTERS[chapter]?.id ?? 'done' };
+  return { v, chapter, step: int(r.step, steps), count: int(r.count, 9999), seen: r.seen === true, id: CHAPTERS[chapter]?.id ?? 'done' };
 }
 
 /** Advance past the current step; returns true if that finished the chapter. */

@@ -418,6 +418,11 @@ export class Civilians {
 
   // --- Rescue raids ----------------------------------------------------------------------------
 
+  /** Make the next raid come within `s` seconds (story steps). */
+  hurryRaid(s: number): void {
+    if (!this.raiding) this.raidCool = Math.min(this.raidCool, s);
+  }
+
   /** Begin a raid (also used by the story). Returns false when one cannot start. */
   startRaid(): boolean {
     const city = this.city;

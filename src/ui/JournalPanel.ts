@@ -6,6 +6,8 @@ export interface JournalEntry {
   state: 'open' | 'active' | 'done';
   kind: string;
   reward?: string;
+  /** Watch this chapter's cutscenes again (finished story chapters). */
+  replay?: () => void;
 }
 
 /** Mission journal: every objective in the zone with its status. */
@@ -18,7 +20,8 @@ export function journalScreen(entries: JournalEntry[], close: () => void, click:
       ...list.map((e) => h('div', { class: `quest ${e.state}` },
         h('div', { class: 'quest-head' }, h('span', { class: 'quest-kind', text: e.kind }), h('span', { class: 'quest-title', text: e.title })),
         h('div', { class: 'quest-detail', text: e.detail }),
-        e.reward ? h('div', { class: 'quest-reward', text: `Reward: ${e.reward}` }) : null)));
+        e.reward ? h('div', { class: 'quest-reward', text: `Reward: ${e.reward}` }) : null,
+        e.replay ? h('button', { class: 'btn ghost small quest-replay', onclick: () => { click(); e.replay!(); } }, '▶ Replay cutscenes') : null)));
   return h('div', { class: 'panel wide journal' },
     h('h2', { text: 'Journal' }),
     section('In progress', groups.active),

@@ -41,6 +41,7 @@ import { Outposts } from './Outposts';
 import { Civilians } from './Civilians';
 import { Stealth } from './Stealth';
 import { Pets } from './Pets';
+import { Contracts } from './Contracts';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
 import { Voice } from '../audio/Voice';
@@ -83,7 +84,7 @@ import { submitScore } from '../net/Leaderboard';
 import type { BoardId } from '../../shared/challenges';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
-import { NEW_STORY } from '../../shared/story';
+import { NEW_STORY, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { Missions } from './Missions';
@@ -214,6 +215,7 @@ export class Game implements GameContext {
   civilians!: Civilians;
   stealth!: Stealth;
   pets!: Pets;
+  contracts!: Contracts;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
@@ -499,6 +501,9 @@ export class Game implements GameContext {
       missionsDone: (zone) => MISSIONS[zone].missions.filter((m) => Object.values(self.slotZones).some((z) => z?.missions.includes(m.id)) || self.missions.doneIds().includes(m.id)).length,
       trialDone: (key) => self.trial.done(key),
       trialStatus: (key) => self.trial.status(key),
+      synced: (name) => self.stealth.isSynced(name),
+      contractDone: (key) => self.contracts.isDone(key),
+      contractPos: (key) => self.contracts.pos(key),
     });
     this.trial = new TrialRunner({
       get authority() { return self.authority; },
@@ -572,10 +577,11 @@ export class Game implements GameContext {
       },
       saved: (n) => {
         self.profile.add('saved', n);
+        for (let i = 0; i < n; i++) self.story.onEvent('saved');
       },
       raidCue: (k) => {
         if (k === 'start') { self.audio.bell(6, 20); self.audio.horn(); self.audio.stinger('wave'); self.cityCheckpoint(self.player.pos.x, self.player.pos.z, 'Rescue raid'); }
-        else if (k === 'won') { self.audio.bell(4, 20); self.audio.victory('banner'); }
+        else if (k === 'won') { self.audio.bell(4, 20); self.audio.victory('banner'); self.story.onEvent('raid'); }
         else if (k === 'lost') self.audio.hurt();
         else self.audio.pickup();
       },
@@ -597,7 +603,11 @@ export class Game implements GameContext {
         if (xp) self.gainXp(xp);
         if (shards) self.inventory.addShards(shards);
       },
-      stat: (key, n = 1) => self.profile.add(key, n),
+      stat: (key, n = 1) => {
+        self.profile.add(key, n);
+        if (key === 'assassinate') self.story.onEvent('takedown');
+        else if (key === 'leap') self.story.onEvent('leap');
+      },
       banner: (a, b) => self.hud.showBanner(a, b, 3.5),
       toast: (t) => self.hud.toast(t),
       fx: (kind, p) => {
@@ -632,6 +642,27 @@ export class Game implements GameContext {
       hearts: (pos) => self.hud.reactionText(pos, '♥', '#e0102f'),
     });
     this.scene.add(this.pets.group);
+    this.contracts = new Contracts({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      spawn: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        e.setMask(Math.floor(Math.random() * MASKS.length));
+        self.enemies.makeSentry(e);
+        return e;
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      sound: (k) => {
+        if (k === 'appear') self.audio.spotted();
+        else { self.audio.victory('discovery'); self.audio.bell(2, 30); }
+      },
+    });
+    this.scene.add(this.contracts.group);
     this.pets.setLocal(this.settings.pet, this.player.pos);
     this.voice = new Voice({
       listener: () => self.cam.camera.position,
@@ -2026,7 +2057,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
-    out.push(...this.civilians.markers(), ...this.stealth.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -2784,7 +2815,20 @@ export class Game implements GameContext {
   }
 
   private journalEntries(): JournalEntry[] {
-    return [...(this.storyOn ? this.story.journal() : []), ...this.siegeJournal(), ...this.missions.journal()];
+    return [...(this.storyOn ? this.story.journal((c) => this.replayChapter(c)) : []), ...this.siegeJournal(), ...this.missions.journal()];
+  }
+
+  /** Chapter replay (README §5.6): watch a finished chapter's intro and outro again. */
+  private replayChapter(c: Chapter): void {
+    this.resume();
+    const outro = c.outro && c.outro.zone === this.zone.id ? c.outro : null;
+    this.hud.showBanner(`${c.numeral} · ${c.title.toUpperCase()}`, 'Replay', 3);
+    this.player.iFrames = Math.max(this.player.iFrames, 999);
+    const end = (): void => { this.player.iFrames = 1; };
+    this.cutscene.play(c.intro, () => {
+      if (outro) this.cutscene.play(outro, end);
+      else end();
+    });
   }
 
   private siegeJournal(): JournalEntry[] {
@@ -3045,6 +3089,9 @@ export class Game implements GameContext {
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
+    this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
+    // Story steps that need a rescue raid hurry the next one along.
+    if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
     if (playing) {
       this.outposts.update(dt, this.palette.uniforms.uWind.value);
       this.checkCity(dt);

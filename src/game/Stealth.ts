@@ -213,7 +213,7 @@ export class Stealth {
     let bd = Infinity;
     for (const e of this.host.enemies()) {
       if (!e.alive || e.removed) continue;
-      const boss = e.kind === EnemyKind.Warden;
+      const boss = e.kind === EnemyKind.Warden || e.noTakedown;
       const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z;
       const d = Math.hypot(dx, dz);
       if (d > Math.max(AIR_ASSASSIN.reach, 2.6)) continue;
