@@ -372,6 +372,39 @@ export class GameAudio {
     this.noise(0.15, 1600, 0.8, 0.08, 'bandpass', 800);
   }
 
+  /** Companion pet calls: woof, meow, chitter, peacock cry, baby trumpet. */
+  pet(id: string, dist = 0): void {
+    const k = Math.max(0.2, 1 - dist / 40);
+    switch (id) {
+      case 'dog':
+        this.onCue?.('[Dog barks]');
+        for (const d of [0, 0.22]) {
+          window.setTimeout(() => this.noise(0.09, 700, 2, 0.16 * k, 'bandpass', 420), d * 1000);
+          this.tone(260, 0.09, 0.08 * k, 'square', 180, d);
+        }
+        break;
+      case 'cat':
+        this.onCue?.('[Cat meows]');
+        this.tone(620, 0.45, 0.06 * k, 'triangle', 820);
+        this.tone(820, 0.3, 0.05 * k, 'triangle', 520, 0.3);
+        break;
+      case 'mongoose':
+        this.onCue?.('[Mongoose chitters]');
+        for (let i = 0; i < 6; i++) this.tone(1500 + Math.random() * 500, 0.04, 0.04 * k, 'square', undefined, i * 0.06);
+        break;
+      case 'peacock':
+        this.onCue?.('[Peacock calls]');
+        this.tone(900, 0.4, 0.07 * k, 'sawtooth', 1400);
+        this.tone(1400, 0.3, 0.05 * k, 'sawtooth', 900, 0.35);
+        break;
+      case 'calf':
+        this.onCue?.('[Elephant calf trumpets]');
+        this.tone(330, 0.5, 0.08 * k, 'sawtooth', 620);
+        this.tone(660, 0.4, 0.04 * k, 'square', 900, 0.05);
+        break;
+    }
+  }
+
   /** Eagle cry over a synchronised viewpoint. */
   eagle(): void {
     this.onCue?.('[Eagle cries]');

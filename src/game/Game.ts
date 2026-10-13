@@ -40,6 +40,8 @@ import { TrialRunner } from './Trial';
 import { Outposts } from './Outposts';
 import { Civilians } from './Civilians';
 import { Stealth } from './Stealth';
+import { Pets } from './Pets';
+import { PETS } from '../../shared/pets';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { MASKS } from '../../shared/masks';
@@ -210,6 +212,7 @@ export class Game implements GameContext {
   outposts!: Outposts;
   civilians!: Civilians;
   stealth!: Stealth;
+  pets!: Pets;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
@@ -614,6 +617,15 @@ export class Game implements GameContext {
         self.cam.pitch += (-0.32 - self.cam.pitch) * (1 - Math.exp(-3 * dt));
       },
     });
+    this.pets = new Pets({
+      groundAt: (x, z, y) => self.world.groundAt(x, z, y),
+      resolve: (pos) => { self.world.colliders.resolve(pos, 0.3, 0.7); },
+      threats: () => self.enemies.enemies.values(),
+      sound: (id, pos) => self.audio.pet(id, pos.distanceTo(self.cam.camera.position)),
+      hearts: (pos) => self.hud.reactionText(pos, '♥', '#e0102f'),
+    });
+    this.scene.add(this.pets.group);
+    this.pets.setLocal(this.settings.pet, this.player.pos);
     this.voice = new Voice({
       listener: () => self.cam.camera.position,
       bubble: (p, text, v) => self.hud.bark(p, text, v === 'yaksha' || v === 'brute' || v === 'warden'),
@@ -736,6 +748,7 @@ export class Game implements GameContext {
       quit: () => this.quitToTitle(),
       settingsChanged: () => this.applySettings(),
       lookChanged: (look) => this.applyLook(look),
+      petStats: () => this.profile.stats,
       click: () => {
         this.audio.init();
         this.audio.ui();
@@ -1338,7 +1351,7 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, this.settings.look, undefined, { mode, zone, pub, ded: dedicated && mode !== 'war' });
+    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}) }, undefined, { mode, zone, pub, ded: dedicated && mode !== 'war' });
   }
 
   /** Back in the room after a dropped connection: same game, refreshed roster. */
@@ -1770,6 +1783,7 @@ export class Game implements GameContext {
 
   private onEnemyDeath(e: { id: number; kind: EnemyKind; pos: THREE.Vector3; def: { loot: number; scale: number }; mask?: number }, by: string): void {
     const p = e.pos.clone().setY(e.pos.y + 1.1 * e.def.scale);
+    if (e.pos.distanceTo(this.player.pos) < 30) this.pets.cheer();
     this.effects.confettiBurst(p, 26 + e.def.loot * 2, [0xe0102f, 0x1e3bd6, 0xf2d22e, 0xe0179a, 0x111111], 7);
     this.effects.bubbleBurst(p, 10, 0.6 * e.def.scale);
     this.effects.inkStar(p, 1.6 * e.def.scale);
@@ -1893,6 +1907,7 @@ export class Game implements GameContext {
   // --- Settings -------------------------------------------------------------------------------
   private applySettings(): void {
     const s = this.settings;
+    this.pets?.setLocal(s.pet, this.player.pos);
     this.input.mouseSensitivity = s.mouseSensitivity;
     this.input.padSensitivity = s.padSensitivity;
     this.input.invertY = s.invertY;
@@ -2004,6 +2019,10 @@ export class Game implements GameContext {
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
     out.push(...this.civilians.markers(), ...this.stealth.markers());
+    for (const id of this.pets.sensed.keys()) {
+      const e = this.enemies.enemies.get(id);
+      if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
+    }
     const city = this.world.city.def;
     if (this.cityFound) out.push({ kind: 'poi', x: city.x, z: city.z, label: city.name });
     else out.push({ kind: 'fog', x: city.x, z: city.z, r: city.r + 22 });
@@ -2997,6 +3016,8 @@ export class Game implements GameContext {
     }
     if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
     if (playing) this.stealth.update(dt);
+    this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
+      [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.
     this.presenceT -= realDt;
@@ -3295,6 +3316,10 @@ export class Game implements GameContext {
           this.audio.horn();
         }
       }
+    }
+    if (!prompt && !p.vehicle && !p.isCrow && p.speed < 1 && this.pets.canPat(p.pos)) {
+      prompt = `<b>[${this.keyFor('interact')}]</b> Pat ${PETS[this.pets.localPet].name.split(' ')[0]}`;
+      if (this.input.pressed('interact')) this.pets.pat();
     }
     if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad) prompt = '<b>Click</b> to capture the mouse';
     this.hud.setPrompt(prompt);

@@ -1,3 +1,4 @@
+import { PETS, PET_IDS, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, type Settings, type Quality, type ColorBlind } from '../game/Settings';
@@ -55,6 +56,8 @@ export interface MenuActions {
   errorReport(): string;
   resetTelemetryId(): void;
   lookChanged(look: PlayerLook): void;
+  /** Lifetime stats for pet unlocks. */
+  petStats(): Partial<Record<string, number>>;
   click(): void;
 }
 
@@ -423,6 +426,23 @@ export class Menu {
       const key = ['Z', 'R', 'T'][slot];
       return h('label', { class: 'row' }, h('span', { text: `Power ${slot + 1} (${key})` }), sel);
     });
+    const stats = this.actions.petStats();
+    const pets = PET_IDS.map((id) => {
+      const def = PETS[id];
+      const open = petUnlocked(id, stats);
+      const card = h('button', { class: `pet-card${this.settings.pet === id ? ' selected' : ''}${open ? '' : ' locked'}` },
+        h('span', { class: 'pet-icon', text: open ? def.icon : '🔒' }),
+        h('span', { class: 'pet-name', text: def.name }),
+        h('span', { class: 'pet-text', text: open ? def.text : def.unlock!.text })) as HTMLButtonElement;
+      card.disabled = !open;
+      card.addEventListener('click', () => {
+        this.actions.click();
+        this.settings.pet = id;
+        this.actions.settingsChanged();
+        this.show('wardrobe');
+      });
+      return card;
+    });
     return h('div', { class: 'panel side wardrobe' },
       h('h2', { text: 'Heroes & Wardrobe' }),
       h('p', { class: 'lead', text: current.bio }),
@@ -434,6 +454,8 @@ export class Menu {
       select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat' }),
       slider('Height', 'height', 0.9, 1.1),
       slider('Build', 'build', 0.85, 1.2),
+      h('h3', { text: 'Companion' }),
+      h('div', { class: 'pet-grid' }, ...pets),
       h('h3', { text: 'Powers' }),
       ...powerPick,
       h('p', { class: 'lead small', text: `Ultimate (G): ${ABILITIES.thunder.icon} ${ABILITIES.thunder.name} — ${ABILITIES.thunder.description}` }),

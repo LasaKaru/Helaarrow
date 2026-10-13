@@ -663,3 +663,12 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 @keyframes alert-pop { from { scale: 1.8; } to { scale: 1; } }
 .stealth-tag { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); padding: 3px 12px; background: rgba(20, 20, 30, 0.82); color: #f2efe6; font-family: var(--brush); letter-spacing: 0.12em; font-size: 15px; border-radius: 3px; pointer-events: none; }
 .stealth-tag.hidden { display: none; }
+
+/* Companion picker (README §15.4) */
+.pet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.pet-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; text-align: left; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); font: inherit; }
+.pet-card.selected { background: #fff6d6; box-shadow: 3px 3px 0 #e0102f; }
+.pet-card.locked { opacity: 0.55; cursor: not-allowed; }
+.pet-card .pet-icon { font-size: 22px; }
+.pet-card .pet-name { font-family: var(--brush); font-size: 15px; }
+.pet-card .pet-text { font-size: 12px; line-height: 1.25; }

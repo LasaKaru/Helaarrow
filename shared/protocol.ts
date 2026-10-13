@@ -1,3 +1,4 @@
+import { isPetId, type PetId } from './pets';
 /**
  * Wire protocol between game clients and the room server.
  *
@@ -65,6 +66,8 @@ export interface PlayerLook {
   outfit: Outfit;
   capeStyle: CapeStyle;
   headgear: Headgear;
+  /** Companion pet (README §15.4); absent = none. */
+  pet?: PetId;
 }
 
 /** Compact avatar state sent ~20 Hz. */
@@ -232,6 +235,7 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     outfit: oneOf(src.outfit, OUTFITS, 'skirt'),
     capeStyle: oneOf(src.capeStyle, CAPE_STYLES, 'long'),
     headgear: oneOf(src.headgear, HEADGEAR, 'none'),
+    ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
   };
 }
 

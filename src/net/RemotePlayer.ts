@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { PetId } from '../../shared/pets';
 import { HeroModel } from '../characters/HeroModel';
 import { CrowModel } from '../characters/CrowModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
@@ -54,6 +55,7 @@ export class RemotePlayer {
     private readonly vehicleOf: (driver: string) => Vehicle | null = () => null,
   ) {
     this.model = new HeroModel(look);
+    this.pet = look.pet ?? 'none';
     this.model.addTo(scene);
     scene.add(this.crow.root);
     this.crow.root.visible = false;
@@ -81,6 +83,8 @@ export class RemotePlayer {
 
   /** Spectators send flag 256 and stay invisible. */
   spectator = false;
+  /** Companion pet (README §15.4), from the player's look. */
+  readonly pet: PetId;
   private wasSpectator = false;
 
   push(s: AvatarState): void {
