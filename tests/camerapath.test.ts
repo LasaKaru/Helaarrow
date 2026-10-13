@@ -48,4 +48,13 @@ describe('trailer camera paths', () => {
       for (const key of keys) expect(key.pos[1]).toBeGreaterThan(3);
     }
   });
+
+  it('sweeps a secret city from outside the walls to its tower', () => {
+    const zone = { spawn: [0, 0] as [number, number], sites: [], boss: [0, 0] as [number, number], pois: [], height: () => 2, city: { x: 200, z: -200, r: 60, landmark: [230, 22, -170] as [number, number, number] } };
+    const keys = preset('city', zone, [0, 3, 0]);
+    expect(keys.length).toBeGreaterThanOrEqual(5);
+    expect(Math.hypot(keys[0].pos[0] - 200, keys[0].pos[2] + 200)).toBeGreaterThan(60);
+    expect(keys.some((k) => k.target[1] >= 22)).toBe(true);
+    for (const key of keys) expect(key.pos[1]).toBeGreaterThan(2);
+  });
 });

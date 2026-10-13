@@ -942,7 +942,14 @@ export class Game implements GameContext {
     this.trailer = new Trailer(container, {
       get camera() { return game.cam.camera; },
       get canvas() { return game.renderer.domElement; },
-      zone: () => ({ spawn: game.zone.spawn, sites: game.zone.sites, boss: game.zone.boss, pois: game.zone.pois, height: (x, z) => game.world.heightAt(x, z) }),
+      zone: () => {
+        const c = game.world.city;
+        const v = c.viewpoints[0]?.pos;
+        return {
+          spawn: game.zone.spawn, sites: game.zone.sites, boss: game.zone.boss, pois: game.zone.pois, height: (x, z) => game.world.heightAt(x, z),
+          city: { x: c.def.x, z: c.def.z, r: c.def.r, landmark: v ? [v.x, v.y, v.z] : [c.def.x, c.y + 20, c.def.z] },
+        };
+      },
       focus: () => [game.player.pos.x, game.player.pos.y, game.player.pos.z],
       audioStream: () => game.audio.stream(),
       showHero: (on) => {

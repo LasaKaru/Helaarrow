@@ -125,15 +125,18 @@ export interface PresetInput {
   pois: [string, number, number][];
   /** Ground height lookup. */
   height: (x: number, z: number) => number;
+  /** The zone's secret city: centre, radius and the top of its tallest landmark. */
+  city?: { x: number; z: number; r: number; landmark: Vec3 };
 }
 
-export type PresetId = 'orbit' | 'flyover' | 'crane' | 'tour';
+export type PresetId = 'orbit' | 'flyover' | 'crane' | 'tour' | 'city';
 
 export const PRESETS: { id: PresetId; name: string }[] = [
   { id: 'orbit', name: 'Hero orbit' },
   { id: 'flyover', name: 'Banner flyover' },
   { id: 'crane', name: 'Warden crane' },
   { id: 'tour', name: 'Landmark tour' },
+  { id: 'city', name: 'Secret city sweep' },
 ];
 
 function key(pos: Vec3, target: Vec3, dur: number, fov = 50, e: Ease = 'smooth', roll = 0): CamKey {
@@ -174,6 +177,19 @@ export function preset(id: PresetId, z: PresetInput, focus: Vec3): CamKey[] {
       key(g(bx + 2, bz + 18, 6), g(bx, bz, 3), 3, 46, 'linear', 0.02),
       key(g(bx - 8, bz + 24, 18), g(bx, bz, 4), 3, 54),
       key(g(bx - 20, bz + 30, 34), g(bx, bz, 2), 2, 60, 'out'),
+    ];
+  }
+  if (id === 'city' && z.city) {
+    // Over the walls, down into the crowded square, up the tallest tower and out over the roofs.
+    const { x: cx, z: cz, r, landmark: [lx, ly, lz] } = z.city;
+    const out = r + 40;
+    return [
+      key(g(cx, cz - out, 30), g(cx, cz, 6), 4, 50, 'in'),
+      key(g(cx + 6, cz - r + 2, 16), g(cx, cz, 2), 3.5, 54, 'linear', -0.04),
+      key(g(cx + 8, cz - 10, 3.2), g(cx, cz + 6, 1.8), 4, 58, 'linear', 0.03),
+      key(g(lx - 14, lz - 14, 4), [lx, ly - 4, lz], 3.5, 50, 'linear'),
+      key(g(lx - 8, lz - 8, ly - z.height(lx, lz) + 6), [lx, ly, lz], 3, 46, 'linear', 0.05),
+      key(g(cx - r * 0.6, cz + r * 0.6, 34), g(cx, cz, 0), 4, 56, 'out'),
     ];
   }
   // Landmark tour: low passes past up to five named places.
