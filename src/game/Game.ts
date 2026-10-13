@@ -38,6 +38,8 @@ import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
 import { Outposts } from './Outposts';
+import { Voice } from '../audio/Voice';
+import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
@@ -204,6 +206,7 @@ export class Game implements GameContext {
   thrown!: Thrown;
   trial!: TrialRunner;
   outposts!: Outposts;
+  voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
   private perfFrames = 0;
@@ -529,6 +532,12 @@ export class Game implements GameContext {
       save: () => self.saveNow(true),
     });
     this.scene.add(this.outposts.group);
+    this.voice = new Voice({
+      listener: () => self.cam.camera.position,
+      bubble: (p, text, v) => self.hud.bark(p, text, v === 'yaksha' || v === 'brute' || v === 'warden'),
+      caption: (t) => { if (self.settings.soundCaptions) self.hud.caption(t); },
+      growl: (pitch) => self.audio.growl(pitch),
+    });
     this.spawnWildlife();
     this.loadingScreen = new LoadingScreen(container);
     this.colossus = new ColossusEvent({
@@ -1825,6 +1834,10 @@ export class Game implements GameContext {
     this.hud.showFps = s.showFps;
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
     this.audio.setAdaptiveMusic(s.adaptiveMusic);
+    if (this.voice) {
+      this.voice.enabled = s.voices;
+      this.voice.volume = s.voiceVolume * s.masterVolume;
+    }
     this.telemetry.errors = s.shareErrors;
     this.telemetry.analytics = s.shareAnalytics;
     if (this.powers) this.powers.loadout = [...s.loadout.slice(0, 3), 'thunder'] as AbilityId[];
@@ -1935,6 +1948,11 @@ export class Game implements GameContext {
     this.menu.showCustom('map', view.el);
   }
 
+  bark(key: BarkKey, pos: THREE.Vector3, voice: VoiceKind, speaker: string, priority = 1, cooldown = 6): void {
+    if (this.state !== 'playing' || this.replay.playing) return;
+    this.voice.say(key, pos, voice, speaker, priority, cooldown);
+  }
+
   /** Codex id of this zone's secret city. */
   private cityCodexId(): string {
     return placeId(this.world.city.def.name);
@@ -1945,12 +1963,25 @@ export class Game implements GameContext {
   }
 
   /** Walking up to the walls reveals the secret city (README §12.5). */
-  private checkCity(): void {
+  private bellT = 20;
+
+  private checkCity(dt: number): void {
+    const cd = this.world.city.def;
+    const dc = Math.hypot(this.player.pos.x - cd.x, this.player.pos.z - cd.z);
+    this.audio.setCity(1 - Math.max(0, Math.min(1, (dc - cd.r * 0.7) / 30)));
+    this.bellT -= dt;
+    this.audio.birds = this.palette.night < 0.4;
+    if (this.bellT <= 0) {
+      // The spire / clock rings the hour (roughly every minute of play).
+      this.bellT = 60;
+      if (dc < 220) this.audio.bell(3, dc);
+    }
     if (this.cityFound || this.customMap) return;
     const c = this.world.city.def;
     if (Math.hypot(this.player.pos.x - c.x, this.player.pos.z - c.z) > c.r + 18) return;
     this.profile.discover(this.cityCodexId());
     this.hud.showBanner('SECRET CITY DISCOVERED', c.name, 4.5);
+    this.audio.bell(5, 30);
     this.gainXp(250);
     this.inventory.addShards(150);
   }
@@ -2877,7 +2908,7 @@ export class Game implements GameContext {
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
     if (playing) {
       this.outposts.update(dt, this.palette.uniforms.uWind.value);
-      this.checkCity();
+      this.checkCity(dt);
     }
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.

@@ -5,6 +5,7 @@ import type { Palette } from '../render/Palette';
 import type { Effects } from '../combat/Effects';
 import type { GameAudio } from '../audio/Audio';
 import type { Settings } from './Settings';
+import type { BarkKey, VoiceKind } from '../../shared/barks';
 
 /** A player the AI can target (local or remote). */
 export interface TargetInfo {
@@ -41,4 +42,6 @@ export interface GameContext {
   shake(amount: number): void;
   hitStop(seconds: number): void;
   enemyLabel(plural: boolean): string;
+  /** A spoken bark with a speech bubble (README §21.3); `speaker` throttles one character. */
+  bark(key: BarkKey, pos: THREE.Vector3, voice: VoiceKind, speaker: string, priority?: number, cooldown?: number): void;
 }

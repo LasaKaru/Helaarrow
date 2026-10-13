@@ -283,6 +283,8 @@ export class Missions {
         n.greeted = true;
         n.anim.emote = n.def.id.charCodeAt(0) % 2 === 0 ? 1 : 0;
         n.anim.emoteT = 0;
+        const voice = n.def.look.skirt !== n.def.look.legs || n.def.look.hairStyle === 'long' || n.def.look.hairStyle === 'ponytail' || n.def.look.hairStyle === 'twin' ? 'woman' : n.def.look.height < 0.97 ? 'elder' : 'man';
+        this.host.ctx.bark('greet', new THREE.Vector3(n.def.pos[0], terrainHeight(n.def.pos[0], n.def.pos[1]) + 2.1, n.def.pos[1]), voice, `npc-${n.def.id}`, 1, 25);
       } else if (d > 14) n.greeted = false;
       if (n.anim.emote >= 0) {
         n.anim.emoteT += dt;

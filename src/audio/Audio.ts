@@ -19,6 +19,12 @@ export class GameAudio {
   private windGain!: GainNode;
   private rainGain!: GainNode;
   private rain = 0;
+  /** Inside a city (0..1): crowd murmur, cobble footsteps, bells. */
+  private city = 0;
+  private crowdGain: GainNode | null = null;
+  private birdT = 3;
+  /** Daylight and fair weather enable birdsong. */
+  birds = true;
   private gust = 0;
   private drawNode: { src: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
   music_: MusicDirector | null = null;
@@ -318,7 +324,48 @@ export class GameAudio {
   }
 
   footstep(): void {
+    if (this.city > 0.5) {
+      // Cobbles: a short hard click with a little scuff.
+      this.noise(0.05, 3800, 2.5, 0.07, 'bandpass', 2400);
+      this.tone(170 + Math.random() * 40, 0.04, 0.025, 'triangle');
+      return;
+    }
     this.noise(0.08, 2600, 0.8, 0.05, 'highpass', 1400);
+  }
+
+  /** How much of the city soundscape to play (0 = open country). */
+  setCity(k: number): void {
+    this.city = Math.max(0, Math.min(1, k));
+  }
+
+  /** A church / clock-tower bell: inharmonic partials with a long ring. */
+  bell(count = 1, dist = 40): void {
+    this.onCue?.('[Bell tolls]');
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const near = Math.max(0.15, 1 - dist / 220);
+    for (let i = 0; i < count; i++) {
+      const t = ctx.currentTime + i * 1.6;
+      for (const [r, a] of [[1, 1], [2.0, 0.5], [2.76, 0.35], [5.4, 0.2], [0.5, 0.4]] as const) {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = 196 * r;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.09 * a * near, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2 / Math.sqrt(r));
+        o.connect(g).connect(this.sfx);
+        o.start(t);
+        o.stop(t + 3.4);
+      }
+    }
+  }
+
+  /** A songbird phrase: quick chirps sweeping up and down. */
+  private chirp(): void {
+    const n = 2 + Math.floor(Math.random() * 4);
+    const base = 2400 + Math.random() * 1800;
+    for (let i = 0; i < n; i++) this.tone(base * (1 + Math.random() * 0.2), 0.07, 0.012, 'sine', base * (1.25 + Math.random() * 0.3), i * 0.09);
   }
 
   jump(): void {
@@ -435,6 +482,34 @@ export class GameAudio {
     this.rainGain.gain.setTargetAtTime(this.rain * 0.13, ctx.currentTime, 0.8);
     windStrength += this.gust * 1.6;
     this.windGain.gain.setTargetAtTime(0.03 + windStrength * 0.04, ctx.currentTime, 0.5);
+    // City murmur: band-passed noise swelling like distant conversation.
+    if (!this.crowdGain) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      src.loop = true;
+      src.playbackRate.value = 0.6;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 620;
+      f.Q.value = 1.4;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.37;
+      const lg = ctx.createGain();
+      lg.gain.value = 260;
+      lfo.connect(lg).connect(f.frequency);
+      lfo.start();
+      this.crowdGain = ctx.createGain();
+      this.crowdGain.gain.value = 0;
+      src.connect(f).connect(this.crowdGain).connect(this.sfx);
+      src.start(0, 0.3);
+    }
+    this.crowdGain.gain.setTargetAtTime(this.city * 0.045 * (0.75 + 0.25 * Math.sin(ctx.currentTime * 0.9)), ctx.currentTime, 0.8);
+    // Birdsong in fair weather away from the crowds.
+    this.birdT -= dt;
+    if (this.birdT <= 0) {
+      this.birdT = 2 + Math.random() * 5;
+      if (this.birds && this.rain < 0.2 && this.city < 0.6) this.chirp();
+    }
     this.music_?.update(dt);
   }
 }

@@ -185,6 +185,7 @@ export class EnemyManager {
       }
     }
     e.hp -= dmg;
+    if (e.hp > 0 && Math.random() < 0.12) this.voiceOf(e, 'hurt', 1);
     e.lastHitBy = by;
     e.flinchNow();
     const heavy = head || dmg >= 100 || ink === 9;
@@ -284,7 +285,14 @@ export class EnemyManager {
     this.onMaskBreak(e);
   }
 
+  /** Bark in this Yaksha's voice. */
+  voiceOf(e: Yaksha, key: Parameters<GameContext['bark']>[0], priority = 1): void {
+    const voice = e.kind === EnemyKind.Warden ? 'warden' : e.kind === EnemyKind.Brute ? 'brute' : 'yaksha';
+    this.ctx.bark(key, e.pos.clone().setY(e.pos.y + 2.2 * e.def.scale), voice, `y${e.id}`, priority);
+  }
+
   private kill(e: Yaksha, by: string): void {
+    if (Math.random() < 0.3) this.voiceOf(e, 'death', 1);
     if ((e.maskDef?.trait === 'deathburst' || (EnemyManager.curse.volatile && e.kind !== EnemyKind.Warden)) && this.ctx.isAuthority) {
       this.hazards.add('bwave', e.pos, 10, true);
       this.ctx.send({ k: 'fx', f: 'bwave', p: [e.pos.x, e.pos.y, e.pos.z], c: 10 });
@@ -416,6 +424,8 @@ export class EnemyManager {
     }
     if (target?.id !== e.targetId) {
       this.releaseToken(e);
+      // A Yaksha that just noticed someone shouts about it.
+      if (target && e.targetId === null && best < 40) this.voiceOf(e, e.kind === EnemyKind.Brute && Math.random() < 0.5 ? 'taunt' : 'spot', 2);
       e.targetId = target?.id ?? null;
     }
     const want = new THREE.Vector3();
@@ -475,6 +485,7 @@ export class EnemyManager {
       case AIState.Windup:
         if (tp) e.faceToward(tp.x, tp.z, dt, 10);
         if (e.stateT >= d.windup) {
+          if (Math.random() < 0.18) this.voiceOf(e, 'attack', 1);
           e.setState(AIState.Strike);
           if (e.kind !== EnemyKind.Thrower) this.ctx.audio.swing();
         }

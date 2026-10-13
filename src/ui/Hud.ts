@@ -237,6 +237,16 @@ export class Hud {
     }
   }
 
+  private readonly bubbles: { el: HTMLDivElement; pos: THREE.Vector3; life: number }[] = [];
+
+  /** A speech bubble over a speaker's head (barks, README §21.3). */
+  bark(pos: THREE.Vector3, text: string, enemy: boolean): void {
+    const el = h('div', { class: `bark${enemy ? ' enemy' : ''}`, text: tr(text) }) as HTMLDivElement;
+    this.numberLayer.append(el);
+    this.bubbles.push({ el, pos: pos.clone(), life: 2.6 });
+    while (this.bubbles.length > 6) this.bubbles.shift()!.el.remove();
+  }
+
   /** Weapon bar: owned weapons, the equipped one highlighted (README §7.4). */
   setWeapons(list: WeaponId[], active: WeaponId, key: string): void {
     const sig = `${list.join(',')}|${active}|${key}`;
@@ -457,6 +467,20 @@ export class Hud {
       }
       n.el.style.transform = `translate(-50%, -50%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px) scale(${0.8 + n.life * 0.4})`;
       n.el.style.opacity = String(Math.min(1, n.life * 3));
+    }
+    for (let i = this.bubbles.length - 1; i >= 0; i--) {
+      const b = this.bubbles[i];
+      b.life -= dt;
+      const p = b.pos.clone().project(camera);
+      if (b.life <= 0) {
+        b.el.remove();
+        this.bubbles.splice(i, 1);
+        continue;
+      }
+      const off = p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1;
+      b.el.style.display = off ? 'none' : 'block';
+      b.el.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px)`;
+      b.el.style.opacity = String(Math.min(1, b.life * 2));
     }
     this.fps.classList.toggle('hidden', !this.showFps);
     if (this.showFps) {

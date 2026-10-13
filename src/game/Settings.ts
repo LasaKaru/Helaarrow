@@ -35,6 +35,9 @@ export interface Settings {
   hideRoomCodes: boolean;
   /** Adaptive score; off = drums-only bed (README §21.2). */
   adaptiveMusic: boolean;
+  /** Spoken voice lines (barks) and their volume (README §21.3). */
+  voices: boolean;
+  voiceVolume: number;
   /** Opt-in crash reports and anonymous gameplay stats (README §22). */
   shareErrors: boolean;
   shareAnalytics: boolean;
@@ -86,6 +89,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hideRoomCodes: false,
   language: 'en',
   adaptiveMusic: true,
+  voices: true,
+  voiceVolume: 0.8,
   shareErrors: false,
   shareAnalytics: false,
   telemetryAsked: false,

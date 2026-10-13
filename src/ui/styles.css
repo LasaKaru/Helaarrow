@@ -647,3 +647,8 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 .weapon-card .stat { font-weight: 600; }
 .map-travel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .map-travel .btn { width: auto; }
+
+/* Spoken barks (README §21.3). */
+.bark { position: absolute; left: 0; top: 0; max-width: 220px; padding: 4px 9px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; font-family: var(--hand); font-size: 14px; white-space: nowrap; pointer-events: none; box-shadow: 2px 2px 0 var(--ink); }
+.bark::after { content: ''; position: absolute; left: 50%; bottom: -8px; border: 6px solid transparent; border-top-color: var(--ink); transform: translateX(-50%); }
+.bark.enemy { background: #fff1ee; color: #6a0a10; border-color: #6a0a10; box-shadow: 2px 2px 0 #e0102f; font-family: var(--brush); letter-spacing: 0.04em; font-size: 16px; }

@@ -512,6 +512,8 @@ export class Menu {
           slider('Master', 'masterVolume', 0, 1, 0.05),
           slider('Music', 'musicVolume', 0, 1, 0.05),
           slider('Effects', 'sfxVolume', 0, 1, 0.05),
+          slider('Voices', 'voiceVolume', 0, 1, 0.05),
+          toggle('Spoken voice lines', 'voices'),
           toggle('Adaptive soundtrack', 'adaptiveMusic')),
         h('div', {},
           h('h3', { text: 'Graphics' }),
