@@ -23,14 +23,40 @@ shared/                 Pure data + logic, shared by client, server and tests
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
   emotes.ts             Emotes, emote/ping wheel slots, chat sanitiser
-  protocol.ts           Wire messages, validators, sanitisers
+  protocol.ts           Wire messages, validators, sanitisers, room meta
+  masks.ts              Sanni-mask Yaksha variants and traits
+  sigils.ts             Brush Sigil gesture recogniser
+  weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule
+  story.ts              Seven story chapters, objective steps, progress parser
+  reactions.ts          Ink combo reactions (steam, wildfire, overgrowth, shatter…)
+  skills.ts             Hero skill trees, XP curve, effects
+  crafting.ts           Gear upgrade costs, recipes, salvage, material drops
+  challenges.ts         Daily/weekly challenge pools + leaderboard rules
+  achievements.ts       Achievements and lifetime stats
+  codex.ts              Lore codex entries
+  modifiers.ts          Endless Siege Omens (curses) and boons
+  war.ts                PvP Banner War state, teams, scoring
+  maps.ts               Map editor props, HLM1 map codes
+  twitch.ts             IRC parsing, chat polls and stream effects
+  music.ts              Adaptive score rules: zone themes, cues, talas, phrases, stingers
+  telemetry.ts          Opt-in report schema, scrubbing, validation, aggregate
+  camerapath.ts         Trailer camera splines, HLC1 path codes, presets
 
 server/
-  rooms.ts              RoomServer: join/host election/migration/relay/rate limit (unit-tested)
-  main.ts               HTTP static server for dist/ + WebSocket endpoint /ws
+  app.ts                startServer(): static dist/, WebSocket /ws, all /api routes
+  main.ts               Standalone entry (npm start)
+  rooms.ts              RoomServer: join, host election/migration, reconnect grace,
+                        public listing, quick match, relay, rate limits (unit-tested)
+  sim/ServerSim.ts      Dedicated-room simulation: Yaksha AI, director, snapshots
+  leaderboard.ts        /api/leaderboard, /api/score
+  maps.ts               Workshop: /api/maps
+  telemetry.ts          /api/telemetry sink + summary
+
+desktop/                Electron shell (main/preload), embedded server, optional Steamworks
+scripts/build-desktop.mjs   Bundles the server and copies dist/ into desktop/
 
 src/
-  main.ts               Boot (WebGL2 check) → new Game()
+  main.ts               Boot (WebGL2 check, language, error capture) → new Game()
   core/
     math.ts             Damping, springs, RNG, segment tests, two-bone IK, bone aiming
     Input.ts            Action map, rebinding, pointer lock, gamepad (standard mapping);
@@ -42,6 +68,7 @@ src/
                         hatching, paper grain, speed lines, ink-wave, damage splat
     Sky.ts              Gradient dome, line-only clouds (Line2), red sun
     Grass.ts            Infinite GPU grass (camera-wrapped instances) + star petals
+                        (InkPost also draws the weather washes: rain, drips, haze, dust)
   world/
     World.ts            Builds one zone: terrain, zone landmarks, roads, foliage, colossi,
                         field props, banner sites; dispose() for zone switches
@@ -58,6 +85,10 @@ src/
     GeoBatch.ts         Merges transformed primitives into one mesh per material
     Colliders.ts        Grid broadphase: cylinders + oriented boxes, push-out, point tests
     Banner.ts           Waving cloth banners and pennants (team colours)
+    Chunks.ts           Instanced chunking for LOD / impostors
+    InkPaint.ts         Painted bridges (Azure) and vines (Dream)
+    Wildlife.ts         Animals with flee/graze behaviour
+    CustomProps.ts      Builds map-editor props
   characters/
     Humanoid.ts         Procedural rig: gait, foot placement on terrain, leg/arm IK,
                         upper-body modes (bow, club, throw, glide, bash), roll, fall,
@@ -67,15 +98,17 @@ src/
     HeroParts.ts        Hair styles, outfits and headgear generators
     YakshaModel.ts      Yaksha ogres: horned crown, harness, spiked club, hit flash
     CrowModel.ts        Crow familiar with procedural flapping
+    ElephantModel.ts    Perahera elephants
     Cape.ts             Verlet cloth with body-sphere and ground collision
     parts.ts            Limb/lathe/skirt/shell/bow/club/arrow geometry generators
   player/
-    Player.ts           Local controller: run/sprint/slide/jump/glide/dodge, bow draw
-                        with perfect window, inks, grapple, crow flight, damage/downed
+    Player.ts           Local controller: run/sprint/slide/jump/glide/dodge, parkour
+                        (mantle, climb, wall-run, rolls), swimming, bow draw with perfect
+                        window, inks, crow flight, damage/downed, pose capture (kill-cam)
     CameraRig.ts        Third/first-person camera: springs, shoulder swap, aim zoom,
                         collision pull-in, recoil, trauma shake
   vehicles/
-    VehicleModels.ts    Tuk-tuk and jeep specs + procedural models
+    VehicleModels.ts    Tuk-tuk, jeep, motorbike, oruwa boat, balloon specs + models
     Vehicle.ts          Raycast-suspension car controller, drift, pose for networking
     VehicleManager.ts   Per-zone vehicles, remote drivers
   combat/
@@ -88,6 +121,7 @@ src/
     Loot.ts             Magnetic ink/health cubes
   ai/
     Yaksha.ts           Enemy entity: state, model, health bar, snapshot interpolation
+    Boss.ts             Warden phases and arena hazards
     EnemyManager.ts     AI (targeting, attack tokens, crowd separation, melee arcs,
                         slams, rock lobs, burn/root/tether), hit queries, snapshots
   game/
@@ -98,19 +132,47 @@ src/
     Inventory.ts        Bag, equipment, stats, shop, persistence
     Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
+    Tutorial.ts         First-ten-minutes guided mission
+    Story.ts, Cutscene.ts   Story chapters and in-engine cutscenes
+    Weather.ts          Weather director (follows shared schedule, lightning)
+    Festivals.ts        Vesak and Perahera events
+    ColossusEvent.ts    The fightable Colossus
+    Progression.ts      Hero XP, levels, skill points
+    Challenges.ts       Daily/weekly challenge tracking
+    Profile.ts          Lifetime stats, achievements, codex unlocks
+    SaveGame.ts         Save slots
+    War.ts              PvP Banner War client
+    Replay.ts           Kill-cam recording and playback
+    Editor.ts           Map editor
+    StreamMode.ts       Twitch chat polls → in-game effects
+    PhotoMode.ts        Photo mode free camera + look panel
+    Trailer.ts          Trailer camera: keyframes, presets, WebM recording
     Settings.ts         Persisted settings + quality presets
     context.ts          GameContext interface
   net/
     NetClient.ts        WebSocket client (isolated so a WebTransport transport can replace it)
     RemotePlayer.ts     Buffered, interpolated remote avatars, nameplates, chat bubbles,
-                        emotes, seated drivers
+                        emotes, seated drivers, teams, spectators
+    Leaderboard.ts      Leaderboard API client
+    Twitch.ts           Anonymous Twitch IRC (justinfan) over WebSocket
   audio/
-    Audio.ts            Procedural SFX + adaptive Geta Bera-inspired drum score
+    Audio.ts            Procedural SFX, weather beds, captions, recording tap
+    Music.ts            Adaptive score: cue changes on the bar, layered intensity, stingers
+  i18n/
+    index.ts            t(), translateTree(), language switching
+    si.ts ta.ts hi.ts es.ts   Interface dictionaries (keys = English source strings)
+  platform/
+    Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, presence
+    Telemetry.ts        Local error log + opt-in crash reports and analytics
   ui/
     Hud.ts, Menu.ts     HUD (reference layout) and all menus (title, zones, co-op,
     styles.css, dom.ts  heroes & wardrobe, settings, controls rebinding, pause, end)
     InventoryPanel.ts   Inventory / merchant screen
     JournalPanel.ts     Mission journal
+    SkillsPanel.ts, ChallengesPanel.ts, CodexPanel.ts, BoonPicker.ts
+    MapView.ts          Minimap, compass, full world map
+    LoadingScreen.ts    Ink progress + tips
+    SigilOverlay.ts     Brush Sigil drawing overlay
     Social.ts           Chat log + input, emote/ping wheel, world-space ping markers
     Cinematic.ts        Letterbox, captions, paper fades, title slam
 ```
@@ -131,8 +193,10 @@ Game.update(dt)
   ├─ Grass pushers; camera: CameraRig (playing) / Intro / Attract director (title)
   ├─ Sky follow, sun shadow follow
   ├─ Network: avatar state 20 Hz, world snapshot 12 Hz (authority)
-  └─ HUD + adaptive audio
+  ├─ Story / cutscene / kill-cam / photo / trailer camera overrides
+  └─ HUD + adaptive audio (Audio.setMusic → shared pickCue → MusicDirector)
 Render: scene → MSAA half-float target (colour + depth) → InkPost → screen
+Trailer.composite (only while recording): canvas + letterbox + title card → MediaRecorder
 ```
 
 ## Multiplayer model (co-op phase)
@@ -152,7 +216,7 @@ Render: scene → MSAA half-float target (colour + depth) → InkPost → screen
 
 When the host disconnects the server promotes the next player. That client calls `EnemyManager.promoteToAuthority()` and `Siege.adoptAuthority()` and keeps the fight running.
 
-The phase-3 plan in the README (§14) moves enemy simulation to a dedicated authoritative server. `game-sim` code is already free of rendering so it can move server-side.
+Dedicated rooms (`meta.ded`, server started with `DEDICATED=1`) run `server/sim/ServerSim.ts` instead: the server becomes the authority (host id `srv`) and every player is a client. Dropped players have a 20 s grace window to reconnect with their token. Rooms can be public (listed in `/api/rooms`, found by `/api/match`). Banner War adds team assignment and PvP arrow hits (`pvp` events) on top of the same model.
 
 ## Adding content
 
@@ -164,10 +228,14 @@ The phase-3 plan in the README (§14) moves enemy simulation to a dedicated auth
 - **A new mission:** add an NPC and a `MissionDef` to `shared/missions.ts`. The four mission types need no code.
 - **A new power:** add it to `shared/abilities.ts` and a branch in `combat/Powers.cast` (send an `fx` event for co-op visuals).
 - **A new emote:** add it to `shared/emotes.ts` and a pose in `Humanoid.solveArms` (plus body motion in `Humanoid.update`).
+- **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names.
+- **A new music cue or stinger:** add it to `shared/music.ts` (`CUES` mix, `talaFor`, `pickCue` priority or `STINGERS`) and call `audio.stinger(kind)` where it should play.
+- **A new analytics event:** add the name to `ANALYTICS_EVENTS` in `shared/telemetry.ts` (the server drops unknown names) and call `telemetry.track()`.
+- **A new trailer preset:** add a case to `preset()` in `shared/camerapath.ts` and list it in `PRESETS`.
 
 ## Testing
 
-- `npm test`: Vitest unit tests for ballistics, damage, waves, IK, collision maths, terrain/GLSL parity, protocol validation and the room server (host migration, rate limiting, room limits).
+- `npm test`: Vitest unit tests for ballistics, damage, waves, IK, collision maths, terrain/GLSL parity, protocol validation, the room server (host migration, reconnect, matchmaking), the dedicated sim, and every shared rule module (weather, story, reactions, skills, crafting, challenges, achievements, modifiers, war, maps, twitch, music, telemetry, camera paths, i18n dictionaries).
 - `npm run typecheck`: strict TypeScript across client, server, shared code and tests.
 - `npm run test:browser`: headless Chromium (SwiftShader) run. It checks CPU↔GLSL terrain parity in every zone, starts a siege in each zone, and fails on page errors.
 - Manual or automated browser runs: `window.helarrow` exposes the running `Game` for debugging and smoke tests. Example: `helarrow.debugCamera = { pos, target }` sets a free camera.

@@ -19,9 +19,9 @@
 
 ---
 
-## 🎮 Play & Develop (v0.2: three zones, heroes, vehicles, missions, co-op)
+## 🎮 Play & Develop (v0.3)
 
-This repository contains a playable build. It runs in any WebGL2 browser and includes **three zones**, **six heroes**, **drivable vehicles**, **inventory and loot**, **six powers**, **NPC missions**, a **cinematic intro** and **4-player online co-op** with chat and emotes.
+This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **three zones**, a **seven-chapter story**, **six heroes** with skill trees, **five vehicles** and a rideable train, **parkour**, **dynamic weather**, **boss fights**, **festivals and wildlife**, **4-player co-op**, **PvP Banner War**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack**, **five interface languages**, and **photo and trailer modes**.
 
 <p align="center">
   <img src="docs/screenshots/intro-sigiriya.jpg" width="49%" alt="Intro shot: Sigiriya's Lion Rock with a colossus walking on the horizon" />
@@ -43,18 +43,35 @@ This repository contains a playable build. It runs in any WebGL2 browser and inc
 ```bash
 npm install
 npm run dev          # client with hot reload → http://localhost:5173
-npm run dev:server   # (second terminal) co-op room server on :8787, proxied at /ws
+npm run dev:server   # (second terminal) game server on :8787 (rooms, leaderboards, Workshop, telemetry), proxied at /ws and /api
 ```
 
-Production (one process serves the game **and** the multiplayer rooms):
+Production (one process serves the game, the multiplayer rooms and the APIs):
 
 ```bash
-npm run build && npm start   # → http://localhost:8787  (PORT env var to change)
+npm run build && npm start   # → http://localhost:8787
 ```
 
-Quality gates: `npm run typecheck` · `npm test` (Vitest) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
+Desktop build (Electron, with optional Steamworks): `npm run desktop:prepare`, then follow [desktop/README.md](desktop/README.md).
 
-The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen. Add `?nointro` to the URL to skip it.
+Quality gates: `npm run typecheck` · `npm test` (Vitest, 112 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
+
+The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen.
+
+| URL option | Effect |
+|---|---|
+| `?nointro` | Skip the intro |
+| `?join=CODE` | Join a co-op room straight from an invite link |
+| `?map=ID` | Play a Workshop map |
+
+| Server environment variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `8787` | HTTP + WebSocket port |
+| `DEDICATED` | off | Allow rooms whose Yakshas run on the server (`ServerSim`) |
+| `LEADERBOARD_FILE` | `data/leaderboards.json` | Challenge leaderboards |
+| `MAPS_FILE` | `data/maps.json` | Workshop maps |
+| `TELEMETRY_DIR` | `data/telemetry/` | Opt-in crash reports and stats (daily JSON-lines files) |
+| `TELEMETRY_KEY` | none | If set, `/api/telemetry/summary` needs `?key=` |
 
 ### The zones
 
@@ -75,52 +92,89 @@ Giant colossi walk the horizon of every zone. Each zone has its own palette tint
 | Aim zoom | RMB | LT |
 | Inks: Bone / Crimson / Azure / Dream | 1 / 2 / 3 / 4, mouse wheel | D-pad |
 | Sprint · Jump/Glide · Crouch/Slide · Dodge | Shift · Space (hold in air) · C · Alt/X | L3 · A · B (hold) · B |
+| Climb, mantle, wall-run, wall-jump | Jump at a wall or ledge while moving | A |
 | Crow form | Q | Y |
 | Interact: talk, accept mission, enter/exit vehicle, plant banner, revive, shop | E | X |
 | Bow bash | F | RB |
-| Powers 1 / 2 / 3 · Ultimate (Thunder Sigil) | Z / R / T · G | — |
-| Quick items: Kothala herb / Ink vial / Ceylon tea | 5 / 6 / 7 | — |
-| Inventory · Mission journal | I · J | — |
-| Emote & ping wheel (hold, move mouse, release) | B | — |
+| Powers 1 / 2 / 3 · Ultimate (Thunder Sigil) | Z / R / T · G | LB + X / Y / B · LB + A |
+| Brush Sigil (hold and draw a shape) | MMB or H | LB + L3 |
+| Quick items: Kothala herb / Ink vial / Ceylon tea | 5 / 6 / 7 | LB + D-pad |
+| Inventory · Journal · Hero skills · Achievements & codex · World map | I · J · K · L · M | Menu / View |
+| Emote & ping wheel (hold, move mouse, release) | B | LB + D↓ |
+| Photo mode (and trailer camera inside it) | F2 | — |
 | Chat (co-op) | Enter | — |
 | Driving: throttle/steer · handbrake · boost · horn | WASD · Space · Shift · F | Sticks · A · L3 · RB |
-| First / third person · Shoulder swap | V · Tab | R3 |
+| First / third person · Shoulder swap | V · Tab | R3 · LB + R3 |
 | Pause | Esc / P | Start |
 
-Every binding can be remapped in **Controls**. Sensitivity, FOV, invert-Y, graphics quality, outlines, paper grain, speed lines, camera shake, day/night and the enemy name ("Yakshas" or "Ogres") are in **Settings**.
+Every binding can be remapped in **Controls**. **Settings** covers camera, audio (with the adaptive soundtrack toggle), graphics (quality presets, dynamic resolution, ink lines, grain, weather, day/night, kill-cam), interface and language, accessibility (colour-blind filters, UI scale, sound captions, readable fonts, toggle sprint/aim, reduced motion), streaming and privacy.
 
-### Heroes, wardrobe and powers
+### What's in the game
 
-**Heroes & Wardrobe** offers six heroes, each with a look and a perk: Nila (Sigil-Archer), Kavi (Azure Warden), Sanda (Saffron Pilgrim), Rani (Dream Walker), Dara (Crimson Raider) and Ashan (Highland Ranger). You can change hair style, outfit, cape style, headgear, height and build, and dye seven colour slots. You also pick three of the five powers for your loadout: Rain of Quills, Ink Decoy, Ink Wall, Eagle Eye and Crow Swarm. The Thunder Sigil ultimate charges from kills.
+**Story and world**
+- **Story:** seven chapters with in-engine cutscenes, run by talking to characters in each zone. The tutorial covers the first ten minutes.
+- **Missions:** four givers per zone. Mission types are elite hunts, relic hunts, crow-form ring races and timed deliveries.
+- **Weather:** clear, rain, mist, storm and dust follow a deterministic schedule shared by everyone in a room. Weather changes the ink: rain smears, mist narrows Yaksha sight, storms throw lightning, dust tints the paper. Rain also counts as a soak for ink reactions and puts out fires faster.
+- **Day and night, festivals and wildlife:** Vesak lanterns and a Perahera procession with elephants, dancers and drummers. Elephants, peafowl, macaques, leopards, deer, egrets and other animals react to you, and each one is recorded in the codex.
+- **The Colossus:** a giant from the horizon walks in to be fought. Each zone has a Zone Warden with telegraphed, multi-phase attacks.
+- **Ink-painting the world:** Azure ink paints bridges across gaps and Dream ink grows vines you can climb.
 
-### Items, missions and vehicles
+**Combat and heroes**
+- **Four inks:** each changes the arrow and the whole world palette.
+- **Ink reactions:** combining inks on one Yaksha triggers steam, wildfire, overgrowth, shatter, pinned or thorns.
+- **Powers and sigils:** five powers (choose three) plus the Thunder Sigil ultimate. Brush Sigils are shapes you draw to cast.
+- **Sanni-mask Yakshas:** six masks (Naga, Gini Jala, Kora, Bihiri, Maru, Deva) with their own traits. Attacks are telegraphed.
+- **Heroes:** six heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend.
+- **Gear and crafting:** rarity loot and a merchant. A Forge upgrades gear with materials from fallen Yakshas, and gear can be salvaged and recipes crafted.
 
-- **Inventory (I):** 30-slot bag, bow/quiver/charm equipment with stat bonuses, consumables, rarity tiers, gear drops, Ink Shards currency. Reclaimed banners become merchants.
-- **Missions (E on a villager, J for the journal):** each zone has four. Types are elite hunts, relic hunts, crow-form ring races and timed vehicle deliveries. Villagers greet you with a wave or an *Ayubowan*.
-- **Vehicles:** tuk-tuk and jeep with a raycast-suspension car controller, drifting, boost and horn. Ramming damages Yakshas. In co-op, other players see your vehicle move.
+**Traversal**
+- **Parkour:** mantle, climb, wall-run, wall-jump and roll landings, plus fall damage.
+- **Crow-form flight**, a rideable **Nine Arch train**, and **vehicles**: tuk-tuk, jeep, motorbike, oruwa outrigger boat and hot-air balloon.
+- **Swimming** in rivers and lakes.
+- **Maps:** minimap, compass and a full world map with waypoints.
 
-### Online co-op
+**Modes and online**
+- **Campaign** with three save slots and autosave.
+- **Endless Siege:** every few waves an Omen (curse) stacks on the run and you pick a boon to balance it.
+- **Co-op (up to 4):** host migration, reconnect after a drop (20 s grace), and quick match, a public room browser and invite links. Chat, emotes and pings are included.
+- **Dedicated server:** a room can run its Yakshas on the server instead of a player's machine.
+- **PvP Banner War:** two teams capture banner sites. Respawns and score are tracked.
+- **Spectating and kill-cam:** watch a room as a spectator. In solo play, a kill-cam replays the moment you went down.
+- **Challenges:** daily and weekly challenges with leaderboards.
+- **Achievements and codex:** 34 achievements and a codex of about 60 lore entries.
 
-Host or join a 4-player room with a code. The host simulates the Yakshas and the server migrates authority if the host leaves. Zone, vehicles, powers and events are synced. Players can chat (sanitised and flood-limited on the server), use six emotes (Wave, Ayubowan, Cheer, Kandyan dance, Point, Rest) and **mark a spot** for the party. Completed missions are announced to the team.
+**Creation and sharing**
+- **Map editor:** place props, banner sites and a Warden arena on any zone. Maps can be shared as `HLM1.` codes or published to the Workshop.
+- **Photo mode:** free camera with ink, look, weather, time and pose controls, saved as a PNG.
+- **Trailer camera:** keyframe camera moves or load a preset (hero orbit, banner flyover, Warden crane, landmark tour). Recordings are WebM with game audio, letterbox bars and an end title card. Camera paths can be shared as `HLC1.` codes.
+- **Stream mode:** connect a Twitch channel (read anonymously) and let chat vote on what happens next: Yaksha packs, storms, mist, heals, treasure, freezes. Room codes can be hidden on screen.
+
+**Presentation and platform**
+- **Adaptive soundtrack:** a procedural band (drone, pad, bansuri-style flute, plucked strings, Geta Bera drums, thalam cymbals) plays in each zone's scale. It follows the action through explore, night, combat, siege, boss, story, festival and war cues. Stingers mark waves, banners, level ups and discoveries.
+- **Languages:** English, Sinhala (සිංහල), Tamil (தமிழ்), Hindi (हिन्दी) and Spanish, with Noto fonts. Story and lore text is still English.
+- **Performance:** LOD, impostors, dynamic resolution, quality presets and a loading screen with tips. Full gamepad support and a Steam Deck layout.
+- **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
+- **Desktop:** an Electron build with an embedded server for LAN co-op and optional Steamworks achievements and rich presence.
 
 ### What is implemented
 
 | Area | Status |
 |---|---|
-| Ink-and-paper renderer: toon ramp, depth/colour ink lines, paper grain, hatching, line-only clouds, red sun, speed lines, ink-wave transition | ✅ |
-| Three zones with analytic terrain (CPU + identical GLSL), roads, zone palettes, procedural landmarks (Sri Lanka + world wonders) | ✅ |
-| Instanced foliage library with wind sway; infinite GPU wind grass; horizon colossi | ✅ |
-| Four Inks: world palette + arrow type + cape tint | ✅ |
-| Procedural humanoid rig (foot/arm IK, seated pose, emotes); six heroes with rebuildable hair/outfit/headgear/capes | ✅ |
-| Yakshas (grunt, brute, thrower, Zone Warden) with tokens, crowd steering, slams, lobs, stuns | ✅ |
-| Ballistic arrows, perfect shots, headshots, hit-stop; six powers with loadouts and an ultimate | ✅ |
-| Crow form flight; tuk-tuk and jeep car controller | ✅ |
-| Banner sieges, roaming packs, boss phases, Endless Siege; NPC missions + journal | ✅ |
-| Inventory, equipment stats, loot rarity, merchant | ✅ |
-| Cinematic intro; live attract-mode title screen (bot + virtual director) | ✅ |
-| Online co-op (≤4): rooms, host authority + migration, revive, vehicles, chat, emotes, pings | ✅ |
-| Procedural SFX + Geta Bera-inspired adaptive drums | ✅ |
-| PvP Banner War, Steam (Electron + Steamworks) build, controller bindings for powers/items/emotes | 🗺️ Roadmap (§13, §30, §32) |
+| Ink-and-paper renderer: toon ramp, depth/colour ink lines, paper grain, hatching, weather washes (rain streaks, drips, haze, dust), speed lines, ink-wave transition | ✅ |
+| Three zones with analytic terrain (CPU + identical GLSL), water, roads, zone palettes, procedural landmarks (Sri Lanka + world wonders), LOD and impostors | ✅ |
+| Procedural humanoid rig with IK, parkour poses, emotes; six heroes; wardrobe; skill trees and XP | ✅ |
+| Yakshas with Sanni masks, telegraphs, ink reactions; phased Wardens; the Colossus event | ✅ |
+| Story chapters + cutscenes, tutorial, missions, festivals, wildlife, weather, day/night | ✅ |
+| Five vehicles, train, crow flight, swimming, parkour | ✅ |
+| Inventory, gear upgrades, crafting, salvage, merchant | ✅ |
+| Save slots, achievements, codex, daily/weekly challenges + leaderboards | ✅ |
+| Endless Siege with Omens and boons; PvP Banner War | ✅ |
+| Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
+| Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
+| Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |
+| Localisation (en, si, ta, hi, es); accessibility options | ✅ |
+| Opt-in error reporting and analytics | ✅ |
+| Electron desktop build + Steamworks scaffolding | ✅ (store release: §30, §32) |
 
 Code map and conventions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. Real-world landmark notes: **§35**.
 
