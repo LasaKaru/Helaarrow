@@ -48,6 +48,7 @@ import { Tactics } from './Tactics';
 import { Notoriety } from './Notoriety';
 import { Ziplines } from './Ziplines';
 import { Chases } from './Chases';
+import { Restoration } from './Restoration';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
 import { NOTORIETY } from '../../shared/notoriety';
@@ -229,6 +230,7 @@ export class Game implements GameContext {
   notoriety!: Notoriety;
   ziplines!: Ziplines;
   chases!: Chases;
+  restoration!: Restoration;
   private hintScanT = 0;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
@@ -605,6 +607,7 @@ export class Game implements GameContext {
       },
       cityFound: () => self.cityFound,
       send: (e) => self.send(e),
+      raidDelayMul: () => (self.restoration?.has('walls') ? 1.8 : 1),
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
@@ -612,6 +615,8 @@ export class Game implements GameContext {
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
     this.chases?.load(this.world.city);
+    this.restoration?.load(this.world.city);
+    if (this.restoration) this.refreshStats();
     this.checkpoint = null;
     this.stealth = new Stealth({
       get player() { return self.player; },
@@ -770,6 +775,7 @@ export class Game implements GameContext {
         return e;
       },
       despawn: (e) => self.enemies.despawn(e.id),
+      restored: (id) => self.restoration?.has(id) ?? false,
     });
     this.scene.add(this.notoriety.group);
     this.notoriety.load(this.world.city);
@@ -794,6 +800,30 @@ export class Game implements GameContext {
     });
     this.scene.add(this.chases.group);
     this.chases.load(this.world.city);
+    this.restoration = new Restoration({
+      playerPos: () => self.player.pos,
+      city: () => self.world.city,
+      cityFound: () => self.cityFound,
+      shards: () => self.inventory.shards,
+      spend: (n) => {
+        if (self.inventory.shards < n) return false;
+        self.inventory.addShards(-n);
+        return true;
+      },
+      addShards: (n) => self.inventory.addShards(n),
+      toast: (t) => self.hud.toast(t),
+      sound: (k) => (k === 'build' ? self.audio.victory('discovery') : k === 'coin' ? self.audio.pickup() : self.audio.ui()),
+      open: (el) => {
+        if (self.state === 'playing') self.pause();
+        self.menu.showCustom('journal', el);
+      },
+      close: () => {
+        self.refreshStats();
+        self.resume();
+      },
+    });
+    this.scene.add(this.restoration.group);
+    this.restoration.load(this.world.city);
     this.enemies.onAlarm = (e) => {
       this.tactics.onAlarm(e);
       this.notoriety.add('spotted');
@@ -1346,6 +1376,8 @@ export class Game implements GameContext {
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
     this.chases?.load(this.world.city);
+    this.restoration?.load(this.world.city);
+    if (this.restoration) this.refreshStats();
     this.checkpoint = null;
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
@@ -2157,6 +2189,8 @@ export class Game implements GameContext {
     const keys = Object.keys(BASE_STATS) as (keyof PlayerStats)[];
     const sk = this.progression.effects(this.settings.hero);
     for (const k of keys) p.stats[k] = (k in perks ? perks[k as keyof typeof perks] : 1) * (gear[k] ?? 1) * sk[k];
+    // A rekindled smithy in this zone's city sharpens every blade and arrowhead.
+    if (this.restoration?.has('smithy')) p.stats.damage *= 1.1;
     if (this.siege?.mode === 'endless') applyRunMods(sk, this.runBoons, this.siege.curses);
     p.skills = sk;
     Powers.cooldownMul = sk.cooldown;
@@ -3304,6 +3338,8 @@ export class Game implements GameContext {
       this.tactics.update(dt);
       this.notoriety.update(dt);
       this.chases.update(dt);
+      // The apothecary's remedies: heal slowly inside a restored city.
+      if (this.restoration.has('apothecary') && this.notoriety.inCity() && !this.player.downed) this.player.health = Math.min(this.player.maxHealth, this.player.health + 2.5 * dt);
       if (!this.player.isCrow && !this.player.vehicle && !this.player.downed && !this.social.chatOpen) {
         if (this.input.pressed('whistle')) this.tactics.whistle();
         if (this.input.pressed('throwStone')) this.tactics.throwStone();
@@ -3573,7 +3609,7 @@ export class Game implements GameContext {
         this.hud.setPrompt(cagePrompt);
         return;
       }
-      const zipPrompt = !p.downed ? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) : null;
+      const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
         return;

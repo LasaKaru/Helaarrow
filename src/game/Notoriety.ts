@@ -32,6 +32,8 @@ export interface NotorietyHost {
   campaign(): boolean;
   spawnPatrol(kind: EnemyKind, x: number, z: number): Yaksha | null;
   despawn(e: Yaksha): void;
+  /** City restoration perks: a restocked tailor (free, longer cloaks) and an honest watch (notoriety fades, fewer patrols). */
+  restored(id: 'tailor' | 'watch'): boolean;
 }
 
 interface Board {
@@ -178,7 +180,7 @@ export class Notoriety {
     const c = this.host.city().def;
     const p = this.host.playerPos();
     const near = Math.hypot(p.x - c.x, p.z - c.z) < c.r + 30;
-    const want = !this.host.authority || !this.host.campaign() || !near || !this.host.cityFound() ? 0 : [0, 2, 4][this.level];
+    const want = !this.host.authority || !this.host.campaign() || !near || !this.host.cityFound() ? 0 : Math.max(0, [0, 2, 4][this.level] - (this.host.restored('watch') ? 1 : 0));
     while (this.patrols.length > want) {
       const e = this.patrols.pop()!;
       if (!e.aware) this.host.despawn(e);
@@ -222,8 +224,18 @@ export class Notoriety {
     if (msg) this.host.toast(msg);
   }
 
+  private fadeT = 0;
+
   update(dt: number): void {
     this.updatePatrols(dt);
+    // An honest watch lets your name fade from the streets.
+    if (this.host.restored('watch') && this.value > 0) {
+      this.fadeT += dt;
+      if (this.fadeT >= 8) {
+        this.fadeT = 0;
+        this.set(this.value - 1);
+      }
+    }
     if (this.disguiseT > 0) {
       this.disguiseT -= dt;
       if (this.disguiseT <= 0) this.endDisguise('Your disguise wore off');
@@ -280,16 +292,18 @@ export class Notoriety {
       return `<b>[${key}]</b> Bribe the herald to forget you (${NOTORIETY.heraldCost} ◆)`;
     }
     if (this.tailor && this.tailor.distanceTo(p) < 2.6 && !this.disguised) {
+      const free = this.host.restored('tailor');
+      const cost = free ? 0 : NOTORIETY.disguiseCost;
       if (pressed) {
-        if (this.host.spend(NOTORIETY.disguiseCost)) {
-          this.disguiseT = NOTORIETY.disguiseTime;
+        if (this.host.spend(cost)) {
+          this.disguiseT = NOTORIETY.disguiseTime * (free ? 1.5 : 1);
           this.host.disguise(true);
           this.host.sound('disguise');
           this.host.toast('Disguised — sentries will look past you');
         } else this.host.toast('Not enough shards');
         return null;
       }
-      return `<b>[${key}]</b> Buy a city cloak as a disguise (${NOTORIETY.disguiseCost} ◆)`;
+      return free ? `<b>[${key}]</b> Take a city cloak as a disguise (free)` : `<b>[${key}]</b> Buy a city cloak as a disguise (${cost} ◆)`;
     }
     return null;
   }

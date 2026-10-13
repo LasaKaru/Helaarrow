@@ -36,6 +36,8 @@ export interface CivilianHost {
   cityFound(): boolean;
   /** Co-op: tell the room about raid starts, freed cages and the end. */
   send(e: GameEvent): void;
+  /** Mended walls make raids rarer (multiplies the wait between raids). */
+  raidDelayMul?(): number;
 }
 
 type CivState = 'walk' | 'idle' | 'flee' | 'cower' | 'hide' | 'caged' | 'merchant' | 'escort';
@@ -659,7 +661,7 @@ export class Civilians {
     }
     this.cages = [];
     this.raidT = 0;
-    this.raidCool = RAID.cooldown;
+    this.raidCool = RAID.cooldown * (this.host.raidDelayMul?.() ?? 1);
   }
 
   /** Co-op: a raid event from another player. */
@@ -667,7 +669,7 @@ export class Civilians {
     if (!this.city) return;
     if (e.s === 'start') {
       if (this.raiding) return;
-      if (this.buildRaid(e.n.filter((n) => n < this.city!.nodes.length), false)) this.raidCool = RAID.cooldown;
+      if (this.buildRaid(e.n.filter((n) => n < this.city!.nodes.length), false)) this.raidCool = RAID.cooldown * (this.host.raidDelayMul?.() ?? 1);
     } else if (e.s === 'free') {
       const cage = this.cages[e.i];
       if (cage) this.free(cage, true);
