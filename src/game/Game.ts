@@ -36,6 +36,8 @@ import { setLanguage, language } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
+import { TrialRunner } from './Trial';
+import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
 import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swing, type WeaponDef, type WeaponId } from '../../shared/weapons';
@@ -88,7 +90,6 @@ import { Festivals, PERAHERA_TARGET } from './Festivals';
 import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
-import { MASKS } from '../../shared/masks';
 import { Tutorial, type TutorialStats } from './Tutorial';
 import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
@@ -200,6 +201,7 @@ export class Game implements GameContext {
   private dynScale = 1;
   trailer!: Trailer;
   thrown!: Thrown;
+  trial!: TrialRunner;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
   private perfFrames = 0;
@@ -296,10 +298,12 @@ export class Game implements GameContext {
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
     this.enemies.zoneId = this.zone.id;
     this.enemies.onReaction = (r, at, by) => {
+      if (by === this.localId || by === '') this.story.onEvent('reaction');
       this.playReaction(r, at, by === this.localId || by === '');
       this.send({ k: 'fx', f: 'react', p: [at.x, at.y, at.z], c: r.id });
     };
     this.enemies.onMaskBreak = (e) => {
+      if (e.pos.distanceTo(this.player.pos) < 60) this.story.onEvent('mask');
       this.hud.toast(`${MASKS[e.mask].name} unmasked! It takes +50% damage`);
       this.tutStats.masks = (this.tutStats.masks ?? 0) + 1;
       if (e.lastHitBy === this.localId || e.lastHitBy === '') {
@@ -465,7 +469,8 @@ export class Game implements GameContext {
       },
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
-      reward: (shards, item) => {
+      reward: (shards, item, weapon) => {
+        if (weapon) self.grantWeapon(weapon as WeaponId);
         self.gainXp(XP.chapter);
         self.profile.add('chapter', self.story.progress.chapter);
         self.inventory.addShards(shards);
@@ -473,6 +478,30 @@ export class Game implements GameContext {
         self.audio.victory();
       },
       save: () => self.saveNow(true),
+      level: () => self.progression.level(self.settings.hero),
+      missionsDone: (zone) => MISSIONS[zone].missions.filter((m) => Object.values(self.slotZones).some((z) => z?.missions.includes(m.id)) || self.missions.doneIds().includes(m.id)).length,
+      trialDone: (key) => self.trial.done(key),
+      trialStatus: (key) => self.trial.status(key),
+    });
+    this.trial = new TrialRunner({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      playerDowned: () => self.player.downed,
+      spawn: (kind, x, z, masked) => {
+        if (!self.authority) {
+          self.requestSpawn(kind, x, z);
+          return null;
+        }
+        const e = self.enemies.spawn(kind, x, z, -1);
+        if (masked) e.setMask(Math.floor(Math.random() * MASKS.length));
+        self.effects.spawnBeam(e.pos, 20, 1.2, 0xe0102f);
+        return e.id;
+      },
+      alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
+      banner: (a, b) => self.hud.showBanner(a, b, 3.5),
+      toast: (t) => self.hud.toast(t),
+      waveStinger: () => { self.audio.stinger('wave'); self.audio.horn(); },
+      victory: () => self.audio.victory('banner'),
     });
     this.spawnWildlife();
     this.loadingScreen = new LoadingScreen(container);
@@ -1348,6 +1377,7 @@ export class Game implements GameContext {
     this.tutStats.fired++;
     this.profile.discover(`ink-${INKS[r.ink].key}`);
     if (r.perfect) {
+      this.story.onEvent('perfect');
       this.tutStats.perfect++;
       this.challenges.bump('perfect');
       this.profile.add('perfect');
@@ -1380,6 +1410,7 @@ export class Game implements GameContext {
         const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
         this.hud.hitMarker(i.head);
         if (i.head) {
+          this.story.onEvent('headshot');
           this.gainXp(XP.headshot);
           this.challenges.bump('headshot');
           this.profile.add('headshot');
@@ -1656,7 +1687,8 @@ export class Game implements GameContext {
       if (by) this.send({ k: 'kill', by, kind: e.kind });
       if (by === this.localId || by === '') {
         this.player.kills++;
-        this.story.onBanish();
+        this.story.onBanish(this.player.weapon);
+        this.trial.onBanish(e.pos);
         this.gainXp(XP.kill[e.kind] ?? 10);
         this.challenges.bump('banish');
         this.profile.add('banish');
@@ -2764,6 +2796,7 @@ export class Game implements GameContext {
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
+    this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.
     this.presenceT -= realDt;

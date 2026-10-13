@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CHAPTERS, NEW_STORY, advance, storyComplete, type Chapter, type Cutscene, type StoryGoal, type StoryProgress } from '../../shared/story';
+import { ACTS, CHAPTERS, NEW_STORY, advance, storyComplete, trialTotal, type Chapter, type CountStat, type Cutscene, type StoryGoal, type StoryProgress } from '../../shared/story';
+import { WEAPONS, type WeaponId } from '../../shared/weapons';
 import type { ZoneId } from '../../shared/terrain';
 import { MISSIONS } from '../../shared/missions';
 import { ZONES } from '../../shared/zones';
@@ -17,9 +18,20 @@ export interface StoryHost {
   play(scene: Cutscene, done: () => void): void;
   banner(title: string, sub: string): void;
   toast(text: string): void;
-  reward(shards: number, item?: string): void;
+  reward(shards: number, item?: string, weapon?: string): void;
   save(): void;
+  /** Hero level (level-gate steps). */
+  level(): number;
+  /** Missions finished in a zone. */
+  missionsDone(zone: ZoneId): number;
+  /** The arena trial for this step key has been won. */
+  trialDone(key: string): boolean;
+  /** Live trial status line for the HUD (null when it is not running). */
+  trialStatus(key: string): string | null;
 }
+
+/** A trial step the game should run right now. */
+export type ActiveTrial = { key: string; goal: Extract<StoryGoal, { kind: 'trial' }> };
 
 /**
  * Story director (README §5.6): tracks chapter and step progress, plays a
@@ -47,10 +59,26 @@ export class Story {
     this.announced = -1;
   }
 
-  /** A local banish; counts toward "banish" steps. */
-  onBanish(): void {
+  /** A local banish; counts toward "banish" steps and weapon trials. */
+  onBanish(weapon?: string): void {
     const g = this.goal();
-    if (g?.kind === 'banish' && !this.busy) this.progress.count++;
+    if (this.busy || !g) return;
+    if (g.kind === 'banish') this.progress.count++;
+    else if (g.kind === 'count' && g.stat === 'weapon' && g.weapon === weapon) this.progress.count++;
+  }
+
+  /** Headshots, reactions, shattered masks and perfect shots. */
+  onEvent(stat: Exclude<CountStat, 'weapon'>): void {
+    const g = this.goal();
+    if (!this.busy && g?.kind === 'count' && g.stat === stat) this.progress.count++;
+  }
+
+  /** The trial the game should run for the current step (in its zone), if any. */
+  activeTrial(): ActiveTrial | null {
+    const ch = this.chapter;
+    const g = this.goal();
+    if (!ch || !g || g.kind !== 'trial' || this.busy || this.host.zoneId() !== ch.zone) return null;
+    return { key: `${ch.id}:${this.progress.step}`, goal: g };
   }
 
   private goal(): StoryGoal | null {
@@ -89,10 +117,13 @@ export class Story {
     }
     const done = (): void => {
       this.busy = false;
-      h.reward(ch.reward.shards, ch.reward.item);
+      h.reward(ch.reward.shards, ch.reward.item, ch.reward.weapon);
       const item = ch.reward.item ? ITEMS[ch.reward.item] : undefined;
-      h.banner(`${ch.numeral} COMPLETE`, `${ch.title} · +${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}`);
+      const weapon = ch.reward.weapon ? WEAPONS[ch.reward.weapon as WeaponId] : undefined;
+      h.banner(`${ch.numeral} COMPLETE`, `${ch.title} · +${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`);
+      const next = this.chapter;
       if (this.complete) window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), 4200);
+      else if (next && next.act !== ch.act) window.setTimeout(() => h.banner(ACTS[next.act].toUpperCase(), next.synopsis), 4200);
       h.save();
     };
     if (ch.outro && h.zoneId() === ch.outro.zone) {
@@ -117,6 +148,10 @@ export class Story {
       case 'warden': return inZone && h.victory();
       case 'mission': return h.missionDone(g.id);
       case 'colossus': return inZone && h.colossusFelled();
+      case 'count': return this.progress.count >= g.count;
+      case 'level': return h.level() >= g.level;
+      case 'missions': return h.missionsDone(g.zone) >= g.count;
+      case 'trial': return h.trialDone(`${ch.id}:${this.progress.step}`);
     }
   }
 
@@ -130,10 +165,16 @@ export class Story {
     const here = this.host.zoneId() === ch.zone;
     let text = `${ch.numeral}: ${step.text}`;
     let target: [number, number] | null = null;
-    if (g.kind === 'banish') text += ` (${Math.min(this.progress.count, g.count)}/${g.count})`;
+    if (g.kind === 'banish' || g.kind === 'count') text += ` (${Math.min(this.progress.count, g.count)}/${g.count})`;
+    if (g.kind === 'level') text += ` (Lv ${this.host.level()}/${g.level})`;
+    if (g.kind === 'missions') text += ` (${Math.min(this.host.missionsDone(g.zone), g.count)}/${g.count})`;
+    if (g.kind === 'trial') {
+      const st = this.host.trialStatus(`${ch.id}:${this.progress.step}`);
+      text += st ? ` — ${st}` : ` (${g.waves.length} waves, ${trialTotal(g.waves)} Yakshas)`;
+    }
     if (g.kind === 'banners' && here) text += ` (${this.host.captured()}/${g.count})`;
     if (!here && g.kind !== 'zone') text = `${ch.numeral}: Travel to ${ZONES[ch.zone].name}`;
-    else if (g.kind === 'reach') target = [g.x, g.z];
+    else if (g.kind === 'reach' || g.kind === 'trial') target = [g.x, g.z];
     else if (g.kind === 'talk') {
       const npc = MISSIONS[ch.zone].npcs.find((n) => n.id === g.npc);
       if (npc) target = npc.pos;
@@ -160,7 +201,8 @@ export class Story {
       const detail = state === 'done' ? c.synopsis
         : `${c.synopsis} ${c.steps.map((s, k) => `${k < p.step ? '✓' : k === p.step ? '▸' : '·'} ${s.text}`).join(' ')}`;
       const item = c.reward.item ? ITEMS[c.reward.item] : undefined;
-      return { title: `${c.numeral} — ${c.title}`, detail, state, kind: 'Story', reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}` };
+      const weapon = c.reward.weapon ? WEAPONS[c.reward.weapon as WeaponId] : undefined;
+      return { title: `${c.numeral} — ${c.title}`, detail, state, kind: ACTS[c.act]?.split(' · ')[0] ?? 'Story', reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
     });
   }
 }

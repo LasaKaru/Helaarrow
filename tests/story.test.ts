@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, NEW_STORY, advance, parseStory, storyComplete, storyFraction } from '../shared/story';
+import { CHAPTERS, NEW_STORY, advance, parseStory, storyComplete, storyFraction, trialTotal } from '../shared/story';
+import { WEAPONS } from '../shared/weapons';
 import { MISSIONS } from '../shared/missions';
 import { ITEMS } from '../shared/items';
 
@@ -31,7 +32,43 @@ describe('story chapters', () => {
 
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
-    expect(parseStory({ chapter: 2, step: 99, count: -4, seen: true })).toEqual({ chapter: 2, step: CHAPTERS[2].steps.length, count: 0, seen: true });
+    const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
+    expect(parseStory({ id: 'done' }).chapter).toBe(CHAPTERS.length);
+  });
+
+  it('migrates saves from the seven-chapter story by chapter id', () => {
+    // Old index 2 was "Across the Sea".
+    const old = parseStory({ chapter: 2, step: 1, count: 0, seen: true });
+    expect(CHAPTERS[old.chapter].id).toBe('ch2');
+    expect(old.step).toBe(1);
+    // A finished old story continues into Act IV.
+    const done = parseStory({ chapter: 7, step: 0, count: 0, seen: true });
+    expect(CHAPTERS[done.chapter].id).toBe('return');
+    expect(done.seen).toBe(false);
+  });
+
+  it('is a four-act campaign that ends with the finale', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(18);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4]));
+    expect(CHAPTERS[0].id).toBe('prologue');
+    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('finale');
+    for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);
+    expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
+    // Trials sit inside the play area and level gates climb.
+    let lastLevel = 0;
+    for (const c of CHAPTERS) for (const s of c.steps) {
+      if (s.goal.kind === 'trial') {
+        expect(Math.hypot(s.goal.x, s.goal.z) + s.goal.radius).toBeLessThan(300);
+        expect(trialTotal(s.goal.waves)).toBeGreaterThan(5);
+      }
+      if (s.goal.kind === 'level') {
+        expect(s.goal.level).toBeGreaterThan(lastLevel);
+        lastLevel = s.goal.level;
+      }
+      if (s.goal.kind === 'count' && s.goal.stat === 'weapon') expect(WEAPONS[s.goal.weapon as keyof typeof WEAPONS]).toBeDefined();
+    }
+    for (const c of CHAPTERS) if (c.reward.weapon) expect(WEAPONS[c.reward.weapon as keyof typeof WEAPONS]).toBeDefined();
   });
 });
