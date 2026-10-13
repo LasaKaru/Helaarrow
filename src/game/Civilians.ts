@@ -19,6 +19,7 @@ export interface CivilianHost {
   /** Raids run only in the solo / host campaign. */
   active(): boolean;
   playerPos(): THREE.Vector3;
+  playerYaw(): number;
   groundAt(x: number, z: number): number;
   /** Live Yaksha positions near a point. */
   threats(x: number, z: number, r: number): THREE.Vector3[];
@@ -37,7 +38,7 @@ export interface CivilianHost {
   send(e: GameEvent): void;
 }
 
-type CivState = 'walk' | 'idle' | 'flee' | 'cower' | 'hide' | 'caged' | 'merchant';
+type CivState = 'walk' | 'idle' | 'flee' | 'cower' | 'hide' | 'caged' | 'merchant' | 'escort';
 
 interface Civ {
   id: number;
@@ -156,7 +157,7 @@ export class Civilians {
   /** Townsfolk walking or standing within r metres (crowd blending, README §8.6). */
   crowdNear(x: number, z: number, r: number): number {
     let n = 0;
-    for (const c of this.civs) if ((c.state === 'walk' || c.state === 'idle' || c.state === 'merchant') && Math.hypot(c.x - x, c.z - z) < r) n++;
+    for (const c of this.civs) if ((c.state === 'walk' || c.state === 'idle' || c.state === 'merchant' || c.state === 'escort') && Math.hypot(c.x - x, c.z - z) < r) n++;
     return n;
   }
 
@@ -244,6 +245,26 @@ export class Civilians {
       }
     }
     if (this.raiding && c.state !== 'flee' && c.door === null) this.hideNear(c);
+    if (c.state === 'escort') {
+      // Hired company: walk in a little knot around the player until paid time runs out.
+      if (c.t <= 0 || td < FLEE_RADIUS * 0.6) {
+        c.state = 'walk';
+        c.node = nearestNode(this.city!.nodes, c.x, c.z);
+        c.target = c.node;
+      } else {
+        const slot = this.civs.filter((o) => o.state === 'escort').indexOf(c);
+        const pp = this.host.playerPos();
+        const a = this.host.playerYaw() + Math.PI + (slot - 1) * 0.9;
+        const gx = pp.x + Math.sin(a) * 1.5, gz = pp.z + Math.cos(a) * 1.5;
+        const d = Math.hypot(gx - c.x, gz - c.z);
+        if (d > 0.5) this.moveTo(c, gx, gz, Math.min(RUN_SPEED, Math.max(c.walk, d * 1.6)), dt);
+        else {
+          c.speed = 0;
+          c.yaw = dampAngle(c.yaw, this.host.playerYaw(), 4, dt);
+        }
+        return;
+      }
+    }
     if (td < COWER_RADIUS && c.state !== 'cower') {
       c.state = 'cower';
       c.t = 2.5 + this.rand() * 2;
@@ -455,6 +476,24 @@ export class Civilians {
   /** Make the next raid come within `s` seconds (story steps). */
   hurryRaid(s: number): void {
     if (!this.raiding) this.raidCool = Math.min(this.raidCool, s);
+  }
+
+  /** Hire `n` townsfolk near the player to walk with them for `seconds` (crowd blending anywhere). Returns how many came. */
+  hire(n: number, seconds: number): number {
+    const p = this.host.playerPos();
+    const pool = this.civs.filter((c) => !c.home && (c.state === 'walk' || c.state === 'idle')).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, n);
+    for (const c of pool) {
+      c.state = 'escort';
+      c.t = seconds;
+      c.spot = null;
+      c.pose = -1;
+    }
+    if (pool[0]) this.say(pool[0], 'greet', 2, 5);
+    return pool.length;
+  }
+
+  get escorts(): number {
+    return this.civs.filter((c) => c.state === 'escort').length;
   }
 
   /** Begin a raid (also used by the story). Returns false when one cannot start. */

@@ -280,6 +280,25 @@ export class Hud {
     }
   }
 
+  private wantedEl: HTMLDivElement | null = null;
+  private wantedKey = '';
+
+  /** City notoriety under the minimap (README §8.6); level -1 hides it. */
+  setWanted(level: number, fill: number): void {
+    if (!this.wantedEl) {
+      this.wantedEl = h('div', { class: 'wanted hidden' }) as HTMLDivElement;
+      this.root.append(this.wantedEl);
+    }
+    const key = `${level}|${Math.round(fill * 20)}`;
+    if (key === this.wantedKey) return;
+    this.wantedKey = key;
+    this.wantedEl.classList.toggle('hidden', level < 0 || fill <= 0);
+    if (level < 0) return;
+    const label = level === 2 ? tr('WANTED') : level === 1 ? tr('NOTICED') : tr('KNOWN');
+    this.wantedEl.innerHTML = `<span class="wanted-label">${label}</span><span class="wanted-bar"><i style="width:${Math.round(fill * 100)}%"></i></span>`;
+    this.wantedEl.dataset.level = String(level);
+  }
+
   /** “Hidden” / “Blending in” tag above the vitals (null hides it). */
   setStealth(state: string | null): void {
     if (!this.stealthTag) {

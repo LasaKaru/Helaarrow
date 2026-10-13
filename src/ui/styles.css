@@ -676,3 +676,10 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 /* Field-guide hints (README §8.6) */
 .tutorial.hint { top: 22%; border-color: var(--blue); box-shadow: 4px 4px 0 var(--blue); }
 .tutorial.hint .tut-step { color: var(--blue); }
+
+/* Notoriety (README §8.6) */
+.wanted { position: absolute; right: 16px; top: 320px; display: flex; align-items: center; gap: 8px; padding: 3px 10px; background: rgba(255, 255, 255, 0.9); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-family: var(--brush); letter-spacing: 0.08em; font-size: 13px; pointer-events: none; }
+.wanted.hidden { display: none; }
+.wanted[data-level="2"] { border-color: #6a0a10; color: #6a0a10; box-shadow: 2px 2px 0 #e0102f; }
+.wanted-bar { width: 70px; height: 6px; background: #ddd; border: 1px solid var(--ink); }
+.wanted-bar i { display: block; height: 100%; background: #e0102f; }

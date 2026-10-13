@@ -45,8 +45,10 @@ import { Contracts } from './Contracts';
 import { Hints } from './Hints';
 import { Allies } from './Allies';
 import { Tactics } from './Tactics';
+import { Notoriety } from './Notoriety';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
+import { NOTORIETY } from '../../shared/notoriety';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { MASKS } from '../../shared/masks';
@@ -222,6 +224,7 @@ export class Game implements GameContext {
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
+  notoriety!: Notoriety;
   private hintScanT = 0;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
@@ -562,6 +565,7 @@ export class Game implements GameContext {
     this.scene.add(this.outposts.group);
     this.civilians = new Civilians({
       get authority() { return self.authority; },
+      playerYaw: () => self.player.yaw,
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.siege.phase !== 'siege',
       playerPos: () => self.player.pos,
       groundAt: (x, z) => self.world.heightAt(x, z),
@@ -600,6 +604,7 @@ export class Game implements GameContext {
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.tactics?.load(this.world.city);
+    this.notoriety?.load(this.world.city);
     this.checkpoint = null;
     this.stealth = new Stealth({
       get player() { return self.player; },
@@ -725,7 +730,7 @@ export class Game implements GameContext {
         self.effects.spawnBeam(e.pos, 16, 1, 0xe0102f);
       },
       sound: (k) => {
-        if (k === 'bell') self.audio.bell(4, 10);
+        if (k === 'bell') { self.audio.bell(4, 10); self.notoriety.add('bell'); }
         else self.audio.tactic(k);
       },
       toast: (t) => self.hud.toast(t),
@@ -734,7 +739,29 @@ export class Game implements GameContext {
     });
     this.scene.add(this.tactics.group);
     this.tactics.load(this.world.city);
-    this.enemies.onAlarm = (e) => this.tactics.onAlarm(e);
+    this.notoriety = new Notoriety({
+      playerPos: () => self.player.pos,
+      city: () => self.world.city,
+      cityFound: () => self.cityFound,
+      shards: () => self.inventory.shards,
+      spend: (n) => {
+        if (self.inventory.shards < n) return false;
+        self.inventory.addShards(-n);
+        return true;
+      },
+      toast: (t) => self.hud.toast(t),
+      sound: (k) => (k === 'coin' ? self.audio.pickup() : self.audio.tactic(k === 'tear' ? 'cut' : 'scatter')),
+      bark: (key, pos, speaker) => self.bark(key, pos, 'man', speaker, 1, 12),
+      disguise: (on) => self.player.model.applyLook(on ? { ...self.settings.look, headgear: 'hood', capeStyle: 'long', cape: '#4a3a2a', top: '#6a5a44', skirt: '#3a3026', legs: '#2a2a2a', inkReactive: false } : self.settings.look),
+      hire: (n, t) => self.civilians.hire(n, t),
+      attacking: () => self.player.aiming || self.player.attacking,
+    });
+    this.scene.add(this.notoriety.group);
+    this.notoriety.load(this.world.city);
+    this.enemies.onAlarm = (e) => {
+      this.tactics.onAlarm(e);
+      this.notoriety.add('spotted');
+    };
     this.hints = new Hints({
       enabled: () => self.settings.hints && !self.tutorial.active && !self.customMap,
       key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
@@ -1054,7 +1081,7 @@ export class Game implements GameContext {
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
     if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
-      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth, crouch: this.player.isCrouching, sprint: this.player.isSprinting });
+      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth * (this.notoriety?.vis() ?? 1), crouch: this.player.isCrouching, sprint: this.player.isSprinting });
     }
     for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
@@ -1280,6 +1307,7 @@ export class Game implements GameContext {
     this.missions.load(this.zone.id);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.tactics?.load(this.world.city);
+    this.notoriety?.load(this.world.city);
     this.checkpoint = null;
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
@@ -1913,6 +1941,7 @@ export class Game implements GameContext {
     const p = e.pos.clone().setY(e.pos.y + 1.1 * e.def.scale);
     if (e.pos.distanceTo(this.player.pos) < 30) this.pets.cheer();
     if (this.enemies.enemies.get(e.id)?.sentry) this.tactics.addStain(e.pos);
+    if (by === this.localId && this.enemies.enemies.get(e.id)?.aware) this.notoriety.add('kill');
     this.effects.confettiBurst(p, 26 + e.def.loot * 2, [0xe0102f, 0x1e3bd6, 0xf2d22e, 0xe0179a, 0x111111], 7);
     this.effects.bubbleBurst(p, 10, 0.6 * e.def.scale);
     this.effects.inkStar(p, 1.6 * e.def.scale);
@@ -3234,6 +3263,7 @@ export class Game implements GameContext {
       this.stealth.update(dt);
       this.updateHints(dt);
       this.tactics.update(dt);
+      this.notoriety.update(dt);
       if (!this.player.isCrow && !this.player.vehicle && !this.player.downed && !this.social.chatOpen) {
         if (this.input.pressed('whistle')) this.tactics.whistle();
         if (this.input.pressed('throwStone')) this.tactics.throwStone();
@@ -3509,7 +3539,8 @@ export class Game implements GameContext {
         this.hud.setPrompt(stealthPrompt);
         return;
       }
-      const tacticPrompt = this.tactics.interact(dt, this.input.pressed('interact'), this.input.isDown('interact'), this.keyFor('interact'));
+      const tacticPrompt = this.tactics.interact(dt, this.input.pressed('interact'), this.input.isDown('interact'), this.keyFor('interact'))
+        ?? this.notoriety.interact(dt, this.input.pressed('interact'), this.input.isDown('interact'), this.keyFor('interact'));
       if (tacticPrompt !== null) {
         this.hud.setPrompt(tacticPrompt);
         return;
@@ -3546,6 +3577,10 @@ export class Game implements GameContext {
           this.audio.horn();
         }
       }
+    }
+    if (!prompt && !p.vehicle && !p.isCrow && p.speed < 1 && this.cityFound && this.notoriety.inCity() && this.civilians.escorts === 0 && this.civilians.crowdNear(p.pos.x, p.pos.z, 2.6) >= 2) {
+      prompt = `<b>[${this.keyFor('interact')}]</b> Pay these townsfolk to walk with you (${NOTORIETY.hireCost} ◆)`;
+      if (this.input.pressed('interact')) this.notoriety.hire();
     }
     if (!prompt && !p.vehicle && !p.isCrow && p.speed < 1 && this.pets.canPat(p.pos)) {
       prompt = `<b>[${this.keyFor('interact')}]</b> Pat ${PETS[this.pets.localPet].name.split(' ')[0]}`;
@@ -3690,7 +3725,8 @@ export class Game implements GameContext {
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     this.hud.setObjective(obj);
     this.hud.alerts(this.stealth.alerts(), this.cam.camera, this.width, this.height);
-    this.hud.setStealth(this.state === 'playing' ? this.stealth.tag : null);
+    this.hud.setStealth(this.state === 'playing' ? this.stealth.tag ?? (this.notoriety.disguised ? 'DISGUISED' : null) : null);
+    this.hud.setWanted(this.state === 'playing' && this.notoriety.inCity() && this.cityFound ? this.notoriety.level : -1, this.notoriety.value / 100);
 
     // Boss bar.
     let boss: { name: string; hp: number } | null = null;
