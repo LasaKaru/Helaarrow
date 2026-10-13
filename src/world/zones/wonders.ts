@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight, WONDERS } from '../../../shared/terrain';
+import { terrainHeight, WONDERS, HORIZON_SCALE, PLAY_RADIUS } from '../../../shared/terrain';
 import { rng, randRange, TAU } from '../../core/math';
 import type { ZoneKit } from './kit';
 import { roundArchWall, pointedArchWall, lathe, onionDome, roughen, massif, beam } from './shapes';
@@ -239,7 +239,7 @@ function buildGreatWall(k: ZoneKit): void {
     curve.getTangentAt(d / len, t);
     const yaw = Math.atan2(t.x, t.z);
     const g = terrainHeight(p.x, p.z);
-    const far = Math.hypot(p.x, p.z) > 330;
+    const far = Math.hypot(p.x, p.z) > PLAY_RADIUS + 40;
     const batch = far ? k.farBatch : k.batch;
     const mat = far ? m.far(0xa89f8c, 0.35) : wallMat;
     const gate = p.distanceTo(gateAt) < 7;
@@ -323,7 +323,7 @@ function buildPetra(k: ZoneKit): void {
 function buildHorizon(k: ZoneKit): void {
   const m = k.mats;
   // Andes with Machu Picchu on a saddle and Huayna Picchu behind.
-  const mx = -280, mz = -470;
+  const mx = -280 * 1.35, mz = -470 * 1.35;
   const my = terrainHeight(mx, mz);
   k.farBatch.add(massif(320, 160, 150, 21, 5), m.far(0x7d9179, 0.45), mx, my - 10, mz, 0, 0.3, 0);
   k.farBatch.add(roughen(new THREE.ConeGeometry(38, 200, 20, 8), 4, 3, 0.1), m.far(0x6f8a6b, 0.45), mx - 30, my + 90, mz - 70);
@@ -338,7 +338,7 @@ function buildHorizon(k: ZoneKit): void {
     k.farBatch.add(new THREE.ConeGeometry(3.2, 3, 4), m.far(0xb8963e, 0.4), hx, saddle + 5.4, hz, 0, Math.PI / 4 + 0.3, 0);
   }
   // A redeemer statue on its granite peak (arms outstretched, Art Deco robe).
-  const sx = -420, sz = 330;
+  const sx = -420 * 1.3, sz = 330 * 1.3;
   const sy = terrainHeight(sx, sz);
   k.farBatch.add(roughen(new THREE.ConeGeometry(70, 210, 24, 8), 5, 7, 0.1), m.far(0x7a8f78, 0.45), sx, sy + 95, sz);
   const peak = sy + 200;
@@ -350,7 +350,8 @@ function buildHorizon(k: ZoneKit): void {
   k.farBatch.add(new THREE.SphereGeometry(2.2 * S, 12, 10), white, sx, peak + 37.6 * S, sz);
   // Distant ranges all around.
   const ranges: [number, number, number, number, number][] = [[480, -120, 120, 260, 11], [-470, -60, 110, 240, 12], [60, 520, 100, 300, 13], [380, 470, 90, 220, 14]];
-  for (const [x, z, h, w, seed] of ranges) {
-    k.farBatch.add(massif(w, w * 0.45, h, seed), m.far(0x8a9a86, 0.5), x, terrainHeight(x, z) - 6, z, 0, Math.atan2(x, z) + Math.PI / 2, 0);
+  for (const [x0, z0, h, w, seed] of ranges) {
+    const x = x0 * HORIZON_SCALE, z = z0 * HORIZON_SCALE;
+    k.farBatch.add(massif(w, w * 0.45, h * 1.2, seed), m.far(0x8a9a86, 0.5), x, terrainHeight(x, z) - 6, z, 0, Math.atan2(x, z) + Math.PI / 2, 0);
   }
 }

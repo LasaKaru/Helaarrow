@@ -4,12 +4,12 @@ import type { ZoneDef } from '../../shared/zones';
 import type { Collider } from '../world/Colliders';
 
 /** World half-extent covered by the map, metres. */
-export const MAP_EXT = 520;
+export const MAP_EXT = 560;
 const BASE = 1024;
 
 export type MarkerKind =
   | 'player' | 'ally' | 'enemy' | 'brute' | 'boss' | 'site-red' | 'site-siege' | 'site-blue'
-  | 'giver' | 'target' | 'relic' | 'vehicle' | 'ping' | 'waypoint' | 'poi';
+  | 'giver' | 'target' | 'relic' | 'vehicle' | 'ping' | 'waypoint' | 'poi' | 'camp-red' | 'camp-blue' | 'shrine';
 
 export interface MapMarker {
   kind: MarkerKind;
@@ -217,6 +217,34 @@ function glyph(ctx: CanvasRenderingContext2D, m: MapMarker, x: number, y: number
       ctx.lineTo(-1 * s, -1 * s);
       ctx.closePath();
       ctx.fillStyle = m.kind === 'site-blue' ? BLUE : m.kind === 'site-siege' ? SAFFRON : RED;
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+    case 'camp-red':
+    case 'camp-blue': {
+      // A little tent.
+      ctx.beginPath();
+      ctx.moveTo(-7 * s, 5 * s);
+      ctx.lineTo(0, -7 * s);
+      ctx.lineTo(7 * s, 5 * s);
+      ctx.closePath();
+      ctx.fillStyle = m.kind === 'camp-blue' ? BLUE : RED;
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 5 * s);
+      ctx.lineTo(0, -1 * s);
+      ctx.stroke();
+      break;
+    }
+    case 'shrine': {
+      // An ink drop.
+      ctx.beginPath();
+      ctx.moveTo(0, -7 * s);
+      ctx.quadraticCurveTo(6 * s, 1 * s, 0, 6 * s);
+      ctx.quadraticCurveTo(-6 * s, 1 * s, 0, -7 * s);
+      ctx.fillStyle = VIOLET;
       ctx.fill();
       ctx.stroke();
       break;
@@ -462,11 +490,14 @@ export interface MapScreenActions {
   close(): void;
   setWaypoint(p: [number, number] | null): void;
   click(): void;
+  /** Fast travel (README §12.4): spawn, reclaimed banners, freed camps. */
+  travel?: { points: { label: string; x: number; z: number }[]; go(p: { label: string; x: number; z: number }): void };
 }
 
 const LEGEND: [MarkerKind, string][] = [
   ['player', 'You'], ['ally', 'Ally'], ['site-red', 'Banner site'], ['site-blue', 'Reclaimed'], ['giver', 'Mission giver'],
-  ['target', 'Objective'], ['enemy', 'Yaksha'], ['boss', 'Warden'], ['vehicle', 'Vehicle'], ['ping', 'Ping'], ['waypoint', 'Waypoint'],
+  ['target', 'Objective'], ['enemy', 'Yaksha'], ['boss', 'Warden'], ['camp-red', 'Yaksha camp'], ['camp-blue', 'Freed camp'], ['shrine', 'Ink shrine'],
+  ['vehicle', 'Vehicle'], ['ping', 'Ping'], ['waypoint', 'Waypoint'],
 ];
 
 /**
@@ -486,6 +517,8 @@ export function mapScreen(
   const el = h('div', { class: 'panel wide worldmap' },
     h('div', { class: 'inv-head' }, h('h2', { text: zone.name }), h('div', { class: 'map-help', text: 'Drag to pan · Wheel to zoom · Click to set a waypoint · Right-click to clear' })),
     h('div', { class: 'map-body' }, canvas, legend),
+    actions.travel && actions.travel.points.length ? h('div', { class: 'map-travel' }, h('span', { class: 'small', text: 'Fast travel:' }),
+      ...actions.travel.points.map((p) => h('button', { class: 'btn chip', onclick: () => { actions.click(); actions.travel!.go(p); } }, p.label))) : null,
     h('div', { class: 'stack row-end' }, h('button', { class: 'btn ghost', onclick: () => { actions.click(); actions.close(); } }, '‹ Back')));
 
   let cx = center[0], cz = center[1];

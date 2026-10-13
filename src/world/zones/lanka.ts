@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { InstancedChunks } from '../Chunks';
-import { terrainHeight, LANKA } from '../../../shared/terrain';
+import { terrainHeight, LANKA, HORIZON_SCALE } from '../../../shared/terrain';
 import { rng, randRange, TAU } from '../../core/math';
 import type { ZoneKit } from './kit';
 import { roundArchWall, lathe, dagoba, hipRoof, roughen, massif } from './shapes';
@@ -367,20 +367,22 @@ function buildDagobas(k: ZoneKit): void {
   };
   place(-180, 40, 7, false);
   place(-205, 180, 5, false);
-  place(-330, 330, 34, true);
-  place(380, -260, 22, true);
+  // The great stupas now stand inside the explorable ring.
+  place(-330, 330, 34, false);
+  place(380, -260, 22, false);
 }
 
 // --- Horizon: Ella Rock, Little Adam's Peak, Lotus Tower ---------------------------------------
 function buildHorizon(k: ZoneKit): void {
   // Ella Rock, Little Adam's Peak and the central highlands as ridged massifs.
   const ranges: [number, number, number, number, number][] = [[480, 80, 150, 260, 1], [430, -200, 120, 220, 2], [330, 400, 130, 240, 3], [-430, -250, 110, 260, 4], [-60, -520, 100, 300, 5], [120, 520, 90, 260, 6]];
-  for (const [x, z, h, w, seed] of ranges) {
+  for (const [x0, z0, h, w, seed] of ranges) {
+    const x = x0 * HORIZON_SCALE, z = z0 * HORIZON_SCALE;
     const yaw = Math.atan2(x, z) + Math.PI / 2;
-    k.farBatch.add(massif(w, w * 0.45, h, seed), k.mats.far(0x7f9a7c, 0.5), x, terrainHeight(x, z) - 6, z, 0, yaw, 0);
+    k.farBatch.add(massif(w, w * 0.45, h * 1.2, seed), k.mats.far(0x7f9a7c, 0.5), x, terrainHeight(x, z) - 6, z, 0, yaw, 0);
   }
   // Lotus Tower: shaft, lotus-bud crown with petal ridges, antenna spire.
-  const x = -470, z = 380, y = terrainHeight(x, z) - 2;
+  const x = -470 * 1.2, z = 380 * 1.2, y = terrainHeight(x, z) - 2;
   const shaft = lathe([[16, 0], [11, 6], [7, 30], [5.5, 120], [6.5, 150], [9, 158]], 24);
   k.farBatch.add(shaft, k.mats.far(0xb08ac4, 0.35), x, y, z);
   const bud = lathe([[9, 0], [16, 8], [19, 18], [17, 28], [11, 36], [5, 40], [3, 42]], 40);

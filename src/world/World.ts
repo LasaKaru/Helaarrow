@@ -189,8 +189,8 @@ export class World {
   }
 
   private buildTerrain(): THREE.Mesh {
-    const size = 1400;
-    const seg = 320;
+    const size = 2000;
+    const seg = 420;
     const geo = new THREE.PlaneGeometry(size, size, seg, seg);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -232,7 +232,7 @@ export class World {
     const clear = (x: number, z: number, d: number): boolean => avoid.every(([ax, az, ar]) => Math.hypot(x - ax, z - az) > Math.max(d, ar));
 
     // Standing stones (the Bone Meadows signature; sparse elsewhere).
-    const stones = this.zone.id === ZoneId.Meadows ? 46 : 10;
+    const stones = this.zone.id === ZoneId.Meadows ? 96 : 22;
     for (let i = 0; i < stones; i++) {
       const a = r() * TAU, d = randRange(r, 30, PLAY_RADIUS - 20);
       const x = Math.sin(a) * d, z = Math.cos(a) * d;
@@ -244,7 +244,7 @@ export class World {
     }
     // Tablets.
     const tablet = tabletGeometry();
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 26; i++) {
       const a = r() * TAU, d = randRange(r, 40, PLAY_RADIUS - 30);
       const x = Math.sin(a) * d, z = Math.cos(a) * d;
       if (!clear(x, z, 20)) continue;
@@ -255,7 +255,7 @@ export class World {
       this.colliders.add({ kind: 'box', x, z, hx: 1.4 * s, hz: 0.45 * s, yaw, y0: y - 1, y1: y + 4.2 * s });
     }
     // Small ruin clusters (broken columns + blocks) for cover.
-    for (let c = 0; c < 9; c++) {
+    for (let c = 0; c < 20; c++) {
       const a = r() * TAU, d = randRange(r, 50, PLAY_RADIUS - 30);
       const cx = Math.sin(a) * d, cz = Math.cos(a) * d;
       if (!clear(cx, cz, 26)) continue;
@@ -288,14 +288,14 @@ export class World {
       p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * 0.7, p.getZ(i) * s);
     }
     rockGeo.computeVertexNormals();
-    const count = 220;
+    const count = 480;
     const rocks = new THREE.InstancedMesh(rockGeo, m.stoneDark, count);
     const mtx = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
     let n = 0;
     for (let i = 0; i < count; i++) {
-      const a = r() * TAU, d = randRange(r, 15, 520);
+      const a = r() * TAU, d = randRange(r, 15, PLAY_RADIUS + 80);
       const x = Math.sin(a) * d, z = Math.cos(a) * d;
       if (!clear(x, z, 10)) continue;
       const s = Math.pow(r(), 2.2) * 2.6 + 0.3;
@@ -312,7 +312,7 @@ export class World {
     this.group.add(rocks);
 
     // Red pennants along ridges, blue team standards near the spawn.
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 50; i++) {
       const a = r() * TAU, d = randRange(r, 25, PLAY_RADIUS);
       const x = Math.sin(a) * d, z = Math.cos(a) * d;
       if (!clear(x, z, 15)) continue;

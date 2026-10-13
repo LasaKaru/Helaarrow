@@ -37,6 +37,7 @@ import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
+import { Outposts } from './Outposts';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
@@ -202,6 +203,7 @@ export class Game implements GameContext {
   trailer!: Trailer;
   thrown!: Thrown;
   trial!: TrialRunner;
+  outposts!: Outposts;
   private weaponGrants: WeaponId[] = readWeaponGrants();
   private weaponsSeen = false;
   private perfFrames = 0;
@@ -503,6 +505,30 @@ export class Game implements GameContext {
       waveStinger: () => { self.audio.stinger('wave'); self.audio.horn(); },
       victory: () => self.audio.victory('banner'),
     });
+    this.outposts = new Outposts({
+      get authority() { return self.authority; },
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active,
+      playerPos: () => self.player.pos,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
+      spawn: (kind, x, z, masked) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        if (masked) e.setMask(Math.floor(Math.random() * MASKS.length));
+        return e.id;
+      },
+      alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
+      banner: (a, b) => self.hud.showBanner(a, b, 3.5),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, item, xp) => {
+        self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+        if (xp) self.gainXp(xp);
+        self.audio.victory('discovery');
+      },
+      pickup: (p) => { self.audio.pickup(); self.effects.spawnBeam(p, 14, 1, 0x8f6bff); },
+      save: () => self.saveNow(true),
+    });
+    this.scene.add(this.outposts.group);
     this.spawnWildlife();
     this.loadingScreen = new LoadingScreen(container);
     this.colossus = new ColossusEvent({
@@ -769,6 +795,7 @@ export class Game implements GameContext {
       captured: this.siege.sites.filter((s) => s.state === 2).map((s) => s.id),
       victory: this.siege.phase === 'victory',
       missions: this.missions.doneIds(),
+      ...this.outposts.state(),
     };
     this.slotZones[this.zone.id] = progress;
     const p = this.player;
@@ -1082,6 +1109,9 @@ export class Game implements GameContext {
       this.hud.showBanner('ENDLESS SIEGE', 'Plant the banner. Hold as long as you can.', 4);
     }
     if (this.slot !== null) this.applyZoneProgress();
+    const zp = this.slot !== null ? this.slotZones[this.zone.id] : undefined;
+    if (mode === 'campaign' && !this.customMap) this.outposts.load(this.zone.id, { camps: zp?.camps ?? [], shrines: zp?.shrines ?? [] });
+    else this.outposts.clear();
     // First campaign run in Bone Meadows starts the guided tutorial.
     const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
     if (forceTutorial || firstRun) this.tutorial.start();
@@ -1876,6 +1906,7 @@ export class Game implements GameContext {
       const kind = e.kind === EnemyKind.Warden ? 'boss' : e.kind === EnemyKind.Brute ? 'brute' : 'enemy';
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
+    for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z)) out.push(o);
     for (const g of this.social.pingMarkers()) out.push({ kind: 'ping', x: g.x, z: g.z, label: g.label });
     if (this.colossus.active) out.push({ kind: 'boss', x: this.colossus.pos.x, z: this.colossus.pos.z, label: 'The Colossus' });
     if (this.waypoint) out.push({ kind: 'waypoint', x: this.waypoint[0], z: this.waypoint[1] });
@@ -1895,9 +1926,33 @@ export class Game implements GameContext {
         this.waypoint = w;
         if (w) this.effects.spawnBeam(new THREE.Vector3(w[0], this.world.heightAt(w[0], w[1]), w[1]), 40, 1.5, 0xf2c22e);
       },
+      travel: this.state === 'paused' && !this.net ? { points: this.travelPoints(), go: (p) => this.fastTravel(p) } : undefined,
     });
     this.mapView = view;
     this.menu.showCustom('map', view.el);
+  }
+
+  /** Fast-travel points (README §12.4): the zone start, reclaimed banners and freed camps. */
+  private travelPoints(): { label: string; x: number; z: number }[] {
+    const pts = [{ label: '🏁 Zone start', x: this.zone.spawn[0], z: this.zone.spawn[1] }];
+    this.siege.sites.forEach((s, i) => {
+      if (s.state === 2) pts.push({ label: `🚩 ${this.zone.siteNames[i] ?? `Banner ${i + 1}`}`, x: s.pos.x + 5, z: s.pos.z + 5 });
+    });
+    return [...pts, ...this.outposts.travelPoints()];
+  }
+
+  private fastTravel(p: { label: string; x: number; z: number }): void {
+    const near = [...this.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(this.player.pos) < 28);
+    if (near) {
+      this.hud.toast('Yakshas are too close to travel');
+      return;
+    }
+    this.player.exitVehicle();
+    this.player.spawn(p.x, p.z, this.player.yaw);
+    this.resume();
+    this.flash = 0.8;
+    this.effects.ring(this.player.pos, 6, 0x1e3bd6, 0.6);
+    this.hud.toast(`Travelled to ${p.label.replace(/^\S+\s/, '')}`);
   }
 
   private closeMapView(): void {
@@ -2797,6 +2852,7 @@ export class Game implements GameContext {
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
+    if (playing) this.outposts.update(dt, this.palette.uniforms.uWind.value);
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.
     this.presenceT -= realDt;

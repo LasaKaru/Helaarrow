@@ -11,6 +11,9 @@ export interface ZoneProgress {
   captured: number[];
   victory: boolean;
   missions: string[];
+  /** Freed Yaksha camps and found ink shrines (README §12.4). */
+  camps?: string[];
+  shrines?: string[];
 }
 
 /** One save slot (README §27). Everything is validated on load. */
@@ -44,6 +47,8 @@ function cleanProgress(raw: unknown): ZoneProgress {
     captured: Array.isArray(r.captured) ? r.captured.filter((n): n is number => isNum(n) && n >= 0 && n < 8).slice(0, 8) : [],
     victory: r.victory === true,
     missions: Array.isArray(r.missions) ? r.missions.filter((m): m is string => typeof m === 'string' && m.length <= 32).slice(0, 64) : [],
+    camps: Array.isArray(r.camps) ? r.camps.filter((m): m is string => typeof m === 'string' && m.length <= 32).slice(0, 32) : [],
+    shrines: Array.isArray(r.shrines) ? r.shrines.filter((m): m is string => typeof m === 'string' && m.length <= 32).slice(0, 64) : [],
   };
 }
 

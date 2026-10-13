@@ -59,7 +59,7 @@ export class Colossi {
       this.walkers.push({
         model,
         anim: defaultAnimInput(terrainHeight),
-        radius: 560 + i * 120,
+        radius: 760 + i * 130,
         angle: i * Math.PI + 0.8,
         speed: (i % 2 ? -1 : 1) * 0.0035,
         scale: look.scale,
@@ -69,7 +69,7 @@ export class Colossi {
     crow.root.scale.setScalar(26);
     this.haze(crow.root, 0.35);
     this.group.add(crow.root);
-    this.gliders.push({ crow, radius: 420, height: 230, angle: 0, speed: 0.012 });
+    this.gliders.push({ crow, radius: 620, height: 260, angle: 0, speed: 0.01 });
   }
 
   /** Fade a model's materials toward the fog so it sits in the far haze. */

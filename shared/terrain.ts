@@ -9,11 +9,13 @@
  */
 
 /** Radius of the playable area. Beyond it the terrain rises into a rim. */
-export const PLAY_RADIUS = 300;
+export const PLAY_RADIUS = 480;
 /** Where the outer rim of hills begins to rise. */
-export const RIM_START = 250;
-export const RIM_END = 420;
-export const RIM_HEIGHT = 28;
+export const RIM_START = 440;
+export const RIM_END = 650;
+export const RIM_HEIGHT = 34;
+/** Horizon scenery (mountain ranges, giant towers) sits this much further out than it was drawn for the old 300 m world. */
+export const HORIZON_SCALE = 1.45;
 
 export enum ZoneId {
   Meadows = 0,

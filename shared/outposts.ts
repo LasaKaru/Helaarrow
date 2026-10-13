@@ -1,0 +1,85 @@
+/**
+ * The outer ring (README §12.4). When the play area grew from 300 m to
+ * 480 m, each zone gained explorable content beyond its banner sites:
+ *
+ *   Yaksha camps  — fortified garrisons; clear one to free it for good, earn
+ *                   loot, and unlock it as a fast-travel point
+ *   Ink shrines   — inkwells hidden across the map; collect them all for a
+ *                   zone reward
+ *
+ * Positions are fixed data (camps) or seeded (shrines) so every player and
+ * every save sees the same world.
+ */
+import { ZoneId } from './terrain';
+import type { TrialWave } from './story';
+
+export interface CampDef {
+  id: string;
+  zone: ZoneId;
+  name: string;
+  x: number;
+  z: number;
+  /** Garrison: one wave [grunts, throwers, brutes, masked]. */
+  garrison: TrialWave;
+  reward: { shards: number; item?: string };
+}
+
+export interface ShrineDef {
+  id: string;
+  zone: ZoneId;
+  x: number;
+  z: number;
+}
+
+const camp = (zone: ZoneId, id: string, name: string, x: number, z: number, garrison: TrialWave, shards: number, item?: string): CampDef =>
+  ({ id, zone, name, x, z, garrison, reward: { shards, item } });
+
+export const CAMPS: readonly CampDef[] = [
+  camp(ZoneId.Meadows, 'mc-ridge', 'Ridge Bonefire', 360, 60, [6, 2, 1, 1], 140, 'tea'),
+  camp(ZoneId.Meadows, 'mc-castle', 'Under the Mesa Castle', -70, 400, [7, 2, 1, 2], 180, 'charm-feather'),
+  camp(ZoneId.Meadows, 'mc-gate', 'West Gate Warband', -360, -120, [6, 3, 1, 2], 170),
+  camp(ZoneId.Meadows, 'mc-south', 'South Cathedral Den', 110, -400, [8, 2, 2, 2], 220, 'quiver-lacquer'),
+  camp(ZoneId.Lanka, 'lc-stupa', 'Great Stupa Squatters', -280, 290, [7, 2, 1, 2], 180, 'tea'),
+  camp(ZoneId.Lanka, 'lc-ridge', 'Ella Ridge Lookout', 340, -230, [6, 3, 1, 2], 190, 'charm-elephant'),
+  camp(ZoneId.Lanka, 'lc-jungle', 'Jungle Drums', -380, -140, [8, 2, 2, 2], 210),
+  camp(ZoneId.Lanka, 'lc-falls', 'Above the Falls', 260, 340, [7, 3, 2, 3], 240, 'bow-dunu'),
+  camp(ZoneId.Wonders, 'wc-wall', 'Wall Breach', 380, -240, [8, 3, 1, 2], 200, 'tea'),
+  camp(ZoneId.Wonders, 'wc-andes', 'Andes Foothill Camp', -300, -360, [7, 3, 2, 2], 220, 'charm-sun'),
+  camp(ZoneId.Wonders, 'wc-dunes', 'Dune Raiders', 380, 260, [8, 2, 2, 3], 230),
+  camp(ZoneId.Wonders, 'wc-peak', 'Statue Peak Watch', -360, 260, [9, 3, 2, 3], 260, 'quiver-well'),
+];
+
+/** mulberry32 (kept local so shared code has no renderer imports). */
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export const SHRINES_PER_ZONE = 10;
+export const CAMP_TRIGGER = 85;
+export const SHRINE_RADIUS = 3.2;
+
+/** Seeded shrine spots in a ring from 120 m to 460 m, spread around the compass. */
+export function shrinesFor(zone: ZoneId): ShrineDef[] {
+  const r = rng(7700 + zone * 131);
+  const out: ShrineDef[] = [];
+  for (let i = 0; i < SHRINES_PER_ZONE; i++) {
+    const a = ((i + r() * 0.7) / SHRINES_PER_ZONE) * Math.PI * 2;
+    const d = 120 + r() * 340;
+    out.push({ id: `sh-${zone}-${i}`, zone, x: Math.round(Math.sin(a) * d), z: Math.round(Math.cos(a) * d) });
+  }
+  return out;
+}
+
+export function campsFor(zone: ZoneId): CampDef[] {
+  return CAMPS.filter((c) => c.zone === zone);
+}
+
+/** Shard bonus for collecting every shrine in a zone. */
+export const SHRINE_SET_REWARD = { shards: 300, item: 'charm-lotus' };

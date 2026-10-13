@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH } from '../../shared/terrain';
+
+/** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
+const WORLD_DENSITY = 2;
 import type { Palette } from '../render/Palette';
 import { toonRamp } from '../render/Materials';
 import type { ColliderGrid } from './Colliders';
@@ -181,11 +184,11 @@ export interface FoliageRule {
 const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
   [ZoneId.Meadows]: [
     { species: 'inkTree', count: 90, canopy: 0x2a2a2a, trunk: 0x1a1a1a, scale: [0.8, 1.5] },
-    { species: 'broadleaf', count: 70, canopy: 0x9a9a96, trunk: 0x3a3a3a, scale: [0.8, 1.4], maxRadius: 520 },
+    { species: 'broadleaf', count: 70, canopy: 0x9a9a96, trunk: 0x3a3a3a, scale: [0.8, 1.4], maxRadius: PLAY_RADIUS + 60 },
     { species: 'bush', count: 160, canopy: 0x6a6a66, scale: [0.6, 1.3] },
   ],
   [ZoneId.Lanka]: [
-    { species: 'palm', count: 260, canopy: 0x3f7a3a, trunk: 0x7a6248, scale: [0.85, 1.35], maxRadius: 480 },
+    { species: 'palm', count: 260, canopy: 0x3f7a3a, trunk: 0x7a6248, scale: [0.85, 1.35], maxRadius: PLAY_RADIUS + 20 },
     { species: 'banyan', count: 26, canopy: 0x2f6a34, trunk: 0x6a5a48, scale: [0.9, 1.4] },
     { species: 'silverOak', count: 70, canopy: 0x5f8a58, trunk: 0x8a7a68, where: (x) => x > 90, scale: [0.8, 1.2] },
     { species: 'bamboo', count: 60, canopy: 0x6a9a3a, trunk: 0x8aa04a, where: (_x, z) => z < -40, scale: [0.9, 1.3] },
@@ -193,7 +196,7 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
   ],
   [ZoneId.Wonders]: [
     { species: 'olive', count: 140, canopy: 0x7a8a5a, trunk: 0x5a4a3a, scale: [0.8, 1.4] },
-    { species: 'cypress', count: 70, canopy: 0x24482a, trunk: 0x4a3a2a, scale: [0.9, 1.5], maxRadius: 480 },
+    { species: 'cypress', count: 70, canopy: 0x24482a, trunk: 0x4a3a2a, scale: [0.9, 1.5], maxRadius: PLAY_RADIUS + 20 },
     { species: 'palm', count: 50, canopy: 0x5a7a3a, trunk: 0x8a7258, where: (x, z) => Math.hypot(x + 150, z + 20) < 140, scale: [0.9, 1.2] },
     { species: 'bush', count: 220, canopy: 0x6a7a4a, scale: [0.6, 1.3] },
   ],
@@ -219,7 +222,8 @@ export class Foliage {
       const mats: THREE.Matrix4[] = [];
       const maxR = rule.maxRadius ?? PLAY_RADIUS + 20;
       let tries = 0;
-      while (mats.length < rule.count && tries++ < rule.count * 30) {
+      const want = Math.round(rule.count * WORLD_DENSITY);
+      while (mats.length < want && tries++ < want * 30) {
         const a = r() * TAU, d = Math.sqrt(r()) * maxR;
         const x = Math.sin(a) * d, z = Math.cos(a) * d;
         if (rule.where && !rule.where(x, z)) continue;

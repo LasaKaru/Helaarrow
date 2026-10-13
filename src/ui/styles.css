@@ -645,3 +645,5 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 .weapon-card .weapon-big { font-size: 34px; text-align: center; }
 .weapon-card p { margin: 2px 0; }
 .weapon-card .stat { font-weight: 600; }
+.map-travel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.map-travel .btn { width: auto; }
