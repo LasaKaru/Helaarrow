@@ -26,6 +26,8 @@ export interface MissionHost {
   completed?(id: string): void;
   /** Festival events (Vesak, Perahera). */
   festival: Festivals;
+  /** Are Yakshas within `r` of a point (escorts cower)? */
+  threatNear?(pos: THREE.Vector3, r: number): boolean;
 }
 
 type Status = 'available' | 'active' | 'done';
@@ -38,6 +40,8 @@ interface Runtime {
   started: boolean;
   objects: THREE.Object3D[];
   relics: THREE.Mesh[];
+  /** Escort missions: the townsperson walking with you, and whether the ambush has sprung. */
+  escort?: { model: HeroModel; anim: AnimInput; pos: THREE.Vector3; yaw: number; ambushed: boolean; trail: THREE.Vector3[] };
 }
 
 interface Npc {
@@ -163,6 +167,7 @@ export class Missions {
     run.status = 'active';
     run.progress = 0;
     run.started = d.type !== 'delivery';
+    if (run.escort) this.dropEscort(run);
     run.timer = d.timeLimit ?? 0;
     this.activeId = d.id;
     this.host.banner(d.title.toUpperCase(), d.objective);
@@ -213,6 +218,40 @@ export class Missions {
       case 'perahera':
         this.host.festival.start(d.type);
         break;
+      case 'courier': {
+        const [x, z] = d.points[1];
+        this.beacon(run, x, z);
+        this.host.toast('On foot — no vehicles or crow form');
+        break;
+      }
+      case 'rooftop': {
+        d.points.forEach(([x, z], i) => {
+          const m = new THREE.Mesh(ringGeo, i === 0 ? this.ringNext : this.ringMat);
+          const next = d.points[Math.min(i + 1, d.points.length - 1)];
+          m.position.set(x, this.host.ctx.world.groundAt(x, z, 60) + (d.heights?.[i] ?? 1.8), z);
+          m.rotation.y = Math.atan2(next[0] - x, next[1] - z);
+          m.scale.setScalar(0.55);
+          this.group.add(m);
+          run.objects.push(m);
+        });
+        this.host.toast('Run, climb and zip through every ring — crow form voids the run');
+        break;
+      }
+      case 'escort': {
+        const giver = this.npcs.find((n) => n.def.mission === d.id);
+        const look = giver ? { ...giver.def.look, height: giver.def.look.height * 0.98 } : undefined;
+        if (look) {
+          const model = new HeroModel(look);
+          model.freeze();
+          model.rig.socketL.visible = false;
+          model.addTo(this.group);
+          const [sx, sz] = d.points[0];
+          run.escort = { model, anim: defaultAnimInput(terrainHeight), pos: new THREE.Vector3(sx + 1.5, terrainHeight(sx, sz), sz + 1.5), yaw: 0, ambushed: false, trail: [] };
+        }
+        const [x, z] = d.points[1];
+        this.beacon(run, x, z);
+        break;
+      }
       case 'delivery': {
         const [x, z] = d.points[1];
         this.beacon(run, x, z);
@@ -240,6 +279,7 @@ export class Missions {
     for (const r of run.relics) this.group.remove(r);
     run.objects = [];
     run.relics = [];
+    this.dropEscort(run);
   }
 
   private abandon(run: Runtime, why: string): void {
@@ -374,6 +414,80 @@ export class Missions {
         }
         break;
       }
+      case 'courier': {
+        if (p.isCrow || p.vehicle) {
+          this.abandon(run, 'No shortcuts! Talk to the giver to run it again.');
+          return;
+        }
+        const [x, z] = d.points[1];
+        if (Math.hypot(p.pos.x - x, p.pos.z - z) < 4) this.complete(run);
+        break;
+      }
+      case 'rooftop': {
+        if (p.isCrow) {
+          this.abandon(run, 'Crow form voids the run. Talk to the giver to try again.');
+          return;
+        }
+        const ring = run.objects[run.progress] as THREE.Mesh | undefined;
+        if (!ring) break;
+        ring.rotation.z += dt;
+        if (ring.position.distanceTo(p.pos.clone().setY(p.pos.y + 1)) < 3) {
+          run.progress++;
+          ring.visible = false;
+          this.host.ctx.audio.pickup();
+          this.host.ctx.effects.shardBurst(ring.position, 16, 5, 0xf2c22e);
+          const next = run.objects[run.progress] as THREE.Mesh | undefined;
+          if (next) next.material = this.ringNext;
+          else this.complete(run);
+        }
+        break;
+      }
+      case 'escort': {
+        const es = run.escort;
+        if (!es) break;
+        const [tx, tz] = d.points[1];
+        const [sx, sz] = d.points[0];
+        const total = Math.hypot(tx - sx, tz - sz) || 1;
+        const left = Math.hypot(tx - es.pos.x, tz - es.pos.z);
+        // Ambush halfway: Yakshas burst out of the alleys.
+        if (!es.ambushed && left < total * 0.55) {
+          es.ambushed = true;
+          for (let i = 0; i < 3; i++) {
+            const a = (i / 3) * TAU + 0.4;
+            this.host.requestSpawn(i === 0 ? EnemyKind.Brute : EnemyKind.Grunt, es.pos.x + Math.sin(a) * 9, es.pos.z + Math.cos(a) * 9);
+          }
+          this.host.toast('Ambush! Keep them safe!');
+          this.host.ctx.bark('panic', es.pos.clone().setY(es.pos.y + 2), 'woman', 'escort', 3, 4);
+        }
+        // Follow the player's footsteps (a walkable trail), but cower while Yakshas are close.
+        const dp = Math.hypot(p.pos.x - es.pos.x, p.pos.z - es.pos.z);
+        const last = es.trail[es.trail.length - 1];
+        if (p.grounded && !p.climbing && (!last || Math.hypot(p.pos.x - last.x, p.pos.z - last.z) > 1.5)) es.trail.push(p.pos.clone());
+        if (es.trail.length > 400) es.trail.shift();
+        while (es.trail.length && Math.hypot(es.trail[0].x - es.pos.x, es.trail[0].z - es.pos.z) < 0.9) es.trail.shift();
+        const threat = this.host.threatNear?.(es.pos, 7) ?? false;
+        let speed = 0;
+        const goal = es.trail[0];
+        if (!threat && goal && dp > 2.2) {
+          speed = Math.min(5.2, Math.max(1.5, dp * 0.8));
+          es.yaw = dampAngle(es.yaw, Math.atan2(goal.x - es.pos.x, goal.z - es.pos.z), 8, dt);
+          es.pos.x += Math.sin(es.yaw) * speed * dt;
+          es.pos.z += Math.cos(es.yaw) * speed * dt;
+          this.host.ctx.world.colliders.resolve(es.pos, 0.35, 1.7);
+        } else if (dp <= 2.2) es.yaw = dampAngle(es.yaw, Math.atan2(p.pos.x - es.pos.x, p.pos.z - es.pos.z), 3, dt);
+        es.pos.y = terrainHeight(es.pos.x, es.pos.z);
+        const a = es.anim;
+        a.dt = dt;
+        a.speed = speed;
+        a.sprint = speed > 4;
+        a.emote = threat ? POSE.cower : -1;
+        a.emoteT += dt;
+        es.model.root.position.copy(es.pos);
+        es.model.root.rotation.y = es.yaw;
+        es.model.update(a, new THREE.Vector3(0, 0, 1), false);
+        if (left < 5) this.complete(run);
+        break;
+      }
       case 'delivery': {
         if (!run.started && p.driving) {
           run.started = true;
@@ -408,9 +522,24 @@ export class Missions {
       }
       case 'delivery':
         return { text: `${run.started ? d.objective : 'Get into a vehicle'}${timer}`, target: run.started ? d.points[1] : d.points[0] };
+      case 'courier':
+        return { text: `${d.objective}${timer}`, target: d.points[1] };
+      case 'rooftop': {
+        const ring = run.objects[run.progress];
+        return { text: `${d.objective} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
+      }
+      case 'escort':
+        return { text: `${d.objective}${timer}`, target: d.points[1] };
       default:
         return { text: d.objective, target: d.points[0] };
     }
+  }
+
+  private dropEscort(run: Runtime): void {
+    if (!run.escort) return;
+    run.escort.model.removeFrom(this.group);
+    run.escort.model.dispose();
+    run.escort = undefined;
   }
 
   /** Ids of finished missions (saving). */

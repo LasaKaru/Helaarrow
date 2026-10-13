@@ -413,6 +413,7 @@ export class Game implements GameContext {
     });
     this.missions = new Missions({
       get festival() { return game.festivals; },
+      threatNear: (pos, r) => [...game.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
       get ctx() { return game; },
       get player() { return game.player; },
       get inventory() { return game.inventory; },

@@ -3,7 +3,8 @@ import { heroById } from './heroes';
 import type { PlayerLook } from './protocol';
 import { DEFAULT_LOOK } from './protocol';
 
-export type MissionType = 'hunt' | 'relics' | 'race' | 'delivery' | 'vesak' | 'perahera';
+/** courier: on foot to a point in time; rooftop: rings on foot through the city; escort: walk a townsperson to safety. */
+export type MissionType = 'hunt' | 'relics' | 'race' | 'delivery' | 'vesak' | 'perahera' | 'courier' | 'rooftop' | 'escort';
 
 export interface MissionDef {
   id: string;
@@ -41,6 +42,21 @@ const inCity = (zone: ZoneId, dx: number, dz: number): [number, number] => [CITI
 const cityRing = (zone: ZoneId, n: number, r: number): [number, number][] =>
   Array.from({ length: n }, (_, i) => inCity(zone, Math.round(Math.sin((i / n) * Math.PI * 2) * r), Math.round(Math.cos((i / n) * Math.PI * 2) * r)));
 
+const RR = (zone: ZoneId): number => Math.round(CITIES[zone].r * 0.58);
+const RW = (zone: ZoneId): number => CITIES[zone].r - 3;
+/** On the ring street at angle `a`. */
+const ringAt = (zone: ZoneId, a: number): [number, number] => inCity(zone, Math.round(Math.sin(a) * RR(zone)), Math.round(Math.cos(a) * RR(zone)));
+/** Inside the gate at angle `a` (0 north, π/2 east…). */
+const gateAt = (zone: ZoneId, a: number): [number, number] => inCity(zone, Math.round(Math.sin(a) * (RW(zone) - 5)), Math.round(Math.cos(a) * (RW(zone) - 5)));
+/** On top of a gatehouse pillar. */
+const gateTop = (zone: ZoneId, a: number): [number, number] => inCity(zone, Math.round(Math.sin(a) * RW(zone) + Math.cos(a) * 4.5), Math.round(Math.cos(a) * RW(zone) - Math.sin(a) * 4.5));
+/** A rooftop run: round the ring street, up a gatehouse, back to the plaza. */
+const runRoute = (zone: ZoneId, start: number): [number, number][] => [
+  ringAt(zone, start), ringAt(zone, start + 0.5), ringAt(zone, start + 1.0), gateTop(zone, Math.round((start + 1.4) / (Math.PI / 2)) * (Math.PI / 2)),
+  ringAt(zone, start + 2.0), ringAt(zone, start + 2.5), ringAt(zone, start + 3.0), inCity(zone, 0, 9),
+];
+const RUN_HEIGHTS = [1.8, 1.8, 1.8, 1.6, 1.8, 1.8, 1.8, 1.8];
+
 /** Act V allies (README §12.5): they live in the secret cities and fight beside you once you have helped them. */
 export const ALLY_NPCS = ['edmund', 'leela', 'ada'] as const;
 
@@ -51,6 +67,9 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'ama', name: 'Crow-keeper Ama', role: 'Trainer of ink crows', pos: [24, -40], yaw: -0.6, mission: 'm-crowrace', look: villager({ hair: '#111111', top: '#2a2a32', skirt: '#4a4a52', legs: '#2a2a32', hairStyle: 'long', outfit: 'pants', capeStyle: 'scarf', cape: '#111111', headgear: 'hood' }) },
       { id: 'mala', name: 'Courier Mala', role: 'Fastest wheels in Hela', pos: [16, -60], yaw: -1.2, mission: 'm-dispatch', look: villager({ hair: '#5a2a12', top: '#f2a01e', skirt: '#3a2a1a', legs: '#2a2a2a', hairStyle: 'ponytail', outfit: 'pants', headgear: 'hat' }) },
       { id: 'edmund', name: 'Edmund', role: 'Last of the Ravensmoor watch', pos: inCity(ZoneId.Meadows, -9, 9), yaw: 2.4, mission: 'm-bells', look: heroById('edmund').look },
+      { id: 'gwen', name: 'Gwen of the Crooked Tankard', role: 'Ravensmoor tavern keeper', pos: inCity(ZoneId.Meadows, 9, 9), yaw: -2.4, mission: 'm-letter', look: villager({ skin: '#f1c9a5', hair: '#a8743a', top: '#e8dcc0', skirt: '#6a3a1a', legs: '#4a3a2a', hairStyle: 'bun', outfit: 'skirt', headgear: 'none' }) },
+      { id: 'tom', name: 'Tom the Lamplighter', role: 'Knows every roof in town', pos: inCity(ZoneId.Meadows, -11, -3), yaw: 1.6, mission: 'm-lamps', look: villager({ skin: '#e0ac86', hair: '#3a2a1a', top: '#5a6a3a', skirt: '#3a2a1a', legs: '#3a2a1a', hairStyle: 'short', outfit: 'pants', headgear: 'hat', height: 0.96 }) },
+      { id: 'agnes', name: 'Widow Agnes', role: 'Too frightened to walk alone', pos: inCity(ZoneId.Meadows, 3, -11), yaw: 0.2, mission: 'm-escort', look: villager({ skin: '#e8c4a0', hair: '#d0d0d0', top: '#3a2a3a', skirt: '#2a1a2a', legs: '#1a1a1a', hairStyle: 'bun', outfit: 'robe', headgear: 'hood', height: 0.93 }) },
       { id: 'tissa', name: 'Tissa the Collector', role: 'Hunter of lost relics', pos: [-20, -48], yaw: 0.9, mission: 'm-relics', look: villager({ skin: '#a96f45', hair: '#2a1a12', top: '#6a5a3a', skirt: '#4a3a2a', legs: '#3a2a1a', hairStyle: 'bun', outfit: 'skirt' }) },
     ],
     missions: [
@@ -58,6 +77,9 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'm-crowrace', type: 'race', title: 'Feathers on the Wind', pitch: 'Become the crow and pass through every ink ring before the sand runs out. My birds did it in forty breaths!', objective: 'Fly through the ink rings as a crow', done: 'Swift as my best bird. This feather is yours.', points: [[30, -10], [70, 30], [90, 90], [40, 140], [-30, 150], [-90, 100], [-80, 30], [-30, -20]], heights: [18, 26, 22, 30, 24, 20, 28, 16], timeLimit: 60, reward: { shards: 90, item: 'charm-feather' } },
       { id: 'm-dispatch', type: 'delivery', title: 'Urgent Dispatch', pitch: 'Take a tuk-tuk to the Fallen Tablets with this sealed scroll. The Yakshas read slowly — you have ninety seconds.', objective: 'Drive the scroll to the Fallen Tablets', done: 'Delivered with seconds to spare!', points: [[10, -58], [-118, 112]], timeLimit: 90, reward: { shards: 80, item: 'tea' } },
       { id: 'm-bells', type: 'relics', title: 'The Silent Bells', pitch: 'When Ravensmoor fell, the watch hid the clappers of the old bells all over town so no traitor could ring them. Find five, and the watch can call the city to arms again.', objective: 'Collect the hidden bell clappers in Ravensmoor', done: 'Five clappers. Ravensmoor will hear its bells again. My bow is yours, archer.', points: [inCity(ZoneId.Meadows, 0, 0)], count: 5, reward: { shards: 220, item: 'quiver-well' } },
+      { id: 'm-letter', type: 'courier', title: 'A Letter for the Watch', pitch: 'The watch captain at the north gate needs this letter before the bell — run it over, love. On foot, mind; the cobbles are quicker than you think.', objective: 'Run the letter to the north gate of Ravensmoor', done: 'Delivered before the bell! Your next ale is on the house.', points: [inCity(ZoneId.Meadows, 9, 9), gateAt(ZoneId.Meadows, 0)], timeLimit: 45, reward: { shards: 120, item: 'tea' } },
+      { id: 'm-lamps', type: 'rooftop', title: 'Lamplighter’s Run', pitch: 'I light Ravensmoor’s lamps faster than any man alive — over the gatehouse and back. Beat my time through the rings, no crow tricks.', objective: 'Run through the rings around Ravensmoor', done: 'Ha! Faster than me. The lamps are yours to light, archer.', points: runRoute(ZoneId.Meadows, 0.4), heights: RUN_HEIGHTS, timeLimit: 120, reward: { shards: 160, item: 'charm-feather' } },
+      { id: 'm-escort', type: 'escort', title: 'Safe Passage', pitch: 'My son keeps the east gate. The streets are not safe any more… would you walk with me, archer? Slowly, please.', objective: 'Walk Widow Agnes safely to the east gate', done: 'Bless you, child. Here — my husband’s old charm.', points: [inCity(ZoneId.Meadows, 3, -11), gateAt(ZoneId.Meadows, Math.PI / 2)], timeLimit: 150, reward: { shards: 180, item: 'charm-lotus' } },
       { id: 'm-relics', type: 'relics', title: 'Shards of the Inkstone', pitch: 'The First Scribe’s inkstone shattered over Obelisk Hollow. Find five glowing shards for me.', objective: 'Collect inkstone shards in Obelisk Hollow', done: 'Five shards! The inkstone remembers.', points: [[132, 150]], count: 5, reward: { shards: 140, item: 'quiver-lacquer' } },
     ],
   },
@@ -69,6 +91,9 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'gunapala', name: 'Gunapala', role: 'Vesak dansal keeper', pos: [-42, 12], yaw: 2.0, mission: 'l-vesak', look: villager({ skin: '#a96f45', hair: '#d8d8d8', top: '#f4f2ec', skirt: '#f4f2ec', legs: '#f4f2ec', hairStyle: 'short', outfit: 'robe', headgear: 'none', height: 0.95 }) },
       { id: 'sirisena', name: 'Basnayake Nilame Sirisena', role: 'Custodian of the Perahera', pos: [-24, -4], yaw: 0.6, mission: 'l-perahera', look: villager({ skin: '#b9784f', hair: '#2a1a12', top: '#f4f2ec', skirt: '#e2a72e', legs: '#f4f2ec', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', cape: '#e2a72e', headgear: 'hat' }) },
       { id: 'leela', name: 'Leela', role: 'Harbour pilot of Galle Fort', pos: inCity(ZoneId.Lanka, 9, -9), yaw: -0.8, mission: 'l-ramparts', look: heroById('leela').look },
+      { id: 'farah', name: 'Farah of the Spice House', role: 'Galle Fort merchant', pos: inCity(ZoneId.Lanka, 9, 9), yaw: -2.4, mission: 'l-manifest', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#f2c22e', skirt: '#2a8a7a', legs: '#e8e0d0', hairStyle: 'long', outfit: 'skirt', headgear: 'none' }) },
+      { id: 'kumar', name: 'Kumar the Runner', role: 'Fastest feet on the ramparts', pos: inCity(ZoneId.Lanka, -11, -3), yaw: 1.6, mission: 'l-sprint', look: villager({ skin: '#8d5a3b', hair: '#111111', top: '#ffffff', skirt: '#2a4a8a', legs: '#2a4a8a', hairStyle: 'short', outfit: 'pants', headgear: 'none' }) },
+      { id: 'nila-de-silva', name: 'Nalini de Silva', role: 'A merchant’s daughter', pos: inCity(ZoneId.Lanka, 3, -11), yaw: 0.2, mission: 'l-escort', look: villager({ skin: '#c98e62', hair: '#2a1a12', top: '#d0305a', skirt: '#f4f0e6', legs: '#e8e0d0', hairStyle: 'ponytail', outfit: 'skirt', headgear: 'hat', height: 0.95 }) },
       { id: 'nimali', name: 'Nimali the Tracker', role: 'Highland hunter', pos: [-8, 30], yaw: -2.2, mission: 'l-kumbha', look: villager({ skin: '#a96f45', hair: '#111111', top: '#2f6b34', skirt: '#3a3a2a', legs: '#2a2a1a', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'short', cape: '#2f6b34' }) },
     ],
     missions: [
@@ -78,6 +103,9 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'l-vesak', type: 'vesak', title: 'Vesak Night', pitch: 'It is the full moon of Vesak, but the Yakshas snuffed our lanterns. Light the eight Vesak koodu with fire. Crimson arrows will do.', objective: 'Light the Vesak lanterns with Crimson arrows', done: 'The village glows again. Come, eat at the dansal: it is free tonight!', points: [[-40, 30]], reward: { shards: 160, item: 'tea' } },
       { id: 'l-perahera', type: 'perahera', title: 'The Esala Perahera', pitch: 'The Perahera must reach the Lion Gate: the tusker, the dancers, the drummers. Yakshas will try to break it. Walk with us and keep the lead tusker safe.', objective: 'Escort the Perahera to the Lion Gate', done: 'The procession arrived in glory. The highlands will sing of your bow.', points: [[0, 111]], reward: { shards: 220, item: 'charm-elephant' } },
       { id: 'l-ramparts', type: 'race', title: 'Lamps on the Ramparts', pitch: 'Every night I fly the ramparts to check the harbour lamps. Become the crow and keep up with me — the smugglers watch for slow lamps.', objective: 'Fly through the rings around Galle Fort as a crow', done: 'Faster than the monsoon wind! I will sail with you — and shoot with you.', points: cityRing(ZoneId.Lanka, 8, 72), heights: [14, 20, 26, 18, 30, 22, 16, 24], timeLimit: 70, reward: { shards: 220, item: 'charm-feather' } },
+      { id: 'l-manifest', type: 'courier', title: 'The Spice Manifest', pitch: 'The harbour clerk at the west gate must stamp this manifest before the tide turns. Run, archer — tuk-tuks are too slow in these lanes.', objective: 'Run the manifest to the west gate of Galle Fort', done: 'Stamped in time! Cinnamon money for you.', points: [inCity(ZoneId.Lanka, 9, 9), gateAt(ZoneId.Lanka, Math.PI * 1.5)], timeLimit: 45, reward: { shards: 120, item: 'tea' } },
+      { id: 'l-sprint', type: 'rooftop', title: 'Rampart Sprint', pitch: 'Every boy in Galle has tried to beat me round the fort. Through the rings and over the gate — think you can?', objective: 'Run through the rings around Galle Fort', done: 'Nobody has ever done that! Take my lucky feather.', points: runRoute(ZoneId.Lanka, 1.2), heights: RUN_HEIGHTS, timeLimit: 120, reward: { shards: 160, item: 'charm-feather' } },
+      { id: 'l-escort', type: 'escort', title: 'The Merchant’s Daughter', pitch: 'Father says I must not walk to the north gate alone, with the Red Quill about. Would you come with me?', objective: 'Walk Nalini safely to the north gate', done: 'Thank you! Father will hear how brave you were.', points: [inCity(ZoneId.Lanka, 3, -11), gateAt(ZoneId.Lanka, 0)], timeLimit: 150, reward: { shards: 180, item: 'charm-elephant' } },
       { id: 'l-kumbha', type: 'hunt', title: 'The Terrace Trampler', pitch: 'A huge Yakka is crushing the tea rows above the estate. Bring it down.', objective: 'Banish the Terrace Trampler on the tea hills', done: 'The pluckers can return. Thank you, archer.', points: [[170, -20]], reward: { shards: 130, item: 'bow-dunu' } },
     ],
   },
@@ -87,6 +115,9 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'marcus', name: 'Gladiator Marcus', role: 'Last of the arena', pos: [6, -120], yaw: -0.3, mission: 'w-bull', look: villager({ skin: '#c98e62', hair: '#2a1a12', top: '#8a6a3a', skirt: '#b5121b', legs: '#5a4a3a', hairStyle: 'short', outfit: 'skirt', capeStyle: 'short', cape: '#b5121b' }) },
       { id: 'inti', name: 'Courier Inti', role: 'Runner of the high roads', pos: [-4, -152], yaw: 0.0, mission: 'w-courier', look: villager({ skin: '#a96f45', hair: '#111111', top: '#e0102f', skirt: '#f2a01e', legs: '#2a2a2a', hairStyle: 'twin', outfit: 'pants', headgear: 'none' }) },
       { id: 'ada', name: 'Ada', role: 'Inspector of the Kingsbridge watch', pos: inCity(ZoneId.Wonders, -9, -9), yaw: 0.8, mission: 'w-ripper', look: heroById('ada').look },
+      { id: 'pip', name: 'Pip the Newsboy', role: 'Sells the Kingsbridge Gazette', pos: inCity(ZoneId.Wonders, 9, 9), yaw: -2.4, mission: 'w-paper', look: villager({ skin: '#f1c9a5', hair: '#6b4a2a', top: '#4a4a5a', skirt: '#2a2a32', legs: '#2a2a32', hairStyle: 'short', outfit: 'pants', headgear: 'hat', height: 0.9, build: 0.86 }) },
+      { id: 'sweep', name: 'Bert the Sweep', role: 'Chimney sweep, roof runner', pos: inCity(ZoneId.Wonders, -11, -3), yaw: 1.6, mission: 'w-chimney', look: villager({ skin: '#e0ac86', hair: '#1a1a1a', top: '#2a2a2a', skirt: '#1a1a1a', legs: '#1a1a1a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
+      { id: 'hale', name: 'Dr. Hale', role: 'The fog district’s physician', pos: inCity(ZoneId.Wonders, 3, -11), yaw: 0.2, mission: 'w-escort', look: villager({ skin: '#f1d0b5', hair: '#8a8a8a', top: '#1a1a24', skirt: '#2a2a2a', legs: '#1a1a1a', hairStyle: 'short', outfit: 'robe', headgear: 'hat', height: 1.0 }) },
       { id: 'chen', name: 'Wind-reader Chen', role: 'Watcher of the Wall', pos: [-40, -130], yaw: 1.2, mission: 'w-race', look: villager({ skin: '#e8c29a', hair: '#111111', top: '#1e3bd6', skirt: '#1a1a2a', legs: '#1a1a2a', hairStyle: 'bun', outfit: 'robe', capeStyle: 'scarf', cape: '#e0102f' }) },
     ],
     missions: [
@@ -94,6 +125,9 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'w-bull', type: 'hunt', title: 'The Bronze Bull', pitch: 'A bronze-crowned brute stalks the Garden of the Taj. Face it, as I once faced the lions.', objective: 'Banish the Bronze Bull in the Taj gardens', done: 'A worthy fight. Take my old charm.', points: [[-150, -90]], reward: { shards: 140, item: 'charm-sun' } },
       { id: 'w-courier', type: 'delivery', title: 'Message to the Wall', pitch: 'Drive this message to the Wall Gate before the beacons are lit — eighty seconds!', objective: 'Drive the message to the Great Wall gate', done: 'Message received. The beacons stay dark tonight.', points: [[-13, -130], [160, 118]], timeLimit: 80, reward: { shards: 100, item: 'tea' } },
       { id: 'w-ripper', type: 'hunt', title: 'The Fog Ripper', pitch: 'Something with too many teeth walks Kingsbridge’s back lanes when the fog is thick. Three of my constables went in. None came out. Find it, archer.', objective: 'Banish the Fog Ripper in the lanes of Kingsbridge', done: 'Case closed. Kingsbridge owes you, and so do I — I will watch your back from now on.', points: [inCity(ZoneId.Wonders, 30, -24)], reward: { shards: 240, item: 'charm-sun' } },
+      { id: 'w-paper', type: 'courier', title: 'Extra! Extra!', pitch: 'The magistrate’s clerk at the south gate pays double for the first Gazette. I’ve got a stitch — run it for me, guv?', objective: 'Run the Gazette to the south gate of Kingsbridge', done: 'Double pay! Half’s yours, fair’s fair.', points: [inCity(ZoneId.Wonders, 9, 9), gateAt(ZoneId.Wonders, Math.PI)], timeLimit: 45, reward: { shards: 120, item: 'tea' } },
+      { id: 'w-chimney', type: 'rooftop', title: 'The Sweep’s Dash', pitch: 'Chim-chiminey! I can cross Kingsbridge without touching the cobbles twice. Through my rings, over the gatehouse, and back — go!', objective: 'Run through the rings around Kingsbridge', done: 'Blimey, you’re quick! Have my lucky brush-feather.', points: runRoute(ZoneId.Wonders, 2.2), heights: RUN_HEIGHTS, timeLimit: 120, reward: { shards: 160, item: 'charm-feather' } },
+      { id: 'w-escort', type: 'escort', title: 'The Doctor’s Rounds', pitch: 'A child is sick by the east gate, and the fog is full of teeth tonight. Walk with me, archer — I cannot hold a bow and a bag at once.', objective: 'Walk Dr. Hale safely to the east gate', done: 'Just in time. The child will live — thanks to you.', points: [inCity(ZoneId.Wonders, 3, -11), gateAt(ZoneId.Wonders, Math.PI / 2)], timeLimit: 150, reward: { shards: 180, item: 'charm-sun' } },
       { id: 'w-race', type: 'race', title: 'Dragon’s Spine', pitch: 'Fly the Great Wall from tower to tower as a crow. The wind will help the brave.', objective: 'Fly through the rings along the Great Wall', done: 'You rode the dragon’s spine! Here is your reward.', points: [[180, -150], [215, -90], [225, -10], [195, 60], [180, 130], [210, 210]], heights: [20, 26, 22, 30, 24, 28], timeLimit: 50, reward: { shards: 110, item: 'bow-swift' } },
     ],
   },
