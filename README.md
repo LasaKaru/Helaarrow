@@ -21,7 +21,7 @@
 
 ## 🎮 Play & Develop (v0.3)
 
-This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **three zones**, a **seven-chapter story**, **six heroes** with skill trees, **five vehicles** and a rideable train, **parkour**, **dynamic weather**, **boss fights**, **festivals and wildlife**, **4-player co-op**, **PvP Banner War**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack**, **five interface languages**, and **photo and trailer modes**.
+This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **three large zones** (480 m radius each, with Yaksha camps, ink shrines and fast travel), a **four-act, nineteen-chapter campaign** with arena trials and a finale, **six heroes** with skill trees, a **bow plus four melee and thrown weapons**, **five vehicles** and a rideable train, **parkour**, **dynamic weather**, **boss fights**, **festivals and wildlife**, **4-player co-op**, **PvP Banner War**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack**, **19 interface languages**, and **photo and trailer modes**.
 
 <p align="center">
   <img src="docs/screenshots/intro-sigiriya.jpg" width="49%" alt="Intro shot: Sigiriya's Lion Rock with a colossus walking on the horizon" />
@@ -54,7 +54,7 @@ npm run build && npm start   # → http://localhost:8787
 
 Desktop build (Electron, with optional Steamworks): `npm run desktop:prepare`, then follow [desktop/README.md](desktop/README.md).
 
-Quality gates: `npm run typecheck` · `npm test` (Vitest, 112 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
+Quality gates: `npm run typecheck` · `npm test` (Vitest, 125 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
 
 The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen.
 
@@ -89,6 +89,8 @@ Giant colossi walk the horizon of every zone. Each zone has its own palette tint
 |---|---|---|
 | Move / look | WASD / mouse | Left / right stick |
 | Draw → loose arrow | **Hold LMB**, release (release inside the white-ring window = **Perfect Shot**) | RT |
+| Melee / thrown weapon: combo · heavy | Tap LMB · hold LMB and release | RT |
+| Switch weapon (Bow, Kastane, Chakram, Vel, Gada) | N or ` | LB + RB |
 | Aim zoom | RMB | LT |
 | Inks: Bone / Crimson / Azure / Dream | 1 / 2 / 3 / 4, mouse wheel | D-pad |
 | Sprint · Jump/Glide · Crouch/Slide · Dodge | Shift · Space (hold in air) · C · Alt/X | L3 · A · B (hold) · B |
@@ -112,7 +114,8 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 ### What's in the game
 
 **Story and world**
-- **Story:** seven chapters with in-engine cutscenes, run by talking to characters in each zone. The tutorial covers the first ten minutes.
+- **Campaign:** four acts and nineteen chapters, from the Trial of the Kastane in the meadow to the Last Page in the Colosseum, with in-engine cutscenes. Steps include arena trials (waves of Yakshas, sometimes timed), weapon trials, mission chains, headshot / reaction / mask goals and hero-level gates. Chapters can reward weapons early. Older saves carry over by chapter id. The tutorial covers the first ten minutes.
+- **A bigger world:** every zone now reaches 480 m (was 300 m). The old horizon ruins and great stupas are reachable landmarks. The outer ring holds 4 Yaksha camps per zone (clear the garrison to free it for good) and 10 ink shrines per zone (find them all for a reward). Fast travel from the world map to the zone start, reclaimed banners and freed camps.
 - **Missions:** four givers per zone. Mission types are elite hunts, relic hunts, crow-form ring races and timed deliveries.
 - **Weather:** clear, rain, mist, storm and dust follow a deterministic schedule shared by everyone in a room. Weather changes the ink: rain smears, mist narrows Yaksha sight, storms throw lightning, dust tints the paper. Rain also counts as a soak for ink reactions and puts out fires faster.
 - **Day and night, festivals and wildlife:** Vesak lanterns and a Perahera procession with elephants, dancers and drummers. Elephants, peafowl, macaques, leopards, deer, egrets and other animals react to you, and each one is recorded in the codex.
@@ -121,6 +124,8 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 
 **Combat and heroes**
 - **Four inks:** each changes the arrow and the whole world palette.
+- **Damage that lands:** a full-draw body arrow takes half a grunt; a headshot or perfect shot banishes it. Critical hits (10% base, ×1.8). In co-op the host no longer caps other players' hits.
+- **Weapons:** the Kastane (Sri Lankan sword, fast combo, spin heavy), Chakram (thrown ring that cuts through a line and returns), Vel (long spear, javelin heavy) and Gada (war mace, ground slam that cracks masks). Unlocked by hero level or story rewards; damage grows with level; Arsenal tab in the inventory. Blades and throws work in co-op and Banner War.
 - **Ink reactions:** combining inks on one Yaksha triggers steam, wildfire, overgrowth, shatter, pinned or thorns.
 - **Powers and sigils:** five powers (choose three) plus the Thunder Sigil ultimate. Brush Sigils are shapes you draw to cast.
 - **Sanni-mask Yakshas:** six masks (Naga, Gini Jala, Kora, Bihiri, Maru, Deva) with their own traits. Attacks are telegraphed.
@@ -151,7 +156,7 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 
 **Presentation and platform**
 - **Adaptive soundtrack:** a procedural band (drone, pad, bansuri-style flute, plucked strings, Geta Bera drums, thalam cymbals) plays in each zone's scale. It follows the action through explore, night, combat, siege, boss, story, festival and war cues. Stingers mark waves, banners, level ups and discoveries.
-- **Languages:** English, Sinhala (සිංහල), Tamil (தமிழ்), Hindi (हिन्दी) and Spanish, with Noto fonts. Story and lore text is still English.
+- **Languages (19):** English, Simplified and Traditional Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, Korean, Turkish, Italian, Ukrainian, Thai, Vietnamese, Sinhala, Tamil and Hindi, with Noto fonts for every script. The first launch follows the browser language. Story and lore text is still English.
 - **Performance:** LOD, impostors, dynamic resolution, quality presets and a loading screen with tips. Full gamepad support and a Steam Deck layout.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Desktop:** an Electron build with an embedded server for LAN co-op and optional Steamworks achievements and rich presence.
@@ -172,7 +177,9 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |
-| Localisation (en, si, ta, hi, es); accessibility options | ✅ |
+| Localisation (19 languages); accessibility options | ✅ |
+| Melee and thrown weapons; damage rebalance and crits | ✅ |
+| Four-act campaign with trials and finale; 480 m zones with camps, shrines and fast travel | ✅ |
 | Opt-in error reporting and analytics | ✅ |
 | Electron desktop build + Steamworks scaffolding | ✅ (store release: §30, §32) |
 

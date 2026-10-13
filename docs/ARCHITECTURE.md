@@ -41,6 +41,8 @@ shared/                 Pure data + logic, shared by client, server and tests
   music.ts              Adaptive score rules: zone themes, cues, talas, phrases, stingers
   telemetry.ts          Opt-in report schema, scrubbing, validation, aggregate
   camerapath.ts         Trailer camera splines, HLC1 path codes, presets
+  weapons.ts            Weapon table (Kastane, Vel, Gada, Chakram), combos, heavies, damage, unlocks
+  outposts.ts           Outer-ring Yaksha camps and seeded ink shrines per zone
 
 server/
   app.ts                startServer(): static dist/, WebSocket /ws, all /api routes
@@ -85,6 +87,7 @@ src/
     GeoBatch.ts         Merges transformed primitives into one mesh per material
     Colliders.ts        Grid broadphase: cylinders + oriented boxes, push-out, point tests
     Banner.ts           Waving cloth banners and pennants (team colours)
+    (zones are 480 m in radius; horizon scenery is scaled out by HORIZON_SCALE)
     Chunks.ts           Instanced chunking for LOD / impostors
     InkPaint.ts         Painted bridges (Azure) and vines (Dream)
     Wildlife.ts         Animals with flee/graze behaviour
@@ -99,6 +102,7 @@ src/
     YakshaModel.ts      Yaksha ogres: horned crown, harness, spiked club, hit flash
     CrowModel.ts        Crow familiar with procedural flapping
     ElephantModel.ts    Perahera elephants
+    WeaponModels.ts     Procedural Kastane, Vel, Gada and Chakram
     Cape.ts             Verlet cloth with body-sphere and ground collision
     parts.ts            Limb/lathe/skirt/shell/bow/club/arrow geometry generators
   player/
@@ -119,6 +123,7 @@ src/
     Effects.ts          Instanced particle pools + timed VFX (ink stars, confetti,
                         bubbles, shards, embers, beams, rings, flower fields)
     Loot.ts             Magnetic ink/health cubes
+    Thrown.ts           Chakram (returns) and Vel javelin projectiles, hits, Banner War tests
   ai/
     Yaksha.ts           Enemy entity: state, model, health bar, snapshot interpolation
     Boss.ts             Warden phases and arena hazards
@@ -133,7 +138,9 @@ src/
     Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
-    Story.ts, Cutscene.ts   Story chapters and in-engine cutscenes
+    Story.ts, Cutscene.ts   Four-act campaign director and in-engine cutscenes
+    Trial.ts            Arena trials: waves around a ring, fail / retry
+    Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Weather.ts          Weather director (follows shared schedule, lightning)
     Festivals.ts        Vesak and Perahera events
     ColossusEvent.ts    The fightable Colossus
@@ -160,7 +167,7 @@ src/
     Music.ts            Adaptive score: cue changes on the bar, layered intensity, stingers
   i18n/
     index.ts            t(), translateTree(), language switching
-    si.ts ta.ts hi.ts es.ts   Interface dictionaries (keys = English source strings)
+    <lang>.ts           18 interface dictionaries (keys = English source strings)
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, presence
     Telemetry.ts        Local error log + opt-in crash reports and analytics
@@ -231,6 +238,9 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names.
 - **A new music cue or stinger:** add it to `shared/music.ts` (`CUES` mix, `talaFor`, `pickCue` priority or `STINGERS`) and call `audio.stinger(kind)` where it should play.
 - **A new analytics event:** add the name to `ANALYTICS_EVENTS` in `shared/telemetry.ts` (the server drops unknown names) and call `telemetry.track()`.
+- **A new weapon:** add it to `shared/weapons.ts` (combo, heavy, unlock level) and `WEAPON_ORDER`, a model in `characters/WeaponModels.ts`, and (if it needs a new move) a pose in `Humanoid.meleeArms`.
+- **A new chapter or trial:** add a `Chapter` to `shared/story.ts` (trial goals take waves of `[grunts, throwers, brutes, masked]`); saves track chapters by id, so insert anywhere.
+- **A new camp:** add a `camp(...)` row to `shared/outposts.ts`.
 - **A new trailer preset:** add a case to `preset()` in `shared/camerapath.ts` and list it in `PRESETS`.
 
 ## Testing
