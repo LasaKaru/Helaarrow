@@ -9,6 +9,8 @@ export interface HeroPerks {
   inkRegen: number;
   crowSpeed: number;
   moveSpeed: number;
+  /** How quickly sentries notice you (README §8.6): lower is stealthier. */
+  stealth: number;
 }
 
 export interface HeroDef {
@@ -22,7 +24,7 @@ export interface HeroDef {
 }
 
 export const DEFAULT_PERKS: HeroPerks = {
-  maxHealth: 1, stamina: 1, drawSpeed: 1, damage: 1, inkRegen: 1, crowSpeed: 1, moveSpeed: 1,
+  maxHealth: 1, stamina: 1, drawSpeed: 1, damage: 1, inkRegen: 1, crowSpeed: 1, moveSpeed: 1, stealth: 1,
 };
 
 const base = {
@@ -72,6 +74,28 @@ export const HEROES: HeroDef[] = [
     perkText: '+35% stamina, +5% move speed.',
     look: { ...base, height: 1.04, build: 1.08, skin: '#a96f45', hair: '#2a1a12', cape: '#2f6b34', top: '#d8c8a0', skirt: '#5a4a32', legs: '#3a3a2a', bow: '#5a3a2a', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'scarf', headgear: 'hat' },
     perks: { stamina: 1.35, moveSpeed: 1.05 },
+  },
+  // The secret cities (README §12.5): heroes met in Act V.
+  {
+    id: 'edmund', name: 'Edmund', title: 'Ravensmoor Longbowman',
+    bio: 'The last yeoman of Ravensmoor’s watch, who kept the spire bell ringing through the long siege. Slow to speak, never misses.',
+    perkText: '+18% damage, +10% draw speed, −10% move speed.',
+    look: { ...base, height: 1.07, build: 1.12, skin: '#e8b996', hair: '#6b4a2a', cape: '#3a5a2a', top: '#5a6a3a', skirt: '#4a3a2a', legs: '#3a2a1a', bow: '#5a3a1a', hairStyle: 'short', outfit: 'pants', capeStyle: 'short', headgear: 'hood' },
+    perks: { damage: 1.18, drawSpeed: 1.1, moveSpeed: 0.9 },
+  },
+  {
+    id: 'leela', name: 'Leela', title: 'Galle Navigator',
+    bio: 'A harbour pilot of Galle Fort who reads the monsoon like a map. She climbed the lighthouse to warn the city — and never came down the stairs.',
+    perkText: '+8% move speed, crow form flies 25% faster.',
+    look: { ...base, height: 0.98, build: 0.95, skin: '#b9784f', hair: '#1b1b1b', cape: '#2a8a7a', top: '#f4f0e6', skirt: '#2a4a8a', legs: '#e8e0d0', bow: '#8a2a4a', hairStyle: 'long', outfit: 'skirt', capeStyle: 'scarf', headgear: 'none' },
+    perks: { moveSpeed: 1.08, crowSpeed: 1.25 },
+  },
+  {
+    id: 'ada', name: 'Ada', title: 'Kingsbridge Detective',
+    bio: 'Inspector Ada Crane of the Kingsbridge watch. Follows the ink trail where no one else will look, and is never where you expect her.',
+    perkText: 'Sentries notice you 30% slower, +15% ink regeneration.',
+    look: { ...base, height: 1.02, skin: '#f1c9a5', hair: '#3a2a1a', cape: '#1a1a24', top: '#4a4a5a', skirt: '#2a2a32', legs: '#1a1a1a', bow: '#5a1a2a', hairStyle: 'bun', outfit: 'robe', capeStyle: 'long', headgear: 'hat' },
+    perks: { stealth: 0.7, inkRegen: 1.15 },
   },
 ];
 

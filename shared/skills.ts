@@ -103,6 +103,9 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'sig-rani', tree: 'hero', hero: 'rani', name: 'Dream Trail', icon: '✿', text: 'Dream blooms grow 35% wider, marks last 2 s longer', ranks: 1, level: 10, apply: (e) => { e.bloom *= 1.35; e.markTime += 2; } },
   { id: 'sig-dara', tree: 'hero', hero: 'dara', name: 'Blood Ink', icon: '🩸', text: 'Each banish restores 5 health', ranks: 1, level: 10, apply: (e) => { e.killHeal += 5; } },
   { id: 'sig-ashan', tree: 'hero', hero: 'ashan', name: 'Tireless', icon: '⛰', text: 'Sprinting and climbing cost 35% less stamina', ranks: 1, level: 10, apply: (e) => { e.sprintCost *= 0.65; e.climbCost *= 0.65; } },
+  { id: 'sig-edmund', tree: 'hero', hero: 'edmund', name: 'Yeoman’s Eye', icon: '🏹', text: 'Perfect-draw window +25%, +6% damage', ranks: 1, level: 10, apply: (e) => { e.perfectWindow *= 1.25; e.damage *= 1.06; } },
+  { id: 'sig-leela', tree: 'hero', hero: 'leela', name: 'Monsoon Legs', icon: '🌊', text: 'Sprinting costs 25% less stamina, +10% health', ranks: 1, level: 10, apply: (e) => { e.sprintCost *= 0.75; e.maxHealth *= 1.1; } },
+  { id: 'sig-ada', tree: 'hero', hero: 'ada', name: 'Deduction', icon: '🔎', text: 'Ink marks last 3 s longer, -10% power cooldowns', ranks: 1, level: 10, apply: (e) => { e.markTime += 3; e.cooldown *= 0.9; } },
 ];
 
 export const SKILL_BY_ID: Record<string, SkillDef> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));

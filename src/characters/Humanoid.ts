@@ -76,6 +76,8 @@ export interface AnimInput {
   hitAt?: number;
   /** Both hands on the weapon (spear, mace). */
   twoHanded?: boolean;
+  /** Swan dive (leap of faith) 0..1: body pitched forward, arms spread. */
+  dive?: number;
 }
 
 export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
@@ -127,6 +129,7 @@ export class Humanoid {
   private bowBlend = 0;
   private glideBlend = 0;
   private emoteBlend = 0;
+  private diveBlend = 0;
   private emoteId = -1;
   private emoteT = 0;
   private lean = 0;
@@ -232,7 +235,8 @@ export class Humanoid {
     const em = eb > 0.001 ? this.emoteId : -1;
 
     // --- Root-level poses: death fall and dodge roll ---------------------------------------
-    this.fallRoot.rotation.x = -inp.fall * Math.PI * 0.5;
+    this.diveBlend = damp(this.diveBlend, inp.dive ?? 0, 6, dt);
+    this.fallRoot.rotation.x = -inp.fall * Math.PI * 0.5 + this.diveBlend * 1.15;
     this.fallRoot.position.y = Math.sin(inp.fall * Math.PI) * 0.15;
     this.rollRoot.rotation.x = inp.roll >= 0 ? inp.roll * Math.PI * 2 : 0;
 
@@ -278,6 +282,31 @@ export class Humanoid {
       headRoll = 0.15;
     } else if (em === 4) {
       chestYaw = -0.2;
+    } else if (em === 6) {
+      // Sit: hips down onto a bench, a little slouch.
+      hipY -= 0.44 * eb;
+      bow = 0.08;
+      headPitch = 0.05 + Math.sin(et * 0.7) * 0.05;
+    } else if (em === 7) {
+      // Chat: lively shoulders and a nodding, tilting head.
+      chestYaw = Math.sin(et * 1.3) * 0.16;
+      headPitch = Math.sin(et * 2.3) * 0.09;
+      headRoll = Math.sin(et * 1.7) * 0.07;
+    } else if (em === 8) {
+      // Cower: crouched low, curled over, head down.
+      hipY -= 0.46 * eb;
+      bow = 0.55;
+      headPitch = 0.45;
+      headRoll = Math.sin(et * 23) * 0.02;
+    } else if (em === 9) {
+      // Look out: scan the horizon.
+      chestYaw = Math.sin(et * 0.8) * 0.45;
+      headPitch = -0.12;
+    } else if (em === 10) {
+      // Arms crossed, weight on one hip.
+      hipX = 0.045;
+      hipYaw = 0.18;
+      headRoll = 0.07;
     }
     this.hips.position.y = hipY;
     this.hips.position.x = hipX * eb;
@@ -497,6 +526,38 @@ export class Humanoid {
           pR.set(-0.8, -0.3, -0.3);
           pL.set(1, 0, -0.6);
           break;
+        case 6: // Sit: hands resting on the thighs.
+          L.set(sw * 0.9, sh - armLen * 0.78, 0.34);
+          R.set(-sw * 0.9, sh - armLen * 0.78, 0.34);
+          pL.set(1, -0.2, -0.6);
+          pR.set(-1, -0.2, -0.6);
+          break;
+        case 7: { // Chat: open-palmed gestures, out of step.
+          const a = Math.sin(et * 2.6), b = Math.sin(et * 2.6 + 2);
+          R.set(-sw - 0.06, sh - 0.24 + a * 0.08, armLen * 0.62 + b * 0.06);
+          L.set(sw + 0.06, sh - 0.3 + b * 0.06, armLen * 0.5 + a * 0.05);
+          pL.set(1, -0.8, -0.2);
+          pR.set(-1, -0.8, -0.2);
+          break;
+        }
+        case 8: // Cower: arms wrapped over the head.
+          L.set(sw * 0.2, sh + 0.3, 0.14);
+          R.set(-sw * 0.2, sh + 0.33, 0.12);
+          pL.set(1, 0.3, 0.4);
+          pR.set(-1, 0.3, 0.4);
+          break;
+        case 9: // Look out: right hand shading the eyes, left on the hip.
+          R.set(-0.04, sh + 0.27, 0.2);
+          L.set(sw + 0.13, sh - 0.42, -0.03);
+          pR.set(-1, 0, -0.2);
+          pL.set(1, 0, -0.6);
+          break;
+        case 10: // Arms crossed over the chest.
+          L.set(-0.07, sh - 0.2, 0.17);
+          R.set(0.07, sh - 0.16, 0.19);
+          pL.set(1, -0.4, 0.1);
+          pR.set(-1, -0.4, 0.1);
+          break;
         default: // Rest: forearms on the knees.
           L.set(sw * 0.75, sh - armLen * 0.95, 0.3);
           R.set(-sw * 0.75, sh - armLen * 0.95, 0.3);
@@ -508,6 +569,15 @@ export class Humanoid {
       }
       tR.lerp(R, w);
       poleR = poleR.clone().lerp(pR, w);
+    }
+
+    if (this.diveBlend > 0.01) {
+      // Swan dive: arms spread wide like wings.
+      const w = this.diveBlend;
+      tL.lerp(new THREE.Vector3(d.shoulderWidth + armLen * 0.95, d.shoulderHeight + 0.08, 0.05), w);
+      tR.lerp(new THREE.Vector3(-d.shoulderWidth - armLen * 0.95, d.shoulderHeight + 0.08, 0.05), w);
+      poleL = poleL.clone().lerp(new THREE.Vector3(0, -1, -0.3), w);
+      poleR = poleR.clone().lerp(new THREE.Vector3(0, -1, -0.3), w);
     }
 
     if (inp.seated) {

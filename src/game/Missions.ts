@@ -11,6 +11,7 @@ import type { Player } from '../player/Player';
 import type { Inventory } from './Inventory';
 import type { JournalEntry } from '../ui/JournalPanel';
 import { dampAngle, TAU } from '../core/math';
+import { EMOTES, POSE } from '../../shared/emotes';
 
 export interface MissionHost {
   ctx: GameContext;
@@ -286,10 +287,15 @@ export class Missions {
         const voice = n.def.look.skirt !== n.def.look.legs || n.def.look.hairStyle === 'long' || n.def.look.hairStyle === 'ponytail' || n.def.look.hairStyle === 'twin' ? 'woman' : n.def.look.height < 0.97 ? 'elder' : 'man';
         this.host.ctx.bark('greet', new THREE.Vector3(n.def.pos[0], terrainHeight(n.def.pos[0], n.def.pos[1]) + 2.1, n.def.pos[1]), voice, `npc-${n.def.id}`, 1, 25);
       } else if (d > 14) n.greeted = false;
-      if (n.anim.emote >= 0) {
+      // Idle poses: chatting while you talk to them, otherwise watching the road or arms crossed.
+      const idle = this.talkingTo === n ? POSE.talk : n.def.id.charCodeAt(n.def.id.length - 1) % 3 === 0 ? POSE.lookout : n.def.id.length % 2 ? POSE.lean : -1;
+      if (n.anim.emote >= 0 && !EMOTES[n.anim.emote]?.loop) {
         n.anim.emoteT += dt;
         if (n.anim.emoteT > 2.6) n.anim.emote = -1;
-      }
+      } else if (n.anim.emote !== idle) {
+        n.anim.emote = idle;
+        n.anim.emoteT = 0;
+      } else n.anim.emoteT += dt;
       // Villagers far away are not drawn or animated.
       const visible = d < 160;
       n.model.root.visible = visible;

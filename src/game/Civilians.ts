@@ -11,6 +11,7 @@ import {
 import type { CityInfo } from '../world/City';
 import type { MapMarker } from '../ui/MapView';
 import { dampAngle } from '../core/math';
+import { EMOTES, POSE } from '../../shared/emotes';
 
 export interface CivilianHost {
   readonly authority: boolean;
@@ -49,13 +50,15 @@ interface Civ {
   prev: number;
   target: number;
   /** Walking to a spot (bench, stall) instead of a node. */
-  spot: { x: number; z: number; yaw: number } | null;
+  spot: { x: number; z: number; yaw: number; bench?: boolean } | null;
   state: CivState;
   t: number;
   greetAt: number;
   /** Door to hide behind while hiding. */
   door: { x: number; z: number } | null;
   cage: Cage | null;
+  /** Pose while idle (sit, chat, look out, arms crossed). */
+  pose: number;
   /** Merchants go back to their stall. */
   home: { x: number; z: number; yaw: number } | null;
 }
@@ -122,7 +125,7 @@ export class Civilians {
         yaw: merchant ? stalls[i].yaw + Math.PI : this.rand() * Math.PI * 2, speed: 0,
         walk: WALK_SPEED[0] + this.rand() * (WALK_SPEED[1] - WALK_SPEED[0]), node, prev: -1, target: node, spot: null,
         state: merchant ? 'merchant' : 'walk', t: this.rand() * 5, greetAt: -99, door: null, cage: null,
-        home: merchant ? { x: stalls[i].x, z: stalls[i].z, yaw: stalls[i].yaw + Math.PI } : null,
+        home: merchant ? { x: stalls[i].x, z: stalls[i].z, yaw: stalls[i].yaw + Math.PI } : null, pose: merchant ? POSE.lean : -1,
       };
       model.setVisible(false);
       this.place(c);
@@ -195,12 +198,17 @@ export class Civilians {
       a.moveX = 0;
       a.moveZ = 1;
       a.sprint = c.speed > 3;
-      a.crouch = c.state === 'cower' || c.state === 'caged' ? 0.85 : 0;
+      a.crouch = 0;
       a.lookYaw = 0;
-      if (a.emote >= 0) {
+      // Poses: cowering, sitting on benches, chatting, leaning; greetings play once.
+      const want = c.state === 'cower' || c.state === 'caged' ? POSE.cower : c.state === 'idle' || c.state === 'merchant' ? c.pose : -1;
+      if (a.emote >= 0 && !EMOTES[a.emote]?.loop) {
         a.emoteT += dt;
         if (a.emoteT > 2.6) a.emote = -1;
-      }
+      } else if (a.emote !== want) {
+        a.emote = want;
+        a.emoteT = 0;
+      } else a.emoteT += dt;
       c.model.update(a, _v.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)), false);
     }
     for (const cage of this.cages) cage.door.rotation.y = THREE.MathUtils.lerp(cage.door.rotation.y, cage.freed ? -1.9 : 0, 1 - Math.exp(-4 * dt));
@@ -279,9 +287,8 @@ export class Civilians {
         if (d < 12 && c.t <= 0) {
           c.t = 10 + this.rand() * 8;
           this.say(c, 'merchant', 1, 14);
-          c.anim.emote = 4;
-          c.anim.emoteT = 0;
-        }
+          c.pose = POSE.talk;
+        } else if (c.t < 6) c.pose = POSE.lean;
         if (d < 8) c.yaw = dampAngle(c.yaw, Math.atan2(p.x - c.x, p.z - c.z), 3, dt);
         return;
       }
@@ -302,8 +309,13 @@ export class Civilians {
         if (c.spot) {
           if (this.moveTo(c, c.spot.x, c.spot.z, c.walk, dt)) {
             c.state = 'idle';
-            c.t = 4 + this.rand() * 8;
-            if (this.rand() < 0.15) this.say(c, 'gossip', 1, 30);
+            c.t = 6 + this.rand() * 10;
+            c.pose = c.spot.bench ? POSE.sit : [POSE.talk, POSE.lookout, POSE.lean][Math.floor(this.rand() * 3)];
+            if (c.spot.bench) c.yaw = c.spot.yaw;
+            if (this.rand() < 0.2) {
+              c.pose = POSE.talk;
+              this.say(c, 'gossip', 1, 30);
+            }
           }
           return;
         }
@@ -317,12 +329,13 @@ export class Civilians {
             const near = city.spots.filter((s) => Math.hypot(s.x - c.x, s.z - c.z) < 16);
             if (near.length) {
               const s = near[Math.floor(this.rand() * near.length)];
-              c.spot = { x: s.x, z: s.z, yaw: s.kind === 'bench' ? s.yaw : s.yaw + Math.PI };
+              c.spot = { x: s.x, z: s.z, yaw: s.kind === 'bench' ? s.yaw : s.yaw + Math.PI, bench: s.kind === 'bench' };
               return;
             }
           } else if (r < 0.28) {
             c.state = 'idle';
             c.t = 2 + this.rand() * 4;
+            c.pose = this.rand() < 0.5 ? POSE.lookout : -1;
             return;
           }
           c.target = wanderNode(this.adj, c.node, c.prev, this.rand);

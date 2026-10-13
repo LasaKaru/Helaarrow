@@ -25,6 +25,8 @@ export interface StealthHost {
   toast(text: string): void;
   fx(kind: 'takedown' | 'hay' | 'sync', pos: THREE.Vector3): void;
   sound(kind: 'takedown' | 'hay' | 'eagle' | 'spotted'): void;
+  /** A respawn checkpoint near this point. */
+  checkpoint(x: number, z: number, label: string): void;
   /** Spin the camera around the player (viewpoint sync). */
   spin(dt: number, t: number): void;
 }
@@ -120,6 +122,7 @@ export class Stealth {
     if (!this.leaping && this.leapFrom && this.leapArm > 0 && !p.grounded && p.vel.y < 0 && p.pos.y < this.leapFrom.pos.y - 0.6 && !p.isCrow) {
       this.leaping = this.leapFrom.hay;
     }
+    p.dive = this.leaping && p.pos.y - this.leaping.y > 3.5 ? 1 : 0;
     if (this.leaping) {
       if (p.grounded || p.isCrow || p.climbing) this.leaping = null;
       else {
@@ -259,6 +262,8 @@ export class Stealth {
     this.host.fx('sync', v.pos.clone());
     this.host.stat('sync');
     this.host.reward(150, 60);
+    const hay = this.host.city().viewpoints.find((x) => x.name === v.name)?.hay;
+    if (hay) this.host.checkpoint(hay.x, hay.z, v.name);
   }
 
   markers(): MapMarker[] {

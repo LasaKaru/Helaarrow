@@ -42,6 +42,7 @@ import { Civilians } from './Civilians';
 import { Stealth } from './Stealth';
 import { Pets } from './Pets';
 import { PETS } from '../../shared/pets';
+import { nearestNode } from '../../shared/civilians';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { MASKS } from '../../shared/masks';
@@ -354,7 +355,7 @@ export class Game implements GameContext {
       onWeaponChange: (id) => this.onWeaponChange(id),
       onCrowLanding: (p) => this.onCrowLanding(p),
       onLanding: (i, p) => this.stealth?.landing(i, p) ?? false,
-      onDowned: () => this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last banner…'),
+      onDowned: () => this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last checkpoint…'),
       onMessage: (t) => this.hud.toast(t),
     });
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
@@ -490,7 +491,10 @@ export class Game implements GameContext {
         if (item) self.inventory.add(item, 1);
         self.audio.victory();
       },
-      save: () => self.saveNow(true),
+      save: () => {
+        self.saveNow(true);
+        if (self.player.grounded && !self.player.swimming && !self.player.vehicle) self.setCheckpoint(self.player.pos.x, self.player.pos.z, 'Story');
+      },
       level: () => self.progression.level(self.settings.hero),
       missionsDone: (zone) => MISSIONS[zone].missions.filter((m) => Object.values(self.slotZones).some((z) => z?.missions.includes(m.id)) || self.missions.doneIds().includes(m.id)).length,
       trialDone: (key) => self.trial.done(key),
@@ -536,6 +540,7 @@ export class Game implements GameContext {
         if (item) self.inventory.add(item, 1);
         if (xp) self.gainXp(xp);
         self.audio.victory('discovery');
+        self.setCheckpoint(self.player.pos.x, self.player.pos.z, 'Camp freed');
       },
       pickup: (p) => { self.audio.pickup(); self.effects.spawnBeam(p, 14, 1, 0x8f6bff); },
       save: () => self.saveNow(true),
@@ -569,7 +574,7 @@ export class Game implements GameContext {
         self.profile.add('saved', n);
       },
       raidCue: (k) => {
-        if (k === 'start') { self.audio.bell(6, 20); self.audio.horn(); self.audio.stinger('wave'); }
+        if (k === 'start') { self.audio.bell(6, 20); self.audio.horn(); self.audio.stinger('wave'); self.cityCheckpoint(self.player.pos.x, self.player.pos.z, 'Rescue raid'); }
         else if (k === 'won') { self.audio.bell(4, 20); self.audio.victory('banner'); }
         else if (k === 'lost') self.audio.hurt();
         else self.audio.pickup();
@@ -578,6 +583,7 @@ export class Game implements GameContext {
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.checkpoint = null;
     this.stealth = new Stealth({
       get player() { return self.player; },
       get localId() { return self.localId; },
@@ -612,6 +618,7 @@ export class Game implements GameContext {
         else if (k === 'eagle') self.audio.eagle();
         else self.audio.spotted();
       },
+      checkpoint: (x, z, label) => self.cityCheckpoint(x, z, label),
       spin: (dt) => {
         self.cam.yaw += dt * 1.85;
         self.cam.pitch += (-0.32 - self.cam.pitch) * (1 - Math.exp(-3 * dt));
@@ -939,7 +946,7 @@ export class Game implements GameContext {
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
     if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
-      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: this.stealth?.vis ?? 1, crouch: this.player.isCrouching, sprint: this.player.isSprinting });
+      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth, crouch: this.player.isCrouching, sprint: this.player.isSprinting });
     }
     for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
@@ -1164,6 +1171,7 @@ export class Game implements GameContext {
     this.enemies.maskChance = this.zone.id === ZoneId.Lanka ? 0.35 : 0.22;
     this.missions.load(this.zone.id);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.checkpoint = null;
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
 
@@ -2067,10 +2075,37 @@ export class Game implements GameContext {
 
   /** Walking up to the walls reveals the secret city (README §12.5). */
   private bellT = 20;
+  /** Last checkpoint reached in this zone (README §13.4): respawns prefer it. */
+  private checkpoint: { x: number; z: number; label: string } | null = null;
+  private cityCheckpointed = false;
+
+  setCheckpoint(x: number, z: number, label: string): void {
+    if (this.siege.mode !== 'campaign' || this.customMap || this.state !== 'playing') return;
+    const cp = this.checkpoint;
+    if (cp && Math.hypot(cp.x - x, cp.z - z) < 12) {
+      cp.label = label;
+      return;
+    }
+    if (this.world.colliders.pointInside(new THREE.Vector3(x, this.world.heightAt(x, z) + 0.5, z)) || this.world.waterAt(x, z) !== null) return;
+    this.checkpoint = { x, z, label };
+    this.hud.toast(`✓ Checkpoint — ${label}`);
+  }
+
+  /** A checkpoint on the city street nearest to a point. */
+  private cityCheckpoint(x: number, z: number, label: string): void {
+    const nodes = this.world.city.nodes;
+    if (!nodes.length) return;
+    const [nx, nz] = nodes[nearestNode(nodes, x, z)];
+    this.setCheckpoint(nx, nz, label);
+  }
 
   private checkCity(dt: number): void {
     const cd = this.world.city.def;
     const dc = Math.hypot(this.player.pos.x - cd.x, this.player.pos.z - cd.z);
+    if (dc < cd.r - 10 && !this.cityCheckpointed && this.player.grounded) {
+      this.cityCheckpointed = true;
+      this.cityCheckpoint(this.player.pos.x, this.player.pos.z, cd.name);
+    } else if (dc > cd.r + 25) this.cityCheckpointed = false;
     this.audio.setCity(1 - Math.max(0, Math.min(1, (dc - cd.r * 0.7) / 30)));
     this.bellT -= dt;
     this.audio.birds = this.palette.night < 0.4;
@@ -3385,6 +3420,9 @@ export class Game implements GameContext {
           spawn = s.pos.clone().add(new THREE.Vector3(3, 0, 3));
         }
       }
+      // …or the last checkpoint, when that is closer.
+      const cp = this.checkpoint;
+      if (cp && Math.hypot(cp.x - p.pos.x, cp.z - p.pos.z) < best) spawn = new THREE.Vector3(cp.x, 0, cp.z);
       p.spawn(spawn.x, spawn.z, p.yaw);
       this.cam.snapTo(p.pivot(new THREE.Vector3()));
       this.effects.shardBurst(p.pos.clone().setY(p.pos.y + 1), 30, 6, 0x1e3bd6);

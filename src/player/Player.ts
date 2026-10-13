@@ -99,6 +99,8 @@ export class Player {
   private crouching = false;
   /** On a Dream vine. */
   climbing = false;
+  /** Swan-dive pose 0..1 (leap of faith, set by the stealth system). */
+  dive = 0;
   /** Hero skill effects (README §5.7), set by the game. */
   skills: SkillEffects = { ...BASE_EFFECTS };
   /** Parkour state (README §5.4). */
@@ -1113,6 +1115,7 @@ export class Player {
     a.grounded = this.grounded || this.isCrow;
     a.verticalVelocity = this.vel.y;
     a.crouch = this.crouching ? 1 : this.slideT >= 0 ? 0.8 : 0;
+    a.dive = this.dive;
     a.sprint = this.sprinting;
     const scaling = this.climbing || this.parkour === 'mantle';
     a.upper = this.aiming ? 'bow' : scaling ? 'climb' : this.gliding || this.swimming || this.parkour === 'wallrun' ? 'glide' : this.bashT >= 0 ? 'bash' : this.attacking ? 'melee' : 'relaxed';
