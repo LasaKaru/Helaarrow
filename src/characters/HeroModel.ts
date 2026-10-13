@@ -9,6 +9,19 @@ import { buildWeapon } from './WeaponModels';
 import type { WeaponId } from '../../shared/weapons';
 
 const BOW_LENGTH = 1.5;
+
+export type FaceMood = 'calm' | 'happy' | 'hurt' | 'scared' | 'focus' | 'fierce';
+
+/** Eye openness, brow tilt (inner end down > 0) and lift, mouth width and height per expression. */
+const FACES: Record<FaceMood, { eye: number; brow: number; browY: number; mw: number; mh: number }> = {
+  calm: { eye: 1, brow: 0, browY: 0, mw: 1, mh: 1 },
+  happy: { eye: 0.6, brow: -0.1, browY: 0.004, mw: 1.7, mh: 1.6 },
+  hurt: { eye: 0.35, brow: -0.4, browY: 0.003, mw: 1.3, mh: 2.4 },
+  scared: { eye: 1.25, brow: -0.45, browY: 0.007, mw: 0.7, mh: 3.4 },
+  focus: { eye: 0.7, brow: 0.22, browY: -0.002, mw: 0.8, mh: 0.8 },
+  fierce: { eye: 0.8, brow: 0.38, browY: -0.003, mw: 1.5, mh: 1.4 },
+};
+
 /** Offset so the grip (z=0.1 in bow space) sits in the hand. */
 const BOW_Z = -0.1;
 
@@ -96,6 +109,7 @@ export class HeroModel {
       eyeGroup.position.set(s * 0.043, 0.058, 0.101);
       eyeGroup.rotation.y = s * 0.36;
       r.head.add(eyeGroup);
+      this.eyes.push(eyeGroup);
       const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1): void => {
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(x, y, z);
@@ -112,6 +126,7 @@ export class HeroModel {
       brow.position.set(0, 0.052, 0.0);
       brow.rotation.z = s * -0.12;
       eyeGroup.add(brow);
+      this.brows.push(brow);
       hm(brow);
     }
     const mouth = hm(add(r.head, new THREE.PlaneGeometry(0.018, 0.004), flat(0x7a2a2a), 0, 0.012, 0.113)) as THREE.Mesh;
@@ -272,7 +287,7 @@ export class HeroModel {
    * hiding need the separate meshes.
    */
   freeze(): void {
-    mergeRigParts(this.rig.root, new Set<THREE.Object3D>([this.nocked, this.cape.mesh, ...(this.mouth ? [this.mouth] : [])]));
+    mergeRigParts(this.rig.root, new Set<THREE.Object3D>([this.nocked, this.cape.mesh, ...(this.mouth ? [this.mouth] : []), ...this.brows]));
   }
 
   setFirstPerson(on: boolean): void {
@@ -336,6 +351,56 @@ export class HeroModel {
   private readonly _n = new THREE.Vector3();
   private readonly _q = new THREE.Quaternion();
 
+  private readonly eyes: THREE.Group[] = [];
+  private readonly brows: THREE.Mesh[] = [];
+  private readonly face = { eye: 1, brow: 0, browY: 0, mw: 1, mh: 1 };
+  private blinkT = 2 + Math.random() * 3;
+  /** Forced expression (cutscenes, NPC moods); null = read it from the animation. */
+  mood: FaceMood | null = null;
+
+  /** Expression from what the body is doing: hurt, scared, happy, focused, fierce or calm. */
+  private moodFor(input: AnimInput): FaceMood {
+    if (this.mood) return this.mood;
+    if (input.fall > 0 || input.flinch > 0.3) return 'hurt';
+    if (input.emote === 8) return 'scared';
+    if (input.emote === 0 || input.emote === 2 || input.emote === 3) return 'happy';
+    if (input.upper === 'club' || input.upper === 'throw' || input.upper === 'bash') return 'fierce';
+    if ((input.upper === 'bow' && input.action > 0.3) || input.upper === 'melee') return 'focus';
+    return 'calm';
+  }
+
+  private updateFace(input: AnimInput): void {
+    const dt = input.dt;
+    const m = this.moodFor(input);
+    const T = FACES[m];
+    const k = 1 - Math.exp(-12 * dt);
+    const f = this.face;
+    f.eye += (T.eye - f.eye) * k;
+    f.brow += (T.brow - f.brow) * k;
+    f.browY += (T.browY - f.browY) * k;
+    f.mw += (T.mw - f.mw) * k;
+    f.mh += (T.mh - f.mh) * k;
+    // Blink every few seconds (not while dead).
+    this.blinkT -= dt;
+    if (this.blinkT < -0.12) this.blinkT = 2.5 + Math.random() * 3.5;
+    const blink = this.blinkT < 0 && input.fall === 0 ? 0.1 : 1;
+    for (const e of this.eyes) e.scale.y = f.eye * blink;
+    // Brows live inside the eye groups: undo the eye squash so they stay put.
+    const sy = Math.max(0.05, f.eye * blink);
+    this.brows.forEach((b, i) => {
+      const s = i === 0 ? 1 : -1;
+      b.rotation.z = s * (-0.12 + f.brow);
+      b.position.y = (0.052 + f.browY) / sy;
+      b.scale.y = 1 / sy;
+    });
+    if (!this.mouth) return;
+    // Syllable-like flaps while talking: two beats mixed so it never looks like a metronome.
+    this.talkT = Math.max(0, this.talkT - dt);
+    this.talkPhase += dt;
+    const open = this.talkT > 0 ? Math.abs(Math.sin(this.talkPhase * 13)) * 0.7 + Math.abs(Math.sin(this.talkPhase * 7.3)) * 0.5 : 0;
+    this.mouth.scale.set(f.mw * (1 - open * 0.15), f.mh * (1 + open * 3.2), 1);
+  }
+
   /** Seconds of speech left (lip movement) and its phase. */
   private talkT = 0;
   private talkPhase = 0;
@@ -353,14 +418,7 @@ export class HeroModel {
   update(input: AnimInput, aimDir: THREE.Vector3, showNocked: boolean): void {
     const r = this.rig;
     r.update(input);
-    if (this.mouth && (this.talkT > 0 || this.mouth.scale.y !== 1)) {
-      // Syllable-like flaps: two beats mixed so it never looks like a metronome.
-      this.talkT = Math.max(0, this.talkT - input.dt);
-      this.talkPhase += input.dt;
-      const open = this.talkT > 0 ? Math.abs(Math.sin(this.talkPhase * 13)) * 0.7 + Math.abs(Math.sin(this.talkPhase * 7.3)) * 0.5 : 0;
-      this.mouth.scale.set(1 - open * 0.15, 1 + open * 3.2, 1);
-      if (this.talkT <= 0) this.mouth.scale.set(1, 1, 1);
-    }
+    this.updateFace(input);
     // --- Bow socket -------------------------------------------------------------------------
     const aiming = input.upper === 'bow';
     r.handWorld(true, this._p);

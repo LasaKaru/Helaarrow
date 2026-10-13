@@ -1125,6 +1125,7 @@ export class Player {
     a.dive = this.dive;
     a.sprint = this.sprinting;
     const scaling = this.climbing || this.parkour === 'mantle' || this.hanging;
+    a.wall = (this.parkour === 'climb' || this.climbing) && !this.hanging && !this.ledge;
     a.upper = this.aiming ? 'bow' : scaling ? 'climb' : this.gliding || this.swimming || this.parkour === 'wallrun' ? 'glide' : this.bashT >= 0 ? 'bash' : this.attacking ? 'melee' : 'relaxed';
     a.action = this.aiming ? this.drawAmount : this.bashT >= 0 ? this.bashT : scaling ? (this.parkour === 'mantle' || this.hanging || (this.ledge && this.climbing) ? 0.25 : this.climbPhase) : 0;
     a.melee = null;

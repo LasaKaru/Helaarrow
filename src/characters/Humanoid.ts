@@ -78,6 +78,10 @@ export interface AnimInput {
   twoHanded?: boolean;
   /** Swan dive (leap of faith) 0..1: body pitched forward, arms spread. */
   dive?: number;
+  /** Which way a dying body falls, body-relative (0 = backward, π/2 = toward its left, π = forward). */
+  fallDir?: number;
+  /** On a wall or vine (feet find holds), as opposed to hanging from a rope or ledge. */
+  wall?: boolean;
 }
 
 export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
@@ -236,7 +240,11 @@ export class Humanoid {
 
     // --- Root-level poses: death fall and dodge roll ---------------------------------------
     this.diveBlend = damp(this.diveBlend, inp.dive ?? 0, 6, dt);
-    this.fallRoot.rotation.x = -inp.fall * Math.PI * 0.5 + this.diveBlend * 1.15;
+    // Deaths topple away from the killing blow, with a little bounce as the body lands.
+    const fd = inp.fallDir ?? 0;
+    const topple = inp.fall * Math.PI * 0.5 + (inp.fall >= 1 ? 0 : Math.sin(inp.fall * Math.PI) * 0.08);
+    this.fallRoot.rotation.x = -topple * Math.cos(fd) + this.diveBlend * 1.15;
+    this.fallRoot.rotation.z = -topple * Math.sin(fd);
     this.fallRoot.position.y = Math.sin(inp.fall * Math.PI) * 0.15;
     this.rollRoot.rotation.x = inp.roll >= 0 ? inp.roll * Math.PI * 2 : 0;
 
@@ -325,11 +333,11 @@ export class Humanoid {
     if (inp.seated) this.solveSeatedLegs();
     else if (em === 6 && eb > 0.35 && inp.fall < 0.05) this.solveSeatedLegs(0.03, 0.44);
     else if (inp.fall < 0.05) this.solveLegs(inp, stride, runF, moving);
-    else this.relaxLegs();
+    else this.relaxLegs(inp.fall);
 
     // --- Arms ---------------------------------------------------------------------------------
     if (inp.fall < 0.05) this.solveArms(inp, runF, moving);
-    else this.relaxArms();
+    else this.relaxArms(inp.fall);
   }
 
   private solveLegs(inp: AnimInput, stride: number, runF: number, moving: number): void {
@@ -370,6 +378,12 @@ export class Humanoid {
       const ground = inp.groundAt(_a.x, _a.z);
       const footY = ground + (d.ankle + up + ty) * s;
       _a.y = this.airBlend > 0.5 ? this.root.position.y + (d.ankle + ty) * s : lerp(footY, this.root.position.y + (d.ankle + ty) * s, this.airBlend);
+      if (inp.upper === 'climb' && inp.wall) {
+        // Climbing: toes on the wall, stepping up opposite to the reaching hand.
+        const step = Math.sin(inp.action * Math.PI * 2 + (i === 0 ? Math.PI : 0));
+        _a.set(sign * width * 1.1, d.ankle + 0.12 + 0.16 * step, 0.16);
+        this.root.localToWorld(_a);
+      }
       this.footWorld[i].copy(_a);
 
       thigh.getWorldPosition(_b);
@@ -404,17 +418,27 @@ export class Humanoid {
     }
   }
 
-  private relaxLegs(): void {
-    for (const t of [this.thighL, this.thighR]) t.rotation.set(0, 0, 0);
-    for (const t of [this.shinL, this.shinR]) t.rotation.set(0.15, 0, 0);
-    for (const t of [this.footL, this.footR]) t.rotation.set(0, 0, 0);
+  /** Seed for each body's own sprawl, so the dead do not all land the same way. */
+  private readonly limpSeed = Math.random() * 10;
+
+  /** Limp legs: they splay and one knee folds as the body goes down. */
+  private relaxLegs(fall = 1): void {
+    const k = smoothstep(0, 1, fall), r = this.limpSeed;
+    this.thighL.rotation.set(-0.35 * k * Math.sin(r), 0, 0.28 * k);
+    this.thighR.rotation.set(-0.5 * k * Math.cos(r * 1.7), 0, -0.22 * k);
+    this.shinL.rotation.set(0.15 + 0.7 * k * (0.5 + 0.5 * Math.sin(r * 2.3)), 0, 0);
+    this.shinR.rotation.set(0.15 + 0.4 * k * (0.5 + 0.5 * Math.cos(r)), 0, 0);
+    for (const t of [this.footL, this.footR]) t.rotation.set(0.4 * k, 0, 0);
   }
 
-  private relaxArms(): void {
-    this.upperArmL.rotation.set(0, 0, 0.9);
-    this.upperArmR.rotation.set(0, 0, -0.9);
-    this.foreArmL.rotation.set(-0.3, 0, 0);
-    this.foreArmR.rotation.set(-0.3, 0, 0);
+  /** Limp arms: flung out with the fall, then lying where they landed; the head lolls. */
+  private relaxArms(fall = 1): void {
+    const k = smoothstep(0, 1, fall), r = this.limpSeed;
+    this.upperArmL.rotation.set(-0.6 * k * Math.sin(r * 1.3), 0.3 * k, 0.9 + 0.8 * k * (0.5 + 0.5 * Math.sin(r)));
+    this.upperArmR.rotation.set(-0.6 * k * Math.cos(r * 0.7), -0.3 * k, -0.9 - 0.8 * k * (0.5 + 0.5 * Math.cos(r * 1.9)));
+    this.foreArmL.rotation.set(-0.3 - 0.6 * k * (0.5 + 0.5 * Math.sin(r * 3.1)), 0, 0);
+    this.foreArmR.rotation.set(-0.3 - 0.5 * k * (0.5 + 0.5 * Math.cos(r * 2.2)), 0, 0);
+    this.head.rotation.set(0.2 * k, 0.5 * k * Math.sin(r), 0.35 * k * Math.cos(r));
   }
 
   /** Chest-space hand targets for each upper-body mode. */

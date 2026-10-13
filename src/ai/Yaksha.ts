@@ -226,7 +226,14 @@ export class Yaksha {
   }
 
   /** Lean away from a hit coming along world direction `dir`. */
+  /** Direction of the last hit (world) and how hard: a killing blow topples the body that way. */
+  private readonly lastHitDir = new THREE.Vector3(0, 0, -1);
+  private lastHitPower = 0;
+
   hitReact(dir: THREE.Vector3, strength: number): void {
+    this.lastHitDir.set(dir.x, 0, dir.z);
+    if (this.lastHitDir.lengthSq() > 1e-6) this.lastHitDir.normalize();
+    this.lastHitPower = strength;
     const s = strength / Math.max(1, this.def.scale);
     this.tiltZ += (dir.x * Math.sin(this.yaw) + dir.z * Math.cos(this.yaw)) * s;
     this.tiltX += (dir.x * Math.cos(this.yaw) - dir.z * Math.sin(this.yaw)) * s;
@@ -292,6 +299,13 @@ export class Yaksha {
     this.flinch = damp(this.flinch, 0, 5, dt);
     a.flinch = Math.max(this.flinch, this.state === AIState.Stagger ? 0.8 : 0);
     a.fall = this.state === AIState.Dead ? clamp(this.stateT / 0.55, 0, 1) : 0;
+    if (this.state === AIState.Dead) {
+      // Topple away from the killing blow (body-relative), sliding a little on a heavy hit.
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      const lx = this.lastHitDir.x * fz - this.lastHitDir.z * fx, lz = this.lastHitDir.x * fx + this.lastHitDir.z * fz;
+      a.fallDir = Math.atan2(lx, -lz);
+      if (this.stateT < 0.35) this.pos.addScaledVector(this.lastHitDir, dt * (1 - this.stateT / 0.35) * (1.5 + this.lastHitPower * 6) / Math.max(1, this.def.scale));
+    }
     a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
     a.aimPitch = 0;
     a.lookYaw = 0;
