@@ -19,9 +19,9 @@
 
 ---
 
-## 🎮 Play & Develop (v0.3)
+## 🎮 Play & Develop (v0.4)
 
-This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **three large zones** (480 m radius each, with Yaksha camps, ink shrines and fast travel), a **four-act, nineteen-chapter campaign** with arena trials and a finale, **six heroes** with skill trees, a **bow plus four melee and thrown weapons**, **five vehicles** and a rideable train, **parkour**, **dynamic weather**, **boss fights**, **festivals and wildlife**, **4-player co-op**, **PvP Banner War**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack**, **19 interface languages**, and **photo and trailer modes**.
+This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **three large zones** (480 m radius each, with Yaksha camps, ink shrines and fast travel), each hiding a **walled secret city** in English Tudor, colonial or Victorian style with **townsfolk to protect and rescue**, a **five-act, twenty-three-chapter campaign** that ends with a hunt for the Red Quill, **stealth with takedowns, viewpoints and leaps of faith**, **spoken voice lines**, **companion pets**, **nine heroes** with skill trees, a **bow plus four melee and thrown weapons**, **five vehicles** and a rideable train, **parkour**, **dynamic weather**, **boss fights**, **festivals and wildlife**, **4-player co-op**, **PvP Banner War**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack**, **19 interface languages**, and **photo and trailer modes**.
 
 <p align="center">
   <img src="docs/screenshots/intro-sigiriya.jpg" width="49%" alt="Intro shot: Sigiriya's Lion Rock with a colossus walking on the horizon" />
@@ -36,6 +36,12 @@ This repository contains a playable build. It runs in any WebGL2 browser and as 
   <img src="docs/screenshots/coop-social.jpg" width="49%" alt="Co-op: chat bubble, map ping and mission broadcast" />
   <img src="docs/screenshots/inventory.jpg" width="49%" alt="Merchant and inventory screen" />
   <img src="docs/screenshots/battle.jpg" width="49%" alt="Archer loosing ink arrows at a Yaksha pack" />
+  <img src="docs/screenshots/act5-ravensmoor.jpg" width="49%" alt="Act V cutscene over the walled secret city of Ravensmoor" />
+  <img src="docs/screenshots/viewpoint-sync.jpg" width="49%" alt="Standing on the St. Corvin's Spire viewpoint above Ravensmoor" />
+  <img src="docs/screenshots/rescue-raid.jpg" width="49%" alt="A rescue raid in Galle Fort: a caged townsperson and a Yaksha guard shouting" />
+  <img src="docs/screenshots/hidden-in-hay.jpg" width="49%" alt="Hidden in a hay cart after a leap of faith" />
+  <img src="docs/screenshots/townsfolk.jpg" width="49%" alt="Kingsbridge townsfolk sitting, chatting, cowering and leaning" />
+  <img src="docs/screenshots/pets.jpg" width="49%" alt="Companion pets: dog, cat, mongoose, peacock and elephant calf" />
 </p>
 
 ### Quick start
@@ -54,7 +60,7 @@ npm run build && npm start   # → http://localhost:8787
 
 Desktop build (Electron, with optional Steamworks): `npm run desktop:prepare`, then follow [desktop/README.md](desktop/README.md).
 
-Quality gates: `npm run typecheck` · `npm test` (Vitest, 125 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
+Quality gates: `npm run typecheck` · `npm test` (Vitest, 150 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
 
 The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen.
 
@@ -81,6 +87,8 @@ The intro plays on the first visit and can be skipped with any key. Replay it wi
 | **Lanka Highlands** | Sigiriya's Lion Rock (lion paws, stairway, water gardens), Ella tea terraces, the Nine Arch Bridge with a running train and tunnels, dagobas, a village, the Lotus Tower and Little Adam's Peak on the horizon | Mahasona, Lord of the Lion Gate |
 | **Atlas of Wonders** | Colosseum (playable arena), Taj Mahal and gardens, El Castillo (Chichen Itza), the Great Wall, Petra's Treasury, Machu Picchu, an open-armed statue on a peak | The Ash Gladiator |
 
+Each zone also hides a **secret city** behind its hills: **Ravensmoor** (Tudor half-timbering and St. Corvin's Spire, Bone Meadows), **Galle Fort** (colonial verandas, a clock tower and a lighthouse on the ramparts, Lanka Highlands) and **Kingsbridge** (Victorian brick and the Great Clock, Atlas of Wonders). They stay fogged on the map until you find them.
+
 Giant colossi walk the horizon of every zone. Each zone has its own palette tint, foliage (ink trees, palms, banyan, silver oak, bamboo, olive, cypress), roads, vehicles, banner sites and four mission givers.
 
 ### Default controls
@@ -96,8 +104,9 @@ Giant colossi walk the horizon of every zone. Each zone has its own palette tint
 | Sprint · Jump/Glide · Crouch/Slide · Dodge | Shift · Space (hold in air) · C · Alt/X | L3 · A · B (hold) · B |
 | Climb, mantle, wall-run, wall-jump | Jump at a wall or ledge while moving | A |
 | Crow form | Q | Y |
-| Interact: talk, accept mission, enter/exit vehicle, plant banner, revive, shop | E | X |
-| Bow bash | F | RB |
+| Interact: talk, accept mission, enter/exit vehicle, plant banner, revive, shop, synchronise a viewpoint, break a cage (hold), pat your pet | E | X |
+| Bow bash · silent takedown (behind or unseen) · air assassination (while dropping onto a Yaksha) | F | RB |
+| Hide: crouch in a hay cart, or walk slowly with a crowd | C | B |
 | Powers 1 / 2 / 3 · Ultimate (Thunder Sigil) | Z / R / T · G | LB + X / Y / B · LB + A |
 | Brush Sigil (hold and draw a shape) | MMB or H | LB + L3 |
 | Quick items: Kothala herb / Ink vial / Ceylon tea | 5 / 6 / 7 | LB + D-pad |
@@ -114,7 +123,11 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 ### What's in the game
 
 **Story and world**
-- **Campaign:** four acts and nineteen chapters, from the Trial of the Kastane in the meadow to the Last Page in the Colosseum, with in-engine cutscenes. Steps include arena trials (waves of Yakshas, sometimes timed), weapon trials, mission chains, headshot / reaction / mask goals and hero-level gates. Chapters can reward weapons early. Older saves carry over by chapter id. The tutorial covers the first ten minutes.
+- **Campaign:** five acts and twenty-three chapters, from the Trial of the Kastane in the meadow to the Last Page in the Colosseum, with in-engine cutscenes. Steps include arena trials (waves of Yakshas, sometimes timed), weapon trials, mission chains, headshot / reaction / mask goals and hero-level gates. Chapters can reward weapons early. Older saves carry over by chapter id. The tutorial covers the first ten minutes. Finished chapters filmed in your current zone can be replayed from the journal.
+- **Act V · The Red Quill:** a red-iron quill leads to the secret cities. Edmund of the Ravensmoor watch, Leela the Galle harbour pilot and Inspector Ada Crane of Kingsbridge help you hunt three lieutenants of the Red Quill (Brother Malverne, Captain Varga and Lady Hester Vane) through rescue raids, viewpoints and stealth, before Lord Ashgrave waits for you in the finale. Stories finished before v0.4 continue into Act V.
+- **Secret cities and townsfolk:** twenty townsfolk per city in period dress walk the streets, browse stalls, sit on benches, chat, greet you and panic or cower when Yakshas come near; merchants call out their wares. Some buildings can be entered. A bell rings the hour.
+- **Rescue raids:** every few minutes inside a discovered city, Yakshas lock townsfolk in three iron cages around the ring street. Hold interact at each cage before the four-minute timer runs out. Freed townsfolk thank you and run indoors.
+- **Checkpoints:** entering a city, synchronising a viewpoint, a rescue raid, a freed camp and each story step set a checkpoint; you respawn there when it is closer than the nearest banner.
 - **A bigger world:** every zone now reaches 480 m (was 300 m). The old horizon ruins and great stupas are reachable landmarks. The outer ring holds 4 Yaksha camps per zone (clear the garrison to free it for good) and 10 ink shrines per zone (find them all for a reward). Fast travel from the world map to the zone start, reclaimed banners and freed camps.
 - **Missions:** four givers per zone. Mission types are elite hunts, relic hunts, crow-form ring races and timed deliveries.
 - **Weather:** clear, rain, mist, storm and dust follow a deterministic schedule shared by everyone in a room. Weather changes the ink: rain smears, mist narrows Yaksha sight, storms throw lightning, dust tints the paper. Rain also counts as a soak for ink reactions and puts out fires faster.
@@ -129,11 +142,17 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 - **Ink reactions:** combining inks on one Yaksha triggers steam, wildfire, overgrowth, shatter, pinned or thorns.
 - **Powers and sigils:** five powers (choose three) plus the Thunder Sigil ultimate. Brush Sigils are shapes you draw to cast.
 - **Sanni-mask Yakshas:** six masks (Naga, Gini Jala, Kora, Bihiri, Maru, Deva) with their own traits. Attacks are telegraphed.
-- **Heroes:** six heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend.
+- **Stealth:** camp garrisons, raid guards and story targets are sentries. They patrol, see in a cone (blocked by buildings, shorter at night and in mist) and hear sprinting. A filling **?** over a sentry turns into a red **!** when you are spotted; it calls nearby guards and gives up if you hide or get away. Crouching, hay carts and crowds keep you hidden. Silent takedowns and air assassinations work on anyone who has not seen you.
+- **Assassination contracts:** Act V targets are masked lieutenants with a sentry guard and a red marker. Killing one unseen pays a bonus.
+- **Voice:** Yakshas shout when they spot, lose, attack or hunt you ("Halt, you wretched worm!", "Hey, you!", "Stop right there!"), townsfolk greet, panic and thank you, and allies cheer. Lines are spoken with the browser's speech voices (British English when available), pitched per character, and always shown as speech bubbles. Volume and an on/off switch are in Settings › Audio.
+- **Heroes:** nine heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend. The three newest come from the secret cities: Edmund the Ravensmoor Longbowman, Leela the Galle Navigator and Ada the Kingsbridge Detective (sentries notice her 30% slower).
+- **Companion pets:** a dog and a cat from the start, and a mongoose, a peacock and an elephant calf to unlock. Pets follow you, sit when you stop, can be patted, cheer after fights and sniff out Yakshas, marking them on the minimap. Co-op partners see each other's pets.
+- **Animation:** new rig poses for sitting, chatting, cowering, looking out, crossed arms and the leap-of-faith swan dive (most are on the emote wheel).
 - **Gear and crafting:** rarity loot and a merchant. A Forge upgrades gear with materials from fallen Yakshas, and gear can be salvaged and recipes crafted.
 
 **Traversal**
 - **Parkour:** mantle, climb, wall-run, wall-jump and roll landings, plus fall damage.
+- **Viewpoints and leaps of faith:** each city's tallest landmarks have a summit beam. Synchronise for XP, an eagle cry and a camera sweep (it also reveals the zone's shrines on the map), then jump: the dive steers you into the hay cart below with no fall damage.
 - **Crow-form flight**, a rideable **Nine Arch train**, and **vehicles**: tuk-tuk, jeep, motorbike, oruwa outrigger boat and hot-air balloon.
 - **Swimming** in rivers and lakes.
 - **Maps:** minimap, compass and a full world map with waypoints.
@@ -146,7 +165,7 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 - **PvP Banner War:** two teams capture banner sites. Respawns and score are tracked.
 - **Spectating and kill-cam:** watch a room as a spectator. In solo play, a kill-cam replays the moment you went down.
 - **Challenges:** daily and weekly challenges with leaderboards.
-- **Achievements and codex:** 34 achievements and a codex of about 60 lore entries.
+- **Achievements and codex:** 40 achievements and a codex of about 60 lore entries.
 
 **Creation and sharing**
 - **Map editor:** place props, banner sites and a Warden arena on any zone. Maps can be shared as `HLM1.` codes or published to the Workshop.
@@ -181,6 +200,9 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 | Melee and thrown weapons; damage rebalance and crits | ✅ |
 | Four-act campaign with trials and finale; 480 m zones with camps, shrines and fast travel | ✅ |
 | Opt-in error reporting and analytics | ✅ |
+| Secret cities (Tudor, colonial, Victorian) with enterable buildings; townsfolk crowds; rescue raids; checkpoints | ✅ |
+| Stealth (sentry perception, hiding, takedowns), viewpoints and leaps of faith; spoken voice barks | ✅ |
+| Act V and assassination contracts; chapter replay; nine heroes; companion pets; new rig poses | ✅ |
 | Electron desktop build + Steamworks scaffolding | ✅ (store release: §30, §32) |
 
 Code map and conventions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. Real-world landmark notes: **§35**.

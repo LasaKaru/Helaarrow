@@ -18,16 +18,21 @@ shared/                 Pure data + logic, shared by client, server and tests
   zones.ts              Zone table: spawn, banner sites, boss, vehicles, palette tint
   inks.ts               The Four Inks: arrow stats + world palettes + night tint
   rules.ts              Tuning: damage, ballistics solve, enemy table, wave plans
-  heroes.ts             Six playable heroes: default looks, bios, stat perks
+  heroes.ts             Nine playable heroes: default looks, bios, stat perks (incl. stealth)
   items.ts              Bows, quivers, charms, consumables, rarity, loot rolls
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
-  emotes.ts             Emotes, emote/ping wheel slots, chat sanitiser
+  emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
   protocol.ts           Wire messages, validators, sanitisers, room meta
   masks.ts              Sanni-mask Yaksha variants and traits
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule
-  story.ts              Seven story chapters, objective steps, progress parser
+  story.ts              Five-act, 23-chapter campaign: steps (trials, counts, viewpoints,
+                        assassinations), cutscenes, progress parser with save migration
+  barks.ts              Spoken bark lines per situation, voice profiles, range/volume
+  civilians.ts          Townsfolk wardrobes per city style, street-graph helpers, raid tuning
+  stealth.ts            Sentry detection rate, takedown / air-assassination and hay rules
+  pets.ts               Companion pets, unlock rules, follow goal
   reactions.ts          Ink combo reactions (steam, wildfire, overgrowth, shatter…)
   skills.ts             Hero skill trees, XP curve, effects
   crafting.ts           Gear upgrade costs, recipes, salvage, material drops
@@ -84,6 +89,9 @@ src/
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
+    City.ts             Secret walled cities (Tudor / colonial / Victorian): streets, wall and
+                        gatehouses, landmarks with viewpoint summits and hay carts, houses
+                        (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material
     Colliders.ts        Grid broadphase: cylinders + oriented boxes, push-out, point tests
     Banner.ts           Waving cloth banners and pennants (team colours)
@@ -101,7 +109,8 @@ src/
     HeroParts.ts        Hair styles, outfits and headgear generators
     YakshaModel.ts      Yaksha ogres: horned crown, harness, spiked club, hit flash
     CrowModel.ts        Crow familiar with procedural flapping
-    ElephantModel.ts    Perahera elephants
+    ElephantModel.ts    Perahera elephants (and the elephant-calf pet)
+    PetModel.ts         Pets: small quadruped rig (dog, cat, mongoose), peacock, calf
     WeaponModels.ts     Procedural Kastane, Vel, Gada and Chakram
     Cape.ts             Verlet cloth with body-sphere and ground collision
     parts.ts            Limb/lathe/skirt/shell/bow/club/arrow geometry generators
@@ -138,7 +147,11 @@ src/
     Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
-    Story.ts, Cutscene.ts   Four-act campaign director and in-engine cutscenes
+    Story.ts, Cutscene.ts   Five-act campaign director, in-engine cutscenes, chapter replay
+    Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
+    Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
+    Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
+    Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Weather.ts          Weather director (follows shared schedule, lightning)
@@ -163,7 +176,9 @@ src/
     Leaderboard.ts      Leaderboard API client
     Twitch.ts           Anonymous Twitch IRC (justinfan) over WebSocket
   audio/
-    Audio.ts            Procedural SFX, weather beds, captions, recording tap
+    Audio.ts            Procedural SFX, weather beds, city ambience and bells, pet calls,
+                        captions, recording tap
+    Voice.ts            Spoken barks with speechSynthesis (throttled, distance-faded) + bubbles
     Music.ts            Adaptive score: cue changes on the bar, layered intensity, stingers
   i18n/
     index.ts            t(), translateTree(), language switching
@@ -193,6 +208,7 @@ Game.update(dt)
   ├─ camera look (+ gamepad aim assist), or emote-wheel steering
   ├─ title only: Attract.think (bot input)
   ├─ Player.update      → movement, bow, crow, driving, emotes, HeroModel (rig IK + cape)
+  ├─ Trial / Contracts (story), Outposts, secret-city check, Civilians, Stealth, Pets
   ├─ Vehicles, ramming, Powers, Missions
   ├─ EnemyManager.update → AI (authority) or interpolation (clients), models
   ├─ Siege.update        → waves / boss (authority only)
@@ -219,6 +235,10 @@ Trailer.composite (only while recording): canvas + letterbox + title card → Me
 | Zone | Host's world snapshot carries the zone id; clients load it |
 | Vehicles | The driver sends the vehicle pose inside its avatar state; others mirror it |
 | Mission hunts | Clients ask the host to `spawn` the elite; missions themselves are per player |
+| Townsfolk crowds | Each client (cosmetic, seeded per zone) |
+| Rescue raids, assassination contracts, camp garrisons | Host (spawns sentries; story progress stays per player) |
+| Sentry perception (alert, spotted, lost) | Authority, using each target's `vis` / crouch / sprint from `targets()` |
+| Pets | Each owner; the pet id travels in the player look on join |
 | Chat, emotes, pings, mission completions | Relayed `chat` / `emote` / `ping` / `mission` events (chat sanitised and limited to 5 lines / 5 s by the server) |
 
 When the host disconnects the server promotes the next player. That client calls `EnemyManager.promoteToAuthority()` and `Siege.adoptAuthority()` and keeps the fight running.
@@ -241,6 +261,10 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - **A new weapon:** add it to `shared/weapons.ts` (combo, heavy, unlock level) and `WEAPON_ORDER`, a model in `characters/WeaponModels.ts`, and (if it needs a new move) a pose in `Humanoid.meleeArms`.
 - **A new chapter or trial:** add a `Chapter` to `shared/story.ts` (trial goals take waves of `[grunts, throwers, brutes, masked]`); saves track chapters by id, so insert anywhere.
 - **A new camp:** add a `camp(...)` row to `shared/outposts.ts`.
+- **A new secret city:** add a `CityDef` to `CITIES` in `shared/terrain.ts` (the plateau and GLSL blend follow) and, for a new style, branches in `world/City.ts`.
+- **A new bark line:** add it to `BARKS` in `shared/barks.ts`; call `ctx.bark(key, pos, voice, speaker)` where it should be said.
+- **A new pet:** add a `PetDef` to `shared/pets.ts` and a body in `characters/PetModel.ts`; the wardrobe lists it automatically.
+- **A new assassination:** add an `assassinate` step (name, post, health multiplier, guards) to a chapter in `shared/story.ts`.
 - **A new trailer preset:** add a case to `preset()` in `shared/camerapath.ts` and list it in `PRESETS`.
 
 ## Testing
