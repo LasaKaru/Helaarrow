@@ -216,7 +216,7 @@ Trailer.composite (only while recording): canvas + letterbox + title card → Me
 
 When the host disconnects the server promotes the next player. That client calls `EnemyManager.promoteToAuthority()` and `Siege.adoptAuthority()` and keeps the fight running.
 
-Dedicated rooms (`meta.ded`, server started with `DEDICATED=1`) run `server/sim/ServerSim.ts` instead: the server becomes the authority (host id `srv`) and every player is a client. Dropped players have a 20 s grace window to reconnect with their token. Rooms can be public (listed in `/api/rooms`, found by `/api/match`). Banner War adds team assignment and PvP arrow hits (`pvp` events) on top of the same model.
+Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) run `server/sim/ServerSim.ts` instead: the server becomes the authority (host id `srv`) and every player is a client. Dropped players have a 20 s grace window to reconnect with their token. Rooms can be public (listed in `/api/rooms`, found by `/api/match`). Banner War adds team assignment and PvP arrow hits (`pvp` events) on top of the same model.
 
 ## Adding content
 

@@ -67,7 +67,7 @@ The intro plays on the first visit and can be skipped with any key. Replay it wi
 | Server environment variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `8787` | HTTP + WebSocket port |
-| `DEDICATED` | off | Allow rooms whose Yakshas run on the server (`ServerSim`) |
+| `DEDICATED` | on | Rooms may run their Yakshas on the server (`ServerSim`); `0` disables it |
 | `LEADERBOARD_FILE` | `data/leaderboards.json` | Challenge leaderboards |
 | `MAPS_FILE` | `data/maps.json` | Workshop maps |
 | `TELEMETRY_DIR` | `data/telemetry/` | Opt-in crash reports and stats (daily JSON-lines files) |
