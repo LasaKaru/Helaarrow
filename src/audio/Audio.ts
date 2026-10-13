@@ -9,6 +9,7 @@
  */
 import { MusicDirector } from './Music';
 import { pickCue, type MusicState, type Stinger } from '../../shared/music';
+import type { CityStyle } from '../../shared/terrain';
 
 export class GameAudio {
   private ctx: AudioContext | null = null;
@@ -121,6 +122,15 @@ export class GameAudio {
   setZone(zone: number): void {
     this.zone = zone;
     this.music_?.setZone(zone);
+  }
+
+  /** Inside a secret city's walls (its tune), or null. */
+  setCityMusic(style: CityStyle | null): void {
+    this.music_?.setCity(style);
+  }
+
+  get musicTheme(): string {
+    return this.music_?.themeName ?? '';
   }
 
   /** Off = drums-only bed (Settings). */

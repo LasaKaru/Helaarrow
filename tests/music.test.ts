@@ -73,3 +73,17 @@ describe('adaptive soundtrack rules', () => {
     }
   });
 });
+
+describe('city themes and the stealth layer', () => {
+  it('plays the city tune inside the walls and the heartbeat near suspicious sentries', async () => {
+    const { pickCue, CITY_THEMES, talaFor, TALAS } = await import('../shared/music');
+    const base = { title: false, intro: null, cutscene: false, boss: false, siege: false, war: false, nearEnemies: 0, aliveEnemies: 3, festival: null, night: 0, paused: false } as const;
+    expect(pickCue({ ...base, city: 'tudor' }).cue).toBe('city');
+    expect(pickCue({ ...base, city: 'tudor', stealth: 0.6 })).toEqual({ cue: 'stealth', intensity: 0.6 });
+    expect(pickCue({ ...base, city: 'tudor', stealth: 0.6, nearEnemies: 2 }).cue).toBe('combat');
+    expect(pickCue({ ...base, stealth: 0.05 }).cue).toBe('explore');
+    for (const t of Object.values(CITY_THEMES)) expect(t.scale.length).toBeGreaterThanOrEqual(5);
+    expect(talaFor('stealth')).toBe(TALAS.heartbeat);
+    expect(talaFor('city', 'victorian')).toBe(TALAS.waltz);
+  });
+});

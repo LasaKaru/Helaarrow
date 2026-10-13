@@ -9,9 +9,10 @@
  * the percussion in and out. Stingers play over the top with the score ducked.
  */
 import {
-  CUES, STINGERS, formSeeds, noteHz, phrase, stingerSeconds, talaFor, themeFor, urgent,
+  CITY_THEMES, CUES, STINGERS, formSeeds, noteHz, phrase, stingerSeconds, talaFor, themeFor, urgent,
   type CueMix, type MusicCue, type Stinger, type ZoneTheme,
 } from '../../shared/music';
+import type { CityStyle } from '../../shared/terrain';
 
 type Layer = 'drone' | 'pad' | 'flute' | 'pluck' | 'bass' | 'slap' | 'bell';
 const LAYERS: Layer[] = ['drone', 'pad', 'flute', 'pluck', 'bass', 'slap', 'bell'];
@@ -29,6 +30,8 @@ export class MusicDirector {
   private targetIntensity = 0;
   private zone = 0;
   private theme: ZoneTheme = themeFor(0);
+  /** The secret city you are inside, if any (its tune replaces the zone's). */
+  private city: CityStyle | null = null;
   private readonly bus: GainNode;
   /** Stingers bypass the ducked score bus. */
   private readonly stingers: GainNode;
@@ -82,7 +85,25 @@ export class MusicDirector {
   setZone(zone: number): void {
     if (zone === this.zone) return;
     this.zone = zone;
-    this.theme = themeFor(zone);
+    this.retune();
+  }
+
+  /** Inside a secret city (or null when you leave): the city cue plays its own tune. */
+  setCity(style: CityStyle | null): void {
+    if (style === this.city) return;
+    this.city = style;
+    this.retune();
+  }
+
+  get themeName(): string {
+    return this.theme.name;
+  }
+
+  /** Pick the theme for the current cue and glide the drone to it. */
+  private retune(): void {
+    const th = this.cue === 'city' && this.city ? CITY_THEMES[this.city] : themeFor(this.zone);
+    if (th === this.theme) return;
+    this.theme = th;
     const t = this.ctx.currentTime;
     [1, 1.5, 2].forEach((r, i) => this.drone[i].frequency.setTargetAtTime(this.theme.root * r, t, 0.8));
     this.line = [];
@@ -147,13 +168,18 @@ export class MusicDirector {
       this.cue = this.pending;
       this.pending = null;
       if (i !== 0) this.line = [];
+      this.retune();
     }
     if (i === 0) this.newBar(t, stepLen);
     const mix = CUES[this.cue];
     if (this.cue === 'silence') return;
-    const tala = talaFor(this.cue);
+    const tala = talaFor(this.cue, this.city);
     const k = this.intensity;
-    if (tala.bass[i]) this.drum(t, 62, 0.35, 1, this.gains.bass);
+    // Stealth: a low, slow heartbeat that swells with suspicion.
+    if (tala.bass[i]) {
+      if (this.cue === 'stealth') this.drum(t, 44, 0.5, 0.6 + k * 0.6, this.gains.bass);
+      else this.drum(t, 62, 0.35, 1, this.gains.bass);
+    }
     if (tala.slap[i] && (k > 0.25 || this.cue === 'festival')) this.slap(t, 1);
     if (tala.bell[i]) this.bell(t, 2200 + (i % 8 === 0 ? 400 : 0), 1, this.gains.bell);
     if (i % 4 === 0 && k > 0.6) this.drum(t, 140, 0.15, 0.35, this.gains.bass);

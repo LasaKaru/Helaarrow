@@ -6,8 +6,9 @@
  *
  * The audio side (src/audio/Music.ts) only schedules what these functions say.
  */
+import type { CityStyle } from './terrain';
 
-export type MusicCue = 'silence' | 'title' | 'explore' | 'night' | 'combat' | 'siege' | 'boss' | 'story' | 'festival' | 'war';
+export type MusicCue = 'silence' | 'title' | 'explore' | 'night' | 'combat' | 'siege' | 'boss' | 'story' | 'festival' | 'war' | 'city' | 'stealth';
 export type Stinger = 'victory' | 'defeat' | 'banner' | 'wave' | 'levelup' | 'achievement' | 'discovery' | 'phase';
 
 export interface ZoneTheme {
@@ -33,6 +34,18 @@ export const ZONE_THEMES: ZoneTheme[] = [
 export function themeFor(zone: number): ZoneTheme {
   return ZONE_THEMES[zone] ?? ZONE_THEMES[0];
 }
+
+/** Each secret city has its own tune inside the walls (README §21.2). */
+export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
+  // Ravensmoor: a Tudor lute dance in dorian.
+  tudor: { name: 'Tudor lute', root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10] },
+  // Galle Fort: a bright harbour baila in major.
+  colonial: { name: 'Harbour baila', root: 174.61, scale: [0, 2, 4, 5, 7, 9, 11] },
+  // Kingsbridge: a clockwork music-box waltz in harmonic minor.
+  victorian: { name: 'Clockwork waltz', root: 130.81, scale: [0, 2, 3, 5, 7, 8, 11] },
+  // Dunmarrow: a pipe reel in mixolydian over a drone.
+  baronial: { name: 'Pipe reel', root: 116.54, scale: [0, 2, 4, 5, 7, 9, 10] },
+};
 
 /** Layer levels 0..1 for a cue. `perc` layers are scaled by intensity inside the cue. */
 export interface CueMix {
@@ -63,19 +76,28 @@ export const CUES: Record<MusicCue, CueMix> = {
   story: { ...Z, bpm: 70, drone: 0.7, pad: 0.8, flute: 0.5, density: 0.22 },
   festival: { ...Z, bpm: 104, drone: 0.5, flute: 0.8, pluck: 0.3, bass: 0.9, slap: 0.9, bell: 0.9, density: 0.55, register: 1 },
   war: { ...Z, bpm: 124, drone: 0.6, pluck: 0.7, bass: 0.9, slap: 0.7, bell: 0.4, density: 0.4 },
+  city: { ...Z, bpm: 96, drone: 0.35, pad: 0.2, flute: 0.55, pluck: 0.65, bell: 0.3, slap: 0.25, density: 0.38 },
+  stealth: { ...Z, bpm: 70, drone: 0.55, pad: 0.4, flute: 0.1, pluck: 0.12, bass: 0.55, bell: 0.12, density: 0.07, register: -1 },
 };
 
 /** 16-step drum talas: bass (dhoom), slap (ta), bell (thalam cymbals). Geta Bera / Yak Bera inspired. */
 export interface Tala { bass: number[]; slap: number[]; bell: number[] }
 
-export const TALAS: Record<'calm' | 'march' | 'war' | 'perahera', Tala> = {
+export const TALAS: Record<'calm' | 'march' | 'war' | 'perahera' | 'heartbeat' | 'reel' | 'waltz', Tala> = {
+  // Stealth: a held-breath heartbeat, lub-dub on every half bar.
+  heartbeat: { bass: [1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0], slap: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bell: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  // City dances: a skipping reel and a lilting three-against-four waltz.
+  reel: { bass: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], slap: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1], bell: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] },
+  waltz: { bass: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], slap: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], bell: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] },
   calm: { bass: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], slap: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], bell: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
   march: { bass: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0], slap: [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1], bell: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
   war: { bass: [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1], slap: [0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1], bell: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1] },
   perahera: { bass: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1], slap: [0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0], bell: [1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0] },
 };
 
-export function talaFor(cue: MusicCue): Tala {
+export function talaFor(cue: MusicCue, city: CityStyle | null = null): Tala {
+  if (cue === 'stealth') return TALAS.heartbeat;
+  if (cue === 'city') return city === 'victorian' ? TALAS.waltz : TALAS.reel;
   if (cue === 'boss' || cue === 'war') return TALAS.war;
   if (cue === 'festival') return TALAS.perahera;
   if (cue === 'combat' || cue === 'siege') return TALAS.march;
@@ -98,6 +120,10 @@ export interface MusicState {
   /** 0..1 darkness. */
   night: number;
   paused: boolean;
+  /** 0..1: how close an unaware sentry near you is to spotting you (the stealth layer). */
+  stealth?: number;
+  /** Inside a secret city's walls: its style picks the city tune. */
+  city?: CityStyle | null;
 }
 
 /** Pick the cue and the in-cue intensity (0..1) for a game state. */
@@ -110,13 +136,16 @@ export function pickCue(s: MusicState): { cue: MusicCue; intensity: number } {
   if (s.festival === 'perahera') return { cue: 'festival', intensity: 0.85 };
   if (s.siege) return { cue: 'siege', intensity: 0.55 + Math.min(0.45, s.aliveEnemies * 0.05) };
   if (s.nearEnemies > 0) return { cue: 'combat', intensity: Math.min(1, 0.4 + s.nearEnemies * 0.12) };
+  // Sneaking past sentries: the heartbeat comes in as they grow suspicious.
+  if ((s.stealth ?? 0) > 0.12) return { cue: 'stealth', intensity: Math.min(1, s.stealth ?? 0) };
+  if (s.city && s.night < 0.7) return { cue: 'city', intensity: 0.3 };
   if (s.festival === 'vesak' || s.night > 0.45) return { cue: 'night', intensity: 0.2 };
   return { cue: 'explore', intensity: 0.15 };
 }
 
 /** Cues that may cut in mid-bar (danger should not wait for the downbeat). */
 export function urgent(from: MusicCue, to: MusicCue): boolean {
-  const calm = (c: MusicCue): boolean => c === 'explore' || c === 'night' || c === 'title' || c === 'story' || c === 'silence';
+  const calm = (c: MusicCue): boolean => c === 'explore' || c === 'night' || c === 'title' || c === 'story' || c === 'silence' || c === 'city' || c === 'stealth';
   return to === 'boss' || (calm(from) && !calm(to) && to !== 'festival');
 }
 

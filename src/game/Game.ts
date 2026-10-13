@@ -3986,14 +3986,20 @@ export class Game implements GameContext {
 
   private updateAudio(dt: number): void {
     this.audio.setSfxDuck(this.state === 'title' && !this.intro ? 0.35 : 1);
-    let near = 0, alive = 0;
+    let near = 0, alive = 0, stealth = 0;
     if (this.state !== 'title') {
       for (const e of this.enemies.enemies.values()) {
         if (!e.alive) continue;
         alive++;
-        if (e.pos.distanceTo(this.player.pos) < 40) near++;
+        const d = e.pos.distanceTo(this.player.pos);
+        // Unaware sentries are a stealth problem, not a fight (yet).
+        if (e.sentry && !e.aware) {
+          if (d < 30) stealth = Math.max(stealth, 0.15 + e.alert * 0.85);
+        } else if (d < 40) near++;
       }
     }
+    const inCity = this.state === 'playing' && this.notoriety?.inCity() ? this.world.city.def.style : null;
+    this.audio.setCityMusic(inCity);
     // Adaptive score (README §21.2): the shared rules turn game state into a cue.
     this.audio.setMusic({
       title: this.state === 'title',
@@ -4007,6 +4013,8 @@ export class Game implements GameContext {
       festival: this.state === 'playing' ? this.festivals.kind : null,
       night: this.palette.night,
       paused: this.state === 'paused',
+      stealth,
+      city: inCity,
     });
     const v = this.player.vehicle;
     const mount = !!v && isMount(v.spec.kind);
