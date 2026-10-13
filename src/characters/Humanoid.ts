@@ -37,7 +37,9 @@ export const YAKSHA_DIMS: RigDims = {
   spine: 0.13, chest: 0.24, neck: 0.16, shoulderWidth: 0.19, shoulderHeight: 0.2, upperArm: 0.33, foreArm: 0.31,
 };
 
-export type UpperMode = 'relaxed' | 'bow' | 'glide' | 'club' | 'throw' | 'bash' | 'climb';
+export type UpperMode = 'relaxed' | 'bow' | 'glide' | 'club' | 'throw' | 'bash' | 'climb' | 'melee';
+/** Hero weapon moves (shared/weapons.ts SwingStyle). */
+export type MeleeStyle = 'slash' | 'backslash' | 'thrust' | 'overhead' | 'spin' | 'slam' | 'throw';
 
 export interface AnimInput {
   dt: number;
@@ -69,6 +71,11 @@ export interface AnimInput {
   emote: number;
   emoteT: number;
   groundAt: (x: number, z: number) => number;
+  /** Melee: the move being played (action 0..1 runs through it) and when it lands. */
+  melee?: MeleeStyle | null;
+  hitAt?: number;
+  /** Both hands on the weapon (spear, mace). */
+  twoHanded?: boolean;
 }
 
 export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
@@ -442,6 +449,8 @@ export class Humanoid {
       tR.set(-d.shoulderWidth - 0.06, d.shoulderHeight + armLen * (0.5 - 0.32 * ph), armLen * 0.5);
       poleL = new THREE.Vector3(0.9, -0.5, 0);
       poleR = new THREE.Vector3(-0.9, -0.5, 0);
+    } else if (inp.upper === 'melee' && inp.melee) {
+      this.meleeArms(inp, d.shoulderWidth, d.shoulderHeight, armLen, tL, tR, poleL, poleR);
     } else if (inp.upper === 'bash') {
       const a = Math.sin(clamp(inp.action, 0, 1) * Math.PI);
       tL.lerp(new THREE.Vector3(0.0, d.shoulderHeight + 0.05, armLen * 0.95), a);
@@ -520,6 +529,41 @@ export class Humanoid {
   private readonly _el = new THREE.Vector3();
   private readonly _fw = new THREE.Vector3();
   private readonly _tmp = new THREE.Vector3();
+
+  /**
+   * Weapon moves: the right (weapon) hand travels windup → strike → follow-through,
+   * fast through the blow and eased either side of it. Two-handed weapons bring the
+   * left hand along a little below the right on the haft.
+   */
+  private meleeArms(inp: AnimInput, sw: number, sh: number, L: number, tL: THREE.Vector3, tR: THREE.Vector3, poleL: THREE.Vector3, poleR: THREE.Vector3): void {
+    const a = clamp(inp.action, 0, 1);
+    const hit = clamp(inp.hitAt ?? 0.4, 0.1, 0.8);
+    const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
+    const rest = V(-sw - 0.12, sh - L * 0.55, L * 0.35);
+    let wind: THREE.Vector3, strike: THREE.Vector3;
+    switch (inp.melee) {
+      case 'slash': wind = V(-sw - L * 0.7, sh + L * 0.35, -L * 0.2); strike = V(sw + L * 0.5, sh - L * 0.35, L * 0.75); break;
+      case 'backslash': wind = V(sw + L * 0.45, sh + L * 0.3, L * 0.2); strike = V(-sw - L * 0.8, sh - L * 0.25, L * 0.6); break;
+      case 'thrust': wind = V(-sw - 0.05, sh - 0.12, -L * 0.25); strike = V(-0.06, sh + 0.02, L * 1.02); break;
+      case 'overhead': wind = V(-sw * 0.5, sh + L * 0.85, -L * 0.25); strike = V(-0.05, sh - L * 0.75, L * 0.8); break;
+      case 'spin': wind = V(-sw - L * 0.6, sh - 0.05, -L * 0.3); strike = V(-sw - L * 0.95, sh - 0.05, L * 0.15); break;
+      case 'slam': wind = V(-0.05, sh + L * 0.95, -L * 0.1); strike = V(-0.02, sh - L * 0.95, L * 0.7); break;
+      default: wind = V(-sw - 0.1, sh + L * 0.6, -L * 0.5); strike = V(-0.05, sh + 0.1, L * 0.95); break; // throw
+    }
+    const fast = 0.22;
+    let t: THREE.Vector3;
+    if (a < hit) t = rest.clone().lerp(wind, smoothstep(0, 1, a / hit));
+    else if (a < hit + fast) t = wind.clone().lerp(strike, smoothstep(0, 1, (a - hit) / fast));
+    else t = strike.clone().lerp(rest, smoothstep(0, 1, (a - hit - fast) / Math.max(0.05, 1 - hit - fast)));
+    tR.copy(t);
+    poleR.set(-0.8, -0.3, -0.4);
+    if (inp.twoHanded) {
+      tL.copy(t).add(V(sw * 0.6, -0.12, -0.1));
+      poleL.set(0.8, -0.4, -0.3);
+    } else if (inp.melee === 'thrust' || inp.melee === 'throw') {
+      tL.set(sw + 0.18, sh - 0.1, L * 0.55);
+    }
+  }
 
   private solveArm(upper: THREE.Object3D, fore: THREE.Object3D, targetChest: THREE.Vector3, poleDirChest: THREE.Vector3): void {
     const d = this.dims;

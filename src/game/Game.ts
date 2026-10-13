@@ -36,6 +36,10 @@ import { setLanguage, language } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
+import { Thrown, type ThrownInfo } from '../combat/Thrown';
+import type { Yaksha } from '../ai/Yaksha';
+import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swing, type WeaponDef, type WeaponId } from '../../shared/weapons';
+import { MAX_EVENT_DMG } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from './context';
 import { INKS, type InkId } from '../../shared/inks';
 import { arrowDamage, BASE_CRIT, MAX_HIT, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
@@ -95,6 +99,16 @@ import { clamp, damp, smoothstep, TAU } from '../core/math';
 type State = 'title' | 'playing' | 'paused' | 'ended';
 
 const ARROW_COLORS = [0x0b0b0b, 0xe0102f, 0x1e3bd6, 0x5a3fd6];
+const WEAPON_GRANTS_KEY = 'helarrow.weapons.v1';
+
+function readWeaponGrants(): WeaponId[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(WEAPON_GRANTS_KEY) ?? '[]') as unknown;
+    return Array.isArray(raw) ? raw.filter((x): x is WeaponId => typeof x === 'string' && x in WEAPONS) : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Top-level orchestrator. Owns the renderer and every system, implements
@@ -185,6 +199,9 @@ export class Game implements GameContext {
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
   private dynScale = 1;
   trailer!: Trailer;
+  thrown!: Thrown;
+  private weaponGrants: WeaponId[] = readWeaponGrants();
+  private weaponsSeen = false;
   private perfFrames = 0;
   private perfTime = 0;
   private errorNoticed = false;
@@ -300,12 +317,25 @@ export class Game implements GameContext {
       },
     }, (i) => this.onImpact(i));
     this.scene.add(this.arrows.group);
+    this.thrown = new Thrown({
+      groundAt: (x, z) => this.world.heightAt(x, z),
+      enemies: () => this.enemies.enemies.values(),
+      ownerPos: (o) => (o === '' ? this.player.pos : this.remotes.get(o)?.pos ?? null),
+      onHit: (t, e, pos, dir) => this.onThrownHit(t, e, pos, dir),
+      onDone: () => { this.player.thrownOut = false; },
+      pvp: (t, p0, p1) => this.thrownPvp(t, p0, p1),
+      thud: (p) => { this.audio.thud(); this.effects.dust(p, 4, 1.2); },
+    });
+    this.scene.add(this.thrown.group);
     this.siege = this.makeSiege('campaign');
 
     this.player = new Player('local', settings.name, settings.look, this, {
       onFire: (r) => this.onFire(r),
       onInkChange: (ink) => this.onInkChange(ink),
       onBash: (p, f) => this.onBash(p, f),
+      onSwing: (w, sw, heavy, p, f) => this.onSwing(w, sw, heavy, p, f),
+      onThrow: (w, sw, heavy, o, aim) => this.onThrow(w, sw, heavy, o, aim),
+      onWeaponChange: (id) => this.onWeaponChange(id),
       onCrowLanding: (p) => this.onCrowLanding(p),
       onDowned: () => this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last banner…'),
       onMessage: (t) => this.hud.toast(t),
@@ -865,6 +895,8 @@ export class Game implements GameContext {
     this.enemies.clear();
     this.powers?.clear();
     this.loot.clear();
+    this.thrown?.clear();
+    if (this.player) this.player.thrownOut = false;
     this.zone = zoneById(id);
     setTerrainZone(this.zone.id);
     this.audio.setZone(this.zone.id);
@@ -1234,6 +1266,14 @@ export class Game implements GameContext {
       case 'pvp':
         this.onPvpEvent(id, e);
         break;
+      case 'swing':
+        this.onRemoteSwing(id, e);
+        break;
+      case 'throw': {
+        const def = WEAPONS[WEAPON_ORDER[e.w]];
+        if (def) this.thrown.throw(def, new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), e.h, false, id);
+        break;
+      }
       case 'hit':
         if (this.authority && e.e >= SEAL_ID) this.colossus.damage(e.e, Math.min(e.dmg, MAX_HIT));
         else if (this.authority) {
@@ -1449,6 +1489,121 @@ export class Game implements GameContext {
     }
   }
 
+  // --- Weapons (README §7.4) -------------------------------------------------------------------
+  /** Weapons the current hero can switch to (level unlocks + story grants). */
+  refreshWeapons(): void {
+    const lvl = this.progression.level(this.settings.hero);
+    const list = unlockedWeapons(lvl, this.weaponGrants);
+    const fresh = list.filter((w) => !this.player.weapons.includes(w));
+    this.player.weapons = list;
+    if (!list.includes(this.player.weapon)) this.player.equip('bow');
+    this.hud.setWeapons(list, this.player.weapon, this.keyFor('weaponNext'));
+    if (this.state === 'playing') for (const w of fresh) if (w !== 'bow' && this.weaponsSeen) this.hud.showBanner('NEW WEAPON', `${WEAPONS[w].icon} ${WEAPONS[w].name} — [${this.keyFor('weaponNext')}] to switch`, 3.5);
+    this.weaponsSeen = true;
+  }
+
+  /** Story rewards can hand out a weapon before its level. */
+  grantWeapon(id: WeaponId): void {
+    if (this.weaponGrants.includes(id)) return;
+    this.weaponGrants.push(id);
+    try {
+      localStorage.setItem(WEAPON_GRANTS_KEY, JSON.stringify(this.weaponGrants));
+    } catch {
+      // storage unavailable
+    }
+    this.refreshWeapons();
+  }
+
+  private onWeaponChange(id: WeaponId): void {
+    this.hud.setWeapons(this.player.weapons, id, this.keyFor('weaponNext'));
+    this.hud.toast(`${WEAPONS[id].icon} ${WEAPONS[id].name}`);
+    this.audio.inkSwap(WEAPON_ORDER.indexOf(id) % 4);
+  }
+
+  private weaponCrit(def: WeaponDef): boolean {
+    return Math.random() < BASE_CRIT + this.player.skills.crit + def.crit;
+  }
+
+  private onSwing(def: WeaponDef, sw: Swing, heavy: boolean, pos: THREE.Vector3, fwd: THREE.Vector3): void {
+    const yaw = Math.atan2(fwd.x, fwd.z);
+    const color = ARROW_COLORS[this.player.inkId] ?? 0x0b0b0b;
+    if (sw.style === 'slam') {
+      this.effects.ring(pos, sw.reach, 0x111111, 0.55);
+      this.effects.dust(pos, 16, 3.2);
+    } else {
+      this.effects.slash(pos, yaw, sw.reach, sw.arc, color, sw.style === 'overhead' ? 0.9 : 1.1, sw.style === 'overhead' ? 1.1 : 0);
+    }
+    const level = this.progression.level(this.settings.hero);
+    let hits = 0;
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive || Math.abs(e.pos.y - pos.y) > 2.5 * e.def.scale) continue;
+      if (!inSwing(sw, e.pos.x - pos.x, e.pos.z - pos.z, fwd.x, fwd.z, 0.45 * e.def.scale)) continue;
+      this.weaponHit(def, sw, heavy, e, level, new THREE.Vector3(e.pos.x - pos.x, 0, e.pos.z - pos.z).normalize());
+      hits++;
+    }
+    if (hits) {
+      this.hud.hitMarker(false, false);
+      this.audio.hit(heavy);
+      this.hitStop(heavy ? 0.09 : 0.04);
+    }
+    this.send({ k: 'swing', w: WEAPON_ORDER.indexOf(def.id), s: heavy ? -1 : def.combo.indexOf(sw), p: [pos.x, pos.y, pos.z], d: [fwd.x, fwd.z], dmg: weaponDamage({ weapon: def.id, swing: sw, level, crit: false }) });
+  }
+
+  private weaponHit(def: WeaponDef, sw: Swing, heavy: boolean, e: Yaksha, level: number, dir: THREE.Vector3): void {
+    const crit = this.weaponCrit(def);
+    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) });
+    // Mask-breaking heavies count as head blows so they crack Sanni masks.
+    this.damageEnemy(e.id, dmg, 9, heavy && !!def.maskBreaker, dir);
+    if (this.authority && e.alive) {
+      if (sw.stun > 0) this.enemies.stun(e.id, sw.stun);
+      if (sw.knock > 7) e.impulse.addScaledVector(dir, (sw.knock - 7) / e.def.scale);
+    }
+    const hp = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
+    this.effects.inkStar(hp, heavy ? 1.25 : 0.9, ARROW_COLORS[this.player.inkId]);
+    this.hud.damageNumber(hp, dmg, false, undefined, crit);
+  }
+
+  private onThrow(def: WeaponDef, _sw: Swing, heavy: boolean, origin: THREE.Vector3, aim: THREE.Vector3): void {
+    const v = Thrown.velocity(def, origin, aim, heavy);
+    this.thrown.throw(def, origin, v, heavy, true, '');
+    this.player.thrownOut = true;
+    this.send({ k: 'throw', w: WEAPON_ORDER.indexOf(def.id), o: [origin.x, origin.y, origin.z], v: [v.x, v.y, v.z], h: heavy });
+  }
+
+  private onThrownHit(t: ThrownInfo, e: Yaksha, _pos: THREE.Vector3, dir: THREE.Vector3): void {
+    const sw = t.heavy && t.def.heavy ? t.def.heavy : t.def.combo[0];
+    this.weaponHit(t.def, sw, t.heavy, e, this.progression.level(this.settings.hero), dir.clone().setY(0).normalize());
+    this.hud.hitMarker(false, false);
+    this.audio.hit(false);
+  }
+
+  /** Banner War: a rival's thrown weapon reaching your capsule (victim decides, like arrows). */
+  private thrownPvp(t: ThrownInfo, p0: THREE.Vector3, p1: THREE.Vector3): boolean {
+    const h = this.pvpTest({ local: false, owner: t.owner }, p0, p1);
+    if (!h) return false;
+    const sw = t.heavy && t.def.heavy ? t.def.heavy : t.def.combo[0];
+    this.takePvp(t.owner, Math.round(weaponDamage({ weapon: t.def.id, swing: sw, level: 1, crit: false }) * PVP_DAMAGE), h.head, p0);
+    return true;
+  }
+
+  private onRemoteSwing(id: string, e: Extract<GameEvent, { k: 'swing' }>): void {
+    const def = WEAPONS[WEAPON_ORDER[e.w]];
+    const sw = def ? (e.s < 0 ? def.heavy : def.combo[e.s]) : null;
+    if (!def || !sw) return;
+    this.remotes.get(id)?.playSwing(sw, def.id === 'gada' || def.id === 'vel');
+    const p = new THREE.Vector3(...e.p);
+    if (sw.style === 'slam') this.effects.ring(p, sw.reach, 0x111111, 0.55);
+    else this.effects.slash(p, Math.atan2(e.d[0], e.d[1]), sw.reach, sw.arc, 0x111111);
+    // Banner War: you decide whether the blade reached you.
+    const war = this.war;
+    if (!war || war.state.winner >= 0 || this.player.downed || this.player.isCrow) return;
+    const ts = war.team(id), me = war.team(this.localId);
+    if (ts === undefined || me === undefined || ts === me) return;
+    const pp = this.player.pos;
+    if (Math.abs(pp.y - p.y) > 2.5 || !inSwing(sw, pp.x - p.x, pp.z - p.z, e.d[0], e.d[1], 0.45)) return;
+    this.takePvp(id, Math.round(Math.min(e.dmg, MAX_EVENT_DMG) * PVP_DAMAGE), false, p);
+  }
+
   private onCrowLanding(p: THREE.Vector3): void {
     // Re-forming from ink knocks back nearby Yakshas (ref 41 s).
     this.effects.ring(p, 6, 0x111111, 0.5);
@@ -1637,6 +1792,7 @@ export class Game implements GameContext {
     EnemyManager.skill.reactionDamage = sk.reactionDamage;
     p.health = Math.min(p.health, p.maxHealth);
     p.ink = Math.min(p.ink, p.maxInk);
+    this.refreshWeapons();
   }
 
   /** Equipment multipliers from the inventory. */
@@ -1652,6 +1808,7 @@ export class Game implements GameContext {
       close: () => this.resume(),
       click: () => this.audio.ui(),
       toast: (t) => this.hud.toast(t),
+      weapons: { level: this.progression.level(this.settings.hero), owned: this.player.weapons, active: this.player.weapon, equip: (id) => this.player.equip(id) },
     }, shop ? SHOP_STOCK : null));
   }
 
@@ -1934,14 +2091,19 @@ export class Game implements GameContext {
     if (h.local) return;
     // You were hit: the victim decides and tells everyone.
     const dmg = Math.round(arrowDamage({ ink: h.ink, draw: h.draw, perfect: h.perfect, head: h.head }) * PVP_DAMAGE);
+    this.takePvp(h.owner, dmg, h.head, h.pos.clone().sub(h.dir));
+  }
+
+  /** Apply a Banner War hit to the local archer and report it. */
+  private takePvp(owner: string, dmg: number, head: boolean, from: THREE.Vector3): void {
     const wasDown = this.player.downed;
-    this.player.takeDamage(dmg, h.pos.clone().sub(h.dir), this.cam.yaw);
+    this.player.takeDamage(dmg, from, this.cam.yaw);
     const dead = !wasDown && this.player.downed;
-    this.send({ k: 'pvp', by: h.owner, dmg, dead, head: h.head });
+    this.send({ k: 'pvp', by: owner, dmg: Math.min(500, dmg), dead, head });
     if (dead) {
-      const who = this.remotes.get(h.owner)?.name ?? 'A rival';
+      const who = this.remotes.get(owner)?.name ?? 'A rival';
       this.hud.feedLine(`${who} banished you`);
-      if (this.authority) this.war?.kill(h.owner);
+      if (this.authority) this.war?.kill(owner);
     }
   }
 
@@ -2657,6 +2819,7 @@ export class Game implements GameContext {
     if (!this.replay.playing) this.enemies.update(dt, this.cam.camera);
     this.siege.update(dt);
     this.arrows.update(dt, this.cam.camera);
+    this.thrown.update(dt);
     this.effects.update(dt, this.cam.camera);
     this.powers.update(dt, this.cam.camera);
     if (this.state !== 'title') this.missions.update(dt);

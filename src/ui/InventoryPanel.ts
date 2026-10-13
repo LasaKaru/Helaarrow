@@ -1,6 +1,7 @@
 import { h } from './dom';
 import { ITEMS, RARITY_COLOR, type ItemDef } from '../../shared/items';
 import { BAG_SLOTS, type Inventory } from '../game/Inventory';
+import { WEAPONS, WEAPON_ORDER, levelScale, weaponDamage, type WeaponId } from '../../shared/weapons';
 import { RECIPES, UPGRADE_MAX, canSalvage, salvageYield, upgradeCost, upgradeStats, type Cost } from '../../shared/crafting';
 
 export interface InventoryActions {
@@ -8,6 +9,8 @@ export interface InventoryActions {
   close(): void;
   click(): void;
   toast?(text: string): void;
+  /** Arsenal tab (README §7.4): hero level, owned weapons, equip. */
+  weapons?: { level: number; owned: WeaponId[]; active: WeaponId; equip(id: WeaponId): void };
 }
 
 const STAT_LABELS: Record<string, string> = {
@@ -50,12 +53,12 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
   const root = h('div', { class: 'panel wide inventory' });
   let selected: string | null = null;
   let selectedFromShop = false;
-  let tab: 'bag' | 'forge' | 'craft' = 'bag';
+  let tab: 'bag' | 'forge' | 'craft' | 'arsenal' = 'bag';
   const costEl = (c: Cost): HTMLElement => h('div', { class: 'cost' },
     c.shards ? h('span', { class: inv.shards >= c.shards ? 'ok' : 'short', text: `${c.shards} ◆` }) : null,
     ...Object.entries(c.mats).map(([id, n]) => h('span', { class: inv.count(id) >= n ? 'ok' : 'short', title: ITEMS[id]?.name ?? id, text: `${ITEMS[id]?.icon ?? ''} ${inv.count(id)}/${n}` })));
   const tabs = (): HTMLElement => h('div', { class: 'chips inv-tabs' },
-    ...([['bag', 'Bag'], ['forge', 'Forge'], ['craft', 'Crafting']] as const).map(([id, label]) =>
+    ...([['bag', 'Bag'], ['arsenal', 'Arsenal'], ['forge', 'Forge'], ['craft', 'Crafting']] as const).filter(([id]) => id !== 'arsenal' || actions.weapons).map(([id, label]) =>
       h('button', { class: `btn chip${tab === id ? ' on' : ''}`, onclick: () => { actions.click(); tab = id; render(); } }, label)));
   const mats = (): HTMLElement => h('div', { class: 'mats' }, ...Object.values(ITEMS).filter((d) => d.slot === 'material').map((d) =>
     h('span', { title: d.description, text: `${d.icon} ${d.name} ×${inv.count(d.id)}` })));
@@ -88,12 +91,27 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
           h('button', { class: `btn chip${inv.canAfford(r.cost) ? '' : ' disabled'}`, onclick: () => { actions.click(); const why = inv.craft(r.id); if (why) actions.toast?.(why); else actions.toast?.(`Crafted ${def.icon} ${def.name}`); render(); } }, 'Craft')));
     }),
     h('h3', { text: 'Materials' }), mats());
+  const arsenal = (): HTMLElement => {
+    const w = actions.weapons!;
+    return h('div', { class: 'arsenal' }, ...WEAPON_ORDER.map((id) => {
+      const d = WEAPONS[id];
+      const owned = w.owned.includes(id);
+      const best = d.combo.length ? Math.max(...d.combo.map((s) => weaponDamage({ weapon: id, swing: s, level: w.level, crit: false }))) : 0;
+      const heavy = d.heavy ? weaponDamage({ weapon: id, swing: d.heavy, level: w.level, crit: false }) : 0;
+      const stats = d.kind === 'bow' ? 'Ink arrows · headshots ×2.5 · perfect ×1.75'
+        : `Hit ${best}${heavy ? ` · Heavy ${heavy}` : ''}${d.crit ? ` · +${Math.round(d.crit * 100)}% crit` : ''} · Lv ${w.level} ×${levelScale(w.level).toFixed(2)}`;
+      return h('div', { class: `weapon-card${owned ? '' : ' locked'}${id === w.active ? ' on' : ''}` },
+        h('span', { class: 'weapon-big', text: d.icon }),
+        h('div', {}, h('b', { text: d.name }), h('p', { class: 'small', text: d.text }), h('p', { class: 'small stat', text: owned ? stats : `Unlocks at hero level ${d.level}` })),
+        owned ? h('button', { class: `btn chip${id === w.active ? ' on' : ''}`, onclick: () => { actions.click(); w.equip(id); w.active = id; render(); } }, id === w.active ? 'Equipped' : 'Equip') : h('span', { class: 'small', text: '🔒' }));
+    }));
+  };
   const render = (): void => {
     root.innerHTML = '';
     if (tab !== 'bag') {
       root.append(
-        h('div', { class: 'inv-head' }, h('h2', { text: tab === 'forge' ? 'Scribe’s Forge' : 'Crafting' }), h('div', { class: 'shards', text: `${inv.shards} ◆ Ink Shards` })),
-        tabs(), tab === 'forge' ? forge() : craft(),
+        h('div', { class: 'inv-head' }, h('h2', { text: tab === 'forge' ? 'Scribe’s Forge' : tab === 'arsenal' ? 'Arsenal' : 'Crafting' }), h('div', { class: 'shards', text: `${inv.shards} ◆ Ink Shards` })),
+        tabs(), tab === 'forge' ? forge() : tab === 'arsenal' ? arsenal() : craft(),
         h('div', { class: 'stack row-end' }, h('button', { class: 'btn ghost', onclick: () => { actions.click(); actions.close(); } }, '‹ Back to the meadow')));
       return;
     }

@@ -629,3 +629,19 @@ html[data-lang='ja'] { --cjk: 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans TC', 'N
 html[data-lang='ko'] { --cjk: 'Noto Sans KR', 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans TC'; }
 html[data-lang='zh-cn'] .btn, html[data-lang='zh-tw'] .btn, html[data-lang='ja'] .btn, html[data-lang='ko'] .btn, html[data-lang='th'] .btn,
 html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html[data-lang='ja'] .banner-text, html[data-lang='ko'] .banner-text, html[data-lang='th'] .banner-text { letter-spacing: 0; line-height: 1.4; }
+
+/* Weapon bar (README §7.4). */
+.weapon-bar { display: flex; gap: 6px; align-items: center; justify-content: center; margin-bottom: 6px; pointer-events: none; }
+.weapon-bar .weapon { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: rgba(255, 255, 255, 0.82); border: 2px solid var(--ink); transform: skewX(-10deg); opacity: 0.55; font-family: var(--brush); font-size: 13px; letter-spacing: 0.04em; }
+.weapon-bar .weapon.on { opacity: 1; background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--red); }
+.weapon-bar .weapon-icon { font-size: 16px; }
+.weapon-bar .weapon:not(.on) .weapon-name { display: none; }
+.weapon-bar .weapon-key { font-family: var(--brush); font-size: 12px; padding: 1px 6px; border: 2px solid var(--ink); background: rgba(255, 255, 255, 0.9); }
+
+.arsenal { display: grid; gap: 8px; }
+.weapon-card { display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 2px solid var(--ink); background: rgba(255, 255, 255, 0.85); }
+.weapon-card.on { box-shadow: 4px 4px 0 var(--red); }
+.weapon-card.locked { opacity: 0.55; }
+.weapon-card .weapon-big { font-size: 34px; text-align: center; }
+.weapon-card p { margin: 2px 0; }
+.weapon-card .stat { font-weight: 600; }

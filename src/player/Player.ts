@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { weaponById, nextCombo, WEAPON_ORDER, type WeaponDef, type WeaponId, type Swing } from '../../shared/weapons';
 import { HeroModel } from '../characters/HeroModel';
 import { CrowModel } from '../characters/CrowModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
@@ -43,6 +44,11 @@ export interface PlayerEvents {
   onFire(req: FireRequest): void;
   onInkChange(ink: InkId): void;
   onBash(pos: THREE.Vector3, forward: THREE.Vector3): void;
+  /** A melee swing lands (Game finds the targets). */
+  onSwing(weapon: WeaponDef, swing: Swing, heavy: boolean, pos: THREE.Vector3, forward: THREE.Vector3): void;
+  /** A thrown weapon leaves the hand. */
+  onThrow(weapon: WeaponDef, swing: Swing, heavy: boolean, origin: THREE.Vector3, aimPoint: THREE.Vector3): void;
+  onWeaponChange(id: WeaponId): void;
   onCrowLanding(pos: THREE.Vector3): void;
   onDowned(): void;
   onMessage(text: string): void;
@@ -129,6 +135,19 @@ export class Player {
   private perfectCued = false;
   private aimHeld = false;
   private bashT = -1;
+  /** Equipped weapon and the ones the hero can switch to (README §7.4). */
+  weapon: WeaponId = 'bow';
+  weapons: WeaponId[] = ['bow', 'kastane'];
+  /** A thrown weapon is in flight (chakram / vel) — wait for it to come back. */
+  thrownOut = false;
+  private swing: Swing | null = null;
+  private swingHeavy = false;
+  private swingT = -1;
+  private swingHit = false;
+  private comboIdx = -1;
+  private sinceSwing = 10;
+  private chargeT = -1;
+  private spinYaw = 0;
   private lastHurt = 10;
   private flinch = 0;
   private stepDist = 0;
@@ -164,6 +183,8 @@ export class Player {
     this.spawnPoint.set(x, terrainHeight(x, z), z);
     this.pos.copy(this.spawnPoint);
     this.vel.set(0, 0, 0);
+    this.swingT = -1;
+    this.chargeT = -1;
     this.yaw = yaw;
     this.health = this.maxHealth;
     this.stamina = this.maxStamina;
@@ -174,7 +195,43 @@ export class Player {
   }
 
   get aiming(): boolean {
-    return (this.drawing || this.aimHeld) && !this.isCrow && !this.downed;
+    return (this.drawing || (this.aimHeld && this.weapon === 'bow')) && !this.isCrow && !this.downed;
+  }
+
+  get weaponDef(): WeaponDef {
+    return weaponById(this.weapon);
+  }
+
+  /** Mid-swing or charging a melee / throw attack. */
+  get attacking(): boolean {
+    return this.swingT >= 0 || this.chargeT >= 0;
+  }
+
+  /** Heavy-attack charge 0..1 (HUD meter). */
+  get charge(): number {
+    const def = this.weaponDef;
+    return this.chargeT >= 0 && def.heavy ? clamp(this.chargeT / def.chargeTime, 0, 1) : 0;
+  }
+
+  /** Cycle to the next unlocked weapon. */
+  cycleWeapon(dir = 1): void {
+    const list = this.weapons.length ? this.weapons : (['bow'] as WeaponId[]);
+    const i = Math.max(0, list.indexOf(this.weapon));
+    this.equip(list[(i + dir + list.length) % list.length]);
+  }
+
+  equip(id: WeaponId): void {
+    if (id === this.weapon || !this.weapons.includes(id)) return;
+    if (this.drawing) {
+      this.drawing = false;
+      this.ctx.audio.drawStop();
+    }
+    this.swingT = -1;
+    this.chargeT = -1;
+    this.comboIdx = -1;
+    this.weapon = id;
+    this.model.setWeapon(id);
+    this.events.onWeaponChange(id);
   }
 
   get maxHealth(): number {
@@ -363,7 +420,9 @@ export class Player {
     // --- Bow ----------------------------------------------------------------------------------
     this.aimHeld = on && input.isDown('aim');
     cam.zoom = damp(cam.zoom, this.aimHeld ? 1 : 0, 10, dt);
-    const canShoot = this.dodgeT < 0 && this.bashT < 0;
+    if (on && input.pressed('weaponNext') && !this.drawing && this.swingT < 0) this.cycleWeapon(1);
+    const canShoot = this.dodgeT < 0 && this.bashT < 0 && this.weapon === 'bow';
+    if (this.weapon !== 'bow') this.updateWeapon(dt, input, cam, on);
     if (on && input.pressed('draw') && canShoot && !this.drawing) {
       this.drawing = true;
       this.drawT = 0;
@@ -383,7 +442,7 @@ export class Player {
     }
 
     // --- Bash ---------------------------------------------------------------------------------
-    if (on && input.pressed('melee') && this.bashT < 0 && !this.drawing) {
+    if (on && input.pressed('melee') && this.bashT < 0 && !this.drawing && !this.attacking) {
       this.bashT = 0;
       this.ctx.audio.swing();
     }
@@ -424,6 +483,8 @@ export class Player {
     let maxSpeed = wishLen * (this.sprinting ? SPRINT : RUN) * this.stats.moveSpeed;
     if (!this.sprinting && wishLen < 0.6) maxSpeed = wishLen * WALK / 0.6;
     if (this.aiming) maxSpeed = Math.min(maxSpeed, AIM_SPEED);
+    if (this.swingT >= 0) maxSpeed *= this.swing?.style === 'spin' ? 0.6 : 0.3;
+    else if (this.chargeT >= 0) maxSpeed = Math.min(maxSpeed, AIM_SPEED);
     if (this.crouching) maxSpeed = Math.min(maxSpeed, CROUCH_SPEED);
 
     // Stamina.
@@ -501,8 +562,8 @@ export class Player {
     // Facing.
     if (this.parkour === 'climb') {
       this.yaw = dampAngle(this.yaw, Math.atan2(-this.wallN.x, -this.wallN.y), 14, dt);
-    } else if (this.aiming) {
-      this.yaw = dampAngle(this.yaw, cam.yaw, 20, dt);
+    } else if (this.aiming || this.attacking) {
+      this.yaw = dampAngle(this.yaw, cam.yaw, this.swingT >= 0 ? 10 : 20, dt);
     } else if (this.speed > 0.4 && this.dodgeT < 0) {
       const target = Math.atan2(this.vel.x, this.vel.z);
       this.yaw = dampAngle(this.yaw, target, this.slideT >= 0 ? 4 : 12, dt);
@@ -779,6 +840,74 @@ export class Player {
     if (impact > 24 && !this.skills.featherfall) this.takeDamage(Math.min(40, Math.round((impact - 24) * 4)), this.pos.clone().setY(this.pos.y - 1), this.yaw);
   }
 
+  /** Melee combos, heavy charges and throws for the non-bow weapons. */
+  private updateWeapon(dt: number, input: InputLike, cam: CameraRig, on: boolean): void {
+    const def = this.weaponDef;
+    this.sinceSwing += dt;
+    const free = this.dodgeT < 0 && this.bashT < 0 && !this.vehicle && this.parkour === 'none' && !this.climbing;
+    if (on && free && input.pressed('draw') && this.swingT < 0 && this.chargeT < 0) {
+      if (this.thrownOut) this.events.onMessage(`${def.name} is still in flight`);
+      else this.chargeT = 0;
+    }
+    if (this.chargeT >= 0) {
+      this.chargeT += dt;
+      if (!on || !free) this.chargeT = -1;
+      else if (!input.isDown('draw')) {
+        const heavy = !!def.heavy && this.chargeT >= def.chargeTime;
+        this.chargeT = -1;
+        this.startSwing(def, heavy, cam);
+      }
+    }
+    if (this.swingT < 0 || !this.swing) return;
+    const s = this.swing;
+    const prev = this.swingT;
+    this.swingT += dt;
+    const hitT = s.hitAt * s.dur;
+    // Lunge forward through the windup.
+    if (s.lunge > 0 && this.swingT < hitT && this.grounded) {
+      const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      this.vel.x = f.x * s.lunge;
+      this.vel.z = f.z * s.lunge;
+    }
+    if (!this.swingHit && prev < hitT && this.swingT >= hitT) {
+      this.swingHit = true;
+      const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      if (s.style === 'throw') {
+        const origin = this.pos.clone().setY(this.pos.y + 1.45).addScaledVector(f, 0.4);
+        this.events.onThrow(def, s, this.swingHeavy, origin, this.aimPoint(cam));
+        cam.kick(0.02, 3);
+      } else {
+        this.events.onSwing(def, s, this.swingHeavy, this.pos.clone(), f);
+        if (this.swingHeavy) this.ctx.shake(s.style === 'slam' ? 0.35 : 0.15);
+      }
+    }
+    if (this.swingT >= s.dur) {
+      this.swingT = -1;
+      this.swing = null;
+      this.sinceSwing = 0;
+      if (this.swingHeavy) this.comboIdx = -1;
+    }
+  }
+
+  private startSwing(def: WeaponDef, heavy: boolean, cam: CameraRig): void {
+    const idx = heavy ? -1 : nextCombo(def, this.comboIdx, this.sinceSwing);
+    const s = heavy ? def.heavy! : def.combo[idx];
+    if (!s) return;
+    if (this.stamina < s.stamina * 0.5) {
+      this.events.onMessage('Too tired to swing — catch your breath');
+      return;
+    }
+    this.stamina = Math.max(0, this.stamina - s.stamina);
+    if (!heavy) this.comboIdx = idx;
+    this.swing = s;
+    this.swingHeavy = heavy;
+    this.swingT = 0;
+    this.swingHit = false;
+    this.yaw = cam.yaw;
+    this.emote = -1;
+    this.ctx.audio.swing();
+  }
+
   private release(cam: CameraRig): void {
     const draw = this.drawAmount;
     const perfect = this.inPerfectWindow;
@@ -978,8 +1107,24 @@ export class Player {
     a.crouch = this.crouching ? 1 : this.slideT >= 0 ? 0.8 : 0;
     a.sprint = this.sprinting;
     const scaling = this.climbing || this.parkour === 'mantle';
-    a.upper = this.aiming ? 'bow' : scaling ? 'climb' : this.gliding || this.swimming || this.parkour === 'wallrun' ? 'glide' : this.bashT >= 0 ? 'bash' : 'relaxed';
+    a.upper = this.aiming ? 'bow' : scaling ? 'climb' : this.gliding || this.swimming || this.parkour === 'wallrun' ? 'glide' : this.bashT >= 0 ? 'bash' : this.attacking ? 'melee' : 'relaxed';
     a.action = this.aiming ? this.drawAmount : this.bashT >= 0 ? this.bashT : scaling ? (this.parkour === 'mantle' ? 0.25 : this.climbPhase) : 0;
+    a.melee = null;
+    if (a.upper === 'melee') {
+      const def = this.weaponDef;
+      if (this.swingT >= 0 && this.swing) {
+        a.melee = this.swing.style;
+        a.action = clamp(this.swingT / this.swing.dur, 0, 1);
+        a.hitAt = this.swing.hitAt;
+      } else {
+        // Charging: hold the windup of the move about to come.
+        const next = this.charge >= 1 && def.heavy ? def.heavy : def.combo[nextCombo(def, this.comboIdx, this.sinceSwing)] ?? def.combo[0];
+        a.melee = next?.style ?? 'slash';
+        a.hitAt = next?.hitAt ?? 0.4;
+        a.action = a.hitAt * (0.4 + 0.5 * this.charge);
+      }
+      a.twoHanded = this.weapon === 'gada' || this.weapon === 'vel';
+    }
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;
     a.roll = this.dodgeT;
@@ -1004,8 +1149,10 @@ export class Player {
       a.seated = null;
     }
     this.model.root.position.copy(this.pos);
-    this.model.root.rotation.set(this.vehicle ? -this.vehicle.pitch : 0, this.yaw, this.vehicle ? this.vehicle.roll : 0, 'YXZ');
+    this.spinYaw = this.swingT >= 0 && this.swing?.style === 'spin' ? clamp(this.swingT / this.swing.dur, 0, 1) * Math.PI * 2 : 0;
+    this.model.root.rotation.set(this.vehicle ? -this.vehicle.pitch : 0, this.yaw + this.spinYaw, this.vehicle ? this.vehicle.roll : 0, 'YXZ');
     cam.forward(this.aimDir);
+    this.model.weaponShown = !this.thrownOut;
     this.model.update(a, this.aimDir, this.drawing);
 
     // Ink-reactive cape.
@@ -1028,6 +1175,7 @@ export class Player {
       d: q(this.drawAmount),
       i: this.inkId,
       h: Math.round((this.health / this.maxHealth) * 100),
+      w: Math.max(0, WEAPON_ORDER.indexOf(this.weapon)),
     };
   }
 

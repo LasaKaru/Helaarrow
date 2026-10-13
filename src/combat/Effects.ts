@@ -138,7 +138,7 @@ interface TimedMesh {
   mesh: THREE.Mesh;
   life: number;
   max: number;
-  kind: 'star' | 'beam' | 'ring' | 'flowers' | 'splat';
+  kind: 'star' | 'beam' | 'ring' | 'flowers' | 'splat' | 'slash';
   size: number;
 }
 
@@ -290,6 +290,18 @@ export class Effects {
     this.addTimed(m, life, 'ring', radius);
   }
 
+  /** Brush-stroke arc for a weapon swing: a crescent of ink that flashes and fades. */
+  slash(p: THREE.Vector3, yaw: number, reach: number, arcDeg: number, color: THREE.ColorRepresentation = 0x111111, height = 1.1, tilt = 0): void {
+    const arc = Math.min(Math.PI * 2, ((arcDeg >= 180 ? 360 : arcDeg * 2) * Math.PI) / 180);
+    const geo = new THREE.RingGeometry(Math.max(0.3, reach * 0.55), reach, 24, 1, -arc / 2, arc);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(p.x, p.y + height, p.z);
+    // Ring geometry lies in XY with the arc centred on +X: lay it flat, then turn +X to face `yaw`.
+    m.rotation.set(-Math.PI / 2 + tilt, yaw - Math.PI / 2, 0, 'YXZ');
+    this.addTimed(m, 0.2, 'slash', 1);
+  }
+
   /** Field of Dream-ink star-flowers. Returns nothing; gameplay tracks the zone. */
   flowerField(p: THREE.Vector3, radius: number, life: number): void {
     const count = 34;
@@ -333,6 +345,9 @@ export class Effects {
         const grow = Math.min(1, (t.max - t.life) / 0.18);
         t.mesh.scale.setScalar(t.size * (0.4 + 0.6 * grow));
         (t.mesh.material as THREE.MeshBasicMaterial).opacity = Math.min(1, t.life / 2) * 0.85;
+      } else if (t.kind === 'slash') {
+        (t.mesh.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - k);
+        t.mesh.scale.setScalar(0.85 + 0.25 * k);
       } else if (t.kind === 'flowers') {
         const grow = Math.min(1, k * t.max / 0.4);
         const shrink = Math.min(1, t.life / 0.6);
@@ -343,6 +358,7 @@ export class Effects {
         const mat = t.mesh.material as THREE.Material;
         if (mat !== this.starMat) mat.dispose();
         if (t.kind === 'flowers') (t.mesh as unknown as THREE.InstancedMesh).dispose();
+        if (t.kind === 'slash') t.mesh.geometry.dispose();
         this.timed.splice(i, 1);
       }
     }

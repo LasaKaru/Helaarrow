@@ -2,6 +2,9 @@ import { h } from './dom';
 import type { ZoneDef } from '../../shared/zones';
 
 const TIPS = [
+  'Press N to switch weapons. Tap attack for a combo, hold and release for a heavy blow.',
+  'The Gada’s heavy slam cracks Sanni masks outright.',
+  'Throw the Chakram through a line of Yakshas — it flies back to your hand.',
   'Ink combos: soak a Yaksha with Azure, then hit it with Crimson for a Steam Burst that stuns the crowd.',
   'Dream seeds burn: Crimson on a seeded Yaksha starts a Wildfire that leaps to its friends.',
   'Bone cashes in any mark: Shatter a burning Yaksha, Pin a soaked one, burst a seed into thorns.',

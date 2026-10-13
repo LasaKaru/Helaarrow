@@ -3,6 +3,7 @@ import { h } from './dom';
 import { Minimap, Compass } from './MapView';
 import { INKS, type InkId } from '../../shared/inks';
 import { t as tr, translateTree } from '../i18n';
+import { WEAPONS, type WeaponId } from '../../shared/weapons';
 
 interface DamageNumber {
   el: HTMLDivElement;
@@ -38,6 +39,8 @@ export class Hud {
   private readonly objective: HTMLDivElement;
   private readonly netInfo: HTMLDivElement;
   private readonly slots: HTMLDivElement[] = [];
+  private readonly weaponBar = h('div', { class: 'weapon-bar' });
+  private weaponKey = '';
   private readonly reticle: HTMLDivElement;
   private readonly reticleRing: HTMLDivElement;
   private readonly hitmarker: HTMLDivElement;
@@ -126,7 +129,7 @@ export class Hud {
       slotRow.append(el);
     });
     this.prompt = h('div', { class: 'prompt hidden' });
-    this.root.append(h('div', { class: 'hud-bc' }, this.prompt, h('div', { class: 'hud-row' }, this.quick, slotRow, this.powers)));
+    this.root.append(h('div', { class: 'hud-bc' }, this.prompt, this.weaponBar, h('div', { class: 'hud-row' }, this.quick, slotRow, this.powers)));
     // Centre banner.
     this.banner = h('div', { class: 'banner-text' });
     this.bannerSub = h('div', { class: 'banner-sub' });
@@ -232,6 +235,20 @@ export class Hud {
       this.prompt.innerHTML = text;
       translateTree(this.prompt);
     }
+  }
+
+  /** Weapon bar: owned weapons, the equipped one highlighted (README §7.4). */
+  setWeapons(list: WeaponId[], active: WeaponId, key: string): void {
+    const sig = `${list.join(',')}|${active}|${key}`;
+    if (sig === this.weaponKey) return;
+    this.weaponKey = sig;
+    this.weaponBar.innerHTML = '';
+    this.weaponBar.classList.toggle('hidden', list.length < 2);
+    for (const id of list) {
+      const w = WEAPONS[id];
+      this.weaponBar.append(h('div', { class: `weapon${id === active ? ' on' : ''}`, title: tr(w.name) }, h('span', { class: 'weapon-icon', text: w.icon }), h('span', { class: 'weapon-name', text: tr(w.name) })));
+    }
+    this.weaponBar.append(h('span', { class: 'weapon-key', text: key }));
   }
 
   /** Achievement unlocked card (README §16.3). */

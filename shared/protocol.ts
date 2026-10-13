@@ -87,6 +87,8 @@ export interface AvatarState {
   h: number;
   /** Driving: [vehicleId, x, y, z, yaw, pitch, roll, steer, speed]. */
   v?: number[];
+  /** Equipped weapon (index into WEAPON_ORDER in shared/weapons.ts; 0 = bow). */
+  w?: number;
 }
 
 /** Enemy snapshot row: [id, kind, x, y, z, yaw, hp01, state, burning(0/1), siteId] */
@@ -115,6 +117,9 @@ export interface WorldSnapshot {
   war?: unknown;
 }
 
+/** Largest damage a melee swing event may carry. */
+export const MAX_EVENT_DMG = 3000;
+
 export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder', 'bwave', 'bbone', 'bpool', 'bline', 'bleap', 'bphase', 'storm', 'react'] as const;
 export type FxKind = (typeof FX_KINDS)[number];
 
@@ -136,7 +141,11 @@ export type GameEvent =
   | { k: 'paint'; kind: 'bridge' | 'vine'; v: number[] }
   | { k: 'colossus'; v: number[] }
   /** Banner War: the victim reports a PvP hit (and whether it banished them). */
-  | { k: 'pvp'; by: string; dmg: number; dead: boolean; head: boolean };
+  | { k: 'pvp'; by: string; dmg: number; dead: boolean; head: boolean }
+  /** A melee swing: weapon index, combo step (-1 heavy), position, facing, and its damage (for Banner War victims). */
+  | { k: 'swing'; w: number; s: number; p: [number, number, number]; d: [number, number]; dmg: number }
+  /** A thrown weapon (chakram / vel javelin). */
+  | { k: 'throw'; w: number; o: [number, number, number]; v: [number, number, number]; h: boolean };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -238,7 +247,8 @@ export function isAvatarState(s: unknown): s is AvatarState {
   if (!s || typeof s !== 'object') return false;
   const a = s as Record<string, unknown>;
   const vehicleOk = a.v === undefined || (Array.isArray(a.v) && a.v.length === 9 && a.v.every(isNum));
-  return isVec3(a.p) && isNum(a.y) && isNum(a.ap) && isNum(a.sp) && isNum(a.f) && isNum(a.d) && isNum(a.i) && isNum(a.h) && vehicleOk;
+  const weaponOk = a.w === undefined || (isNum(a.w) && a.w >= 0 && a.w < 8);
+  return isVec3(a.p) && isNum(a.y) && isNum(a.ap) && isNum(a.sp) && isNum(a.f) && isNum(a.d) && isNum(a.i) && isNum(a.h) && vehicleOk && weaponOk;
 }
 
 export function isGameEvent(e: unknown): e is GameEvent {
@@ -292,6 +302,15 @@ export function isGameEvent(e: unknown): e is GameEvent {
     case 'paint': {
       const a = e as Record<string, unknown>;
       return (a.kind === 'bridge' || a.kind === 'vine') && Array.isArray(a.v) && a.v.length === 6 && a.v.every(isNum);
+    }
+    case 'swing': {
+      const a = e as Record<string, unknown>;
+      return isNum(a.w) && a.w >= 0 && a.w < 8 && isNum(a.s) && a.s >= -1 && a.s < 8 && isVec3(a.p)
+        && Array.isArray(a.d) && a.d.length === 2 && a.d.every(isNum) && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= MAX_EVENT_DMG;
+    }
+    case 'throw': {
+      const a = e as Record<string, unknown>;
+      return isNum(a.w) && a.w >= 0 && a.w < 8 && isVec3(a.o) && isVec3(a.v) && typeof a.h === 'boolean';
     }
     case 'pvp': {
       const a = e as Record<string, unknown>;

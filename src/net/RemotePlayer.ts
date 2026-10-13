@@ -8,6 +8,7 @@ import type { AvatarState, PlayerLook } from '../../shared/protocol';
 import type { Vehicle } from '../vehicles/Vehicle';
 import { dampAngle, wrapAngle, clamp } from '../core/math';
 import { EMOTES } from '../../shared/emotes';
+import { WEAPON_ORDER, type Swing } from '../../shared/weapons';
 
 interface Sample {
   t: number;
@@ -19,6 +20,17 @@ interface Sample {
  * between buffered snapshots (README §14.4) so motion stays smooth at 20 Hz.
  */
 export class RemotePlayer {
+  /** Melee move being replayed from a 'swing' event. */
+  private swing: Swing | null = null;
+  private swingT = 0;
+  private swingTwoHanded = false;
+
+  playSwing(sw: Swing, twoHanded: boolean): void {
+    this.swing = sw;
+    this.swingT = 0;
+    this.swingTwoHanded = twoHanded;
+  }
+
   readonly model: HeroModel;
   readonly crow = new CrowModel();
   readonly pos = new THREE.Vector3();
@@ -147,8 +159,23 @@ export class RemotePlayer {
       an.crouch = (f & 8) !== 0 ? 1 : 0;
       an.sprint = (f & 16) !== 0;
       const aiming = (f & 2) !== 0;
+      const weapon = WEAPON_ORDER[s.w ?? 0] ?? 'bow';
+      if (weapon !== this.model.weapon) this.model.setWeapon(weapon);
       an.upper = aiming ? 'bow' : (f & 64) !== 0 ? 'glide' : 'relaxed';
       an.action = s.d;
+      an.melee = null;
+      if (this.swing && !aiming) {
+        this.swingT += dt;
+        if (this.swingT >= this.swing.dur) this.swing = null;
+        else {
+          an.upper = 'melee';
+          an.melee = this.swing.style;
+          an.action = this.swingT / this.swing.dur;
+          an.hitAt = this.swing.hitAt;
+          an.twoHanded = this.swingTwoHanded;
+        }
+      }
+
       an.aimPitch = Math.asin(clamp(s.ap, -1, 1));
       an.roll = (f & 128) !== 0 ? ((performance.now() / 480) % 1) : -1;
       this.downedT = this.downed ? this.downedT + dt : 0;
@@ -172,7 +199,7 @@ export class RemotePlayer {
         an.seated = null;
       }
       this.model.root.position.copy(this.pos);
-      this.model.root.rotation.y = this.yaw;
+      this.model.root.rotation.y = this.yaw + (this.swing?.style === 'spin' ? (this.swingT / this.swing.dur) * Math.PI * 2 : 0);
       const cp = Math.cos(an.aimPitch);
       this.aimDir.set(Math.sin(this.yaw) * cp, s.ap, Math.cos(this.yaw) * cp);
       this.model.update(an, this.aimDir, aiming && s.d > 0);

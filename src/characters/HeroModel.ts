@@ -5,6 +5,8 @@ import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, d
 import { buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
 import { toonUnique, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
+import { buildWeapon } from './WeaponModels';
+import type { WeaponId } from '../../shared/weapons';
 
 const BOW_LENGTH = 1.5;
 /** Offset so the grip (z=0.1 in bow space) sits in the hand. */
@@ -282,10 +284,49 @@ export class HeroModel {
   }
 
   /** Visible/hidden for the whole character (crow form hides it). */
+  /** Equipped weapon: the bow lives in the left hand, everything else in the right. */
+  weapon: WeaponId = 'bow';
+  /** False while the weapon is thrown (chakram / vel in flight). */
+  weaponShown = true;
+  private readonly weaponModels = new Map<WeaponId, THREE.Group>();
+
+  setWeapon(id: WeaponId): void {
+    this.weapon = id;
+    for (const [k, m] of this.weaponModels) m.visible = k === id;
+    if (id !== 'bow' && !this.weaponModels.has(id)) {
+      const m = buildWeapon(id);
+      this.rig.socketR.add(m);
+      this.weaponModels.set(id, m);
+    }
+    this.rig.socketL.visible = id === 'bow';
+  }
+
   setVisible(v: boolean): void {
     this.rig.root.visible = v;
     this.cape.mesh.visible = v && this.capeStyle !== 'none';
     if (!v) this.cape.invalidate();
+  }
+
+  private readonly _s = new THREE.Vector3();
+  private readonly _e = new THREE.Vector3();
+
+  /** Point the weapon out from the shoulder through the hand, so swings sweep the blade. */
+  private orientWeapon(input: AnimInput): void {
+    const r = this.rig;
+    r.handWorld(false, this._p);
+    r.upperArmR.getWorldPosition(this._s);
+    r.foreArmR.getWorldPosition(this._e);
+    const radial = this._u.copy(this._p).sub(this._s).normalize();
+    const fore = this._n.copy(this._p).sub(this._e).normalize();
+    const up = radial.multiplyScalar(0.6).addScaledVector(fore, 0.4);
+    if (input.upper !== 'melee') {
+      // Carried: blade forward-down from the hip, mace resting low.
+      r.chestForward(this._f);
+      up.addScaledVector(this._f, 0.8).normalize();
+    }
+    r.chestForward(this._f);
+    this._f.addScaledVector(up, -0.2);
+    r.orientSocket(r.socketR, this._p, up.normalize(), this._f);
   }
 
   private readonly _p = new THREE.Vector3();
@@ -313,6 +354,11 @@ export class HeroModel {
       this._f.set(1, 0, 0).applyQuaternion(this._q);
     }
     r.orientSocket(r.socketL, this._p, this._u, this._f);
+    if (this.weapon !== 'bow') {
+      this.orientWeapon(input);
+      const m = this.weaponModels.get(this.weapon);
+      if (m) m.visible = this.weaponShown;
+    }
 
     // --- String + nocked arrow ----------------------------------------------------------------
     const h = BOW_LENGTH / 2;
