@@ -35,6 +35,7 @@ import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
 import { setLanguage, language } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
+import { Trailer } from './Trailer';
 import type { GameContext, TargetInfo } from './context';
 import { INKS, type InkId } from '../../shared/inks';
 import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
@@ -183,6 +184,7 @@ export class Game implements GameContext {
   private stillT = 0;
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
   private dynScale = 1;
+  trailer!: Trailer;
   private perfFrames = 0;
   private perfTime = 0;
   private errorNoticed = false;
@@ -467,8 +469,23 @@ export class Game implements GameContext {
         game.player.model.cape.mesh.visible = on;
       },
       capture: (wm) => game.capturePhoto(wm),
+      trailer: () => game.enterTrailer(),
       click: () => game.audio.ui(),
       exit: () => game.exitPhoto(),
+    });
+    this.trailer = new Trailer(container, {
+      get camera() { return game.cam.camera; },
+      get canvas() { return game.renderer.domElement; },
+      zone: () => ({ spawn: game.zone.spawn, sites: game.zone.sites, boss: game.zone.boss, pois: game.zone.pois, height: (x, z) => game.world.heightAt(x, z) }),
+      focus: () => [game.player.pos.x, game.player.pos.y, game.player.pos.z],
+      audioStream: () => game.audio.stream(),
+      showHero: (on) => {
+        game.player.model.setVisible(on);
+        game.player.model.cape.mesh.visible = on;
+      },
+      exit: () => game.exitTrailer(),
+      click: () => game.audio.ui(),
+      toast: (text) => game.hud.toast(text),
     });
     this.tutorial = new Tutorial({
       get player() { return game.player; },
@@ -1783,8 +1800,22 @@ export class Game implements GameContext {
     this.photo.enter();
   }
 
+  /** Trailer camera (README §15.2): lives inside photo mode and borrows its free camera. */
+  enterTrailer(): void {
+    if (!this.photo.active || this.trailer.active) return;
+    this.photo.panel.classList.add('hidden');
+    this.trailer.enter();
+  }
+
+  exitTrailer(): void {
+    if (!this.trailer.active) return;
+    this.trailer.exit();
+    if (this.photo.active) this.photo.panel.classList.remove('hidden');
+  }
+
   exitPhoto(): void {
     if (!this.photo.active) return;
+    if (this.trailer.active) this.exitTrailer();
     this.photo.exit();
     this.player.model.setVisible(!this.player.isCrow);
     this.player.model.cape.mesh.visible = !this.player.isCrow;
@@ -2402,6 +2433,7 @@ export class Game implements GameContext {
       this.input.endFrame();
     }
     this.render();
+    this.trailer.composite();
   }
 
   private update(realDt: number): void {
@@ -2417,7 +2449,11 @@ export class Game implements GameContext {
       if (this.state === 'playing') this.pause();
       else if (this.state === 'paused' && ['pause', 'inventory', 'journal', 'skills', 'codex', 'map'].includes(this.menu.current)) this.resume();
     }
-    if (this.photo.active && this.input.pressed('pause')) this.exitPhoto();
+    if (this.photo.active && this.input.pressed('pause')) {
+      if (this.trailer.playing) this.trailer.stop();
+      else if (this.trailer.active) this.exitTrailer();
+      else this.exitPhoto();
+    }
     else if (this.input.pressed('photo') && (this.state === 'playing' || (this.state === 'paused' && this.menu.current === 'pause'))) this.enterPhoto();
     else if (this.input.pressed('photo') && this.photo.active) this.exitPhoto();
     // Panel hotkeys toggle their screen.
@@ -2464,7 +2500,7 @@ export class Game implements GameContext {
       }
     }
     let dt = this.state === 'paused' && !this.net ? 0 : realDt;
-    if (this.photo.active && !this.net) dt = realDt * this.photo.timeScale;
+    if (this.photo.active && !this.net) dt = realDt * (this.trailer.playing ? this.trailer.timeScale : this.photo.timeScale);
     if (this.replay.playing) dt = 0;
     if (this.boons.open) {
       if (!this.net) dt = 0;
@@ -2709,7 +2745,8 @@ export class Game implements GameContext {
     if (this.photo.active) {
       const look = this.input.pointerLocked ? this.input.look(realDt) : { x: 0, y: 0 };
       const wheel = (this.input.pressed('inkNext') ? 1 : 0) - (this.input.pressed('inkPrev') ? 1 : 0);
-      this.photo.update(realDt, this.input, look, wheel);
+      if (this.trailer.playing) this.trailer.update();
+      else this.photo.update(realDt, this.input, look, wheel);
     }
     if (this.debugCamera) {
       this.cam.camera.position.copy(this.debugCamera.pos);

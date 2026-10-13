@@ -606,3 +606,17 @@ html[data-lang='si'] .banner-text, html[data-lang='ta'] .banner-text, html[data-
 .title-screen .consent { position: absolute; right: clamp(16px, 4vw, 48px); bottom: clamp(56px, 9vh, 96px); width: min(380px, calc(100vw - 32px)); padding: 14px 16px; margin: 0; }
 .consent .row { display: flex; flex-wrap: wrap; gap: 6px; }
 .consent .btn { font-size: 13px; padding: 6px 10px; width: auto; }
+
+/* Trailer capture mode (README §15.2). */
+.trailer-bars { position: fixed; inset: 0; pointer-events: none; z-index: 32; }
+.trailer-bars i { position: absolute; left: 0; right: 0; height: max(0px, calc((100vh - 100vw / 2.39) / 2)); background: #000; }
+.trailer-bars i:first-child { top: 0; }
+.trailer-bars i:last-child { bottom: 0; }
+.trailer-card { position: fixed; inset: 0; z-index: 31; display: grid; place-content: center; text-align: center; pointer-events: none; background: rgba(239, 237, 230, 0.55); }
+.trailer-card b { font-family: var(--brush); font-size: 16vh; line-height: 1; color: var(--ink); text-shadow: 0.05em 0.05em 0 #e0102f; }
+.trailer-card span { font-family: var(--hand); font-size: 3.5vh; }
+.trailer-keys { display: grid; gap: 4px; max-height: 34vh; overflow-y: auto; margin: 6px 0; }
+.trailer-key { display: flex; align-items: center; gap: 6px; }
+.trailer-key .field { width: auto; min-width: 0; flex: 1; padding: 4px 6px; }
+.trailer-key .btn { padding: 3px 8px; font-size: 12px; width: auto; }
+.trailer-panel .row .btn { width: auto; }

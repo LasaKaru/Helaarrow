@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { h } from '../ui/dom';
+import { translateTree } from '../i18n';
 import type { InputLike } from '../core/Input';
 import { EMOTES } from '../../shared/emotes';
 import { INKS } from '../../shared/inks';
@@ -13,6 +14,8 @@ export interface PhotoHost {
   pose(emote: number): void;
   showHero(on: boolean): void;
   capture(watermark: boolean): void;
+  /** Open the trailer camera (keyframed moves + recording). */
+  trailer(): void;
   click(): void;
   exit(): void;
 }
@@ -98,8 +101,10 @@ export class PhotoMode {
       h('h3', { text: 'Pose' }), poses,
       h('div', { class: 'stack row-end' },
         h('button', { class: 'btn ghost', onclick: () => { this.host.click(); this.host.exit(); } }, '‹ Back'),
+        h('button', { class: 'btn', onclick: () => { this.host.click(); this.host.trailer(); } }, '🎬 Trailer camera'),
         h('button', { class: 'btn primary', onclick: () => { this.host.click(); this.host.capture(this.watermark); } }, '📷 Capture')),
     );
+    translateTree(p);
   }
 
   enter(): void {

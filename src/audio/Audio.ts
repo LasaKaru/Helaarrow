@@ -123,6 +123,18 @@ export class GameAudio {
     if (this.music_) this.music_.adaptive = on;
   }
 
+  private recordDest: MediaStreamAudioDestinationNode | null = null;
+
+  /** Everything you hear, as a MediaStream (trailer recordings). */
+  stream(): MediaStream | null {
+    if (!this.ctx) return null;
+    if (!this.recordDest) {
+      this.recordDest = this.ctx.createMediaStreamDestination();
+      this.master.connect(this.recordDest);
+    }
+    return this.recordDest.stream;
+  }
+
   stinger(kind: Stinger): void {
     this.music_?.stinger(kind);
   }
