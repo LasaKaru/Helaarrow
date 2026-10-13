@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld('helarrowNative', {
   steamName: () => ipcRenderer.invoke('steam:name'),
   unlockAchievement: (id) => ipcRenderer.invoke('steam:achievement', String(id)),
   setPresence: (text) => ipcRenderer.invoke('steam:presence', String(text)),
+  setStats: (stats) => ipcRenderer.invoke('steam:stats', stats),
+  cloudEnabled: () => ipcRenderer.invoke('steam:cloud'),
+  cloudRead: (file) => ipcRenderer.invoke('steam:cloud-read', String(file)),
+  cloudWrite: (file, text) => ipcRenderer.invoke('steam:cloud-write', String(file), String(text)),
   toggleFullscreen: () => ipcRenderer.invoke('app:fullscreen'),
   quit: () => ipcRenderer.invoke('app:quit'),
 });

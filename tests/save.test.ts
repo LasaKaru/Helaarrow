@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSave, completion, formatPlayTime } from '../src/game/SaveGame';
+import { parseSave, completion, formatPlayTime, exportSaves, importSaves, readSlot, writeSlot } from '../src/game/SaveGame';
 import { ZoneId } from '../shared/terrain';
 import { MISSIONS } from '../shared/missions';
 
@@ -37,5 +37,34 @@ describe('save slots', () => {
     expect(pct).toBeLessThan(0.2);
     expect(formatPlayTime(3725)).toBe('1h 2m');
     expect(formatPlayTime(59)).toBe('0m');
+  });
+});
+
+describe('save export / import', () => {
+  const store = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  };
+
+  it('round-trips slots and only restores newer ones', () => {
+    store.clear();
+    writeSlot(parseSave({ ...valid, updated: 100 }, 0)!);
+    const file = JSON.stringify(exportSaves());
+    expect(importSaves('not json')).toBe(-1);
+    expect(importSaves('{"slots":[]}')).toBe(-1);
+    // Same age: nothing to restore.
+    expect(importSaves(file)).toBe(0);
+    // Lost locally: restored.
+    store.clear();
+    expect(importSaves(file)).toBe(1);
+    expect(readSlot(0)!.kills).toBe(42);
+    // A newer local save is kept unless forced.
+    writeSlot(parseSave({ ...valid, updated: 200, kills: 7 }, 0)!);
+    expect(importSaves(file)).toBe(0);
+    expect(readSlot(0)!.kills).toBe(7);
+    expect(importSaves(file, true)).toBe(1);
+    expect(readSlot(0)!.kills).toBe(42);
   });
 });

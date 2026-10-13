@@ -58,6 +58,10 @@ ipcMain.handle('steam:active', () => steam.active);
 ipcMain.handle('steam:name', () => steam.playerName());
 ipcMain.handle('steam:achievement', (_e, id) => steam.unlockAchievement(id));
 ipcMain.handle('steam:presence', (_e, text) => steam.setPresence(text));
+ipcMain.handle('steam:stats', (_e, stats) => steam.setStats(stats));
+ipcMain.handle('steam:cloud', () => steam.cloudEnabled());
+ipcMain.handle('steam:cloud-read', (_e, file) => steam.cloudRead(file));
+ipcMain.handle('steam:cloud-write', (_e, file, text) => steam.cloudWrite(file, text));
 ipcMain.handle('app:fullscreen', () => win && win.setFullScreen(!win.isFullScreen()));
 ipcMain.handle('app:quit', () => app.quit());
 

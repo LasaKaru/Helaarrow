@@ -1,7 +1,9 @@
 /**
  * Desktop shell bridge (README §19). In the browser `native()` is null and
  * every call is skipped; in the desktop build the preload script exposes
- * this narrow API (Steam achievements, rich presence, fullscreen, quit).
+ * this narrow API (Steam achievements and stats, Steam Cloud saves, rich
+ * presence, fullscreen, quit). The newer calls are optional so an older
+ * desktop shell still works.
  */
 export interface NativeBridge {
   platform: 'desktop';
@@ -9,6 +11,10 @@ export interface NativeBridge {
   steamName(): Promise<string>;
   unlockAchievement(id: string): Promise<boolean>;
   setPresence(text: string): Promise<void>;
+  setStats?(stats: Record<string, number>): Promise<boolean>;
+  cloudEnabled?(): Promise<boolean>;
+  cloudRead?(file: string): Promise<string | null>;
+  cloudWrite?(file: string, text: string): Promise<boolean>;
   toggleFullscreen(): Promise<void>;
   quit(): Promise<void>;
 }

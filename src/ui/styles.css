@@ -392,6 +392,8 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 
 /* --- Save slots ------------------------------------------------------------------------------ */
 .slot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.save-io { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: end; }
+.save-io-status { font-size: 13px; opacity: 0.75; }
 .slot-card { display: grid; gap: 8px; border: 3px solid var(--ink); background: #fff; box-shadow: 4px 4px 0 var(--ink); padding: 12px; text-align: left; font: inherit; color: var(--ink); }
 .slot-card.empty { cursor: pointer; border-style: dashed; background: rgba(255, 255, 255, 0.6); }
 .slot-card.empty:hover, .slot-card.empty:focus-visible, .slot-main:hover, .slot-main:focus-visible { background: #fff7d6; }

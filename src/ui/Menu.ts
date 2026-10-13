@@ -3,6 +3,7 @@ import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, type Settings, type Quality, type ColorBlind } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
+import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
@@ -47,6 +48,10 @@ export interface MenuActions {
   newGame(slot: number, zone: ZoneId): void;
   loadSlot(slot: number): void;
   deleteSlot(slot: number): void;
+  /** All slots as a portable file (browser backup / another device). */
+  exportSaves(): string;
+  /** Restore slots from a file; returns how many were restored, -1 if it is not a save file. */
+  importSaves(text: string): number;
   skipTutorial(): void;
   quit(): void;
   /** Invite link for the current online room (null offline). */
@@ -275,8 +280,31 @@ export class Menu {
       h('h2', { text: 'Save slots' }),
       h('p', { class: 'lead', text: 'Progress saves automatically when you reclaim a banner, finish a mission, pause, or every minute.' }),
       h('div', { class: 'slot-grid' }, ...cards),
-      h('div', { class: 'stack row-end' }, this.back('title')),
+      h('div', { class: 'stack row-end' }, this.saveFileButtons(), this.back('title')),
     );
+  }
+
+  /** Export every slot to a file, or bring one back (newer slots win). */
+  private saveFileButtons(): HTMLElement {
+    const status = h('span', { class: 'save-io-status' });
+    const exp = this.button('Export saves', () => {
+      const url = URL.createObjectURL(new Blob([this.actions.exportSaves()], { type: 'application/json' }));
+      const a = h('a', { href: url, download: `helarrow-saves-${new Date().toISOString().slice(0, 10)}.json` }) as HTMLAnchorElement;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Saved to your downloads';
+    }, 'ghost');
+    const file = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' }) as HTMLInputElement;
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f || f.size > 1 << 20) return;
+      const n = this.actions.importSaves(await f.text());
+      if (n > 0) this.show('slots');
+      else status.textContent = n < 0 ? 'That is not a Helarrow save file' : 'Your saves are already newer';
+    });
+    const imp = this.button('Import saves', () => file.click(), 'ghost');
+    imp.title = 'Only slots newer than your own are restored';
+    return h('span', { class: 'save-io' }, status, exp, imp, file);
   }
 
   private zones(): HTMLElement {
@@ -643,9 +671,12 @@ export class Menu {
       list,
       h('h3', { text: 'Gamepad & Steam Deck' }),
       h('p', { class: 'lead small', text: 'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.' }),
+      h('p', { class: 'lead small', text: 'Hold View for the stealth tools: whistle, throw a stone, command your pet. Tap View on its own for the map.' }),
+      this.padGlyphPicker(),
       h('div', { class: 'pad-grid' }, ...(Object.keys(ACTION_LABELS) as Action[])
         .filter((a) => PAD_GLYPHS[a] && !['back', 'left', 'right', 'inventory', 'journal'].includes(a))
-        .map((a) => h('div', { class: 'bind-row' }, h('span', { text: a === 'forward' ? 'Move' : ACTION_LABELS[a] }), h('b', { class: 'pad-glyph', text: PAD_GLYPHS[a]! })))),
+        .map((a) => h('div', { class: 'bind-row' }, h('span', { text: a === 'forward' ? 'Move' : ACTION_LABELS[a] }),
+          h('b', { class: 'pad-glyph', text: styleGlyph(PAD_GLYPHS[a]!, resolvePadStyle(this.settings.padGlyphs, this.input.padId)) })))),
       h('div', { class: 'stack row-end' },
         this.button('Reset to defaults', () => {
           this.settings.bindings = structuredClone(DEFAULT_BINDINGS);
@@ -655,6 +686,18 @@ export class Menu {
         }, 'ghost'),
         this.back(this.returnTo)),
     );
+  }
+
+  /** Button names: follow the connected controller, or force Xbox / PlayStation / Nintendo. */
+  private padGlyphPicker(): HTMLElement {
+    const names: Record<PadGlyphSetting, string> = { auto: 'Match my controller', xbox: 'Xbox / Steam Deck', playstation: 'PlayStation', nintendo: 'Nintendo' };
+    const sel = h('select', { class: 'field' }, ...PAD_GLYPH_SETTINGS.map((v) => h('option', { value: v, text: names[v], selected: this.settings.padGlyphs === v }))) as HTMLSelectElement;
+    sel.addEventListener('change', () => {
+      this.settings.padGlyphs = sel.value as PadGlyphSetting;
+      this.actions.settingsChanged();
+      this.show('controls');
+    });
+    return h('label', { class: 'row' }, h('span', { text: 'Button prompts' }), sel);
   }
 
   private pause(): HTMLElement {

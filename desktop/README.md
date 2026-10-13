@@ -35,55 +35,32 @@ folder.
 ## Security
 
 The page runs with `contextIsolation`, `sandbox` and no Node integration. The
-only bridge is `window.helarrowNative` from `preload.cjs` (Steam achievements,
-rich presence, fullscreen, quit). Navigation away from the local server is
+only bridge is `window.helarrowNative` from `preload.cjs` (Steam achievements
+and stats, Steam Cloud saves, rich presence, fullscreen, quit). Navigation away from the local server is
 blocked and external links open in the system browser.
 
 ## Steamworks checklist
 
 1. Create the app in Steamworks and put its id in `steam_appid.txt` (or set `STEAM_APP_ID`).
-2. Add the achievements below with exactly these **API names**; the game unlocks
-   them through `unlockAchievement(id)` the moment the in-game achievement pops.
-3. Rich presence: add a `status` key (the game sets text like
+2. Achievements and stats: run `npm run steam:achievements` and enter the rows
+   from `desktop/steam/achievements.csv` (or `.json`) on the partner site —
+   all of them, with exactly these upper-case **API names** (`first-stroke` →
+   `FIRST_STROKE`), the hidden flag for secret ones, and the listed `STAT_*`
+   integer stats as progress stats. The game unlocks an achievement the moment
+   it pops in game, re-sends every unlocked one at start-up (so progress made
+   offline or before Steam was linked catches up), and mirrors the lifetime
+   stats about once a minute.
+3. Steam Cloud: enable it with a quota of 3 files × 1 MB. Each save slot is
+   written to `slot0.json`–`slot2.json` after it saves locally; at start-up any
+   slot whose cloud copy is newer replaces the local one, and a slot deleted
+   on another machine leaves a small tombstone so it is not brought back.
+   (Browser players get the same thing by hand: Save slots › Export / Import.)
+4. Rich presence: add a `status` key (the game sets text like
    "Endless Siege · Lanka Highlands · online").
-4. Build depots from `desktop/dist/*-unpacked` (or the per-platform folders) and
+5. Build depots from `desktop/dist/*-unpacked` (or the per-platform folders) and
    upload with `steamcmd` / ContentBuilder.
-5. Steam Deck: the game has full gamepad parity and a Deck-friendly layout; set
-   the controller configuration to "Gamepad".
-
-| API name | Name | Unlocks when |
-| --- | --- | --- |
-| `first-stroke` | First Stroke | Banish your first Yaksha |
-| `hundred` | Hundred Strokes | Banish 100 Yakshas |
-| `ink-storm` | Ink Storm | Banish 1,000 Yakshas |
-| `eye` | Eye of the Archer | Land 100 headshots |
-| `calligrapher` | Calligrapher | Loose 200 perfect-draw arrows |
-| `alchemist` | Alchemist | Set off 50 ink reactions |
-| `flowing` | Flowing Brush | Chain an ink combo of ×5 |
-| `blue-again` | Blue Again | Reclaim a banner site |
-| `all-blue` | Every Banner Blue | Reclaim 9 banner sites |
-| `wardenbreaker` | Wardenbreaker | Defeat a Zone Warden |
-| `three-lands` | Lord of Three Lands | Defeat three Zone Wardens |
-| `giant-slayer` | Giant Slayer | Bring down the walking Colossus |
-| `mask-collector` | Mask Collector | Shatter 25 Sanni masks |
-| `helping-hand` | Helping Hand | Complete 10 missions |
-| `scroll` | The Scroll Is Finished | Complete the story |
-| `artisan` | Artisan | Craft or upgrade 20 times |
-| `masterwork` | Masterwork | Upgrade a piece of gear to +5 |
-| `freerunner` | Freerunner | Vault, mantle, climb or wall-run 100 times |
-| `wall-walker` | Wall Walker | Wall-run 25 times |
-| `hard-landing` | Hard Landing | Roll out of 10 long falls |
-| `road-trip` | Road Trip | Travel 10 km by vehicle |
-| `clouds` | Above the Clouds | Fly a balloon 100 m above the ground |
-| `river` | River Crossing | Swim for 30 seconds |
-| `night-mail` | Night Mail | Ride the Nine Arch train |
-| `shutterbug` | Shutterbug | Capture 5 photos |
-| `sigil-scribe` | Sigil Scribe | Cast 25 Brush Sigils |
-| `world-painter` | World Painter | Paint 20 bridges or vines |
-| `unbroken` | Unbroken | Reach wave 20 in Endless Siege |
-| `master` | Master of the Brush | Raise a hero to level 30 |
-| `six-paths` | Six Paths | Play as all six heroes |
-| `devotion` | Daily Devotion | Complete 10 challenges |
-| `festival` | Festival Lights | Take part in Vesak or the Perahera |
-| `archivist` | Archivist | Fill half of the Lore Codex |
-| `stormcaller` | Stormcaller | Chain an ink combo of ×10 (hidden) |
+6. Controllers: the game has full gamepad parity and a Deck-friendly layout; set
+   the controller configuration to "Gamepad". Prompts follow the connected pad
+   (Xbox / Steam Deck letters, PlayStation shapes, Nintendo letters) or the
+   choice in Controls › Button prompts. Hold LB for powers and items, hold
+   View for the stealth tools (whistle, stone, pet); a tap on View opens the map.

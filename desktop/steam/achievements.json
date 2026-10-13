@@ -1,0 +1,346 @@
+[
+  {
+    "apiName": "FIRST_STROKE",
+    "name": "First Stroke",
+    "description": "Banish your first Yaksha",
+    "hidden": false,
+    "stat": "STAT_BANISH",
+    "goal": 1
+  },
+  {
+    "apiName": "HUNDRED",
+    "name": "Hundred Strokes",
+    "description": "Banish 100 Yakshas",
+    "hidden": false,
+    "stat": "STAT_BANISH",
+    "goal": 100
+  },
+  {
+    "apiName": "INK_STORM",
+    "name": "Ink Storm",
+    "description": "Banish 1,000 Yakshas",
+    "hidden": false,
+    "stat": "STAT_BANISH",
+    "goal": 1000
+  },
+  {
+    "apiName": "EYE",
+    "name": "Eye of the Archer",
+    "description": "Land 100 headshots",
+    "hidden": false,
+    "stat": "STAT_HEADSHOT",
+    "goal": 100
+  },
+  {
+    "apiName": "CALLIGRAPHER",
+    "name": "Calligrapher",
+    "description": "Loose 200 perfect-draw arrows",
+    "hidden": false,
+    "stat": null,
+    "goal": 200
+  },
+  {
+    "apiName": "ALCHEMIST",
+    "name": "Alchemist",
+    "description": "Set off 50 ink reactions",
+    "hidden": false,
+    "stat": null,
+    "goal": 50
+  },
+  {
+    "apiName": "FLOWING",
+    "name": "Flowing Brush",
+    "description": "Chain an ink combo of ×5",
+    "hidden": false,
+    "stat": null,
+    "goal": 5
+  },
+  {
+    "apiName": "BLUE_AGAIN",
+    "name": "Blue Again",
+    "description": "Reclaim a banner site",
+    "hidden": false,
+    "stat": "STAT_BANNER",
+    "goal": 1
+  },
+  {
+    "apiName": "ALL_BLUE",
+    "name": "Every Banner Blue",
+    "description": "Reclaim 9 banner sites",
+    "hidden": false,
+    "stat": "STAT_BANNER",
+    "goal": 9
+  },
+  {
+    "apiName": "WARDENBREAKER",
+    "name": "Wardenbreaker",
+    "description": "Defeat a Zone Warden",
+    "hidden": false,
+    "stat": "STAT_WARDEN",
+    "goal": 1
+  },
+  {
+    "apiName": "THREE_LANDS",
+    "name": "Lord of Three Lands",
+    "description": "Defeat three Zone Wardens",
+    "hidden": false,
+    "stat": "STAT_WARDEN",
+    "goal": 3
+  },
+  {
+    "apiName": "FOUR_LANDS",
+    "name": "Lord of the North",
+    "description": "Defeat all four Zone Wardens",
+    "hidden": false,
+    "stat": "STAT_WARDEN",
+    "goal": 4
+  },
+  {
+    "apiName": "GIANT_SLAYER",
+    "name": "Giant Slayer",
+    "description": "Bring down the walking Colossus",
+    "hidden": false,
+    "stat": null,
+    "goal": 1
+  },
+  {
+    "apiName": "MASK_COLLECTOR",
+    "name": "Mask Collector",
+    "description": "Shatter 25 Sanni masks",
+    "hidden": false,
+    "stat": null,
+    "goal": 25
+  },
+  {
+    "apiName": "HELPING_HAND",
+    "name": "Helping Hand",
+    "description": "Complete 10 missions",
+    "hidden": false,
+    "stat": "STAT_MISSION",
+    "goal": 10
+  },
+  {
+    "apiName": "SCROLL",
+    "name": "The Scroll Is Finished",
+    "description": "Complete the story",
+    "hidden": false,
+    "stat": "STAT_CHAPTER",
+    "goal": 28
+  },
+  {
+    "apiName": "ARTISAN",
+    "name": "Artisan",
+    "description": "Craft or upgrade 20 times",
+    "hidden": false,
+    "stat": null,
+    "goal": 20
+  },
+  {
+    "apiName": "MASTERWORK",
+    "name": "Masterwork",
+    "description": "Upgrade a piece of gear to +5",
+    "hidden": false,
+    "stat": null,
+    "goal": 5
+  },
+  {
+    "apiName": "FREERUNNER",
+    "name": "Freerunner",
+    "description": "Vault, mantle, climb or wall-run 100 times",
+    "hidden": false,
+    "stat": null,
+    "goal": 100
+  },
+  {
+    "apiName": "WALL_WALKER",
+    "name": "Wall Walker",
+    "description": "Wall-run 25 times",
+    "hidden": false,
+    "stat": null,
+    "goal": 25
+  },
+  {
+    "apiName": "HARD_LANDING",
+    "name": "Hard Landing",
+    "description": "Roll out of 10 long falls",
+    "hidden": false,
+    "stat": null,
+    "goal": 10
+  },
+  {
+    "apiName": "ROAD_TRIP",
+    "name": "Road Trip",
+    "description": "Travel 10 km by vehicle",
+    "hidden": false,
+    "stat": null,
+    "goal": 10000
+  },
+  {
+    "apiName": "CLOUDS",
+    "name": "Above the Clouds",
+    "description": "Fly a balloon 100 m above the ground",
+    "hidden": false,
+    "stat": null,
+    "goal": 100
+  },
+  {
+    "apiName": "RIVER",
+    "name": "River Crossing",
+    "description": "Swim for 30 seconds",
+    "hidden": false,
+    "stat": null,
+    "goal": 30
+  },
+  {
+    "apiName": "NIGHT_MAIL",
+    "name": "Night Mail",
+    "description": "Ride the Nine Arch train",
+    "hidden": false,
+    "stat": null,
+    "goal": 1
+  },
+  {
+    "apiName": "SHUTTERBUG",
+    "name": "Shutterbug",
+    "description": "Capture 5 photos",
+    "hidden": false,
+    "stat": null,
+    "goal": 5
+  },
+  {
+    "apiName": "SIGIL_SCRIBE",
+    "name": "Sigil Scribe",
+    "description": "Cast 25 Brush Sigils",
+    "hidden": false,
+    "stat": null,
+    "goal": 25
+  },
+  {
+    "apiName": "WORLD_PAINTER",
+    "name": "World Painter",
+    "description": "Paint 20 bridges or vines",
+    "hidden": false,
+    "stat": null,
+    "goal": 20
+  },
+  {
+    "apiName": "UNBROKEN",
+    "name": "Unbroken",
+    "description": "Reach wave 20 in Endless Siege",
+    "hidden": false,
+    "stat": null,
+    "goal": 20
+  },
+  {
+    "apiName": "MASTER",
+    "name": "Master of the Brush",
+    "description": "Raise a hero to level 30",
+    "hidden": false,
+    "stat": null,
+    "goal": 30
+  },
+  {
+    "apiName": "SIX_PATHS",
+    "name": "Six Paths",
+    "description": "Play as all six heroes",
+    "hidden": false,
+    "stat": null,
+    "goal": 6
+  },
+  {
+    "apiName": "DEVOTION",
+    "name": "Daily Devotion",
+    "description": "Complete 10 challenges",
+    "hidden": false,
+    "stat": null,
+    "goal": 10
+  },
+  {
+    "apiName": "FESTIVAL",
+    "name": "Festival Lights",
+    "description": "Take part in Vesak or the Perahera",
+    "hidden": false,
+    "stat": null,
+    "goal": 1
+  },
+  {
+    "apiName": "ARCHIVIST",
+    "name": "Archivist",
+    "description": "Fill half of the Lore Codex",
+    "hidden": false,
+    "stat": null,
+    "goal": 50
+  },
+  {
+    "apiName": "STORMCALLER",
+    "name": "Stormcaller",
+    "description": "Chain an ink combo of ×10",
+    "hidden": true,
+    "stat": null,
+    "goal": 10
+  },
+  {
+    "apiName": "GUARDIAN",
+    "name": "Guardian of the Streets",
+    "description": "Save 10 townsfolk",
+    "hidden": false,
+    "stat": "STAT_SAVED",
+    "goal": 10
+  },
+  {
+    "apiName": "HERO_OF_HELA",
+    "name": "Hero of Hela",
+    "description": "Save 50 townsfolk",
+    "hidden": false,
+    "stat": "STAT_SAVED",
+    "goal": 50
+  },
+  {
+    "apiName": "UNSEEN",
+    "name": "Unseen Blade",
+    "description": "Perform 25 silent takedowns",
+    "hidden": false,
+    "stat": "STAT_ASSASSINATE",
+    "goal": 25
+  },
+  {
+    "apiName": "BIRDS_EYE",
+    "name": "Bird’s-Eye",
+    "description": "Synchronise 4 viewpoints",
+    "hidden": false,
+    "stat": "STAT_SYNC",
+    "goal": 4
+  },
+  {
+    "apiName": "LEAP_OF_FAITH",
+    "name": "Leap of Faith",
+    "description": "Dive from a viewpoint into a hay cart",
+    "hidden": false,
+    "stat": null,
+    "goal": 1
+  },
+  {
+    "apiName": "HIDDEN_CITIES",
+    "name": "Hidden Cities",
+    "description": "Discover all four secret cities",
+    "hidden": true,
+    "stat": "STAT_CITY",
+    "goal": 4
+  },
+  {
+    "apiName": "HARBOUR_MASTER",
+    "name": "Harbour Master",
+    "description": "Beat back a smuggler raid on Galle harbour",
+    "hidden": false,
+    "stat": null,
+    "goal": 1
+  },
+  {
+    "apiName": "BROADSIDE",
+    "name": "Broadside",
+    "description": "Sink 25 smuggler boats",
+    "hidden": false,
+    "stat": "STAT_SINK",
+    "goal": 25
+  }
+]

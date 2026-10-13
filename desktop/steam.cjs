@@ -11,6 +11,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 let client = null;
+/** Steam API names and cloud file names are short and plain; anything else is refused. */
+const SAFE_NAME = /^[A-Z0-9_]{1,64}$/;
+const SAFE_FILE = /^[a-z0-9_.-]{1,40}$/;
+const MAX_CLOUD_BYTES = 1 << 20;
 
 function appId() {
   if (process.env.STEAM_APP_ID) return Number(process.env.STEAM_APP_ID);
@@ -49,12 +53,48 @@ module.exports = {
   get active() {
     return client !== null;
   },
-  /** Achievement API names match shared/achievements.ts ids. */
+  /** Achievement API names come from shared/steam.ts (steamApiName: 'first-stroke' → 'FIRST_STROKE'). */
   unlockAchievement(id) {
-    if (!client || typeof id !== 'string') return false;
+    if (!client || typeof id !== 'string' || !SAFE_NAME.test(id)) return false;
     try {
       if (client.achievement.isActivated(id)) return true;
       return client.achievement.activate(id);
+    } catch {
+      return false;
+    }
+  },
+  /** Mirror lifetime stats (progress bars in the overlay), then store once. */
+  setStats(stats) {
+    if (!client || !stats || typeof stats !== 'object') return false;
+    try {
+      for (const [name, value] of Object.entries(stats)) {
+        if (SAFE_NAME.test(name) && Number.isFinite(value)) client.stats.setInt(name, Math.max(0, Math.floor(value)));
+      }
+      return client.stats.store();
+    } catch {
+      return false;
+    }
+  },
+  /** Steam Cloud: is it on for this account and app? */
+  cloudEnabled() {
+    try {
+      return !!client && client.cloud.isEnabledForAccount() && client.cloud.isEnabledForApp();
+    } catch {
+      return false;
+    }
+  },
+  cloudRead(file) {
+    if (!module.exports.cloudEnabled() || typeof file !== 'string' || !SAFE_FILE.test(file)) return null;
+    try {
+      return client.cloud.fileExists(file) ? client.cloud.readFile(file) : null;
+    } catch {
+      return null;
+    }
+  },
+  cloudWrite(file, text) {
+    if (!module.exports.cloudEnabled() || typeof file !== 'string' || !SAFE_FILE.test(file) || typeof text !== 'string' || text.length > MAX_CLOUD_BYTES) return false;
+    try {
+      return client.cloud.writeFile(file, text);
     } catch {
       return false;
     }

@@ -113,6 +113,42 @@ export function deleteSlot(slot: number): void {
   }
 }
 
+/** Every slot as one portable file (browser backup / move to another device). */
+export interface SaveBundle {
+  helarrow: 'saves';
+  v: 1;
+  exported: number;
+  slots: (SaveData | null)[];
+}
+
+export function exportSaves(): SaveBundle {
+  return { helarrow: 'saves', v: 1, exported: Date.now(), slots: allSlots() };
+}
+
+/**
+ * Restore slots from an exported file. Each slot is validated; a slot only
+ * replaces the local one when it is newer (or `force`). Returns how many
+ * slots were restored, or -1 when the file is not a Helarrow save file.
+ */
+export function importSaves(text: string, force = false): number {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return -1;
+  }
+  const r = raw as Partial<SaveBundle> | null;
+  if (!r || r.helarrow !== 'saves' || !Array.isArray(r.slots)) return -1;
+  let n = 0;
+  r.slots.slice(0, SLOT_COUNT).forEach((s, i) => {
+    const data = parseSave(s, i);
+    if (!data) return;
+    const local = readSlot(i);
+    if (force || !local || data.updated > local.updated) n += writeSlot(data) ? 1 : 0;
+  });
+  return n;
+}
+
 export function allSlots(): (SaveData | null)[] {
   return Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(i));
 }

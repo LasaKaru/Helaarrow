@@ -27,6 +27,7 @@ import { ULT_KILLS, type AbilityId } from '../../shared/abilities';
 const SHOP_STOCK = ['herb', 'vial', 'tea', 'bow-dunu', 'bow-swift', 'quiver-lacquer', 'charm-lotus', 'charm-feather', 'bow-colossus', 'charm-elephant'];
 import { CameraRig } from '../player/CameraRig';
 import { Input, keyLabel, PAD_GLYPHS, type Action } from '../core/Input';
+import { resolvePadStyle, styleGlyph } from '../core/padGlyphs';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
 import { Menu } from '../ui/Menu';
@@ -86,6 +87,8 @@ import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
 import { native } from '../platform/Native';
+import { CloudSaves } from '../platform/CloudSaves';
+import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
 import { cleanChannel, type StreamEffect } from '../../shared/twitch';
 import type { WeatherKind } from '../../shared/weather';
 import type { MapDef } from '../../shared/maps';
@@ -112,7 +115,7 @@ import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
 import { Tutorial, type TutorialStats } from './Tutorial';
-import { readSlot, writeSlot, deleteSlot, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
+import { readSlot, writeSlot, deleteSlot, exportSaves, importSaves, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
 import { MISSIONS } from '../../shared/missions';
@@ -1024,7 +1027,16 @@ export class Game implements GameContext {
       }),
       newGame: (slot, zone) => this.newGame(slot, zone),
       loadSlot: (slot) => this.loadSlot(slot),
-      deleteSlot: (slot) => deleteSlot(slot),
+      deleteSlot: (slot) => {
+        deleteSlot(slot);
+        void this.cloud.push(slot);
+      },
+      exportSaves: () => JSON.stringify(exportSaves(), null, 1),
+      importSaves: (text) => {
+        const n = importSaves(text);
+        for (let i = 0; i < 3 && n > 0; i++) void this.cloud.push(i);
+        return n;
+      },
       skipTutorial: () => {
         this.tutorial.skip();
         this.menu.tutorialActive = false;
@@ -1041,6 +1053,12 @@ export class Game implements GameContext {
     });
     // A language picked mid-session arrives a moment later: re-translate the open menu.
     onLanguageLoaded(() => { if (this.state !== 'playing') this.menu.show(this.menu.current); });
+    // Steam Cloud: newer saves from another machine replace the local ones before you pick a slot.
+    void this.cloud.pull().then((changed) => {
+      if (!changed.length) return;
+      this.hud.toast(`☁ ${changed.length === 1 ? 'A save' : `${changed.length} saves`} restored from Steam Cloud`);
+      if (this.state === 'title') this.menu.show(this.menu.current);
+    });
 
     this.inventory.onChange = () => this.refreshStats();
     this.applySettings();
@@ -1197,6 +1215,7 @@ export class Game implements GameContext {
       waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress,
     });
     this.saveT = 60;
+    if (ok) void this.cloud.push(this.slot);
     if (ok && !silent) this.hud.saving();
   }
 
@@ -1594,6 +1613,10 @@ export class Game implements GameContext {
   private roomPub: boolean | null = null;
   private metaT = 0;
   private presenceT = 0;
+  /** Steam stats are mirrored about once a minute when they changed. */
+  private steamStatsT = 0;
+  private steamStatsSig = '';
+  private readonly cloud = new CloudSaves();
 
   private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false): void {
     this.roomPub = code ? null : pub;
@@ -3072,9 +3095,13 @@ export class Game implements GameContext {
   }
 
   private setupChallenges(): void {
+    // Desktop: achievements earned before Steam was linked (or offline) catch up on boot.
+    const nb = native();
+    if (nb) for (const id of this.profile.unlocked) void nb.unlockAchievement(steamApiName(id));
     this.profile.onAchievement = (a) => {
       this.hud.achievement(a.icon, a.name, a.text);
-      void native()?.unlockAchievement(a.id);
+      void native()?.unlockAchievement(steamApiName(a.id));
+      this.steamStatsT = 0;
       this.telemetry.track('achievement', { id: a.id });
       this.audio.victory('achievement');
     };
@@ -3489,6 +3516,16 @@ export class Game implements GameContext {
         : `${this.siege.mode === 'war' ? 'Banner War' : this.siege.mode === 'endless' ? 'Endless Siege' : 'Campaign'} · ${this.zone.name}${this.net ? ' · online' : ''}`;
       void nb.setPresence(what);
     }
+    this.steamStatsT -= realDt;
+    if (nb?.setStats && this.steamStatsT <= 0) {
+      this.steamStatsT = 60;
+      const stats = Object.fromEntries(STEAM_STATS.map((st) => [steamStatName(st), Math.floor(this.profile.get(st))]));
+      const sig = JSON.stringify(stats);
+      if (sig !== this.steamStatsSig) {
+        this.steamStatsSig = sig;
+        void nb.setStats(stats);
+      }
+    }
     // Host keeps the room's server-browser listing current.
     this.metaT -= realDt;
     if (this.net?.connected && this.authority && this.metaT <= 0 && !this.loading && this.state !== 'title') {
@@ -3843,7 +3880,7 @@ export class Game implements GameContext {
   }
 
   private keyFor(action: Action): string {
-    if (this.input.usingGamepad) return PAD_GLYPHS[action] ?? '—';
+    if (this.input.usingGamepad) return PAD_GLYPHS[action] ? styleGlyph(PAD_GLYPHS[action]!, resolvePadStyle(this.settings.padGlyphs, this.input.padId)) : '—';
     return keyLabel(this.settings.bindings[action]?.[0] ?? '') || '?';
   }
 

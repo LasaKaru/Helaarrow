@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:browser": "node tests/browser/run.mjs",
     "test:story": "node tests/browser/story.mjs",
-    "desktop:prepare": "npm run build && node scripts/build-desktop.mjs"
+    "desktop:prepare": "npm run build && node scripts/build-desktop.mjs",
+    "steam:achievements": "tsx scripts/steam-achievements.mjs"
   },
   "engines": {
     "node": ">=20"

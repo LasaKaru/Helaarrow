@@ -59,12 +59,22 @@ const PAD_LAYER: Partial<Record<Action, number[]>> = {
   shoulder: [11], weaponNext: [5], aim: [6], draw: [7], sigil: [10], pause: [9], map: [8],
 };
 
-/** On-screen glyphs for gamepad prompts (Xbox naming; Steam Deck uses the same layout). */
+/**
+ * View (button 8) held: a small chord layer for the stealth tools. View on
+ * its own still opens the map, on release, when no chord was used.
+ */
+export const PAD_VIEW = 8;
+const PAD_VIEW_LAYER: Partial<Record<Action, number[]>> = {
+  whistle: [2], throwStone: [3], petCommand: [1],
+};
+
+/** On-screen glyphs for gamepad prompts (Xbox naming, translated per controller by padGlyphs.ts). */
 export const PAD_GLYPHS: Partial<Record<Action, string>> = {
   jump: 'A', dodge: 'B', interact: 'X', crow: 'Y', melee: 'RB', aim: 'LT', draw: 'RT', pause: 'Menu',
   sprint: 'L3', camera: 'R3', map: 'View', ink1: 'D↑', ink2: 'D→', ink3: 'D↓', ink4: 'D←',
   ability1: 'LB+X', ability2: 'LB+Y', ability3: 'LB+B', ultimate: 'LB+A',
   item1: 'LB+D←', item2: 'LB+D↑', item3: 'LB+D→', emote: 'LB+D↓', shoulder: 'LB+R3', sigil: 'LB+L3', weaponNext: 'LB+RB',
+  whistle: 'View+X', throwStone: 'View+Y', petCommand: 'View+B',
   inventory: 'Menu', journal: 'Menu', skills: 'Menu', codex: 'Menu', forward: 'L-stick', back: 'L-stick', left: 'L-stick', right: 'L-stick',
 };
 
@@ -107,6 +117,10 @@ export class Input implements InputLike {
   readonly padStick = { x: 0, y: 0 };
   /** LB layer currently held. */
   padLayer = false;
+  /** Gamepad id of the controller in use (picks PlayStation / Nintendo glyphs). */
+  padId = '';
+  private viewHeld = false;
+  private viewChord = false;
   private captureCb: ((code: string) => void) | null = null;
   usingGamepad = false;
   pointerLocked = false;
@@ -210,10 +224,26 @@ export class Input implements InputLike {
       this.padStick.x = lx;
       this.padStick.y = ly;
       const held = (i: number): boolean => { const b = pad.buttons[i]; return !!b && (b.pressed || b.value > 0.4); };
+      this.padId = pad.id;
       const layer = held(PAD_LB);
       this.padLayer = layer;
-      for (const [action, idxs] of Object.entries(layer ? PAD_LAYER : PAD_BUTTONS) as [Action, number[]][]) {
-        for (const i of idxs) if (held(i)) this.padDown.add(action);
+      const view = !layer && held(PAD_VIEW);
+      if (view) {
+        this.viewHeld = true;
+        for (const [action, idxs] of Object.entries(PAD_VIEW_LAYER) as [Action, number[]][]) {
+          for (const i of idxs) if (held(i)) { this.padDown.add(action); this.viewChord = true; }
+        }
+        // The rest of the pad keeps working (move, aim, draw) — only the chord buttons and the map are taken.
+        const taken = new Set([PAD_VIEW, ...Object.values(PAD_VIEW_LAYER).flat()]);
+        for (const [action, idxs] of Object.entries(PAD_BUTTONS) as [Action, number[]][]) {
+          for (const i of idxs) if (!taken.has(i) && held(i)) this.padDown.add(action);
+        }
+      } else {
+        if (this.viewHeld && !this.viewChord && !layer) this.padDown.add('map');
+        this.viewHeld = this.viewChord = false;
+        for (const [action, idxs] of Object.entries(layer ? PAD_LAYER : PAD_BUTTONS) as [Action, number[]][]) {
+          for (const i of idxs) if (i !== PAD_VIEW || layer) { if (held(i)) this.padDown.add(action); }
+        }
       }
       if (Math.abs(mx) + Math.abs(my) + Math.abs(lx) + Math.abs(ly) > 0 || this.padDown.size > 0) this.usingGamepad = true;
       break;

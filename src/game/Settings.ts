@@ -1,4 +1,5 @@
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
+import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
 import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
@@ -17,6 +18,8 @@ export interface Settings {
   look: PlayerLook;
   mouseSensitivity: number;
   padSensitivity: number;
+  /** Controller button names: follow the controller, or force a family. */
+  padGlyphs: PadGlyphSetting;
   invertY: boolean;
   fov: number;
   firstPerson: boolean;
@@ -83,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   look: { ...DEFAULT_LOOK },
   mouseSensitivity: 1,
   padSensitivity: 1,
+  padGlyphs: 'auto',
   invertY: false,
   fov: 62,
   firstPerson: false,
@@ -155,6 +159,7 @@ export function loadSettings(): Settings {
     s.look = sanitizeLook(r.look);
     if (!isPetId(s.pet)) s.pet = 'dog';
     if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
+    if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (r.bindings && typeof r.bindings === 'object') {
       for (const a of Object.keys(DEFAULT_BINDINGS) as Action[]) {
         const b = (r.bindings as Partial<Bindings>)[a];
