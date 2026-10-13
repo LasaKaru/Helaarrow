@@ -5,9 +5,9 @@
   --blue: #1e3bd6;
   --saffron: #f2d22e;
   --magenta: #e0179a;
-  --brush: 'Bangers', 'Impact', system-ui, sans-serif;
-  --hand: 'Permanent Marker', 'Comic Sans MS', system-ui, sans-serif;
-  --ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --brush: 'Bangers', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Impact', system-ui, sans-serif;
+  --hand: 'Permanent Marker', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Comic Sans MS', system-ui, sans-serif;
+  --ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -595,3 +595,9 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .sw-opt i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(143, 107, 255, 0.35); z-index: 0; }
 .sw-opt span, .sw-opt em { position: relative; z-index: 1; font-style: normal; }
 .nameplate.chat-name { color: #8f6bff; font-size: 13px; }
+
+/* Localisation: Brahmic scripts need more line height and no faux-italic skew/caps tracking. */
+html[data-lang='si'], html[data-lang='ta'], html[data-lang='hi'] { --loc-lh: 1.5; }
+html[data-lang='si'] .logo, html[data-lang='ta'] .logo, html[data-lang='hi'] .logo { letter-spacing: 0.02em; }
+html[data-lang='si'] .btn, html[data-lang='ta'] .btn, html[data-lang='hi'] .btn,
+html[data-lang='si'] .banner-text, html[data-lang='ta'] .banner-text, html[data-lang='hi'] .banner-text { letter-spacing: 0; line-height: var(--loc-lh); }

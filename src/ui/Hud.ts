@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { h } from './dom';
 import { Minimap, Compass } from './MapView';
 import { INKS, type InkId } from '../../shared/inks';
+import { t as tr, translateTree } from '../i18n';
 
 interface DamageNumber {
   el: HTMLDivElement;
@@ -176,7 +177,7 @@ export class Hud {
   }
 
   setKills(n: number, label: string): void {
-    const t = `${label} BANISHED ${n}`;
+    const t = tr(`${label} BANISHED ${n}`);
     if (this.kills.textContent !== t) {
       this.kills.textContent = t;
       this.kills.classList.remove('pop');
@@ -190,6 +191,7 @@ export class Hud {
   }
 
   setObjective(text: string): void {
+    text = tr(text);
     if (this.objective.textContent !== text) this.objective.textContent = text;
   }
 
@@ -212,8 +214,8 @@ export class Hud {
   }
 
   showBanner(text: string, sub = '', seconds = 2.6): void {
-    this.banner.textContent = text;
-    this.bannerSub.textContent = sub;
+    this.banner.textContent = tr(text);
+    this.bannerSub.textContent = tr(sub);
     this.banner.parentElement!.classList.remove('hidden');
     this.banner.parentElement!.classList.remove('anim');
     void this.banner.offsetWidth;
@@ -221,9 +223,15 @@ export class Hud {
     this.bannerT = seconds;
   }
 
+  private promptRaw = '';
+
   setPrompt(text: string | null): void {
     this.prompt.classList.toggle('hidden', !text);
-    if (text && this.prompt.innerHTML !== text) this.prompt.innerHTML = text;
+    if (text && this.promptRaw !== text) {
+      this.promptRaw = text;
+      this.prompt.innerHTML = text;
+      translateTree(this.prompt);
+    }
   }
 
   /** Achievement unlocked card (README §16.3). */
@@ -291,7 +299,7 @@ export class Hud {
   }
 
   toast(text: string): void {
-    const el = h('div', { class: 'toast', text });
+    const el = h('div', { class: 'toast', text: tr(text) });
     this.toasts.append(el);
     while (this.toasts.children.length > 4) this.toasts.firstChild?.remove();
     window.setTimeout(() => el.classList.add('out'), 2600);
@@ -396,7 +404,7 @@ export class Hud {
 
   setDowned(text: string | null): void {
     this.downed.classList.toggle('hidden', !text);
-    if (text) this.downed.textContent = text;
+    if (text) this.downed.textContent = tr(text);
   }
 
   damageNumber(pos: THREE.Vector3, amount: number, head: boolean, color?: string): void {

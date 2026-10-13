@@ -32,6 +32,7 @@ import { Menu } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
+import { setLanguage } from '../i18n';
 import type { GameContext, TargetInfo } from './context';
 import { INKS, type InkId } from '../../shared/inks';
 import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
@@ -1561,6 +1562,7 @@ export class Game implements GameContext {
     // Accessibility: UI scale, readable fonts, reduced motion, colour-blind filter, toggles, captions.
     document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
     document.body.classList.toggle('readable-font', s.readableFont);
+    setLanguage(s.language);
     document.body.classList.toggle('reduced-motion', s.reducedMotion);
     this.post.material.uniforms.uCvd.value = ['off', 'protanopia', 'deuteranopia', 'tritanopia'].indexOf(s.colorBlind);
     this.input.toggles.clear();

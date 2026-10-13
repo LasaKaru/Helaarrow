@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, type Settings, type Quality, type ColorBlind } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
@@ -107,6 +108,7 @@ export class Menu {
       map: () => h('div'),
     };
     this.root.append(build[screen]());
+    translateTree(this.root);
   }
 
   /** Gamepad / keyboard menu navigation: move focus between buttons. */
@@ -131,10 +133,11 @@ export class Menu {
     this.root.classList.add('dim');
     this.root.innerHTML = '';
     this.root.append(el);
+    translateTree(el);
   }
 
   setStatus(text: string): void {
-    if (this.status) this.status.textContent = text;
+    if (this.status) this.status.textContent = t(text);
   }
 
   showEnd(title: string, lines: string[], continueLabel: string | null, onContinue?: () => void): void {
@@ -151,6 +154,7 @@ export class Menu {
       ),
     );
     this.root.append(panel);
+    translateTree(panel);
   }
 
   private button(label: string, fn: () => void, cls = ''): HTMLButtonElement {
@@ -461,8 +465,16 @@ export class Menu {
       s.colorBlind = cvd.value as ColorBlind;
       changed();
     });
+    const lang = h('select', { class: 'field', 'data-no-i18n': '' }, ...LANGUAGES.map((l) =>
+      h('option', { value: l.id, text: l.name, selected: s.language === l.id }))) as HTMLSelectElement;
+    lang.addEventListener('change', () => {
+      s.language = lang.value as Lang;
+      changed();
+      this.show('settings');
+    });
     return h('div', { class: 'panel wide' },
       h('h2', { text: 'Settings' }),
+      h('label', { class: 'row' }, h('span', { text: 'Language' }), lang),
       h('div', { class: 'cols' },
         h('div', {},
           h('h3', { text: 'Camera & controls' }),

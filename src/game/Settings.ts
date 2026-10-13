@@ -1,6 +1,7 @@
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
 import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
+import { LANGUAGES, type Lang } from '../i18n';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export type ColorBlind = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
@@ -32,6 +33,8 @@ export interface Settings {
   twitchChannel: string;
   /** Streamer privacy: hide room codes on screen. */
   hideRoomCodes: boolean;
+  /** Interface language (README §20). */
+  language: Lang;
   cameraShake: boolean;
   headBob: boolean;
   damageNumbers: boolean;
@@ -74,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   killCam: true,
   twitchChannel: '',
   hideRoomCodes: false,
+  language: 'en',
   cameraShake: true,
   headBob: true,
   damageNumbers: true,
@@ -114,6 +118,7 @@ export function loadSettings(): Settings {
     }
     s.name = sanitizeName(r.name ?? s.name);
     if (!COLOR_BLIND_MODES.includes(s.colorBlind)) s.colorBlind = 'off';
+    if (!LANGUAGES.some((l) => l.id === s.language)) s.language = 'en';
     s.uiScale = Math.min(1.5, Math.max(0.75, Number(s.uiScale) || 1));
     if (Array.isArray(r.loadout) && r.loadout.length === 3 && r.loadout.every((x) => typeof x === 'string' && x in ABILITIES && x !== 'thunder')) s.loadout = r.loadout.slice();
     s.look = sanitizeLook(r.look);
