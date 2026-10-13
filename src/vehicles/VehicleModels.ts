@@ -3,7 +3,12 @@ import { toonUnique, flat } from '../render/Materials';
 import { HorseModel } from '../characters/HorseModel';
 import { ElephantModel } from '../characters/ElephantModel';
 
-export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant';
+export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop';
+
+/** Boats float on the zone's water and stop at the shore. */
+export function floats(kind: VehicleKind): boolean {
+  return kind === 'oruwa' || kind === 'sloop';
+}
 
 /** Mounts are animals (or drawn by them): hoofbeats instead of an engine, a call instead of a horn. */
 export const MOUNTS: readonly VehicleKind[] = ['horse', 'carriage', 'elephant'];
@@ -58,6 +63,11 @@ export const SPECS: Record<VehicleKind, VehicleSpec> = {
     kind: 'balloon', name: 'Hot-air balloon', wheels: [[0, 0, 0]], wheelRadius: 0.3,
     rideHeight: 0.15, maxSpeed: 8, accel: 2.5, brake: 3, grip: 1, wheelbase: 2, maxSteer: 0.6, radius: 1.4,
     seat: [0, 0.35, -0.3], handL: [0.35, 1.25, 0.25], handR: [-0.35, 1.25, 0.25], color: 0xe0102f,
+  },
+  sloop: {
+    kind: 'sloop', name: 'Harbour sloop', wheels: [[0, 0, 2.2], [0, 0, -2.0], [1.1, 0, 0], [-1.1, 0, 0]], wheelRadius: 0.3,
+    rideHeight: 0.3, maxSpeed: 13, accel: 5, brake: 7, grip: 3.5, wheelbase: 3.4, maxSteer: 0.7, radius: 1.8,
+    seat: [0, 0.75, -1.7], handL: [0.12, 1.25, -1.15], handR: [-0.12, 1.25, -1.15], color: 0x1e3bd6,
   },
   horse: {
     kind: 'horse', name: 'Horse', wheels: [[0.2, 0, 0.62], [-0.2, 0, 0.62], [0.2, 0, -0.62], [-0.2, 0, -0.62]], wheelRadius: 0.4,
@@ -135,7 +145,44 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
   let handlebar: THREE.Object3D | null = null;
   const animals: VehicleRig['animals'] = [];
 
-  if (kind === 'horse') {
+  if (kind === 'sloop') {
+    // Planked hull with a pointed bow, deck, mast and lateen sail, a tiller and a bow ink cannon.
+    const wood = toonUnique(0x6a4428);
+    const hull = new THREE.Shape();
+    hull.moveTo(0, 2.6);
+    hull.quadraticCurveTo(1.15, 1.2, 1.05, -1.6);
+    hull.lineTo(0.85, -2.3);
+    hull.lineTo(-0.85, -2.3);
+    hull.lineTo(-1.05, -1.6);
+    hull.quadraticCurveTo(-1.15, 1.2, 0, 2.6);
+    const hg = new THREE.ExtrudeGeometry(hull, { depth: 0.75, bevelEnabled: false });
+    hg.rotateX(Math.PI / 2);
+    add(body, hg, wood, 0, 0.85, 0);
+    add(body, BOX, paint, 0, 0.68, -0.1, 1.95, 0.12, 3.6);
+    add(body, BOX, toonUnique(0xc8a87a), 0, 0.86, -0.1, 1.8, 0.04, 3.9);
+    const mast = add(body, new THREE.CylinderGeometry(0.06, 0.08, 4.6, 8), wood, 0, 3.1, 0.5);
+    mast.name = 'mast';
+    const sailShape = new THREE.Shape();
+    sailShape.moveTo(0, 0);
+    sailShape.lineTo(0, 3.6);
+    sailShape.lineTo(-2.4, 0.2);
+    sailShape.lineTo(0, 0);
+    const sail = add(body, new THREE.ShapeGeometry(sailShape), toonUnique(0xf2ead8, { side: THREE.DoubleSide }), 0, 1.3, 0.5);
+    sail.rotation.y = Math.PI / 2;
+    sail.name = 'sail';
+    add(body, BOX, wood, 0, 1.3, -0.4, 0.05, 0.05, 2.0);
+    // Bow cannon on a swivel.
+    const swivel = new THREE.Group();
+    swivel.position.set(0, 1.05, 1.75);
+    swivel.name = 'cannon';
+    body.add(swivel);
+    const barrel = new THREE.CylinderGeometry(0.12, 0.16, 0.9, 10);
+    barrel.rotateX(Math.PI / 2);
+    add(swivel, barrel, dark, 0, 0.12, 0.25);
+    add(swivel, BOX, wood, 0, -0.05, 0, 0.35, 0.2, 0.4);
+    add(body, BOX, wood, 0, 1.05, -2.15, 0.08, 0.08, 0.7).rotation.x = -0.3;
+    handlebar = null;
+  } else if (kind === 'horse') {
     const horse = new HorseModel({ coat: color ?? spec.color, mane: 0x1a1210, tack: 'saddle', tackColor: 0x4a2a18 });
     body.add(horse.root);
     animals.push(horse);

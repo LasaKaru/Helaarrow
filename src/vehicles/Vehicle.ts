@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildVehicle, SPECS, type VehicleKind, type VehicleRig, type VehicleSpec } from './VehicleModels';
+import { buildVehicle, floats, SPECS, type VehicleKind, type VehicleRig, type VehicleSpec } from './VehicleModels';
 import { terrainHeight, PLAY_RADIUS } from '../../shared/terrain';
 import type { ColliderGrid } from '../world/Colliders';
 import { clamp, damp, wrapAngle } from '../core/math';
@@ -51,7 +51,7 @@ export class Vehicle {
   constructor(readonly id: number, kind: VehicleKind, x: number, z: number, yaw: number, color?: number) {
     this.spec = SPECS[kind];
     this.rig = buildVehicle(kind, color);
-    this.pos.set(x, (kind === 'oruwa' ? Vehicle.waterAt(x, z) ?? terrainHeight(x, z) : terrainHeight(x, z)) + this.spec.rideHeight, z);
+    this.pos.set(x, (floats(kind) ? Vehicle.waterAt(x, z) ?? terrainHeight(x, z) : terrainHeight(x, z)) + this.spec.rideHeight, z);
     this.spawn.copy(this.pos);
     this.yaw = yaw;
     this.spawnYaw = yaw;
@@ -76,7 +76,7 @@ export class Vehicle {
     const wx = this.pos.x + lx * c + lz * s;
     const wz = this.pos.z - lx * s + lz * c;
     this._w.set(wx, 0, wz);
-    if (this.spec.kind === 'oruwa') return Vehicle.waterAt(wx, wz) ?? terrainHeight(wx, wz);
+    if (floats(this.spec.kind)) return Vehicle.waterAt(wx, wz) ?? terrainHeight(wx, wz);
     return terrainHeight(wx, wz);
   }
 
@@ -157,7 +157,7 @@ export class Vehicle {
       }
       this.pitch = damp(this.pitch, this.airborne ? this.pitch * 0.98 : targetPitch, 10, h);
       // Bikes lean into turns; boats rock gently.
-      const lean = sp.kind === 'bike' ? -this.steer * clamp(Math.abs(vf) / 14, 0, 1) * 0.5 : sp.kind === 'oruwa' ? Math.sin(performance.now() * 0.0012) * 0.05 : 0;
+      const lean = sp.kind === 'bike' ? -this.steer * clamp(Math.abs(vf) / 14, 0, 1) * 0.5 : floats(sp.kind) ? Math.sin(performance.now() * 0.0012) * 0.05 : 0;
       this.roll = damp(this.roll, this.airborne ? 0 : targetRoll + lean + clamp(vs * 0.02, -0.15, 0.15), 10, h);
 
       // Move and collide.
@@ -165,7 +165,7 @@ export class Vehicle {
       this.pos.x += this.vel.x * h;
       this.pos.z += this.vel.z * h;
       // Canoes stay on the water: the shore stops them.
-      if (sp.kind === 'oruwa' && Vehicle.waterAt(this.pos.x, this.pos.z) === null) {
+      if (floats(sp.kind) && Vehicle.waterAt(this.pos.x, this.pos.z) === null) {
         impact = Math.max(impact, Math.min(4, this.speed * 0.5));
         this.pos.x = px;
         this.pos.z = pz;

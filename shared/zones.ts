@@ -22,7 +22,7 @@ export interface ZoneDef {
   /** Named landmarks for the map: [name, x, z]. */
   pois: [string, number, number][];
   /** Parked vehicles: [kind, x, z, yaw, colour]. */
-  vehicles: ['tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant', number, number, number, number][];
+  vehicles: ['tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop', number, number, number, number][];
   /** A flat water surface flooding terrain below `level` inside a rectangle (rivers, lakes). */
   water?: { level: number; x0: number; x1: number; z0: number; z1: number };
   /** Per-ink palette accents layered over the shared ink palettes. */
@@ -59,7 +59,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     boss: [LANKA.sigiriya[0], LANKA.sigiriya[1] - 94],
     bossName: 'Mahasona, Lord of the Lion Gate',
     pois: [['Sigiriya', 0, 205], ['Lion Gate', 0, 111], ['Water Gardens', -95, 150], ['Nine Arch Bridge', -100, -120], ['Tea Estate', 200, -66], ['Village', -60, 50], ['Lotus Tower', -470, 380]],
-    vehicles: [['tuktuk', -14, 2.5, 1.92, 0xb5121b], ['tuktuk', -62, 51, -1.05, 0x1f4fa0], ['jeep', 92, 19, 1.18, 0x5a6a3a], ['tuktuk', 44, 0, 1.19, 0x1f7a3a], ['bike', -18, 9, 1.92, 0x1e3bd6], ['oruwa', -70, -140, 1.57, 0x8a5a3a], ['balloon', -40, 150, 0, 0xe0102f], ['elephant', -45, 64, 1.0, 0x6a625e], ['horse', -24, 16, 1.92, 0x3a2418], ['horse', -255, -323, 3.14, 0x8a6a4a]],
+    vehicles: [['tuktuk', -14, 2.5, 1.92, 0xb5121b], ['tuktuk', -62, 51, -1.05, 0x1f4fa0], ['jeep', 92, 19, 1.18, 0x5a6a3a], ['tuktuk', 44, 0, 1.19, 0x1f7a3a], ['bike', -18, 9, 1.92, 0x1e3bd6], ['oruwa', -70, -140, 1.57, 0x8a5a3a], ['balloon', -40, 150, 0, 0xe0102f], ['elephant', -45, 64, 1.0, 0x6a625e], ['horse', -24, 16, 1.92, 0x3a2418], ['horse', -255, -323, 3.14, 0x8a6a4a], ['sloop', -247, -140, 1.2, 0x1e3bd6]],
     water: { level: -8.5, x0: -320, x1: 80, z0: -215, z1: -40 },
     tint: {
       0: { grassBase: 0x183a1e, grassTip: 0x0a1a0d, petalA: 0xe8457a, petalB: 0xf2b12e, stone: 0xe8dccb },

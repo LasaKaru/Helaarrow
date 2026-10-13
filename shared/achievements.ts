@@ -7,7 +7,7 @@ export type LifeStat =
   | 'banish' | 'headshot' | 'perfect' | 'reaction' | 'combo' | 'banner' | 'warden' | 'colossus' | 'mask'
   | 'mission' | 'chapter' | 'craft' | 'upgrade' | 'parkour' | 'wallrun' | 'roll' | 'drive' | 'altitude'
   | 'swim' | 'train' | 'photo' | 'sigil' | 'paint' | 'wave' | 'level' | 'heroes' | 'challenge' | 'festival' | 'codex'
-  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city';
+  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city' | 'sink' | 'harbour';
 
 export interface AchievementDef {
   id: string;
@@ -63,6 +63,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('birds-eye', '🦅', 'Bird’s-Eye', 'Synchronise 4 viewpoints', 'sync', 4),
   A('leap-of-faith', '🪂', 'Leap of Faith', 'Dive from a viewpoint into a hay cart', 'leap', 1),
   A('hidden-cities', '🗺', 'Hidden Cities', 'Discover all three secret cities', 'city', 3, true),
+  A('harbour-master', '⚓', 'Harbour Master', 'Beat back a smuggler raid on Galle harbour', 'harbour', 1),
+  A('broadside', '💥', 'Broadside', 'Sink 25 smuggler boats', 'sink', 25),
 ];
 
 /** Stats that keep their maximum instead of adding up. */

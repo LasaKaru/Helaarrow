@@ -49,6 +49,7 @@ import { Tactics } from './Tactics';
 import { Notoriety } from './Notoriety';
 import { Ziplines } from './Ziplines';
 import { Chases } from './Chases';
+import { Harbour } from './Harbour';
 import { Restoration } from './Restoration';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
@@ -231,6 +232,7 @@ export class Game implements GameContext {
   notoriety!: Notoriety;
   ziplines!: Ziplines;
   chases!: Chases;
+  harbour!: Harbour;
   restoration!: Restoration;
   private hintScanT = 0;
   voice!: Voice;
@@ -620,6 +622,7 @@ export class Game implements GameContext {
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
     this.chases?.load(this.world.city);
+    this.harbour?.load(this.zone.id === ZoneId.Lanka);
     this.restoration?.load(this.world.city);
     if (this.restoration) this.refreshStats();
     this.checkpoint = null;
@@ -791,6 +794,38 @@ export class Game implements GameContext {
     });
     this.scene.add(this.ziplines.group);
     this.ziplines.load(this.world.city);
+    this.harbour = new Harbour({
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.authority && self.zone.id === ZoneId.Lanka,
+      playerPos: () => self.player.pos,
+      vehicle: () => self.player.vehicle,
+      aim: () => self.cam.forward(new THREE.Vector3()),
+      waterAt: (x, z) => self.world.waterAt(x, z),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      hurt: (dmg, from) => self.player.takeDamage(dmg, from, self.cam.yaw),
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 3.5),
+      toast: (t) => self.hud.toast(t),
+      sound: (k) => {
+        if (k === 'bell') { self.audio.bell(5, 15); self.audio.horn(); }
+        else if (k === 'cannon') self.audio.explosion();
+        else if (k === 'boom') self.audio.thud();
+        else if (k === 'splash') self.audio.tactic('scatter');
+        else if (k === 'sink') self.audio.victory('discovery');
+        else if (k === 'won') self.audio.victory('banner');
+        else self.audio.hurt();
+      },
+      burst: (at, big) => {
+        self.effects.inkStar(at, big ? 2.2 : 1);
+        if (big) self.effects.bubbleBurst(at, 10, 1.2);
+      },
+      shake: (n) => self.shake(n),
+      stat: (k) => self.profile.add(k),
+    });
+    this.scene.add(this.harbour.group);
+    this.harbour.load(this.zone.id === ZoneId.Lanka);
     this.chases = new Chases({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && !self.civilians.raiding && self.cityFound,
       playerPos: () => self.player.pos,
@@ -1381,6 +1416,7 @@ export class Game implements GameContext {
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
     this.chases?.load(this.world.city);
+    this.harbour?.load(this.zone.id === ZoneId.Lanka);
     this.restoration?.load(this.world.city);
     if (this.restoration) this.refreshStats();
     this.checkpoint = null;
@@ -2256,7 +2292,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.chases.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -3343,6 +3379,9 @@ export class Game implements GameContext {
       this.tactics.update(dt);
       this.notoriety.update(dt);
       this.chases.update(dt);
+      this.harbour.cameraQuat.copy(this.cam.camera.quaternion);
+      this.harbour.update(dt);
+      if (this.player.vehicle?.spec.kind === 'sloop' && this.input.pressed('draw')) this.harbour.fire();
       // The apothecary's remedies: heal slowly inside a restored city.
       if (this.restoration.has('apothecary') && this.notoriety.inCity() && !this.player.downed) this.player.health = Math.min(this.player.maxHealth, this.player.health + 2.5 * dt);
       if (!this.player.isCrow && !this.player.vehicle && !this.player.downed && !this.social.chatOpen) {
@@ -3598,6 +3637,8 @@ export class Game implements GameContext {
         ? `<b>[${this.keyFor('interact')}]</b> ${k === 'carriage' ? 'Climb down' : 'Dismount'} · <b>${this.keyFor('jump')}</b> rein in · <b>${this.keyFor('sprint')}</b> ${k === 'elephant' ? 'charge' : 'gallop'} · <b>${this.keyFor('melee')}</b> ${k === 'elephant' ? 'trumpet' : 'whinny'}`
         : k === 'balloon'
         ? `<b>[${this.keyFor('interact')}]</b> Climb out · <b>${this.keyFor('jump')}</b> burner · <b>${this.keyFor('forward')}</b> drift · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> turn`
+        : k === 'sloop'
+          ? `<b>[${this.keyFor('interact')}]</b> Step ashore · <b>${this.keyFor('forward')}</b> sail · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> steer · <b>${this.keyFor('draw')}</b> fire the bow cannon`
         : k === 'oruwa'
           ? `<b>[${this.keyFor('interact')}]</b> Step ashore · <b>${this.keyFor('forward')}</b> paddle · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> steer`
           : `<b>[${this.keyFor('interact')}]</b> Get out · <b>${this.keyFor('jump')}</b> handbrake · <b>${this.keyFor('sprint')}</b> boost · <b>${this.keyFor('melee')}</b> horn`;
@@ -3619,7 +3660,7 @@ export class Game implements GameContext {
         this.hud.setPrompt(cagePrompt);
         return;
       }
-      const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) : null;
+      const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact')) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
         return;
@@ -3794,7 +3835,7 @@ export class Game implements GameContext {
     let obj = '';
     const site = this.siege.activeSite();
     const mission = this.missions.objective();
-    const raid = this.civilians.objective() ?? this.chases.objective();
+    const raid = this.civilians.objective() ?? this.harbour.objective() ?? this.chases.objective();
     if (raid && this.siege.phase !== 'siege') {
       obj = `${raid.text}${raid.target ? ` · ${Math.round(Math.hypot(raid.target[0] - p.pos.x, raid.target[1] - p.pos.z))} m ${this.arrowTo(raid.target[0], raid.target[1])}` : ''}`;
     } else if (this.siege.phase === 'siege' && site) {
