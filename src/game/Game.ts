@@ -32,7 +32,9 @@ import { Menu } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
-import { setLanguage } from '../i18n';
+import { setLanguage, language } from '../i18n';
+import type { LifeStat } from '../../shared/achievements';
+import { Telemetry } from '../platform/Telemetry';
 import type { GameContext, TargetInfo } from './context';
 import { INKS, type InkId } from '../../shared/inks';
 import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
@@ -181,6 +183,9 @@ export class Game implements GameContext {
   private stillT = 0;
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
   private dynScale = 1;
+  private perfFrames = 0;
+  private perfTime = 0;
+  private errorNoticed = false;
   private frameAvg = 1 / 60;
   private dynT = 0;
   /** Camera turns toward a point (boss phase change) while > 0. */
@@ -223,7 +228,7 @@ export class Game implements GameContext {
   debugCamera: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   localId = 'local';
 
-  constructor(private readonly container: HTMLElement, readonly settings: Settings) {
+  constructor(private readonly container: HTMLElement, readonly settings: Settings, readonly telemetry: Telemetry = new Telemetry()) {
     const q = QUALITY_PRESETS[settings.quality];
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * settings.renderScale);
@@ -507,6 +512,8 @@ export class Game implements GameContext {
       codex: () => this.openCodex(),
       editor: () => this.openEditor(),
       quitApp: native() ? () => void native()!.quit() : null,
+      errorReport: () => this.telemetry.report(),
+      resetTelemetryId: () => this.telemetry.resetId(),
       stream: (channel) => {
         if (channel === null) {
           this.stream.stop();
@@ -544,6 +551,7 @@ export class Game implements GameContext {
 
     this.inventory.onChange = () => this.refreshStats();
     this.applySettings();
+    this.setupTelemetry();
     this.palette.setInk(0, true);
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -843,6 +851,7 @@ export class Game implements GameContext {
     this.zone = zoneById(id);
     setTerrainZone(this.zone.id);
     this.audio.setZone(this.zone.id);
+    this.telemetry.track('zone_enter', { zone: this.zone.key });
     this.palette.setZone(this.zone);
     this.scene.remove(this.world.group);
     this.world.dispose();
@@ -960,6 +969,7 @@ export class Game implements GameContext {
       return;
     }
     this.leaveTitle();
+    this.telemetry.track('mode_start', { mode, zone: this.zone.key, online: !!this.net, tutorial: forceTutorial, quality: this.settings.quality });
     this.tutorial.stop();
     this.slot = mode === 'campaign' ? slot : null;
     this.colossus.reset();
@@ -1580,6 +1590,8 @@ export class Game implements GameContext {
     this.hud.showFps = s.showFps;
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
     this.audio.setAdaptiveMusic(s.adaptiveMusic);
+    this.telemetry.errors = s.shareErrors;
+    this.telemetry.analytics = s.shareAnalytics;
     if (this.powers) this.powers.loadout = [...s.loadout.slice(0, 3), 'thunder'] as AbilityId[];
     const q = QUALITY_PRESETS[s.quality];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale * this.dynScale);
@@ -2188,10 +2200,37 @@ export class Game implements GameContext {
     });
   }
 
+  /** Error notice + opt-in analytics hooks (README §22). */
+  private setupTelemetry(): void {
+    const t = this.telemetry;
+    t.state = () => this.state;
+    t.onError = () => {
+      if (this.errorNoticed || this.state === 'title') return;
+      this.errorNoticed = true;
+      this.hud.toast(this.settings.shareErrors ? 'Something went wrong — a crash report was sent' : 'Something went wrong — Settings › Privacy › Copy error report');
+    };
+    const events: Partial<Record<LifeStat, Parameters<Telemetry['track']>[0]>> = {
+      mission: 'mission_complete', chapter: 'chapter_complete', banner: 'banner_reclaimed', wave: 'wave_reached', warden: 'boss_defeated', level: 'level_up',
+    };
+    const prevStat = this.profile.onStat;
+    this.profile.onStat = (stat, value) => {
+      prevStat(stat, value);
+      const name = events[stat];
+      if (name) t.track(name, { value, zone: this.zone.key, mode: this.siege.mode });
+    };
+    t.track('session_start', { quality: this.settings.quality, lang: language(), dpr: window.devicePixelRatio, touch: matchMedia('(pointer: coarse)').matches });
+    const started = performance.now();
+    window.addEventListener('pagehide', () => {
+      t.track('session_end', { minutes: Math.round((performance.now() - started) / 6000) / 10 });
+      t.flush(true);
+    });
+  }
+
   private setupChallenges(): void {
     this.profile.onAchievement = (a) => {
       this.hud.achievement(a.icon, a.name, a.text);
       void native()?.unlockAchievement(a.id);
+      this.telemetry.track('achievement', { id: a.id });
       this.audio.victory('achievement');
     };
     this.profile.onDiscover = (e) => {
@@ -2322,6 +2361,16 @@ export class Game implements GameContext {
   // --- Frame ----------------------------------------------------------------------------------
   /** Keep ~60 FPS by trading resolution (README §26). Adjusts at most every 2 s. */
   private adaptResolution(frameDt: number): void {
+    // Opt-in perf sample once a minute of play (README §22).
+    if (this.state === 'playing') {
+      this.perfFrames++;
+      this.perfTime += frameDt;
+      if (this.perfTime >= 60) {
+        this.telemetry.track('perf_sample', { fps: Math.round(this.perfFrames / this.perfTime), quality: this.settings.quality, scale: this.dynScale, zone: this.zone.key });
+        this.perfFrames = 0;
+        this.perfTime = 0;
+      }
+    }
     if (!this.settings.dynamicResolution || this.state !== 'playing') return;
     this.frameAvg += (frameDt - this.frameAvg) * 0.05;
     this.dynT += frameDt;
@@ -2973,6 +3022,7 @@ export class Game implements GameContext {
 
   private downedBanner(text: string, sub: string): void {
     this.hud.showBanner(text, sub);
+    this.telemetry.track('player_down', { zone: this.zone.key, mode: this.siege.mode, wave: Math.max(0, ...this.siege.sites.map((x) => x.wave)) });
     this.audio.stinger('defeat');
   }
 

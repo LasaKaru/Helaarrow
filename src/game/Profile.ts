@@ -13,6 +13,8 @@ export class Profile {
   readonly codex = new Set<string>();
   onAchievement: (a: AchievementDef) => void = () => undefined;
   onDiscover: (e: CodexEntry) => void = () => undefined;
+  /** Every stat change (analytics listens for a few of them). */
+  onStat: (stat: LifeStat, value: number) => void = () => undefined;
   private timer = 0;
 
   constructor() {
@@ -39,6 +41,7 @@ export class Profile {
     const next = MAX_STATS.has(stat) ? Math.max(cur, n) : cur + n;
     if (next === cur) return;
     this.stats[stat] = next;
+    this.onStat(stat, next);
     this.check();
     this.saveSoon();
   }

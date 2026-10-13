@@ -5,6 +5,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { RoomServer } from './rooms';
 import { LeaderboardApi } from './leaderboard';
 import { MapStore } from './maps';
+import { TelemetrySink } from './telemetry';
 import { MAX_MESSAGE_BYTES, type ServerMessage } from '../shared/protocol';
 
 export interface ServerOptions {
@@ -42,6 +43,7 @@ export function startServer(opts: ServerOptions): Promise<{ port: number; close:
   const dataDir = opts.dataDir ?? path.resolve('data');
   const leaderboards = new LeaderboardApi(process.env.LEADERBOARD_FILE ?? path.join(dataDir, 'leaderboards.json'));
   const maps = new MapStore(process.env.MAPS_FILE ?? path.join(dataDir, 'maps.json'));
+  const telemetry = new TelemetrySink(process.env.TELEMETRY_DIR ?? path.join(dataDir, 'telemetry'));
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -54,6 +56,7 @@ export function startServer(opts: ServerOptions): Promise<{ port: number; close:
         return;
       }
       if (maps.handle(req, res, url)) return;
+      if (telemetry.handle(req, res, url)) return;
       if (!leaderboards.handle(req, res, url)) res.writeHead(404, { 'content-type': 'application/json' }).end('{"error":"not found"}');
       return;
     }

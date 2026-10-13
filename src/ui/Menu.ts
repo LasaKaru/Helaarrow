@@ -51,6 +51,9 @@ export interface MenuActions {
   /** Invite link for the current online room (null offline). */
   invite(): string | null;
   settingsChanged(): void;
+  /** Recent errors as text (Settings › Privacy). */
+  errorReport(): string;
+  resetTelemetryId(): void;
   lookChanged(look: PlayerLook): void;
   click(): void;
 }
@@ -197,8 +200,27 @@ export class Menu {
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
         this.actions.quitApp ? this.button('Quit to desktop', () => this.actions.quitApp?.(), 'ghost') : null,
       ),
+      this.settings.telemetryAsked ? null : this.consent(),
       h('p', { class: 'footnote', html: 'WASD move · Mouse aim · <b>Hold LMB</b> draw, release to loose · <b>1–4</b> inks · <b>Q</b> crow · <b>E</b> plant banner' }),
     );
+  }
+
+  /** First-run privacy question (README §22): nothing is sent unless the player says yes. */
+  private consent(): HTMLElement {
+    const answer = (errors: boolean, stats: boolean): void => {
+      this.settings.shareErrors = errors;
+      this.settings.shareAnalytics = stats;
+      this.settings.telemetryAsked = true;
+      this.actions.settingsChanged();
+      this.show('title');
+    };
+    return h('div', { class: 'consent panel' },
+      h('b', { text: 'Help improve HELARROW?' }),
+      h('p', { class: 'small', text: 'Send anonymous crash reports and gameplay stats. No names, chat or room codes. You can change this any time in Settings › Privacy.' }),
+      h('div', { class: 'row' },
+        this.button('Crash reports + stats', () => answer(true, true), 'primary'),
+        this.button('Crash reports only', () => answer(true, false)),
+        this.button('No thanks', () => answer(false, false), 'ghost')));
   }
 
   selectedZone: ZoneId = ZoneId.Meadows;
@@ -523,7 +545,21 @@ export class Menu {
               this.button('Stop', () => this.actions.stream(null), 'ghost'));
           })(),
           h('p', { class: 'small', text: 'Reads public chat anonymously. Viewers type !1, !2 or !3 to vote in Chat decides polls.' }),
-          toggle('Hide room codes on screen', 'hideRoomCodes'))),
+          toggle('Hide room codes on screen', 'hideRoomCodes'),
+          h('h3', { text: 'Privacy' }),
+          toggle('Send crash reports', 'shareErrors'),
+          toggle('Send anonymous gameplay stats', 'shareAnalytics'),
+          h('p', { class: 'small', text: 'Both are off unless you turn them on. Reports hold an anonymous random id, the game version, device basics and gameplay events — never your name, chat or room codes.' }),
+          (() => {
+            const copy: HTMLButtonElement = this.button('Copy error report', () => {
+              const say = (msg: string): void => { copy.textContent = t(msg); };
+              const text = this.actions.errorReport();
+              if (navigator.clipboard) void navigator.clipboard.writeText(text).then(() => say('Copied'), () => say('Clipboard unavailable'));
+              else say('Clipboard unavailable');
+            });
+            const reset: HTMLButtonElement = this.button('Reset anonymous id', () => { this.actions.resetTelemetryId(); reset.textContent = t('Done'); }, 'ghost');
+            return h('div', { class: 'row' }, copy, reset);
+          })())),
       h('div', { class: 'stack row-end' }, this.back(this.returnTo)),
     );
   }

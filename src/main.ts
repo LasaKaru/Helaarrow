@@ -7,6 +7,7 @@ import './ui/styles.css';
 import { Game } from './game/Game';
 import { loadSettings } from './game/Settings';
 import { setLanguage } from './i18n';
+import { Telemetry } from './platform/Telemetry';
 
 function webgl2Available(): boolean {
   try {
@@ -25,8 +26,13 @@ function boot(): void {
     return;
   }
   const settings = loadSettings();
+  // Error capture starts before the game exists; nothing is sent without opt-in.
+  const telemetry = new Telemetry();
+  telemetry.errors = settings.shareErrors;
+  telemetry.analytics = settings.shareAnalytics;
+  telemetry.install();
   setLanguage(settings.language);
-  const game = new Game(app, settings);
+  const game = new Game(app, settings, telemetry);
   // Expose for debugging and automated smoke tests.
   (window as unknown as { helarrow: Game }).helarrow = game;
   bootEl?.classList.add('gone');

@@ -35,6 +35,11 @@ export interface Settings {
   hideRoomCodes: boolean;
   /** Adaptive score; off = drums-only bed (README §21.2). */
   adaptiveMusic: boolean;
+  /** Opt-in crash reports and anonymous gameplay stats (README §22). */
+  shareErrors: boolean;
+  shareAnalytics: boolean;
+  /** The first-run privacy question has been answered. */
+  telemetryAsked: boolean;
   /** Interface language (README §20). */
   language: Lang;
   cameraShake: boolean;
@@ -81,6 +86,9 @@ export const DEFAULT_SETTINGS: Settings = {
   hideRoomCodes: false,
   language: 'en',
   adaptiveMusic: true,
+  shareErrors: false,
+  shareAnalytics: false,
+  telemetryAsked: false,
   cameraShake: true,
   headBob: true,
   damageNumbers: true,
