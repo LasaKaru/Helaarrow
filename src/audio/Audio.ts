@@ -405,6 +405,21 @@ export class GameAudio {
     }
   }
 
+  /** Stealth tools: whistle, stone landing, rope cut, ink scattered. */
+  tactic(kind: 'whistle' | 'stone' | 'cut' | 'scatter'): void {
+    if (kind === 'whistle') {
+      this.onCue?.('[Whistle]');
+      this.tone(1800, 0.18, 0.06, 'sine', 2300);
+      this.tone(2300, 0.22, 0.06, 'sine', 1700, 0.22);
+    } else if (kind === 'stone') {
+      this.onCue?.('[Stone clatters]');
+      this.noise(0.06, 3200, 3, 0.12, 'bandpass', 1800);
+      this.tone(420, 0.05, 0.05, 'triangle', 300, 0.08);
+    } else if (kind === 'cut') {
+      this.noise(0.12, 5000, 1.5, 0.1, 'highpass', 2500);
+    } else this.noise(0.35, 1200, 0.8, 0.08, 'lowpass', 300);
+  }
+
   /** Eagle cry over a synchronised viewpoint. */
   eagle(): void {
     this.onCue?.('[Eagle cries]');

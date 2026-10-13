@@ -44,6 +44,7 @@ import { Pets } from './Pets';
 import { Contracts } from './Contracts';
 import { Hints } from './Hints';
 import { Allies } from './Allies';
+import { Tactics } from './Tactics';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
 import { Voice } from '../audio/Voice';
@@ -220,6 +221,7 @@ export class Game implements GameContext {
   contracts!: Contracts;
   hints!: Hints;
   allies!: Allies;
+  tactics!: Tactics;
   private hintScanT = 0;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
@@ -597,6 +599,7 @@ export class Game implements GameContext {
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.tactics?.load(this.world.city);
     this.checkpoint = null;
     this.stealth = new Stealth({
       get player() { return self.player; },
@@ -708,6 +711,30 @@ export class Game implements GameContext {
       needed: (id) => self.storyOn && self.story.goalNpc() === id,
     });
     this.scene.add(this.allies.group);
+    this.tactics = new Tactics({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      aimPoint: (range) => self.aimGround(range),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      enemies: () => self.enemies.enemies.values(),
+      city: () => self.world.city,
+      distract: (at, r) => self.enemies.distract(at, r),
+      alertAt: (e, at) => self.enemies.alertAt(e, at),
+      spawnHunter: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        self.effects.spawnBeam(e.pos, 16, 1, 0xe0102f);
+      },
+      sound: (k) => {
+        if (k === 'bell') self.audio.bell(4, 10);
+        else self.audio.tactic(k);
+      },
+      toast: (t) => self.hud.toast(t),
+      reward: (xp) => self.gainXp(xp),
+      hint: (id) => self.hints?.trigger(id),
+    });
+    this.scene.add(this.tactics.group);
+    this.tactics.load(this.world.city);
+    this.enemies.onAlarm = (e) => this.tactics.onAlarm(e);
     this.hints = new Hints({
       enabled: () => self.settings.hints && !self.tutorial.active && !self.customMap,
       key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
@@ -1252,6 +1279,7 @@ export class Game implements GameContext {
     this.enemies.maskChance = this.zone.id === ZoneId.Lanka ? 0.35 : 0.22;
     this.missions.load(this.zone.id);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.tactics?.load(this.world.city);
     this.checkpoint = null;
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
@@ -1884,6 +1912,7 @@ export class Game implements GameContext {
   private onEnemyDeath(e: { id: number; kind: EnemyKind; pos: THREE.Vector3; def: { loot: number; scale: number }; mask?: number }, by: string): void {
     const p = e.pos.clone().setY(e.pos.y + 1.1 * e.def.scale);
     if (e.pos.distanceTo(this.player.pos) < 30) this.pets.cheer();
+    if (this.enemies.enemies.get(e.id)?.sentry) this.tactics.addStain(e.pos);
     this.effects.confettiBurst(p, 26 + e.def.loot * 2, [0xe0102f, 0x1e3bd6, 0xf2d22e, 0xe0179a, 0x111111], 7);
     this.effects.bubbleBurst(p, 10, 0.6 * e.def.scale);
     this.effects.inkStar(p, 1.6 * e.def.scale);
@@ -2199,11 +2228,31 @@ export class Game implements GameContext {
     for (const e of this.enemies.enemies.values()) {
       if (e.alive && e.sentry && !e.aware && e.pos.distanceTo(p) < 30) {
         this.hints.trigger('sentry');
+        this.hints.trigger('distract');
         break;
       }
     }
     if (inCity && city.hay.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 8)) this.hints.trigger('hide');
     if (this.cityFound && city.viewpoints.some((v) => Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 30)) this.hints.trigger('viewpoint');
+  }
+
+  /** Where the camera's aim meets the ground, within `range` metres of the player. */
+  private aimGround(range: number): THREE.Vector3 | null {
+    const cam = this.cam.camera;
+    const dir = new THREE.Vector3();
+    cam.getWorldDirection(dir);
+    const p = cam.position.clone();
+    for (let d = 0; d < range + 8; d += 0.5) {
+      p.addScaledVector(dir, 0.5);
+      const g = this.world.heightAt(p.x, p.z);
+      if (p.y <= g || this.world.colliders.pointInside(p)) {
+        if (p.distanceTo(this.player.pos) > range) break;
+        return new THREE.Vector3(p.x, g, p.z);
+      }
+    }
+    // Nothing in reach: lob it as far as it goes along the aim.
+    const flat = new THREE.Vector3(dir.x, 0, dir.z).normalize().multiplyScalar(range * 0.7).add(this.player.pos);
+    return flat.setY(this.world.heightAt(flat.x, flat.z));
   }
 
   /** A checkpoint on the city street nearest to a point. */
@@ -3184,6 +3233,11 @@ export class Game implements GameContext {
     if (playing) {
       this.stealth.update(dt);
       this.updateHints(dt);
+      this.tactics.update(dt);
+      if (!this.player.isCrow && !this.player.vehicle && !this.player.downed && !this.social.chatOpen) {
+        if (this.input.pressed('whistle')) this.tactics.whistle();
+        if (this.input.pressed('throwStone')) this.tactics.throwStone();
+      }
     }
     this.allies.update(dt);
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
@@ -3453,6 +3507,11 @@ export class Game implements GameContext {
       if (stealthPrompt !== null) {
         if (/takedown|assassination/i.test(stealthPrompt)) this.hints.trigger('takedown');
         this.hud.setPrompt(stealthPrompt);
+        return;
+      }
+      const tacticPrompt = this.tactics.interact(dt, this.input.pressed('interact'), this.input.isDown('interact'), this.keyFor('interact'));
+      if (tacticPrompt !== null) {
+        this.hud.setPrompt(tacticPrompt);
         return;
       }
       const site = !p.isCrow && !p.downed ? this.siege.plantableSite(p.pos) : null;

@@ -23,7 +23,7 @@ export const HINTS: Record<HintId, HintDef> = {
   raid: { id: 'raid', title: 'Rescue raid', text: 'Townsfolk are caged around the ring street. Hold [KEY:interact] at each lock before the timer runs out. Guards first, or sneak past them.' },
   spotted: { id: 'spotted', title: 'Spotted!', text: 'A red ! means a sentry is hunting you and calling its friends. Break line of sight and hide, and it will give up.' },
   distract: { id: 'distract', title: 'Distractions', text: 'Press [KEY:whistle] to whistle, or throw a stone with [KEY:throwStone], to lure a sentry away from its post.' },
-  body: { id: 'body', title: 'Bodies', text: 'Guards that find a body raise the alarm. Stand over it and hold [KEY:interact] to carry it into hay or a doorway.' },
+  body: { id: 'body', title: 'Ink stains and alarm bells', text: 'A banished sentry leaves an ink stain. Guards that find one search the area. Stand on it and hold [KEY:interact] to scatter it. Cut alarm-bell ropes before guards can ring them.' },
 };
 
 export const HINT_ORDER: HintId[] = ['city', 'sentry', 'hide', 'takedown', 'distract', 'body', 'viewpoint', 'leap', 'raid', 'spotted'];

@@ -128,6 +128,34 @@ export class EnemyManager {
     e.pauseT = Math.random() * 3;
   }
 
+  /** A sentry raised the alarm (alarm bells listen for this). */
+  onAlarm: (e: Yaksha) => void = () => undefined;
+
+  /** A noise at `at` (whistle, thrown stone): unaware sentries in range come to look. Returns how many. */
+  distract(at: THREE.Vector3, radius: number): number {
+    let n = 0;
+    for (const e of this.enemies.values()) {
+      if (!e.alive || !e.sentry || e.aware || e.pos.distanceTo(at) > radius) continue;
+      e.alert = Math.max(e.alert, 0.5);
+      e.lastSeen.copy(at);
+      e.searchT = 8;
+      if (!e.suspicious) this.voiceOf(e, 'lure', 1);
+      e.suspicious = true;
+      n++;
+    }
+    return n;
+  }
+
+  /** A sentry found something (an ink stain): it searches the spot, on edge. */
+  alertAt(e: Yaksha, at: THREE.Vector3): void {
+    if (!e.alive || e.aware) return;
+    e.alert = Math.max(e.alert, 0.9);
+    e.lastSeen.copy(at);
+    e.searchT = 12;
+    e.suspicious = true;
+    this.voiceOf(e, 'body', 2);
+  }
+
   /** Spotted: hunt, and shout for the guards nearby. */
   alarm(e: Yaksha): void {
     if (e.aware && e.alert >= 1) return;
@@ -135,6 +163,7 @@ export class EnemyManager {
     e.alert = 1;
     e.searchT = 0;
     e.spottedAt = this.ctx.time;
+    this.onAlarm(e);
     let others = 0;
     for (const o of this.enemies.values()) {
       if (o === e || !o.alive || !o.sentry || o.aware || o.pos.distanceToSquared(e.pos) > ALARM_RADIUS * ALARM_RADIUS) continue;
