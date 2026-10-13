@@ -89,6 +89,12 @@ export class Story {
     return { key: `${ch.id}:${this.progress.step}`, goal: g };
   }
 
+  /** NPC the current step wants you to talk to. */
+  goalNpc(): string | null {
+    const g = this.goal();
+    return !this.busy && g?.kind === 'talk' ? g.npc : null;
+  }
+
   /** The current step asks for a rescue raid in this zone's city. */
   wantsRaid(): boolean {
     const ch = this.chapter;

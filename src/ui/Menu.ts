@@ -552,6 +552,7 @@ export class Menu {
           h('h3', { text: 'Interface' }),
           toggle('Damage numbers', 'damageNumbers'),
           toggle('Field-guide hints', 'hints'),
+          toggle('Allies fight beside you', 'allies'),
           toggle('Show FPS', 'showFps'),
           h('label', { class: 'row' }, h('span', { text: 'Enemy name' }), label),
           h('h3', { text: 'Accessibility' }),

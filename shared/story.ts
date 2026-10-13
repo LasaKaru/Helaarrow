@@ -366,6 +366,7 @@ export const CHAPTERS: readonly Chapter[] = [
       talk([{ speaker: 'Edmund', text: 'Hide in the hay, walk with the crowd, and strike where they cannot see you. A blade from behind ends a Yaksha without a sound.' }], 6),
     ] },
     steps: [
+      { text: 'Talk to Edmund in the Ravensmoor plaza', goal: { kind: 'talk', npc: 'edmund' } },
       { text: 'Perform silent takedowns (melee from behind or unseen)', goal: { kind: 'count', stat: 'takedown', count: 3 } },
       { text: 'Assassinate Brother Malverne beneath the spire', goal: { kind: 'assassinate', name: 'Brother Malverne', x: malverneX, z: malverneZ, hp: 3, guards: 4 } },
       { text: 'Escape: take a leap of faith from a viewpoint', goal: { kind: 'count', stat: 'leap', count: 1 } },
@@ -384,6 +385,7 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     steps: [
       { text: 'Find Galle Fort on the southern coast', goal: { kind: 'reach', x: GALLE.x, z: GALLE.z, radius: GALLE.r - 8 } },
+      { text: 'Talk to Leela in the Galle Fort plaza', goal: { kind: 'talk', npc: 'leela' } },
       { text: 'Save townsfolk from the cages', goal: { kind: 'count', stat: 'saved', count: 5 } },
       { text: 'Assassinate Captain Varga near the lighthouse', goal: { kind: 'assassinate', name: 'Captain Varga', x: vargaX, z: vargaZ, hp: 3.5, guards: 5 } },
     ],
@@ -401,6 +403,7 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     steps: [
       { text: 'Find Kingsbridge beyond the Wonders', goal: { kind: 'reach', x: KINGS.x, z: KINGS.z, radius: KINGS.r - 8 } },
+      { text: 'Talk to Ada in the Kingsbridge plaza', goal: { kind: 'talk', npc: 'ada' } },
       { text: 'Climb the Great Clock and synchronise', goal: { kind: 'viewpoint', name: 'The Great Clock', x: clockX, z: clockZ } },
       { text: 'Assassinate Lady Hester Vane', goal: { kind: 'assassinate', name: 'Lady Hester Vane', x: vaneX, z: vaneZ, hp: 4, guards: 6 } },
     ],

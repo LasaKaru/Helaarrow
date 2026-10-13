@@ -63,6 +63,8 @@ export class Missions {
   private readonly runs = new Map<string, Runtime>();
   activeId: string | null = null;
   private talkingTo: Npc | null = null;
+  /** Givers who are out adventuring with you (allies following as companions). */
+  readonly away = new Set<string>();
 
   /** NPC currently in conversation (story goals). */
   get talkingId(): string | null {
@@ -117,6 +119,7 @@ export class Missions {
     let near: Npc | null = null;
     let best = 3.2;
     for (const n of this.npcs) {
+      if (this.away.has(n.def.id)) continue;
       const d = Math.hypot(n.def.pos[0] - p.x, n.def.pos[1] - p.z);
       if (d < best) {
         best = d;
@@ -272,6 +275,12 @@ export class Missions {
     const p = this.host.player;
     // NPCs: idle, turn toward the player when near, markers bob.
     for (const n of this.npcs) {
+      if (this.away.has(n.def.id)) {
+        n.model.root.visible = false;
+        n.model.cape.mesh.visible = false;
+        n.marker.visible = false;
+        continue;
+      }
       const run = this.runs.get(n.def.mission)!;
       n.marker.visible = run.status === 'available';
       n.marker.position.y = terrainHeight(n.def.pos[0], n.def.pos[1]) + 2.35 + Math.sin(this.time * 2.5) * 0.12;
@@ -297,7 +306,7 @@ export class Missions {
         n.anim.emoteT = 0;
       } else n.anim.emoteT += dt;
       // Villagers far away are not drawn or animated.
-      const visible = d < 160;
+      const visible = d < 160 && !this.away.has(n.def.id);
       n.model.root.visible = visible;
       n.model.cape.mesh.visible = visible;
       if (!visible) continue;
@@ -422,7 +431,7 @@ export class Missions {
     const out: { kind: 'giver' | 'target' | 'relic'; x: number; z: number; label: string }[] = [];
     for (const n of this.npcs) {
       const run = this.runs.get(n.def.mission);
-      if (run?.status === 'available') out.push({ kind: 'giver', x: n.def.pos[0], z: n.def.pos[1], label: n.def.name });
+      if (run?.status === 'available' && !this.away.has(n.def.id)) out.push({ kind: 'giver', x: n.def.pos[0], z: n.def.pos[1], label: n.def.name });
     }
     const run = this.active;
     if (run) {

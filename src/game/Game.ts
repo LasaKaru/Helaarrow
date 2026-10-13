@@ -43,6 +43,7 @@ import { Stealth } from './Stealth';
 import { Pets } from './Pets';
 import { Contracts } from './Contracts';
 import { Hints } from './Hints';
+import { Allies } from './Allies';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
 import { Voice } from '../audio/Voice';
@@ -218,6 +219,7 @@ export class Game implements GameContext {
   pets!: Pets;
   contracts!: Contracts;
   hints!: Hints;
+  allies!: Allies;
   private hintScanT = 0;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
@@ -414,6 +416,8 @@ export class Game implements GameContext {
       },
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       completed: (id) => {
+        const ally = game.allies?.onMission(id);
+        if (ally) window.setTimeout(() => game.hud.showBanner(`${ally.toUpperCase()} JOINS YOU`, `${ally} will fight beside you here`, 4), 3000);
         game.gainXp(XP.mission);
         if (id === 'l-vesak' || id === 'l-perahera') {
           game.profile.add('festival');
@@ -666,6 +670,21 @@ export class Game implements GameContext {
       },
     });
     this.scene.add(this.contracts.group);
+    this.allies = new Allies({
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
+      zone: () => self.zone.id,
+      player: () => ({ pos: self.player.pos, yaw: self.player.yaw, speed: self.player.speed, away: !!self.player.vehicle || self.player.isCrow }),
+      groundAt: (x, z, y) => self.world.groundAt(x, z, y),
+      resolve: (pos) => { self.world.colliders.resolve(pos, 0.35, 1.7); },
+      enemies: () => self.enemies.enemies.values(),
+      arrow: (o, v) => self.arrows.fire(o, v, 0, 1, false, false, false, 'ally'),
+      hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
+      setAway: (id, away) => { if (away) self.missions.away.add(id); else self.missions.away.delete(id); },
+      bark: (pos, key, speaker) => self.bark(key, pos, 'ally', speaker, 1, key === 'spot' ? 14 : 8),
+      level: () => self.progression.level(self.settings.hero),
+      needed: (id) => self.storyOn && self.story.goalNpc() === id,
+    });
+    this.scene.add(this.allies.group);
     this.hints = new Hints({
       enabled: () => self.settings.hints && !self.tutorial.active && !self.customMap,
       key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
@@ -3129,6 +3148,7 @@ export class Game implements GameContext {
       this.stealth.update(dt);
       this.updateHints(dt);
     }
+    this.allies.update(dt);
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);

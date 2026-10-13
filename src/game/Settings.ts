@@ -51,6 +51,8 @@ export interface Settings {
   damageNumbers: boolean;
   /** One-time field-guide hints (README §8.6). */
   hints: boolean;
+  /** Act V allies follow and fight beside you in their zone. */
+  allies: boolean;
   showFps: boolean;
   masterVolume: number;
   musicVolume: number;
@@ -103,6 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
   headBob: true,
   damageNumbers: true,
   hints: true,
+  allies: true,
   showFps: false,
   masterVolume: 0.8,
   musicVolume: 0.5,
