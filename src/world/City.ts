@@ -1,0 +1,552 @@
+import * as THREE from 'three';
+import { toonUnique } from '../render/Materials';
+import { roundArchWall, hipRoof, pointedArchWall } from './zones/shapes';
+import type { ZoneKit } from './zones/kit';
+import type { CityDef, CityStyle } from '../../shared/terrain';
+
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+const TAU = Math.PI * 2;
+
+/** What the rest of the game needs to know about a built city. */
+export interface CityInfo {
+  def: CityDef;
+  /** Plateau height. */
+  y: number;
+  /** Hay carts (leap of faith targets), world space, top of the hay. */
+  hay: THREE.Vector3[];
+  /** Tall climbable landmarks: top of the climb, where a viewpoint syncs. */
+  viewpoints: { name: string; pos: THREE.Vector3 }[];
+  /** Street graph for civilians: node positions (x, z) and edges (index pairs). */
+  nodes: [number, number][];
+  edges: [number, number][];
+  /** Doorways of enterable buildings (inside point, facing out). */
+  doors: { x: number; z: number; yaw: number; name: string }[];
+  /** Benches and stalls civilians can loiter at. */
+  spots: { x: number; z: number; yaw: number; kind: 'bench' | 'stall' | 'door' | 'plaza' }[];
+}
+
+interface Mats {
+  wall: THREE.Material; wall2: THREE.Material; wall3: THREE.Material;
+  trim: THREE.Material; timber: THREE.Material; roof: THREE.Material; roof2: THREE.Material;
+  window: THREE.Material; door: THREE.Material; street: THREE.Material; curb: THREE.Material;
+  cityWall: THREE.Material; wood: THREE.Material; hay: THREE.Material; cloth: THREE.Material; cloth2: THREE.Material;
+  metal: THREE.Material; clock: THREE.Material; leaf: THREE.Material; rug: THREE.Material;
+}
+
+function cityMats(k: ZoneKit, style: CityStyle): Mats {
+  const p = k.palette;
+  const t = (c: number, blend = 0.18): THREE.MeshToonMaterial => p.blend(toonUnique(c), c, 'stone', blend);
+  const base = {
+    window: k.mats.ink, door: t(0x4a2e1e, 0.1), street: t(0x8d8a84, 0.25), curb: t(0x6f6c66, 0.25),
+    wood: k.mats.wood, hay: k.mats.thatch, metal: t(0x2a2a2e, 0.05), clock: t(0xf6f1e0, 0.1), leaf: k.mats.foliage,
+    timber: t(0x3a2a1e, 0.05), rug: t(0x8a1f2a, 0.1),
+  };
+  if (style === 'tudor') {
+    return { ...base, wall: t(0xf1e6cc), wall2: t(0xe8dcc0), wall3: t(0xdcd0b4), trim: k.mats.stone, roof: t(0x4a4f5a), roof2: k.mats.thatch,
+      cityWall: k.mats.stone, cloth: t(0xb5121b, 0.1), cloth2: t(0x1e3bd6, 0.1) };
+  }
+  if (style === 'colonial') {
+    return { ...base, wall: t(0xfbf6ea), wall2: t(0xe9c27a), wall3: t(0xa9c6cf), trim: t(0xffffff, 0.1), roof: k.mats.roof, roof2: t(0xa8452a),
+      cityWall: t(0xc9b48c, 0.3), cloth: t(0xe2a72e, 0.1), cloth2: t(0x2f6b34, 0.1), timber: t(0x5a3a22, 0.05) };
+  }
+  return { ...base, wall: k.mats.brick, wall2: t(0x9a4532), wall3: t(0xc9a27a), trim: t(0xefe9dc, 0.12), roof: t(0x3e434d), roof2: t(0x2f333b),
+    cityWall: t(0x8f4a36, 0.25), cloth: t(0x1f4f2a, 0.1), cloth2: t(0x6a1f2a, 0.1) };
+}
+
+/** Gable roof: ridge along local X (length w), slopes falling toward ±Z (span d), height h. */
+function gableRoof(w: number, d: number, h: number, over = 0.35): THREE.BufferGeometry {
+  const x = w / 2 + over, z = d / 2 + over;
+  const v = [
+    // Slopes.
+    -x, 0, z, x, 0, z, x, h, 0, -x, 0, z, x, h, 0, -x, h, 0,
+    x, 0, -z, -x, 0, -z, -x, h, 0, x, 0, -z, -x, h, 0, x, h, 0,
+    // Gable ends.
+    -x, 0, -z, -x, 0, z, -x, h, 0,
+    x, 0, z, x, 0, -z, x, h, 0,
+  ];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Deterministic PRNG so every player sees the same city. */
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * A walled city on its terrain plateau (README §12.5). Layout: a central
+ * square, four avenues out to gatehouses, a ring street, house plots along
+ * both, three style landmarks (one a climbable viewpoint) and street props.
+ * About a third of the houses can be walked into.
+ */
+export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
+  const m = cityMats(k, def.style);
+  const r = rng(def.key.length * 977 + Math.round(def.x * 13 + def.z * 7));
+  const cx = def.x, cz = def.z;
+  const R = def.r;
+  const RW = R - 3; // wall radius
+  const RR = Math.round(R * 0.58); // ring street radius
+  const PL = 13; // plaza half size
+  const info: CityInfo = { def, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [] };
+  const footprints: { x: number; z: number; rad: number }[] = [];
+  const free = (x: number, z: number, rad: number): boolean => footprints.every((f) => Math.hypot(f.x - x, f.z - z) > f.rad + rad);
+  const reserve = (x: number, z: number, rad: number): void => { footprints.push({ x, z, rad }); };
+  const w = (lx: number, lz: number): [number, number] => [cx + lx, cz + lz];
+  const B = k.batch;
+  const box = (mat: THREE.Material, x: number, yy: number, z: number, sx: number, sy: number, sz: number, yaw = 0): void => B.add(BOX, mat, x, yy, z, 0, yaw, 0, sx, sy, sz);
+  const solid = (x: number, z: number, hx: number, hz: number, yaw: number, top: number): void => k.colliders.add({ kind: 'box', x, z, hx, hz, yaw, y0: y - 2, y1: top });
+  /** Local building frame → world: front faces +Z local. */
+  const frame = (bx: number, bz: number, yaw: number) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return (lx: number, lz: number): [number, number] => [bx + lx * c + lz * s, bz - lx * s + lz * c];
+  };
+  k.avoid.push([cx, cz, R + 6]);
+
+  // --- Streets ------------------------------------------------------------------------------
+  const sy = y + 0.05;
+  box(m.street, cx, sy, cz, PL * 2, 0.12, PL * 2);
+  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    const len = RW + 6 - PL;
+    const mid = PL + len / 2;
+    const [x, z] = w(Math.sin(a) * mid, Math.cos(a) * mid);
+    box(m.street, x, sy, z, 7, 0.12, len, a);
+    for (const side of [-1, 1]) {
+      const [kx, kz] = w(Math.sin(a) * mid + Math.cos(a) * side * 3.7, Math.cos(a) * mid - Math.sin(a) * side * 3.7);
+      box(m.curb, kx, sy + 0.08, kz, 0.4, 0.2, len, a);
+    }
+  }
+  const ringSeg = 40;
+  for (let i = 0; i < ringSeg; i++) {
+    const a0 = (i / ringSeg) * TAU, a1 = ((i + 1) / ringSeg) * TAU, am = (a0 + a1) / 2;
+    const [x, z] = w(Math.sin(am) * RR, Math.cos(am) * RR);
+    box(m.street, x, sy + 0.01, z, 6, 0.12, RR * (a1 - a0) + 0.6, am + Math.PI / 2);
+  }
+  // Street graph: plaza corners, avenue points, ring points.
+  const node = (x: number, z: number): number => info.nodes.push([cx + x, cz + z]) - 1;
+  const plazaN = [node(-PL + 2, -PL + 2), node(PL - 2, -PL + 2), node(PL - 2, PL - 2), node(-PL + 2, PL - 2)];
+  info.edges.push([plazaN[0], plazaN[1]], [plazaN[1], plazaN[2]], [plazaN[2], plazaN[3]], [plazaN[3], plazaN[0]]);
+  const ringN: number[] = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU;
+    ringN.push(node(Math.sin(a) * RR, Math.cos(a) * RR));
+    if (i > 0) info.edges.push([ringN[i - 1], ringN[i]]);
+  }
+  info.edges.push([ringN[15], ringN[0]]);
+  [0, 4, 8, 12].forEach((ri, i) => {
+    const a = (ri / 16) * TAU;
+    const inner = node(Math.sin(a) * (PL + 2), Math.cos(a) * (PL + 2));
+    const gate = node(Math.sin(a) * (RW - 4), Math.cos(a) * (RW - 4));
+    info.edges.push([inner, ringN[ri]], [ringN[ri], gate], [inner, plazaN[i]], [inner, plazaN[(i + 3) % 4]]);
+  });
+
+  // --- City wall and gatehouses -------------------------------------------------------------
+  const wallH = def.style === 'colonial' ? 5 : 6.5;
+  const wallT = def.style === 'colonial' ? 3 : 1.6;
+  const segs = 44;
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * TAU, a1 = ((i + 1) / segs) * TAU, am = (a0 + a1) / 2;
+    const nearGate = [0, Math.PI / 2, Math.PI, Math.PI * 1.5, TAU].some((g) => Math.abs(am - g) < 0.09);
+    if (nearGate) continue;
+    const len = RW * (a1 - a0) + 0.4;
+    const [x, z] = w(Math.sin(am) * RW, Math.cos(am) * RW);
+    const yaw = am + Math.PI / 2;
+    box(m.cityWall, x, y + wallH / 2 - 0.5, z, wallT, wallH + 1, len, yaw);
+    // Crenellations.
+    for (let c = -1; c <= 1; c += 2) {
+      const [px, pz] = [x + Math.sin(am) * (wallT / 2 - 0.25), z + Math.cos(am) * (wallT / 2 - 0.25)];
+      box(m.cityWall, px + Math.cos(am) * c * len * 0.25, y + wallH + 0.45, pz - Math.sin(am) * c * len * 0.25, 0.5, 0.9, len * 0.3, yaw);
+    }
+    solid(x, z, wallT / 2, len / 2, yaw, y + wallH);
+    if (i % 6 === 3) {
+      // Towers (round in Ravensmoor/Kingsbridge, angular bastions in the fort).
+      const [tx, tz] = w(Math.sin(am) * (RW + 1), Math.cos(am) * (RW + 1));
+      if (def.style === 'colonial') {
+        box(m.cityWall, tx, y + 2.6, tz, 7, 6.2, 7, am + Math.PI / 4);
+        solid(tx, tz, 3.5, 3.5, am + Math.PI / 4, y + 5.6);
+      } else {
+        B.add(CYL, m.cityWall, tx, y + 4.5, tz, 0, 0, 0, 5.5, 10, 5.5);
+        B.add(new THREE.ConeGeometry(3.4, 4, 12), m.roof, tx, y + 11.5, tz);
+        k.colliders.add({ kind: 'cyl', x: tx, z: tz, r: 2.8, y0: y - 2, y1: y + 9.5 });
+      }
+    }
+  }
+  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    const [gx, gz] = w(Math.sin(a) * RW, Math.cos(a) * RW);
+    const yaw = a;
+    const arch = def.style === 'victorian' ? pointedArchWall(12, 11, 4, [{ x: 0, half: 2.8, spring: 4.6 }]) : roundArchWall(12, 10, 4, [{ x: 0, half: 2.8, spring: 4.2 }]);
+    B.add(arch, m.cityWall, gx, y - 0.5, gz, 0, yaw, 0);
+    const f = frame(gx, gz, yaw);
+    for (const s of [-1, 1]) {
+      const [px, pz] = f(s * 4.5, 0);
+      solid(px, pz, 1.6, 2.1, yaw, y + 10);
+      const [tx, tz] = f(s * 6.2, 0);
+      box(m.cityWall, tx, y + 6, tz, 3, 13, 4.6, yaw);
+    }
+    box(m.cloth, ...withY(f(0, 2.3), y + 8), 3.2, 3.6, 0.1, yaw);
+  }
+
+  // --- Landmarks ------------------------------------------------------------------------------
+  const lm = (rad: number, ang: number): [number, number, number] => {
+    const [x, z] = w(Math.sin(ang) * rad, Math.cos(ang) * rad);
+    return [x, z, ang + Math.PI];
+  };
+  {
+    // The tall one: church spire / clock tower — climbable viewpoint.
+    const [x, z, yaw] = lm(RR + 14, Math.PI / 4);
+    reserve(x, z, 13);
+    if (def.style === 'tudor') {
+      const f = frame(x, z, yaw);
+      const [nx, nz] = f(0, -4);
+      box(m.trim, nx, y + 4.5, nz, 9, 9, 18, yaw);
+      B.add(gableRoof(18, 9, 5), m.roof, nx, y + 9, nz, 0, yaw + Math.PI / 2, 0);
+      solid(nx, nz, 4.5, 9, yaw, y + 9);
+      const [tx, tz] = f(0, 7);
+      box(m.trim, tx, y + 9, tz, 5.5, 18, 5.5, yaw);
+      B.add(new THREE.ConeGeometry(3.6, 12, 4), m.roof, tx, y + 24, tz, 0, yaw + Math.PI / 4, 0);
+      solid(tx, tz, 2.75, 2.75, yaw, y + 18);
+      for (let i = 0; i < 3; i++) box(m.window, ...withY(f(-4.55, -10 + i * 6), y + 4.5), 0.1, 3.4, 1.4, yaw);
+      clockFace(B, m, f, 0, 9.8, y + 14, yaw);
+      info.viewpoints.push({ name: 'St. Corvin’s Spire', pos: new THREE.Vector3(tx, y + 18.1, tz) });
+    } else if (def.style === 'colonial') {
+      box(m.trim, x, y + 9, z, 4.4, 18, 4.4);
+      box(m.wall, x, y + 18.6, z, 3.6, 1.2, 3.6);
+      B.add(new THREE.ConeGeometry(2.4, 3.6, 4), m.roof, x, y + 21, z, 0, Math.PI / 4, 0);
+      for (let i = 0; i < 4; i++) clockFace(B, m, frame(x, z, (i * Math.PI) / 2), 0, 2.25, y + 15, (i * Math.PI) / 2);
+      solid(x, z, 2.2, 2.2, 0, y + 18);
+      info.viewpoints.push({ name: 'The Clock Tower', pos: new THREE.Vector3(x, y + 18.1, z) });
+      // The lighthouse on the ramparts.
+      const [lx, lz] = w(Math.sin(Math.PI * 0.75) * (RW - 2), Math.cos(Math.PI * 0.75) * (RW - 2));
+      B.add(new THREE.CylinderGeometry(2.2, 3.2, 24, 16), m.wall, lx, y + 12, lz);
+      B.add(new THREE.CylinderGeometry(2.6, 2.6, 0.6, 16), m.metal, lx, y + 24.3, lz);
+      B.add(new THREE.CylinderGeometry(1.6, 1.6, 2.4, 12), k.mats.glow, lx, y + 25.8, lz);
+      B.add(new THREE.ConeGeometry(2, 2, 12), m.roof, lx, y + 28, lz);
+      k.colliders.add({ kind: 'cyl', x: lx, z: lz, r: 2.9, y0: y - 2, y1: y + 24 });
+      info.viewpoints.push({ name: 'Galle Lighthouse', pos: new THREE.Vector3(lx, y + 24.6, lz) });
+    } else {
+      // A great clock tower over Kingsbridge.
+      box(m.wall3, x, y + 16, z, 6.5, 32, 6.5);
+      box(m.trim, x, y + 32.6, z, 7.4, 1.4, 7.4);
+      box(m.wall3, x, y + 35, z, 5.6, 3.6, 5.6);
+      B.add(new THREE.ConeGeometry(4.2, 10, 4), m.roof2, x, y + 41.8, z, 0, Math.PI / 4, 0);
+      B.add(new THREE.ConeGeometry(0.4, 4, 6), k.mats.gold, x, y + 48.6, z);
+      for (let i = 0; i < 4; i++) clockFace(B, m, frame(x, z, (i * Math.PI) / 2), 0, 3.3, y + 28, (i * Math.PI) / 2, 2.4);
+      for (let i = 0; i < 6; i++) for (const s of [-1, 1]) box(m.window, x + s * 3.3, y + 4 + i * 4, z, 0.1, 2.4, 1, 0);
+      solid(x, z, 3.25, 3.25, 0, y + 32);
+      info.viewpoints.push({ name: 'The Great Clock', pos: new THREE.Vector3(x, y + 33.4, z) });
+    }
+  }
+  {
+    // The tavern: a big enterable building off the ring.
+    const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
+    reserve(x, z, 10);
+    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : 'The Brass Lantern';
+    house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
+  }
+  {
+    // The hall (guildhall / Dutch church / grand hall).
+    const [x, z, yaw] = lm(RR + 14, Math.PI * 0.75);
+    reserve(x, z, 13);
+    const f = frame(x, z, yaw);
+    const wd = 20, dp = 12, hh = def.style === 'victorian' ? 12 : 9;
+    box(def.style === 'tudor' ? m.trim : m.wall, x, y + hh / 2, z, wd, hh, dp, yaw);
+    solid(x, z, wd / 2, dp / 2, yaw, y + hh);
+    if (def.style === 'colonial') {
+      // Curved Dutch gable on the front.
+      const [gx, gz] = f(0, dp / 2 + 0.1);
+      B.add(new THREE.CylinderGeometry(4, 4, 0.6, 16, 1, false, -Math.PI / 2, Math.PI), m.wall, gx, y + hh, gz, Math.PI / 2, yaw, 0);
+      B.add(hipRoof(wd, dp, 4), m.roof, x, y + hh, z, 0, yaw, 0);
+    } else if (def.style === 'victorian') {
+      B.add(gableRoof(wd, dp, 4), m.roof, x, y + hh, z, 0, yaw, 0);
+      for (let i = -3; i <= 3; i++) {
+        const [px, pz] = f(i * 2.8, dp / 2 + 0.3);
+        box(m.trim, px, y + hh + 1.5, pz, 0.5, 3, 0.5, yaw);
+        B.add(new THREE.ConeGeometry(0.4, 1.4, 4), m.trim, px, y + hh + 3.6, pz);
+      }
+    } else {
+      B.add(gableRoof(wd, dp, 5), m.roof2, x, y + hh, z, 0, yaw, 0);
+    }
+    for (let i = -3; i <= 3; i++) {
+      const [px, pz] = f(i * 2.6, dp / 2 + 0.05);
+      box(m.window, px, y + hh * 0.6, pz, 1.1, hh * 0.45, 0.1, yaw);
+    }
+    const [dx, dz] = f(0, dp / 2 + 0.06);
+    box(m.door, dx, y + 1.6, dz, 2.2, 3.2, 0.12, yaw);
+  }
+  {
+    // Plaza centrepiece.
+    if (def.style === 'tudor') {
+      B.add(CYL, m.trim, cx, y + 0.6, cz, 0, 0, 0, 4, 1.2, 4);
+      box(m.trim, cx, y + 3.5, cz, 0.6, 5, 0.6);
+      box(m.trim, cx, y + 5, cz, 2.2, 0.5, 0.5);
+    } else if (def.style === 'colonial') {
+      B.add(CYL, m.wall, cx, y + 0.4, cz, 0, 0, 0, 6, 0.8, 6);
+      B.add(new THREE.ConeGeometry(1.4, 4, 8), m.leaf, cx, y + 3, cz);
+    } else {
+      B.add(CYL, m.trim, cx, y + 0.5, cz, 0, 0, 0, 7, 1, 7);
+      B.add(CYL, k.mats.water, cx, y + 0.9, cz, 0, 0, 0, 6, 0.2, 6);
+      box(m.trim, cx, y + 2.6, cz, 1.2, 3.4, 1.2);
+      B.add(new THREE.SphereGeometry(0.9, 10, 8), m.metal, cx, y + 4.8, cz);
+    }
+    k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: def.style === 'victorian' ? 3.4 : 2.2, y0: y - 2, y1: y + 1.2 });
+    reserve(cx, cz, PL - 1);
+    // Market stalls on the square.
+    [[-8, -8], [8, -8], [-8, 8], [8, 8]].forEach(([sx, sz], i) => {
+      const yaw = Math.atan2(-sx, -sz);
+      stall(B, m, cx + sx, cz + sz, yaw, y, i % 2 === 0 ? m.cloth : m.cloth2);
+      k.colliders.add({ kind: 'box', x: cx + sx, z: cz + sz, hx: 1.6, hz: 1.1, yaw, y0: y - 1, y1: y + 1 });
+      info.spots.push({ x: cx + sx - Math.sin(yaw) * 2, z: cz + sz - Math.cos(yaw) * 2, yaw, kind: 'stall' });
+    });
+    for (const [tx, tz] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) {
+      B.add(CYL, m.wood, cx + tx, y + 1.5, cz + tz, 0, 0, 0, 0.4, 3, 0.4);
+      B.add(new THREE.SphereGeometry(1.8, 10, 8), m.leaf, cx + tx, y + 4, cz + tz);
+      k.colliders.add({ kind: 'cyl', x: cx + tx, z: cz + tz, r: 0.35, y0: y - 1, y1: y + 3 });
+    }
+    for (let i = 0; i < 4; i++) info.spots.push({ x: cx + Math.sin(i * 1.7) * 6, z: cz + Math.cos(i * 1.7) * 6, yaw: i, kind: 'plaza' });
+  }
+
+  // --- Houses along the avenues and the ring ------------------------------------------------
+  let houses = 0;
+  const tryHouse = (lx: number, lz: number, yaw: number): void => {
+    const wd = 6 + Math.floor(r() * 3), dp = 6 + Math.floor(r() * 2);
+    const rad = Math.hypot(wd, dp) / 2;
+    const [x, z] = w(lx, lz);
+    const dc = Math.hypot(lx, lz);
+    if (dc + rad > RW - 1.5 || Math.max(Math.abs(lx), Math.abs(lz)) < PL + rad) return;
+    // Keep clear of the ring street and avenues.
+    if (Math.abs(dc - RR) < 3.4 + rad * 0.8) return;
+    if (Math.min(Math.abs(lx), Math.abs(lz)) < 3.6 + rad * 0.75) return;
+    if (!free(x, z, rad * 0.95)) return;
+    reserve(x, z, rad * 0.95);
+    const floors = def.style === 'victorian' ? 3 : 2 + (r() < 0.25 ? 1 : 0);
+    const enterable = houses % 3 === 1;
+    house(B, k, m, def.style, x, z, yaw, wd, dp, floors, enterable, enterable ? houseName(def.style, houses) : '', info, r, solid, y);
+    houses++;
+  };
+  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    const dir = [Math.sin(a), Math.cos(a)], side = [Math.cos(a), -Math.sin(a)];
+    for (let t = PL + 6; t < RW - 4; t += 9.5) {
+      for (const s of [-1, 1]) {
+        const off = 3.6 + 4.2;
+        // Face the avenue.
+        tryHouse(dir[0] * t + side[0] * s * off, dir[1] * t + side[1] * s * off, a + (s > 0 ? -Math.PI / 2 : Math.PI / 2));
+      }
+    }
+  }
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * TAU + 0.11;
+    for (const s of [-1, 1]) {
+      const rad = RR + s * 7.6;
+      tryHouse(Math.sin(a) * rad, Math.cos(a) * rad, a + (s > 0 ? Math.PI : 0));
+    }
+  }
+
+  // --- Props: lamps, benches, hay carts, barrels -----------------------------------------------
+  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    for (let t = PL + 4; t < RW - 6; t += 12) {
+      for (const s of [-1, 1]) {
+        const [x, z] = w(Math.sin(a) * t + Math.cos(a) * s * 4.2, Math.cos(a) * t - Math.sin(a) * s * 4.2);
+        lamp(B, m, k, x, z, y, def.style);
+        k.colliders.add({ kind: 'cyl', x, z, r: 0.15, y0: y - 1, y1: y + 3.4 });
+      }
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + 0.35;
+    const [x, z] = w(Math.sin(a) * (RR - 3.6), Math.cos(a) * (RR - 3.6));
+    const yaw = a + Math.PI;
+    if (!free(x, z, 1)) continue;
+    bench(B, m, x, z, yaw, y);
+    info.spots.push({ x, z, yaw, kind: 'bench' });
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU + Math.PI / 4 + 0.25;
+    const [x, z] = w(Math.sin(a) * (RR + 3.3), Math.cos(a) * (RR + 3.3));
+    if (!free(x, z, 1.5)) continue;
+    const yaw = a + Math.PI / 2;
+    hayCart(B, m, x, z, yaw, y);
+    k.colliders.add({ kind: 'box', x, z, hx: 1.1, hz: 1.7, yaw, y0: y - 1, y1: y + 0.9 });
+    info.hay.push(new THREE.Vector3(x, y + 1.6, z));
+  }
+  return info;
+}
+
+const withY = (p: [number, number], y: number): [number, number, number] => [p[0], y, p[1]];
+
+function houseName(style: CityStyle, i: number): string {
+  const names: Record<CityStyle, string[]> = {
+    tudor: ['the Weaver’s Cottage', 'the Cooper’s House', 'the Old Bakehouse', 'the Chandler’s', 'the Scrivener’s Rooms', 'the Apothecary'],
+    colonial: ['the Spice Merchant’s', 'the Gem Trader’s', 'the Customs House', 'the Lace Maker’s', 'the Harbour Clerk’s', 'the Tea Broker’s'],
+    victorian: ['No. 7 Lamplight Row', 'the Printing House', 'the Clockmaker’s', 'the Tailor’s', 'the Reading Room', 'the Tea Room'],
+  };
+  const list = names[style];
+  return list[i % list.length];
+}
+
+function clockFace(B: GB, m: Mats, f: (lx: number, lz: number) => [number, number], lx: number, lz: number, y: number, yaw: number, size = 1.6): void {
+  const [x, z] = f(lx, lz);
+  B.add(new THREE.CylinderGeometry(size, size, 0.2, 20), m.clock, x, y, z, Math.PI / 2, yaw, 0);
+  const [hx, hz] = f(lx, lz + 0.12);
+  B.add(BOX, m.window, hx, y + size * 0.3, hz, 0, yaw, 0, 0.12, size * 0.6, 0.06);
+  B.add(BOX, m.window, hx + Math.cos(yaw) * size * 0.25, y, hz - Math.sin(yaw) * size * 0.25, 0, yaw, 0, size * 0.5, 0.12, 0.06);
+}
+
+type GB = import('./GeoBatch').GeoBatch;
+type Solid = (x: number, z: number, hx: number, hz: number, yaw: number, top: number) => void;
+
+/** One house. Enterable houses are built as four walls with a doorway and a furnished room. */
+function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: number, yaw: number, wd: number, dp: number, floors: number, enterable: boolean, name: string, info: CityInfo, r: () => number, solid: Solid, y: number): void {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const f = (lx: number, lz: number): [number, number] => [bx + lx * c + lz * s, bz - lx * s + lz * c];
+  const fh = 3.2;
+  const H = fh * floors;
+  const walls = [m.wall, m.wall2, m.wall3];
+  const wall = style === 'tudor' ? m.wall : walls[Math.floor(r() * 3)];
+  const add = (mat: THREE.Material, lx: number, yy: number, lz: number, sx: number, sy: number, sz: number): void => {
+    const [x, z] = f(lx, lz);
+    B.add(BOX, mat, x, yy, z, 0, yaw, 0, sx, sy, sz);
+  };
+  const t = 0.35; // wall thickness
+  if (enterable) {
+    const door = 1.8;
+    // Ground floor: back, sides, and the front split around the doorway.
+    add(wall, 0, y + fh / 2, -dp / 2 + t / 2, wd, fh, t);
+    add(wall, -wd / 2 + t / 2, y + fh / 2, 0, t, fh, dp);
+    add(wall, wd / 2 - t / 2, y + fh / 2, 0, t, fh, dp);
+    const side = (wd - door) / 2;
+    add(wall, -wd / 2 + side / 2, y + fh / 2, dp / 2 - t / 2, side, fh, t);
+    add(wall, wd / 2 - side / 2, y + fh / 2, dp / 2 - t / 2, side, fh, t);
+    add(wall, 0, y + fh - 0.4, dp / 2 - t / 2, door, 0.8, t);
+    // Colliders for each wall.
+    const col = (lx: number, lz: number, hx: number, hz: number): void => {
+      const [x, z] = f(lx, lz);
+      solid(x, z, hx, hz, yaw, y + fh);
+    };
+    col(0, -dp / 2 + t / 2, wd / 2, t / 2);
+    col(-wd / 2 + t / 2, 0, t / 2, dp / 2);
+    col(wd / 2 - t / 2, 0, t / 2, dp / 2);
+    col(-wd / 2 + side / 2, dp / 2 - t / 2, side / 2, t / 2);
+    col(wd / 2 - side / 2, dp / 2 - t / 2, side / 2, t / 2);
+    // Floor, ceiling and furniture.
+    add(m.wood, 0, y + 0.08, 0, wd - t * 2, 0.12, dp - t * 2);
+    add(m.wood, 0, y + fh - 0.05, 0, wd, 0.1, dp);
+    add(m.rug, 0, y + 0.16, 0.4, wd * 0.45, 0.03, dp * 0.4);
+    add(m.wood, -wd * 0.18, y + 0.75, -dp * 0.12, 1.6, 0.1, 0.9);
+    add(m.wood, -wd * 0.18, y + 0.37, -dp * 0.12, 0.12, 0.74, 0.12);
+    for (const sx of [-1, 1]) add(m.wood, -wd * 0.18 + sx * 1.1, y + 0.25, -dp * 0.12, 0.45, 0.5, 0.45);
+    add(m.trim, wd / 2 - 0.7, y + 0.9, -dp * 0.15, 0.6, 1.8, 1.6);
+    add(m.window, wd / 2 - 0.45, y + 0.6, -dp * 0.15, 0.1, 0.7, 0.9);
+    add(m.wood, -wd / 2 + 0.6, y + 1.1, dp * 0.15, 0.5, 2.2, 1.6);
+    B.add(CYL, m.wood, ...withY(f(wd * 0.25, -dp / 2 + 0.8), y + 0.5), 0, 0, 0, 0.7, 1, 0.7);
+    const [ix, iz] = f(0, dp / 2 - 1.2);
+    info.doors.push({ x: ix, z: iz, yaw, name });
+    const [ox, oz] = f(0, dp / 2 + 1.5);
+    info.spots.push({ x: ox, z: oz, yaw, kind: 'door' });
+    if (floors > 1) add(wall, 0, y + fh + (H - fh) / 2, 0, wd, H - fh, dp);
+  } else {
+    add(wall, 0, y + H / 2, 0, wd, H, dp);
+    const [x, z] = f(0, 0);
+    solid(x, z, wd / 2, dp / 2, yaw, y + H);
+    add(m.door, 0, y + 1.2, dp / 2 + 0.03, 1.3, 2.4, 0.08);
+  }
+  // Windows on the front (and sides).
+  for (let fl = 0; fl < floors; fl++) {
+    const wy = y + fl * fh + 1.8;
+    const n = Math.max(1, Math.floor(wd / 2.4));
+    for (let i = 0; i < n; i++) {
+      const lx = -wd / 2 + (i + 0.5) * (wd / n);
+      if (fl === 0 && Math.abs(lx) < 1.3) continue;
+      add(m.window, lx, wy, dp / 2 + 0.04, 0.9, 1.2, 0.06);
+      if (style === 'colonial') for (const sx of [-1, 1]) add(m.timber, lx + sx * 0.7, wy, dp / 2 + 0.06, 0.35, 1.3, 0.05);
+      if (style === 'victorian') add(m.trim, lx, wy - 0.7, dp / 2 + 0.1, 1.2, 0.15, 0.2);
+    }
+    add(m.window, wd / 2 + 0.04, wy, 0, 0.06, 1.2, 0.9);
+    add(m.window, -wd / 2 - 0.04, wy, 0, 0.06, 1.2, 0.9);
+  }
+  // Style dressing and roof.
+  if (style === 'tudor') {
+    // Timber framing: posts, floor beams, braces; jettied upper floor.
+    for (let i = 0; i <= 4; i++) add(m.timber, -wd / 2 + (i / 4) * wd, y + H / 2, dp / 2 + 0.06, 0.22, H, 0.08);
+    for (let fl = 1; fl <= floors; fl++) add(m.timber, 0, y + fl * fh - 0.1, dp / 2 + 0.08, wd + 0.2, 0.22, 0.1);
+    for (const sx of [-1, 1]) {
+      const [x, z] = f(sx * wd * 0.37, dp / 2 + 0.09);
+      B.add(BOX, m.timber, x, y + fh + fh / 2, z, 0, yaw, sx * 0.62, 0.18, fh * 1.15, 0.08);
+    }
+    add(m.timber, 0, y + H / 2, -dp / 2 - 0.06, 0.22, H, 0.08);
+    B.add(gableRoof(wd, dp, 3.4), r() < 0.3 ? m.roof2 : m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
+    add(k.mats.brick, wd * 0.3, y + H + 2.2, -dp * 0.15, 0.8, 2.6, 0.8);
+  } else if (style === 'colonial') {
+    // Arcaded veranda along the front, under a pent roof.
+    for (let i = 0; i <= 3; i++) {
+      const [x, z] = f(-wd / 2 + (i / 3) * wd, dp / 2 + 1.6);
+      B.add(CYL, m.trim, x, y + 1.5, z, 0, 0, 0, 0.32, 3, 0.32);
+      k.colliders.add({ kind: 'cyl', x, z, r: 0.18, y0: y - 1, y1: y + 3 });
+    }
+    const [vx, vz] = f(0, dp / 2 + 0.9);
+    B.add(BOX, m.roof2, vx, y + 3.2, vz, -0.25, yaw, 0, wd + 0.4, 0.15, 2.2);
+    B.add(hipRoof(wd, dp, 2.4), m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
+  } else {
+    // Victorian: bay window, stone string courses, chimney stacks.
+    add(m.wall, -wd * 0.22, y + fh * 0.9, dp / 2 + 0.6, wd * 0.36, fh * 1.6, 1.2);
+    add(m.window, -wd * 0.22, y + fh * 0.9, dp / 2 + 1.22, wd * 0.28, 1.4, 0.05);
+    add(m.trim, -wd * 0.22, y + fh * 1.72, dp / 2 + 0.62, wd * 0.4, 0.2, 1.3);
+    for (let fl = 1; fl < floors; fl++) add(m.trim, 0, y + fl * fh, dp / 2 + 0.08, wd + 0.1, 0.18, 0.12);
+    B.add(gableRoof(wd, dp, 2.8, 0.2), m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
+    for (const sx of [-1, 1]) {
+      add(k.mats.brick, sx * (wd / 2 - 0.5), y + H + 2, 0, 0.9, 2.6, 1.6);
+      for (const pz of [-0.4, 0.4]) {
+        const [x, z] = f(sx * (wd / 2 - 0.5), pz);
+        B.add(CYL, m.wall3, x, y + H + 3.5, z, 0, 0, 0, 0.25, 0.6, 0.25);
+      }
+    }
+  }
+}
+
+function stall(B: GB, m: Mats, x: number, z: number, yaw: number, y: number, cloth: THREE.Material): void {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const at = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
+  B.add(BOX, m.wood, x, y + 0.5, z, 0, yaw, 0, 3, 1, 1.8);
+  for (const [lx, lz] of [[-1.4, -0.85], [1.4, -0.85], [-1.4, 0.85], [1.4, 0.85]]) {
+    const [px, pz] = at(lx, lz);
+    B.add(BOX, m.wood, px, y + 1.25, pz, 0, yaw, 0, 0.12, 2.5, 0.12);
+  }
+  B.add(BOX, cloth, x, y + 2.55, z, 0.18, yaw, 0, 3.4, 0.08, 2.4);
+  for (let i = 0; i < 4; i++) {
+    const [px, pz] = at(-1 + i * 0.66, 0.2);
+    B.add(new THREE.SphereGeometry(0.22, 8, 6), i % 2 ? m.cloth2 : m.hay, px, y + 1.15, pz);
+  }
+}
+
+function bench(B: GB, m: Mats, x: number, z: number, yaw: number, y: number): void {
+  B.add(BOX, m.wood, x, y + 0.48, z, 0, yaw, 0, 1.8, 0.1, 0.5);
+  B.add(BOX, m.wood, x - Math.sin(yaw) * 0.22, y + 0.85, z - Math.cos(yaw) * 0.22, -0.2, yaw, 0, 1.8, 0.5, 0.08);
+  for (const sx of [-0.75, 0.75]) B.add(BOX, m.metal, x + Math.cos(yaw) * sx, y + 0.24, z - Math.sin(yaw) * sx, 0, yaw, 0, 0.08, 0.48, 0.45);
+}
+
+function lamp(B: GB, m: Mats, k: ZoneKit, x: number, z: number, y: number, style: CityStyle): void {
+  B.add(CYL, m.metal, x, y + 1.7, z, 0, 0, 0, 0.14, 3.4, 0.14);
+  B.add(BOX, style === 'tudor' ? m.wood : m.metal, x, y + 3.5, z, 0, 0, 0, 0.5, 0.6, 0.5);
+  B.add(BOX, k.mats.glow, x, y + 3.5, z, 0, 0, 0, 0.36, 0.42, 0.36);
+  B.add(new THREE.ConeGeometry(0.4, 0.35, 4), m.metal, x, y + 3.95, z, 0, Math.PI / 4, 0);
+}
+
+function hayCart(B: GB, m: Mats, x: number, z: number, yaw: number, y: number): void {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  B.add(BOX, m.wood, x, y + 0.7, z, 0, yaw, 0, 2, 0.25, 3.2);
+  for (const sx of [-1, 1]) B.add(BOX, m.wood, x + c * sx * 0.95, y + 1.05, z - s * sx * 0.95, 0, yaw, 0, 0.1, 0.6, 3.2);
+  B.add(BOX, m.hay, x, y + 1.25, z, 0, yaw, 0, 1.8, 0.9, 3);
+  B.add(new THREE.SphereGeometry(1, 10, 6), m.hay, x, y + 1.55, z, 0, yaw, 0, 0.95, 0.45, 1.5);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lx = sx * 1.05, lz = sz * 1.05;
+    B.add(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 12), m.wood, x + lx * c + lz * s, y + 0.45, z - lx * s + lz * c, 0, yaw, Math.PI / 2);
+  }
+}

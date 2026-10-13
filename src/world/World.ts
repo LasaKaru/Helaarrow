@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH } from '../../shared/terrain';
+import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight } from '../../shared/terrain';
+import { buildCity, type CityInfo } from './City';
 import { Foliage } from './Foliage';
 import { Colossi } from './Colossi';
 import { InkPaint, type Vine } from './InkPaint';
@@ -27,6 +28,8 @@ export class World {
   private readonly pennants: Banner[] = [];
   private readonly mats: ZoneMaterials;
   private readonly kit: ZoneKit;
+  /** The zone's secret city: hay carts, viewpoints, street graph, doors. */
+  city!: CityInfo;
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
@@ -59,6 +62,8 @@ export class World {
     if (zone.id === ZoneId.Lanka) buildLanka(this.kit);
     else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
     else buildMeadows(this.kit);
+    // The zone's secret city (README §12.5).
+    this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));
     yield 'Raising the landmarks';
     const near = this.kit.batch.build(true, true);
     near.name = 'landmarks';

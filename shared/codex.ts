@@ -26,6 +26,9 @@ export const CODEX_CATEGORIES: [CodexCategory, string][] = [
 ];
 
 const PLACES: [string, string][] = [
+  ['Ravensmoor', 'A walled town of timber and slate hidden in the meadow’s south-east, where the first scribes lodged. Its spire still rings at dusk.'],
+  ['Galle Fort', 'Ramparts, arcades and a white lighthouse on the island’s southern edge — a trading city the Yakshas never found, until now.'],
+  ['Kingsbridge', 'Brick terraces and a great clock tower in the Atlas’s north-west, built by scribes who missed the rain of home.'],
   ['Mesa Castle', 'A fortress the scribes drew first and finished last. Its towers still lack doors.'],
   ['Black Cathedral', 'Inked in a single stroke by a scribe who refused to lift the pen. Nobody prays here twice.'],
   ['North Colonnade', 'A line of columns that once held up the sky over the meadow.'],

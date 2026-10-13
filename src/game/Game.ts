@@ -1907,6 +1907,9 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z)) out.push(o);
+    const city = this.world.city.def;
+    if (this.cityFound) out.push({ kind: 'poi', x: city.x, z: city.z, label: city.name });
+    else out.push({ kind: 'fog', x: city.x, z: city.z, r: city.r + 22 });
     for (const g of this.social.pingMarkers()) out.push({ kind: 'ping', x: g.x, z: g.z, label: g.label });
     if (this.colossus.active) out.push({ kind: 'boss', x: this.colossus.pos.x, z: this.colossus.pos.z, label: 'The Colossus' });
     if (this.waypoint) out.push({ kind: 'waypoint', x: this.waypoint[0], z: this.waypoint[1] });
@@ -1930,6 +1933,26 @@ export class Game implements GameContext {
     });
     this.mapView = view;
     this.menu.showCustom('map', view.el);
+  }
+
+  /** Codex id of this zone's secret city. */
+  private cityCodexId(): string {
+    return placeId(this.world.city.def.name);
+  }
+
+  get cityFound(): boolean {
+    return this.profile.codex.has(this.cityCodexId());
+  }
+
+  /** Walking up to the walls reveals the secret city (README §12.5). */
+  private checkCity(): void {
+    if (this.cityFound || this.customMap) return;
+    const c = this.world.city.def;
+    if (Math.hypot(this.player.pos.x - c.x, this.player.pos.z - c.z) > c.r + 18) return;
+    this.profile.discover(this.cityCodexId());
+    this.hud.showBanner('SECRET CITY DISCOVERED', c.name, 4.5);
+    this.gainXp(250);
+    this.inventory.addShards(150);
   }
 
   /** Fast-travel points (README §12.4): the zone start, reclaimed banners and freed camps. */
@@ -2852,7 +2875,10 @@ export class Game implements GameContext {
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
-    if (playing) this.outposts.update(dt, this.palette.uniforms.uWind.value);
+    if (playing) {
+      this.outposts.update(dt, this.palette.uniforms.uWind.value);
+      this.checkCity();
+    }
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.
     this.presenceT -= realDt;

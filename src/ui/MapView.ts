@@ -9,7 +9,7 @@ const BASE = 1024;
 
 export type MarkerKind =
   | 'player' | 'ally' | 'enemy' | 'brute' | 'boss' | 'site-red' | 'site-siege' | 'site-blue'
-  | 'giver' | 'target' | 'relic' | 'vehicle' | 'ping' | 'waypoint' | 'poi' | 'camp-red' | 'camp-blue' | 'shrine';
+  | 'giver' | 'target' | 'relic' | 'vehicle' | 'ping' | 'waypoint' | 'poi' | 'camp-red' | 'camp-blue' | 'shrine' | 'fog';
 
 export interface MapMarker {
   kind: MarkerKind;
@@ -18,6 +18,31 @@ export interface MapMarker {
   label?: string;
   /** Facing (players). */
   yaw?: number;
+  /** World radius (fog over undiscovered secret cities). */
+  r?: number;
+}
+
+/** Paper fog with ink scribbles over an undiscovered place. */
+function fog(ctx: CanvasRenderingContext2D, x: number, y: number, rad: number): void {
+  ctx.save();
+  ctx.fillStyle = PAPER;
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const rr = rad * (1 + 0.08 * Math.sin(a * 5));
+    if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(17,17,17,0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.font = `${Math.max(12, rad * 0.5)}px Bangers, Impact, sans-serif`;
+  ctx.fillStyle = 'rgba(17,17,17,0.55)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('?', x, y);
+  ctx.restore();
 }
 
 /** Markers that stay on the minimap rim when they are out of range. */
@@ -367,8 +392,13 @@ export class Minimap {
       return [R + dx * cos - dy * sin, R + dx * sin + dy * cos];
     };
     const heading = (yaw: number): number => camYaw - yaw;
+    for (const m of markers) {
+      if (m.kind !== 'fog') continue;
+      const [x, y] = toScreen(m.x, m.z);
+      fog(ctx, x, y, (m.r ?? 40) * k);
+    }
     for (const m of sortMarkers(markers)) {
-      if (m.kind === 'poi') continue;
+      if (m.kind === 'poi' || m.kind === 'fog') continue;
       let [x, y] = toScreen(m.x, m.z);
       const d = Math.hypot(x - R, y - R);
       if (d > R - 10) {
@@ -464,6 +494,7 @@ export class Compass {
     }
     ctx.globalAlpha = 1;
     for (const m of markers) {
+      if (m.kind === 'fog') continue;
       const x = xOf(Math.atan2(m.x - px, m.z - pz));
       if (x === null) continue;
       glyph(ctx, m, x, H / 2 - 2, 0.75, 0);
@@ -547,7 +578,9 @@ export function mapScreen(
     const toScreen = (x: number, z: number): [number, number] => [W / 2 - (x - cx) * scale, H / 2 - (z - cz) * scale];
     const markers = getMarkers();
     for (const [name, x, z] of zone.pois) markers.push({ kind: 'poi', x, z, label: name });
+    for (const m of markers) if (m.kind === 'fog') fog(ctx, ...toScreen(m.x, m.z), (m.r ?? 40) * scale);
     for (const m of sortMarkers(markers)) {
+      if (m.kind === 'fog') continue;
       const [x, y] = toScreen(m.x, m.z);
       if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
       glyph(ctx, m, x, y, 1.2, m.yaw !== undefined ? -m.yaw : 0);
