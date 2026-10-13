@@ -864,6 +864,11 @@ export class Game implements GameContext {
         self.refreshStats();
         self.resume();
       },
+      owns: (item) => self.inventory.count(item) > 0 || Object.values(self.inventory.equipped).includes(item),
+      give: (item) => {
+        self.inventory.add(item, 1);
+        self.inventory.equip(item);
+      },
     });
     this.scene.add(this.restoration.group);
     this.restoration.load(this.world.city);

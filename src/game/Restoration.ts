@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { toon } from '../render/Materials';
 import { h } from '../ui/dom';
 import { PROJECTS, cofferIncome, parseRestore, type CityRestore, type ProjectId } from '../../shared/restoration';
+import { GEAR_SETS, ITEMS } from '../../shared/items';
 import type { CityInfo } from '../world/City';
 
 const KEY = 'helarrow.restore.v1';
@@ -18,7 +19,13 @@ export interface RestoreHost {
   /** Open / close the ledger panel. */
   open(el: HTMLElement): void;
   close(): void;
+  /** City gear: do you own a piece already, and hand it over once bought. */
+  owns?(item: string): boolean;
+  give?(item: string): void;
 }
+
+/** Which restored workshop makes each piece of a city's gear set. */
+const GEAR_MAKER: ProjectId[] = ['smithy', 'apothecary', 'tailor'];
 
 interface Pole {
   cloth: THREE.Mesh;
@@ -160,6 +167,32 @@ export class Restoration {
     return `<b>[${key}]</b> Open the restoration ledger`;
   }
 
+  /** The city outfitter: its gear set, each piece made by a restored workshop. */
+  private outfitter(): HTMLElement[] {
+    const set = GEAR_SETS[this.key];
+    if (!set || !this.host.give) return [];
+    const rows = set.pieces.map((id, i) => {
+      const item = ITEMS[id];
+      const maker = PROJECTS.find((p) => p.id === GEAR_MAKER[i])!;
+      const owned = this.host.owns?.(id) ?? false;
+      const ready = this.has(maker.id);
+      const btn = h('button', { class: 'btn small', disabled: owned || !ready || this.host.shards() < item.price }, owned ? '✓ Owned' : ready ? `${item.price} ◆` : `Restore the ${maker.name}`) as HTMLButtonElement;
+      btn.addEventListener('click', () => {
+        this.host.sound('click');
+        if (!this.host.spend(item.price)) return;
+        this.host.give!(id);
+        this.host.sound('coin');
+        this.host.toast(`${item.name} — yours`);
+        this.host.open(this.panel());
+      });
+      return h('div', { class: `quest ${owned ? 'done' : 'open'}` },
+        h('div', { class: 'quest-head' }, h('span', { class: 'quest-kind', text: item.icon }), h('span', { class: 'quest-title', text: item.name })),
+        h('div', { class: 'quest-detail', text: item.description }),
+        h('div', { class: 'stack row-end' }, btn));
+    });
+    return [h('h3', { text: `Outfitter · ${set.name}` }), h('p', { class: 'lead small', text: `Wear all three: ${set.text}` }), ...rows];
+  }
+
   /** The ledger panel: projects to buy and the coffer to collect. */
   private panel(): HTMLElement {
     const city = this.host.city().def.name;
@@ -187,6 +220,7 @@ export class Restoration {
       h('p', { class: 'lead', text: `Restored: ${this.count}/${PROJECTS.length} · Your shards: ${this.host.shards()} ◆` }),
       h('div', { class: 'stack row' }, take),
       ...rows,
+      ...this.outfitter(),
       h('div', { class: 'stack row-end' }, h('button', { class: 'btn ghost', onclick: () => { this.host.sound('click'); this.host.close(); } }, '‹ Back')));
   }
 }

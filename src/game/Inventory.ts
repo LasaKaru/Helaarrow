@@ -1,4 +1,4 @@
-import { ITEMS, type ItemDef, type ItemStats } from '../../shared/items';
+import { ITEMS, setBonus, type ItemDef, type ItemStats } from '../../shared/items';
 import { RECIPES, UPGRADE_MAX, canSalvage, salvageYield, upgradeCost, upgradeStats, type Cost } from '../../shared/crafting';
 
 export interface Stack {
@@ -200,6 +200,9 @@ export class Inventory {
         for (const k of Object.keys(st) as (keyof ItemStats)[]) out[k] *= st[k] ?? 1;
       }
     }
+    // Wearing a whole city gear set adds its bonus.
+    const bonus = setBonus([this.equipped.bow, this.equipped.quiver, this.equipped.charm]).stats;
+    for (const k of Object.keys(bonus) as (keyof ItemStats)[]) out[k] *= bonus[k] ?? 1;
     return out;
   }
 

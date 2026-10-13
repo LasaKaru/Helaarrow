@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { ITEMS, RARITY_COLOR, type ItemDef } from '../../shared/items';
+import { ITEMS, RARITY_COLOR, type ItemDef, setProgress } from '../../shared/items';
 import { BAG_SLOTS, type Inventory } from '../game/Inventory';
 import { WEAPONS, WEAPON_ORDER, levelScale, weaponDamage, type WeaponId } from '../../shared/weapons';
 import { RECIPES, UPGRADE_MAX, canSalvage, salvageYield, upgradeCost, upgradeStats, type Cost } from '../../shared/crafting';
@@ -177,7 +177,9 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
           equipSlot('Bow', inv.equipped.bow),
           equipSlot('Quiver', inv.equipped.quiver),
           equipSlot('Charm', inv.equipped.charm),
-          h('div', { class: 'stat-summary', text: summary.length ? summary.join(' · ') : 'No bonuses from gear yet.' })),
+          h('div', { class: 'stat-summary', text: summary.length ? summary.join(' · ') : 'No bonuses from gear yet.' }),
+          ...setProgress([inv.equipped.bow, inv.equipped.quiver, inv.equipped.charm]).map(({ set, worn }) =>
+            h('div', { class: `stat-summary set${worn === 3 ? ' full' : ''}`, text: `${set.name} ${worn}/3${worn === 3 ? ` — ${set.text}` : ''}` }))),
         h('div', { class: 'inv-mid' }, h('h3', { text: `Bag (${inv.bag.length}/${BAG_SLOTS})` }), h('div', { class: 'bag' }, ...cells)),
         h('div', { class: 'inv-right' }, detail, shop)),
       h('p', { class: 'lead small', text: 'Quick-use: 5 Kothala herb · 6 Ink vial · 7 Ceylon tea' }),

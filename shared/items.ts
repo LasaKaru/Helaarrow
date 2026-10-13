@@ -27,6 +27,8 @@ export interface ItemDef {
   use?: { heal?: number; ink?: number; stamina?: number; shield?: number };
   price: number;
   stack?: number;
+  /** City gear set this piece belongs to (README §12.5). */
+  set?: string;
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -55,6 +57,19 @@ export const ITEMS: Record<string, ItemDef> = {
   'mat-horn': { id: 'mat-horn', name: 'Yaksha Horn', slot: 'material', rarity: 'rare', icon: '🦴', description: 'Snapped from a brute. Hard as stone, light as reed.', price: 18, stack: 99 },
   'mat-mask': { id: 'mat-mask', name: 'Sanni Mask Shard', slot: 'material', rarity: 'epic', icon: '🎭', description: 'A painted shard of a broken demon mask.', price: 40, stack: 99 },
   'mat-ember': { id: 'mat-ember', name: 'Warden Ember', slot: 'material', rarity: 'legendary', icon: '🔥', description: 'The last coal of a Zone Warden. It never cools.', price: 120, stack: 99 },
+  // City gear sets (README §12.5): sold at each secret city's restoration ledger.
+  'bow-ravens': { id: 'bow-ravens', name: 'Ravensmoor Longbow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'Yew from the spire yard, strung for the watch walls.', stats: { damage: 1.24, drawSpeed: 0.96 }, price: 360, set: 'ravensmoor' },
+  'quiver-ravens': { id: 'quiver-ravens', name: 'Watchman’s Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Russet leather, the raven crest burned off.', stats: { maxInk: 1.3, stamina: 1.05 }, price: 300, set: 'ravensmoor' },
+  'charm-ravens': { id: 'charm-ravens', name: 'Spire Bell Token', slot: 'charm', rarity: 'epic', icon: '🔔', description: 'A bronze chip of St. Corvin’s bell.', stats: { maxHealth: 1.15, stamina: 1.1 }, price: 280, set: 'ravensmoor' },
+  'bow-galle': { id: 'bow-galle', name: 'Pilot’s Recurve', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'Light enough to draw on a pitching deck.', stats: { drawSpeed: 1.16, damage: 1.08, moveSpeed: 1.04 }, price: 360, set: 'galle' },
+  'quiver-galle': { id: 'quiver-galle', name: 'Spice-Chest Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Smells of cinnamon. Holds a monsoon of ink.', stats: { maxInk: 1.25, inkRegen: 1.15 }, price: 300, set: 'galle' },
+  'charm-galle': { id: 'charm-galle', name: 'Lighthouse Lens', slot: 'charm', rarity: 'epic', icon: '🔆', description: 'A prism from Galle’s lamp. The crow flies by it.', stats: { crowSpeed: 1.25, moveSpeed: 1.05 }, price: 280, set: 'galle' },
+  'bow-kings': { id: 'bow-kings', name: 'Clockwork Bow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'Brass gears wind the string between shots.', stats: { damage: 1.18, drawSpeed: 1.1 }, price: 360, set: 'kingsbridge' },
+  'quiver-kings': { id: 'quiver-kings', name: 'Gaslight Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'A copper tube with a lamp-glass window.', stats: { maxInk: 1.3, inkRegen: 1.1 }, price: 300, set: 'kingsbridge' },
+  'charm-kings': { id: 'charm-kings', name: 'Inspector’s Monocle', slot: 'charm', rarity: 'epic', icon: '🧐', description: 'Ada Crane’s spare. Sees through fog and lies.', stats: { damage: 1.08, inkRegen: 1.1 }, price: 280, set: 'kingsbridge' },
+  'bow-dun': { id: 'bow-dun', name: 'Ghillie’s Deer Bow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'Ash and horn, made for long shots across a glen.', stats: { damage: 1.22, drawSpeed: 1.04 }, price: 360, set: 'dunmarrow' },
+  'quiver-dun': { id: 'quiver-dun', name: 'Sporran Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Tartan and badger fur. Surprisingly roomy.', stats: { maxInk: 1.3, maxHealth: 1.05 }, price: 300, set: 'dunmarrow' },
+  'charm-dun': { id: 'charm-dun', name: 'Thistle Brooch', slot: 'charm', rarity: 'epic', icon: '🌸', description: 'Silver thistle: who touches it, regrets it.', stats: { maxHealth: 1.18, stamina: 1.15 }, price: 280, set: 'dunmarrow' },
   // Relics (mission collectibles; sellable).
   'relic-shard': { id: 'relic-shard', name: 'Scribe Relic Shard', slot: 'relic', rarity: 'epic', icon: '💠', description: 'A fragment of the First Scribe’s inkstone.', price: 75, stack: 99 },
 };
@@ -81,4 +96,33 @@ export function rollLoot(tier: number, rnd: () => number): string | null {
     if (x <= 0) return id;
   }
   return 'herb';
+}
+
+/** A secret city's gear set: three pieces and the bonus for wearing all of them. */
+export interface GearSet {
+  key: string;
+  name: string;
+  pieces: [bow: string, quiver: string, charm: string];
+  bonus: ItemStats;
+  text: string;
+}
+
+export const GEAR_SETS: Record<string, GearSet> = {
+  ravensmoor: { key: 'ravensmoor', name: 'Yeoman of the Watch', pieces: ['bow-ravens', 'quiver-ravens', 'charm-ravens'], bonus: { damage: 1.08, drawSpeed: 1.08 }, text: '+8% damage and draw speed' },
+  galle: { key: 'galle', name: 'Harbour Pilot', pieces: ['bow-galle', 'quiver-galle', 'charm-galle'], bonus: { moveSpeed: 1.08, inkRegen: 1.15 }, text: '+8% move speed, +15% ink regeneration' },
+  kingsbridge: { key: 'kingsbridge', name: 'Fog Detective', pieces: ['bow-kings', 'quiver-kings', 'charm-kings'], bonus: { damage: 1.06, maxInk: 1.15 }, text: '+6% damage, +15% ink capacity' },
+  dunmarrow: { key: 'dunmarrow', name: 'Ghillie of the Glen', pieces: ['bow-dun', 'quiver-dun', 'charm-dun'], bonus: { maxHealth: 1.1, stamina: 1.15, damage: 1.05 }, text: '+10% health, +15% stamina, +5% damage' },
+};
+
+/** Set bonuses earned by what you are wearing (all three pieces of a set). */
+export function setBonus(equipped: readonly (string | null)[]): { sets: GearSet[]; stats: ItemStats } {
+  const sets = Object.values(GEAR_SETS).filter((g) => g.pieces.every((p) => equipped.includes(p)));
+  const stats: ItemStats = {};
+  for (const g of sets) for (const k of Object.keys(g.bonus) as (keyof ItemStats)[]) stats[k] = (stats[k] ?? 1) * (g.bonus[k] ?? 1);
+  return { sets, stats };
+}
+
+/** How many pieces of each set are worn (for the inventory). */
+export function setProgress(equipped: readonly (string | null)[]): { set: GearSet; worn: number }[] {
+  return Object.values(GEAR_SETS).map((set) => ({ set, worn: set.pieces.filter((p) => equipped.includes(p)).length })).filter((x) => x.worn > 0);
 }
