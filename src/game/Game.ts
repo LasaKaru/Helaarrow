@@ -46,6 +46,8 @@ import { Hints } from './Hints';
 import { Allies } from './Allies';
 import { Tactics } from './Tactics';
 import { Notoriety } from './Notoriety';
+import { Ziplines } from './Ziplines';
+import { Chases } from './Chases';
 import { PETS } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
 import { NOTORIETY } from '../../shared/notoriety';
@@ -225,6 +227,8 @@ export class Game implements GameContext {
   allies!: Allies;
   tactics!: Tactics;
   notoriety!: Notoriety;
+  ziplines!: Ziplines;
+  chases!: Chases;
   private hintScanT = 0;
   voice!: Voice;
   private weaponGrants: WeaponId[] = readWeaponGrants();
@@ -605,6 +609,8 @@ export class Game implements GameContext {
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
+    this.ziplines?.load(this.world.city);
+    this.chases?.load(this.world.city);
     this.checkpoint = null;
     this.stealth = new Stealth({
       get player() { return self.player; },
@@ -758,6 +764,27 @@ export class Game implements GameContext {
     });
     this.scene.add(this.notoriety.group);
     this.notoriety.load(this.world.city);
+    this.ziplines = new Ziplines({
+      get colliders() { return self.world.colliders; },
+      sound: (k) => (k === 'start' ? self.audio.tactic('cut') : self.audio.tactic('scatter')),
+      stat: () => self.challenges.bump('parkour'),
+    });
+    this.scene.add(this.ziplines.group);
+    this.ziplines.load(this.world.city);
+    this.chases = new Chases({
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && !self.civilians.raiding && self.cityFound,
+      playerPos: () => self.player.pos,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      shards: () => self.inventory.shards,
+      addShards: (n) => self.inventory.addShards(n),
+      reward: (xp) => self.gainXp(xp),
+      toast: (t) => self.hud.toast(t),
+      banner: (a, b) => self.hud.showBanner(a, b, 3),
+      bark: (key, pos, speaker) => self.bark(key, pos, 'man', speaker, 1, 6),
+      sound: (k) => (k === 'catch' ? self.audio.victory('discovery') : k === 'steal' ? self.audio.tactic('stone') : self.audio.hurt()),
+    });
+    this.scene.add(this.chases.group);
+    this.chases.load(this.world.city);
     this.enemies.onAlarm = (e) => {
       this.tactics.onAlarm(e);
       this.notoriety.add('spotted');
@@ -1308,6 +1335,8 @@ export class Game implements GameContext {
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
+    this.ziplines?.load(this.world.city);
+    this.chases?.load(this.world.city);
     this.checkpoint = null;
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
   }
@@ -2179,7 +2208,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.chases.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -3243,6 +3272,7 @@ export class Game implements GameContext {
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
     if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating && !this.stealth.syncing) || titleBot);
+    if (playing && !this.replay.playing) this.ziplines.update(dt, this.player, this.input.pressed('jump'));
     this.attract.input.endFrame();
     if (titleBot) {
       this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
@@ -3264,6 +3294,7 @@ export class Game implements GameContext {
       this.updateHints(dt);
       this.tactics.update(dt);
       this.notoriety.update(dt);
+      this.chases.update(dt);
       if (!this.player.isCrow && !this.player.vehicle && !this.player.downed && !this.social.chatOpen) {
         if (this.input.pressed('whistle')) this.tactics.whistle();
         if (this.input.pressed('throwStone')) this.tactics.throwStone();
@@ -3533,6 +3564,11 @@ export class Game implements GameContext {
         this.hud.setPrompt(cagePrompt);
         return;
       }
+      const zipPrompt = !p.downed ? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) : null;
+      if (zipPrompt !== null) {
+        this.hud.setPrompt(zipPrompt);
+        return;
+      }
       const stealthPrompt = this.stealth.interact(this.input.pressed('melee'), this.input.pressed('interact'), { melee: this.keyFor('melee'), interact: this.keyFor('interact') });
       if (stealthPrompt !== null) {
         if (/takedown|assassination/i.test(stealthPrompt)) this.hints.trigger('takedown');
@@ -3696,7 +3732,7 @@ export class Game implements GameContext {
     let obj = '';
     const site = this.siege.activeSite();
     const mission = this.missions.objective();
-    const raid = this.civilians.objective();
+    const raid = this.civilians.objective() ?? this.chases.objective();
     if (raid && this.siege.phase !== 'siege') {
       obj = `${raid.text}${raid.target ? ` · ${Math.round(Math.hypot(raid.target[0] - p.pos.x, raid.target[1] - p.pos.z))} m ${this.arrowTo(raid.target[0], raid.target[1])}` : ''}`;
     } else if (this.siege.phase === 'siege' && site) {
