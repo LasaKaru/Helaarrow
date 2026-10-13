@@ -206,6 +206,17 @@ export class EnemyManager {
           e.patrol.copy(e.home);
         }
       }
+    } else if (e.route?.length) {
+      // Walk the beat, pausing briefly at each waypoint.
+      const wp = e.route[e.routeI % e.route.length];
+      if (e.pauseT > 0) e.pauseT -= dt;
+      else if (Math.hypot(wp.x - e.pos.x, wp.z - e.pos.z) < 1.2) {
+        e.routeI++;
+        e.pauseT = 0.8 + Math.random() * 1.6;
+      } else {
+        goal = wp;
+        speed = d.walkSpeed * 0.75;
+      }
     } else {
       if (e.pauseT > 0) e.pauseT -= dt;
       else if (Math.hypot(e.patrol.x - e.pos.x, e.patrol.z - e.pos.z) < 0.8) {

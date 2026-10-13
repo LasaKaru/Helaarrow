@@ -43,3 +43,10 @@ export function bossPhase(hp01: number): number {
 
 /** Red rain: damage, telegraph time and radius. */
 export const RED_RAIN = { dmg: 22, warn: 1.1, radius: 3.2 } as const;
+
+/** Human foot soldiers (README §11.1): the corrupted City Watch (slingers) and Red Quill cultists (blades). */
+export const GUARD_LOOKS: Record<'watch' | 'cultist' | 'zealot', { look: PlayerLook; weapon: 'kastane' | 'vel' | 'gada' | null; scale: number }> = {
+  watch: { look: look({ skin: '#e0b896', hair: '#4a3a2a', cape: '#1e2a4a', top: '#1e2a4a', skirt: '#2a2a32', legs: '#e8e0d0', hairStyle: 'short', outfit: 'pants', capeStyle: 'short', headgear: 'hat', build: 1.05 }), weapon: null, scale: 1.04 },
+  cultist: { look: look({ skin: '#c98e62', hair: '#1a1a1a', cape: '#8a0a14', top: '#5a0a10', skirt: '#2a0a0a', legs: '#1a1a1a', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', headgear: 'mask', build: 1.0 }), weapon: 'kastane', scale: 1.04 },
+  zealot: { look: look({ skin: '#b9784f', hair: '#1a1a1a', cape: '#b00d1e', top: '#3a0a0a', skirt: '#1a0505', legs: '#111111', hairStyle: 'short', outfit: 'robe', capeStyle: 'long', headgear: 'hood', height: 1.08, build: 1.2 }), weapon: 'gada', scale: 1.2 },
+};

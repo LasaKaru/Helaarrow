@@ -761,6 +761,14 @@ export class Game implements GameContext {
       disguise: (on) => self.player.model.applyLook(on ? { ...self.settings.look, headgear: 'hood', capeStyle: 'long', cape: '#4a3a2a', top: '#6a5a44', skirt: '#3a3026', legs: '#2a2a2a', inkReactive: false } : self.settings.look),
       hire: (n, t) => self.civilians.hire(n, t),
       attacking: () => self.player.aiming || self.player.attacking,
+      get authority() { return self.authority; },
+      campaign: () => self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active,
+      spawnPatrol: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        self.enemies.makeSentry(e);
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
     });
     this.scene.add(this.notoriety.group);
     this.notoriety.load(this.world.city);

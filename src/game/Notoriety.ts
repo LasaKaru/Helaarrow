@@ -7,6 +7,9 @@ import { NOTORIETY, clampNotoriety, notorietyVis, parseNotoriety, wantedLevel, t
 import { POSE } from '../../shared/emotes';
 import type { CityInfo } from '../world/City';
 import type { BarkKey } from '../../shared/barks';
+import { GUARD_LOOKS } from '../../shared/villains';
+import { EnemyKind } from '../../shared/rules';
+import type { Yaksha } from '../ai/Yaksha';
 
 const KEY = 'helarrow.notoriety.v1';
 
@@ -24,6 +27,11 @@ export interface NotorietyHost {
   hire(n: number, seconds: number): number;
   /** The player is attacking (breaks a disguise). */
   attacking(): boolean;
+  /** City Watch patrols (host only): spawn a sentry / remove one. */
+  readonly authority: boolean;
+  campaign(): boolean;
+  spawnPatrol(kind: EnemyKind, x: number, z: number): Yaksha | null;
+  despawn(e: Yaksha): void;
 }
 
 interface Board {
@@ -48,6 +56,8 @@ export class Notoriety {
   private tailor: THREE.Vector3 | null = null;
   disguiseT = 0;
   private hold = 0;
+  private patrols: Yaksha[] = [];
+  private patrolT = 0;
   private readonly posterMat = toon(0xf2e8c8);
 
   constructor(private readonly host: NotorietyHost) {
@@ -156,6 +166,46 @@ export class Notoriety {
       this.herald = null;
     }
     if (this.disguiseT > 0) this.endDisguise(null);
+    this.patrols = [];
+  }
+
+  /** Watchmen and cultists walk the ring street while you are known here: 2 when noticed, 4 when wanted. */
+  private updatePatrols(dt: number): void {
+    this.patrolT -= dt;
+    if (this.patrolT > 0) return;
+    this.patrolT = 2;
+    this.patrols = this.patrols.filter((e) => e.alive && !e.removed);
+    const c = this.host.city().def;
+    const p = this.host.playerPos();
+    const near = Math.hypot(p.x - c.x, p.z - c.z) < c.r + 30;
+    const want = !this.host.authority || !this.host.campaign() || !near || !this.host.cityFound() ? 0 : [0, 2, 4][this.level];
+    while (this.patrols.length > want) {
+      const e = this.patrols.pop()!;
+      if (!e.aware) this.host.despawn(e);
+    }
+    const RR = Math.round(c.r * 0.58);
+    while (this.patrols.length < want) {
+      const i = this.patrols.length;
+      const dir = i % 2 ? -1 : 1;
+      const start = (i / Math.max(1, want)) * Math.PI * 2 + 0.3;
+      const route = Array.from({ length: 10 }, (_, k) => {
+        const a = start + dir * (k / 10) * Math.PI * 2;
+        return new THREE.Vector3(c.x + Math.sin(a) * RR, 0, c.z + Math.cos(a) * RR);
+      });
+      const kind = i === 3 ? EnemyKind.Brute : i % 2 ? EnemyKind.Thrower : EnemyKind.Grunt;
+      const e = this.host.spawnPatrol(kind, route[0].x, route[0].z);
+      if (!e) break;
+      const gl = GUARD_LOOKS[kind === EnemyKind.Brute ? 'zealot' : kind === EnemyKind.Thrower ? 'watch' : 'cultist'];
+      e.setHuman(gl.look, gl.weapon, gl.scale);
+      e.route = route;
+      e.routeI = 1;
+      e.pauseT = 0;
+      this.patrols.push(e);
+    }
+  }
+
+  get patrolCount(): number {
+    return this.patrols.length;
   }
 
   private refreshPosters(): void {
@@ -173,6 +223,7 @@ export class Notoriety {
   }
 
   update(dt: number): void {
+    this.updatePatrols(dt);
     if (this.disguiseT > 0) {
       this.disguiseT -= dt;
       if (this.disguiseT <= 0) this.endDisguise('Your disguise wore off');

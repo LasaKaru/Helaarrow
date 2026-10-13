@@ -98,6 +98,9 @@ export class Yaksha {
   invuln = false;
   /** Extra move-speed multiplier (boss phases). */
   speedMul = 1;
+  /** Patrol route for a sentry (walks waypoint to waypoint instead of loitering). */
+  route: THREE.Vector3[] | null = null;
+  routeI = 0;
   /** Human body (Red Quill lieutenants) drawn instead of the ogre. */
   private human: HeroModel | null = null;
   private readonly sceneRef: THREE.Object3D;
@@ -168,10 +171,10 @@ export class Yaksha {
   }
 
   /** Wear a human body (Act V lieutenants): the ogre is hidden and a hero rig plays its moves. */
-  setHuman(look: PlayerLook, weapon: WeaponId, scale = 1.1): void {
+  setHuman(look: PlayerLook, weapon: WeaponId | null, scale = 1.1): void {
     if (this.human) return;
     const h = new HeroModel(look);
-    h.setWeapon(weapon);
+    if (weapon) h.setWeapon(weapon);
     h.freeze();
     h.rig.socketL.visible = false;
     h.addTo(this.sceneRef);

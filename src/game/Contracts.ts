@@ -3,7 +3,7 @@ import { EnemyKind } from '../../shared/rules';
 import type { ActiveContract } from './Story';
 import type { Yaksha } from '../ai/Yaksha';
 import type { MapMarker } from '../ui/MapView';
-import { ASHGRAVE_PHASES, RED_RAIN, VILLAINS, bossPhase } from '../../shared/villains';
+import { ASHGRAVE_PHASES, GUARD_LOOKS, RED_RAIN, VILLAINS, bossPhase } from '../../shared/villains';
 import type { BarkKey } from '../../shared/barks';
 import type { GameEvent } from '../../shared/protocol';
 
@@ -179,7 +179,12 @@ export class Contracts {
       const r = 5 + (i % 2) * 3;
       const kind = i % 3 === 2 ? EnemyKind.Thrower : EnemyKind.Grunt;
       const e = this.host.spawn(kind, g.x + Math.sin(a) * r, g.z + Math.cos(a) * r);
-      if (e) this.guards.push(e);
+      if (e) {
+        // The Red Quill's own: masked cultists with blades, and corrupted watchmen with slings.
+        const gl = GUARD_LOOKS[kind === EnemyKind.Thrower ? 'watch' : 'cultist'];
+        if (!this.boss) e.setHuman(gl.look, gl.weapon, gl.scale);
+        this.guards.push(e);
+      }
     }
     this.host.toast(`${this.name} is near — strike unseen for a bonus`);
     this.host.sound('appear');
