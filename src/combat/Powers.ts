@@ -179,7 +179,7 @@ export class Powers {
             },
           });
         }
-        if (auth) for (let k = 0; k < 6; k++) this.pending.push({ at: now + 0.7 + k * 0.25, run: () => h.enemies.areaDamage(at, 6.5, 14, 0, by) });
+        if (auth) for (let k = 0; k < 6; k++) this.pending.push({ at: now + 0.7 + k * 0.25, run: () => h.enemies.areaDamage(at, 6.5, 24, 0, by) });
         break;
       }
       case 'thunder': {
@@ -196,7 +196,7 @@ export class Powers {
             h.ctx.effects.inkStar(at.clone().setY(at.y + 1), 5, 0xf2d22e);
             h.ctx.effects.shardBurst(at.clone().setY(at.y + 1), 60, 14, 0x111111);
             if (auth) {
-              h.enemies.areaDamage(at, 9, 160, 9, by);
+              h.enemies.areaDamage(at, 9, 260, 9, by);
               for (const e of h.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(at) < 9) h.enemies.stun(e.id, 2.2);
             }
           },
@@ -326,7 +326,7 @@ export class Powers {
       const dist = d.length();
       if (dist > 28 || dist < 0.1) continue;
       if (d.normalize().dot(fwd) < Math.cos(0.75)) continue;
-      h.enemies.applyDamage(e.id, 20, 2, false, fwd, by);
+      h.enemies.applyDamage(e.id, 35, 2, false, fwd, by);
       h.enemies.stun(e.id, 2.5);
     }
   }

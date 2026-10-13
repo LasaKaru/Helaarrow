@@ -48,7 +48,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     reach: 2.5, damage: 14, windup: 0.62, strike: 0.22, recover: 0.75, elite: false, loot: 4,
   },
   [EnemyKind.Brute]: {
-    kind: EnemyKind.Brute, name: 'Club Brute', hp: 420, scale: 1.55, walkSpeed: 2.2, runSpeed: 3.6,
+    kind: EnemyKind.Brute, name: 'Club Brute', hp: 520, scale: 1.55, walkSpeed: 2.2, runSpeed: 3.6,
     reach: 3.8, damage: 26, windup: 0.95, strike: 0.3, recover: 1.1, elite: true, loot: 10,
   },
   [EnemyKind.Thrower]: {
@@ -56,7 +56,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     reach: 30, damage: 12, windup: 0.9, strike: 0.2, recover: 1.4, elite: false, loot: 5,
   },
   [EnemyKind.Warden]: {
-    kind: EnemyKind.Warden, name: 'Maha Kola, Zone Warden', hp: 2600, scale: 2.6, walkSpeed: 2.0, runSpeed: 3.4,
+    kind: EnemyKind.Warden, name: 'Maha Kola, Zone Warden', hp: 3800, scale: 2.6, walkSpeed: 2.0, runSpeed: 3.4,
     reach: 6.5, damage: 34, windup: 1.1, strike: 0.35, recover: 1.0, elite: true, loot: 40,
   },
 };
@@ -66,15 +66,27 @@ export interface DamageInput {
   draw: number; // 0..1
   perfect: boolean;
   head: boolean;
+  /** Critical hit (rolled by the shooter, see BASE_CRIT). */
+  crit?: boolean;
 }
+
+/** Damage multipliers (tuned so a full-draw body shot takes half a grunt and a headshot banishes it). */
+export const HEADSHOT_MUL = 2.5;
+export const PERFECT_MUL = 1.75;
+export const CRIT_MUL = 1.8;
+/** Chance any hit is critical before skills and gear. */
+export const BASE_CRIT = 0.1;
+/** Largest single hit the host accepts from another player (matches the protocol cap). */
+export const MAX_HIT = 3000;
 
 /** Damage for a direct arrow hit. */
 export function arrowDamage(d: DamageInput): number {
   const base = inkById(d.ink).baseDamage;
-  const draw = 0.35 + 0.65 * Math.min(1, Math.max(0, d.draw));
-  const zone = d.head ? 2.0 : 1.0;
-  const perfect = d.perfect ? 1.5 : 1.0;
-  return Math.round(base * draw * zone * perfect);
+  const draw = 0.5 + 0.5 * Math.min(1, Math.max(0, d.draw));
+  const zone = d.head ? HEADSHOT_MUL : 1.0;
+  const perfect = d.perfect ? PERFECT_MUL : 1.0;
+  const crit = d.crit ? CRIT_MUL : 1.0;
+  return Math.round(base * draw * zone * perfect * crit);
 }
 
 export function arrowSpeed(draw: number): number {

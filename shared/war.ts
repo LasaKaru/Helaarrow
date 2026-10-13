@@ -13,7 +13,7 @@ export const CAPTURE_RATE = 0.22;
 export const KILL_POINTS = 5;
 export const RESPAWN_TIME = 5;
 /** PvP arrows hit for a fraction of their Yaksha damage. */
-export const PVP_DAMAGE = 0.45;
+export const PVP_DAMAGE = 0.26;
 
 export type Team = 0 | 1;
 export const TEAM_NAMES = ['Blue', 'Crimson'] as const;

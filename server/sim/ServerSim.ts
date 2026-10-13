@@ -1,4 +1,4 @@
-import { ENEMIES, EnemyKind, WAVES_PER_SITE, wavePlan } from '../../shared/rules';
+import { ENEMIES, EnemyKind, MAX_HIT, WAVES_PER_SITE, wavePlan } from '../../shared/rules';
 import { setTerrainZone, terrainHeight, PLAY_RADIUS, type ZoneId } from '../../shared/terrain';
 import { ZONES } from '../../shared/zones';
 import type { AvatarState, EnemyRow, GameEvent, ServerMessage, SiteRow, WorldSnapshot } from '../../shared/protocol';
@@ -90,7 +90,7 @@ export class ServerSim {
       case 'hit': {
         const en = this.enemies.get(e.e);
         if (!en || en.state === S.Dead) return;
-        this.damage(en, Math.min(400, e.dmg), e.i, id);
+        this.damage(en, Math.min(MAX_HIT, e.dmg), e.i, id);
         break;
       }
       case 'plant':
@@ -269,7 +269,7 @@ export class ServerSim {
     if (e.state === S.Dead) return;
     if (e.burning > 0) {
       e.burning -= dt;
-      e.hp -= 7 * dt;
+      e.hp -= 11 * dt;
       if (e.hp <= 0) return this.kill(e, e.lastHitBy);
     }
     const d = ENEMIES[e.kind];

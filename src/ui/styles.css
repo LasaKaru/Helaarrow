@@ -128,6 +128,7 @@ html, body {
 .numbers, .labels { position: absolute; inset: 0; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font-family: var(--brush); font-size: 22px; color: var(--ink); text-shadow: 2px 2px 0 #fff, -1px -1px 0 #fff; will-change: transform; }
 .dmg.head { color: var(--red); font-size: 30px; }
+.dmg.crit { color: #f28a1e; font-size: 36px; text-shadow: 3px 3px 0 #111, -1px -1px 0 #fff; }
 .nameplate { position: absolute; left: 0; top: 0; font-family: var(--brush); letter-spacing: 0.05em; font-size: 15px; color: var(--blue); text-shadow: 0 0 4px #fff, 0 0 2px #fff; white-space: nowrap; }
 .nameplate.downed { color: var(--red); }
 

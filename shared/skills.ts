@@ -46,12 +46,14 @@ export interface SkillEffects {
   killHeal: number;
   /** Sprint stamina multiplier. */
   sprintCost: number;
+  /** Extra critical-hit chance (added to BASE_CRIT). */
+  crit: number;
 }
 
 export const BASE_EFFECTS: SkillEffects = {
   maxHealth: 1, stamina: 1, drawSpeed: 1, damage: 1, inkRegen: 1, maxInk: 1, crowSpeed: 1, moveSpeed: 1,
   volley: false, markTime: 0, reactionDamage: 1, cooldown: 1, reactionInk: 0, reactionUlt: 0,
-  climbCost: 1, featherfall: false, perfectWindow: 1, damageTaken: 1, bloom: 1, killHeal: 0, sprintCost: 1,
+  climbCost: 1, featherfall: false, perfectWindow: 1, damageTaken: 1, bloom: 1, killHeal: 0, sprintCost: 1, crit: 0,
 };
 
 export interface SkillDef {
@@ -78,7 +80,7 @@ const mul = (k: keyof SkillEffects, per: number) => (e: SkillEffects, r: number)
 export const SKILLS: readonly SkillDef[] = [
   // Bow: the archer's craft.
   { id: 'steady', tree: 'bow', name: 'Steady Hand', icon: '🏹', text: '+4% draw speed per rank', ranks: 3, level: 1, apply: mul('drawSpeed', 0.04) },
-  { id: 'keen', tree: 'bow', name: 'Keen Eye', icon: '🎯', text: '+4% arrow damage per rank', ranks: 3, level: 3, requires: 'steady', apply: mul('damage', 0.04) },
+  { id: 'keen', tree: 'bow', name: 'Keen Eye', icon: '🎯', text: '+4% arrow damage and +3% critical chance per rank', ranks: 3, level: 3, requires: 'steady', apply: (e, r) => { e.damage *= 1 + 0.04 * r; e.crit += 0.03 * r; } },
   { id: 'quiver', tree: 'bow', name: 'Deep Inkwell', icon: '🫙', text: '+10% maximum ink per rank', ranks: 2, level: 6, requires: 'keen', apply: mul('maxInk', 0.1) },
   { id: 'poise', tree: 'bow', name: 'Poise', icon: '🪶', text: '+25% perfect-draw window per rank', ranks: 2, level: 9, requires: 'quiver', apply: mul('perfectWindow', 0.25) },
   { id: 'volley', tree: 'bow', name: 'Twin Volley', icon: '➶', text: 'Perfect releases loose a second arrow', ranks: 1, level: 14, requires: 'poise', apply: (e) => { e.volley = true; } },

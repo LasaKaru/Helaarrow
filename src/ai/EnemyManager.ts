@@ -187,7 +187,7 @@ export class EnemyManager {
     e.hp -= dmg;
     e.lastHitBy = by;
     e.flinchNow();
-    const heavy = head || dmg >= 60 || ink === 9;
+    const heavy = head || dmg >= 100 || ink === 9;
     e.hitReact(dir, head ? 0.5 : heavy ? 0.4 : 0.22);
     if (ink === 1 && !reacted && e.maskDef?.trait !== 'fireproof') e.burning = Math.max(e.burning, 4);
     if (ink === 2 && !reacted) e.soak = MARK_TIME + EnemyManager.skill.markTime;
@@ -221,11 +221,11 @@ export class EnemyManager {
     switch (r.key) {
       case 'steam':
         for (const o of near(4.5)) this.stun(o.id, 1.8);
-        this.areaDamage(at, 4.5, 22 * EnemyManager.skill.reactionDamage, 8, by);
+        this.areaDamage(at, 4.5, 36 * EnemyManager.skill.reactionDamage, 8, by);
         break;
       case 'wildfire':
         for (const o of near(6.5)) if (o.maskDef?.trait !== 'fireproof') o.burning = Math.max(o.burning, 5);
-        this.areaDamage(at, 6.5, 16 * EnemyManager.skill.reactionDamage, 8, by);
+        this.areaDamage(at, 6.5, 26 * EnemyManager.skill.reactionDamage, 8, by);
         break;
       case 'overgrowth':
         for (const o of near(7)) this.stun(o.id, 3);
@@ -235,7 +235,7 @@ export class EnemyManager {
         this.stun(e.id, 2.6);
         break;
       case 'thorns':
-        this.areaDamage(at, 4.5, 38 * EnemyManager.skill.reactionDamage, 8, by);
+        this.areaDamage(at, 4.5, 60 * EnemyManager.skill.reactionDamage, 8, by);
         break;
       default:
         break;
@@ -378,7 +378,7 @@ export class EnemyManager {
     if (EnemyManager.curse.regen > 0 && e.alive) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * EnemyManager.curse.regen * dt);
     if (e.burning > 0) {
       e.burning -= dt * EnemyManager.weather.burnDecay;
-      e.hp -= 7 * dt;
+      e.hp -= 11 * dt;
       if (e.hp <= 0) {
         this.kill(e, e.lastHitBy);
         return;

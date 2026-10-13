@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARROW_GRAVITY, arrowDamage, arrowSpeed, solveLaunchAngle, wavePlan, ENEMIES, EnemyKind } from '../shared/rules';
+import { ARROW_GRAVITY, arrowDamage, arrowSpeed, solveLaunchAngle, wavePlan, ENEMIES, EnemyKind, HEADSHOT_MUL, PERFECT_MUL, CRIT_MUL, MAX_HIT } from '../shared/rules';
 import { INKS } from '../shared/inks';
 
 describe('ballistics', () => {
@@ -31,8 +31,21 @@ describe('damage', () => {
     const body = arrowDamage({ ink: 0, draw: 1, perfect: false, head: false });
     const head = arrowDamage({ ink: 0, draw: 1, perfect: false, head: true });
     const perfectHead = arrowDamage({ ink: 0, draw: 1, perfect: true, head: true });
-    expect(head).toBe(body * 2);
-    expect(perfectHead).toBe(Math.round(INKS[0].baseDamage * 2 * 1.5));
+    expect(head).toBe(Math.round(body * HEADSHOT_MUL));
+    expect(perfectHead).toBe(Math.round(INKS[0].baseDamage * HEADSHOT_MUL * PERFECT_MUL));
+    const crit = arrowDamage({ ink: 0, draw: 1, perfect: false, head: false, crit: true });
+    expect(crit).toBe(Math.round(body * CRIT_MUL));
+  });
+
+  it('kills feel decisive: two body shots or one headshot banish a grunt', () => {
+    const grunt = ENEMIES[EnemyKind.Grunt].hp;
+    expect(arrowDamage({ ink: 0, draw: 1, perfect: false, head: false }) * 2).toBeGreaterThanOrEqual(grunt * 0.99);
+    expect(arrowDamage({ ink: 0, draw: 1, perfect: false, head: true })).toBeGreaterThanOrEqual(grunt);
+    expect(arrowDamage({ ink: 0, draw: 1, perfect: true, head: false })).toBeGreaterThanOrEqual(grunt);
+    // Quick taps still hit for at least half of a full draw.
+    expect(arrowDamage({ ink: 0, draw: 0, perfect: false, head: false })).toBeGreaterThanOrEqual(arrowDamage({ ink: 0, draw: 1, perfect: false, head: false }) / 2);
+    // The hardest possible hit stays under the network cap.
+    expect(arrowDamage({ ink: 0, draw: 1, perfect: true, head: true, crit: true }) * 2).toBeLessThan(MAX_HIT);
   });
 
   it('a perfect full-draw headshot banishes a grunt in one arrow', () => {

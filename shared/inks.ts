@@ -57,7 +57,7 @@ export const INKS: readonly InkDef[] = [
     hud: '#f2d22e',
     trail: 0xf2d22e,
     cost: 0,
-    baseDamage: 40,
+    baseDamage: 70,
     description: 'Precise standard arrow. Full-draw shots pierce.',
     palette: {
       paper: 0xefede6,
@@ -90,7 +90,7 @@ export const INKS: readonly InkDef[] = [
     hud: '#e8452a',
     trail: 0xff3a1a,
     cost: 15,
-    baseDamage: 30,
+    baseDamage: 55,
     description: 'Explodes on impact and sets Yakshas ablaze.',
     palette: {
       paper: 0x8a1c14,
@@ -123,7 +123,7 @@ export const INKS: readonly InkDef[] = [
     hud: '#2348e8',
     trail: 0x2a52ff,
     cost: 20,
-    baseDamage: 25,
+    baseDamage: 45,
     description: 'Tether arrow: pulls Yakshas, or grapples you to stone and earth.',
     palette: {
       paper: 0xf4f4f4,
@@ -156,7 +156,7 @@ export const INKS: readonly InkDef[] = [
     hud: '#e0179a',
     trail: 0xe0179a,
     cost: 25,
-    baseDamage: 20,
+    baseDamage: 40,
     description: 'Seeds star-flowers that heal allies and root Yakshas.',
     palette: {
       paper: 0xf1ead8,

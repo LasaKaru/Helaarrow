@@ -251,7 +251,7 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'hit': {
       const a = e as Record<string, unknown>;
-      return isNum(a.e) && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= 1000 && isNum(a.i) && typeof a.head === 'boolean' && isVec3(a.dir);
+      return isNum(a.e) && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= 3000 && isNum(a.i) && typeof a.head === 'boolean' && isVec3(a.dir);
     }
     case 'hurt': {
       const a = e as Record<string, unknown>;

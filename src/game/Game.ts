@@ -38,7 +38,7 @@ import { Telemetry } from '../platform/Telemetry';
 import { Trailer } from './Trailer';
 import type { GameContext, TargetInfo } from './context';
 import { INKS, type InkId } from '../../shared/inks';
-import { arrowDamage, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
+import { arrowDamage, BASE_CRIT, MAX_HIT, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
 import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../../shared/protocol';
 import { Powers } from '../combat/Powers';
 import { Weather } from './Weather';
@@ -1235,9 +1235,9 @@ export class Game implements GameContext {
         this.onPvpEvent(id, e);
         break;
       case 'hit':
-        if (this.authority && e.e >= SEAL_ID) this.colossus.damage(e.e, Math.min(e.dmg, 400));
+        if (this.authority && e.e >= SEAL_ID) this.colossus.damage(e.e, Math.min(e.dmg, MAX_HIT));
         else if (this.authority) {
-          this.enemies.applyDamage(e.e, Math.min(e.dmg, 400), e.i, e.head, new THREE.Vector3(...e.dir), id);
+          this.enemies.applyDamage(e.e, Math.min(e.dmg, MAX_HIT), e.i, e.head, new THREE.Vector3(...e.dir), id);
         }
         break;
       case 'hurt':
@@ -1336,7 +1336,8 @@ export class Game implements GameContext {
     this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
     if (i.enemyId !== null) {
       if (i.local) {
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
+        const crit = Math.random() < BASE_CRIT + this.player.skills.crit;
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
         this.hud.hitMarker(i.head);
         if (i.head) {
           this.gainXp(XP.headshot);
@@ -1344,7 +1345,7 @@ export class Game implements GameContext {
           this.profile.add('headshot');
         }
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
-        this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined);
+        this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined, crit);
         this.audio.hit(i.head);
         if (i.head || i.perfect) this.hitStop(i.perfect ? 0.07 : 0.045);
         if (i.ink === 2) this.audio.tether();
@@ -1414,7 +1415,7 @@ export class Game implements GameContext {
         for (let k = 0; k < 14; k++) this.effects.ember(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, Math.random(), (Math.random() - 0.5) * 3)));
         this.audio.explosion();
         if (p.distanceTo(this.player.pos) < 20) this.shake(0.3);
-        if (this.authority) this.enemies.areaDamage(p, 4.5, 32, 1, by);
+        if (this.authority) this.enemies.areaDamage(p, 4.5, 50, 1, by);
         break;
       case 'flowers':
         const bloom = 5 * this.weather.bloomScale() * this.player.skills.bloom;
@@ -1439,8 +1440,8 @@ export class Game implements GameContext {
     for (const e of hits) {
       const p = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
       this.effects.inkStar(p, 0.7);
-      this.damageEnemy(e.id, 15, 9, false, fwd.clone());
-      this.hud.damageNumber(p, 15, false);
+      this.damageEnemy(e.id, 35, 9, false, fwd.clone());
+      this.hud.damageNumber(p, 35, false);
     }
     if (hits.length) {
       this.audio.hit(false);
@@ -1455,7 +1456,7 @@ export class Game implements GameContext {
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive || e.pos.distanceTo(p) > 6) continue;
       const dir = e.pos.clone().sub(p).setY(0).normalize();
-      this.damageEnemy(e.id, 20, 9, false, dir);
+      this.damageEnemy(e.id, 40, 9, false, dir);
     }
   }
 
@@ -2907,7 +2908,7 @@ export class Game implements GameContext {
       if ((this.rammed.get(e.id) ?? -1) > now) continue;
       this.rammed.set(e.id, now + 0.6);
       const dir = new THREE.Vector3(e.pos.x - v.pos.x, 0, e.pos.z - v.pos.z).normalize().add(v.vel.clone().normalize()).normalize();
-      const dmg = Math.round(speed * 3.2);
+      const dmg = Math.round(speed * 5);
       this.damageEnemy(e.id, dmg, 9, false, dir);
       const hp = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
       this.effects.inkStar(hp, 1.2);

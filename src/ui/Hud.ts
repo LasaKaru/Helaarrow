@@ -407,9 +407,9 @@ export class Hud {
     if (text) this.downed.textContent = tr(text);
   }
 
-  damageNumber(pos: THREE.Vector3, amount: number, head: boolean, color?: string): void {
+  damageNumber(pos: THREE.Vector3, amount: number, head: boolean, color?: string, crit = false): void {
     if (!this.showDamageNumbers) return;
-    const el = h('div', { class: `dmg${head ? ' head' : ''}`, text: String(amount) }) as HTMLDivElement;
+    const el = h('div', { class: `dmg${head ? ' head' : ''}${crit ? ' crit' : ''}`, text: crit ? `${amount}!` : String(amount) }) as HTMLDivElement;
     if (color) el.style.color = color;
     this.numberLayer.append(el);
     this.numbers.push({ el, pos: pos.clone(), life: 0.9 });
