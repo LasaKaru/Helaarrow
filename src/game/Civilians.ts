@@ -49,6 +49,8 @@ interface Civ {
   yaw: number;
   speed: number;
   walk: number;
+  /** Keep-left lane offset (m) so two-way traffic passes instead of colliding. */
+  lane: number;
   node: number;
   prev: number;
   target: number;
@@ -126,7 +128,7 @@ export class Civilians {
       const c: Civ = {
         id: i, model, anim: defaultAnimInput(this.host.groundAt), voice, x: x + (this.rand() - 0.5) * 2, z: z + (this.rand() - 0.5) * 2,
         yaw: merchant ? stalls[i].yaw + Math.PI : this.rand() * Math.PI * 2, speed: 0,
-        walk: WALK_SPEED[0] + this.rand() * (WALK_SPEED[1] - WALK_SPEED[0]), node, prev: -1, target: node, spot: null,
+        walk: WALK_SPEED[0] + this.rand() * (WALK_SPEED[1] - WALK_SPEED[0]), lane: 0.6 + this.rand() * 1.3, node, prev: -1, target: node, spot: null,
         state: merchant ? 'merchant' : 'walk', t: this.rand() * 5, greetAt: -99, door: null, cage: null,
         home: merchant ? { x: stalls[i].x, z: stalls[i].z, yaw: stalls[i].yaw + Math.PI } : null, pose: merchant ? POSE.lean : -1,
       };
@@ -193,6 +195,7 @@ export class Civilians {
       if (c.model.rig.root.visible !== show) c.model.setVisible(show);
       if (!near) continue;
       this.think(c, dt, p);
+      this.separate(c, p);
       if (!show) continue;
       this.place(c);
       const a = c.anim;
@@ -273,7 +276,7 @@ export class Civilians {
           }
           return;
         }
-        if (this.moveTo(c, city.nodes[c.target][0], city.nodes[c.target][1], RUN_SPEED, dt)) {
+        if (this.moveTo(c, city.nodes[c.target][0], city.nodes[c.target][1], RUN_SPEED, dt, c.lane * 0.5)) {
           c.prev = c.node;
           c.node = c.target;
           c.target = td < Infinity ? fleeNode(city.nodes, this.adj, c.node, tx, tz) : wanderNode(this.adj, c.node, c.prev, this.rand);
@@ -323,7 +326,7 @@ export class Civilians {
           return;
         }
         const [nx, nz] = city.nodes[c.target];
-        if (this.moveTo(c, nx, nz, c.walk, dt)) {
+        if (this.moveTo(c, nx, nz, c.walk, dt, c.lane)) {
           c.prev = c.node;
           c.node = c.target;
           const r = this.rand();
@@ -348,11 +351,39 @@ export class Civilians {
     }
   }
 
-  /** Step towards (x, z); true when there. */
-  private moveTo(c: Civ, x: number, z: number, speed: number, dt: number): boolean {
-    const dx = x - c.x, dz = z - c.z;
+  /** Personal space: step apart from other townsfolk and out of the player's way. */
+  private separate(c: Civ, p: THREE.Vector3): void {
+    if (c.state === 'caged' || c.state === 'hide' || c.state === 'merchant' || c.pose === POSE.sit && c.state === 'idle') return;
+    for (const o of this.civs) {
+      if (o === c || o.state === 'hide' || o.state === 'caged') continue;
+      const dx = c.x - o.x, dz = c.z - o.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.01 && d < 0.75) {
+        const k = (0.75 - d) * 0.5;
+        c.x += (dx / d) * k;
+        c.z += (dz / d) * k;
+      }
+    }
+    const dx = c.x - p.x, dz = c.z - p.z;
     const d = Math.hypot(dx, dz);
-    if (d < 0.4) {
+    if (d > 0.01 && d < 0.8) {
+      c.x += (dx / d) * (0.8 - d);
+      c.z += (dz / d) * (0.8 - d);
+    }
+  }
+
+  /** Step towards (x, z); true when there. */
+  private moveTo(c: Civ, x: number, z: number, speed: number, dt: number, lane = 0): boolean {
+    let dx = x - c.x, dz = z - c.z;
+    let d = Math.hypot(dx, dz);
+    if (lane && d > 2) {
+      // Keep to the left of the street centre line, as in England, so two-way traffic passes.
+      const ox = (dz / d) * lane, oz = (-dx / d) * lane;
+      dx += ox * Math.min(1, (d - 2) / 4);
+      dz += oz * Math.min(1, (d - 2) / 4);
+      d = Math.hypot(dx, dz);
+    }
+    if (d < (lane ? 0.9 : 0.4)) {
       c.speed = 0;
       return true;
     }

@@ -283,9 +283,9 @@ export class Humanoid {
     } else if (em === 4) {
       chestYaw = -0.2;
     } else if (em === 6) {
-      // Sit: hips down onto a bench, a little slouch.
-      hipY -= 0.44 * eb;
-      bow = 0.08;
+      // Sit: hips down onto the bench seat (0.53 m), leaning back a touch.
+      hipY -= 0.39 * eb;
+      bow = -0.06;
       headPitch = 0.05 + Math.sin(et * 0.7) * 0.05;
     } else if (em === 7) {
       // Chat: lively shoulders and a nodding, tilting head.
@@ -323,6 +323,7 @@ export class Humanoid {
 
     // --- Legs ---------------------------------------------------------------------------------
     if (inp.seated) this.solveSeatedLegs();
+    else if (em === 6 && eb > 0.35 && inp.fall < 0.05) this.solveSeatedLegs(0.03, 0.44);
     else if (inp.fall < 0.05) this.solveLegs(inp, stride, runF, moving);
     else this.relaxLegs();
 
@@ -382,7 +383,8 @@ export class Humanoid {
   }
 
   /** Knees forward, feet on the footboard. */
-  private solveSeatedLegs(): void {
+  /** Seated legs: feet planted at (footY, footZ) in root space below/ahead of the seat. */
+  private solveSeatedLegs(footY = -0.38, footZ = 0.5): void {
     const d = this.dims;
     const s = d.scale;
     this.root.getWorldDirection(_g);
@@ -391,7 +393,7 @@ export class Humanoid {
       const thigh = i === 0 ? this.thighL : this.thighR;
       const shin = i === 0 ? this.shinL : this.shinR;
       const foot = i === 0 ? this.footL : this.footR;
-      _a.set(sign * (d.hipWidth + 0.04), -0.38, 0.5);
+      _a.set(sign * (d.hipWidth + 0.04), footY, footZ);
       this.root.localToWorld(_a);
       thigh.getWorldPosition(_b);
       _c.copy(_b).addScaledVector(_g, 1).add(_d.set(0, 0.6, 0));
