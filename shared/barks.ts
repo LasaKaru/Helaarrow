@@ -9,7 +9,7 @@ export type VoiceKind = 'yaksha' | 'brute' | 'warden' | 'man' | 'woman' | 'elder
 export type BarkKey =
   | 'spot' | 'search' | 'lost' | 'attack' | 'hurt' | 'death' | 'alarm' | 'taunt'
   | 'greet' | 'panic' | 'thanks' | 'cower' | 'merchant' | 'gossip'
-  | 'cheer' | 'rescue';
+  | 'cheer' | 'rescue' | 'flee';
 
 export const BARKS: Record<BarkKey, readonly string[]> = {
   spot: ['Halt, you wretched worm!', 'Hey, you!', 'Stop right there!', 'There! The archer!', 'Intruder!', 'I see you, little scribe!', 'You’ll go no further!', 'Fresh ink to spill!'],
@@ -28,6 +28,7 @@ export const BARKS: Record<BarkKey, readonly string[]> = {
   gossip: ['Have you heard? The masks are breaking.', 'They say the spire sees the whole valley.', 'My cousin swears he saw a giant walking.', 'The old scribe never sleeps, you know.'],
   cheer: ['Nice shot!', 'The banner is ours!', 'Well struck!', 'Ha! That one won’t get up.'],
   rescue: ['You came for us!', 'Quickly, before they come back!', 'The cage! Break the cage!'],
+  flee: ['You will never take me alive!', 'Guards! Guards!', 'Not today, archer!', 'The Quill must hear of this!', 'Hold them off, you fools!'],
 };
 
 /** Who says which keys (picked at random from the matching list). */

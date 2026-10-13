@@ -1,0 +1,45 @@
+import { DEFAULT_LOOK, type PlayerLook } from './protocol';
+
+/**
+ * The Red Quill (README §5.6, Act V): human lieutenants with their own
+ * looks, and Lord Ashgrave's boss phases. Pure data for the game and tests.
+ */
+
+const look = (o: Partial<PlayerLook>): PlayerLook => ({ ...DEFAULT_LOOK, inkReactive: false, ...o });
+
+export const VILLAINS: Record<string, { look: PlayerLook; weapon: 'kastane' | 'vel' | 'gada'; scale: number }> = {
+  'Brother Malverne': { look: look({ skin: '#e8c4a0', hair: '#8a8a8a', cape: '#5a1a1a', top: '#3a1a1a', skirt: '#2a1010', legs: '#1a1a1a', hairStyle: 'short', outfit: 'robe', capeStyle: 'long', headgear: 'hood', height: 1.05, build: 1.05 }), weapon: 'gada', scale: 1.1 },
+  'Captain Varga': { look: look({ skin: '#c98e62', hair: '#1a1a1a', cape: '#8a1a1a', top: '#1a2a4a', skirt: '#1a1a2a', legs: '#e8e0d0', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'short', headgear: 'hat', height: 1.08, build: 1.15 }), weapon: 'kastane', scale: 1.12 },
+  'Lady Hester Vane': { look: look({ skin: '#f1d0b5', hair: '#2a1a12', cape: '#2a0a14', top: '#5a0a1a', skirt: '#1a0a10', legs: '#1a1a1a', hairStyle: 'bun', outfit: 'skirt', capeStyle: 'long', headgear: 'hat', height: 1.02 }), weapon: 'vel', scale: 1.08 },
+  'Lord Ashgrave': { look: look({ skin: '#d8c0b0', hair: '#e8e8e8', cape: '#b00d1e', top: '#1a1a1a', skirt: '#2a0a0a', legs: '#111111', bow: '#b00d1e', hairStyle: 'long', outfit: 'robe', capeStyle: 'long', headgear: 'mask', height: 1.1, build: 1.1 }), weapon: 'vel', scale: 1.25 },
+};
+
+/** Ashgrave's fight: phase by remaining health. */
+export interface BossPhase {
+  /** Starts when health drops to this fraction. */
+  at: number;
+  title: string;
+  line: string;
+  /** Masked Yakshas summoned; he is shielded until they fall. */
+  summons: number;
+  /** Seconds between red-rain strikes on the player (0 = none). */
+  rain: number;
+  /** Move-speed multiplier. */
+  speed: number;
+}
+
+export const ASHGRAVE_PHASES: BossPhase[] = [
+  { at: 1, title: 'LORD ASHGRAVE', line: 'Come, archer. Let me read you your ending.', summons: 0, rain: 0, speed: 1 },
+  { at: 0.66, title: 'THE QUILL WRITES', line: 'Rise, my ink! Rise and kneel!', summons: 4, rain: 0, speed: 1.1 },
+  { at: 0.33, title: 'RED RAIN', line: 'Then let the sky bleed for you.', summons: 2, rain: 2.6, speed: 1.3 },
+];
+
+/** Which phase applies at a health fraction. */
+export function bossPhase(hp01: number): number {
+  let p = 0;
+  ASHGRAVE_PHASES.forEach((ph, i) => { if (hp01 <= ph.at) p = i; });
+  return p;
+}
+
+/** Red rain: damage, telegraph time and radius. */
+export const RED_RAIN = { dmg: 22, warn: 1.1, radius: 3.2 } as const;

@@ -109,6 +109,15 @@ export class EnemyManager {
     return e;
   }
 
+  /** Remove an enemy without a death (escaped targets). */
+  despawn(id: number): void {
+    const e = this.enemies.get(id);
+    if (!e) return;
+    this.releaseToken(e);
+    e.dispose(this.ctx.scene);
+    this.enemies.delete(id);
+  }
+
   /** A guard that patrols its post and must see you before it hunts (camps, raids, story). */
   makeSentry(e: Yaksha): void {
     e.sentry = true;
@@ -227,6 +236,11 @@ export class EnemyManager {
   applyDamage(id: number, dmg: number, ink: number, head: boolean, dir: THREE.Vector3, by: string): void {
     const e = this.enemies.get(id);
     if (!e || !e.alive) return;
+    if (e.invuln) {
+      e.hitShowT = 3;
+      this.ctx.effects.ring(e.pos, 2.2 * e.def.scale, 0xe0102f, 0.3);
+      return;
+    }
     if (e.kind === EnemyKind.Warden && this.boss) {
       const k = this.boss.damageScale();
       if (k === 0) {
@@ -476,7 +490,7 @@ export class EnemyManager {
     for (const z of this.zones) {
       if (e.pos.distanceTo(z.pos) < z.radius) e.rooted = 1;
     }
-    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * EnemyManager.curse.speed;
+    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * EnemyManager.curse.speed * e.speedMul;
     // Deva masks mend nearby Yakshas.
     if (e.maskDef?.trait === 'healer') {
       for (const o of this.enemies.values()) {
@@ -487,6 +501,23 @@ export class EnemyManager {
     // Wardens: scripted signature moves and phase roars take over when active.
     if (e.kind === EnemyKind.Warden && this.boss && e.alive && this.boss.control(e, dt, targets)) return;
 
+    // A fleeing target ignores everyone and runs for its exit.
+    if (e.fleeTo) {
+      const dx = e.fleeTo.x - e.pos.x, dz = e.fleeTo.z - e.pos.z;
+      const dd = Math.hypot(dx, dz);
+      if (dd < 2.5) e.escaped = true;
+      if (e.state !== AIState.Chase) e.setState(AIState.Chase);
+      e.faceToward(e.fleeTo.x, e.fleeTo.z, dt, 8);
+      const sp = d.runSpeed * 1.05 * slow;
+      e.vel.x = damp(e.vel.x, (dx / Math.max(dd, 0.01)) * sp, 6, dt);
+      e.vel.z = damp(e.vel.z, (dz / Math.max(dd, 0.01)) * sp, 6, dt);
+      e.pos.x += (e.vel.x + e.impulse.x) * dt;
+      e.pos.z += (e.vel.z + e.impulse.z) * dt;
+      e.impulse.multiplyScalar(Math.exp(-5 * dt));
+      this.ctx.world.colliders.resolve(e.pos, 0.4 * d.scale, 2 * d.scale);
+      e.pos.y = this.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y);
+      return;
+    }
     // Stealth: an unaware sentry has to notice someone first.
     if (e.sentry && !e.aware) this.perceive(e, dt, targets);
     // Target: nearest living player (crows high in the sky are ignored by melee).

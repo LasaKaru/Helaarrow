@@ -666,8 +666,28 @@ export class Game implements GameContext {
       },
       sound: (k) => {
         if (k === 'appear') self.audio.spotted();
-        else { self.audio.victory('discovery'); self.audio.bell(2, 30); }
+        else if (k === 'done') { self.audio.victory('discovery'); self.audio.bell(2, 30); }
+        else if (k === 'escape') self.audio.hurt();
+        else if (k === 'phase') { self.audio.horn(); self.audio.stinger('wave'); self.shake(0.5); }
+        else self.audio.telegraph(1);
       },
+      summon: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        e.setMask(Math.floor(Math.random() * MASKS.length));
+        self.effects.spawnBeam(e.pos, 18, 1, 0xb00d1e);
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
+      exits: () => {
+        const c = self.world.city.def;
+        return [0, 1, 2, 3].map((i) => {
+          const a = (i * Math.PI) / 2;
+          return new THREE.Vector3(c.x + Math.sin(a) * (c.r - 2), 0, c.z + Math.cos(a) * (c.r - 2));
+        });
+      },
+      damagePlayer: (dmg, from) => self.damagePlayer(self.localId, dmg, from),
+      ring: (pos, r, color) => self.effects.ring(pos, r, color, 0.5),
+      bark: (key, pos, speaker) => self.bark(key, pos, 'man', speaker, 3, 6),
     });
     this.scene.add(this.contracts.group);
     this.allies = new Allies({
@@ -3601,6 +3621,7 @@ export class Game implements GameContext {
     for (const e of this.enemies.enemies.values()) {
       if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
+    if (!boss) boss = this.contracts.bossBar();
     const col = this.colossus.state();
     if (!boss && this.colossus.active) boss = { name: 'THE COLOSSUS', hp: (col[4] + col[5] + col[6]) / (3 * 320) };
     if (boss) this.lastBossHp = damp(this.lastBossHp, boss.hp, 8, dt);

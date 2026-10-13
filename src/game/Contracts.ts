@@ -3,6 +3,8 @@ import { EnemyKind } from '../../shared/rules';
 import type { ActiveContract } from './Story';
 import type { Yaksha } from '../ai/Yaksha';
 import type { MapMarker } from '../ui/MapView';
+import { ASHGRAVE_PHASES, RED_RAIN, VILLAINS, bossPhase } from '../../shared/villains';
+import type { BarkKey } from '../../shared/barks';
 
 export interface ContractHost {
   readonly authority: boolean;
@@ -12,7 +14,21 @@ export interface ContractHost {
   banner(title: string, sub: string): void;
   toast(text: string): void;
   reward(xp: number, shards: number): void;
-  sound(kind: 'appear' | 'done'): void;
+  sound(kind: 'appear' | 'done' | 'escape' | 'phase' | 'rain'): void;
+  /** Spawn a Yaksha that hunts at once (boss summons). */
+  summon(kind: EnemyKind, x: number, z: number): Yaksha | null;
+  despawn(e: Yaksha): void;
+  /** Exits a fleeing target runs for (city gates). */
+  exits(): THREE.Vector3[];
+  damagePlayer(dmg: number, from: THREE.Vector3): void;
+  ring(pos: THREE.Vector3, radius: number, color: number): void;
+  bark(key: BarkKey, pos: THREE.Vector3, speaker: string): void;
+}
+
+interface Rain {
+  pos: THREE.Vector3;
+  t: number;
+  mesh: THREE.Mesh;
 }
 
 /** Targets appear when you come this close to their post. */
@@ -33,6 +49,14 @@ export class Contracts {
   private readonly done = new Set<string>();
   private readonly marker: THREE.Mesh;
   private t = 0;
+  private boss = false;
+  private phase = 0;
+  private summons: Yaksha[] = [];
+  private rainT = 0;
+  private rains: Rain[] = [];
+  private respawnT = 0;
+  private readonly rainGeo = new THREE.RingGeometry(0.85, 1, 40);
+  private readonly rainMat = new THREE.MeshBasicMaterial({ color: 0xe0102f, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
 
   constructor(private readonly host: ContractHost) {
     this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 4), new THREE.MeshBasicMaterial({ color: 0xe0102f, depthTest: false, transparent: true }));
@@ -65,8 +89,9 @@ export class Contracts {
     }
     const g = active.goal;
     const p = this.host.playerPos();
+    this.respawnT -= dt;
     if (!this.target || this.target.removed) {
-      if (this.host.authority && Math.hypot(p.x - g.x, p.z - g.z) < APPEAR) this.spawn(active);
+      if (this.host.authority && this.respawnT <= 0 && Math.hypot(p.x - g.x, p.z - g.z) < APPEAR) this.spawn(active);
       this.marker.visible = false;
       return;
     }
@@ -74,15 +99,44 @@ export class Contracts {
     if (!e.alive) {
       this.done.add(active.key);
       this.marker.visible = false;
-      const unseen = !e.aware;
+      const unseen = !e.aware && !this.boss;
       this.host.banner('TARGET ELIMINATED', unseen ? `${this.name} — unseen` : this.name);
-      this.host.reward(unseen ? 400 : 250, unseen ? 150 : 80);
+      this.host.reward(unseen ? 400 : this.boss ? 800 : 250, unseen ? 150 : this.boss ? 400 : 80);
       this.host.sound('done');
+      this.clearRain();
+      for (const s of this.summons) if (s.alive) this.host.despawn(s);
+      this.summons = [];
       this.target = null;
       return;
     }
+    if (this.boss) this.bossUpdate(dt, e, p);
+    else if (e.aware && !e.fleeTo && e.alive) {
+      // Spotted: the lieutenant runs for the nearest gate.
+      let best: THREE.Vector3 | null = null, bd = Infinity;
+      for (const x of this.host.exits()) {
+        const d = x.distanceTo(e.pos);
+        if (d < bd) {
+          bd = d;
+          best = x;
+        }
+      }
+      if (best) {
+        e.fleeTo = best.clone();
+        this.host.bark('flee', e.pos.clone().setY(e.pos.y + 2.3), `contract-${this.name}`);
+        this.host.toast(`${this.name} is fleeing — stop them before they reach the gate!`);
+      }
+    }
+    if (e.escaped) {
+      this.host.despawn(e);
+      this.target = null;
+      this.marker.visible = false;
+      this.respawnT = 25;
+      this.host.banner('TARGET ESCAPED', `${this.name} will return to their post`);
+      this.host.sound('escape');
+      return;
+    }
     this.marker.visible = true;
-    this.marker.position.set(e.pos.x, e.pos.y + 3.4 * e.def.scale + Math.sin(this.t * 3) * 0.15, e.pos.z);
+    this.marker.position.set(e.pos.x, e.pos.y + (e.isHuman ? 2.9 : 3.4 * e.def.scale) + Math.sin(this.t * 3) * 0.15, e.pos.z);
     this.marker.rotation.y += dt * 2;
   }
 
@@ -93,7 +147,18 @@ export class Contracts {
     t.maxHp *= g.hp;
     t.hp = t.maxHp;
     t.noTakedown = !!g.boss;
+    const v = VILLAINS[g.name];
+    if (v) t.setHuman(v.look, v.weapon, v.scale);
     this.target = t;
+    this.boss = !!g.boss;
+    this.phase = 0;
+    this.summons = [];
+    if (this.boss) {
+      // The final duel: Ashgrave hunts you from the start.
+      t.aware = true;
+      t.alert = 1;
+      this.host.banner(ASHGRAVE_PHASES[0].title, ASHGRAVE_PHASES[0].line);
+    }
     this.guards = [];
     for (let i = 0; i < g.guards; i++) {
       const a = (i / g.guards) * Math.PI * 2;
@@ -106,7 +171,69 @@ export class Contracts {
     this.host.sound('appear');
   }
 
+  /** Lord Ashgrave's phases: summons with a shield, then red rain. */
+  private bossUpdate(dt: number, e: Yaksha, p: THREE.Vector3): void {
+    const ph = bossPhase(e.hp01);
+    if (ph > this.phase) {
+      this.phase = ph;
+      const def = ASHGRAVE_PHASES[ph];
+      this.host.banner(def.title, def.line);
+      this.host.sound('phase');
+      for (let i = 0; i < def.summons; i++) {
+        const a = (i / def.summons) * Math.PI * 2;
+        const s = this.host.summon(i % 2 ? EnemyKind.Grunt : EnemyKind.Thrower, e.pos.x + Math.sin(a) * 7, e.pos.z + Math.cos(a) * 7);
+        if (s) this.summons.push(s);
+      }
+      this.rainT = 2;
+    }
+    const def = ASHGRAVE_PHASES[this.phase];
+    // Shielded while his summons stand.
+    this.summons = this.summons.filter((s) => s.alive && !s.removed);
+    e.invuln = this.summons.length > 0;
+    e.speedMul = def.speed;
+    if (e.invuln && Math.random() < dt * 3) this.host.ring(e.pos, 2.4 * e.def.scale, 0xe0102f);
+    // Red rain on the player.
+    if (def.rain > 0) {
+      this.rainT -= dt;
+      if (this.rainT <= 0) {
+        this.rainT = def.rain;
+        const at = p.clone();
+        const mesh = new THREE.Mesh(this.rainGeo, this.rainMat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(at.x, at.y + 0.1, at.z);
+        mesh.scale.setScalar(RED_RAIN.radius);
+        this.group.add(mesh);
+        this.rains.push({ pos: at, t: RED_RAIN.warn, mesh });
+        this.host.sound('rain');
+      }
+    }
+    for (let i = this.rains.length - 1; i >= 0; i--) {
+      const r = this.rains[i];
+      r.t -= dt;
+      r.mesh.scale.setScalar(RED_RAIN.radius * (0.4 + 0.6 * (1 - r.t / RED_RAIN.warn)));
+      if (r.t > 0) continue;
+      this.host.ring(r.pos, RED_RAIN.radius, 0xb00d1e);
+      if (Math.hypot(p.x - r.pos.x, p.z - r.pos.z) < RED_RAIN.radius) this.host.damagePlayer(RED_RAIN.dmg, r.pos.clone().setY(r.pos.y + 6));
+      this.group.remove(r.mesh);
+      this.rains.splice(i, 1);
+    }
+  }
+
+  private clearRain(): void {
+    for (const r of this.rains) this.group.remove(r.mesh);
+    this.rains = [];
+  }
+
+  /** Boss bar for Ashgrave. */
+  bossBar(): { name: string; hp: number } | null {
+    return this.boss && this.target?.alive ? { name: this.name.toUpperCase(), hp: this.target.hp01 } : null;
+  }
+
   private reset(): void {
+    this.clearRain();
+    this.respawnT = 0;
+    this.boss = false;
+    this.summons = [];
     this.key = null;
     this.target = null;
     this.guards = [];

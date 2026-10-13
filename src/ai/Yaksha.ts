@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { HeroModel } from '../characters/HeroModel';
+import type { PlayerLook } from '../../shared/protocol';
+import type { WeaponId } from '../../shared/weapons';
 import { YakshaModel } from '../characters/YakshaModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { ENEMIES, EnemyKind, type EnemyDef } from '../../shared/rules';
@@ -88,6 +91,16 @@ export class Yaksha {
   spottedAt = -99;
   /** Story bosses cannot be taken down in one blow. */
   noTakedown = false;
+  /** Running for this point (a fleeing target); `escaped` once there. */
+  fleeTo: THREE.Vector3 | null = null;
+  escaped = false;
+  /** Shielded: hits glance off (boss summon phases). */
+  invuln = false;
+  /** Extra move-speed multiplier (boss phases). */
+  speedMul = 1;
+  /** Human body (Red Quill lieutenants) drawn instead of the ogre. */
+  private human: HeroModel | null = null;
+  private readonly sceneRef: THREE.Object3D;
   /** Directional hit tilt in body space (decays). */
   private tiltX = 0;
   private teleArea: THREE.Mesh | null = null;
@@ -117,6 +130,7 @@ export class Yaksha {
       weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: look.crown,
     });
     scene.add(this.model.root);
+    this.sceneRef = scene;
     const slam = kind === EnemyKind.Brute || kind === EnemyKind.Warden;
     if (kind !== EnemyKind.Thrower) {
       const geo = slam ? DISC : SECTOR;
@@ -151,6 +165,23 @@ export class Yaksha {
   /** The mask def while it is still intact. */
   get maskDef(): MaskDef | null {
     return this.mask >= 0 && !this.maskBroken ? MASKS[this.mask] : null;
+  }
+
+  /** Wear a human body (Act V lieutenants): the ogre is hidden and a hero rig plays its moves. */
+  setHuman(look: PlayerLook, weapon: WeaponId, scale = 1.1): void {
+    if (this.human) return;
+    const h = new HeroModel(look);
+    h.setWeapon(weapon);
+    h.freeze();
+    h.rig.socketL.visible = false;
+    h.addTo(this.sceneRef);
+    h.root.scale.setScalar(scale);
+    this.human = h;
+    this.model.root.visible = false;
+  }
+
+  get isHuman(): boolean {
+    return this.human !== null;
   }
 
   setMask(id: number): void {
@@ -288,13 +319,22 @@ export class Yaksha {
     this.tiltZ = damp(this.tiltZ, 0, 7, dt);
     root.rotation.set(this.tiltZ, this.yaw, -this.tiltX, 'YXZ');
     this.model.update(a, this.burning > 0);
+    if (this.human) {
+      const h = this.human;
+      h.root.position.copy(root.position);
+      h.root.rotation.copy(root.rotation);
+      const s = h.root.scale.x;
+      const ha = { ...a, speed: a.speed / s, upper: a.upper === 'club' ? 'melee' as const : a.upper, melee: 'slash' as const, hitAt: 0.5 };
+      if (a.upper === 'club') ha.action = a.actionStage === 1 ? a.action * 0.45 : a.actionStage === 2 ? 0.45 + a.action * 0.35 : a.actionStage === 3 ? 0.8 + a.action * 0.2 : 0;
+      h.update(ha, new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), false);
+    }
 
     // Health bar.
     this.hitShowT = Math.max(0, this.hitShowT - dt);
     this.bar.visible = this.alive && (d.elite || this.mask >= 0 || this.hitShowT > 0) && this.state !== AIState.Spawn;
     if (this.bar.visible) {
       this.bar.position.copy(this.pos);
-      this.bar.position.y += 2.35 * d.scale + 0.15;
+      this.bar.position.y += this.human ? 2.25 * this.human.root.scale.x : 2.35 * d.scale + 0.15;
       this.bar.quaternion.copy(camera.quaternion);
       this.barFill.scale.x = Math.max(0.001, this.hp01);
     }
@@ -320,6 +360,11 @@ export class Yaksha {
 
   dispose(scene: THREE.Object3D): void {
     scene.remove(this.model.root);
+    if (this.human) {
+      this.human.removeFrom(this.sceneRef);
+      this.human.dispose();
+      this.human = null;
+    }
     if (this.teleArea) scene.remove(this.teleArea);
     if (this.teleFill) scene.remove(this.teleFill);
     scene.remove(this.bar);
