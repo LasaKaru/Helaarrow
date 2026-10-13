@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { PetId } from '../../shared/pets';
+import type { PetId, PetOutfit } from '../../shared/pets';
 import { HeroModel } from '../characters/HeroModel';
 import { CrowModel } from '../characters/CrowModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
@@ -56,6 +56,7 @@ export class RemotePlayer {
   ) {
     this.model = new HeroModel(look);
     this.pet = look.pet ?? 'none';
+    this.petOutfit = look.petOutfit ?? 'none';
     this.model.addTo(scene);
     scene.add(this.crow.root);
     this.crow.root.visible = false;
@@ -85,6 +86,7 @@ export class RemotePlayer {
   spectator = false;
   /** Companion pet (README §15.4), from the player's look. */
   pet: PetId;
+  petOutfit: PetOutfit;
   private wasSpectator = false;
 
   push(s: AvatarState): void {

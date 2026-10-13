@@ -1,4 +1,4 @@
-import { PETS, PET_IDS, petUnlocked } from '../../shared/pets';
+import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, type Settings, type Quality, type ColorBlind } from '../game/Settings';
@@ -443,6 +443,22 @@ export class Menu {
       });
       return card;
     });
+    // Pet outfits: unlocked by playing (cities, festivals, rescues, wardens).
+    const outfits = OUTFIT_IDS.map((id) => {
+      const def = PET_OUTFITS[id];
+      const open = outfitUnlocked(id, stats);
+      const btn = h('button', { class: `pet-card outfit${this.settings.petOutfit === id ? ' selected' : ''}${open ? '' : ' locked'}` },
+        h('span', { class: 'pet-name', text: def.name }),
+        h('span', { class: 'pet-text', text: open ? (def.slot === 'head' ? 'Hat' : def.slot === 'neck' ? 'Neck' : '') : def.unlock!.text })) as HTMLButtonElement;
+      btn.disabled = !open;
+      btn.addEventListener('click', () => {
+        this.actions.click();
+        this.settings.petOutfit = id;
+        this.actions.settingsChanged();
+        this.show('wardrobe');
+      });
+      return btn;
+    });
     return h('div', { class: 'panel side wardrobe' },
       h('h2', { text: 'Heroes & Wardrobe' }),
       h('p', { class: 'lead', text: current.bio }),
@@ -456,6 +472,8 @@ export class Menu {
       slider('Build', 'build', 0.85, 1.2),
       h('h3', { text: 'Companion' }),
       h('div', { class: 'pet-grid' }, ...pets),
+      h('p', { class: 'lead small', text: 'Outfit · [O] tap: send your pet where you look (it sniffs and barks) · hold: stay and keep watch' }),
+      h('div', { class: 'pet-grid' }, ...outfits),
       h('h3', { text: 'Powers' }),
       ...powerPick,
       h('p', { class: 'lead small', text: `Ultimate (G): ${ABILITIES.thunder.icon} ${ABILITIES.thunder.name} — ${ABILITIES.thunder.description}` }),

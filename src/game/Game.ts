@@ -51,7 +51,7 @@ import { Ziplines } from './Ziplines';
 import { Chases } from './Chases';
 import { Harbour } from './Harbour';
 import { Restoration } from './Restoration';
-import { PETS } from '../../shared/pets';
+import { PETS, PET_GO } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
 import { NOTORIETY } from '../../shared/notoriety';
 import { Voice } from '../audio/Voice';
@@ -260,6 +260,7 @@ export class Game implements GameContext {
   private lookIdle = 0;
   private readonly rammed = new Map<number, number>();
   private hoofT = 0;
+  private petHold = 0;
   private readonly enemies: EnemyManager;
   private siege: Siege;
   private readonly player: Player;
@@ -676,6 +677,8 @@ export class Game implements GameContext {
       threats: () => self.enemies.enemies.values(),
       sound: (id, pos) => self.audio.pet(id, pos.distanceTo(self.cam.camera.position)),
       hearts: (pos) => self.hud.reactionText(pos, '♥', '#e0102f'),
+      distract: (at, r) => (self.authority ? self.enemies.distract(at, r) : 0),
+      say: (t) => self.hud.toast(t),
     });
     this.scene.add(this.pets.group);
     this.contracts = new Contracts({
@@ -873,7 +876,7 @@ export class Game implements GameContext {
       key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
       show: (title, html) => { self.hud.hint(title, html); self.audio.ui(); },
     });
-    this.pets.setLocal(this.settings.pet, this.player.pos);
+    this.pets.setLocal(this.settings.pet, this.player.pos, this.settings.petOutfit);
     this.voice = new Voice({
       listener: () => self.cam.camera.position,
       bubble: (p, text, v) => self.hud.bark(p, text, v === 'yaksha' || v === 'brute' || v === 'warden'),
@@ -1607,7 +1610,7 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}) }, undefined, { mode, zone, pub, ded: dedicated && mode !== 'war' });
+    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, undefined, { mode, zone, pub, ded: dedicated && mode !== 'war' });
   }
 
   /** Back in the room after a dropped connection: same game, refreshed roster. */
@@ -1763,7 +1766,10 @@ export class Game implements GameContext {
         break;
       case 'pet': {
         const r = this.remotes.get(id);
-        if (r) r.pet = e.p;
+        if (r) {
+          r.pet = e.p;
+          r.petOutfit = e.o ?? 'none';
+        }
         break;
       }
       case 'mission': {
@@ -2176,9 +2182,9 @@ export class Game implements GameContext {
   // --- Settings -------------------------------------------------------------------------------
   private applySettings(): void {
     const s = this.settings;
-    if (this.pets && this.pets.localPet !== s.pet) {
-      this.pets.setLocal(s.pet, this.player.pos);
-      this.send({ k: 'pet', p: s.pet });
+    if (this.pets && (this.pets.localPet !== s.pet || this.pets.localOutfit !== s.petOutfit)) {
+      this.pets.setLocal(s.pet, this.player.pos, s.petOutfit);
+      this.send({ k: 'pet', p: s.pet, ...(s.petOutfit !== 'none' ? { o: s.petOutfit } : {}) });
     }
     this.input.mouseSensitivity = s.mouseSensitivity;
     this.input.padSensitivity = s.padSensitivity;
@@ -3387,11 +3393,26 @@ export class Game implements GameContext {
       if (!this.player.isCrow && !this.player.vehicle && !this.player.downed && !this.social.chatOpen) {
         if (this.input.pressed('whistle')) this.tactics.whistle();
         if (this.input.pressed('throwStone')) this.tactics.throwStone();
+        // Pet commands: tap to send it where you look, hold to make it stay (or come back).
+        if (this.input.isDown('petCommand')) {
+          this.petHold += dt;
+          if (this.petHold >= 0.5 && this.petHold - dt < 0.5) this.pets.toggleStay();
+        } else {
+          if (this.petHold > 0 && this.petHold < 0.5) {
+            if (this.pets.command !== 'follow') this.pets.recall();
+            else {
+              const at = this.aimGround(PET_GO.range);
+              if (at) this.pets.send(at);
+              else this.hud.toast('Look at the ground to send your pet');
+            }
+          }
+          this.petHold = 0;
+        }
       }
     }
     this.allies.update(dt);
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
-      [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
+      [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, outfit: r.petOutfit, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
     // Desktop: Steam rich presence every few seconds.
     this.presenceT -= realDt;

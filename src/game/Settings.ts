@@ -1,4 +1,4 @@
-import { isPetId, type PetId } from '../../shared/pets';
+import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
 import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
@@ -72,6 +72,8 @@ export interface Settings {
   bindings: Bindings;
   /** Companion pet (README §15.4). */
   pet: PetId;
+  /** The pet's outfit. */
+  petOutfit: PetOutfit;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -123,6 +125,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dynamicResolution: true,
   bindings: structuredClone(DEFAULT_BINDINGS),
   pet: 'dog',
+  petOutfit: 'none',
 };
 
 const KEY = 'helarrow.settings.v1';
@@ -151,6 +154,7 @@ export function loadSettings(): Settings {
     if (Array.isArray(r.loadout) && r.loadout.length === 3 && r.loadout.every((x) => typeof x === 'string' && x in ABILITIES && x !== 'thunder')) s.loadout = r.loadout.slice();
     s.look = sanitizeLook(r.look);
     if (!isPetId(s.pet)) s.pet = 'dog';
+    if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
     if (r.bindings && typeof r.bindings === 'object') {
       for (const a of Object.keys(DEFAULT_BINDINGS) as Action[]) {
         const b = (r.bindings as Partial<Bindings>)[a];

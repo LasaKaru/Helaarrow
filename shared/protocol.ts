@@ -1,4 +1,4 @@
-import { isPetId, type PetId } from './pets';
+import { isPetId, isPetOutfit, type PetId, type PetOutfit } from './pets';
 /**
  * Wire protocol between game clients and the room server.
  *
@@ -68,6 +68,8 @@ export interface PlayerLook {
   headgear: Headgear;
   /** Companion pet (README §15.4); absent = none. */
   pet?: PetId;
+  /** The pet's outfit; absent = none. */
+  petOutfit?: PetOutfit;
 }
 
 /** Compact avatar state sent ~20 Hz. */
@@ -156,7 +158,7 @@ export type GameEvent =
   /** Assassination contracts (host → all): the named target's enemy id appears, falls or escapes. */
   | { k: 'contract'; s: 'spawn' | 'done' | 'escape'; e: number; n: string }
   /** A player switched companion pet mid-session. */
-  | { k: 'pet'; p: PetId };
+  | { k: 'pet'; p: PetId; o?: PetOutfit };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -244,6 +246,7 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     capeStyle: oneOf(src.capeStyle, CAPE_STYLES, 'long'),
     headgear: oneOf(src.headgear, HEADGEAR, 'none'),
     ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
+    ...(isPetOutfit(src.petOutfit) && src.petOutfit !== 'none' ? { petOutfit: src.petOutfit } : {}),
   };
 }
 
@@ -343,8 +346,10 @@ export function isGameEvent(e: unknown): e is GameEvent {
       const a = e as Record<string, unknown>;
       return (a.s === 'spawn' || a.s === 'done' || a.s === 'escape') && isNum(a.e) && Number.isInteger(a.e) && a.e >= 0 && typeof a.n === 'string' && a.n.length > 0 && a.n.length <= 40;
     }
-    case 'pet':
-      return isPetId((e as Record<string, unknown>).p);
+    case 'pet': {
+      const a = e as Record<string, unknown>;
+      return isPetId(a.p) && (a.o === undefined || isPetOutfit(a.o));
+    }
     default:
       return false;
   }

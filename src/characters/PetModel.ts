@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ElephantModel } from './ElephantModel';
 import { toonUnique, flat } from '../render/Materials';
-import type { PetId } from '../../shared/pets';
+import { PET_OUTFITS, type PetId, type PetOutfit } from '../../shared/pets';
 
 export type PetPose = 'stand' | 'walk' | 'run' | 'sit' | 'alert' | 'happy';
 
@@ -40,6 +40,11 @@ export class PetModel {
   private sit = 0;
   private fanOpen = 0;
   private readonly q: Quad | null;
+  /** Where outfit pieces attach: on top of the head and round the neck (accessories are modelled for a 0.1 m head). */
+  private readonly headAnchor = new THREE.Group();
+  private readonly neckAnchor = new THREE.Group();
+  private outfit: THREE.Group | null = null;
+  outfitId: PetOutfit = 'none';
 
   constructor(readonly id: PetId) {
     this.root.add(this.body);
@@ -50,6 +55,96 @@ export class PetModel {
       this.calf = new ElephantModel({ size: 1.15, skin: 0x7a706a, tusks: false, caparison: null });
       this.body.add(this.calf.root);
     }
+    this.placeAnchors();
+  }
+
+  private placeAnchors(): void {
+    const q = this.q;
+    if (q) {
+      const hs = q.len * 0.17;
+      this.headAnchor.position.set(0, hs * 0.9, -hs * 0.05);
+      this.headAnchor.scale.setScalar(hs / 0.1);
+      this.head.add(this.headAnchor);
+      this.neckAnchor.position.set(0, q.hgt * 0.3, q.len * 0.4);
+      this.neckAnchor.rotation.x = -0.5;
+      this.neckAnchor.scale.setScalar((hs / 0.1) * 0.95);
+      this.body.add(this.neckAnchor);
+    } else if (this.calf) {
+      this.headAnchor.position.set(0, 1.42, 0.72);
+      this.headAnchor.scale.setScalar(3);
+      this.neckAnchor.position.set(0, 0.98, 0.45);
+      this.neckAnchor.rotation.x = -0.35;
+      this.neckAnchor.scale.setScalar(3.4);
+      this.body.add(this.headAnchor, this.neckAnchor);
+    } else {
+      this.headAnchor.position.set(0, 0.29, 0.07);
+      this.headAnchor.scale.setScalar(0.7);
+      this.neckAnchor.position.set(0, 0.02, 0);
+      this.neckAnchor.rotation.x = 0.3;
+      this.neckAnchor.scale.setScalar(0.5);
+      this.head.add(this.headAnchor, this.neckAnchor);
+    }
+  }
+
+  /** Dress the pet: a bandana, bell collar, tartan scarf, garland, bonnet or crown. */
+  setOutfit(id: PetOutfit): void {
+    if (this.outfitId === id) return;
+    this.outfitId = id;
+    if (this.outfit) {
+      this.outfit.removeFromParent();
+      this.outfit.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+      this.outfit = null;
+    }
+    const def = PET_OUTFITS[id];
+    if (def.slot === 'none') return;
+    const g = new THREE.Group();
+    const main = this.mat(def.color, THREE.DoubleSide);
+    const gold = this.mat(0xe2a72e);
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => this.mesh(geo, m, g, x, y, z);
+    switch (id) {
+      case 'bandana': {
+        add(new THREE.TorusGeometry(0.1, 0.014, 6, 16), main);
+        const tri = add(new THREE.ConeGeometry(0.1, 0.13, 3), main, 0, -0.1, 0.03);
+        tri.rotation.set(Math.PI, 0, 0);
+        tri.scale.z = 0.35;
+        break;
+      }
+      case 'bell':
+        add(new THREE.TorusGeometry(0.1, 0.013, 6, 16), main);
+        add(new THREE.SphereGeometry(0.026, 8, 6), gold, 0, -0.11, 0.02);
+        break;
+      case 'tartan': {
+        add(new THREE.TorusGeometry(0.105, 0.028, 6, 16), main);
+        add(new THREE.TorusGeometry(0.106, 0.01, 4, 16), this.mat(0x1e4a2a), 0, 0, 0.012);
+        for (const s of [1, -1]) {
+          const tail = add(new THREE.BoxGeometry(0.045, 0.14, 0.012), main, s * 0.05, -0.12, 0.03);
+          tail.rotation.z = s * 0.25;
+        }
+        break;
+      }
+      case 'garland':
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          add(new THREE.SphereGeometry(0.024, 6, 5), i % 2 ? main : this.mat(0xf2d22e), Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0);
+        }
+        break;
+      case 'bonnet': {
+        add(new THREE.SphereGeometry(0.09, 12, 8), main, 0, 0.02, 0).scale.set(1, 0.35, 1);
+        add(new THREE.TorusGeometry(0.075, 0.012, 6, 16), this.mat(0x8a1a1a), 0, 0.005, 0).rotation.x = Math.PI / 2;
+        add(new THREE.SphereGeometry(0.026, 8, 6), this.mat(0xb5121b), 0, 0.055, 0);
+        break;
+      }
+      case 'crown':
+        add(new THREE.CylinderGeometry(0.06, 0.065, 0.045, 12, 1, true), gold, 0, 0.02, 0);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          add(new THREE.ConeGeometry(0.016, 0.04, 4), gold, Math.sin(a) * 0.06, 0.06, Math.cos(a) * 0.06);
+        }
+        add(new THREE.SphereGeometry(0.012, 6, 5), this.mat(0xb5121b), 0, 0.03, 0.065);
+        break;
+    }
+    (def.slot === 'head' ? this.headAnchor : this.neckAnchor).add(g);
+    this.outfit = g;
   }
 
   private mat(c: number, side: THREE.Side = THREE.FrontSide): THREE.Material {

@@ -55,3 +55,43 @@ export function followGoal(ownerX: number, ownerZ: number, ownerYaw: number, pet
 
 /** A pet this far behind teleports to its owner (fast travel, vehicles). */
 export const PET_CATCHUP = 45;
+
+// --- Commands and outfits (README §15.4) --------------------------------------------------------
+
+/** follow: trot after you; stay: guard this spot and growl at Yakshas; go: run to a spot, sniff and bark. */
+export type PetCommand = 'follow' | 'stay' | 'go';
+
+/** Sent pets run this far at most; their bark draws sentries within `bark` metres; they sniff `sniff` metres around the spot. */
+export const PET_GO = { range: 30, bark: 11, sniff: 18, linger: 4, cooldown: 6 } as const;
+
+export type PetOutfit = 'none' | 'bandana' | 'bell' | 'tartan' | 'garland' | 'bonnet' | 'crown';
+
+export interface OutfitDef {
+  id: PetOutfit;
+  name: string;
+  /** Neck pieces sit on the collar; head pieces on top of the head. */
+  slot: 'neck' | 'head' | 'none';
+  color: number;
+  unlock: { stat: 'saved' | 'sync' | 'assassinate' | 'warden' | 'city' | 'festival'; goal: number; text: string } | null;
+}
+
+export const PET_OUTFITS: Record<PetOutfit, OutfitDef> = {
+  none: { id: 'none', name: 'No outfit', slot: 'none', color: 0, unlock: null },
+  bandana: { id: 'bandana', name: 'Red bandana', slot: 'neck', color: 0xb5121b, unlock: null },
+  bell: { id: 'bell', name: 'Collar and bell', slot: 'neck', color: 0x1e3bd6, unlock: null },
+  tartan: { id: 'tartan', name: 'Tartan scarf', slot: 'neck', color: 0x8a1a1a, unlock: { stat: 'city', goal: 4, text: 'Find all four secret cities' } },
+  garland: { id: 'garland', name: 'Marigold garland', slot: 'neck', color: 0xf2a01e, unlock: { stat: 'festival', goal: 1, text: 'Join a festival' } },
+  bonnet: { id: 'bonnet', name: 'Highland bonnet', slot: 'head', color: 0x1e4a2a, unlock: { stat: 'saved', goal: 25, text: 'Save 25 townsfolk' } },
+  crown: { id: 'crown', name: 'Little gold crown', slot: 'head', color: 0xe2a72e, unlock: { stat: 'warden', goal: 4, text: 'Defeat all four Zone Wardens' } },
+};
+
+export const OUTFIT_IDS = Object.keys(PET_OUTFITS) as PetOutfit[];
+
+export function isPetOutfit(v: unknown): v is PetOutfit {
+  return typeof v === 'string' && (OUTFIT_IDS as string[]).includes(v);
+}
+
+export function outfitUnlocked(id: PetOutfit, stats: Partial<Record<string, number>>): boolean {
+  const u = PET_OUTFITS[id].unlock;
+  return !u || (stats[u.stat] ?? 0) >= u.goal;
+}

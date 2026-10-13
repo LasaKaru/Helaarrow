@@ -33,3 +33,22 @@ describe('pets', () => {
     expect(sanitizeLook({ ...DEFAULT_LOOK, pet: 'none' })).toEqual(DEFAULT_LOOK);
   });
 });
+
+describe('pet outfits and commands', () => {
+  it('has free outfits and earned ones', async () => {
+    const { OUTFIT_IDS, PET_OUTFITS, outfitUnlocked, isPetOutfit, PET_GO } = await import('../shared/pets');
+    expect(OUTFIT_IDS.filter((id) => !PET_OUTFITS[id].unlock).length).toBeGreaterThanOrEqual(3);
+    expect(outfitUnlocked('crown', {})).toBe(false);
+    expect(outfitUnlocked('crown', { warden: 4 })).toBe(true);
+    expect(isPetOutfit('bonnet')).toBe(true);
+    expect(isPetOutfit('tophat')).toBe(false);
+    expect(PET_GO.sniff).toBeGreaterThan(PET_GO.bark);
+  });
+  it('syncs the outfit with the look and pet events', async () => {
+    const { sanitizeLook, isGameEvent } = await import('../shared/protocol');
+    expect(sanitizeLook({ pet: 'dog', petOutfit: 'bell' }).petOutfit).toBe('bell');
+    expect(sanitizeLook({ pet: 'dog', petOutfit: 'jetpack' }).petOutfit).toBeUndefined();
+    expect(isGameEvent({ k: 'pet', p: 'cat', o: 'crown' })).toBe(true);
+    expect(isGameEvent({ k: 'pet', p: 'cat', o: 'jetpack' })).toBe(false);
+  });
+});

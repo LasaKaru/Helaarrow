@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PetModel, type PetPose } from '../characters/PetModel';
-import { PETS, PET_CATCHUP, followGoal, type PetId } from '../../shared/pets';
+import { PETS, PET_CATCHUP, PET_GO, followGoal, type PetCommand, type PetId, type PetOutfit } from '../../shared/pets';
 import { dampAngle } from '../core/math';
 
 export interface PetOwner {
@@ -20,6 +20,10 @@ export interface PetHost {
   threats(): Iterable<{ id: number; pos: THREE.Vector3; alive: boolean }>;
   sound(id: PetId, pos: THREE.Vector3): void;
   hearts(pos: THREE.Vector3): void;
+  /** Sentries near a spot come to investigate a bark; returns how many. */
+  distract?(at: THREE.Vector3, radius: number): number;
+  /** Short status line (command feedback). */
+  say?(text: string): void;
 }
 
 class Pet {
@@ -34,6 +38,10 @@ class Pet {
   readonly look = new THREE.Vector3();
   senseT = Math.random();
   readonly side = Math.random() < 0.5 ? -1 : 1;
+  cmd: PetCommand = 'follow';
+  readonly spot = new THREE.Vector3();
+  barked = false;
+  linger = 0;
 
   constructor(readonly id: PetId, group: THREE.Group, at: THREE.Vector3) {
     this.model = new PetModel(id);
@@ -58,10 +66,55 @@ export class Pets {
   constructor(private readonly host: PetHost) {}
 
   /** Your companion (none removes it). */
-  setLocal(id: PetId, at: THREE.Vector3): void {
-    if (this.local?.id === id) return;
+  setLocal(id: PetId, at: THREE.Vector3, outfit: PetOutfit = 'none'): void {
+    if (this.local?.id === id) {
+      this.local.model.setOutfit(outfit);
+      return;
+    }
     this.drop(this.local);
     this.local = id === 'none' ? null : new Pet(id, this.group, this.near(at));
+    this.local?.model.setOutfit(outfit);
+  }
+
+  get localOutfit(): PetOutfit {
+    return this.local?.model.outfitId ?? 'none';
+  }
+
+  get command(): PetCommand {
+    return this.local?.cmd ?? 'follow';
+  }
+
+  private goCool = 0;
+
+  /** Send your pet to a spot: it runs there, sniffs out Yakshas and barks to draw sentries away. */
+  send(at: THREE.Vector3): boolean {
+    const p = this.local;
+    if (!p || this.goCool > 0) return false;
+    this.goCool = PET_GO.cooldown;
+    p.cmd = 'go';
+    p.spot.copy(at);
+    p.barked = false;
+    p.linger = PET_GO.linger;
+    this.host.say?.(`${PETS[p.id].name.split(' ')[0]}: go!`);
+    return true;
+  }
+
+  /** Stay here and keep watch / come back to heel. */
+  toggleStay(): void {
+    const p = this.local;
+    if (!p) return;
+    if (p.cmd === 'stay') {
+      p.cmd = 'follow';
+      this.host.say?.(`${PETS[p.id].name.split(' ')[0]}: heel`);
+    } else {
+      p.cmd = 'stay';
+      p.spot.copy(p.pos);
+      this.host.say?.(`${PETS[p.id].name.split(' ')[0]}: stay and keep watch`);
+    }
+  }
+
+  recall(): void {
+    if (this.local) this.local.cmd = 'follow';
   }
 
   get localPet(): PetId {
@@ -104,14 +157,19 @@ export class Pets {
     for (const p of this.remote.values()) p.happyT = Math.max(p.happyT, 2);
   }
 
-  update(dt: number, owner: PetOwner, remotes: Iterable<{ id: string; pet: PetId; owner: PetOwner }>): void {
+  update(dt: number, owner: PetOwner, remotes: Iterable<{ id: string; pet: PetId; outfit?: PetOutfit; owner: PetOwner }>): void {
+    this.goCool = Math.max(0, this.goCool - dt);
     if (this.local) this.step(this.local, owner, dt, true);
     const seen = new Set<string>();
     for (const r of remotes) {
       if (r.pet === 'none') continue;
       seen.add(r.id);
       let p = this.remote.get(r.id);
-      if (!p) this.remote.set(r.id, (p = new Pet(r.pet, this.group, this.near(r.owner.pos))));
+      if (!p || p.id !== r.pet) {
+        this.drop(p ?? null);
+        this.remote.set(r.id, (p = new Pet(r.pet, this.group, this.near(r.owner.pos))));
+      }
+      p.model.setOutfit(r.outfit ?? 'none');
       this.step(p, r.owner, dt, false);
     }
     for (const [id, p] of this.remote) {
@@ -130,7 +188,8 @@ export class Pets {
     p.happyT = Math.max(0, p.happyT - dt);
     p.alertT = Math.max(0, p.alertT - dt);
     const dOwner = Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z);
-    if (dOwner > PET_CATCHUP && !o.away) {
+    if (p.cmd === 'stay' && dOwner > PET_CATCHUP * 2) p.cmd = 'follow';
+    if (dOwner > PET_CATCHUP && !o.away && p.cmd === 'follow') {
       p.pos.copy(this.near(o.pos));
       p.speed = 0;
     }
@@ -158,9 +217,18 @@ export class Pets {
         }
       }
     }
-    const g = followGoal(o.pos.x, o.pos.z, o.yaw, p.pos.x, p.pos.z, def.follow, p.side);
+    let g = followGoal(o.pos.x, o.pos.z, o.yaw, p.pos.x, p.pos.z, def.follow, p.side);
+    if (p.cmd !== 'follow') {
+      const dist = Math.hypot(p.spot.x - p.pos.x, p.spot.z - p.pos.z);
+      g = { x: p.spot.x, z: p.spot.z, run: p.cmd === 'go', dist };
+      if (p.cmd === 'go' && dist < 1.2) {
+        if (!p.barked) this.arrive(p);
+        p.linger -= dt;
+        if (p.linger <= 0) p.cmd = 'follow';
+      }
+    }
     let want = 0;
-    if (p.alertT > 0) {
+    if (p.alertT > 0 && !(p.cmd === 'go' && !p.barked)) {
       p.yaw = dampAngle(p.yaw, Math.atan2(p.look.x - p.pos.x, p.look.z - p.pos.z), 8, dt);
     } else if (g.dist > 0.6 && !(o.away && dOwner < 6)) {
       want = g.run ? def.speed : Math.min(def.speed, Math.max(1.2, o.speed + g.dist * 0.8));
@@ -179,6 +247,23 @@ export class Pets {
     p.model.root.position.copy(p.pos);
     p.model.root.rotation.y = p.yaw;
     p.model.update(dt, p.speed, p.pose);
+  }
+
+  /** A sent pet reaches its spot: bark (lure sentries) and mark every Yaksha it can smell. */
+  private arrive(p: Pet): void {
+    p.barked = true;
+    p.alertT = 1.6;
+    p.look.set(p.spot.x + Math.sin(p.yaw), p.spot.y, p.spot.z + Math.cos(p.yaw));
+    this.host.sound(p.id, p.pos);
+    const lured = PETS[p.id].id === 'peacock' || PETS[p.id].id === 'cat' ? 0 : this.host.distract?.(p.spot.clone(), PET_GO.bark) ?? 0;
+    let found = 0;
+    for (const e of this.host.threats()) {
+      if (!e.alive || e.pos.distanceTo(p.spot) > PET_GO.sniff) continue;
+      this.sensed.set(e.id, 14);
+      found++;
+    }
+    const name = PETS[p.id].name.split(' ')[0];
+    this.host.say?.(found ? `${name} sniffed out ${found} Yaksha${found === 1 ? '' : 's'}${lured ? ` · ${lured} coming to look` : ''}` : `${name} found nothing`);
   }
 
   clear(): void {
