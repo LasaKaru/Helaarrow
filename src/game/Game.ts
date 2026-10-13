@@ -9,7 +9,7 @@ import { Vehicle, type VehiclePose } from '../vehicles/Vehicle';
 import { isMount } from '../vehicles/VehicleModels';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, setTerrainZone, ZoneId } from '../../shared/terrain';
+import { CITIES, setTerrainZone, terrainNormal, ZoneId } from '../../shared/terrain';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
 import { Loot } from '../combat/Loot';
@@ -50,6 +50,7 @@ import { Notoriety } from './Notoriety';
 import { Ziplines } from './Ziplines';
 import { Chases } from './Chases';
 import { Harbour } from './Harbour';
+import { Atmosphere } from '../render/Atmosphere';
 import { Restoration } from './Restoration';
 import { PETS, PET_GO } from '../../shared/pets';
 import { nearestNode } from '../../shared/civilians';
@@ -234,6 +235,7 @@ export class Game implements GameContext {
   ziplines!: Ziplines;
   chases!: Chases;
   harbour!: Harbour;
+  atmosphere!: Atmosphere;
   restoration!: Restoration;
   private hintScanT = 0;
   voice!: Voice;
@@ -627,6 +629,18 @@ export class Game implements GameContext {
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.atmosphere = new Atmosphere({
+      playerPos: () => self.player.pos,
+      // City streets are paved slabs a little above the ground.
+      groundAt: (x, z) => self.world.heightAt(x, z) + (Math.hypot(x - self.world.city.def.x, z - self.world.city.def.z) < self.world.city.def.r ? 0.09 : 0),
+      flat: (x, z) => {
+        if (self.world.waterAt(x, z) !== null) return false;
+        const n = terrainNormal(x, z);
+        return n[1] > 0.985 && !self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.4, z));
+      },
+      lamps: () => self.civilians.litLampPositions(),
+    }, this.settings.quality === 'low' ? 'low' : this.settings.quality === 'medium' ? 'medium' : 'high');
+    this.scene.add(this.atmosphere.group);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -3352,6 +3366,13 @@ export class Game implements GameContext {
     this.palette.uniforms.uWind.value = 0.85 + Math.sin(this.time * 0.13) * 0.25 + wx.wind * (1.1 + Math.sin(this.time * 1.7) * 0.4);
     this.palette.update(realDt, this.time);
     this.ambient.intensity = 1.6 * (0.75 + 0.25 * this.palette.scalars.light);
+    // Night and weather atmosphere: lantern, lamp lights, ground mist, puddles, lit windows.
+    if (this.atmosphere) {
+      const mix = this.weather.mix;
+      this.atmosphere.update(dt, this.state === 'title' ? 0 : this.palette.night, this.weather.enabled ? mix.rain : 0, this.weather.enabled ? mix.mist : 0, this.palette.current.colors.fog, mix.wind);
+      const win = this.world.city.windowLit;
+      if (win) win.emissive.setRGB(1, 0.55, 0.12).multiplyScalar(THREE.MathUtils.smoothstep(this.palette.night, 0.2, 0.7) * 1.6);
+    }
     this.sun.intensity = 2.2 * this.palette.scalars.light;
 
     if (playing) {

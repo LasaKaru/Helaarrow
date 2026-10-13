@@ -128,6 +128,22 @@ export class Civilians {
   private lit: boolean[] = [];
   private readonly haloGeo = new THREE.SphereGeometry(0.5, 10, 8);
   private readonly haloMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  /** Warm pools of lamplight on the cobbles under lit lamps. */
+  private pools: THREE.Mesh[] = [];
+  private readonly poolGeo = new THREE.CircleGeometry(4.2, 24).rotateX(-Math.PI / 2);
+  private readonly poolMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, map: Civilians.poolTexture() });
+
+  private static poolTexture(): THREE.CanvasTexture {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
   private readonly stickGeo = new THREE.CylinderGeometry(0.014, 0.014, 1, 5);
   private readonly canopyGeo = new THREE.ConeGeometry(0.58, 0.26, 10, 1, true);
   private readonly canopyMats = [0x1a1a1e, 0x1e2a4a, 0x5a1a22, 0x1e3a2a, 0x3a2a1a].map((c) => { const m = toon(c); m.side = THREE.DoubleSide; return m; });
@@ -174,6 +190,11 @@ export class Civilians {
       halo.visible = false;
       this.group.add(halo);
       this.halos.push(halo);
+      const pool = new THREE.Mesh(this.poolGeo, this.poolMat);
+      pool.position.set(x, this.host.groundAt(x, z) + 0.05, z);
+      pool.visible = false;
+      this.group.add(pool);
+      this.pools.push(pool);
       this.lit.push(false);
     }
     this.day = -1;
@@ -187,9 +208,16 @@ export class Civilians {
     }
     this.civs = [];
     for (const h of this.halos) this.group.remove(h);
+    for (const p of this.pools) this.group.remove(p);
     this.halos = [];
+    this.pools = [];
     this.lit = [];
     this.city = null;
+  }
+
+  /** Heads of the lamps lit right now (real lights go on the nearest ones). */
+  litLampPositions(): THREE.Vector3[] {
+    return this.halos.filter((h, i) => this.lit[i] && h.visible).map((h) => h.position);
   }
 
   /** Street lamps lit right now (tests). */
@@ -283,7 +311,9 @@ export class Civilians {
     this.halos.forEach((h, i) => {
       h.visible = this.lit[i] && this.night > 0.1;
       if (h.visible) h.scale.setScalar(flicker * (0.8 + this.night * 0.5));
+      this.pools[i].visible = h.visible;
     });
+    this.poolMat.opacity = Math.min(0.42, this.night * 0.5) * flicker;
   }
 
 

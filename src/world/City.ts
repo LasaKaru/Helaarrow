@@ -26,12 +26,14 @@ export interface CityInfo {
   spots: { x: number; z: number; yaw: number; kind: 'bench' | 'stall' | 'door' | 'plaza' }[];
   /** Street lamps (x, z) the lamplighter walks to at dusk. */
   lamps: [number, number][];
+  /** Windows that glow warm after dark (the game sets the emissive from the night). */
+  windowLit: THREE.MeshToonMaterial | null;
 }
 
 interface Mats {
   wall: THREE.Material; wall2: THREE.Material; wall3: THREE.Material;
   trim: THREE.Material; timber: THREE.Material; roof: THREE.Material; roof2: THREE.Material;
-  window: THREE.Material; door: THREE.Material; street: THREE.Material; curb: THREE.Material;
+  window: THREE.Material; windowLit: THREE.MeshToonMaterial; door: THREE.Material; street: THREE.Material; curb: THREE.Material;
   cityWall: THREE.Material; wood: THREE.Material; hay: THREE.Material; cloth: THREE.Material; cloth2: THREE.Material;
   metal: THREE.Material; clock: THREE.Material; leaf: THREE.Material; rug: THREE.Material;
 }
@@ -40,7 +42,7 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
   const p = k.palette;
   const t = (c: number, blend = 0.18): THREE.MeshToonMaterial => p.blend(toonUnique(c), c, 'stone', blend);
   const base = {
-    window: k.mats.ink, door: t(0x4a2e1e, 0.1), street: t(0x8d8a84, 0.25), curb: t(0x6f6c66, 0.25),
+    window: k.mats.ink, windowLit: toonUnique(0x1a1612, { emissive: 0x000000 }), door: t(0x4a2e1e, 0.1), street: t(0x8d8a84, 0.25), curb: t(0x6f6c66, 0.25),
     wood: k.mats.wood, hay: k.mats.thatch, metal: t(0x2a2a2e, 0.05), clock: t(0xf6f1e0, 0.1), leaf: k.mats.foliage,
     timber: t(0x3a2a1e, 0.05), rug: t(0x8a1f2a, 0.1),
   };
@@ -104,7 +106,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
   const RW = R - 3; // wall radius
   const RR = Math.round(R * 0.58); // ring street radius
   const PL = 13; // plaza half size
-  const info: CityInfo = { def, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [], lamps: [] };
+  const info: CityInfo = { def, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [], lamps: [], windowLit: m.windowLit };
   const footprints: { x: number; z: number; rad: number }[] = [];
   const free = (x: number, z: number, rad: number): boolean => footprints.every((f) => Math.hypot(f.x - x, f.z - z) > f.rad + rad);
   const reserve = (x: number, z: number, rad: number): void => { footprints.push({ x, z, rad }); };
@@ -517,19 +519,20 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
     solid(x, z, wd / 2, dp / 2, yaw, y + H);
     add(m.door, 0, y + 1.2, dp / 2 + 0.03, 1.3, 2.4, 0.08);
   }
-  // Windows on the front (and sides).
+  // Windows on the front (and sides); some homes have their lamps lit after dark.
+  const lit = r() < 0.8;
   for (let fl = 0; fl < floors; fl++) {
     const wy = y + fl * fh + 1.8;
     const n = Math.max(1, Math.floor(wd / 2.4));
     for (let i = 0; i < n; i++) {
       const lx = -wd / 2 + (i + 0.5) * (wd / n);
       if (fl === 0 && Math.abs(lx) < 1.3) continue;
-      add(m.window, lx, wy, dp / 2 + 0.04, 0.9, 1.2, 0.06);
+      add(lit && (i + fl) % 3 !== 2 ? m.windowLit : m.window, lx, wy, dp / 2 + 0.04, 0.9, 1.2, 0.06);
       if (style === 'colonial') for (const sx of [-1, 1]) add(m.timber, lx + sx * 0.7, wy, dp / 2 + 0.06, 0.35, 1.3, 0.05);
       if (style === 'victorian') add(m.trim, lx, wy - 0.7, dp / 2 + 0.1, 1.2, 0.15, 0.2);
     }
-    add(m.window, wd / 2 + 0.04, wy, 0, 0.06, 1.2, 0.9);
-    add(m.window, -wd / 2 - 0.04, wy, 0, 0.06, 1.2, 0.9);
+    add(lit && fl % 2 === 0 ? m.windowLit : m.window, wd / 2 + 0.04, wy, 0, 0.06, 1.2, 0.9);
+    add(lit && fl % 2 === 1 ? m.windowLit : m.window, -wd / 2 - 0.04, wy, 0, 0.06, 1.2, 0.9);
   }
   // Style dressing and roof.
   if (style === 'tudor') {
