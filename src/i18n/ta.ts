@@ -183,4 +183,5 @@ export const TA: Record<string, string> = {
   'Click a binding, then press a key or mouse button (Esc cancels).': 'ஒரு பிணைப்பைச் சொடுக்கி, விசை அல்லது சுட்டிப் பொத்தானை அழுத்து (Esc ரத்து செய்யும்).',
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'இரண்டாம் அடுக்குக்கு LB ஐப் பிடி: முகப் பொத்தான்கள் சக்திகளை ஏவும், D-pad பொருட்களைப் பயன்படுத்தி உணர்ச்சிச் சக்கரத்தைத் திறக்கும். மெனுக்களில்: D-pad நகர்த்தும், A தேர்வு, B பின். வரைபடத்தில்: இடது stick நகர்த்தும், triggers பெரிதாக்கும், A குறியிடும்.',
   'Skip tutorial': 'பயிற்சியைத் தவிர்',
+  'Adaptive soundtrack': 'தகவமைக்கும் இசை',
 };

@@ -183,4 +183,5 @@ export const HI: Record<string, string> = {
   'Click a binding, then press a key or mouse button (Esc cancels).': 'किसी बाइंडिंग पर क्लिक करें, फिर कोई कुंजी या माउस बटन दबाएँ (Esc रद्द करता है)।',
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'दूसरी परत के लिए LB दबाए रखें: फ़ेस बटन शक्तियाँ चलाते हैं, D-pad सामान इस्तेमाल करता है और भाव चक्र खोलता है। मेनू में: D-pad चलाता है, A चुनता है, B वापस। नक्शे पर: बायाँ stick खिसकाता है, triggers ज़ूम करते हैं, A निशान लगाता है।',
   'Skip tutorial': 'प्रशिक्षण छोड़ें',
+  'Adaptive soundtrack': 'अनुकूली संगीत',
 };

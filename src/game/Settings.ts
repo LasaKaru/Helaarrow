@@ -33,6 +33,8 @@ export interface Settings {
   twitchChannel: string;
   /** Streamer privacy: hide room codes on screen. */
   hideRoomCodes: boolean;
+  /** Adaptive score; off = drums-only bed (README §21.2). */
+  adaptiveMusic: boolean;
   /** Interface language (README §20). */
   language: Lang;
   cameraShake: boolean;
@@ -78,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   twitchChannel: '',
   hideRoomCodes: false,
   language: 'en',
+  adaptiveMusic: true,
   cameraShake: true,
   headBob: true,
   damageNumbers: true,

@@ -3,10 +3,13 @@
  * Audio API, so the game ships without audio files and each sound varies a
  * little every time it plays.
  *
- * Music: a percussion engine inspired by Sri Lankan Geta Bera / Yak Bera
- * drumming over a pentatonic flute drone. Intensity (driven by combat)
- * layers in the war drums.
+ * Music: an adaptive procedural score (see Music.ts) — Geta Bera / Yak Bera
+ * drums, flute and strings in each zone's scale, moving between cues as the
+ * game state changes.
  */
+import { MusicDirector } from './Music';
+import { pickCue, type MusicState, type Stinger } from '../../shared/music';
+
 export class GameAudio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -18,12 +21,9 @@ export class GameAudio {
   private rain = 0;
   private gust = 0;
   private drawNode: { src: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
-  private nextBeat = 0;
-  private beat = 0;
-  intensity = 0;
-  private targetIntensity = 0;
-  private droneOsc: OscillatorNode[] = [];
-  private droneGain!: GainNode;
+  music_: MusicDirector | null = null;
+  private zone = 0;
+  private adaptive = true;
   private volumes = { master: 0.8, music: 0.5, sfx: 0.9 };
   private duck = 1;
 
@@ -82,27 +82,9 @@ export class GameAudio {
     rain.connect(rf).connect(this.rainGain).connect(this.sfx);
     rain.start(0, 0.7);
 
-    // Drone: a quiet open fifth with slow vibrato (the "flute bed").
-    this.droneGain = ctx.createGain();
-    this.droneGain.gain.value = 0.0;
-    this.droneGain.connect(this.music);
-    for (const f of [146.83, 220.0, 293.66]) {
-      const o = ctx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = f;
-      const vib = ctx.createOscillator();
-      vib.frequency.value = 4.5 + Math.random();
-      const vg = ctx.createGain();
-      vg.gain.value = 1.2;
-      vib.connect(vg).connect(o.frequency);
-      vib.start();
-      const g = ctx.createGain();
-      g.gain.value = 0.18;
-      o.connect(g).connect(this.droneGain);
-      o.start();
-      this.droneOsc.push(o);
-    }
-    this.nextBeat = ctx.currentTime + 0.2;
+    this.music_ = new MusicDirector(ctx, this.music, this.noiseBuf);
+    this.music_.setZone(this.zone);
+    this.music_.adaptive = this.adaptive;
   }
 
   setVolumes(master: number, music: number, sfx: number): void {
@@ -124,8 +106,29 @@ export class GameAudio {
     this.applyVolumes();
   }
 
-  setIntensity(v: number): void {
-    this.targetIntensity = Math.max(0, Math.min(1, v));
+  /** Tell the score what the game is doing; it picks the cue and intensity. */
+  setMusic(state: MusicState): void {
+    const { cue, intensity } = pickCue(state);
+    this.music_?.set(cue, intensity);
+  }
+
+  setZone(zone: number): void {
+    this.zone = zone;
+    this.music_?.setZone(zone);
+  }
+
+  /** Off = drums-only bed (Settings). */
+  setAdaptiveMusic(on: boolean): void {
+    this.adaptive = on;
+    if (this.music_) this.music_.adaptive = on;
+  }
+
+  stinger(kind: Stinger): void {
+    this.music_?.stinger(kind);
+  }
+
+  get musicCue(): string {
+    return this.music_?.cue ?? 'silence';
   }
 
   suspend(): void {
@@ -317,9 +320,10 @@ export class GameAudio {
     this.tone(196 * 1.5, 1.2, 0.08, 'sine');
   }
 
-  victory(): void {
+  victory(stinger: Stinger = 'victory'): void {
     this.onCue?.('[Victory drums]');
-    [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.6, 0.1, 'triangle', undefined, i * 0.12));
+    [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.6, 0.05, 'triangle', undefined, i * 0.12));
+    this.stinger(stinger);
   }
 
   /** Tuk-tuk style double beep. */
@@ -372,9 +376,8 @@ export class GameAudio {
   titleSlam(): void {
     const ctx = this.ctx;
     if (!ctx) return;
-    const t = ctx.currentTime;
-    this.drum(t, 48, 1.4, 0.7);
-    this.drum(t + 0.02, 96, 0.5, 0.35);
+    this.tone(86, 1.4, 0.7, 'sine', 48, 0, this.music);
+    this.tone(172, 0.5, 0.35, 'sine', 96, 0.02, this.music);
     this.noise(1.6, 5200, 0.7, 0.22, 'highpass', 2600, this.music);
     this.tone(146.83, 1.8, 0.16, 'sawtooth', 220, 0.05, this.music);
     this.tone(220, 1.6, 0.12, 'triangle', 293.66, 0.12, this.music);
@@ -394,38 +397,6 @@ export class GameAudio {
   inkSwap(i: number): void {
     this.noise(0.4, 900 + i * 300, 1.5, 0.15, 'bandpass', 3000);
     this.tone([392, 330, 494, 587][i] ?? 440, 0.3, 0.07, 'triangle');
-  }
-
-  // --- Music -------------------------------------------------------------------------------
-  private drum(t: number, freq: number, decay: number, gain: number): void {
-    const ctx = this.ctx!;
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(freq * 1.8, t);
-    o.frequency.exponentialRampToValueAtTime(freq, t + 0.03);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-    o.connect(g).connect(this.music);
-    o.start(t);
-    o.stop(t + decay + 0.05);
-  }
-
-  private slap(t: number, gain: number): void {
-    const ctx = this.ctx!;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuf;
-    const f = ctx.createBiquadFilter();
-    f.type = 'bandpass';
-    f.frequency.value = 2200;
-    f.Q.value = 1.2;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(gain, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    src.connect(f).connect(g).connect(this.music);
-    src.start(t, Math.random());
-    src.stop(t + 0.1);
   }
 
   /** Weather beds: rain hiss (0..1) and extra wind (0..1). */
@@ -451,27 +422,7 @@ export class GameAudio {
     if (!ctx) return;
     this.rainGain.gain.setTargetAtTime(this.rain * 0.13, ctx.currentTime, 0.8);
     windStrength += this.gust * 1.6;
-    this.intensity += (this.targetIntensity - this.intensity) * Math.min(1, dt * 0.8);
     this.windGain.gain.setTargetAtTime(0.03 + windStrength * 0.04, ctx.currentTime, 0.5);
-    this.droneGain.gain.setTargetAtTime(0.12 + this.intensity * 0.05, ctx.currentTime, 1);
-    // Schedule a 16-step pattern slightly ahead of time.
-    const bpm = 92 + this.intensity * 40;
-    const step = 60 / bpm / 4;
-    // Geta Bera-inspired pattern: bass on the "dhoom", slaps on "ta".
-    const bass = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0];
-    const slap = [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1];
-    while (this.nextBeat < ctx.currentTime + 0.12) {
-      const i = this.beat % 16;
-      const lvl = this.intensity;
-      if (lvl > 0.05) {
-        if (bass[i]) this.drum(this.nextBeat, 62, 0.35, 0.35 * lvl);
-        if (slap[i] && lvl > 0.3) this.slap(this.nextBeat, 0.12 * lvl);
-        if (i % 4 === 0 && lvl > 0.6) this.drum(this.nextBeat, 140, 0.15, 0.12 * lvl);
-      } else if (i === 0 && this.beat % 64 === 0) {
-        this.drum(this.nextBeat, 70, 0.8, 0.08);
-      }
-      this.nextBeat += step;
-      this.beat++;
-    }
+    this.music_?.update(dt);
   }
 }

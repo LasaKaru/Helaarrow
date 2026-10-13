@@ -252,6 +252,7 @@ export class Game implements GameContext {
     this.scene.add(this.sky.group);
     this.zoneMats = createZoneMaterials(this.palette);
     setTerrainZone(this.zone.id);
+    this.audio.setZone(this.zone.id);
     this.palette.setZone(this.zone);
     this.world = new World(this.palette, this.zone, this.zoneMats);
     this.scene.add(this.world.group);
@@ -299,7 +300,7 @@ export class Game implements GameContext {
       onInkChange: (ink) => this.onInkChange(ink),
       onBash: (p, f) => this.onBash(p, f),
       onCrowLanding: (p) => this.onCrowLanding(p),
-      onDowned: () => this.hud.showBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last banner…'),
+      onDowned: () => this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last banner…'),
       onMessage: (t) => this.hud.toast(t),
     });
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
@@ -781,6 +782,7 @@ export class Game implements GameContext {
           this.postScore('endless-best', wave);
         }
         this.hud.showBanner(total ? `WAVE ${wave} / ${total}` : `WAVE ${wave}`, `${this.enemyLabel(true)} pour from the red stains`);
+        this.audio.stinger('wave');
       },
       onCaptured: () => this.onSiteCaptured(),
       onBossSpawn: () => this.onBossSpawn(),
@@ -840,6 +842,7 @@ export class Game implements GameContext {
     this.loot.clear();
     this.zone = zoneById(id);
     setTerrainZone(this.zone.id);
+    this.audio.setZone(this.zone.id);
     this.palette.setZone(this.zone);
     this.scene.remove(this.world.group);
     this.world.dispose();
@@ -1063,7 +1066,6 @@ export class Game implements GameContext {
     this.player.setInk(0);
     this.attract.start();
     this.palette.setInk(0, true);
-    this.audio.setIntensity(0);
   }
 
   // --- Online ---------------------------------------------------------------------------------
@@ -1185,6 +1187,7 @@ export class Game implements GameContext {
     for (const ws of res.waveStarted) {
       const total = this.siege.mode === 'endless' ? 0 : WAVES_PER_SITE;
       this.hud.showBanner(total ? `WAVE ${ws.wave} / ${total}` : `WAVE ${ws.wave}`, `${this.enemyLabel(true)} pour from the red stains`);
+      this.audio.stinger('wave');
       this.audio.horn();
     }
     for (let i = 0; i < res.captured.length; i++) this.onSiteCaptured();
@@ -1347,6 +1350,7 @@ export class Game implements GameContext {
   private onBossPhase(phase: number, pos: THREE.Vector3): void {
     const roman = ['', 'I', 'II', 'III'][phase] ?? String(phase);
     this.hud.showBanner(`PHASE ${roman}`, PHASE_LINES[this.zone.id][phase - 1] ?? '', 3);
+    this.audio.stinger('phase');
     this.audio.horn();
     this.shake(0.5);
     this.flash = Math.max(this.flash, 0.4);
@@ -1491,7 +1495,7 @@ export class Game implements GameContext {
     if (this.colossus.phase === 'idle' && this.siege.mode === 'campaign') this.colossusT = 70;
     window.setTimeout(() => this.saveNow(), 0);
     this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
-    this.audio.victory();
+    this.audio.victory('banner');
     this.player.heal(PLAYER_MAX_HEALTH);
     this.player.addInk(100);
     for (const s of this.siege.sites) {
@@ -1575,6 +1579,7 @@ export class Game implements GameContext {
     this.hud.showDamageNumbers = s.damageNumbers;
     this.hud.showFps = s.showFps;
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
+    this.audio.setAdaptiveMusic(s.adaptiveMusic);
     if (this.powers) this.powers.loadout = [...s.loadout.slice(0, 3), 'thunder'] as AbilityId[];
     const q = QUALITY_PRESETS[s.quality];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale * this.dynScale);
@@ -1949,7 +1954,8 @@ export class Game implements GameContext {
       this.warEnded = true;
       const title = st.winner === 2 ? 'DRAW' : st.winner === me ? 'VICTORY' : 'DEFEAT';
       this.hud.showBanner(title, `Blue ${Math.floor(st.score[0])} · Crimson ${Math.floor(st.score[1])}`, 5);
-      this.audio.victory();
+      if (st.winner === me) this.audio.victory();
+      else this.audio.stinger('defeat');
       if (st.winner === me) this.gainXp(400);
       window.setTimeout(() => {
         if (this.state !== 'playing') return;
@@ -2186,10 +2192,13 @@ export class Game implements GameContext {
     this.profile.onAchievement = (a) => {
       this.hud.achievement(a.icon, a.name, a.text);
       void native()?.unlockAchievement(a.id);
-      this.audio.victory();
+      this.audio.victory('achievement');
     };
     this.profile.onDiscover = (e) => {
-      if (this.state !== 'title') this.hud.toast(`📖 Codex: ${e.title}`);
+      if (this.state !== 'title') {
+        this.hud.toast(`📖 Codex: ${e.title}`);
+        this.audio.stinger('discovery');
+      }
     };
     this.challenges.onComplete = (c, weekly) => {
       this.profile.add('challenge');
@@ -2249,7 +2258,7 @@ export class Game implements GameContext {
       const lvl = this.progression.level(hero);
       this.profile.add('level', lvl);
       this.hud.showBanner(`LEVEL ${lvl}`, `${heroById(hero).name} earned ${gained > 1 ? `${gained} skill points` : 'a skill point'} — [${this.keyFor('skills')}] Hero Skills`, 3.5);
-      this.audio.victory();
+      this.audio.victory('levelup');
       this.effects.ring(this.player.pos, 4, 0x5a3fd6, 0.8);
       this.effects.spawnBeam(this.player.pos, 20, 1.2, 0x8f6bff);
       this.refreshStats();
@@ -2962,21 +2971,35 @@ export class Game implements GameContext {
     return arrows[idx];
   }
 
+  private downedBanner(text: string, sub: string): void {
+    this.hud.showBanner(text, sub);
+    this.audio.stinger('defeat');
+  }
+
   private updateAudio(dt: number): void {
-    let intensity = this.intro ? this.introMusic : this.attract.mode === 'fight' ? 0.2 : 0;
     this.audio.setSfxDuck(this.state === 'title' && !this.intro ? 0.35 : 1);
+    let near = 0, alive = 0;
     if (this.state !== 'title') {
-      if (this.siege.phase === 'boss') intensity = 1;
-      else if (this.siege.phase === 'siege') intensity = 0.55 + Math.min(0.35, this.enemies.aliveCount * 0.05);
-      else {
-        let near = 0;
-        for (const e of this.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(this.player.pos) < 40) near++;
-        intensity = near > 0 ? 0.35 : 0;
+      for (const e of this.enemies.enemies.values()) {
+        if (!e.alive) continue;
+        alive++;
+        if (e.pos.distanceTo(this.player.pos) < 40) near++;
       }
     }
-    // The Perahera brings its own drums.
-    if (this.festivals.kind === 'perahera' && this.state === 'playing') intensity = Math.max(intensity, 0.85);
-    this.audio.setIntensity(intensity);
+    // Adaptive score (README §21.2): the shared rules turn game state into a cue.
+    this.audio.setMusic({
+      title: this.state === 'title',
+      intro: this.intro ? this.introMusic : null,
+      cutscene: this.cutscene.active || this.replay.playing,
+      boss: this.state !== 'title' && (this.siege.phase === 'boss' || this.colossus.active),
+      siege: this.state !== 'title' && this.siege.phase === 'siege',
+      war: this.state !== 'title' && this.siege.mode === 'war',
+      nearEnemies: near,
+      aliveEnemies: alive,
+      festival: this.state === 'playing' ? this.festivals.kind : null,
+      night: this.palette.night,
+      paused: this.state === 'paused',
+    });
     const v = this.player.vehicle;
     this.audio.engine(v && this.state === 'playing' ? Math.min(1, v.speed / v.spec.maxSpeed) : null);
     this.hud.setSpeed(v ? Math.round(v.speed * 3.6) : null, v?.drifting ?? false);

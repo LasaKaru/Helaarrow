@@ -183,4 +183,5 @@ export const SI: Record<string, string> = {
   'Click a binding, then press a key or mouse button (Esc cancels).': 'බැඳීමක් ක්ලික් කර, යතුරක් හෝ මූසික බොත්තමක් ඔබන්න (Esc අවලංගු කරයි).',
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'දෙවන ස්තරය සඳහා LB අල්ලාගෙන සිටින්න: මුහුණත බොත්තම් බලයන් භාවිත කරයි, D-pad බඩු භාවිත කර හැඟීම් රෝදය විවෘත කරයි. මෙනු තුළ: D-pad චලනය, A තේරීම, B ආපසු. සිතියමේ: වම් stick චලනය, triggers විශාලනය, A ලකුණක් තබයි.',
   'Skip tutorial': 'පුහුණුව මඟහරින්න',
+  'Adaptive soundtrack': 'අනුවර්තී සංගීතය',
 };
