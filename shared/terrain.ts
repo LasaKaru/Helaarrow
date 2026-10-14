@@ -516,7 +516,7 @@ function himalBase(x: number, z: number): number {
   h += smoothstep(200, 420, z) * (30.0 + 10.0 * Math.sin(x * 0.011));
   const dc = Math.hypot(x - H.crag[0], z - H.crag[1]);
   h += (1.0 - smoothstep(25, 110, dc)) * 50.0;
-  h = flatten(h, x, z, H.ledge[0], H.ledge[1], 12, 18, H.ledgeTop);
+  h = flatten(h, x, z, H.ledge[0], H.ledge[1], 20, 30, H.ledgeTop);
   // The gorge: its bed carved down to a fixed level below the water.
   const rd = Math.abs(z - (H.riverZ + H.riverAmp * Math.sin(x * H.riverFreq)));
   h = mix(h, H.riverBed, Math.exp(-(rd / 12) * (rd / 12)));
@@ -999,7 +999,7 @@ float tHimal(vec2 p) {
   h += smoothstep(200.0, 420.0, p.y) * (30.0 + 10.0 * sin(p.x * 0.011));
   float dc = length(p - vec2(${f(HIMAL.crag[0])}, ${f(HIMAL.crag[1])}));
   h += (1.0 - smoothstep(25.0, 110.0, dc)) * 50.0;
-  h = tFlatten(h, p, vec2(${f(HIMAL.ledge[0])}, ${f(HIMAL.ledge[1])}), 12.0, 18.0, ${f(HIMAL.ledgeTop)});
+  h = tFlatten(h, p, vec2(${f(HIMAL.ledge[0])}, ${f(HIMAL.ledge[1])}), 20.0, 30.0, ${f(HIMAL.ledgeTop)});
   float rd = abs(p.y - (${f(HIMAL.riverZ)} + ${f(HIMAL.riverAmp)} * sin(p.x * ${f(HIMAL.riverFreq)})));
   h = mix(h, ${f(HIMAL.riverBed)}, exp(-(rd / 12.0) * (rd / 12.0)));
   float e = length(vec2((p.x - ${f(HIMAL.lake[0])}) / ${f(HIMAL.lakeA)}, (p.y - ${f(HIMAL.lake[1])}) / ${f(HIMAL.lakeB)}));

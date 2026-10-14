@@ -71,17 +71,20 @@ function buildTigersNest(k: ZoneKit, m: HMats): void {
   const g = HIMAL.ledgeTop;
   const B = k.batch;
   // The sheer face of the crag behind the ledge.
-  B.add(roughen(new THREE.BoxGeometry(1, 1, 1, 4, 6, 2), 0.12, 61, 0.05), m.rock, lx, g + 22, lz + 18, 0, 0.1, 0, 46, 60, 16);
-  k.colliders.add({ kind: 'box', x: lx, z: lz + 18, hx: 23, hz: 8, yaw: 0.1, y0: g - 30, y1: g + 52 });
+  const crags: [number, number, number, number, number][] = [[0, 26, 10, 26, 61], [-16, 27, 20, 18, 62], [16, 27, 16, 20, 63], [-4, 30, 40, 20, 64], [6, 32, 58, 14, 65]];
+  for (const [dx, dz, dy, r, seed] of crags) {
+    B.add(roughen(new THREE.DodecahedronGeometry(1, 1), 0.22, seed, 0.18), m.rock, lx + dx, g + dy, lz + dz, 0, seed * 0.05, 0, r, r * 1.3, r * 0.42);
+  }
+  k.colliders.add({ kind: 'box', x: lx, z: lz + 27, hx: 24, hz: 9, yaw: 0, y0: g - 30, y1: g + 64 });
   // Temples stepping along the ledge and up the cliff, gilded roofs catching the sun.
-  temple(k, m, lx, g, lz + 4, 11, 7, 7, 0, true);
-  temple(k, m, lx - 9, g + 2.5, lz + 7, 7, 6, 6, 0.15, false);
-  temple(k, m, lx + 9, g + 4, lz + 7.5, 6, 6, 8, -0.1, true);
-  temple(k, m, lx + 2, g + 9, lz + 9.2, 6, 4, 5, 0, false);
+  temple(k, m, lx, g, lz - 2, 11, 7, 7, 0, true);
+  temple(k, m, lx - 10, g, lz + 2, 7, 6, 8.5, 0.15, false);
+  temple(k, m, lx + 10, g, lz + 2.5, 6, 6, 11, -0.1, true);
+  temple(k, m, lx + 1, g, lz + 7, 8, 5, 14, 0, false);
   // Stilted balconies on timber brackets over the drop.
-  B.add(BOX, m.timber, lx, g + 3.4, lz - 0.6, 0, 0, 0, 10, 0.25, 2.4);
-  for (let i = -2; i <= 2; i++) B.add(BOX, m.timber, lx + i * 2.2, g + 2.4, lz - 0.6, 0.5, 0, 0, 0.2, 2.2, 0.2);
-  k.colliders.add({ kind: 'box', x: lx, z: lz - 0.6, hx: 5, hz: 1.2, yaw: 0, y0: g + 3.2, y1: g + 3.55 });
+  B.add(BOX, m.timber, lx, g + 3.4, lz - 7.4, 0, 0, 0, 10, 0.25, 2.4);
+  for (let i = -2; i <= 2; i++) B.add(BOX, m.timber, lx + i * 2.2, g + 2.4, lz - 7.4, 0.5, 0, 0, 0.2, 2.2, 0.2);
+  k.colliders.add({ kind: 'box', x: lx, z: lz - 7.4, hx: 5, hz: 1.2, yaw: 0, y0: g + 3.2, y1: g + 3.55 });
   flagLine(B, m, lx - 14, g + 14, lz + 10, lx + 16, g + 10, lz + 8, 3, 30);
   flagLine(B, m, lx - 6, g + 6, lz - 2, lx - 24, g - 10, lz - 26, 2, 22);
   k.avoid.push([lx, lz, 24]);

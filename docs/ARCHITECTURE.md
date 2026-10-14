@@ -111,12 +111,14 @@ src/
     zones/khmer.ts      Shared Khmer pieces: lotus-bud prangs, Bayon tower faces, naga balustrades
     zones/angkor.ts     Temple-mountain and moat, Bayon, Ta Prohm, Elephant Terrace, Bakheng, Gate of
                         Faces, floating village; monsoon floods (kit.waterOffset)
-    Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe, stilt houses; paddies or fields, well,
+    zones/himalaya.ts   Tiger's Nest, White Dzong, Great Chorten, walkable rope bridges, mani wall,
+                        glacier, a recurring avalanche, the Windhorse Plateau
+    Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe, stilt, stone, tent; paddies or fields, well,
                         water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
-    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala / oasis / Khmer): streets, wall and
+    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala / oasis / Khmer / dzong): streets, wall and
                         gatehouses, landmarks with viewpoint summits and hay carts, houses
                         (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material
