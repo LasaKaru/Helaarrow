@@ -219,6 +219,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Ink reactions:** combining inks on one Yaksha triggers steam, wildfire, overgrowth, shatter, pinned or thorns.
 - **Powers and sigils:** five powers (choose three) plus the Thunder Sigil ultimate. Brush Sigils are shapes you draw to cast.
 - **Sanni-mask Yakshas:** six masks (Naga, Gini Jala, Kora, Bihiri, Maru, Deva) with their own traits. Attacks are telegraphed.
+- **Eastern enemy families:** out east the Blot draws each land’s own folk demons instead of masked Yakshas, each with its own colours, head and names for the grunt, brute and thrower, and one trait. **Oni** in Yamato (blue, red and yellow, two horns) enrage below 40% health and move 35% faster. **Dokkaebi** in Joseon (one horn) vanish and reappear six metres closer. **Ghuls** on the Silk Road (sand-wrapped) heal 20% whenever a blow lands. **Naga** in Angkor (cobra hood) shed their skin once when brought low, healing back to 60% and washing off ink marks. **Migoi** in the Himalaya (white fur, ram horns) can’t be rooted and shake off burns twice as fast. Wardens keep their own look; each family has a codex entry.
 - **Stealth:** camp garrisons, raid guards and story targets are sentries. They patrol, see in a cone (blocked by buildings, shorter at night and in mist) and hear sprinting. A filling **?** over a sentry turns into a red **!** when you are spotted; it calls nearby guards and gives up if you hide or get away. Crouching, hay carts and crowds keep you hidden. Silent takedowns and air assassinations work on anyone who has not seen you.
 - **Assassination contracts:** Act V targets are masked lieutenants with a sentry guard and a red marker. Killing one unseen pays a bonus.
 - **Voiced cutscenes:** lines are spoken in your language when a voice is installed, each speaker with their own voice, with an ink name plate and typed-out subtitles; mouths move while characters talk.
@@ -275,6 +276,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Ten zones with analytic terrain (CPU + identical GLSL), water, roads, zone palettes, procedural landmarks (Sri Lanka + world wonders), LOD and impostors | ✅ |
 | Procedural humanoid rig with IK, parkour poses, emotes; twelve heroes; wardrobe; skill trees and XP | ✅ |
 | Yakshas with Sanni masks, telegraphs, ink reactions; phased Wardens; the Colossus event | ✅ |
+| Eastern enemy families (Oni, Dokkaebi, Ghul, Naga, Migoi) with looks and traits | ✅ |
 | Story chapters + cutscenes, tutorial, missions, festivals, wildlife, weather, day/night | ✅ |
 | Five vehicles, the harbour sloop, mounts (horse, carriage, elephant), train, crow flight, swimming, parkour | ✅ |
 | Inventory, gear upgrades, crafting, salvage, merchant | ✅ |

@@ -4,6 +4,7 @@ import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
 import { YakshaModel } from '../characters/YakshaModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
+import type { FamilyDef } from '../../shared/families';
 import { ENEMIES, EnemyKind, type EnemyDef } from '../../shared/rules';
 import { terrainHeight } from '../../shared/terrain';
 import { flat } from '../render/Materials';
@@ -123,14 +124,22 @@ export class Yaksha {
   private readonly barFill: THREE.Mesh;
   private flinch = 0;
 
-  constructor(readonly id: number, readonly kind: EnemyKind, scene: THREE.Object3D) {
+  /** Eastern family (F26): its look, name and trait (null for Sanni Yakshas and Wardens). */
+  readonly family: FamilyDef | null;
+  /** Family trait state: blink cooldown, skin shed. */
+  blinkT = 3 + Math.random() * 3;
+  shed = false;
+
+  constructor(readonly id: number, readonly kind: EnemyKind, scene: THREE.Object3D, family: FamilyDef | null = null) {
     this.def = ENEMIES[kind];
     this.hp = this.def.hp;
     this.maxHp = this.def.hp;
+    this.family = kind === EnemyKind.Warden ? null : family;
     const look = LOOKS[kind];
+    const fam = (this.family?.looks as [number, number][] | undefined)?.[kind];
     this.model = new YakshaModel({
-      scale: this.def.scale, body: look.body, armor: look.armor,
-      weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: look.crown,
+      scale: this.def.scale, body: fam?.[0] ?? look.body, armor: fam?.[1] ?? look.armor,
+      weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: this.family ? 0 : look.crown, head: this.family?.head,
     });
     scene.add(this.model.root);
     this.sceneRef = scene;

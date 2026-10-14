@@ -2494,6 +2494,8 @@ export class Game implements GameContext {
     const drop = rollLoot(tier, Math.random);
     if (drop) this.loot.dropItem(e.pos, drop);
     this.profile.discover(`yaksha-${['grunt', 'brute', 'thrower', 'warden'][e.kind] ?? 'grunt'}`);
+    const fam = this.enemies.enemies.get(e.id)?.family;
+    if (fam) this.profile.discover(`family-${fam.id}`);
     const chatName = this.stream.nameOf(e.id);
     if (chatName) this.hud.feedLine(`📺 ${chatName}'s Yaksha was banished`);
     // Crafting materials go straight into the bag (README §22.3).

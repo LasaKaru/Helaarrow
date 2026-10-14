@@ -3,6 +3,7 @@ import { Humanoid, YAKSHA_DIMS, type AnimInput } from './Humanoid';
 import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
 import { toonUnique, flat } from '../render/Materials';
 import type { MaskDef } from '../../shared/masks';
+import type { HeadStyle } from '../../shared/families';
 
 export interface YakshaLook {
   scale: number;
@@ -10,6 +11,8 @@ export interface YakshaLook {
   armor: number;
   weapon: 'club' | 'rock';
   crownSpikes: number;
+  /** Eastern families (F26) wear their own heads; default two horns. */
+  head?: HeadStyle;
 }
 
 /**
@@ -91,9 +94,30 @@ export class YakshaModel {
       const sp = add(r.head, new THREE.ConeGeometry(0.02, 0.1 + (k % 2) * 0.04, 5), armorDark, Math.sin(a) * 0.085, 0.19, Math.cos(a) * 0.085);
       sp.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
     }
-    for (const s of [1, -1]) {
-      const horn = add(r.head, new THREE.ConeGeometry(0.03, 0.22, 6), armorDark, s * 0.09, 0.17, -0.01);
-      horn.rotation.set(0.2, 0, -s * 0.75);
+    const head = look.head ?? 'horns';
+    if (head === 'horns') {
+      for (const s of [1, -1]) {
+        const horn = add(r.head, new THREE.ConeGeometry(0.03, 0.22, 6), armorDark, s * 0.09, 0.17, -0.01);
+        horn.rotation.set(0.2, 0, -s * 0.75);
+      }
+    } else if (head === 'one-horn') {
+      // Dokkaebi: a single horn from the brow, and a shaggy topknot.
+      add(r.head, new THREE.ConeGeometry(0.035, 0.24, 6), armorDark, 0, 0.24, 0.03).rotation.x = 0.25;
+      add(r.head, new THREE.SphereGeometry(0.06, 8, 6), armorDark, 0, 0.18, -0.07, 1.2, 0.8, 1);
+    } else if (head === 'ram') {
+      // Migoi: curled ram horns and a shaggy mane.
+      for (const s of [1, -1]) {
+        const curl = add(r.head, new THREE.TorusGeometry(0.065, 0.028, 6, 12, Math.PI * 1.6), armorDark, s * 0.14, 0.15, -0.01);
+        curl.rotation.set(0, s * Math.PI / 2, 0.4);
+      }
+      add(r.head, sphereShell(0.135, Math.PI, Math.PI, 0, Math.PI * 0.7), body, 0, 0.07, -0.02, 1.05, 1.2, 1);
+    } else if (head === 'hood') {
+      // Naga: a spread cobra hood behind the head.
+      add(r.head, sphereShell(0.2, Math.PI, Math.PI, 0, Math.PI * 0.8), mat(look.armor, THREE.DoubleSide), 0, 0.05, -0.05, 0.95, 1.3, 0.35);
+    } else if (head === 'wrap') {
+      // Ghul: a sand-wrap round the brow, its tail hanging down the back.
+      add(r.head, new THREE.TorusGeometry(0.1, 0.03, 6, 16), armorDark, 0, 0.14, 0, 1, 1, 0.95).rotation.x = Math.PI / 2;
+      add(r.head, new THREE.BoxGeometry(0.06, 0.22, 0.015), armorDark, 0, 0.02, -0.11).rotation.x = 0.2;
     }
 
     // Arms and legs (long, thin).

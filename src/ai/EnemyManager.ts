@@ -3,6 +3,7 @@ import { BossDirector, Hazards } from './Boss';
 import { MARK_TIME, react, type ReactionDef } from '../../shared/reactions';
 import { curseEffects } from '../../shared/modifiers';
 import { MASKS, packMask, unpackMask } from '../../shared/masks';
+import { FAMILY_TUNING as FT, familyFor } from '../../shared/families';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
 import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
@@ -98,7 +99,7 @@ export class EnemyManager {
   }
 
   spawn(kind: EnemyKind, x: number, z: number, siteId = -1, mask?: number): Yaksha {
-    const e = new Yaksha(this.nextId++, kind, this.ctx.scene);
+    const e = new Yaksha(this.nextId++, kind, this.ctx.scene, familyFor(this.zoneId));
     e.pos.set(x, terrainHeight(x, z), z);
     e.siteId = siteId;
     e.yaw = Math.random() * Math.PI * 2;
@@ -106,7 +107,8 @@ export class EnemyManager {
     this.enemies.set(e.id, e);
     if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
     else if (mask !== undefined) e.setMask(mask);
-    else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || Math.random() < this.maskChance)) e.setMask(Math.floor(Math.random() * MASKS.length));
+    // Eastern families (F26) are their own demons: no Sanni masks unless a curse or a champion says so.
+    else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || (!e.family && Math.random() < this.maskChance))) e.setMask(Math.floor(Math.random() * MASKS.length));
     // New Game+ (F21): every cycle adds health (a little less for the Wardens, whose fights are long already).
     if (this.ctx.isAuthority && EnemyManager.ngPlus > 0) {
       e.maxHp *= 1 + (kind === EnemyKind.Warden ? 0.35 : 0.5) * EnemyManager.ngPlus;
@@ -335,6 +337,15 @@ export class EnemyManager {
     const heavy = head || dmg >= 100 || ink === 9;
     e.hitReact(dir, head ? 0.5 : heavy ? 0.4 : 0.22);
     if (ink === 1 && !reacted && e.maskDef?.trait !== 'fireproof') e.burning = Math.max(e.burning, 4);
+    // Naga shed their skin once when brought low (F26).
+    if (e.family?.trait === 'shed' && !e.shed && e.hp > 0 && e.hp < e.maxHp * FT.shedAt) {
+      e.shed = true;
+      e.hp = e.maxHp * FT.shedTo;
+      e.burning = 0;
+      e.soak = 0;
+      this.ctx.effects.ring(e.pos, 2.4 * e.def.scale, 0x2f7a4a, 0.5);
+      this.ctx.effects.bubbleBurst(e.pos.clone().setY(e.pos.y + e.def.scale), 12, 0.6 * e.def.scale);
+    }
     if (ink === 2 && !reacted) e.soak = MARK_TIME + EnemyManager.skill.markTime;
     if (ink === 3 && !reacted) e.seed = MARK_TIME + EnemyManager.skill.markTime;
     if (reacted) this.reaction(reacted, e, by);
@@ -529,7 +540,7 @@ export class EnemyManager {
     e.reactCool = Math.max(0, e.reactCool - dt);
     if (EnemyManager.curse.regen > 0 && e.alive) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * EnemyManager.curse.regen * dt);
     if (e.burning > 0) {
-      e.burning -= dt * EnemyManager.weather.burnDecay;
+      e.burning -= dt * EnemyManager.weather.burnDecay * (e.family?.trait === 'frostborn' ? FT.frostBurn : 1);
       e.hp -= 11 * dt;
       if (e.hp <= 0) {
         this.kill(e, e.lastHitBy);
@@ -537,10 +548,14 @@ export class EnemyManager {
       }
     }
     e.rooted = 0;
-    for (const z of this.zones) {
-      if (e.pos.distanceTo(z.pos) < z.radius) e.rooted = 1;
+    if (e.family?.trait !== 'frostborn') {
+      for (const z of this.zones) {
+        if (e.pos.distanceTo(z.pos) < z.radius) e.rooted = 1;
+      }
     }
-    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * EnemyManager.curse.speed * e.speedMul;
+    const rage = e.family?.trait === 'rage' && e.hp < e.maxHp * FT.rageAt;
+    if (rage && Math.random() < dt * 3) this.ctx.effects.ring(e.pos, 1.4 * e.def.scale, 0xc8201e, 0.3);
+    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * (rage ? FT.rageSpeed : 1) * EnemyManager.curse.speed * e.speedMul;
     // Deva masks mend nearby Yakshas.
     if (e.maskDef?.trait === 'healer') {
       for (const o of this.enemies.values()) {
@@ -608,6 +623,21 @@ export class EnemyManager {
       // A Yaksha that just noticed someone shouts about it.
       if (target && e.targetId === null && best < 40) this.voiceOf(e, e.kind === EnemyKind.Brute && Math.random() < 0.5 ? 'taunt' : 'spot', 2);
       e.targetId = target?.id ?? null;
+    }
+    // Dokkaebi vanish and reappear closer (F26).
+    if (e.family?.trait === 'blink' && target && e.state === AIState.Chase) {
+      e.blinkT -= dt;
+      if (e.blinkT <= 0 && best > FT.blinkMin) {
+        e.blinkT = FT.blinkEvery * (0.8 + Math.random() * 0.4);
+        const k = FT.blinkDist / best;
+        this.ctx.effects.bubbleBurst(e.pos.clone().setY(e.pos.y + e.def.scale), 10, 0.5 * e.def.scale);
+        e.pos.x += (target.pos.x - e.pos.x) * k;
+        e.pos.z += (target.pos.z - e.pos.z) * k;
+        this.ctx.world.colliders.resolve(e.pos, 0.4 * d.scale, 2 * d.scale);
+        e.pos.y = this.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y);
+        this.ctx.effects.ring(e.pos, 1.8 * e.def.scale, 0x6a8a3a, 0.4);
+        best = Math.hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
+      }
     }
     const want = new THREE.Vector3();
     const tp = target?.pos;
@@ -792,10 +822,18 @@ export class EnemyManager {
       const dist = Math.hypot(dx, dz);
       const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
       if (alt > 2.2) continue;
+      let landed = false;
       if (slam) {
-        if (t.pos.distanceTo(center) < d.reach * 0.85) this.ctx.damagePlayer(t.id, d.damage, e.pos);
+        if (t.pos.distanceTo(center) < d.reach * 0.85) landed = true;
       } else if (dist < d.reach + 0.3 && (dx * fwd.x + dz * fwd.z) / Math.max(dist, 1e-3) > 0.35) {
-        this.ctx.damagePlayer(t.id, d.damage, e.pos);
+        landed = true;
+      }
+      if (!landed) continue;
+      this.ctx.damagePlayer(t.id, d.damage, e.pos);
+      // Ghuls feed on the blows they land (F26).
+      if (e.family?.trait === 'hunger' && e.alive) {
+        e.hp = Math.min(e.maxHp, e.hp + e.maxHp * FT.hunger);
+        this.ctx.effects.ring(e.pos, 1.6 * e.def.scale, 0xa08a6a, 0.4);
       }
     }
   }
@@ -895,7 +933,7 @@ export class EnemyManager {
       seen.add(id);
       let e = this.enemies.get(id);
       if (!e) {
-        e = new Yaksha(id, kind as EnemyKind, this.ctx.scene);
+        e = new Yaksha(id, kind as EnemyKind, this.ctx.scene, familyFor(this.zoneId));
         e.pos.set(x, y, z);
         e.netFrom.set(x, y, z);
         e.netTo.set(x, y, z);
