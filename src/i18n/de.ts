@@ -26,6 +26,8 @@ export const DE: Record<string, string> = {
   'Lanka Highlands': 'Lanka-Hochland',
   'Atlas of Wonders': 'Atlas der Wunder',
   'Northern Highlands': 'Nördliches Hochland',
+  'Yamato Province': 'Provinz Yamato',
+  'Joseon Valley': 'Joseon-Tal',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Bis zu 4 Bogenschützen. Der Host steuert die Yakshas; geht er, übernimmt nahtlos ein anderer Spieler.',
   'Name': 'Name',

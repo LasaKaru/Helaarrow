@@ -26,6 +26,8 @@ export const FR: Record<string, string> = {
   'Lanka Highlands': 'Hautes Terres de Lanka',
   'Atlas of Wonders': 'Atlas des Merveilles',
   'Northern Highlands': 'Hautes-Terres du Nord',
+  'Yamato Province': 'Province de Yamato',
+  'Joseon Valley': 'Vallée de Joseon',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Jusqu’à 4 archers. L’hôte simule les Yakshas ; s’il part, un autre joueur prend le relais sans coupure.',
   'Name': 'Nom',

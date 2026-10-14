@@ -26,6 +26,8 @@ export const SI: Record<string, string> = {
   'Lanka Highlands': 'ලංකා කඳුකරය',
   'Atlas of Wonders': 'විස්මයන්ගේ ඇට්ලසය',
   'Northern Highlands': 'උතුරු කඳුකරය',
+  'Yamato Province': 'යමාටෝ ප්‍රාන්තය',
+  'Joseon Valley': 'ජොසොන් නිම්නය',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'දුනුවායන් 4 දක්වා. සත්කාරකයා යක්ෂයන් පාලනය කරයි; ඔහු ඉවත් වුවහොත් වෙනත් ක්‍රීඩකයෙක් බාර ගනී.',
   'Name': 'නම',

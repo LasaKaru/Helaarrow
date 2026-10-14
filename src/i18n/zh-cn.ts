@@ -26,6 +26,8 @@ export const ZH_CN: Record<string, string> = {
   'Lanka Highlands': '兰卡高地',
   'Atlas of Wonders': '奇观图志',
   'Northern Highlands': '北方高地',
+  'Yamato Province': '大和国',
+  'Joseon Valley': '朝鲜山谷',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '最多 4 名弓手。由房主运算夜叉；房主离开时，其他玩家会无缝接管。',
   'Name': '名字',

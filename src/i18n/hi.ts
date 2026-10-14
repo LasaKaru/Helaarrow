@@ -26,6 +26,8 @@ export const HI: Record<string, string> = {
   'Lanka Highlands': 'लंका की पहाड़ियाँ',
   'Atlas of Wonders': 'अजूबों का एटलस',
   'Northern Highlands': 'उत्तरी हाइलैंड्स',
+  'Yamato Province': 'यामातो प्रांत',
+  'Joseon Valley': 'जोसॉन घाटी',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '4 तीरंदाज़ तक। मेज़बान यक्षों को चलाता है; उसके जाने पर कोई और खिलाड़ी सँभाल लेता है।',
   'Name': 'नाम',
