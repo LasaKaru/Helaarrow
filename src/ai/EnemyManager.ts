@@ -67,6 +67,8 @@ export class EnemyManager {
   static skill = { markTime: 0, reactionDamage: 1 };
   /** Endless Siege curse effects (README §6.4), set by the game from the siege. */
   static curse = curseEffects([]);
+  /** New Game+ cycle of the campaign being played (F21). */
+  static ngPlus = 0;
   readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
@@ -103,6 +105,11 @@ export class EnemyManager {
     if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
     else if (mask !== undefined) e.setMask(mask);
     else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || Math.random() < this.maskChance)) e.setMask(Math.floor(Math.random() * MASKS.length));
+    // New Game+ (F21): every cycle adds health (a little less for the Wardens, whose fights are long already).
+    if (this.ctx.isAuthority && EnemyManager.ngPlus > 0) {
+      e.maxHp *= 1 + (kind === EnemyKind.Warden ? 0.35 : 0.5) * EnemyManager.ngPlus;
+      e.hp = e.maxHp;
+    }
     if (this.ctx.isAuthority && kind !== EnemyKind.Warden && EnemyManager.curse.hp !== 1) {
       e.maxHp *= EnemyManager.curse.hp;
       e.hp = e.maxHp;

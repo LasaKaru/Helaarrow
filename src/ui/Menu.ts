@@ -19,6 +19,9 @@ export interface SlotSummary {
   playTime: string;
   percent: number;
   hero: string;
+  /** The story is finished: offer New Game+. */
+  finished?: boolean;
+  ngPlus?: number;
 }
 
 export interface MenuActions {
@@ -47,6 +50,7 @@ export interface MenuActions {
   slots(): (SlotSummary | null)[];
   newGame(slot: number, zone: ZoneId): void;
   loadSlot(slot: number): void;
+  newGamePlus?(slot: number): void;
   deleteSlot(slot: number): void;
   /** All slots as a portable file (browser backup / another device). */
   exportSaves(): string;
@@ -270,10 +274,11 @@ export class Menu {
       });
       return h('div', { class: 'slot-card' },
         h('button', { class: 'slot-main', onclick: () => { this.actions.click(); this.actions.loadSlot(i); } },
-          h('span', { class: 'slot-num', text: `Slot ${i + 1} · ${s.hero}` }),
+          h('span', { class: 'slot-num', text: `Slot ${i + 1} · ${s.hero}${s.ngPlus ? ` · NG+${s.ngPlus}` : ''}` }),
           h('span', { class: 'slot-zone', text: ZONES[s.zone].name }),
           h('span', { class: 'slot-meta', text: `${s.percent}% complete · ${s.playTime} · ${new Date(s.updated).toLocaleString()}` }),
           h('span', { class: 'slot-bar' }, h('span', { style: `width:${s.percent}%` }))),
+        s.finished && this.actions.newGamePlus ? h('button', { class: 'btn chip', title: 'Start the story again with your gear, levels and shards. Yakshas hit harder and have more health; rewards are richer.', onclick: (e: Event) => { e.stopPropagation(); this.actions.click(); this.actions.newGamePlus!(i); } }, `New Game+ ${(s.ngPlus ?? 0) + 1}`) : null,
         del);
     });
     return h('div', { class: 'panel wide' },

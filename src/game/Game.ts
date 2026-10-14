@@ -103,7 +103,7 @@ import { submitScore } from '../net/Leaderboard';
 import type { BoardId } from '../../shared/challenges';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
-import { NEW_STORY, type Chapter } from '../../shared/story';
+import { NEW_STORY, storyComplete, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -1175,7 +1175,9 @@ export class Game implements GameContext {
       slots: () => allSlots().map((s) => s && {
         slot: s.slot, zone: s.zone, updated: s.updated, playTime: formatPlayTime(s.playTime),
         percent: Math.round(completion(s, (z) => MISSIONS[z].missions.length) * 100), hero: HEROES.find((x) => x.id === s.hero)?.name ?? '',
+        finished: !!s.story && storyComplete(s.story), ngPlus: s.ngPlus ?? 0,
       }),
+      newGamePlus: (slot) => this.newGamePlus(slot),
       newGame: (slot, zone) => this.newGame(slot, zone),
       loadSlot: (slot) => this.loadSlot(slot),
       deleteSlot: (slot) => {
@@ -1302,6 +1304,7 @@ export class Game implements GameContext {
   // --- Save slots -------------------------------------------------------------------------------
   private newGame(slot: number, zone: ZoneId): void {
     deleteSlot(slot);
+    this.setNgPlus(0);
     this.slotZones = {};
     this.slotCreated = Date.now();
     this.playTime = 0;
@@ -1312,9 +1315,40 @@ export class Game implements GameContext {
     this.startGame('campaign', zone, false, slot, () => this.saveNow(true));
   }
 
+  /** New Game+ (F21): the story again from the start, keeping gear, shards and look; tougher Yakshas, richer rewards. */
+  private newGamePlus(slot: number): void {
+    const data = readSlot(slot);
+    if (!data) return;
+    this.slotZones = {};
+    this.slotCreated = Date.now();
+    this.playTime = data.playTime;
+    this.waypoint = null;
+    this.ultCharge = 0;
+    this.inventory.fromJSON(data.inventory);
+    this.story.load(NEW_STORY);
+    this.setNgPlus((data.ngPlus ?? 0) + 1);
+    this.settings.look = data.look;
+    this.settings.hero = data.hero;
+    if (data.loadout.length) this.settings.loadout = data.loadout;
+    this.applyLook(data.look);
+    this.applySettings();
+    this.startGame('campaign', ZoneId.Meadows, false, slot, () => {
+      this.saveNow(true);
+      this.hud.showBanner(`NEW GAME+ ${this.ngPlus}`, 'The Yakshas have grown stronger — and so have their rewards', 5);
+    });
+  }
+
+  /** New Game+ cycle of the slot being played (0 = first playthrough). */
+  ngPlus = 0;
+  private setNgPlus(n: number): void {
+    this.ngPlus = n;
+    EnemyManager.ngPlus = n;
+  }
+
   private loadSlot(slot: number): void {
     const data = readSlot(slot);
     if (!data) return;
+    this.setNgPlus(data.ngPlus ?? 0);
     this.slotZones = data.zones;
     this.slotCreated = data.created;
     this.playTime = data.playTime;
@@ -1363,7 +1397,7 @@ export class Game implements GameContext {
       v: 1, slot: this.slot, created: this.slotCreated || Date.now(), updated: Date.now(), playTime: this.playTime,
       zone: this.zone.id, pos: [p.pos.x, p.yaw, p.pos.z], kills: p.kills, ult: this.ultCharge,
       look: this.settings.look, hero: this.settings.hero, loadout: this.settings.loadout as SaveData['loadout'],
-      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress,
+      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress, ngPlus: this.ngPlus,
     });
     this.saveT = 60;
     if (ok) void this.cloud.push(this.slot);
@@ -1416,7 +1450,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
-    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg, from, this.cam.yaw);
+    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? 1 + 0.25 * this.ngPlus : 1), from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
 
@@ -1691,6 +1725,9 @@ export class Game implements GameContext {
     this.telemetry.track('mode_start', { mode, zone: this.zone.key, online: !!this.net, tutorial: forceTutorial, quality: this.settings.quality });
     this.tutorial.stop();
     this.slot = mode === 'campaign' ? slot : null;
+    // New Game+ toughness only applies to the slot's campaign.
+    if (this.slot === null) this.ngPlus = 0;
+    EnemyManager.ngPlus = this.ngPlus;
     this.colossus.reset();
     this.colossusT = -1;
     this.saveT = 60;
@@ -2354,7 +2391,7 @@ export class Game implements GameContext {
     if (!this.tutorial.active) {
       for (const [m, n] of rollMaterials(e.kind, (e.mask ?? -1) >= 0, Math.random)) this.gainMaterial(m, n, e.pos);
     }
-    this.inventory.addShards([4, 15, 5, 150][e.kind] ?? 4);
+    this.inventory.addShards(Math.round(([4, 15, 5, 150][e.kind] ?? 4) * (1 + 0.25 * (this.siege.mode === 'campaign' ? this.ngPlus : 0))));
     this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
     this.missions.onEnemyDeath(e.kind, e.pos);
     this.champions.onDeath(e.id);

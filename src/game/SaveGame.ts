@@ -35,6 +35,8 @@ export interface SaveData {
   zones: Partial<Record<ZoneId, ZoneProgress>>;
   /** Story chapter progress (README §5.6). */
   story?: StoryProgress;
+  /** New Game+ cycle (0 = first playthrough). */
+  ngPlus?: number;
   inventory: unknown;
 }
 
@@ -85,6 +87,7 @@ export function parseSave(raw: unknown, slot: number): SaveData | null {
     zones,
     inventory: r.inventory ?? null,
     story: parseStory(r.story),
+    ngPlus: isNum(r.ngPlus) ? Math.max(0, Math.min(9, Math.floor(r.ngPlus))) : 0,
   };
 }
 

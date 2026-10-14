@@ -68,3 +68,13 @@ describe('save export / import', () => {
     expect(readSlot(0)!.kills).toBe(42);
   });
 });
+
+describe('new game plus', () => {
+  it('keeps the cycle number, clamped', async () => {
+    const { parseSave } = await import('../src/game/SaveGame');
+    const base = { v: 1, zone: 0, pos: [0, 0, 0] };
+    expect(parseSave({ ...base, ngPlus: 2 }, 0)!.ngPlus).toBe(2);
+    expect(parseSave({ ...base, ngPlus: 50 }, 0)!.ngPlus).toBe(9);
+    expect(parseSave(base, 0)!.ngPlus).toBe(0);
+  });
+});
