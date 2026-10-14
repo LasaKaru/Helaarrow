@@ -1,4 +1,4 @@
-import { ZoneId, LANKA, WONDERS, HIGHLANDS } from './terrain';
+import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -101,6 +101,44 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: HIGHLANDS.lochLevel, x0: -480, x1: 250, z0: -170, z1: 140 },
     tint: {
       0: { grassBase: 0x2a3a24, grassTip: 0x141c10, petalA: 0x9a4ab0, petalB: 0xd8a0e0, stone: 0xb8b4ac },
+    },
+  },
+  [ZoneId.Yamato]: {
+    id: ZoneId.Yamato,
+    key: 'yamato',
+    name: 'Yamato Province',
+    subtitle: 'Cherry petals on the old capital road',
+    blurb: 'A golden pavilion on a still lake, a white castle on its hill, a mountain of a thousand torii, a keyhole tomb and the castle town of Kyōhana.',
+    spawn: [0, -192],
+    spawnYaw: 0.15,
+    sites: [[110, -20], [-200, -160], [300, 60]],
+    siteNames: ['Plum Orchard', 'Terraced Paddies', 'Cedar Pass'],
+    boss: [YAMATO.field[0], YAMATO.field[1]],
+    bossName: 'Ō-Tengu, the Storm Warden',
+    pois: [['Golden Pavilion', YAMATO.pavilion[0], YAMATO.pavilion[1]], ['Floating Torii', YAMATO.torii[0], YAMATO.torii[1]], ['White Heron Castle', YAMATO.castle[0], YAMATO.castle[1]], ['Mountain of a Thousand Torii', YAMATO.inari[0], YAMATO.inari[1]], ['Five-Storey Pagoda', YAMATO.pagoda[0], YAMATO.pagoda[1]], ['Great Buddha Hall', YAMATO.todaiji[0], YAMATO.todaiji[1]], ['Keyhole Tomb', YAMATO.kofun[0], YAMATO.kofun[1]], ['Field of Swords', YAMATO.field[0], YAMATO.field[1]], ['The Sacred Mountain', 0, 640]],
+    vehicles: [['horse', 10, -186, 0.15, 0x3a2414], ['horse', 262, -200, 0, 0xe8e0d0], ['oruwa', -80, 30, 1.6, 0x8a2a1a], ['balloon', -30, -170, 0, 0xe0102f], ['jeep', 18, -182, 0.15, 0x3a3a3a]],
+    water: { level: YAMATO.lakeLevel, x0: -310, x1: -40, z0: -20, z1: 190 },
+    tint: {
+      0: { grassBase: 0x2e3a22, grassTip: 0x151b0e, petalA: 0xf2a0b8, petalB: 0xffd6e2, stone: 0xbcb6aa },
+    },
+  },
+  [ZoneId.Joseon]: {
+    id: ZoneId.Joseon,
+    key: 'joseon',
+    name: 'Joseon Valley',
+    subtitle: 'Painted eaves above the river of the kingdom',
+    blurb: 'A palace behind its great gate, a temple of stone terraces and twin pagodas, a fortress wall, a star-watching tower, dolmens older than kings and the hanok city of Hanyang.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[100, -60], [-150, 100], [280, 140]],
+    siteNames: ['Persimmon Grove', 'Reed Bank', 'Maple Ridge'],
+    boss: [JOSEON.fortress[0], JOSEON.fortress[1]],
+    bossName: 'Bulgasari, the Iron Warden',
+    pois: [['Gyeongbok Palace', JOSEON.palace[0], JOSEON.palace[1]], ['Gate of Light', JOSEON.palace[0], JOSEON.palace[1] - 58], ['Temple of the Buddha Land', JOSEON.temple[0], JOSEON.temple[1]], ['Fortress of Hwaseong', JOSEON.fortress[0], JOSEON.fortress[1]], ['Star-Gazing Tower', JOSEON.observatory[0], JOSEON.observatory[1]], ['Dolmen Field', JOSEON.dolmens[0], JOSEON.dolmens[1]], ['The Han River', JOSEON.riverX, -300], ['Seorak Peaks', 640, 60]],
+    vehicles: [['horse', 10, -186, 0, 0x5a3a1e], ['horse', -240, -205, 0, 0x2a1a10], ['oruwa', JOSEON.riverX + 2, -40, 0, 0x6a4a2a], ['balloon', 40, -170, 0, 0x2a6a4a], ['jeep', 18, -182, 0, 0x3a4a3a]],
+    water: { level: JOSEON.riverLevel, x0: -200, x1: 20, z0: -480, z1: 480 },
+    tint: {
+      0: { grassBase: 0x3a3a1e, grassTip: 0x1c1a0a, petalA: 0xd8482a, petalB: 0xf2a01e, stone: 0xc4beb0 },
     },
   },
 };

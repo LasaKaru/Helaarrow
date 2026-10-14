@@ -70,6 +70,12 @@ export const ITEMS: Record<string, ItemDef> = {
   'bow-dun': { id: 'bow-dun', name: 'Ghillie’s Deer Bow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'Ash and horn, made for long shots across a glen.', stats: { damage: 1.22, drawSpeed: 1.04 }, price: 360, set: 'dunmarrow' },
   'quiver-dun': { id: 'quiver-dun', name: 'Sporran Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Tartan and badger fur. Surprisingly roomy.', stats: { maxInk: 1.3, maxHealth: 1.05 }, price: 300, set: 'dunmarrow' },
   'charm-dun': { id: 'charm-dun', name: 'Thistle Brooch', slot: 'charm', rarity: 'epic', icon: '🌸', description: 'Silver thistle: who touches it, regrets it.', stats: { maxHealth: 1.18, stamina: 1.15 }, price: 280, set: 'dunmarrow' },
+  'bow-kyo': { id: 'bow-kyo', name: 'Daikyū of the Heron Castle', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A tall laminated longbow, gripped below the middle as the masters do.', stats: { damage: 1.26, drawSpeed: 0.98 }, price: 380, set: 'kyohana' },
+  'quiver-kyo': { id: 'quiver-kyo', name: 'Lacquered Ebira', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Black lacquer and gold crests. The arrows sit like a fan.', stats: { maxInk: 1.28, inkRegen: 1.12 }, price: 310, set: 'kyohana' },
+  'charm-kyo': { id: 'charm-kyo', name: 'Fox Shrine Omamori', slot: 'charm', rarity: 'epic', icon: '🦊', description: 'A silk charm from Inari’s hill. Foxes nod at whoever carries it.', stats: { moveSpeed: 1.06, crowSpeed: 1.15 }, price: 290, set: 'kyohana' },
+  'bow-han': { id: 'bow-han', name: 'Gakgung Horn Bow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A short reflex bow of water-buffalo horn and bamboo. It shoots farther than it has any right to.', stats: { damage: 1.18, drawSpeed: 1.12 }, price: 380, set: 'hanyang' },
+  'quiver-han': { id: 'quiver-han', name: 'Tongdo Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'A brocade quiver with a tube for the short pyeonjeon darts.', stats: { maxInk: 1.3, stamina: 1.08 }, price: 310, set: 'hanyang' },
+  'charm-han': { id: 'charm-han', name: 'Celadon Crane Token', slot: 'charm', rarity: 'epic', icon: '🏺', description: 'A shard of jade-green celadon with a crane inlaid in white.', stats: { maxHealth: 1.14, inkRegen: 1.12 }, price: 290, set: 'hanyang' },
   // Relics (mission collectibles; sellable).
   'relic-shard': { id: 'relic-shard', name: 'Scribe Relic Shard', slot: 'relic', rarity: 'epic', icon: '💠', description: 'A fragment of the First Scribe’s inkstone.', price: 75, stack: 99 },
 };
@@ -112,6 +118,8 @@ export const GEAR_SETS: Record<string, GearSet> = {
   galle: { key: 'galle', name: 'Harbour Pilot', pieces: ['bow-galle', 'quiver-galle', 'charm-galle'], bonus: { moveSpeed: 1.08, inkRegen: 1.15 }, text: '+8% move speed, +15% ink regeneration' },
   kingsbridge: { key: 'kingsbridge', name: 'Fog Detective', pieces: ['bow-kings', 'quiver-kings', 'charm-kings'], bonus: { damage: 1.06, maxInk: 1.15 }, text: '+6% damage, +15% ink capacity' },
   dunmarrow: { key: 'dunmarrow', name: 'Ghillie of the Glen', pieces: ['bow-dun', 'quiver-dun', 'charm-dun'], bonus: { maxHealth: 1.1, stamina: 1.15, damage: 1.05 }, text: '+10% health, +15% stamina, +5% damage' },
+  kyohana: { key: 'kyohana', name: 'Way of the Bow', pieces: ['bow-kyo', 'quiver-kyo', 'charm-kyo'], bonus: { damage: 1.1, drawSpeed: 1.05 }, text: '+10% damage, +5% draw speed' },
+  hanyang: { key: 'hanyang', name: 'Royal Archer of Joseon', pieces: ['bow-han', 'quiver-han', 'charm-han'], bonus: { drawSpeed: 1.1, maxInk: 1.1, moveSpeed: 1.04 }, text: '+10% draw speed and ink capacity, +4% move speed' },
 };
 
 /** Set bonuses earned by what you are wearing (all three pieces of a set). */

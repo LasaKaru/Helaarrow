@@ -43,6 +43,16 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0x8a8a86, armor: 0x4a5a4a, scale: 135, crown: 6 },
     { body: 0x9ab0c0, armor: 0x3a4a5a, scale: 120, crown: 11 },
   ],
+  [ZoneId.Yamato]: [
+    // A vermilion Niō temple guardian and an indigo thunder oni.
+    { body: 0xb8321e, armor: 0x2a2a30, scale: 125, crown: 8 },
+    { body: 0x2a3a6a, armor: 0xd8a83a, scale: 110, crown: 10 },
+  ],
+  [ZoneId.Joseon]: [
+    // A granite Buddha of the mountain and a painted tomb guardian.
+    { body: 0xb8b2a6, armor: 0x6a6a62, scale: 140, crown: 7 },
+    { body: 0x2f7a5a, armor: 0xc8321e, scale: 105, crown: 9 },
+  ],
 };
 
 /**

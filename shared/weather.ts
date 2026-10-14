@@ -45,12 +45,16 @@ export const WEATHER_FADE = 14;
 /** Mist sight radius for Yakshas picking up a new target. */
 export const MIST_SIGHT = 26;
 
-/** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands. */
+/** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands, Yamato Province, Joseon Valley. */
 const TABLES: [WeatherKind, number][][] = [
   [['clear', 0.45], ['rain', 0.25], ['mist', 0.2], ['storm', 0.1]],
   [['clear', 0.3], ['rain', 0.3], ['mist', 0.25], ['storm', 0.15]],
   [['clear', 0.55], ['dust', 0.3], ['storm', 0.15]],
   [['clear', 0.25], ['rain', 0.3], ['mist', 0.35], ['storm', 0.1]],
+  // Yamato: spring rain and morning mist on the lake, summer storms off the mountain.
+  [['clear', 0.4], ['rain', 0.25], ['mist', 0.25], ['storm', 0.1]],
+  // Joseon: clear autumn skies, yellow dust blowing in from the west, the odd storm.
+  [['clear', 0.55], ['dust', 0.15], ['rain', 0.15], ['mist', 0.1], ['storm', 0.05]],
 ];
 
 function hash01(a: number, b: number): number {

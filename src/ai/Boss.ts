@@ -178,6 +178,8 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Lanka]: ['leap', 'wave', 'leap'],
   [ZoneId.Wonders]: ['charge', 'wave', 'charge'],
   [ZoneId.Highlands]: ['bone', 'charge', 'leap'],
+  [ZoneId.Yamato]: ['leap', 'wave', 'charge'],
+  [ZoneId.Joseon]: ['charge', 'bone', 'charge'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -185,6 +187,8 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Lanka]: ['', 'Mahasona bares the Lion Gate’s fangs', 'Mahasona’s fury shakes the highlands'],
   [ZoneId.Wonders]: ['', 'The Ash Gladiator lowers his spear', 'The arena burns for the Ash Gladiator'],
   [ZoneId.Highlands]: ['', 'The Cailleach calls the winter down', 'The stones crack with the Cailleach’s frost'],
+  [ZoneId.Yamato]: ['', 'Ō-Tengu beats the storm from his wings', 'The Field of Swords howls with Ō-Tengu’s gale'],
+  [ZoneId.Joseon]: ['', 'Bulgasari swallows the iron of the fortress', 'Bulgasari’s iron hide glows red-hot'],
 };
 
 /**

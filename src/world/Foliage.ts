@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -10,7 +10,7 @@ import { toonRamp } from '../render/Materials';
 import type { ColliderGrid } from './Colliders';
 import { rng, randRange, TAU } from '../core/math';
 
-export type Species = 'palm' | 'banyan' | 'broadleaf' | 'cypress' | 'silverOak' | 'bush' | 'inkTree' | 'olive' | 'bamboo';
+export type Species = 'palm' | 'banyan' | 'broadleaf' | 'cypress' | 'silverOak' | 'bush' | 'inkTree' | 'olive' | 'bamboo' | 'sakura' | 'pine' | 'maple';
 
 interface SpeciesDef {
   trunk: THREE.BufferGeometry;
@@ -132,7 +132,24 @@ function species(): Record<Species, SpeciesDef> {
     bambooStalks.push(trunk(6 + (i % 3), 0.07, 0.05, lean, 6).rotateY(a).translate(Math.cos(a) * d, 0, Math.sin(a) * d));
     for (let j = 0; j < 3; j++) bambooLeaves.push(frond(1.4, 0.3, 0.4, a + j * 2, 0.2).translate(Math.cos(a) * d + lean * Math.cos(a), 4.5 + j * 0.8, Math.sin(a) * d));
   }
+  // Cherry: a low, wide umbrella of blossom on a dark, forked trunk.
+  const sakuraCanopy: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU;
+    sakuraCanopy.push(blob(randRange(r, 1.6, 2.2), Math.cos(a) * 2.4, randRange(r, 4.2, 5.2), Math.sin(a) * 2.4, 0.55, 1, 60 + i));
+  }
+  sakuraCanopy.push(blob(2.2, 0, 5.6, 0, 0.55, 1, 70));
+  const sakuraTrunk = merge([trunk(3.6, 0.28, 0.14, 0.7, 6), trunk(3.2, 0.18, 0.08, -1.4, 6).translate(0.2, 1.6, 0)]);
+  // Japanese black pine: a leaning trunk with flat, cloud-pruned pads of needles.
+  const pineCanopy: THREE.BufferGeometry[] = [];
+  const pads: [number, number, number, number][] = [[1.6, 5.2, 0.2, 1.7], [-1.2, 4.2, 0.5, 1.4], [0.6, 6.6, -0.4, 1.3], [2.4, 4.0, -0.6, 1.1], [1.0, 7.6, 0.2, 0.9]];
+  for (const [x, y, z, rr] of pads) pineCanopy.push(blob(rr, x, y, z, 0.32, 1, Math.round(x * 10)));
+  // Maple: a rounded crown that blazes red in Joseon's autumn.
+  const mapleCanopy = [blob(2.2, 0, 5.4, 0, 0.8, 1, 80), blob(1.6, 1.3, 4.8, 0.5, 0.8, 1, 81), blob(1.5, -1.2, 5, -0.4, 0.8, 1, 82), blob(1.3, 0.3, 6.6, -0.5, 0.8, 1, 83)];
   speciesCache = {
+    sakura: { trunk: sakuraTrunk, canopy: merge(sakuraCanopy), height: 6.5, trunkRadius: 0.3, sway: 0.1 },
+    pine: { trunk: trunk(7.2, 0.3, 0.12, 2.0, 8), canopy: merge(pineCanopy), height: 8, trunkRadius: 0.32, sway: 0.08 },
+    maple: { trunk: trunk(4.4, 0.26, 0.12, 0.4, 6), canopy: merge(mapleCanopy), height: 7.5, trunkRadius: 0.28, sway: 0.12 },
     palm: { trunk: trunk(9.2, 0.32, 0.2, 1.6), canopy: merge(palmFronds), height: 10, trunkRadius: 0.35, sway: 0.35 },
     banyan: { trunk: merge(banyanTrunk), canopy: merge(banyanCanopy), height: 12, trunkRadius: 1.3, sway: 0.08 },
     broadleaf: { trunk: trunk(5.2, 0.32, 0.18, 0.3), canopy: merge(broad), height: 9, trunkRadius: 0.35, sway: 0.12 },
@@ -207,7 +224,33 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'bush', count: 420, canopy: 0x6a3a6a, where: dryLand, scale: [0.5, 1.1] },
     { species: 'bush', count: 140, canopy: 0x8a8a2a, where: dryLand, scale: [0.5, 1.0] },
   ],
+  [ZoneId.Yamato]: [
+    // Cherry blossom along the roads, cloud-pruned pines, cedar on the hills, bamboo groves by the paddies.
+    { species: 'sakura', count: 120, canopy: 0xf2b8c8, trunk: 0x3a2a24, where: yamatoDry, scale: [0.8, 1.3] },
+    { species: 'pine', count: 90, canopy: 0x24402a, trunk: 0x4a3a2e, where: yamatoDry, scale: [0.8, 1.3] },
+    { species: 'cypress', count: 120, canopy: 0x1e3424, trunk: 0x5a3a2a, where: (x, z) => yamatoDry(x, z) && z > 120, scale: [1.0, 1.6], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'bamboo', count: 110, canopy: 0x6a9a3a, trunk: 0x8aa04a, where: (x, z) => yamatoDry(x, z) && (x < -120 || z < -150), scale: [1.0, 1.5] },
+    { species: 'bush', count: 300, canopy: 0x3a5a2e, where: yamatoDry, scale: [0.5, 1.2] },
+  ],
+  [ZoneId.Joseon]: [
+    // Autumn maples, red pines (sonamu), persimmon-coloured shrubs and silver birch by the river.
+    { species: 'maple', count: 130, canopy: 0xc8401e, trunk: 0x3a2a1e, where: joseonDry, scale: [0.8, 1.3] },
+    { species: 'maple', count: 70, canopy: 0xe8a02a, trunk: 0x3a2a1e, where: joseonDry, scale: [0.7, 1.1] },
+    { species: 'pine', count: 140, canopy: 0x2a4a2e, trunk: 0x8a4a2a, where: joseonDry, scale: [0.9, 1.5], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'silverOak', count: 50, canopy: 0x9aa05a, trunk: 0xd8d4c8, where: (x, z) => joseonDry(x, z) && Math.abs(x - JOSEON.riverX) < 120, scale: [0.7, 1.0] },
+    { species: 'bush', count: 300, canopy: 0x8a5a2a, where: joseonDry, scale: [0.5, 1.1] },
+  ],
 };
+
+/** Yamato: dry ground, off the lake and the tomb moat. */
+function yamatoDry(x: number, z: number): boolean {
+  return terrainHeight(x, z) > YAMATO.lakeLevel + 1.2;
+}
+
+/** Joseon: above the river. */
+function joseonDry(x: number, z: number): boolean {
+  return terrainHeight(x, z) > JOSEON.riverLevel + 1.5;
+}
 
 /** Above the loch shore. */
 function dryLand(x: number, z: number): boolean {

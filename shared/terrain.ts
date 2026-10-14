@@ -22,6 +22,8 @@ export enum ZoneId {
   Lanka = 1,
   Wonders = 2,
   Highlands = 3,
+  Yamato = 4,
+  Joseon = 5,
 }
 
 let zone: ZoneId = ZoneId.Meadows;
@@ -91,8 +93,41 @@ export const HIGHLANDS = {
   viaduct: [-250, 140] as const,
 };
 
+/** Yamato Province (ancient Japan): a lake with a golden pavilion, a castle hill, Inari's torii hill, a keyhole tomb, rice terraces. */
+export const YAMATO = {
+  lake: [-120, 40] as const,
+  /** Lake ellipse half-axes (x, z) and water level. */
+  lakeA: 70,
+  lakeB: 45,
+  lakeLevel: -4,
+  pavilion: [-128, 52] as const,
+  torii: [-118, 2] as const,
+  castle: [150, 120] as const,
+  castleTop: 15,
+  inari: [-40, -250] as const,
+  pagoda: [40, -40] as const,
+  todaiji: [200, -110] as const,
+  kofun: [-250, 120] as const,
+  field: [-20, 210] as const,
+};
+
+/** Joseon Valley (ancient Korea): the Han river, a palace, a mountain temple, a fortress, an observatory, dolmens. */
+export const JOSEON = {
+  /** River centre line: x = riverX + riverAmp * sin(z * riverFreq). */
+  riverX: -90,
+  riverAmp: 40,
+  riverFreq: 0.007,
+  riverLevel: -5,
+  palace: [10, 170] as const,
+  temple: [-240, -40] as const,
+  templeTop: 9,
+  fortress: [210, -150] as const,
+  observatory: [110, 30] as const,
+  dolmens: [-180, 240] as const,
+};
+
 // --- Secret cities (README §12.5): a flat plateau per zone ------------------------------------
-export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial';
+export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok';
 export interface CityDef {
   key: string;
   name: string;
@@ -108,6 +143,8 @@ export const CITIES: Record<ZoneId, CityDef> = {
   [ZoneId.Lanka]: { key: 'galle', name: 'Galle Fort', style: 'colonial', x: -255, z: -250, r: 64 },
   [ZoneId.Wonders]: { key: 'kingsbridge', name: 'Kingsbridge', style: 'victorian', x: -200, z: 330, r: 64 },
   [ZoneId.Highlands]: { key: 'dunmarrow', name: 'Dunmarrow', style: 'baronial', x: 255, z: 250, r: 62 },
+  [ZoneId.Yamato]: { key: 'kyohana', name: 'Kyōhana', style: 'edo', x: 270, z: -270, r: 64 },
+  [ZoneId.Joseon]: { key: 'hanyang', name: 'Hanyang', style: 'hanok', x: -250, z: -280, r: 64 },
 };
 
 function meadows(x: number, z: number): number {
@@ -126,9 +163,17 @@ function highlands(x: number, z: number): number {
   return city(highlandsBase(x, z), x, z, ZoneId.Highlands) + rim(x, z) * 1.6;
 }
 
+function yamato(x: number, z: number): number {
+  return city(yamatoBase(x, z), x, z, ZoneId.Yamato) + rim(x, z) * 1.3;
+}
+
+function joseon(x: number, z: number): number {
+  return city(joseonBase(x, z), x, z, ZoneId.Joseon) + rim(x, z) * 1.5;
+}
+
 /** Plateau height for each city: the natural ground at its centre, rounded so the GLSL literal matches. */
 const CITY_H: Record<ZoneId, number> = {
-  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0,
+  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0,
 };
 
 function city(h: number, x: number, z: number, zn: ZoneId): number {
@@ -195,10 +240,76 @@ function highlandsBase(x: number, z: number): number {
   return h;
 }
 
+/** Keyhole tomb (kofun): a round mound with a squared front facing south, stepped in three tiers, inside a moat. */
+function kofun(h: number, x: number, z: number): number {
+  const kx = YAMATO.kofun[0], kz = YAMATO.kofun[1];
+  const dc = Math.hypot(x - kx, z - kz);
+  const round = 1.0 - smoothstep(14, 22, dc);
+  const v = kz - z;
+  const w = 10.0 + Math.max(v, 0.0) * 0.35;
+  const front = (1.0 - smoothstep(w - 6.0, w, Math.abs(x - kx))) * (1.0 - smoothstep(26, 34, v)) * smoothstep(-2, 0, v);
+  const m = Math.max(round, front);
+  const tiers = Math.floor(m * 3.0) / 3.0;
+  const ek = Math.hypot((x - kx) / 31, (z - (kz - 13)) / 47);
+  const moat = smoothstep(0.86, 0.95, ek) - smoothstep(1.02, 1.1, ek);
+  return h - moat * 9.0 + mix(m, tiers, 0.6) * 8.0;
+}
+
+function yamatoBase(x: number, z: number): number {
+  let h = Math.sin(x * 0.009 + 0.3) * Math.cos(z * 0.012) * 7.0
+    + Math.sin(x * 0.022 + 1.1) * Math.sin(z * 0.018 + 0.4) * 3.0
+    + Math.sin((x + z) * 0.05) * 0.7 + Math.cos((x - z) * 0.041) * 0.6 + 3.0;
+  // Foothills climbing north toward the distant cone of the mountain.
+  h += smoothstep(200, 420, z) * (10.0 + 6.0 * Math.sin(x * 0.015));
+  // Rice terraces stepping up the south-west hills.
+  const tw = smoothstep(150, 220, -x) * smoothstep(80, 140, -z);
+  h += smoothstep(150, 360, -x) * smoothstep(80, 320, -z) * 16.0;
+  const step = 1.8;
+  const terr = Math.floor(h / step) * step + smoothstep(0.8, 1.0, fract(h / step)) * step;
+  h = mix(h, terr, tw);
+  // The lake, with the golden pavilion's island.
+  const e = Math.hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB);
+  h -= (1.0 - smoothstep(0.55, 1.15, e)) * 12.0;
+  h = flatten(h, x, z, YAMATO.pavilion[0], YAMATO.pavilion[1], 7, 13, -1.0);
+  h = kofun(h, x, z);
+  // The castle hill with its levelled top.
+  const dcs = Math.hypot(x - YAMATO.castle[0], z - YAMATO.castle[1]);
+  h = flatten(h + (1.0 - smoothstep(22, 70, dcs)) * 12.0, x, z, YAMATO.castle[0], YAMATO.castle[1], 20, 30, YAMATO.castleTop);
+  // Inari's hill, wound with torii.
+  const di = Math.hypot(x - YAMATO.inari[0], z - YAMATO.inari[1]);
+  h += (1.0 - smoothstep(8, 75, di)) * 18.0;
+  // Temple precincts and the old battlefield.
+  h = flatten(h, x, z, YAMATO.pagoda[0], YAMATO.pagoda[1], 24, 40, 3.0);
+  h = flatten(h, x, z, YAMATO.todaiji[0], YAMATO.todaiji[1], 40, 62, 3.0);
+  h = flatten(h, x, z, YAMATO.field[0], YAMATO.field[1], 34, 56, 4.0);
+  return h;
+}
+
+function joseonBase(x: number, z: number): number {
+  let h = Math.sin(x * 0.008 + 0.9) * Math.cos(z * 0.01 + 0.2) * 8.0
+    + Math.sin(x * 0.019) * Math.sin(z * 0.021 + 0.8) * 3.5
+    + Math.sin((x - z) * 0.048) * 0.8 + 3.0;
+  // Granite mountains to the east.
+  h += smoothstep(180, 420, x) * (16.0 + 9.0 * Math.sin(z * 0.014));
+  // The river winding north to south.
+  const rd = Math.abs(x - (JOSEON.riverX + JOSEON.riverAmp * Math.sin(z * JOSEON.riverFreq)));
+  h -= Math.exp(-(rd / 26) * (rd / 26)) * 13.0;
+  // The palace grounds, the temple's hill, the observatory and the dolmen field.
+  h = flatten(h, x, z, JOSEON.palace[0], JOSEON.palace[1], 62, 92, 4.0);
+  const dt = Math.hypot(x - JOSEON.temple[0], z - JOSEON.temple[1]);
+  h = flatten(h + (1.0 - smoothstep(20, 85, dt)) * 10.0, x, z, JOSEON.temple[0], JOSEON.temple[1], 30, 44, JOSEON.templeTop);
+  h = flatten(h, x, z, JOSEON.fortress[0], JOSEON.fortress[1], 56, 80, 6.0);
+  h = flatten(h, x, z, JOSEON.observatory[0], JOSEON.observatory[1], 12, 24, 3.0);
+  h = flatten(h, x, z, JOSEON.dolmens[0], JOSEON.dolmens[1], 30, 52, 3.0);
+  return h;
+}
+
 CITY_H[ZoneId.Meadows] = Math.round(meadowsBase(CITIES[ZoneId.Meadows].x, CITIES[ZoneId.Meadows].z) * 10) / 10;
 CITY_H[ZoneId.Lanka] = Math.round(lankaBase(CITIES[ZoneId.Lanka].x, CITIES[ZoneId.Lanka].z) * 10) / 10;
 CITY_H[ZoneId.Wonders] = Math.round(wondersBase(CITIES[ZoneId.Wonders].x, CITIES[ZoneId.Wonders].z) * 10) / 10;
 CITY_H[ZoneId.Highlands] = Math.round(highlandsBase(CITIES[ZoneId.Highlands].x, CITIES[ZoneId.Highlands].z) * 10) / 10;
+CITY_H[ZoneId.Yamato] = Math.round(yamatoBase(CITIES[ZoneId.Yamato].x, CITIES[ZoneId.Yamato].z) * 10) / 10;
+CITY_H[ZoneId.Joseon] = Math.round(joseonBase(CITIES[ZoneId.Joseon].x, CITIES[ZoneId.Joseon].z) * 10) / 10;
 
 /** The city plateau height in a zone (world builders put streets on it). */
 export function cityHeight(zn: ZoneId): number {
@@ -209,6 +320,8 @@ export function terrainHeight(x: number, z: number): number {
   if (zone === ZoneId.Lanka) return lanka(x, z);
   if (zone === ZoneId.Wonders) return wonders(x, z);
   if (zone === ZoneId.Highlands) return highlands(x, z);
+  if (zone === ZoneId.Yamato) return yamato(x, z);
+  if (zone === ZoneId.Joseon) return joseon(x, z);
   return meadows(x, z);
 }
 
@@ -260,6 +373,23 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[200, -40], [190, 60], [160, 120], [150, 140]],
     [[0, -190], [-80, -170], [-180, -150], [-260, -120]],
   ],
+  [ZoneId.Yamato]: [
+    [[0, -190], [20, -120], [40, -70], [60, 10], [110, 70], [130, 95]],
+    [[20, -120], [110, -115], [160, -110]],
+    [[60, 10], [-20, 0], [-60, -10], [-118, -18]],
+    [[40, -70], [-10, -150], [-30, -200]],
+    [[110, -115], [200, -170], [250, -215]],
+    [[60, 10], [20, 100], [-10, 170]],
+    [[-60, -10], [-160, -40], [-215, 10], [-245, 48]],
+  ],
+  [ZoneId.Joseon]: [
+    [[0, -190], [10, -100], [10, 0], [10, 70], [10, 100]],
+    [[10, -100], [80, -120], [150, -140]],
+    [[10, 0], [70, 20], [96, 28]],
+    [[10, -100], [-60, -110], [-150, -60], [-205, -45]],
+    [[-150, -60], [-200, -140], [-225, -215]],
+    [[10, 70], [-80, 120], [-150, 200], [-165, 220]],
+  ],
 };
 
 export const ROAD_HALF_WIDTH = 2.2;
@@ -299,6 +429,16 @@ export function grassDensity(x: number, z: number): number {
     m *= smoothstep(16, 20, Math.hypot(x - HIGHLANDS.stones[0], z - HIGHLANDS.stones[1]));
     const ld = Math.abs(z - (HIGHLANDS.lochZ + HIGHLANDS.lochAmp * Math.sin(x * HIGHLANDS.lochFreq)));
     m *= mix(smoothstep(24, 32, ld), 1, smoothstep(170, 260, x));
+  } else if (zone === ZoneId.Yamato) {
+    // Water in the lake, raked gravel in the temple precincts.
+    m *= smoothstep(0.9, 1.05, Math.hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB));
+    m *= smoothstep(18, 24, Math.hypot(x - YAMATO.pagoda[0], z - YAMATO.pagoda[1]));
+    m *= smoothstep(30, 36, Math.hypot(x - YAMATO.todaiji[0], z - YAMATO.todaiji[1]));
+  } else if (zone === ZoneId.Joseon) {
+    // The river bed and the palace's paved courtyards.
+    const rd = Math.abs(x - (JOSEON.riverX + JOSEON.riverAmp * Math.sin(z * JOSEON.riverFreq)));
+    m *= smoothstep(14, 20, rd);
+    m *= Math.max(smoothstep(44, 48, Math.abs(x - JOSEON.palace[0])), smoothstep(56, 60, Math.abs(z - JOSEON.palace[1])));
   } else if (zone === ZoneId.Wonders) {
     const dc = Math.hypot((x - WONDERS.colosseum[0]) / 1.2, z - WONDERS.colosseum[1]);
     m *= smoothstep(30, 34, dc);
@@ -379,6 +519,57 @@ float tHighlands(vec2 p) {
   h = tFlatten(h, p, vec2(${f(HIGHLANDS.stones[0])}, ${f(HIGHLANDS.stones[1])}), 22.0, 42.0, 6.0);
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}), ${f(CITIES[ZoneId.Highlands].r)}, ${f(CITY_H[ZoneId.Highlands])}) + tRim(p) * 1.6;
 }
+float tKofun(float h, vec2 p) {
+  vec2 k = vec2(${f(YAMATO.kofun[0])}, ${f(YAMATO.kofun[1])});
+  float dc = length(p - k);
+  float round = 1.0 - smoothstep(14.0, 22.0, dc);
+  float v = k.y - p.y;
+  float w = 10.0 + max(v, 0.0) * 0.35;
+  float front = (1.0 - smoothstep(w - 6.0, w, abs(p.x - k.x))) * (1.0 - smoothstep(26.0, 34.0, v)) * smoothstep(-2.0, 0.0, v);
+  float m = max(round, front);
+  float tiers = floor(m * 3.0) / 3.0;
+  float ek = length(vec2((p.x - k.x) / 31.0, (p.y - (k.y - 13.0)) / 47.0));
+  float moat = smoothstep(0.86, 0.95, ek) - smoothstep(1.02, 1.1, ek);
+  return h - moat * 9.0 + mix(m, tiers, 0.6) * 8.0;
+}
+float tYamato(vec2 p) {
+  float h = sin(p.x * 0.009 + 0.3) * cos(p.y * 0.012) * 7.0
+    + sin(p.x * 0.022 + 1.1) * sin(p.y * 0.018 + 0.4) * 3.0
+    + sin((p.x + p.y) * 0.05) * 0.7 + cos((p.x - p.y) * 0.041) * 0.6 + 3.0;
+  h += smoothstep(200.0, 420.0, p.y) * (10.0 + 6.0 * sin(p.x * 0.015));
+  float tw = smoothstep(150.0, 220.0, -p.x) * smoothstep(80.0, 140.0, -p.y);
+  h += smoothstep(150.0, 360.0, -p.x) * smoothstep(80.0, 320.0, -p.y) * 16.0;
+  float stp = 1.8;
+  float terr = floor(h / stp) * stp + smoothstep(0.8, 1.0, fract(h / stp)) * stp;
+  h = mix(h, terr, tw);
+  float e = length(vec2((p.x - ${f(YAMATO.lake[0])}) / ${f(YAMATO.lakeA)}, (p.y - ${f(YAMATO.lake[1])}) / ${f(YAMATO.lakeB)}));
+  h -= (1.0 - smoothstep(0.55, 1.15, e)) * 12.0;
+  h = tFlatten(h, p, vec2(${f(YAMATO.pavilion[0])}, ${f(YAMATO.pavilion[1])}), 7.0, 13.0, -1.0);
+  h = tKofun(h, p);
+  float dcs = length(p - vec2(${f(YAMATO.castle[0])}, ${f(YAMATO.castle[1])}));
+  h = tFlatten(h + (1.0 - smoothstep(22.0, 70.0, dcs)) * 12.0, p, vec2(${f(YAMATO.castle[0])}, ${f(YAMATO.castle[1])}), 20.0, 30.0, ${f(YAMATO.castleTop)});
+  float di = length(p - vec2(${f(YAMATO.inari[0])}, ${f(YAMATO.inari[1])}));
+  h += (1.0 - smoothstep(8.0, 75.0, di)) * 18.0;
+  h = tFlatten(h, p, vec2(${f(YAMATO.pagoda[0])}, ${f(YAMATO.pagoda[1])}), 24.0, 40.0, 3.0);
+  h = tFlatten(h, p, vec2(${f(YAMATO.todaiji[0])}, ${f(YAMATO.todaiji[1])}), 40.0, 62.0, 3.0);
+  h = tFlatten(h, p, vec2(${f(YAMATO.field[0])}, ${f(YAMATO.field[1])}), 34.0, 56.0, 4.0);
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}), ${f(CITIES[ZoneId.Yamato].r)}, ${f(CITY_H[ZoneId.Yamato])}) + tRim(p) * 1.3;
+}
+float tJoseon(vec2 p) {
+  float h = sin(p.x * 0.008 + 0.9) * cos(p.y * 0.01 + 0.2) * 8.0
+    + sin(p.x * 0.019) * sin(p.y * 0.021 + 0.8) * 3.5
+    + sin((p.x - p.y) * 0.048) * 0.8 + 3.0;
+  h += smoothstep(180.0, 420.0, p.x) * (16.0 + 9.0 * sin(p.y * 0.014));
+  float rd = abs(p.x - (${f(JOSEON.riverX)} + ${f(JOSEON.riverAmp)} * sin(p.y * ${f(JOSEON.riverFreq)})));
+  h -= exp(-(rd / 26.0) * (rd / 26.0)) * 13.0;
+  h = tFlatten(h, p, vec2(${f(JOSEON.palace[0])}, ${f(JOSEON.palace[1])}), 62.0, 92.0, 4.0);
+  float dt = length(p - vec2(${f(JOSEON.temple[0])}, ${f(JOSEON.temple[1])}));
+  h = tFlatten(h + (1.0 - smoothstep(20.0, 85.0, dt)) * 10.0, p, vec2(${f(JOSEON.temple[0])}, ${f(JOSEON.temple[1])}), 30.0, 44.0, ${f(JOSEON.templeTop)});
+  h = tFlatten(h, p, vec2(${f(JOSEON.fortress[0])}, ${f(JOSEON.fortress[1])}), 56.0, 80.0, 6.0);
+  h = tFlatten(h, p, vec2(${f(JOSEON.observatory[0])}, ${f(JOSEON.observatory[1])}), 12.0, 24.0, 3.0);
+  h = tFlatten(h, p, vec2(${f(JOSEON.dolmens[0])}, ${f(JOSEON.dolmens[1])}), 30.0, 52.0, 3.0);
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}), ${f(CITIES[ZoneId.Joseon].r)}, ${f(CITY_H[ZoneId.Joseon])}) + tRim(p) * 1.5;
+}
 float tSeg(vec2 p, vec2 a, vec2 b) {
   vec2 v = b - a;
   float t = clamp(dot(p - a, v) / dot(v, v), 0.0, 1.0);
@@ -386,7 +577,11 @@ float tSeg(vec2 p, vec2 a, vec2 b) {
 }
 float roadDistance(vec2 p) {
   float d = 1e9;
-  if (uZone > 2.5) {
+  if (uZone > 4.5) {
+    ${roadGlsl(ZoneId.Joseon)}
+  } else if (uZone > 3.5) {
+    ${roadGlsl(ZoneId.Yamato)}
+  } else if (uZone > 2.5) {
     ${roadGlsl(ZoneId.Highlands)}
   } else if (uZone > 1.5) {
     ${roadGlsl(ZoneId.Wonders)}
@@ -398,6 +593,8 @@ float roadDistance(vec2 p) {
   return d;
 }
 float terrainHeight(vec2 p) {
+  if (uZone > 4.5) return tJoseon(p);
+  if (uZone > 3.5) return tYamato(p);
   if (uZone > 2.5) return tHighlands(p);
   if (uZone > 1.5) return tWonders(p);
   if (uZone > 0.5) return tLanka(p);
@@ -408,10 +605,18 @@ float grassMask(vec2 p) {
   float m = smoothstep(-0.75, -0.45, n);
   m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
   m *= smoothstep(${f(ROAD_HALF_WIDTH)}, ${f(ROAD_HALF_WIDTH + 1.2)}, roadDistance(p));
-  vec2 cc = uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
-  float cr = uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
+  vec2 cc = uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
+  float cr = uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
   m *= smoothstep(cr - 4.0, cr + 8.0, length(p - cc));
-  if (uZone > 2.5) {
+  if (uZone > 4.5) {
+    float jr = abs(p.x - (${f(JOSEON.riverX)} + ${f(JOSEON.riverAmp)} * sin(p.y * ${f(JOSEON.riverFreq)})));
+    m *= smoothstep(14.0, 20.0, jr);
+    m *= max(smoothstep(44.0, 48.0, abs(p.x - ${f(JOSEON.palace[0])})), smoothstep(56.0, 60.0, abs(p.y - ${f(JOSEON.palace[1])})));
+  } else if (uZone > 3.5) {
+    m *= smoothstep(0.9, 1.05, length(vec2((p.x - ${f(YAMATO.lake[0])}) / ${f(YAMATO.lakeA)}, (p.y - ${f(YAMATO.lake[1])}) / ${f(YAMATO.lakeB)})));
+    m *= smoothstep(18.0, 24.0, length(p - vec2(${f(YAMATO.pagoda[0])}, ${f(YAMATO.pagoda[1])})));
+    m *= smoothstep(30.0, 36.0, length(p - vec2(${f(YAMATO.todaiji[0])}, ${f(YAMATO.todaiji[1])})));
+  } else if (uZone > 2.5) {
     m *= smoothstep(16.0, 20.0, length(p - vec2(${f(HIGHLANDS.stones[0])}, ${f(HIGHLANDS.stones[1])})));
     float hl = abs(p.y - (${f(HIGHLANDS.lochZ)} + ${f(HIGHLANDS.lochAmp)} * sin(p.x * ${f(HIGHLANDS.lochFreq)})));
     m *= mix(smoothstep(24.0, 32.0, hl), 1.0, smoothstep(170.0, 260.0, p.x));

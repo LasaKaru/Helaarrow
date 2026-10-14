@@ -17,6 +17,8 @@ import { buildMeadows } from './zones/meadows';
 import { buildLanka } from './zones/lanka';
 import { buildWonders } from './zones/wonders';
 import { buildHighlands } from './zones/highlands';
+import { buildYamato } from './zones/yamato';
+import { buildJoseon } from './zones/joseon';
 
 /**
  * The playable world for one zone: terrain, landmarks, field props,
@@ -63,6 +65,8 @@ export class World {
     if (zone.id === ZoneId.Lanka) buildLanka(this.kit);
     else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
     else if (zone.id === ZoneId.Highlands) buildHighlands(this.kit);
+    else if (zone.id === ZoneId.Yamato) buildYamato(this.kit);
+    else if (zone.id === ZoneId.Joseon) buildJoseon(this.kit);
     else buildMeadows(this.kit);
     // The zone's secret city (README §12.5).
     this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));

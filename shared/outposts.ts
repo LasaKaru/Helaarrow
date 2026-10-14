@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { HIGHLANDS, ZoneId } from './terrain';
+import { HIGHLANDS, YAMATO, JOSEON, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -51,6 +51,14 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Highlands, 'hc-storr', 'Under the Old Man', 380, -200, [8, 2, 2, 3], 240, 'charm-feather'),
   camp(ZoneId.Highlands, 'hc-pass', 'Raven Pass Bothy', -330, -260, [9, 3, 2, 3], 250),
   camp(ZoneId.Highlands, 'hc-ben', 'Ben Ardach Cairn', 60, 330, [9, 3, 3, 3], 280, 'quiver-well'),
+  camp(ZoneId.Yamato, 'yc-cedar', 'Cedar Grove Bandits', -350, 280, [9, 3, 2, 3], 260, 'tea'),
+  camp(ZoneId.Yamato, 'yc-paddy', 'Paddy Raiders', -320, -300, [8, 3, 2, 2], 250, 'charm-lotus'),
+  camp(ZoneId.Yamato, 'yc-coast', 'Pirate Cove', 390, -60, [9, 2, 2, 3], 270),
+  camp(ZoneId.Yamato, 'yc-pass', 'Mountain Pass Barrier', 70, 380, [10, 3, 3, 3], 300, 'quiver-well'),
+  camp(ZoneId.Joseon, 'jc-maple', 'Maple Ridge Warband', 350, 250, [9, 3, 2, 3], 260, 'tea'),
+  camp(ZoneId.Joseon, 'jc-reeds', 'Reed Marsh Lurkers', -390, 40, [8, 3, 2, 2], 250, 'charm-feather'),
+  camp(ZoneId.Joseon, 'jc-pass', 'Mountain Fortress Ruin', 290, -350, [10, 3, 2, 3], 280),
+  camp(ZoneId.Joseon, 'jc-tomb', 'Royal Tomb Robbers', -330, 320, [9, 2, 3, 3], 300, 'quiver-well'),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -78,9 +86,20 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     let d = 120 + r() * 340;
     // Highlands: keep shrines out of the loch (step outward until the shore).
     while (zone === ZoneId.Highlands && d < 460 && inLoch(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
+    // Yamato: off the lake; Joseon: out of the river.
+    while (zone === ZoneId.Yamato && d < 460 && inLake(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
+    while (zone === ZoneId.Joseon && d < 460 && inRiver(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     out.push({ id: `sh-${zone}-${i}`, zone, x: Math.round(Math.sin(a) * d), z: Math.round(Math.cos(a) * d) });
   }
   return out;
+}
+
+function inLake(x: number, z: number): boolean {
+  return Math.hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB) < 1.15 || Math.hypot(x - YAMATO.kofun[0], z - (YAMATO.kofun[1] - 13)) < 52;
+}
+
+function inRiver(x: number, z: number): boolean {
+  return Math.abs(x - (JOSEON.riverX + JOSEON.riverAmp * Math.sin(z * JOSEON.riverFreq))) < 26;
 }
 
 function inLoch(x: number, z: number): boolean {

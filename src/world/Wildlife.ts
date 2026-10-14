@@ -30,6 +30,10 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.Lanka]: [['elephant', -110, 170, 4], ['peacock', -60, 40, 3], ['peacock', 30, 70, 2], ['monkey', -20, 60, 5], ['monkey', 150, -10, 4], ['leopard', 60, 150, 1], ['egret', -100, -100, 4]],
   [ZoneId.Wonders]: [['camel', -250, 60, 4], ['camel', 120, -90, 3], ['eagle', 0, 0, 3], ['deer', -120, -140, 3]],
   [ZoneId.Highlands]: [['deer', 60, 120, 6], ['deer', -180, 220, 5], ['deer', 330, 40, 4], ['eagle', 0, 0, 3], ['egret', -200, -150, 4]],
+  // Nara's bowing deer by the temples, snow monkeys in the hills, cranes on the lake.
+  [ZoneId.Yamato]: [['deer', 40, -10, 7], ['deer', 200, -60, 5], ['monkey', -40, -210, 5], ['monkey', 320, 120, 3], ['egret', -150, 70, 6], ['eagle', 0, 0, 2]],
+  // Roe deer in the maples, egrets along the river, a leopard in the eastern mountains, magpie-quick eagles.
+  [ZoneId.Joseon]: [['deer', 120, 80, 6], ['deer', -160, 200, 4], ['egret', -95, -80, 6], ['egret', -80, 150, 4], ['leopard', 330, 0, 1], ['eagle', 0, 0, 3]],
 };
 
 const SPEED: Record<Species, number> = { elephant: 1.6, peacock: 1.2, monkey: 3, leopard: 2.4, camel: 1.8, deer: 2.2, egret: 1.4, eagle: 9 };
