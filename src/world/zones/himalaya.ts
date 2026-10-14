@@ -5,6 +5,7 @@ import { rng, TAU } from '../../core/math';
 import { GeoBatch } from '../GeoBatch';
 import type { ZoneKit } from './kit';
 import { hipRoof, massif, roughen } from './shapes';
+import { buildCrystalCaves } from './caves';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
@@ -42,6 +43,7 @@ export function buildHimalaya(k: ZoneKit): void {
   buildGlacier(k, m);
   buildPlateau(k, m);
   buildAvalanche(k, m);
+  buildCrystalCaves(k);
   buildHorizon(k);
 }
 

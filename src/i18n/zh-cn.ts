@@ -32,6 +32,7 @@ export const ZH_CN: Record<string, string> = {
   'The Silk Road': '丝绸之路',
   'Angkor Jungle': '吴哥丛林',
   'The High Himalaya': '喜马拉雅高原',
+  'Entered': '进入：',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '最多 4 名弓手。由房主运算夜叉；房主离开时，其他玩家会无缝接管。',
   'Name': '名字',

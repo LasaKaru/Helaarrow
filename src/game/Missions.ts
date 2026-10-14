@@ -194,7 +194,8 @@ export class Missions {
           let x = cx, z = cz;
           for (let tries = 0; tries < 30; tries++) {
             const a = (i / (d.count ?? 5)) * TAU + Math.random() * 0.6;
-            const r = 55 + Math.random() * 35;
+            const [r0, r1] = d.spread ?? [55, 90];
+            const r = r0 + Math.random() * (r1 - r0);
             x = cx + Math.cos(a) * r;
             z = cz + Math.sin(a) * r;
             const probe = new THREE.Vector3(x, terrainHeight(x, z) + 1, z);

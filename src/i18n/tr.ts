@@ -32,6 +32,7 @@ export const TR: Record<string, string> = {
   'The Silk Road': 'İpek Yolu',
   'Angkor Jungle': 'Angkor Ormanı',
   'The High Himalaya': 'Yüksek Himalayalar',
+  'Entered': 'Girdin:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'En fazla 4 okçu. Yakşaları oda sahibi yönetir; ayrılırsa başka bir oyuncu kesintisiz devralır.',
   'Name': 'Ad',

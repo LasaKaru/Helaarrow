@@ -42,7 +42,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Pennant Ridge', 'Fallen Tablets', 'Obelisk Hollow'],
     boss: [-10, 218],
     bossName: 'Maha Kola, Zone Warden',
-    pois: [['Mesa Castle', -40, 470], ['Black Cathedral', -260, 400], ['North Colonnade', 210, 420], ['East Colonnade', 360, 180], ['West Gate', -400, -170], ['The Monolith', 330, -330], ['South Cathedral', 60, -470], ['Hollow Gate', -150, 430], ['Warden’s Ring', -10, 218]],
+    pois: [['Mesa Castle', -40, 470], ['Black Cathedral', -260, 400], ['North Colonnade', 210, 420], ['East Colonnade', 360, 180], ['West Gate', -400, -170], ['The Monolith', 330, -330], ['South Cathedral', 60, -470], ['Hollow Gate', -150, 430], ['The Catacombs of the Bone Saints', -200, -250], ['Warden’s Ring', -10, 218]],
     vehicles: [['jeep', 10.5, -58, 0.1, 0x5a6a3a], ['tuktuk', 5.5, -54, 0.1, 0xb5121b], ['bike', 1.5, -50, 0.1, 0x1e3bd6], ['horse', 16, -54, 0.1, 0x6a4024], ['horse', 222, -132, 0, 0xd8d0c0], ['carriage', 256, -205, 0, 0x1a2a4a]],
     tint: {},
   },
@@ -153,7 +153,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Lotus Pond', 'Monks’ Refectory', 'Moonstone Steps'],
     boss: [ANURADHA.field[0], ANURADHA.field[1]],
     bossName: 'Riri Yaka, the Blood Warden',
-    pois: [['Ruwanweli Seya', ANURADHA.ruwanweli[0], ANURADHA.ruwanweli[1]], ['Jetavana Dagoba', ANURADHA.jetavana[0], ANURADHA.jetavana[1]], ['Thuparama', ANURADHA.thuparama[0], ANURADHA.thuparama[1]], ['Sri Maha Bodhi', ANURADHA.bodhi[0], ANURADHA.bodhi[1]], ['The Twin Ponds', ANURADHA.ponds[0], ANURADHA.ponds[1]], ['Isurumuniya', ANURADHA.isurumuniya[0], ANURADHA.isurumuniya[1]], ['Samadhi Buddha', ANURADHA.samadhi[0], ANURADHA.samadhi[1]], ['The Brazen Palace', ANURADHA.brazen[0], ANURADHA.brazen[1]], ['Field of the Elephant Kings', ANURADHA.field[0], ANURADHA.field[1]], ['Tissa Wewa', ANURADHA.tank[0], ANURADHA.tank[1]], ['Mihintale', 660, 200], ['Abhayagiri', -60, 640], ['Wewa Gama', -70, 10], ['Mihintale Road Village', 330, 40], ['Ritigala Forest Hamlet', -300, -220]],
+    pois: [['Ruwanweli Seya', ANURADHA.ruwanweli[0], ANURADHA.ruwanweli[1]], ['Jetavana Dagoba', ANURADHA.jetavana[0], ANURADHA.jetavana[1]], ['Thuparama', ANURADHA.thuparama[0], ANURADHA.thuparama[1]], ['Sri Maha Bodhi', ANURADHA.bodhi[0], ANURADHA.bodhi[1]], ['The Twin Ponds', ANURADHA.ponds[0], ANURADHA.ponds[1]], ['Isurumuniya', ANURADHA.isurumuniya[0], ANURADHA.isurumuniya[1]], ['Samadhi Buddha', ANURADHA.samadhi[0], ANURADHA.samadhi[1]], ['The Brazen Palace', ANURADHA.brazen[0], ANURADHA.brazen[1]], ['Field of the Elephant Kings', ANURADHA.field[0], ANURADHA.field[1]], ['Tissa Wewa', ANURADHA.tank[0], ANURADHA.tank[1]], ['Mihintale', 660, 200], ['Abhayagiri', -60, 640], ['Wewa Gama', -70, 10], ['Mihintale Road Village', 330, 40], ['Ritigala Forest Hamlet', -300, -220], ['Dambulla Cave Temple', ANURADHA.dambulla[0], ANURADHA.dambulla[1]]],
     vehicles: [['elephant', 14, -184, 0, 0x8a1f2a], ['tuktuk', 8, -180, 0, 0xe2a72e], ['bike', 4, -178, 0, 0x1e3bd6], ['horse', 262, 186, 0, 0xd8d0c0], ['oruwa', -150, 40, 1.6, 0x8a5a2a], ['jeep', 20, -182, 0, 0x5a6a3a]],
     water: { level: ANURADHA.tankLevel, x0: -315, x1: -105, z0: -32, z1: 112 },
     tint: {
@@ -210,7 +210,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     siteNames: ['Mani Stone Cairn', 'Yak Pasture', 'Juniper Shrine'],
     boss: [HIMAL.field[0], HIMAL.field[1]],
     bossName: 'The Migoi, the Snow Warden',
-    pois: [['Tiger’s Nest', HIMAL.ledge[0], HIMAL.ledge[1]], ['The White Dzong', HIMAL.dzong[0], HIMAL.dzong[1]], ['The Great Chorten', HIMAL.chorten[0], HIMAL.chorten[1]], ['Turquoise Lake', HIMAL.lake[0], HIMAL.lake[1]], ['The Rope Bridges', HIMAL.bridges[0], -53], ['The Windhorse Plateau', HIMAL.field[0], HIMAL.field[1]], ['The Glacier', HIMAL.glacier[0], HIMAL.glacier[1]], ['Mani Wall', -150, -175], ['The Snow Peaks', 0, 640], ['Shingkhar', 120, -240], ['Lingshi', -330, 20], ['Drokpa Camp', 300, 60]],
+    pois: [['Tiger’s Nest', HIMAL.ledge[0], HIMAL.ledge[1]], ['The White Dzong', HIMAL.dzong[0], HIMAL.dzong[1]], ['The Great Chorten', HIMAL.chorten[0], HIMAL.chorten[1]], ['Turquoise Lake', HIMAL.lake[0], HIMAL.lake[1]], ['The Rope Bridges', HIMAL.bridges[0], -53], ['The Windhorse Plateau', HIMAL.field[0], HIMAL.field[1]], ['The Glacier', HIMAL.glacier[0], HIMAL.glacier[1]], ['Mani Wall', -150, -175], ['The Snow Peaks', 0, 640], ['Shingkhar', 120, -240], ['Lingshi', -330, 20], ['Drokpa Camp', 300, 60], ['The Crystal Caves', HIMAL.crystal[0], HIMAL.crystal[1]]],
     vehicles: [['horse', 10, -186, 0, 0x6a4024], ['horse', -250, -195, 0, 0xe8e0d0], ['bike', 4, -180, 0, 0xc8321e], ['jeep', 18, -182, 0, 0x6a2a1e], ['balloon', -20, -170, 0, 0xe8a02a]],
     water: { level: HIMAL.waterLevel, x0: -480, x1: 480, z0: -210, z1: 40 },
     tint: {

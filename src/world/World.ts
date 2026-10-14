@@ -171,6 +171,12 @@ export class World {
     return g;
   }
 
+  /** The cave a point is inside, if any. */
+  caveAt(x: number, y: number, z: number): import('./zones/kit').CaveVolume | null {
+    for (const c of this.kit.caves) if (Math.hypot(x - c.x, z - c.z) < c.r && y > c.floor - 2 && y < c.ceiling) return c;
+    return null;
+  }
+
   /** Water surface height at (x, z), or null on dry land. */
   waterAt(x: number, z: number): number | null {
     const w = this.zone.water;

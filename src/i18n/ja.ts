@@ -32,6 +32,7 @@ export const JA: Record<string, string> = {
   'The Silk Road': 'シルクロード',
   'Angkor Jungle': 'アンコールの密林',
   'The High Himalaya': '高きヒマラヤ',
+  'Entered': '入った:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '最大4人の射手。ホストが夜叉を制御し、退出しても別のプレイヤーがシームレスに引き継ぎます。',
   'Name': '名前',

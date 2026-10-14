@@ -176,6 +176,9 @@ export class Game implements GameContext {
   readonly tutStats: TutorialStats = { fired: 0, perfect: 0, inkFired: 0, kills: 0, casts: 0, items: 0, mapOpened: 0, talked: 0 };
   tutorial!: Tutorial;
   weather!: Weather;
+  /** 0..1: how far underground the light has dropped (caves). */
+  private underground = 0;
+  private caveName: string | null = null;
   readonly progression = new Progression();
   readonly challenges = new Challenges();
   readonly profile = new Profile();
@@ -3624,8 +3627,13 @@ export class Game implements GameContext {
     const night = this.settings.dayCycle && this.state !== 'title'
       ? smoothstep(0.35, 0.95, Math.sin((this.time / 300) * TAU - Math.PI / 2) * 0.5 + 0.5) * 0.85
       : 0;
+    // Caves (README §12.9): the light falls away as you walk in, and the lantern comes on.
+    const cave = this.state === 'playing' ? this.world.caveAt(this.player.pos.x, this.player.pos.y, this.player.pos.z) : null;
+    this.underground += ((cave ? cave.dark : 0) - this.underground) * Math.min(1, realDt * 2.5);
+    if (cave && cave.name !== this.caveName) this.hud.toast(`${t('Entered')} ${t(cave.name)}`);
+    this.caveName = cave?.name ?? null;
     this.palette.night = this.photo.active ? this.photo.look.night : Math.max(night, this.state !== 'title' ? this.festivals.night : 0,
-      this.siege.mode === 'endless' && this.siege.curses.includes('nightfall') ? 0.8 : 0);
+      this.siege.mode === 'endless' && this.siege.curses.includes('nightfall') ? 0.8 : 0, this.underground);
     // Weather (README §8.4): follows the shared schedule unless photo mode or the tutorial pins it.
     this.weather.enabled = this.settings.weather && this.state !== 'title';
     if (this.streamWeather && this.time > this.streamWeather.until) this.streamWeather = null;

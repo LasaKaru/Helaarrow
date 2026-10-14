@@ -4,6 +4,7 @@ import { toonUnique } from '../../render/Materials';
 import { rng, TAU } from '../../core/math';
 import type { ZoneKit } from './kit';
 import { dagoba, hipRoof, lathe, massif, roughen } from './shapes';
+import { buildDambulla } from './caves';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
@@ -46,6 +47,7 @@ export function buildAnuradhapura(k: ZoneKit): void {
   buildDuelField(k, m);
   buildTank(k, m);
   buildRoadside(k, m);
+  buildDambulla(k);
   buildHorizon(k);
 }
 

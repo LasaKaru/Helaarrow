@@ -2,6 +2,7 @@ import { terrainHeight, PLAY_RADIUS } from '../../../shared/terrain';
 import { buildMesaCastle, buildCathedral, buildGothicGate, buildColonnade, addObelisk, buildMonolith } from '../Landmarks';
 import { rng, randRange, TAU } from '../../core/math';
 import type { ZoneKit } from './kit';
+import { buildCatacomb } from './caves';
 
 const facing = (x: number, z: number): number => Math.atan2(-x, -z);
 
@@ -10,6 +11,7 @@ export function buildMeadows(k: ZoneKit): void {
   const b = k.batch;
   const m = k.mats;
   const at = terrainHeight;
+  buildCatacomb(k);
   buildMesaCastle(b, m, -40, at(-40, 470), 470, 7);
   buildCathedral(b, m, -260, at(-260, 400) - 1, 400, facing(-260, 400), 11);
   buildColonnade(b, m, 210, at(210, 420), 420, facing(210, 420) + Math.PI / 2, 12, 5);

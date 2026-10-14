@@ -1,4 +1,4 @@
-import { CITIES, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, VILLAGES, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MEADOWS, VILLAGES, ZoneId } from './terrain';
 import { heroById } from './heroes';
 import type { PlayerLook } from './protocol';
 import { DEFAULT_LOOK } from './protocol';
@@ -21,6 +21,8 @@ export interface MissionDef {
   heights?: number[];
   timeLimit?: number;
   count?: number;
+  /** Relics: the ring they scatter in round their centre, metres (default 55–90; small for caves). */
+  spread?: [number, number];
   reward: { shards: number; item?: string };
 }
 
@@ -69,6 +71,7 @@ export const ALLY_NPCS = ['edmund', 'leela', 'ada', 'isla', 'tomoe', 'seoyeon'] 
 export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }> = {
   [ZoneId.Meadows]: {
     npcs: [
+      { id: 'aldous', name: 'Sexton Aldous', role: 'Keeps the keys of the catacombs', pos: [MEADOWS.catacomb[0] + 8, MEADOWS.catacomb[1] - MEADOWS.catacombHalf[1] - 8], yaw: 0.4, mission: 'm-catacomb', look: villager({ skin: '#e8c4a0', hair: '#8a8a8a', top: '#2a2a2a', skirt: '#1a1a1a', legs: '#2a2a2a', hairStyle: 'short', outfit: 'robe', headgear: 'hood' }) },
       { id: 'piyal', name: 'Old Scribe Piyal', role: 'Keeper of the meadow', pos: [-6, -62], yaw: 0.4, mission: 'm-breaker', look: villager({ skin: '#c98e62', hair: '#d8d8d8', top: '#e8e2d0', skirt: '#e8e2d0', legs: '#c9c2b0', hairStyle: 'short', outfit: 'robe', headgear: 'none', height: 0.95 }) },
       { id: 'ama', name: 'Crow-keeper Ama', role: 'Trainer of ink crows', pos: [24, -40], yaw: -0.6, mission: 'm-crowrace', look: villager({ hair: '#111111', top: '#2a2a32', skirt: '#4a4a52', legs: '#2a2a32', hairStyle: 'long', outfit: 'pants', capeStyle: 'scarf', cape: '#111111', headgear: 'hood' }) },
       { id: 'mala', name: 'Courier Mala', role: 'Fastest wheels in Hela', pos: [16, -60], yaw: -1.2, mission: 'm-dispatch', look: villager({ hair: '#5a2a12', top: '#f2a01e', skirt: '#3a2a1a', legs: '#2a2a2a', hairStyle: 'ponytail', outfit: 'pants', headgear: 'hat' }) },
@@ -79,6 +82,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'tissa', name: 'Tissa the Collector', role: 'Hunter of lost relics', pos: [-20, -48], yaw: 0.9, mission: 'm-relics', look: villager({ skin: '#a96f45', hair: '#2a1a12', top: '#6a5a3a', skirt: '#4a3a2a', legs: '#3a2a1a', hairStyle: 'bun', outfit: 'skirt' }) },
     ],
     missions: [
+      { id: 'm-catacomb', type: 'hunt', title: 'The Ink Saint', pitch: 'The red ink has flooded the catacombs, and something walks in it wearing a saint’s bones. Take a lantern — no, take two. It is dark down there, archer.', objective: 'Banish the Ink Saint in the Catacombs of the Bone Saints', done: 'The saints can rest again. I will mop the ink myself, if it takes a year.', points: [[MEADOWS.catacomb[0], MEADOWS.catacomb[1] + 7]], reward: { shards: 260, item: 'charm-sun' } },
       { id: 'm-breaker', type: 'hunt', title: 'The Pennant Breaker', pitch: 'A brute has been snapping our red pennants on the eastern ridge. Banish it before it reaches the spawn banner.', objective: 'Banish the Pennant Breaker on the eastern ridge', done: 'The ridge is quiet again. Take these shards.', points: [[95, -25]], reward: { shards: 120, item: 'charm-lotus' } },
       { id: 'm-crowrace', type: 'race', title: 'Feathers on the Wind', pitch: 'Become the crow and pass through every ink ring before the sand runs out. My birds did it in forty breaths!', objective: 'Fly through the ink rings as a crow', done: 'Swift as my best bird. This feather is yours.', points: [[30, -10], [70, 30], [90, 90], [40, 140], [-30, 150], [-90, 100], [-80, 30], [-30, -20]], heights: [18, 26, 22, 30, 24, 20, 28, 16], timeLimit: 60, reward: { shards: 90, item: 'charm-feather' } },
       { id: 'm-dispatch', type: 'delivery', title: 'Urgent Dispatch', pitch: 'Take a tuk-tuk to the Fallen Tablets with this sealed scroll. The Yakshas read slowly — you have ninety seconds.', objective: 'Drive the scroll to the Fallen Tablets', done: 'Delivered with seconds to spare!', points: [[10, -58], [-118, 112]], timeLimit: 90, reward: { shards: 80, item: 'tea' } },
@@ -211,6 +215,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
   },
   [ZoneId.Anuradhapura]: {
     npcs: [
+      { id: 'rahula', name: 'Bhikkhu Rahula the Painter', role: 'Restores the paintings of Dambulla', pos: [ANURADHA.dambulla[0] + 6, ANURADHA.dambulla[1] - 14], yaw: 0, mission: 'a-dambulla', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#e8902a', skirt: '#e8902a', legs: '#b9784f', hairStyle: 'short', outfit: 'robe' }) },
       { id: 'sumana', name: 'Bhikkhu Sumana', role: 'Keeps the lamps at the Great Stupa', pos: [14, -176], yaw: 0.3, mission: 'a-yaka', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#e8902a', skirt: '#e8902a', legs: '#b9784f', hairStyle: 'short', outfit: 'robe' }) },
       { id: 'banda', name: 'Banda the Mahout', role: 'Keeps the temple tusker', pos: [22, -170], yaw: -0.4, mission: 'a-offering', look: villager({ skin: '#8d5a3b', hair: '#1b1b1b', top: '#f8f4ea', skirt: '#2a4a8a', legs: '#8d5a3b', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
       { id: 'rohana', name: 'Rohana the Stone Carver', role: 'Restores the carvings of Isurumuniya', pos: [ANURADHA.isurumuniya[0] + 18, ANURADHA.isurumuniya[1] - 8], yaw: -1.2, mission: 'a-lovers', look: villager({ skin: '#c98e62', hair: '#3a2a1a', top: '#f8f4ea', skirt: '#8a6a3a', legs: '#c98e62', hairStyle: 'short', outfit: 'pants' }) },
@@ -225,6 +230,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'wedamahattaya', name: 'Wedamahattaya', role: 'The village physician of Ritigala', pos: inVillage('ritigala'), yaw: 0.6, mission: 'a-medicine', look: villager({ skin: '#c98e62', hair: '#8a8a8a', top: '#f8f4ea', skirt: '#f8f4ea', legs: '#c98e62', hairStyle: 'short', outfit: 'robe' }) },
     ],
     missions: [
+      { id: 'a-dambulla', type: 'relics', title: 'The Painted Ceiling', pitch: 'A thousand Buddhas are painted on the cave ceiling, and the Quill’s men spilled my pigment pots in the dark. Five pots — red, ochre, black, white, gold. Bring a light.', objective: 'Collect the spilled pigment pots in the Dambulla Cave Temple', done: 'All five colours. The ceiling will be finished before the rains.', points: [[ANURADHA.dambulla[0], ANURADHA.dambulla[1] + 6]], count: 5, spread: [3, 14], reward: { shards: 230, item: 'charm-lotus' } },
       { id: 'a-yaka', type: 'hunt', title: 'The Blood Yaka of the Bund', pitch: 'A yaka with a mask of red ink walks the tank bund at dusk, and the fishermen will not go out. The pirith chanting does not reach it any more. Your arrows might.', objective: 'Banish the blood yaka on the tank bund', done: 'The bund is quiet, and tonight the lamps will be lit again. May the Triple Gem protect you.', points: [[-100, 60]], reward: { shards: 240, item: 'charm-lotus' } },
       { id: 'a-offering', type: 'delivery', title: 'Lotus for the Great Stupa', pitch: 'The temple tusker is lame, and the poya offering must reach Ruwanweli before the drums. Take my elephant — or anything with wheels — and ride!', objective: 'Ride the lotus offering to the Great Stupa', done: 'Just as the drums began! The monks have placed your lotuses at the eastern altar.', points: [[16, -176], [ANURADHA.ruwanweli[0], ANURADHA.ruwanweli[1] - 46]], timeLimit: 70, reward: { shards: 120, item: 'tea' } },
       { id: 'a-lovers', type: 'relics', title: 'The Lovers of Isurumuniya', pitch: 'The Quill’s men smashed the carved tablets round the rock temple — the lovers, the elephants in the pool, the horse and its rider. Bring me the five pieces and I will set them back.', objective: 'Collect the broken carved tablets around Isurumuniya', done: 'The lovers sit together again. A thousand years, and still they smile at each other.', points: [[ANURADHA.isurumuniya[0], ANURADHA.isurumuniya[1]]], count: 5, reward: { shards: 220, item: 'charm-elephant' } },
@@ -301,6 +307,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
   },
   [ZoneId.Himalaya]: {
     npcs: [
+      { id: 'drolma', name: 'Ama Drolma', role: 'Seeks the singing crystals of the mountain', pos: [HIMAL.crystal[0] + 4, HIMAL.crystal[1] - 26], yaw: 0, mission: 'h2-crystal', look: villager({ skin: '#c98e62', hair: '#8a8a8a', top: '#2a8a9a', skirt: '#7a1a1a', legs: '#3a2a1a', hairStyle: 'bun', outfit: 'skirt', headgear: 'hat' }) },
       { id: 'lama', name: 'Lama Karma', role: 'Keeps the butter lamps of the Great Chorten', pos: [14, -176], yaw: 0.3, mission: 'h2-migoi', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#7a1a1a', skirt: '#7a1a1a', legs: '#b9784f', hairStyle: 'short', outfit: 'robe' }) },
       { id: 'pema', name: 'Pema the Yak Herder', role: 'Grazes her herd on the high pastures', pos: [22, -170], yaw: -0.4, mission: 'h2-yaks', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#c8321e', skirt: '#3a2a1a', legs: '#3a2a1a', hairStyle: 'twin', outfit: 'skirt', headgear: 'hat' }) },
       { id: 'sonam', name: 'Sonam the Flag Hanger', role: 'Strings prayer flags across the passes', pos: [-6, -168], yaw: 0.6, mission: 'h2-windhorse', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#2a4a8a', skirt: '#7a1a1a', legs: '#3a2a1a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
@@ -315,6 +322,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'gyalpo', name: 'Gyalpo the Nomad', role: 'Moves his tents with the grass', pos: inVillage('drokpa'), yaw: 0.6, mission: 'h2-wolf', look: villager({ skin: '#8d5a3b', hair: '#1b1b1b', top: '#3a2a1a', skirt: '#5a3a2a', legs: '#3a2a1a', hairStyle: 'long', outfit: 'pants', headgear: 'hat' }) },
     ],
     missions: [
+      { id: 'h2-crystal', type: 'relics', title: 'Heart of the Mountain', pitch: 'Inside the hollow mountain the crystals sleep, and five heart-crystals among them sing if you hold them. Loose an Azure arrow in there and they will show you where they are.', objective: 'Collect the heart-crystals in the Crystal Caves', done: 'Listen to them hum! The mountain is happy you came.', points: [[HIMAL.crystal[0], HIMAL.crystal[1]]], count: 5, spread: [4, 14], reward: { shards: 240, item: 'charm-feather' } },
       { id: 'h2-migoi', type: 'hunt', title: 'Footprints in the Snow', pitch: 'Something with a red mask has been walking round the chorten at night, the wrong way — against the sun. Its footprints are as long as my arm. Follow them, archer.', objective: 'Banish the masked Yaksha circling the Great Chorten', done: 'It walks no more. Tonight we will circle the chorten the right way, and light a lamp for you.', points: [[HIMAL.chorten[0] + 30, HIMAL.chorten[1] + 10]], reward: { shards: 250, item: 'charm-lotus' } },
       { id: 'h2-yaks', type: 'relics', title: 'The Scattered Herd', pitch: 'The storm scattered my yaks and they dropped their bells on the pasture. Bring me five bells and the herd will follow the sound home.', objective: 'Collect the yak bells on the high pasture', done: 'Listen — they are coming down the hill already! Here, a block of my best cheese. Chew slowly; it takes an hour.', points: [[220, -60]], count: 5, reward: { shards: 220, item: 'tea' } },
       { id: 'h2-windhorse', type: 'race', title: 'On the Windhorse', pitch: 'Every flag I hang carries a prayer on the wind. Be the crow and fly the wind’s road — from the chorten, over the bridges and the dzong, up to the Tiger’s Nest.', objective: 'Fly through the ink rings as a crow', done: 'The wind carried you like a prayer. Take this flag — hang it somewhere high.', points: [[0, -110], [40, -120], [-60, -53], [-120, 40], [-220, 115], [-40, 220], [160, 90], [120, -18]], heights: [16, 30, 14, 20, 50, 26, 34, 14], timeLimit: 90, reward: { shards: 180, item: 'charm-feather' } },

@@ -138,6 +138,9 @@ const PLACES: [string, string][] = [
   ['Shingkhar', 'Whitewashed farmhouses with timber top floors and firewood stacked on the roofs, above terraced barley fields.'],
   ['Lingshi', 'A remote village of stone houses below a ruined fort, where the weavers dye yak wool in five colours.'],
   ['Drokpa Camp', 'The black yak-hair tents of the nomads, pitched wherever the grass is best this season.'],
+  ['The Catacombs of the Bone Saints', 'A vault dug beneath the meadow where the bone saints were laid to rest. The red ink found it first: it pools on the floor and glows in the dark.'],
+  ['Dambulla Cave Temple', 'Caves under a great rock, painted from floor to ceiling with Buddhas, where kings hid from invaders and gave thanks with gold. A reclining Buddha fourteen metres long sleeps inside.'],
+  ['The Crystal Caves', 'A cavern inside a hollow mountain, grown with crystals of ice and quartz. They sleep in the dark — but loose an Azure arrow, and they wake glowing blue.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [

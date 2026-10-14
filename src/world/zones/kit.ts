@@ -58,6 +58,20 @@ export interface ZoneKit {
   boardables: (() => { pos: THREE.Vector3; top: number; id: number; endsIn: number }[])[];
   /** Metres the zone's water stands above its base level right now (monsoon floods). */
   waterOffset: number;
+  /** Caves (README §12.9): inside one, the light drops and the hero's lantern comes on. */
+  caves: CaveVolume[];
+}
+
+/** A cave interior: a circle on the ground between a floor and a ceiling height. */
+export interface CaveVolume {
+  name: string;
+  x: number;
+  z: number;
+  r: number;
+  floor: number;
+  ceiling: number;
+  /** How dark it gets inside (0..1). */
+  dark: number;
 }
 
 export function createZoneMaterials(palette: Palette): ZoneMaterials {
@@ -103,5 +117,5 @@ export function createZoneMaterials(palette: Palette): ZoneMaterials {
 }
 
 export function createKit(palette: Palette, colliders: ColliderGrid, group: THREE.Group, mats: ZoneMaterials): ZoneKit {
-  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [], waterOffset: 0 };
+  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [], waterOffset: 0, caves: [] };
 }

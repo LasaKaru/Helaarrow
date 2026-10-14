@@ -32,6 +32,7 @@ export const DE: Record<string, string> = {
   'The Silk Road': 'Die Seidenstraße',
   'Angkor Jungle': 'Dschungel von Angkor',
   'The High Himalaya': 'Der Hohe Himalaya',
+  'Entered': 'Betreten:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Bis zu 4 Bogenschützen. Der Host steuert die Yakshas; geht er, übernimmt nahtlos ein anderer Spieler.',
   'Name': 'Name',

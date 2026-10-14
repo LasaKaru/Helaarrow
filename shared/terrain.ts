@@ -65,6 +65,14 @@ function rim(x: number, z: number): number {
 }
 
 // --- Zone features (shared constants, also used by world builders) -----------------------
+/** Bone Meadows: the sunken catacombs of the bone saints (a pit roofed over by the builders). */
+export const MEADOWS = {
+  catacomb: [-200, -250] as const,
+  /** Half-sizes of the sunken vault and the floor level it is dug down to. */
+  catacombHalf: [20, 15] as const,
+  catacombFloor: -5,
+};
+
 export const LANKA = {
   sigiriya: [0, 205] as const,
   /** Nine Arch valley centre line: z = valleyZ + valleyAmp * sin(x * valleyFreq) */
@@ -148,6 +156,8 @@ export const ANURADHA = {
   samadhi: [-20, -60] as const,
   brazen: [140, 200] as const,
   field: [-240, 250] as const,
+  /** The Dambulla cave temples under their great rock. */
+  dambulla: [300, -150] as const,
 };
 
 /** The Silk Road: a dune sea, an oasis, a caravanserai, a mud-brick citadel, wind-carved rocks and a buried city. */
@@ -205,6 +215,9 @@ export const HIMAL = {
   glacier: [20, 340] as const,
   /** Rope bridges cross the gorge at these x positions. */
   bridges: [-60, 120] as const,
+  /** The crystal caves inside the hollow mountain, and their floor. */
+  crystal: [300, 260] as const,
+  crystalFloor: 18,
 };
 
 /** Centre line of the Himalayan river at x. */
@@ -347,11 +360,19 @@ function city(h: number, x: number, z: number, zn: ZoneId): number {
   return flatten(h, x, z, c.x, c.z, c.r, c.r + CITY_BLEND, CITY_H[zn]);
 }
 
+/** 1 inside the catacomb vault, falling to 0 over its last two metres. */
+function catacombMask(x: number, z: number): number {
+  const C = MEADOWS;
+  return (1.0 - smoothstep(C.catacombHalf[0] - 2, C.catacombHalf[0], Math.abs(x - C.catacomb[0]))) * (1.0 - smoothstep(C.catacombHalf[1] - 2, C.catacombHalf[1], Math.abs(z - C.catacomb[1])));
+}
+
 function meadowsBase(x: number, z: number): number {
   const h1 = Math.sin(x * 0.011) * Math.cos(z * 0.013) * 7.0;
   const h2 = Math.sin(x * 0.027 + 1.3) * Math.sin(z * 0.023 + 0.7) * 3.2;
   const h3 = Math.sin((x + z) * 0.061) * 0.9 + Math.cos((x - z) * 0.047) * 0.8;
-  return h1 + h2 + h3;
+  // The catacombs: a level court round a vault dug down below it.
+  const h = flatten(h1 + h2 + h3, x, z, MEADOWS.catacomb[0], MEADOWS.catacomb[1], 30, 44, 2.0);
+  return mix(h, MEADOWS.catacombFloor, catacombMask(x, z));
 }
 
 function lankaBase(x: number, z: number): number {
@@ -504,6 +525,7 @@ function anuradhaBase(x: number, z: number): number {
   h = flatten(h, x, z, A.samadhi[0], A.samadhi[1], 10, 20, 2.5);
   h = flatten(h, x, z, A.brazen[0], A.brazen[1], 26, 42, 3.0);
   h = flatten(h, x, z, A.field[0], A.field[1], 34, 56, 3.0);
+  h = flatten(h, x, z, A.dambulla[0], A.dambulla[1], 30, 44, 3.0);
   return h;
 }
 
@@ -526,6 +548,7 @@ function himalBase(x: number, z: number): number {
   h = flatten(h, x, z, H.dzong[0], H.dzong[1], 36, 56, 12.0);
   h = flatten(h, x, z, H.chorten[0], H.chorten[1], 26, 40, 9.0);
   h = flatten(h, x, z, H.field[0], H.field[1], 34, 56, 16.0);
+  h = flatten(h, x, z, H.crystal[0], H.crystal[1], 26, 40, H.crystalFloor);
   return h;
 }
 
@@ -776,6 +799,10 @@ export function grassDensity(x: number, z: number): number {
   m *= smoothstep(cty.r - 4, cty.r + 8, Math.hypot(x - cty.x, z - cty.z));
   // Packed earth in the middle of each village.
   for (const v of VILLAGES[zone]) m *= smoothstep(v.r * 0.55, v.r * 0.55 + 6, Math.hypot(x - v.x, z - v.z));
+  if (zone === ZoneId.Meadows) {
+    // Bare stone floor in the catacombs.
+    m *= 1.0 - catacombMask(x, z);
+  }
   if (zone === ZoneId.Lanka) {
     // Tea terraces are planted with bushes, not grass.
     m *= 1.0 - smoothstep(80, 110, x) * 0.85;
@@ -862,11 +889,16 @@ float tRim(vec2 p) {
 float tCity(float h, vec2 p, vec2 c, float r, float target) {
   return tFlatten(h, p, c, r, r + ${f(CITY_BLEND)}, target);
 }
+float tCatacomb(vec2 p) {
+  return (1.0 - smoothstep(${f(MEADOWS.catacombHalf[0] - 2)}, ${f(MEADOWS.catacombHalf[0])}, abs(p.x - ${f(MEADOWS.catacomb[0])}))) * (1.0 - smoothstep(${f(MEADOWS.catacombHalf[1] - 2)}, ${f(MEADOWS.catacombHalf[1])}, abs(p.y - ${f(MEADOWS.catacomb[1])})));
+}
 float tMeadows(vec2 p) {
   float h1 = sin(p.x * 0.011) * cos(p.y * 0.013) * 7.0;
   float h2 = sin(p.x * 0.027 + 1.3) * sin(p.y * 0.023 + 0.7) * 3.2;
   float h3 = sin((p.x + p.y) * 0.061) * 0.9 + cos((p.x - p.y) * 0.047) * 0.8;
-  return tCity(h1 + h2 + h3, p, vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)}), ${f(CITIES[ZoneId.Meadows].r)}, ${f(CITY_H[ZoneId.Meadows])}) + tRim(p);
+  float h = tFlatten(h1 + h2 + h3, p, vec2(${f(MEADOWS.catacomb[0])}, ${f(MEADOWS.catacomb[1])}), 30.0, 44.0, 2.0);
+  h = mix(h, ${f(MEADOWS.catacombFloor)}, tCatacomb(p));
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)}), ${f(CITIES[ZoneId.Meadows].r)}, ${f(CITY_H[ZoneId.Meadows])}) + tRim(p);
 }
 float tLanka(vec2 p) {
   float h = sin(p.x * 0.009) * cos(p.y * 0.011) * 10.0
@@ -989,6 +1021,7 @@ float tAnuradha(vec2 p) {
   h = tFlatten(h, p, vec2(${f(ANURADHA.samadhi[0])}, ${f(ANURADHA.samadhi[1])}), 10.0, 20.0, 2.5);
   h = tFlatten(h, p, vec2(${f(ANURADHA.brazen[0])}, ${f(ANURADHA.brazen[1])}), 26.0, 42.0, 3.0);
   h = tFlatten(h, p, vec2(${f(ANURADHA.field[0])}, ${f(ANURADHA.field[1])}), 34.0, 56.0, 3.0);
+  h = tFlatten(h, p, vec2(${f(ANURADHA.dambulla[0])}, ${f(ANURADHA.dambulla[1])}), 30.0, 44.0, 3.0);
   ${villageGlsl(ZoneId.Anuradhapura)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}), ${f(CITIES[ZoneId.Anuradhapura].r)}, ${f(CITY_H[ZoneId.Anuradhapura])}) + tRim(p) * 1.2;
 }
@@ -1007,6 +1040,7 @@ float tHimal(vec2 p) {
   h = tFlatten(h, p, vec2(${f(HIMAL.dzong[0])}, ${f(HIMAL.dzong[1])}), 36.0, 56.0, 12.0);
   h = tFlatten(h, p, vec2(${f(HIMAL.chorten[0])}, ${f(HIMAL.chorten[1])}), 26.0, 40.0, 9.0);
   h = tFlatten(h, p, vec2(${f(HIMAL.field[0])}, ${f(HIMAL.field[1])}), 34.0, 56.0, 16.0);
+  h = tFlatten(h, p, vec2(${f(HIMAL.crystal[0])}, ${f(HIMAL.crystal[1])}), 26.0, 40.0, ${f(HIMAL.crystalFloor)});
   ${villageGlsl(ZoneId.Himalaya)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}), ${f(CITIES[ZoneId.Himalaya].r)}, ${f(CITY_H[ZoneId.Himalaya])}) + tRim(p) * 2.0;
 }
@@ -1150,6 +1184,8 @@ float grassMask(vec2 p) {
     m *= 1.0 - smoothstep(80.0, 110.0, p.x) * 0.85;
     float rv = abs(p.y - (${f(LANKA.valleyZ)} + ${f(LANKA.valleyAmp)} * sin(p.x * ${f(LANKA.valleyFreq)})));
     m *= mix(smoothstep(9.0, 14.0, rv), 1.0, smoothstep(40.0, 90.0, p.x));
+  } else {
+    m *= 1.0 - tCatacomb(p);
   }
   return m;
 }
