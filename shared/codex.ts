@@ -9,6 +9,14 @@ import { INKS } from './inks';
 import { REACTIONS } from './reactions';
 import { WEATHER, WEATHER_KINDS } from './weather';
 
+/** Seasons (README §8.5): each one changes the land and how you fight in it. */
+const SEASON_LORE: [string, string, string][] = [
+  ['spring', 'Spring', 'Cherry blossom in Yamato and petals on the wind; spring rain in the valleys. In the tropics it is the dry season, when the tanks run low and red dust blows.'],
+  ['summer', 'Summer', 'Long green days and summer thunderstorms. On the Silk Road the sandstorms are at their fiercest; in Angkor the first monsoon clouds build.'],
+  ['autumn', 'Autumn', 'The maples of Joseon turn red and the broadleaf woods go gold; morning mist lies in the valleys. In Lanka and Angkor the monsoon rain falls most days.'],
+  ['winter', 'Winter', 'Snow lies on the meadows, the highlands and the eastern valleys, and still water freezes hard enough to walk on. Crimson fire dies quickly in falling snow.'],
+];
+
 export type CodexCategory = 'places' | 'yakshas' | 'masks' | 'inks' | 'reactions' | 'wildlife' | 'weather' | 'heroes' | 'festivals';
 
 export interface CodexEntry {
@@ -190,6 +198,7 @@ export const CODEX: readonly CodexEntry[] = [
   ...REACTIONS.map((r): CodexEntry => ({ id: `react-${r.key}`, cat: 'reactions', title: r.name, text: r.text, hint: 'Set off this ink reaction.' })),
   ...WILDLIFE.map(([id, title, text]): CodexEntry => ({ id: `animal-${id}`, cat: 'wildlife', title, text, hint: 'Get close to one in the wild.' })),
   ...WEATHER_KINDS.map((k): CodexEntry => ({ id: `weather-${k}`, cat: 'weather', title: WEATHER[k].name, text: WEATHER[k].effects, hint: 'Live through this weather.' })),
+  ...SEASON_LORE.map(([id, title, text]): CodexEntry => ({ id: `season-${id}`, cat: 'weather', title, text, hint: 'Live through this season.' })),
   ...HEROES.map((h): CodexEntry => ({ id: `hero-${h.id}`, cat: 'heroes', title: `${h.name}, ${h.title}`, text: h.bio, hint: 'Play as this hero.' })),
   ...FESTIVALS.map(([id, title, text]): CodexEntry => ({ id: `fest-${id}`, cat: 'festivals', title, text, hint: 'Take part in this festival.' })),
 ];

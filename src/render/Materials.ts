@@ -23,6 +23,12 @@ export interface ToonOptions {
 }
 
 const cache = new Map<string, THREE.MeshToonMaterial>();
+const cached = new WeakSet<THREE.Material>();
+
+/** Whether a material came from the shared toon() cache (it may be on characters too). */
+export function isSharedToon(m: THREE.Material): boolean {
+  return cached.has(m);
+}
 
 /** Shared toon material for a colour (cached, so identical colours batch). */
 export function toon(color: THREE.ColorRepresentation, opts: ToonOptions = {}): THREE.MeshToonMaterial {
@@ -31,6 +37,7 @@ export function toon(color: THREE.ColorRepresentation, opts: ToonOptions = {}): 
   if (hit) return hit;
   const m = toonUnique(color, opts);
   cache.set(key, m);
+  cached.add(m);
   return m;
 }
 

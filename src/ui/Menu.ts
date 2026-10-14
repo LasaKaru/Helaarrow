@@ -1,7 +1,7 @@
 import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
-import { COLOR_BLIND_MODES, type Settings, type Quality, type ColorBlind } from '../game/Settings';
+import { COLOR_BLIND_MODES, SEASON_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
@@ -550,6 +550,13 @@ export class Menu {
       s.enemyLabel = label.value as Settings['enemyLabel'];
       changed();
     });
+    const SEASON_NAMES: Record<SeasonSetting, string> = { auto: 'Follow the calendar', spring: 'Always spring', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter' };
+    const season = h('select', { class: 'field' }, ...SEASON_SETTINGS.map((m) =>
+      h('option', { value: m, text: SEASON_NAMES[m], selected: s.season === m }))) as HTMLSelectElement;
+    season.addEventListener('change', () => {
+      s.season = season.value as SeasonSetting;
+      changed();
+    });
     const cvd = h('select', { class: 'field' }, ...COLOR_BLIND_MODES.map((m) =>
       h('option', { value: m, text: m === 'off' ? 'Off' : m[0].toUpperCase() + m.slice(1), selected: s.colorBlind === m }))) as HTMLSelectElement;
     cvd.addEventListener('change', () => {
@@ -594,6 +601,7 @@ export class Menu {
           slider('Paper grain', 'grain', 0, 2, 0.05),
           toggle('Speed lines', 'speedLines'),
           toggle('Dynamic weather', 'weather'),
+          h('label', { class: 'row' }, h('span', { text: 'Seasons' }), season),
           toggle('Kill-cam replays (solo)', 'killCam'),
           toggle('Day / night cycle', 'dayCycle'),
           h('h3', { text: 'Interface' }),

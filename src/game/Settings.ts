@@ -9,6 +9,9 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export type ColorBlind = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
 export const COLOR_BLIND_MODES: ColorBlind[] = ['off', 'protanopia', 'deuteranopia', 'tritanopia'];
 
+export const SEASON_SETTINGS = ['auto', 'spring', 'summer', 'autumn', 'winter'] as const;
+export type SeasonSetting = (typeof SEASON_SETTINGS)[number];
+
 export interface Settings {
   name: string;
   /** Selected roster hero (perks). */
@@ -31,6 +34,8 @@ export interface Settings {
   speedLines: boolean;
   /** Dynamic weather (rain, mist, storms, sandstorms). */
   weather: boolean;
+  /** Seasons follow the calendar ('auto') or stay pinned to one (README §8.5). */
+  season: SeasonSetting;
   /** Solo kill-cam replay when you are banished. */
   killCam: boolean;
   /** Twitch channel for stream mode (README §18); '' = off. */
@@ -97,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   grain: 1,
   speedLines: true,
   weather: true,
+  season: 'auto',
   killCam: true,
   twitchChannel: '',
   hideRoomCodes: false,
@@ -153,6 +159,7 @@ export function loadSettings(): Settings {
     }
     s.name = sanitizeName(r.name ?? s.name);
     if (!COLOR_BLIND_MODES.includes(s.colorBlind)) s.colorBlind = 'off';
+    if (!SEASON_SETTINGS.includes(s.season)) s.season = 'auto';
     if (!LANGUAGES.some((l) => l.id === s.language)) s.language = 'en';
     s.uiScale = Math.min(1.5, Math.max(0.75, Number(s.uiScale) || 1));
     if (Array.isArray(r.loadout) && r.loadout.length === 3 && r.loadout.every((x) => typeof x === 'string' && x in ABILITIES && x !== 'thunder')) s.loadout = r.loadout.slice();

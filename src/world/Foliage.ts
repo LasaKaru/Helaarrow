@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL } from '../../shared/terrain';
@@ -321,6 +322,10 @@ export class Foliage {
   readonly group = new THREE.Group();
   private readonly materials: THREE.Material[] = [];
   readonly chunks: InstancedChunks[] = [];
+  /** Canopy materials with the colour they were painted, recoloured through the year. */
+  private readonly canopies: { mat: THREE.Material; species: Species; base: number }[] = [];
+  private seasonKey = -1;
+  private blendFrom = new THREE.Color();
 
   constructor(zone: ZoneId, palette: Palette, colliders: ColliderGrid, avoid: [number, number, number][]) {
     const lib = species();
@@ -356,12 +361,30 @@ export class Foliage {
       const canopyMat = palette.blend(swayMaterial(rule.canopy, palette.uniforms, def.sway, def.height, THREE.DoubleSide), rule.canopy, 'grassTip', zone === ZoneId.Meadows ? 0 : 0.1);
       const trunkMat = palette.blend(swayMaterial(rule.trunk ?? 0x4a3a2a, palette.uniforms, def.sway * 0.6, def.height), rule.trunk ?? 0x4a3a2a, 'stone', 0.1);
       this.materials.push(canopyMat, trunkMat);
+      this.canopies.push({ mat: canopyMat, species: rule.species, base: rule.canopy });
       for (const [geo, mat] of [[def.trunk, trunkMat], [def.canopy, canopyMat]] as const) {
         // Chunked so each grid cell frustum-culls on its own; far cells drop out entirely.
         const chunks = new InstancedChunks(geo, null, mat, mats, { cell: 80, cullDistance: 460, castShadow: rule.species !== 'bush' });
         this.group.add(chunks.group);
         this.chunks.push(chunks);
       }
+    }
+  }
+
+  /**
+   * Recolour the canopies for a season (README §8.5): `blend` runs 0..1 across
+   * the turn from the previous season, so the leaves change over a minute or so.
+   */
+  setSeason(zone: ZoneId, prev: Season, season: Season, blend: number, palette: Palette): void {
+    const key = season * 1000 + Math.round(blend * 40);
+    if (key === this.seasonKey) return;
+    this.seasonKey = key;
+    const c = climateOf(zone);
+    const to = new THREE.Color();
+    for (const e of this.canopies) {
+      this.blendFrom.setHex(seasonalCanopy(e.species, e.base, c, prev));
+      to.setHex(seasonalCanopy(e.species, e.base, c, season));
+      palette.rebase(e.mat, this.blendFrom.lerp(to, blend));
     }
   }
 

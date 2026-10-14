@@ -33,7 +33,7 @@ import { Hud } from '../ui/Hud';
 import { Menu } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
-import { saveSettings, QUALITY_PRESETS, type Settings } from './Settings';
+import { saveSettings, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
 import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
@@ -106,6 +106,8 @@ import { CutscenePlayer } from './Cutscene';
 import { NEW_STORY, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
+import { SNOW_COVER } from '../render/Snow';
+import { AUTUMN, SPRING, climateOf, driftFor, seasonDef, seasonState, snowCover, type Season } from '../../shared/seasons';
 import { Missions } from './Missions';
 import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
@@ -1498,6 +1500,41 @@ export class Game implements GameContext {
   }
 
   /** A storm's lightning strike landing (README §8.4). */
+
+  /** The season right now (README §8.5): the calendar, or the one pinned in settings. */
+  season: Season = SPRING;
+  private seasonSeen = -1;
+  private seasonDrift = { color: new THREE.Color(), amount: 0 };
+
+  private updateSeason(realDt: number, playing: boolean): void {
+    const pin = this.settings.season === 'auto' ? null : (SEASON_SETTINGS.indexOf(this.settings.season) - 1) as Season;
+    const st = pin !== null ? { season: pin, prev: pin, blend: 1 } : seasonState(this.weather.clock());
+    this.season = st.season;
+    this.weather.season = pin;
+    const zone = this.zone.id;
+    const c = climateOf(zone);
+    this.world.setSeason(st.prev, st.season, st.blend);
+    const mixOf = (f: (s: Season) => number): number => f(st.prev) + (f(st.season) - f(st.prev)) * st.blend;
+    const k = Math.min(1, realDt * 0.8);
+    const pal = this.palette;
+    pal.snowCover += (mixOf((s) => snowCover(c, s)) - pal.snowCover) * k;
+    SNOW_COVER.value = pal.snowCover * (1 - this.palette.sketch);
+    pal.autumn += (mixOf((s) => (s === AUTUMN && c !== 'tropical' && c !== 'none' ? 1 : 0)) - pal.autumn) * k;
+    pal.spring += (mixOf((s) => (s === SPRING && c !== 'none' ? 1 : 0)) - pal.spring) * k;
+    const d = driftFor(c, st.season);
+    this.seasonDrift.color.setHex(d.color);
+    this.seasonDrift.amount += (d.amount * st.blend - this.seasonDrift.amount) * k;
+    const key = zone * 10 + st.season;
+    if (playing && key !== this.seasonSeen) {
+      const first = this.seasonSeen < 0 || Math.floor(this.seasonSeen / 10) !== zone;
+      this.seasonSeen = key;
+      if (c !== 'none') {
+        const def = seasonDef(zone, st.season);
+        this.hud.toast(`${def.icon} ${first ? '' : `${t('The season turns')}: `}${t(def.name)} — ${t(def.effects)}`);
+      }
+    }
+  }
+
   lightning(at: THREE.Vector3): void {
     this.powers.bolt(at);
     const d = at.distanceTo(this.player.pos);
@@ -3291,6 +3328,7 @@ export class Game implements GameContext {
     const w = this.weather.mix;
     const k = this.weather.kind;
     if (k === 'clear' ? w.rain + w.mist + w.dust < 0.1 : this.weather.state.blend > 0.9) this.profile.discover(`weather-${k}`);
+    if (climateOf(this.zone.id) !== 'none') this.profile.discover(`season-${['spring', 'summer', 'autumn', 'winter'][this.season]}`);
     if (this.colossus.phase === 'felled' && !this.colossusCounted) {
       this.colossusCounted = true;
       this.profile.add('colossus');
@@ -3643,6 +3681,7 @@ export class Game implements GameContext {
     this.weather.override = this.photo.active ? this.photo.look.weather : this.tutorial.active ? 'clear'
       : this.streamWeather ? this.streamWeather.kind
       : this.siege.mode === 'endless' && this.siege.curses.includes('tempest') ? 'storm' : null;
+    this.updateSeason(realDt, playing && !this.photo.active);
     this.weather.update(realDt, playing && !this.photo.active);
     const wx = this.weather.mix;
     EnemyManager.weather.burnDecay = this.weather.burnDecay();
@@ -4377,7 +4416,11 @@ export class Game implements GameContext {
     const wx = this.weather.mix;
     u.uRain.value = wx.rain * (this.settings.reducedMotion ? 0.5 : 1);
     u.uDust.value = wx.dust;
-    u.uHaze.value = Math.min(0.97, wx.mist * 0.95 + wx.rain * 0.35 + wx.dust * 0.4);
+    const lessMotion = this.settings.reducedMotion ? 0.5 : 1;
+    u.uSnow.value = wx.snow * lessMotion;
+    u.uDrift.value = this.state === 'title' ? 0 : this.seasonDrift.amount * lessMotion * (1 - wx.rain * 0.7);
+    u.uDriftColor.value.copy(this.seasonDrift.color);
+    u.uHaze.value = Math.min(0.97, wx.mist * 0.95 + wx.rain * 0.35 + wx.dust * 0.4 + wx.snow * 0.25);
     u.uHazeFar.value = 260 - 170 * Math.max(wx.mist, wx.dust * 0.8) - 60 * wx.rain;
     u.uHazeColor.value.copy(this.palette.current.colors.fog);
     // Screen-space slant: the wind's component along the camera's right vector.

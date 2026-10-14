@@ -26,7 +26,8 @@ shared/                 Pure data + logic, shared by client, server and tests
   protocol.ts           Wire messages, validators, sanitisers, room meta
   masks.ts              Sanni-mask Yaksha variants and traits
   sigils.ts             Brush Sigil gesture recogniser
-  weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule
+  weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
+  seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
   story.ts              Seven-act, 36-chapter campaign: steps (trials, counts, viewpoints,
                         assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
@@ -200,6 +201,9 @@ src/
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Weather.ts          Weather director (follows shared schedule, lightning)
+                        Game.updateSeason → Palette (snow/autumn/spring), World.setSeason (Foliage canopies,
+                        frozen water as an ice platform), render/Snow.ts (snow caps on world props), InkPost
+                        (snowflakes, drifting petals and leaves)
     Festivals.ts        Vesak and Perahera events
     ColossusEvent.ts    The fightable Colossus
     Progression.ts      Hero XP, levels, skill points

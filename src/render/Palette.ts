@@ -13,6 +13,12 @@ const COLOR_KEYS = [
 ] as const;
 export type PaletteColor = (typeof COLOR_KEYS)[number];
 
+/** Seasons (README §8.5): snow on the ground, golden autumn grass, fresh spring green. */
+const SEASON = {
+  snowBase: new THREE.Color(0xe2e8ec), snowTip: new THREE.Color(0xf6f9fb), snowPaper: new THREE.Color(0xf2f5f7), snowFog: new THREE.Color(0xe4eaee),
+  autumnBase: new THREE.Color(0x9a8a3a), autumnTip: new THREE.Color(0xc8a040), springTip: new THREE.Color(0x9ad060),
+  snowSky: new THREE.Color(0xb8c0c6),
+};
 /** Pencil-sketch targets for the Margin. */
 const SKETCH = { paper: new THREE.Color(0xf8f6f0), pencil: new THREE.Color(0x9a9894), lead: new THREE.Color(0x4a4a48) };
 const SCALAR_KEYS = ['sunOpacity', 'fogNear', 'fogFar', 'lineStrength', 'grain', 'vignette', 'hatch', 'saturation', 'light'] as const;
@@ -68,10 +74,15 @@ export class Palette {
   ink: InkId = 0;
   /** 0 = day, 1 = full night. */
   night = 0;
+  /** 0..1 snow lying on the ground (winter). */
+  snowCover = 0;
+  /** 0..1 how autumnal / springlike the grass is. */
+  autumn = 0;
+  spring = 0;
   /** 0..1: how far toward a bare pencil sketch the world has faded (the Margin of the scroll). */
   sketch = 0;
   /** Live weather blend, layered after the night tint. */
-  weather: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0 };
+  weather: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0, snow: 0 };
   /** Transition progress for the post-process ink wave (0..1, 1 = idle). */
   wave = 1;
   private tint: ZoneDef['tint'] = {};
@@ -113,6 +124,11 @@ export class Palette {
     this.bindings.push({ mat, key, mul });
     mat.color.copy(this.current.colors[key]).multiplyScalar(mul);
     return mat;
+  }
+
+  /** Change the fixed colour a blended material leans from (seasonal trees). */
+  rebase(mat: THREE.Material, base: THREE.ColorRepresentation): void {
+    for (const b of this.blends) if (b.mat === mat) b.base.set(base);
   }
 
   unbind(mat: THREE.Material): void {
@@ -159,6 +175,19 @@ export class Palette {
     for (const key of SCALAR_KEYS) {
       this.current.scalars[key] = this.from.scalars[key] + (this.to.scalars[key] - this.from.scalars[key]) * k;
     }
+    // Seasons, under the night and weather tints.
+    if (this.autumn > 0.001) {
+      c.grassBase.lerp(SEASON.autumnBase, this.autumn * 0.35);
+      c.grassTip.lerp(SEASON.autumnTip, this.autumn * 0.4);
+    }
+    if (this.spring > 0.001) c.grassTip.lerp(SEASON.springTip, this.spring * 0.2);
+    const sn = this.snowCover;
+    if (sn > 0.001) {
+      c.grassBase.lerp(SEASON.snowBase, sn * 0.85);
+      c.grassTip.lerp(SEASON.snowTip, sn * 0.9);
+      c.paper.lerp(SEASON.snowPaper, sn * 0.35);
+      c.fog.lerp(SEASON.snowFog, sn * 0.3);
+    }
     // Night tint (README §8.3) blends on top of the ink.
     const n = this.night;
     if (n > 0.001) {
@@ -184,6 +213,14 @@ export class Palette {
       sc.lineStrength *= 1 + 0.15 * w.rain;
       sc.sunOpacity *= 1 - 0.8 * w.rain;
       sc.light *= 1 - 0.22 * w.rain;
+    }
+    if (w.snow > 0.001) {
+      c.skyTop.lerp(SEASON.snowSky, w.snow * 0.5);
+      c.skyBottom.lerp(SEASON.snowFog, w.snow * 0.5);
+      c.fog.lerp(SEASON.snowFog, w.snow * 0.5);
+      sc.fogFar *= 1 - 0.3 * w.snow;
+      sc.sunOpacity *= 1 - 0.7 * w.snow;
+      sc.light *= 1 - 0.1 * w.snow;
     }
     if (w.dark > 0.001) {
       c.skyTop.lerp(WX.stormSky, w.dark * 0.75);

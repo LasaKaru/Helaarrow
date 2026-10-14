@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { WEATHER, MIST_SIGHT, mixWeather, weatherAt, windHeading, type WeatherKind, type WeatherMix, type WeatherState } from '../../shared/weather';
+import { WEATHER, MIST_SIGHT, SNOW_SIGHT, mixWeather, weatherAt, windHeading, type WeatherKind, type WeatherMix, type WeatherState } from '../../shared/weather';
 import { terrainHeight } from '../../shared/terrain';
+import type { Season } from '../../shared/seasons';
 import { damp } from '../core/math';
 
 /** What the weather director needs from the game. */
@@ -27,14 +28,16 @@ export interface WeatherHost {
  */
 export class Weather {
   /** Smoothed blend weights, read by the palette, post shader and audio. */
-  readonly mix: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0 };
+  readonly mix: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0, snow: 0 };
   state: WeatherState = { kind: 'clear', prev: 'clear', blend: 1, remaining: 0 };
   /** Force a kind (null = follow the schedule). */
   override: WeatherKind | null = null;
   enabled = true;
+  /** Pinned season (the settings choice), or null to follow the calendar. */
+  season: Season | null = null;
   /** Wind heading (radians, world XZ). */
   heading = 0;
-  private readonly target: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0 };
+  private readonly target: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0, snow: 0 };
   private announced: WeatherKind | null = null;
   private strikeT = 6;
   private readonly pending: { at: number; pos: THREE.Vector3 }[] = [];
@@ -60,14 +63,14 @@ export class Weather {
     const t = this.clock();
     if (this.override) this.state = { kind: this.override, prev: this.override, blend: 1, remaining: Infinity };
     else if (!this.enabled) this.state = { kind: 'clear', prev: 'clear', blend: 1, remaining: Infinity };
-    else this.state = weatherAt(this.host.zoneId, t);
+    else this.state = weatherAt(this.host.zoneId, t, this.season ?? undefined);
     this.heading = windHeading(this.host.zoneId, t);
   }
 
   update(dt: number, playing: boolean): void {
     this.resolve();
     mixWeather(this.state, this.target);
-    for (const k of ['rain', 'mist', 'dust', 'dark', 'wind'] as const) this.mix[k] = damp(this.mix[k], this.target[k], 0.6, dt);
+    for (const k of ['rain', 'mist', 'dust', 'dark', 'wind', 'snow'] as const) this.mix[k] = damp(this.mix[k], this.target[k], 0.6, dt);
     if (playing && this.announced !== this.state.kind && (this.state.blend > 0.05 || this.announced === null)) {
       this.host.announce(this.state.kind, this.announced === null);
       this.announced = this.state.kind;
@@ -115,11 +118,12 @@ export class Weather {
 
   /** Gameplay modifiers derived from the live mix. */
   burnDecay(): number {
-    return 1 + 1.5 * this.mix.rain;
+    return 1 + 1.5 * this.mix.rain + 1.2 * this.mix.snow;
   }
 
   sight(): number {
-    return this.mix.mist > 0.6 && this.mix.dust < 0.5 ? MIST_SIGHT : Infinity;
+    if (this.mix.mist > 0.6 && this.mix.dust < 0.5) return MIST_SIGHT;
+    return this.mix.snow > 0.6 ? SNOW_SIGHT : Infinity;
   }
 
   bloomScale(): number {

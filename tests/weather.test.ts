@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WEATHER_FADE, WEATHER_PERIOD, mixWeather, weatherAt, weatherSlot } from '../shared/weather';
+import { seasonAt } from '../shared/seasons';
 
 describe('weather schedule', () => {
   it('is deterministic per zone and slot', () => {
@@ -27,7 +28,7 @@ describe('weather schedule', () => {
     const base = 1000 * WEATHER_PERIOD;
     const start = weatherAt(1, base);
     expect(start.blend).toBe(0);
-    expect(start.prev).toBe(weatherSlot(1, 999));
+    expect(start.prev).toBe(weatherSlot(1, 999, seasonAt(999 * WEATHER_PERIOD)));
     expect(weatherAt(1, base + WEATHER_FADE).blend).toBe(1);
     const mid = weatherAt(1, base + WEATHER_FADE / 2);
     const m = mixWeather({ kind: 'storm', prev: 'clear', blend: mid.blend });

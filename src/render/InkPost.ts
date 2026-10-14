@@ -50,6 +50,9 @@ export class InkPost {
         uCvd: { value: 0 },
         uRain: { value: 0 },
         uDust: { value: 0 },
+        uSnow: { value: 0 },
+        uDrift: { value: 0 },
+        uDriftColor: { value: new THREE.Color(0xd8602a) },
         uWindDir: { value: 0 },
         uHaze: { value: 0 },
         uHazeFar: { value: 200 },
@@ -73,8 +76,8 @@ export class InkPost {
         uniform float uSpeed, uWave, uDamage, uFlash, uLowHealth, uTime;
         uniform vec2 uDamageDir;
         uniform float uCvd;
-        uniform float uRain, uDust, uWindDir, uHaze, uHazeFar;
-        uniform vec3 uHazeColor;
+        uniform float uRain, uDust, uWindDir, uHaze, uHazeFar, uSnow, uDrift;
+        uniform vec3 uHazeColor, uDriftColor;
 
         // Daltonize (Fidaner et al.): simulate the colour-vision deficiency in LMS space and
         // shift the lost contrast into channels the viewer can see.
@@ -218,6 +221,43 @@ export class InkPost {
               float on = step(mix(0.82, 0.88, fl), hash(vec2(cx, cell + fl * 31.0)));
               float streak = on * (1.0 - smoothstep(0.0, mix(0.08, 0.12, fl), abs(fx - 0.5))) * smoothstep(0.0, 0.25, fy) * (1.0 - smoothstep(0.55, 0.75, fy));
               col = mix(col, uLine, streak * mix(0.28, 0.42, fl) * uRain);
+            }
+          }
+          // Snowfall: soft round flakes in three depths, drifting and swaying down.
+          if (uSnow > 0.001) {
+            vec2 sp = gl_FragCoord.xy / uResolution.y;
+            for (int layer = 0; layer < 3; layer++) {
+              float fl = float(layer);
+              float dens = mix(26.0, 11.0, fl / 2.0);
+              vec2 q = sp * dens;
+              q.y += uTime * mix(0.9, 1.8, fl / 2.0);
+              q.x += uTime * uWindDir * mix(0.4, 1.2, fl / 2.0) + sin(q.y * 0.7 + fl * 3.0) * 0.35;
+              vec2 cell = floor(q);
+              vec2 f = fract(q) - 0.5;
+              float on = step(0.55, hash(cell + fl * 17.0));
+              vec2 off = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5;
+              float r = mix(0.06, 0.13, fl / 2.0);
+              float flake = on * (1.0 - smoothstep(r * 0.6, r, length(f - off * 0.6)));
+              col = mix(col, vec3(1.0), flake * mix(0.55, 0.9, fl / 2.0) * uSnow);
+            }
+          }
+          // Falling blossom or autumn leaves: a few tumbling flecks of colour.
+          if (uDrift > 0.001) {
+            vec2 sp = gl_FragCoord.xy / uResolution.y;
+            for (int layer = 0; layer < 2; layer++) {
+              float fl = float(layer);
+              float dens = mix(9.0, 5.0, fl);
+              vec2 q = sp * dens;
+              q.y += uTime * mix(0.35, 0.6, fl);
+              q.x += uTime * (0.25 + uWindDir * 0.5) + sin(q.y * 1.3 + fl) * 0.4;
+              vec2 cell = floor(q);
+              vec2 f = fract(q) - 0.5;
+              float on = step(0.86, hash(cell + 11.0 + fl * 5.0));
+              float a = uTime * (1.5 + hash(cell) * 2.0) + hash(cell + 2.0) * 6.28;
+              vec2 g = mat2(cos(a), -sin(a), sin(a), cos(a)) * (f - (vec2(hash(cell + 4.0), hash(cell + 9.0)) - 0.5) * 0.5);
+              g.x *= 0.45 + 0.55 * abs(sin(a * 0.7));
+              float leaf = on * (1.0 - smoothstep(0.05, 0.08, length(g * vec2(1.0, 1.8))));
+              col = mix(col, mix(uDriftColor, uDriftColor * 0.7, hash(cell + 6.0)), leaf * 0.85 * uDrift);
             }
           }
           // Sandstorm: warm grit blowing sideways in long bands.

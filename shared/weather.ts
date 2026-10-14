@@ -3,7 +3,9 @@
  * schedule: the weather is a function of the zone and the wall clock, so
  * every co-op client agrees on it without any network traffic.
  */
-export type WeatherKind = 'clear' | 'rain' | 'mist' | 'storm' | 'dust';
+import { climateOf, seasonAt, weatherShift, SNOW_BASE_WEIGHT, type Season } from './seasons';
+
+export type WeatherKind = 'clear' | 'rain' | 'mist' | 'storm' | 'dust' | 'snow';
 
 /** Blend weights that drive the palette, the post shader and gameplay. */
 export interface WeatherMix {
@@ -17,6 +19,8 @@ export interface WeatherMix {
   dark: number;
   /** Extra wind on grass and arrows. */
   wind: number;
+  /** Snowflakes falling (winter): fire dies fast, sight shortens. */
+  snow: number;
 }
 
 export interface WeatherDef {
@@ -29,11 +33,12 @@ export interface WeatherDef {
 }
 
 export const WEATHER: Record<WeatherKind, WeatherDef> = {
-  clear: { kind: 'clear', name: 'Clear skies', icon: '☀', effects: 'Dry ink, clean lines', mix: { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0 } },
-  rain: { kind: 'rain', name: 'Monsoon rain', icon: '☂', effects: 'Lines run · Crimson fire fizzles · Dream blooms spread wider', mix: { rain: 1, mist: 0.2, dust: 0, dark: 0.25, wind: 0.3 } },
-  mist: { kind: 'mist', name: 'Hill mist', icon: '≋', effects: 'Yakshas lose sight of you beyond 26 m · sneak and snipe', mix: { rain: 0, mist: 1, dust: 0, dark: 0, wind: 0 } },
-  storm: { kind: 'storm', name: 'Thunderstorm', icon: 'ϟ', effects: 'Lightning strikes the field · Thunder charges your ultimate', mix: { rain: 1, mist: 0.3, dust: 0, dark: 1, wind: 1 } },
-  dust: { kind: 'dust', name: 'Sandstorm', icon: '෴', effects: 'Wind pushes your arrows · aim upwind', mix: { rain: 0, mist: 0.5, dust: 1, dark: 0.1, wind: 1 } },
+  clear: { kind: 'clear', name: 'Clear skies', icon: '☀', effects: 'Dry ink, clean lines', mix: { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0, snow: 0 } },
+  rain: { kind: 'rain', name: 'Monsoon rain', icon: '☂', effects: 'Lines run · Crimson fire fizzles · Dream blooms spread wider', mix: { rain: 1, mist: 0.2, dust: 0, dark: 0.25, wind: 0.3, snow: 0 } },
+  mist: { kind: 'mist', name: 'Hill mist', icon: '≋', effects: 'Yakshas lose sight of you beyond 26 m · sneak and snipe', mix: { rain: 0, mist: 1, dust: 0, dark: 0, wind: 0, snow: 0 } },
+  storm: { kind: 'storm', name: 'Thunderstorm', icon: 'ϟ', effects: 'Lightning strikes the field · Thunder charges your ultimate', mix: { rain: 1, mist: 0.3, dust: 0, dark: 1, wind: 1, snow: 0 } },
+  dust: { kind: 'dust', name: 'Sandstorm', icon: '෴', effects: 'Wind pushes your arrows · aim upwind', mix: { rain: 0, mist: 0.5, dust: 1, dark: 0.1, wind: 1, snow: 0 } },
+  snow: { kind: 'snow', name: 'Snowfall', icon: '❄', effects: 'Crimson fire dies quickly · Yakshas lose sight of you beyond 40 m', mix: { rain: 0, mist: 0.35, dust: 0, dark: 0.1, wind: 0.3, snow: 1 } },
 };
 
 export const WEATHER_KINDS = Object.keys(WEATHER) as WeatherKind[];
@@ -44,6 +49,8 @@ export const WEATHER_FADE = 14;
 
 /** Mist sight radius for Yakshas picking up a new target. */
 export const MIST_SIGHT = 26;
+/** Snowfall sight radius. */
+export const SNOW_SIGHT = 40;
 
 /** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands, Yamato Province, Joseon Valley, Kingdom of Anuradhapura, The Silk Road, Angkor Jungle, The High Himalaya, The Margin. */
 const TABLES: [WeatherKind, number][][] = [
@@ -74,9 +81,20 @@ function hash01(a: number, b: number): number {
   return (h >>> 0) / 4294967296;
 }
 
+/** A zone's weather table, reweighted for a season (no season = the zone's year-round table). */
+export function seasonTable(zone: number, season?: Season): [WeatherKind, number][] {
+  const base = TABLES[zone] ?? TABLES[0];
+  if (season === undefined) return base;
+  const shift = weatherShift(climateOf(zone), season);
+  const out: [WeatherKind, number][] = base.map(([k, w]) => [k, w * (shift[k] ?? 1)]);
+  if (shift.snow && !out.some(([k]) => k === 'snow')) out.push(['snow', SNOW_BASE_WEIGHT * shift.snow]);
+  const total = out.reduce((a, [, w]) => a + w, 0) || 1;
+  return out.filter(([, w]) => w > 0).map(([k, w]) => [k, w / total]);
+}
+
 /** The weather for one schedule slot of a zone. */
-export function weatherSlot(zone: number, slot: number): WeatherKind {
-  const table = TABLES[zone] ?? TABLES[0];
+export function weatherSlot(zone: number, slot: number, season?: Season): WeatherKind {
+  const table = seasonTable(zone, season);
   let r = hash01(slot, zone + 17);
   for (const [k, w] of table) {
     if (r < w) return k;
@@ -95,17 +113,18 @@ export interface WeatherState {
 }
 
 /** Weather at wall-clock time `t` (seconds) in a zone. */
-export function weatherAt(zone: number, t: number): WeatherState {
+export function weatherAt(zone: number, t: number, season?: Season): WeatherState {
   const slot = Math.floor(t / WEATHER_PERIOD);
   const into = t - slot * WEATHER_PERIOD;
   const x = Math.min(1, into / WEATHER_FADE);
-  return { kind: weatherSlot(zone, slot), prev: weatherSlot(zone, slot - 1), blend: x * x * (3 - 2 * x), remaining: WEATHER_PERIOD - into };
+  const sOf = (sl: number): Season => season ?? seasonAt(sl * WEATHER_PERIOD);
+  return { kind: weatherSlot(zone, slot, sOf(slot)), prev: weatherSlot(zone, slot - 1, sOf(slot - 1)), blend: x * x * (3 - 2 * x), remaining: WEATHER_PERIOD - into };
 }
 
 /** Blend two weathers' mixes. */
-export function mixWeather(s: Pick<WeatherState, 'kind' | 'prev' | 'blend'>, out: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0 }): WeatherMix {
+export function mixWeather(s: Pick<WeatherState, 'kind' | 'prev' | 'blend'>, out: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0, snow: 0 }): WeatherMix {
   const a = WEATHER[s.prev].mix, b = WEATHER[s.kind].mix;
-  for (const k of ['rain', 'mist', 'dust', 'dark', 'wind'] as const) out[k] = a[k] + (b[k] - a[k]) * s.blend;
+  for (const k of ['rain', 'mist', 'dust', 'dark', 'wind', 'snow'] as const) out[k] = a[k] + (b[k] - a[k]) * s.blend;
   return out;
 }
 

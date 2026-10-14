@@ -6,7 +6,8 @@ import { Colossi } from './Colossi';
 import { InkPaint, type Vine } from './InkPaint';
 import type { ZoneDef } from '../../shared/zones';
 import type { Palette } from '../render/Palette';
-import { toonUnique } from '../render/Materials';
+import { toonUnique, isSharedToon } from '../render/Materials';
+import { addSnowCaps } from '../render/Snow';
 import { GeoBatch } from './GeoBatch';
 import { ColliderGrid } from './Colliders';
 import { Banner } from './Banner';
@@ -25,11 +26,14 @@ import { buildSilkRoad } from './zones/silk';
 import { buildAngkor } from './zones/angkor';
 import { buildHimalaya } from './zones/himalaya';
 import { buildMargin } from './zones/margin';
+import { climateOf, freezes, type Season } from '../../shared/seasons';
 
 /**
  * The playable world for one zone: terrain, landmarks, field props,
  * banner sites and animated set pieces. Rebuilt when the zone changes.
  */
+const ICE_STILL = new THREE.Vector3();
+
 export class World {
   readonly group = new THREE.Group();
   readonly colliders = new ColliderGrid(16);
@@ -93,6 +97,12 @@ export class World {
     this.group.add(far);
     this.buildRoads();
     this.buildWater();
+    // Frozen lakes (winter): the ice is a walkable surface at the water line.
+    this.kit.platforms.push((x, z, y) => {
+      if (!this.frozen) return null;
+      const lv = this.waterAt(x, z);
+      return lv !== null && y > lv - 1.6 ? { top: lv, vel: ICE_STILL, id: -1 } : null;
+    });
     yield 'Drawing the roads';
     this.foliage = new Foliage(zone.id, this.palette, this.colliders, this.kit.avoid);
     this.foliage.group.name = 'foliage';
@@ -105,6 +115,10 @@ export class World {
     yield 'Waking the colossi';
     this.buildField();
     this.buildSites();
+    // Winter snow settles on roofs, walls and rocks — not on trees (recoloured instead), water or the far giants.
+    const noSnow = new Set<THREE.Object3D>([this.foliage.group, this.colossi.group]);
+    if (this.waterMesh) noSnow.add(this.waterMesh);
+    for (const child of this.group.children) if (!noSnow.has(child)) addSnowCaps(child, isSharedToon);
     yield 'Raising the banners';
   }
 
@@ -208,6 +222,7 @@ export class World {
     mat.transparent = true;
     mat.opacity = 0.86;
     this.roadMats.push(mat);
+    this.waterMat = mat;
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set((w.x0 + w.x1) / 2, w.level, (w.z0 + w.z1) / 2);
     mesh.receiveShadow = true;
@@ -217,6 +232,22 @@ export class World {
   }
 
   private waterMesh: THREE.Mesh | null = null;
+  private waterMat: THREE.MeshToonMaterial | null = null;
+  /** Still water has frozen over (winter in cold climates). */
+  frozen = false;
+
+  /** Turn the world to a season: tree colours, and lakes freezing or thawing. */
+  setSeason(prev: Season, season: Season, blend: number): void {
+    this.foliage.setSeason(this.zone.id, prev, season, blend, this.palette);
+    const c = climateOf(this.zone.id);
+    const f = blend > 0.5 ? freezes(c, season) : freezes(c, prev);
+    if (f === this.frozen) return;
+    this.frozen = f;
+    if (this.waterMat) {
+      this.palette.rebase(this.waterMat, f ? 0xd6e6ee : 0x5f8fb4);
+      this.waterMat.opacity = f ? 0.97 : 0.86;
+    }
+  }
 
   /** The moving platform (train roof) under a point, if any. */
   platformAt(x: number, z: number, y: number): { top: number; vel: THREE.Vector3; id: number } | null {
