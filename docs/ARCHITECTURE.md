@@ -41,7 +41,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
-  story.ts              Seven-act, 36-chapter campaign: steps (trials, counts, viewpoints,
+  story.ts              Eight-act, 42-chapter campaign: steps (trials, counts, viewpoints,
                         assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
   civilians.ts          Townsfolk wardrobes per city style, street-graph helpers, raid tuning

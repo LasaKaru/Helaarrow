@@ -1,5 +1,5 @@
 /**
- * Story mode (README §5.6): "The Unfinished Scroll". A seven-act campaign —
+ * Story mode (README §5.6): "The Unfinished Scroll". An eight-act campaign —
  * thirty-six chapters across the six zones and their secret cities —
  * from the first trial in the meadow, through the hunt for the Red Quill
  * and the Last Page, to the Grey Lady in the unwritten north and the Red
@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { CITIES, HIGHLANDS, JOSEON, YAMATO, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 
 export type StoryGoal =
   | { kind: 'talk'; npc: string }
@@ -83,7 +83,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -112,6 +112,9 @@ const KURO = 'Lord Kurogane';
 const GWAK = 'Minister Gwak';
 
 const S = 'The Scribe';
+const ANU = CITIES[ZoneId.Anuradhapura], SLK = CITIES[ZoneId.SilkRoad], KHM = CITIES[ZoneId.Angkor], HIM = CITIES[ZoneId.Himalaya];
+const [deskX, deskZ] = MARGIN.desk;
+const [pageX, pageZ] = MARGIN.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -677,6 +680,115 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 1800, item: 'bow-han' },
   },
+  // --- ACT VIII · The Scribe's Past: the far provinces and the Margin -----------------------------
+  {
+    id: 'old-capital', act: 8, numeral: 'CHAPTER', title: 'The City of Tanks', zone: ZoneId.Anuradhapura,
+    synopsis: 'With the red ink gone, Rhea found something under it in the oldest scrolls: the Scribe’s own early hand. The first city he ever drew was Anuradhapura, between its great tanks.',
+    intro: { zone: ZoneId.Anuradhapura, shots: [
+      { dur: 6, from: [ANU.x + 110, 50, ANU.z - 100], to: [ANU.x + 60, 34, ANU.z - 60], look: [ANU.x, 14, ANU.z], lines: [{ speaker: S, text: 'Before every other map, I drew one city — white domes, green water, and a tree that was already old.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'These lines are his earliest. If we want to know where the Blot came from, we start where he started.' }], 6),
+    ] },
+    steps: [
+      { text: 'Travel to the Kingdom of Anuradhapura', goal: { kind: 'zone', zone: ZoneId.Anuradhapura } },
+      { text: 'Find the royal city of Vijithapura', goal: { kind: 'reach', x: ANU.x, z: ANU.z, radius: ANU.r - 8 } },
+      { text: 'Finish missions in Anuradhapura', goal: { kind: 'missions', zone: ZoneId.Anuradhapura, count: 2 } },
+      { text: 'Defeat Riri Yaka, the Blood Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Anuradhapura, shots: [
+      talk([{ speaker: 'Archivist Rhea', text: 'In the margin of his first page there are two names, side by side. One is yours.' }, { speaker: 'Archivist Rhea', text: 'The other is Akane.' }], 8),
+    ] },
+    reward: { shards: 1900 },
+  },
+  {
+    id: 'paper-road', act: 8, numeral: 'CHAPTER', title: 'The Paper Road', zone: ZoneId.SilkRoad,
+    synopsis: 'The Scribe learned to make paper on the Silk Road, from a family of mulberry-bark makers in Marakanda. The Red Quill wants that secret too.',
+    intro: { zone: ZoneId.SilkRoad, shots: [
+      { dur: 6, from: [SLK.x - 120, 50, SLK.z + 100], to: [SLK.x - 70, 34, SLK.z + 60], look: [SLK.x, 14, SLK.z], lines: [{ speaker: S, text: 'Paper came east to west along the road of silk, one caravan at a time — and so did I.' }] },
+      talk([{ speaker: 'Aigerim', text: 'My eagle has seen a woman in red on the dunes, always a day ahead of you. She asks about the paper makers.' }], 6),
+    ] },
+    steps: [
+      { text: 'Travel to the Silk Road', goal: { kind: 'zone', zone: ZoneId.SilkRoad } },
+      { text: 'Talk to Aigerim the Falconer', goal: { kind: 'talk', npc: 'aigerim' } },
+      { text: 'Walk Shirin and the secret of paper to the east gate', goal: { kind: 'mission', id: 's-paper' } },
+      { text: 'Defeat Azhdaha, the Dune Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.SilkRoad, shots: [
+      talk([{ speaker: 'Aigerim', text: 'Shirin says the Scribe stayed a whole winter. He came with two apprentices, and left with one.' }], 7),
+    ] },
+    reward: { shards: 1950 },
+  },
+  {
+    id: 'churning', act: 8, numeral: 'CHAPTER', title: 'The Churning of the Sea', zone: ZoneId.Angkor,
+    synopsis: 'On Angkor’s galleries, gods and demons pull a great serpent to churn the sea of milk. Chenda says one of the demons on the wall was drawn in red, and was not there last year.',
+    intro: { zone: ZoneId.Angkor, shots: [
+      { dur: 6, from: [KHM.x + 120, 50, KHM.z + 110], to: [KHM.x + 70, 34, KHM.z + 70], look: [KHM.x, 14, KHM.z], lines: [{ speaker: S, text: 'I carved my best work into stone, so that no one could rub it out. That was the year I stopped listening to anyone.' }] },
+      talk([{ speaker: 'Chenda', text: 'Dance it with me, and you will see: the demons pull one way, the gods the other, and the sea gives up its treasures.' }], 6),
+    ] },
+    steps: [
+      { text: 'Travel to the Angkor jungle', goal: { kind: 'zone', zone: ZoneId.Angkor } },
+      { text: 'Talk to Chenda the Apsara', goal: { kind: 'talk', npc: 'chenda' } },
+      { text: 'Follow the great hornbill over the temples', goal: { kind: 'mission', id: 'k-hornbill' } },
+      { text: 'Defeat Kala Rahu, the Eclipse Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Angkor, shots: [
+      talk([{ speaker: 'Chenda', text: 'The red demon on the wall has a bow. And under it, in the old script: the apprentice who was not chosen.' }], 7),
+    ] },
+    reward: { shards: 2000 },
+  },
+  {
+    id: 'roof-of-world', act: 8, numeral: 'CHAPTER', title: 'The Roof of the World', zone: ZoneId.Himalaya,
+    synopsis: 'Lama Karma keeps a scroll the Scribe left at the Great Chorten long ago, with a seal no one has dared to break. Something with a red mask walks round the chorten against the sun.',
+    intro: { zone: ZoneId.Himalaya, shots: [
+      { dur: 6, from: [HIM.x - 110, 60, HIM.z - 110], to: [HIM.x - 60, 40, HIM.z - 60], look: [HIM.x, 16, HIM.z], lines: [{ speaker: S, text: 'When I could no longer bear what I had done, I climbed until the air was too thin to argue with.' }] },
+      talk([{ speaker: 'Karma', text: 'The seal will open for the one he chose. But first, the thing in the snow. It walks the wrong way, and the prayers unravel behind it.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the High Himalaya', goal: { kind: 'zone', zone: ZoneId.Himalaya } },
+      { text: 'Talk to Lama Karma at the Great Chorten', goal: { kind: 'talk', npc: 'karma' } },
+      { text: 'Follow the footprints in the snow', goal: { kind: 'mission', id: 'h2-migoi' } },
+      { text: 'Reach hero level 22', goal: { kind: 'level', level: 22 } },
+      { text: 'Defeat the Migoi, the Snow Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Himalaya, shots: [
+      talk([{ speaker: 'Karma', text: 'The scroll says only this: I spilled the red ink myself, trying to write a world with no ending. Look for me in the margin.' }], 8),
+    ] },
+    reward: { shards: 2050, item: 'charm-sun' },
+  },
+  {
+    id: 'margin-act', act: 8, numeral: 'CHAPTER', title: 'In the Margin', zone: ZoneId.Margin,
+    synopsis: 'Past the edge of every map the world fades to pencil, and paper islands float above a blank page. The Scribe’s desk is still there, and so is the first blot.',
+    intro: { zone: ZoneId.Margin, shots: [
+      { dur: 6, from: [deskX + 80, 40, deskZ + 70], to: [deskX + 40, 22, deskZ + 36], look: [deskX, 4, deskZ], lines: [{ speaker: S, text: 'This is where I sat. This is where the red ink fell. I never cleaned it up; I only drew the world further and further away from it.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'The pencil lines are fading as we watch. Whatever he left unfinished is finishing itself — badly.' }], 6),
+    ] },
+    steps: [
+      { text: 'Travel to the Margin', goal: { kind: 'zone', zone: ZoneId.Margin } },
+      { text: 'Find the Scribe’s Desk on the blank page', goal: { kind: 'reach', x: deskX, z: deskZ, radius: 24 } },
+      { text: 'Gather the loose pages of the floating library', goal: { kind: 'mission', id: 'mg-pages' } },
+      { text: 'Hold the Blank Page as the Blot draws its Yakshas', goal: { kind: 'trial', name: 'The Blank Page', x: pageX, z: pageZ, radius: 20, waves: [[10, 3, 2, 3], [10, 4, 3, 5], [8, 5, 4, 7], [6, 6, 6, 9]] } },
+    ],
+    outro: { zone: ZoneId.Margin, shots: [
+      talk([{ speaker: 'Akane', text: 'So you found his confession. He chose you because you would never ask him why.' }, { speaker: 'Akane', text: 'The Blot is waking. Go on, chosen one. Finish his page.' }], 8),
+    ] },
+    reward: { shards: 2100 },
+  },
+  {
+    id: 'first-page', act: 8, numeral: 'EPILOGUE', title: 'The First Page', zone: ZoneId.Margin,
+    synopsis: 'The first blot of red ink has risen off the desk as a Warden of its own. End it where the scroll began, and give the Scribe’s page its last line.',
+    intro: { zone: ZoneId.Margin, shots: [
+      { dur: 6, from: [pageX - 60, 30, pageZ - 60], to: [pageX - 30, 18, pageZ - 30], look: [pageX, 6, pageZ], lines: [{ speaker: S, text: 'Every story I ever wrote ran away from this spot. Here is where one finally runs toward it.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'No more trails to follow. Just the Blot, the page, and you.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in the Margin', goal: { kind: 'missions', zone: ZoneId.Margin, count: 3 } },
+      { text: 'Defeat the Blot, the Margin Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Margin, shots: [
+      { dur: 6, from: [deskX + 40, 20, deskZ + 30], to: [deskX + 20, 10, deskZ + 16], look: [deskX, 3, deskZ], lines: [{ speaker: S, text: 'The blot was gone. The desk was clean. For the first time in a hundred years, I had nothing left to hide from.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'He is not coming back to write the rest, is he?' }, { speaker: S, text: 'No. The rest belongs to whoever picks up the brush. I chose well — and I should have told her so, too.' }], 9),
+    ] },
+    reward: { shards: 2500, item: 'mat-ember' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -686,7 +798,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -698,7 +810,7 @@ export interface StoryProgress {
   id?: string;
 }
 
-export const STORY_VERSION = 4;
+export const STORY_VERSION = 5;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -726,6 +838,10 @@ export function parseStory(raw: unknown): StoryProgress {
   // A story finished before Act VII existed takes the eastern road.
   if (r.v === 3 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'east'), step: 0, count: 0, seen: false, id: 'east' };
+  }
+  // A story finished before Act VIII existed goes looking for the Scribe's past.
+  if (r.v === 4 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'old-capital'), step: 0, count: 0, seen: false, id: 'old-capital' };
   }
   const byId = typeof r.id === 'string' ? CHAPTERS.findIndex((c) => c.id === r.id) : -1;
   if (byId >= 0) chapter = byId;

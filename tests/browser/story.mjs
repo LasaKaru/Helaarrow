@@ -1,5 +1,5 @@
 /**
- * Story playthrough (real Chromium + WebGL2): plays Acts V, VI and VII from the
+ * Story playthrough (real Chromium + WebGL2): plays Acts V to VIII from the
  * first secret-city chapter to the epilogue. Every step is completed through
  * the game's own systems — travelling, talking to NPCs, synchronising
  * viewpoints, rescue counters, finishing missions, reclaiming banners,
@@ -122,7 +122,7 @@ try {
     return { log, scenes, complete: g.story.complete, expected: CHAPTERS.slice(first).map((c) => c.id) };
   });
   if (result.error) fail(`${result.error} after ${result.log.join(' → ')}`);
-  else if (result.complete && JSON.stringify(result.log) === JSON.stringify(result.expected)) ok(`Acts V–VII played through (${result.scenes} cutscenes): ${result.log.join(' → ')}`);
+  else if (result.complete && JSON.stringify(result.log) === JSON.stringify(result.expected)) ok(`Acts V–VIII played through (${result.scenes} cutscenes): ${result.log.join(' → ')}`);
   else fail(`playthrough ended early: ${JSON.stringify(result)}`);
   if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
   else ok('no page errors');

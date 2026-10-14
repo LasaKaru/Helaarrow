@@ -34,9 +34,9 @@ describe('story chapters', () => {
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
     const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
-    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 4, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 5, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
-    expect(parseStory({ id: 'done', v: 4 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 5 }).chapter).toBe(CHAPTERS.length);
   });
 
   it('sends stories finished before Act V into the secret cities', () => {
@@ -57,7 +57,7 @@ describe('story chapters', () => {
     const east = CHAPTERS.findIndex((c) => c.id === 'east');
     expect(east).toBeGreaterThan(CHAPTERS.findIndex((c) => c.id === 'grey-lady'));
     expect(parseStory({ id: 'done', v: 3 })).toMatchObject({ chapter: east, step: 0, seen: false, id: 'east' });
-    expect(parseStory({ id: 'done', v: 4 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 4 }).id).toBe('old-capital');
     expect(parseStory({ id: 'grey-lady', step: 1, v: 3 }).chapter).toBe(CHAPTERS.findIndex((c) => c.id === 'grey-lady'));
   });
 
@@ -103,11 +103,19 @@ describe('story chapters', () => {
     expect(done.seen).toBe(false);
   });
 
-  it('is a seven-act campaign that ends with the epilogue', () => {
-    expect(CHAPTERS.length).toBeGreaterThanOrEqual(36);
-    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7]));
+  it('Act VIII follows the Scribe’s past through the far provinces to the Margin (F32)', () => {
+    const act8 = CHAPTERS.filter((c) => c.act === 8);
+    expect(act8.length).toBe(6);
+    expect(new Set(act8.map((c) => c.zone))).toEqual(new Set([ZoneId.Anuradhapura, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya, ZoneId.Margin]));
+    expect(act8[act8.length - 1].numeral).toBe('EPILOGUE');
+    expect(parseStory({ id: 'done', v: 4 })).toMatchObject({ id: 'old-capital', step: 0 });
+  });
+
+  it('is an eight-act campaign that ends with the epilogue', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(42);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8]));
     expect(CHAPTERS[0].id).toBe('prologue');
-    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('gwak');
+    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('first-page');
     for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);
     expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
     // Trials sit inside the play area and level gates climb.
