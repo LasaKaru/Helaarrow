@@ -5,6 +5,7 @@ import { ITEMS } from '../../shared/items';
 import { EnemyKind } from '../../shared/rules';
 import { terrainHeight, type ZoneId } from '../../shared/terrain';
 import { HeroModel } from '../characters/HeroModel';
+import { floats } from '../vehicles/VehicleModels';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { GameContext } from './context';
 import type { Player } from '../player/Player';
@@ -174,7 +175,7 @@ export class Missions {
     const d = run.def;
     run.status = 'active';
     run.progress = 0;
-    run.started = d.type !== 'delivery';
+    run.started = d.type !== 'delivery' && d.type !== 'regatta';
     if (run.escort) this.dropEscort(run);
     run.timer = d.timeLimit ?? 0;
     this.activeId = d.id;
@@ -244,6 +245,20 @@ export class Missions {
           run.objects.push(m);
         });
         this.host.toast('Run, climb and zip through every ring — crow form voids the run');
+        break;
+      }
+      case 'regatta': {
+        // Rings floating on the water: only a boat counts, and the clock starts when you push off.
+        d.points.forEach(([x, z], i) => {
+          const m = new THREE.Mesh(ringGeo, i === 0 ? this.ringNext : this.ringMat);
+          const next = d.points[Math.min(i + 1, d.points.length - 1)];
+          m.position.set(x, (this.host.ctx.world.waterAt(x, z) ?? terrainHeight(x, z)) + (d.heights?.[i] ?? 1.6), z);
+          m.rotation.y = Math.atan2(next[0] - x, next[1] - z);
+          m.scale.setScalar(0.7);
+          this.group.add(m);
+          run.objects.push(m);
+        });
+        this.host.toast('Take a boat — the clock starts when you push off');
         break;
       }
       case 'escort': {
@@ -432,6 +447,26 @@ export class Missions {
         if (Math.hypot(p.pos.x - x, p.pos.z - z) < 4) this.complete(run);
         break;
       }
+      case 'regatta': {
+        const afloat = !!p.vehicle && floats(p.vehicle.spec.kind);
+        if (!run.started && afloat) {
+          run.started = true;
+          this.host.toast('Pull! The clock is running');
+        }
+        const ring = run.objects[run.progress] as THREE.Mesh | undefined;
+        if (!ring) break;
+        ring.rotation.z += dt;
+        if (afloat && Math.hypot(ring.position.x - p.pos.x, ring.position.z - p.pos.z) < 5) {
+          run.progress++;
+          ring.visible = false;
+          this.host.ctx.audio.pickup();
+          this.host.ctx.effects.shardBurst(ring.position, 16, 5, 0xf2c22e);
+          const next = run.objects[run.progress] as THREE.Mesh | undefined;
+          if (next) next.material = this.ringNext;
+          else this.complete(run);
+        }
+        break;
+      }
       case 'rooftop': {
         if (p.isCrow) {
           this.abandon(run, 'Crow form voids the run. Talk to the giver to try again.');
@@ -539,6 +574,10 @@ export class Missions {
       }
       case 'escort':
         return { text: `${d.objective}${timer}`, target: d.points[1] };
+      case 'regatta': {
+        const ring = run.objects[run.progress];
+        return { text: `${run.started ? d.objective : 'Take a boat'} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
+      }
       default:
         return { text: d.objective, target: d.points[0] };
     }

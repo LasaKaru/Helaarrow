@@ -4070,8 +4070,8 @@ export class Game implements GameContext {
         ? `<b>[${this.keyFor('interact')}]</b> Climb out · <b>${this.keyFor('jump')}</b> burner · <b>${this.keyFor('forward')}</b> drift · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> turn`
         : k === 'sloop'
           ? `<b>[${this.keyFor('interact')}]</b> Step ashore · <b>${this.keyFor('forward')}</b> sail · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> steer · <b>${this.keyFor('draw')}</b> fire the bow cannon`
-        : k === 'oruwa'
-          ? `<b>[${this.keyFor('interact')}]</b> Step ashore · <b>${this.keyFor('forward')}</b> paddle · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> steer`
+        : k === 'oruwa' || k === 'sampan'
+          ? `<b>[${this.keyFor('interact')}]</b> Step ashore · <b>${this.keyFor('forward')}</b> ${k === 'sampan' ? 'scull' : 'paddle'} · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> steer`
           : `<b>[${this.keyFor('interact')}]</b> Get out · <b>${this.keyFor('jump')}</b> handbrake · <b>${this.keyFor('sprint')}</b> boost · <b>${this.keyFor('melee')}</b> horn`;
       if (this.input.pressed('interact')) p.exitVehicle();
       else if (this.input.pressed('melee')) {

@@ -3,11 +3,11 @@ import { toonUnique, flat } from '../render/Materials';
 import { HorseModel } from '../characters/HorseModel';
 import { ElephantModel } from '../characters/ElephantModel';
 
-export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop';
+export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop' | 'sampan';
 
 /** Boats float on the zone's water and stop at the shore. */
 export function floats(kind: VehicleKind): boolean {
-  return kind === 'oruwa' || kind === 'sloop';
+  return kind === 'oruwa' || kind === 'sloop' || kind === 'sampan';
 }
 
 /** Mounts are animals (or drawn by them): hoofbeats instead of an engine, a call instead of a horn. */
@@ -58,6 +58,11 @@ export const SPECS: Record<VehicleKind, VehicleSpec> = {
     kind: 'oruwa', name: 'Oruwa canoe', wheels: [[0, 0, 1.8], [0, 0, -1.8], [1.3, 0, 0]], wheelRadius: 0.3,
     rideHeight: 0.22, maxSpeed: 9, accel: 4, brake: 6, grip: 3, wheelbase: 3, maxSteer: 0.8, radius: 1.3,
     seat: [0, 0.3, -0.6], handL: [0.35, 0.75, 0.15], handR: [-0.35, 0.75, 0.15], color: 0x8a5a3a,
+  },
+  sampan: {
+    kind: 'sampan', name: 'Sampan', wheels: [[0, 0, 2.0], [0, 0, -2.0], [0.8, 0, 0], [-0.8, 0, 0]], wheelRadius: 0.3,
+    rideHeight: 0.25, maxSpeed: 11, accel: 4.5, brake: 6, grip: 3.2, wheelbase: 3.2, maxSteer: 0.75, radius: 1.5,
+    seat: [0, 0.45, -1.6], handL: [0.2, 1.05, -2.05], handR: [-0.05, 1.0, -2.25], color: 0x6a4a2a,
   },
   balloon: {
     kind: 'balloon', name: 'Hot-air balloon', wheels: [[0, 0, 0]], wheelRadius: 0.3,
@@ -267,6 +272,24 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
     float.rotateX(Math.PI / 2);
     add(body, float, toonUnique(0x6a4a2a), 1.6, 0.28, 0);
     add(body, BOX, toonUnique(0x8a6a4a), 0, 0.95, 0.4, 0.05, 1.3, 0.05).rotation.z = 0.5;
+  } else if (kind === 'sampan') {
+    // Flat-bottomed river boat: planked hull with a raised bow, a woven-mat canopy amidships and a sculling oar at the stern.
+    const wood = toonUnique(0x8a6a48);
+    add(body, BOX, paint, 0, 0.32, -0.2, 1.5, 0.4, 4.2);
+    add(body, BOX, paint, 0, 0.42, 2.15, 1.1, 0.4, 0.6).rotation.x = -0.35;
+    for (const sx of [1, -1]) add(body, BOX, wood, sx * 0.76, 0.58, -0.1, 0.08, 0.2, 4.4);
+    add(body, BOX, wood, 0, 0.53, -0.2, 1.4, 0.04, 3.9);
+    const mat = new THREE.CylinderGeometry(0.85, 0.85, 1.8, 14, 1, true, -Math.PI / 2, Math.PI);
+    mat.rotateX(Math.PI / 2);
+    const canopy = add(body, mat, toonUnique(0xb8a070), 0, 0.6, 0.2);
+    (canopy.material as THREE.MeshToonMaterial).side = THREE.DoubleSide;
+    for (const z of [-0.65, 0.2, 1.05]) add(body, new THREE.TorusGeometry(0.86, 0.03, 4, 12, Math.PI), wood, 0, 0.6, z);
+    const oar = add(body, BOX, wood, 0.1, 0.8, -2.6, 0.06, 0.06, 2.6);
+    oar.rotation.x = 0.35;
+    add(body, BOX, wood, 0.1, 0.36, -3.75, 0.05, 0.28, 0.5);
+    // A paper lantern hanging at the bow.
+    add(body, BOX, wood, 0, 1.1, 1.9, 0.04, 0.9, 0.04);
+    add(body, new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2a85a }), 0, 0.62, 1.9, 1, 1.3, 1);
   } else if (kind === 'balloon') {
     // Striped envelope, ropes, wicker basket and a burner that flares.
     const stripes = [paint, yellow, toonUnique(0x1e3bd6), yellow];

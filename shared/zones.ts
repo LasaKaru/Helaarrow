@@ -22,7 +22,7 @@ export interface ZoneDef {
   /** Named landmarks for the map: [name, x, z]. */
   pois: [string, number, number][];
   /** Parked vehicles: [kind, x, z, yaw, colour]. */
-  vehicles: ['tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop', number, number, number, number][];
+  vehicles: ['tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop' | 'sampan', number, number, number, number][];
   /** A flat water surface flooding terrain below `level` inside a rectangle (rivers, lakes). */
   water?: { level: number; x0: number; x1: number; z0: number; z1: number };
   /** Per-ink palette accents layered over the shared ink palettes. */
@@ -116,7 +116,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     boss: [YAMATO.field[0], YAMATO.field[1]],
     bossName: 'Ō-Tengu, the Storm Warden',
     pois: [['Golden Pavilion', YAMATO.pavilion[0], YAMATO.pavilion[1]], ['Floating Torii', YAMATO.torii[0], YAMATO.torii[1]], ['White Heron Castle', YAMATO.castle[0], YAMATO.castle[1]], ['Mountain of a Thousand Torii', YAMATO.inari[0], YAMATO.inari[1]], ['Five-Storey Pagoda', YAMATO.pagoda[0], YAMATO.pagoda[1]], ['Great Buddha Hall', YAMATO.todaiji[0], YAMATO.todaiji[1]], ['Keyhole Tomb', YAMATO.kofun[0], YAMATO.kofun[1]], ['Field of Swords', YAMATO.field[0], YAMATO.field[1]], ['The Sacred Mountain', 0, 640], ['Shirakawa-gō', -330, 40], ['Ōmi Lakeside', -50, 128], ['Tanada Hamlet', -250, -232], ['Temple of the Stone Garden', YAMATO.zen[0], YAMATO.zen[1]], ['Kumo-no-yu Hot Springs', YAMATO.onsen[0], YAMATO.onsen[1]], ['The Bamboo Path', YAMATO.bamboo[1][0], YAMATO.bamboo[1][1]], ['Hidden Village of Iga', YAMATO.dojo[0], YAMATO.dojo[1]], ['Teahouse of the Moon', YAMATO.tea[0], YAMATO.tea[1]], ['The Sumo Ring', YAMATO.sumo[0], YAMATO.sumo[1]]],
-    vehicles: [['horse', 10, -186, 0.15, 0x3a2414], ['horse', 262, -200, 0, 0xe8e0d0], ['oruwa', -80, 30, 1.6, 0x8a2a1a], ['balloon', -30, -170, 0, 0xe0102f], ['jeep', 18, -182, 0.15, 0x3a3a3a]],
+    vehicles: [['horse', 10, -186, 0.15, 0x3a2414], ['horse', 262, -200, 0, 0xe8e0d0], ['oruwa', -80, 30, 1.6, 0x8a2a1a], ['sampan', -72, 44, -1.6, 0x6a4a2a], ['balloon', -30, -170, 0, 0xe0102f], ['jeep', 18, -182, 0.15, 0x3a3a3a]],
     water: { level: YAMATO.lakeLevel, x0: -310, x1: -40, z0: -20, z1: 190 },
     tint: {
       0: { grassBase: 0x2e3a22, grassTip: 0x151b0e, petalA: 0xf2a0b8, petalB: 0xffd6e2, stone: 0xbcb6aa },
@@ -135,7 +135,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     boss: [JOSEON.fortress[0], JOSEON.fortress[1]],
     bossName: 'Bulgasari, the Iron Warden',
     pois: [['Gyeongbok Palace', JOSEON.palace[0], JOSEON.palace[1]], ['Gate of Light', JOSEON.palace[0], JOSEON.palace[1] - 58], ['Temple of the Buddha Land', JOSEON.temple[0], JOSEON.temple[1]], ['Fortress of Hwaseong', JOSEON.fortress[0], JOSEON.fortress[1]], ['Star-Gazing Tower', JOSEON.observatory[0], JOSEON.observatory[1]], ['Dolmen Field', JOSEON.dolmens[0], JOSEON.dolmens[1]], ['The Han River', JOSEON.riverX, -300], ['Seorak Peaks', 640, 60], ['Hahoe Folk Village', -150, 330], ['Andong Yangban Village', 180, 120], ['Baekdam Hermitage', 320, -60], ['Hanok Guesthouse', JOSEON.guesthouse[0], JOSEON.guesthouse[1]], ['Kimjang Yard', JOSEON.kimchi[0], JOSEON.kimchi[1]], ['Royal Tomb of Geonwon', JOSEON.tomb[0], JOSEON.tomb[1]], ['Hahoe Mask-Dance Yard', JOSEON.maskStage[0], JOSEON.maskStage[1]], ['Ssireum Ring', JOSEON.ssireum[0], JOSEON.ssireum[1]]],
-    vehicles: [['horse', 10, -186, 0, 0x5a3a1e], ['horse', -240, -205, 0, 0x2a1a10], ['oruwa', JOSEON.riverX + 2, -40, 0, 0x6a4a2a], ['balloon', 40, -170, 0, 0x2a6a4a], ['jeep', 18, -182, 0, 0x3a4a3a]],
+    vehicles: [['horse', 10, -186, 0, 0x5a3a1e], ['horse', -240, -205, 0, 0x2a1a10], ['oruwa', JOSEON.riverX + 2, -40, 0, 0x6a4a2a], ['sampan', -70, 72, 3.1, 0x5a3a22], ['balloon', 40, -170, 0, 0x2a6a4a], ['jeep', 18, -182, 0, 0x3a4a3a]],
     water: { level: JOSEON.riverLevel, x0: -200, x1: 20, z0: -480, z1: 480 },
     tint: {
       0: { grassBase: 0x3a3a1e, grassTip: 0x1c1a0a, petalA: 0xd8482a, petalB: 0xf2a01e, stone: 0xc4beb0 },
@@ -192,7 +192,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     boss: [ANGKOR.field[0], ANGKOR.field[1]],
     bossName: 'Kala Rahu, the Eclipse Warden',
     pois: [['Angkor Temple-Mountain', ANGKOR.wat[0], ANGKOR.wat[1]], ['Bayon', ANGKOR.bayon[0], ANGKOR.bayon[1]], ['Ta Prohm', ANGKOR.taprohm[0], ANGKOR.taprohm[1]], ['Tonlé Sap', ANGKOR.lake[0], ANGKOR.lake[1]], ['Terrace of the Elephants', ANGKOR.elephants[0], ANGKOR.elephants[1]], ['Phnom Bakheng', ANGKOR.bakheng[0], ANGKOR.bakheng[1]], ['The Churning Field', ANGKOR.field[0], ANGKOR.field[1]], ['The Gate of Faces', ANGKOR.gate[0], ANGKOR.gate[1]], ['Kulen Hills', 0, 640], ['Srah Srang Village', 130, -230], ['Banteay Hamlet', -330, 100], ['Kulen Foothill Village', 330, 30]],
-    vehicles: [['elephant', 14, -184, 0, 0x8a6a1e], ['tuktuk', 8, -180, 0, 0x2a6a4a], ['bike', 4, -178, 0, 0xc8321e], ['oruwa', 200, -60, 1.2, 0x6a4a2a], ['oruwa', 22, 90, 1.57, 0x6a4a2a], ['jeep', 20, -182, 0, 0x3a4a2a]],
+    vehicles: [['elephant', 14, -184, 0, 0x8a6a1e], ['tuktuk', 8, -180, 0, 0x2a6a4a], ['bike', 4, -178, 0, 0xc8321e], ['oruwa', 200, -60, 1.2, 0x6a4a2a], ['sampan', 252, -95, 0.4, 0x7a3a1e], ['oruwa', 22, 90, 1.57, 0x6a4a2a], ['jeep', 20, -182, 0, 0x3a4a2a]],
     water: { level: ANGKOR.waterLevel, x0: -30, x1: 312, z0: -118, z1: 200 },
     tint: {
       0: { grassBase: 0x24401e, grassTip: 0x10200c, petalA: 0xe8a02a, petalB: 0xf2f0e8, stone: 0xb8b0a0, fog: 0xd8e0d0 },
