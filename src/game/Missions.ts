@@ -280,7 +280,8 @@ export class Missions {
       case 'tanabata':
       case 'chuseok':
       case 'yeondeung':
-        this.host.festival.start(d.type);
+      case 'defend':
+        this.host.festival.start(d.type, d.points[0]);
         break;
       case 'courier': {
         const [x, z] = d.points[1];
@@ -481,7 +482,8 @@ export class Missions {
       case 'obon':
       case 'tanabata':
       case 'chuseok':
-      case 'yeondeung': {
+      case 'yeondeung':
+      case 'defend': {
         const st = this.host.festival.update(dt);
         if (st === 'done') this.complete(run);
         else if (st === 'failed') this.abandon(run, FESTIVAL_FAIL[d.type]);
@@ -694,6 +696,7 @@ export class Missions {
       case 'tanabata':
       case 'chuseok':
       case 'yeondeung':
+      case 'defend':
         return this.host.festival.objective();
       case 'relics': {
         const nearest = run.relics[0];

@@ -52,6 +52,16 @@ export class ColliderGrid {
     }
   }
 
+  /** Take a collider out again (things the player builds and tears down). */
+  remove(c: Collider): void {
+    const i = this.all.indexOf(c);
+    if (i >= 0) this.all.splice(i, 1);
+    for (const list of this.cells.values()) {
+      const j = list.indexOf(c);
+      if (j >= 0) list.splice(j, 1);
+    }
+  }
+
   query(x: number, z: number, radius: number, out: Collider[] = []): Collider[] {
     out.length = 0;
     const x0 = Math.floor((x - radius) / this.cell), x1 = Math.floor((x + radius) / this.cell);

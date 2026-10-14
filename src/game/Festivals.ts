@@ -8,6 +8,7 @@ import { EnemyKind } from '../../shared/rules';
 import { toonUnique } from '../render/Materials';
 import type { GameContext, TargetInfo } from './context';
 import type { FestivalKind } from '../../shared/festivals';
+import type { Collider } from '../world/Colliders';
 
 export type { FestivalKind } from '../../shared/festivals';
 export type FestivalStatus = 'running' | 'done' | 'failed';
@@ -18,6 +19,19 @@ export interface FestivalHost {
   toast(text: string): void;
   playerPos(): THREE.Vector3;
   isCrow(): boolean;
+  /** Living Yakshas within r of a point. */
+  aliveNear(pos: THREE.Vector3, r: number): number;
+  /** Burn Yakshas within r of a point (village braziers). */
+  burnNear(pos: THREE.Vector3, r: number, dmg: number): void;
+}
+
+interface BuildSpot {
+  pos: THREE.Vector3;
+  yaw: number;
+  kind: 'palisade' | 'brazier';
+  built: boolean;
+  marker: THREE.Mesh;
+  collider: Collider | null;
 }
 
 const LANTERN_SPOTS: [number, number][] = [[-70, 40], [-52, 68], [-88, 10], [12, 56], [36, -18], [-14, -34], [-44, 20], [-24, 2]];
@@ -76,6 +90,11 @@ export class Festivals {
   private baskets: THREE.Group[] = [];
   private timeLeft = 0;
   private finale = -1;
+  /** Defend the village (F14). */
+  private spots: BuildSpot[] = [];
+  private kits = 0;
+  private wave = 0;
+  private phase: 'prep' | 'waves' = 'prep';
   private readonly mats: THREE.Material[] = [];
 
   constructor(private readonly host: FestivalHost) {
@@ -86,10 +105,14 @@ export class Festivals {
     return this.kind !== null;
   }
 
-  start(kind: FestivalKind): void {
+  start(kind: FestivalKind, at?: [number, number]): void {
     this.stop();
     this.kind = kind;
     this.t = 0;
+    if (kind === 'defend') {
+      this.buildDefend(at ?? [0, 0]);
+      return;
+    }
     if (kind === 'vesak') this.buildVesak();
     else if (kind === 'perahera') this.buildPerahera();
     else if (kind === 'obon') this.buildObon();
@@ -196,6 +219,144 @@ export class Festivals {
     add('elephant', -15, new ElephantModel({ size: 2.7, skin: 0x625a56, tusks: false, caparison: 0x2f6b34 }));
     for (let i = 0; i < 3; i++) add('drummer', -21 - i * 1.8, new HeroModel(dancer({ top: '#e2a72e', cape: '#e2a72e', headgear: 'hat' })));
     this.host.toast('Escort the Perahera to the Lion Gate. Protect the lead tusker!');
+  }
+
+  // --- Defend the village (F14) ------------------------------------------------------------------------
+  private freeSpot(x: number, z: number): [number, number] {
+    const w = this.host.ctx.world;
+    const free = (px: number, pz: number): boolean => !w.colliders.pointInside(new THREE.Vector3(px, terrainHeight(px, pz) + 1, pz));
+    if (free(x, z)) return [x, z];
+    for (let r = 1.5; r < 14; r += 1.5) for (let a = 0; a < 12; a++) {
+      const px = x + Math.cos((a / 12) * Math.PI * 2) * r, pz = z + Math.sin((a / 12) * Math.PI * 2) * r;
+      if (free(px, pz)) return [px, pz];
+    }
+    return [x, z];
+  }
+
+  /** The headman asks you to hold the village: three kits, four places to use them, then four waves. */
+  private buildDefend(at: [number, number]): void {
+    const [hx, hz] = this.freeSpot(at[0], at[1] - 6);
+    const hy = terrainHeight(hx, hz);
+    this.centre.set(hx, hy, hz);
+    this.lead.set(hx, hy + 1, hz);
+    this.leadName = 'Village hearth';
+    const stone = this.mat(toonUnique(0x8e8a82)), fire = this.mat(new THREE.MeshBasicMaterial({ color: 0xf28a2a }));
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      this.group.add(o);
+      return o;
+    };
+    // The hearth: a ring of stones round a fire the whole village gathers at.
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      add(new THREE.DodecahedronGeometry(0.35, 0), stone, hx + Math.cos(a) * 1.1, hy + 0.2, hz + Math.sin(a) * 1.1);
+    }
+    for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry(0.35 - i * 0.08, 1.1 - i * 0.2, 6), fire, hx + (i - 1) * 0.25, hy + 0.6, hz);
+    const ring = this.mat(new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.7 }));
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const [x, z] = this.freeSpot(at[0] + Math.sin(a) * 25, at[1] + Math.cos(a) * 25);
+      const y = terrainHeight(x, z);
+      const marker = add(new THREE.TorusGeometry(1.2, 0.08, 6, 24), ring, x, y + 0.15, z);
+      marker.rotation.x = Math.PI / 2;
+      this.spots.push({ pos: new THREE.Vector3(x, y, z), yaw: Math.atan2(x - at[0], z - at[1]), kind: i % 2 ? 'brazier' : 'palisade', built: false, marker, collider: null });
+    }
+    this.kits = 3;
+    this.wave = 0;
+    this.phase = 'prep';
+    this.timeLeft = 45;
+    this.hp = 100;
+    this.waveT = 0;
+    this.host.toast('Three kits, four gaps: raise palisades to block a road or light braziers to burn what comes through');
+  }
+
+  /** E at a build spot during a defence. */
+  interact(pressed: boolean, key: string): string | null {
+    if (this.kind !== 'defend' || this.kits <= 0) return null;
+    const p = this.host.playerPos();
+    const s = this.spots.find((x) => !x.built && x.pos.distanceTo(p) < 2.8);
+    if (!s) return null;
+    if (!pressed) return `<b>[${key}]</b> ${s.kind === 'palisade' ? 'Raise a palisade' : 'Light a brazier'} (${this.kits} kit${this.kits === 1 ? '' : 's'} left)`;
+    this.kits--;
+    s.built = true;
+    s.marker.visible = false;
+    const wood = this.mat(toonUnique(0x6a4a2a)), iron = this.mat(toonUnique(0x2a2a2a)), fire = this.mat(new THREE.MeshBasicMaterial({ color: 0xf28a2a }));
+    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+    if (s.kind === 'palisade') {
+      for (let i = -6; i <= 6; i++) {
+        const x = s.pos.x + c * i * 0.55, z = s.pos.z - sn * i * 0.55;
+        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.16, 2.4, 6), wood);
+        stake.position.set(x, terrainHeight(x, z) + 1.2, z);
+        stake.rotation.set(Math.cos(s.yaw) * 0.0 + 0.25 * Math.sin(s.yaw), 0, 0.25 * Math.cos(s.yaw));
+        this.group.add(stake);
+      }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.12, 0.12), wood);
+      bar.position.set(s.pos.x, s.pos.y + 1.1, s.pos.z);
+      bar.rotation.y = s.yaw;
+      this.group.add(bar);
+      s.collider = { kind: 'box', x: s.pos.x, z: s.pos.z, hx: 3.6, hz: 0.45, yaw: s.yaw, y0: s.pos.y - 1, y1: s.pos.y + 2.2 };
+      this.host.ctx.world.colliders.add(s.collider);
+    } else {
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.4, 0.5, 12), iron);
+      bowl.position.set(s.pos.x, s.pos.y + 1.2, s.pos.z);
+      this.group.add(bowl);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1, 6), iron);
+      leg.position.set(s.pos.x, s.pos.y + 0.5, s.pos.z);
+      this.group.add(leg);
+      for (let i = 0; i < 3; i++) {
+        const f = new THREE.Mesh(new THREE.ConeGeometry(0.4 - i * 0.1, 1.2 - i * 0.2, 6), fire);
+        f.position.set(s.pos.x + (i - 1) * 0.2, s.pos.y + 1.9, s.pos.z);
+        this.group.add(f);
+      }
+    }
+    this.host.ctx.audio.pickup();
+    this.host.ctx.effects.dust(s.pos.clone(), 12, 2);
+    return null;
+  }
+
+  private updateDefend(dt: number): FestivalStatus {
+    for (const s of this.spots) {
+      if (!s.built) s.marker.rotation.z += dt;
+      else if (s.kind === 'brazier') {
+        this.host.burnNear(s.pos, 3.8, 30 * dt);
+        if (Math.random() < dt * 3) this.host.ctx.effects.ember(s.pos.clone().setY(s.pos.y + 2));
+      }
+    }
+    if (this.phase === 'prep') {
+      this.timeLeft -= dt;
+      if (this.timeLeft <= 0) {
+        this.phase = 'waves';
+        this.waveT = 0;
+        this.host.toast('Here they come!');
+      }
+      return 'running';
+    }
+    this.waveT -= dt;
+    const alive = this.host.aliveNear(this.centre, 95);
+    if (this.wave < 4 && (alive === 0 || this.waveT <= 0)) {
+      this.wave++;
+      this.waveT = 35;
+      const n = 3 + this.wave * 2;
+      // They come down the roads between the build spots, two groups at a time.
+      for (let g = 0; g < 2; g++) {
+        const s = this.spots[(this.wave + g * 2) % this.spots.length];
+        const a = Math.atan2(s.pos.x - this.centre.x, s.pos.z - this.centre.z);
+        const sx = this.centre.x + Math.sin(a) * 70, sz = this.centre.z + Math.cos(a) * 70;
+        if (!this.host.ctx.isAuthority) continue;
+        for (let i = 0; i < Math.ceil(n / 2); i++) {
+          const kind = this.wave === 4 && g === 0 && i === 0 ? EnemyKind.Brute : i % 3 === 2 ? EnemyKind.Thrower : EnemyKind.Grunt;
+          this.host.requestSpawn(kind, sx + (Math.random() - 0.5) * 8, sz + (Math.random() - 0.5) * 8);
+        }
+      }
+      this.host.toast(`Wave ${this.wave} of 4`);
+    }
+    if (this.hp <= 0) return 'failed';
+    if (this.wave >= 4 && alive === 0 && this.waveT < 33) {
+      this.fireworks(this.centre, [0xf28a2a, 0xf2c22e, 0xf4f0e6]);
+      return 'done';
+    }
+    return 'running';
   }
 
   // --- Eastern festivals (F11) ---------------------------------------------------------------------
@@ -477,12 +638,12 @@ export class Festivals {
 
   /** The lead tusker as an AI target while the procession walks. */
   targets(): TargetInfo[] {
-    const guarded = this.kind === 'perahera' || this.kind === 'yeondeung' || this.kind === 'obon';
+    const guarded = this.kind === 'perahera' || this.kind === 'yeondeung' || this.kind === 'obon' || this.kind === 'defend';
     return guarded && this.hp > 0 ? [{ id: PERAHERA_TARGET, pos: this.lead, alive: true, crow: false, name: this.leadName }] : [];
   }
 
   damage(dmg: number): void {
-    if (this.kind !== 'perahera' && this.kind !== 'yeondeung' && this.kind !== 'obon') return;
+    if (this.kind !== 'perahera' && this.kind !== 'yeondeung' && this.kind !== 'obon' && this.kind !== 'defend') return;
     this.hp = Math.max(0, this.hp - dmg * 0.6);
     this.host.ctx.effects.inkStar(this.lead.clone().setY(this.lead.y + 2.5), 1.2, 0xe0102f);
   }
@@ -506,6 +667,7 @@ export class Festivals {
       return 'running';
     }
     if (this.kind === 'obon') return this.updateObon(dt);
+    if (this.kind === 'defend') return this.updateDefend(dt);
     if (this.kind === 'tanabata') return this.updateTanabata(dt);
     if (this.kind === 'chuseok') return this.updateChuseok(dt);
     // Processions: the Perahera and the Lotus Lantern parade.
@@ -557,6 +719,13 @@ export class Festivals {
       const what = this.kind === 'perahera' ? ['Escort the Perahera', 'Tusker'] : ['Escort the Lotus Lantern parade', 'Elephant lantern'];
       return { text: `${what[0]} · ${Math.round((this.s / total) * 100)}% · ${what[1]} ${Math.ceil(this.hp)}%`, target: [this.lead.x, this.lead.z] };
     }
+    if (this.kind === 'defend') {
+      if (this.phase === 'prep') {
+        const next = this.spots.find((s) => !s.built);
+        return { text: `Prepare the village · ${this.kits} kit${this.kits === 1 ? '' : 's'} left for ${this.spots.filter((s) => !s.built).length} spots · Yakshas in ${Math.ceil(this.timeLeft)}s`, target: next && this.kits > 0 ? [next.pos.x, next.pos.z] : [this.centre.x, this.centre.z] };
+      }
+      return { text: `Defend the village · wave ${Math.min(this.wave, 4)}/4 · Hearth ${Math.ceil(this.hp)}%`, target: [this.centre.x, this.centre.z] };
+    }
     if (this.kind === 'obon') return { text: `Defend the yagura while the Bon dance goes on · ${Math.ceil(this.timeLeft)}s · Drum ${Math.ceil(this.hp)}%`, target: [this.centre.x, this.centre.z] };
     if (this.kind === 'tanabata') {
       const r = this.rings[this.ringIdx];
@@ -592,6 +761,8 @@ export class Festivals {
     this.circle = [];
     this.rings = [];
     this.baskets = [];
+    for (const s of this.spots) if (s.collider) this.host.ctx.world.colliders.remove(s.collider);
+    this.spots = [];
     this.finale = -1;
     this.leadName = 'Lead tusker';
     for (const o of [...this.group.children]) {

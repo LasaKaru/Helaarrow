@@ -106,7 +106,7 @@ import { CutscenePlayer } from './Cutscene';
 import { NEW_STORY, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
-import { isFestival } from '../../shared/festivals';
+import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
 import { SNOW_COVER } from '../render/Snow';
 import { WINTER, AUTUMN, SPRING, climateOf, driftFor, seasonDef, seasonState, snowCover, type Season } from '../../shared/seasons';
 import { Missions } from './Missions';
@@ -446,6 +446,10 @@ export class Game implements GameContext {
       toast: (t) => game.hud.toast(t),
       playerPos: () => game.player.pos,
       isCrow: () => game.player.isCrow,
+      aliveNear: (pos, r) => [...game.enemies.enemies.values()].filter((e) => e.alive && e.pos.distanceTo(pos) < r).length,
+      burnNear: (pos, r, dmg) => {
+        for (const e of game.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(pos) < r) game.damageEnemy(e.id, dmg, 1, false, new THREE.Vector3(0, 1, 0));
+      },
     });
     this.missions = new Missions({
       season: () => game.season,
@@ -467,7 +471,7 @@ export class Game implements GameContext {
         if (ally) window.setTimeout(() => game.hud.showBanner(`${ally.toUpperCase()} JOINS YOU`, `${ally} will fight beside you here`, 4), 3000);
         game.gainXp(XP.mission);
         const fest = Object.values(MISSIONS).flatMap((b) => b.missions).find((m) => m.id === id)?.type;
-        if (fest && isFestival(fest)) {
+        if (fest && isFestival(fest) && !NOT_FESTIVALS.includes(fest)) {
           game.profile.add('festival');
           game.profile.discover(`fest-${fest}`);
         }
@@ -4121,6 +4125,7 @@ export class Game implements GameContext {
       }
       const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.festivals.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
