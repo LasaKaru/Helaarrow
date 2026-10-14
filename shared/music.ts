@@ -33,6 +33,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Yo pentatonic', root: 138.59, scale: [0, 2, 5, 7, 9] },
   // Joseon Valley: pyeongjo, the calm court mode.
   { name: 'Pyeongjo', root: 123.47, scale: [0, 2, 5, 7, 9] },
+  // Kingdom of Anuradhapura: a temple-chant colour, Kharaharapriya over a drone.
+  { name: 'Pirith chant', root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -53,6 +55,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   edo: { name: 'Koto in-sen', root: 146.83, scale: [0, 1, 5, 7, 8] },
   // Hanyang: a pentatonic gayageum sanjo mode.
   hanok: { name: 'Gayageum sanjo', root: 130.81, scale: [0, 2, 5, 7, 9] },
+  // Vijithapura: a royal hewisi drum-and-horanewa procession tune.
+  sinhala: { name: 'Hewisi horanewa', root: 155.56, scale: [0, 1, 4, 5, 7, 8, 11] },
 };
 
 /** Layer levels 0..1 for a cue. `perc` layers are scaled by intensity inside the cue. */

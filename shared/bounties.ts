@@ -90,6 +90,10 @@ export const BOUNTIES: Record<ZoneId, BountyDef[]> = {
     { id: 'b-han-twins', kind: 'twin', title: 'The Magistrate’s Two Seals', pitch: 'A corrupt magistrate split his seal between two clerks, one at each end of the ring street. Together they can sign away the city. Take both seals at once.', marks: [mark('Clerk Yun', ring(ZoneId.Joseon, Q * 0.5)), mark('Clerk Baek', ring(ZoneId.Joseon, Q * 2.5))], guards: 1, reward: { xp: 290, shards: 175 }, bonus: { xp: 230, shards: 135 } },
     { id: 'b-han-silent', kind: 'silent', title: 'The Beacon Keeper', pitch: 'A Quill traitor keeps the signal fire by the north gate. One shout from his guard and the beacons will call the Quill’s army down the valley.', marks: [mark('Beacon Keeper Gu', gate(ZoneId.Joseon, 0))], guards: 3, reward: { xp: 410, shards: 235 } },
   ],
+  [ZoneId.Anuradhapura]: [
+    { id: 'b-vij-twins', kind: 'twin', title: 'The Two Tax Ledgers', pitch: 'The Quill’s tax gatherers split the royal ledger in two, one half at each end of the ring street. Burn one and the other doubles the tax. Take both at once.', marks: [mark('Gatherer Siriwardana', ring(ZoneId.Anuradhapura, Q * 0.5)), mark('Gatherer Ekanayake', ring(ZoneId.Anuradhapura, Q * 2.5))], guards: 1, reward: { xp: 300, shards: 180 }, bonus: { xp: 240, shards: 140 } },
+    { id: 'b-vij-silent', kind: 'silent', title: 'The Relic Thief', pitch: 'A Quill agent bought a temple relic from a corrupt keeper and waits by the west gate for his cart. If his guard raises the conch, he is gone with it.', marks: [mark('Relic Broker Danton', gate(ZoneId.Anuradhapura, Q * 3))], guards: 3, reward: { xp: 420, shards: 240 } },
+  ],
 };
 
 export function bountyById(id: string): BountyDef | undefined {

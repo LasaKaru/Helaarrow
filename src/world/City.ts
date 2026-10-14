@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { toonUnique } from '../render/Materials';
-import { roundArchWall, hipRoof, pointedArchWall } from './zones/shapes';
+import { roundArchWall, hipRoof, pointedArchWall, dagoba } from './zones/shapes';
 import { eaveRoof, pagoda, pavilion, ridge, stoneLantern, torii, bell } from './zones/eastern';
 import type { ZoneKit } from './zones/kit';
 import type { CityDef, CityStyle } from '../../shared/terrain';
@@ -64,6 +64,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     // Hanyang: whitewashed walls between timber posts, dark tile roofs, dancheong green and red.
     return { ...base, wall: t(0xefe8dc, 0.12), wall2: t(0xd8c8a8, 0.15), wall3: t(0xc4b294, 0.18), trim: t(0x2f7a5a, 0.08), roof: t(0x3c4046, 0.15), roof2: t(0x4a4e54, 0.15),
       cityWall: t(0x9a968c, 0.3), cloth: t(0x2a5aa8, 0.08), cloth2: t(0xc8321e, 0.08), timber: t(0x6a3a1e, 0.05) };
+  }
+  if (style === 'sinhala') {
+    // Vijithapura: lime-washed walls and ochre plaster, half-round terracotta tiles, red-brick ramparts, saffron and maroon cloth.
+    return { ...base, wall: t(0xf6f2e8, 0.12), wall2: t(0xe6c48a, 0.15), wall3: t(0xf0e2c8, 0.14), trim: t(0x8a2a1e, 0.08), roof: t(0xb0502e, 0.15), roof2: t(0x8a3a22, 0.15),
+      cityWall: t(0xa8553a, 0.25), cloth: t(0xe8a02a, 0.08), cloth2: t(0x8a1f2a, 0.08), timber: t(0x4a2a18, 0.05) };
   }
   if (style === 'baronial') {
     // Dunmarrow: grey granite, harled walls, dark slate and tartan banners.
@@ -220,6 +225,15 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       if (def.style === 'colonial') {
         box(m.cityWall, tx, y + 2.6, tz, 7, 6.2, 7, am + Math.PI / 4);
         solid(tx, tz, 3.5, 3.5, am + Math.PI / 4, y + 5.6);
+      } else if (def.style === 'sinhala') {
+        // A square brick bastion with a little tiled watch pavilion.
+        box(m.cityWall, tx, y + 4, tz, 6, 9, 6, am);
+        for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const lx = sx * 2.4, lz = sz * 2.4;
+          B.add(CYL, m.timber, tx + lx * Math.cos(am) + lz * Math.sin(am), y + 9.9, tz - lx * Math.sin(am) + lz * Math.cos(am), 0, 0, 0, 0.25, 2, 0.25);
+        }
+        B.add(hipRoof(5.2, 5.2, 2.2, 0.6), m.roof, tx, y + 10.8, tz, 0, am, 0);
+        solid(tx, tz, 3, 3, am, y + 8.5);
       } else {
         B.add(CYL, m.cityWall, tx, y + 4.5, tz, 0, 0, 0, 5.5, 10, 5.5);
         B.add(new THREE.ConeGeometry(3.4, 4, 12), m.roof, tx, y + 11.5, tz);
@@ -267,6 +281,14 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       box(m.cityWall, tx, y + 6, tz, 3, 13, 4.6, yaw);
     }
     box(m.cloth, ...withY(f(0, 2.3), y + 8), 3.2, 3.6, 0.1, yaw);
+    if (def.style === 'sinhala') {
+      // A tiled gate pavilion over the arch, and a moonstone with guardstones at its foot (inside and out).
+      B.add(hipRoof(13, 5, 3, 0.8), m.roof, gx, y + 12.5, gz, 0, yaw, 0);
+      for (const side of [-1, 1]) {
+        moonstone(B, m, k, ...f(0, side * 3.4), y, yaw + (side > 0 ? 0 : Math.PI));
+        for (const s of [-1, 1]) guardstone(B, m, ...f(s * 2.2, side * 2.9), y, yaw + (side > 0 ? 0 : Math.PI));
+      }
+    }
   }
 
   /**
@@ -336,6 +358,29 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       for (const st of p.storeys) k.colliders.add({ kind: 'box', x, z, hx: st.half, hz: st.half, yaw, y0: st.y0 - 0.2, y1: st.y1 });
       k.colliders.add({ kind: 'box', x, z, hx: 5.2, hz: 5.2, yaw, y0: y - 2, y1: y + 0.8 });
       summit(def.style === 'edo' ? 'Kyōhana Pagoda' : 'Palsang Pagoda', x, z, p.storeys[p.storeys.length - 1].half, p.top);
+    } else if (def.style === 'sinhala') {
+      // Ratnaprasada: a four-storey palace tower, lime-white with double tiled roofs, each storey a ledge to climb.
+      let ty = y;
+      const sizes = [11, 9, 7.2, 5.6];
+      sizes.forEach((sz, i) => {
+        const h = 4.2;
+        box(i % 2 ? m.wall3 : m.wall, x, ty + h / 2, z, sz, h, sz, yaw);
+        for (const sd of [-1, 1]) box(m.window, ...withY(frame(x, z, yaw)(sd * sz * 0.25, sz / 2 + 0.05), ty + h * 0.55), 0.9, 1.4, 0.06, yaw);
+        k.colliders.add({ kind: 'box', x, z, hx: sz / 2, hz: sz / 2, yaw, y0: i === 0 ? y - 2 : ty - 0.2, y1: ty + h });
+        ty += h;
+        B.add(hipRoof(sz, sz, 1.2, 0.9), m.roof, x, ty - 0.1, z, 0, yaw, 0);
+        box(m.trim, x, ty + 0.1, z, sz + 0.4, 0.3, sz + 0.4, yaw);
+        ty += 0.3;
+      });
+      // The crowning pavilion: four posts and a steep tiled roof with a gilt finial.
+      const top = ty;
+      for (const [sx, sz2] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const [px, pz] = frame(x, z, yaw)(sx * 1.9, sz2 * 1.9);
+        B.add(CYL, m.timber, px, top + 1.4, pz, 0, 0, 0, 0.28, 2.8, 0.28);
+      }
+      B.add(hipRoof(4.2, 4.2, 2.6, 0.8), m.roof2, x, top + 2.8, z, 0, yaw, 0);
+      B.add(new THREE.ConeGeometry(0.25, 1.4, 6), k.mats.gold, x, top + 6, z);
+      summit('Ratnaprasada Tower', x, z, sizes[sizes.length - 1] / 2, top);
     } else if (def.style === 'baronial') {
       // Dunmarrow Keep: a granite tower house with corner bartizans and a parapet walk.
       box(m.wall3, x, y + 13, z, 9, 26, 9);
@@ -373,7 +418,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : 'The Brass Lantern';
+    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -401,11 +446,30 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       stoneLantern(B, m.cityWall, k.mats.glow, lx, y, lz, 1.2);
       stoneLantern(B, m.cityWall, k.mats.glow, rx2, y, rz2, 1.2);
     }
-    if (!eastern) {
+    const sinh = def.style === 'sinhala';
+    if (sinh) {
+      // An image house on a stone platform: stone pillars, a double tiled roof, a moonstone and guardstones at the steps.
+      box(m.curb, x, y + 0.5, z, wd + 3, 1, dp + 3, yaw);
+      box(m.wall, x, y + 1 + hh / 2, z, wd, hh, dp, yaw);
+      for (let i = -3; i <= 3; i++) {
+        const [px, pz] = f(i * (wd / 6.4), dp / 2 + 1);
+        box(m.curb, px, y + 1 + hh / 2, pz, 0.5, hh, 0.5, yaw);
+      }
+      B.add(hipRoof(wd + 2, dp + 2.4, 2.4, 0.6), m.roof, x, y + 1 + hh, z, 0, yaw, 0);
+      box(m.wall, x, y + 1 + hh + 2.8, z, wd * 0.5, 1.4, dp * 0.4, yaw);
+      B.add(hipRoof(wd * 0.5, dp * 0.4, 2.2, 0.7), m.roof2, x, y + 1 + hh + 3.5, z, 0, yaw, 0);
+      solid(x, z, wd / 2 + 1.5, dp / 2 + 1.5, yaw, y + 1);
+      solid(x, z, wd / 2, dp / 2, yaw, y + 1 + hh);
+      const [dx, dz] = f(0, dp / 2 + 0.06);
+      box(m.door, dx, y + 2.8, dz, 2.6, 3.4, 0.12, yaw);
+      moonstone(B, m, k, ...f(0, dp / 2 + 2.6), y, yaw);
+      for (const sd of [-1, 1]) guardstone(B, m, ...f(sd * 1.9, dp / 2 + 1.9), y, yaw);
+    }
+    if (!eastern && !sinh) {
     box(def.style === 'tudor' ? m.trim : m.wall, x, y + hh / 2, z, wd, hh, dp, yaw);
     solid(x, z, wd / 2, dp / 2, yaw, y + hh);
     }
-    if (eastern) {
+    if (eastern || sinh) {
       // Built above.
     } else if (def.style === 'colonial') {
       // Curved Dutch gable on the front.
@@ -422,7 +486,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     } else {
       B.add(gableRoof(wd, dp, 5), m.roof2, x, y + hh, z, 0, yaw, 0);
     }
-    if (!eastern) {
+    if (!eastern && !sinh) {
       for (let i = -3; i <= 3; i++) {
         const [px, pz] = f(i * 2.6, dp / 2 + 0.05);
         box(m.window, px, y + hh * 0.6, pz, 1.1, hh * 0.45, 0.1, yaw);
@@ -449,6 +513,10 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       // Bosingak: the bell pavilion that rang the city gates open and shut.
       pavilion(B, { plinth: m.cityWall, post: m.cloth2, roof: m.roof, trim: m.trim }, cx, y, cz, 0, 4.8, 4.8, 3.6, { tiers: 2, lift: 1.3 });
       bell(B, k.mats.bronze, m.timber, cx, y + 4.2, cz, 1.1);
+    } else if (def.style === 'sinhala') {
+      // A small white dagoba on a round terrace, its spire gilt.
+      B.add(CYL, m.curb, cx, y + 0.3, cz, 0, 0, 0, 6.4, 0.6, 6.4);
+      dagoba(2.2).forEach((g, i) => B.add(g, i === 3 ? k.mats.gold : k.mats.white, cx, y + 0.6, cz));
     } else if (def.style === 'baronial') {
       // A mercat cross with a unicorn finial.
       B.add(new THREE.CylinderGeometry(3.6, 3.8, 1.6, 8), m.trim, cx, y + 0.8, cz);
@@ -491,7 +559,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     if (Math.min(Math.abs(lx), Math.abs(lz)) < 3.6 + rad * 0.75) return;
     if (!free(x, z, rad * 0.95)) return;
     reserve(x, z, rad * 0.95);
-    const floors = def.style === 'victorian' || def.style === 'baronial' ? 3 : def.style === 'hanok' ? 1 : def.style === 'edo' ? 1 + (r() < 0.6 ? 1 : 0) : 2 + (r() < 0.25 ? 1 : 0);
+    const floors = def.style === 'victorian' || def.style === 'baronial' ? 3 : def.style === 'hanok' ? 1 : def.style === 'sinhala' ? 1 + (r() < 0.35 ? 1 : 0) : def.style === 'edo' ? 1 + (r() < 0.6 ? 1 : 0) : 2 + (r() < 0.25 ? 1 : 0);
     const enterable = houses % 3 === 1;
     house(B, k, m, def.style, x, z, yaw, wd, dp, floors, enterable, enterable ? houseName(def.style, houses) : '', info, r, solid, y);
     houses++;
@@ -555,6 +623,7 @@ function houseName(style: CityStyle, i: number): string {
     baronial: ['the Weaver’s Close', 'the Distillery', 'the Piper’s House', 'the Wool Exchange', 'the Kirk Manse', 'the Tartan Mill'],
     edo: ['the Sake Brewer’s', 'the Fan Maker’s', 'the Sword Polisher’s', 'the Woodblock Printer’s', 'the Tea Merchant’s', 'the Paper Lantern Shop'],
     hanok: ['the Hanji Maker’s', 'the Celadon Potter’s', 'the Scholar’s House', 'the Herbalist’s', 'the Brass Smith’s', 'the Silk Weaver’s'],
+    sinhala: ['the Gem Cutter’s', 'the Ola-Leaf Library', 'the Drum Maker’s', 'the Ayurveda House', 'the Brass Lamp Smith’s', 'the Lacquer Worker’s'],
   };
   const list = names[style];
   return list[i % list.length];
@@ -686,6 +755,19 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
     add(m.trim, 0, y + H + 0.1, 0, wd + 0.4, 0.3, dp + 0.4);
     B.add(eaveRoof(wd, dp, 2.4, 1.4, 0.9), r() < 0.2 ? m.hay : m.roof, ...withY(f(0, 0), y + H + 0.2), 0, yaw, 0);
     ridge(B, m.roof2, ...withY(f(0, 0), y + H + 2.6), yaw, Math.max(0.6, wd - dp), 0.5);
+  } else if (style === 'sinhala') {
+    // A lime-washed house on a low plinth: a timber veranda under a pent of half-round tiles and a hipped terracotta roof.
+    add(m.curb, 0, y + 0.15, 0.6, wd + 0.8, 0.3, dp + 2.6);
+    for (let i = 0; i <= 3; i++) {
+      const [x, z] = f(-wd / 2 + 0.3 + (i / 3) * (wd - 0.6), dp / 2 + 1.2);
+      B.add(CYL, m.timber, x, y + 1.35, z, 0, 0, 0, 0.24, 2.4, 0.24);
+      k.colliders.add({ kind: 'cyl', x, z, r: 0.14, y0: y - 1, y1: y + 2.6 });
+    }
+    const [vx, vz] = f(0, dp / 2 + 0.75);
+    B.add(BOX, m.roof, vx, y + 2.65, vz, -0.28, yaw, 0, wd + 0.4, 0.14, 1.9);
+    add(m.trim, 0, y + 1.2, dp / 2 + 0.05, 1.5, 2.4, 0.05);
+    add(m.timber, 0, y + H - 0.12, dp / 2 + 0.06, wd + 0.1, 0.24, 0.1);
+    B.add(hipRoof(wd, dp, 2.3, 0.55), r() < 0.25 ? m.roof2 : m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
   } else if (style === 'baronial') {
     // Scots baronial: crow-stepped gables, a corner bartizan, slate roof, gable chimneys.
     B.add(gableRoof(wd, dp, 3.2, 0.1), m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
@@ -754,10 +836,40 @@ function lamp(B: GB, m: Mats, k: ZoneKit, x: number, z: number, y: number, style
     B.add(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 8), m.cloth, x + 0.65, y + 2.55, z);
     return;
   }
+  if (style === 'sinhala') {
+    // A stone lamp pillar (pahan kanuwa) with a clay oil lamp burning on top.
+    B.add(BOX, m.curb, x, y + 1.3, z, 0, 0, 0, 0.36, 2.6, 0.36);
+    B.add(new THREE.CylinderGeometry(0.4, 0.2, 0.25, 10), m.roof, x, y + 2.72, z);
+    B.add(new THREE.ConeGeometry(0.12, 0.36, 6), k.mats.glow, x, y + 3.02, z);
+    return;
+  }
   B.add(CYL, m.metal, x, y + 1.7, z, 0, 0, 0, 0.14, 3.4, 0.14);
   B.add(BOX, style === 'tudor' ? m.wood : m.metal, x, y + 3.5, z, 0, 0, 0, 0.5, 0.6, 0.5);
   B.add(BOX, k.mats.glow, x, y + 3.5, z, 0, 0, 0, 0.36, 0.42, 0.36);
   B.add(new THREE.ConeGeometry(0.4, 0.35, 4), m.metal, x, y + 3.95, z, 0, Math.PI / 4, 0);
+}
+
+/** A sandakada pahana: a half-moon threshold stone with rings of flame, animals, creeper and lotus. */
+function moonstone(B: GB, m: Mats, k: ZoneKit, x: number, z: number, y: number, yaw: number): void {
+  const rings: [number, THREE.Material][] = [[1.9, m.curb], [1.6, m.wall2], [1.25, m.curb], [0.9, m.wall3], [0.5, m.curb]];
+  rings.forEach(([rad, mat], i) => {
+    // A half disc facing outwards from the step (flat side against the stair).
+    B.add(new THREE.CylinderGeometry(rad, rad, 0.06, 20, 1, false, -Math.PI / 2, Math.PI), mat, x, y + 0.05 + i * 0.012, z, 0, yaw, 0);
+  });
+  B.add(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 12, 1, false, -Math.PI / 2, Math.PI), k.mats.lotus, x, y + 0.12, z, 0, yaw, 0);
+}
+
+/** The rounded top of a guardstone: a half disc standing upright, facing local +Z. */
+const GUARD_TOP = (() => {
+  const g = new THREE.CylinderGeometry(0.4, 0.4, 0.18, 12, 1, false, Math.PI / 2, Math.PI);
+  g.rotateX(Math.PI / 2);
+  return g;
+})();
+
+/** A muragala: a guardstone with a rounded top, flanking a stair. */
+function guardstone(B: GB, m: Mats, x: number, z: number, y: number, yaw: number): void {
+  B.add(BOX, m.curb, x, y + 0.6, z, 0, yaw, 0, 0.8, 1.2, 0.18);
+  B.add(GUARD_TOP, m.curb, x, y + 1.2, z, 0, yaw, 0);
 }
 
 function hayCart(B: GB, m: Mats, x: number, z: number, yaw: number, y: number): void {

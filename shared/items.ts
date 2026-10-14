@@ -76,6 +76,9 @@ export const ITEMS: Record<string, ItemDef> = {
   'bow-han': { id: 'bow-han', name: 'Gakgung Horn Bow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A short reflex bow of water-buffalo horn and bamboo. It shoots farther than it has any right to.', stats: { damage: 1.18, drawSpeed: 1.12 }, price: 380, set: 'hanyang' },
   'quiver-han': { id: 'quiver-han', name: 'Tongdo Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'A brocade quiver with a tube for the short pyeonjeon darts.', stats: { maxInk: 1.3, stamina: 1.08 }, price: 310, set: 'hanyang' },
   'charm-han': { id: 'charm-han', name: 'Celadon Crane Token', slot: 'charm', rarity: 'epic', icon: '🏺', description: 'A shard of jade-green celadon with a crane inlaid in white.', stats: { maxHealth: 1.14, inkRegen: 1.12 }, price: 290, set: 'hanyang' },
+  'bow-vij': { id: 'bow-vij', name: 'Royal Dunu of Vijithapura', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A recurved bow of ebony and buffalo horn, its grip bound in gold thread like the king’s own.', stats: { damage: 1.22, drawSpeed: 1.06 }, price: 380, set: 'vijithapura' },
+  'quiver-vij': { id: 'quiver-vij', name: 'Ivory Lotus Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Carved with a lotus at the mouth and elephants round the rim, after the moonstones of the old capital.', stats: { maxInk: 1.24, inkRegen: 1.14 }, price: 310, set: 'vijithapura' },
+  'charm-vij': { id: 'charm-vij', name: 'Moonstone Amulet', slot: 'charm', rarity: 'epic', icon: '🌙', description: 'A half-moon of polished stone ringed with elephants, horses, lions and bulls — the four rings of life.', stats: { maxHealth: 1.1, moveSpeed: 1.05 }, price: 290, set: 'vijithapura' },
   // Relics (mission collectibles; sellable).
   'relic-shard': { id: 'relic-shard', name: 'Scribe Relic Shard', slot: 'relic', rarity: 'epic', icon: '💠', description: 'A fragment of the First Scribe’s inkstone.', price: 75, stack: 99 },
 };
@@ -120,6 +123,7 @@ export const GEAR_SETS: Record<string, GearSet> = {
   dunmarrow: { key: 'dunmarrow', name: 'Ghillie of the Glen', pieces: ['bow-dun', 'quiver-dun', 'charm-dun'], bonus: { maxHealth: 1.1, stamina: 1.15, damage: 1.05 }, text: '+10% health, +15% stamina, +5% damage' },
   kyohana: { key: 'kyohana', name: 'Way of the Bow', pieces: ['bow-kyo', 'quiver-kyo', 'charm-kyo'], bonus: { damage: 1.1, drawSpeed: 1.05 }, text: '+10% damage, +5% draw speed' },
   hanyang: { key: 'hanyang', name: 'Royal Archer of Joseon', pieces: ['bow-han', 'quiver-han', 'charm-han'], bonus: { drawSpeed: 1.1, maxInk: 1.1, moveSpeed: 1.04 }, text: '+10% draw speed and ink capacity, +4% move speed' },
+  vijithapura: { key: 'vijithapura', name: 'Guard of the Moonstone', pieces: ['bow-vij', 'quiver-vij', 'charm-vij'], bonus: { maxHealth: 1.08, damage: 1.06, inkRegen: 1.08 }, text: '+8% health, +6% damage, +8% ink regeneration' },
 };
 
 /** Set bonuses earned by what you are wearing (all three pieces of a set). */

@@ -28,6 +28,7 @@ export const TH: Record<string, string> = {
   'Northern Highlands': 'ที่ราบสูงทางเหนือ',
   'Yamato Province': 'แคว้นยามาโตะ',
   'Joseon Valley': 'หุบเขาโชซอน',
+  'Kingdom of Anuradhapura': 'อาณาจักรอนุราธปุระ',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'นักธนูสูงสุด 4 คน โฮสต์ควบคุมยักษ์ หากโฮสต์ออก ผู้เล่นคนอื่นจะรับช่วงต่อทันที',
   'Name': 'ชื่อ',

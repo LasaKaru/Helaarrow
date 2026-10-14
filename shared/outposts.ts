@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { HIGHLANDS, YAMATO, JOSEON, ZoneId } from './terrain';
+import { HIGHLANDS, YAMATO, JOSEON, ANURADHA, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -59,6 +59,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Joseon, 'jc-reeds', 'Reed Marsh Lurkers', -390, 40, [8, 3, 2, 2], 250, 'charm-feather'),
   camp(ZoneId.Joseon, 'jc-pass', 'Mountain Fortress Ruin', 290, -350, [10, 3, 2, 3], 280),
   camp(ZoneId.Joseon, 'jc-tomb', 'Royal Tomb Robbers', -330, 320, [9, 2, 3, 3], 300, 'quiver-well'),
+  camp(ZoneId.Anuradhapura, 'ac-ritigala', 'Ritigala Ruin Squatters', -385, -60, [9, 3, 2, 3], 270, 'tea'),
+  camp(ZoneId.Anuradhapura, 'ac-mihintale', 'Mihintale Stair Raiders', 400, -140, [9, 3, 2, 3], 280, 'charm-elephant'),
+  camp(ZoneId.Anuradhapura, 'ac-bund', 'Tank Bund Poachers', -340, 230, [8, 3, 3, 2], 270),
+  camp(ZoneId.Anuradhapura, 'ac-forest', 'Wilpattu Edge Camp', 60, -385, [10, 3, 3, 3], 310, 'quiver-well'),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -89,6 +93,8 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     // Yamato: off the lake; Joseon: out of the river.
     while (zone === ZoneId.Yamato && d < 460 && inLake(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     while (zone === ZoneId.Joseon && d < 460 && inRiver(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
+    // Anuradhapura: out of the tank.
+    while (zone === ZoneId.Anuradhapura && d < 460 && inTank(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     out.push({ id: `sh-${zone}-${i}`, zone, x: Math.round(Math.sin(a) * d), z: Math.round(Math.cos(a) * d) });
   }
   return out;
@@ -96,6 +102,10 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
 
 function inLake(x: number, z: number): boolean {
   return Math.hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB) < 1.15 || Math.hypot(x - YAMATO.kofun[0], z - (YAMATO.kofun[1] - 13)) < 52;
+}
+
+function inTank(x: number, z: number): boolean {
+  return Math.hypot((x - ANURADHA.tank[0]) / ANURADHA.tankA, (z - ANURADHA.tank[1]) / ANURADHA.tankB) < 1.15;
 }
 
 function inRiver(x: number, z: number): boolean {

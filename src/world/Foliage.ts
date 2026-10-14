@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -240,7 +240,19 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'silverOak', count: 50, canopy: 0x9aa05a, trunk: 0xd8d4c8, where: (x, z) => joseonDry(x, z) && Math.abs(x - JOSEON.riverX) < 120, scale: [0.7, 1.0] },
     { species: 'bush', count: 300, canopy: 0x8a5a2a, where: joseonDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Anuradhapura]: [
+    // Dry-zone forest: banyan and bo-like figs by the monasteries, palmyrah and coconut palms by the tank, ironwood (na) and thorny scrub.
+    { species: 'banyan', count: 40, canopy: 0x2f6a34, trunk: 0x7a6a58, where: anuDry, scale: [0.9, 1.5] },
+    { species: 'palm', count: 150, canopy: 0x4a7a3a, trunk: 0x7a6248, where: (x, z) => anuDry(x, z) && Math.hypot((x - ANURADHA.tank[0]) / 1.6, z - ANURADHA.tank[1]) < 180, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 20 },
+    { species: 'broadleaf', count: 160, canopy: 0x3a5a2a, trunk: 0x4a3a2a, where: anuDry, scale: [0.8, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'bush', count: 360, canopy: 0x6a6a2e, where: anuDry, scale: [0.5, 1.2] },
+  ],
 };
+
+/** Anuradhapura: above the tank. */
+function anuDry(x: number, z: number): boolean {
+  return terrainHeight(x, z) > ANURADHA.tankLevel + 1.2;
+}
 
 /** Yamato: dry ground, off the lake and the tomb moat. */
 function yamatoDry(x: number, z: number): boolean {

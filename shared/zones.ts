@@ -1,4 +1,4 @@
-import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON } from './terrain';
+import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -139,6 +139,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: JOSEON.riverLevel, x0: -200, x1: 20, z0: -480, z1: 480 },
     tint: {
       0: { grassBase: 0x3a3a1e, grassTip: 0x1c1a0a, petalA: 0xd8482a, petalB: 0xf2a01e, stone: 0xc4beb0 },
+    },
+  },
+  [ZoneId.Anuradhapura]: {
+    id: ZoneId.Anuradhapura,
+    key: 'anuradhapura',
+    name: 'Kingdom of Anuradhapura',
+    subtitle: 'White dagobas above the ancient tanks',
+    blurb: 'The Great Stupa on its elephant wall, red-brick Jetavana, the Sacred Bo Tree, the twin ponds, the rock temple of Isurumuniya, a tank as wide as a sea and the royal city of Vijithapura.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-150, -160], [90, 30], [-150, 170]],
+    siteNames: ['Lotus Pond', 'Monks’ Refectory', 'Moonstone Steps'],
+    boss: [ANURADHA.field[0], ANURADHA.field[1]],
+    bossName: 'Riri Yaka, the Blood Warden',
+    pois: [['Ruwanweli Seya', ANURADHA.ruwanweli[0], ANURADHA.ruwanweli[1]], ['Jetavana Dagoba', ANURADHA.jetavana[0], ANURADHA.jetavana[1]], ['Thuparama', ANURADHA.thuparama[0], ANURADHA.thuparama[1]], ['Sri Maha Bodhi', ANURADHA.bodhi[0], ANURADHA.bodhi[1]], ['The Twin Ponds', ANURADHA.ponds[0], ANURADHA.ponds[1]], ['Isurumuniya', ANURADHA.isurumuniya[0], ANURADHA.isurumuniya[1]], ['Samadhi Buddha', ANURADHA.samadhi[0], ANURADHA.samadhi[1]], ['The Brazen Palace', ANURADHA.brazen[0], ANURADHA.brazen[1]], ['Field of the Elephant Kings', ANURADHA.field[0], ANURADHA.field[1]], ['Tissa Wewa', ANURADHA.tank[0], ANURADHA.tank[1]], ['Mihintale', 660, 200], ['Abhayagiri', -60, 640], ['Wewa Gama', -70, 10], ['Mihintale Road Village', 330, 40], ['Ritigala Forest Hamlet', -300, -220]],
+    vehicles: [['elephant', 14, -184, 0, 0x8a1f2a], ['tuktuk', 8, -180, 0, 0xe2a72e], ['bike', 4, -178, 0, 0x1e3bd6], ['horse', 262, 186, 0, 0xd8d0c0], ['oruwa', -150, 40, 1.6, 0x8a5a2a], ['jeep', 20, -182, 0, 0x5a6a3a]],
+    water: { level: ANURADHA.tankLevel, x0: -315, x1: -105, z0: -32, z1: 112 },
+    tint: {
+      0: { grassBase: 0x3a4a1e, grassTip: 0x1a2a0c, petalA: 0xf2f0e8, petalB: 0xe8a0b8, stone: 0xdcd6c8 },
     },
   },
 };

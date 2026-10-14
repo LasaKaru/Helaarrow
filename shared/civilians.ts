@@ -77,6 +77,8 @@ const WARDROBE: Record<CityStyle, { tops: string[]; lowers: string[]; legs: stri
   edo: { tops: ['#1e2a5a', '#e8dcc4', '#a8452a', '#6a2a4a', '#3a5a3a', '#f2e6d0'], lowers: ['#1e2a5a', '#3a2a2a', '#5a4a3a', '#2a3a4a', '#6a2a4a'], legs: ['#e8e0d0', '#2a2a2a', '#3a2a1a'], capes: ['#c8321e', '#d8a83a', '#1e2a5a'], headgear: ['none', 'none', 'hat', 'hood'] },
   // Hanyang: hanbok in white, jade, rose and saffron; black gat hats for the scholars.
   hanok: { tops: ['#f4f0e6', '#7ab8a0', '#e88aa0', '#f2c84a', '#4a6aa8', '#ffffff'], lowers: ['#c8321e', '#2a5aa8', '#f4f0e6', '#e8a0b8', '#3a7a5a'], legs: ['#f4f0e6', '#e8e0d0', '#3a3a3a'], capes: ['#c8321e', '#2a5aa8', '#f2c84a'], headgear: ['none', 'hat', 'none', 'none'] },
+  // Vijithapura: white sarongs and osariya drapes, saffron, temple-flower pink and indigo; turbans for the courtiers.
+  sinhala: { tops: ['#f8f4ea', '#ffffff', '#e8a02a', '#c8463a', '#2a4a8a', '#e88aa0'], lowers: ['#f8f4ea', '#2a4a8a', '#8a2a3a', '#e8a02a', '#3a6a3a'], legs: ['#c98e62', '#f4f0e6', '#8d5a3b'], capes: ['#e8a02a', '#c8463a', '#f8f4ea'], headgear: ['none', 'none', 'circlet', 'hat'] },
 };
 
 export interface CivilianLook {

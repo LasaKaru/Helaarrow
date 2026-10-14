@@ -28,6 +28,7 @@ export const TA: Record<string, string> = {
   'Northern Highlands': 'வடக்கு மலைநாடு',
   'Yamato Province': 'யமாட்டோ மாகாணம்',
   'Joseon Valley': 'ஜோசான் பள்ளத்தாக்கு',
+  'Kingdom of Anuradhapura': 'அனுராதபுர இராச்சியம்',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '4 வில்லாளர்கள் வரை. விருந்தோம்பி இயக்கர்களை இயக்குகிறார்; அவர் வெளியேறினால் இன்னொருவர் தொடர்கிறார்.',
   'Name': 'பெயர்',

@@ -3,6 +3,7 @@ import { toonUnique } from '../render/Materials';
 import { villageHeight, type VillageDef } from '../../shared/terrain';
 import type { ZoneKit } from './zones/kit';
 import { eaveRoof, ridge, stoneLantern, torii } from './zones/eastern';
+import { dagoba, hipRoof } from './zones/shapes';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
@@ -42,8 +43,9 @@ function aFrame(w: number, d: number, h: number): THREE.BufferGeometry {
 
 /**
  * A village (README §12.8): houses round a centre (a shrine and well in
- * Japan, a great tree and jar terrace in Korea), fields and drying racks
- * outside the ring, fences, and spots where villagers live their day.
+ * Japan, a great tree and jar terrace in Korea, a Bo tree shrine and a
+ * well sweep in Lanka), fields and drying racks outside the ring, fences,
+ * and spots where villagers live their day.
  */
 export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const y = villageHeight(def.key);
@@ -51,6 +53,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const p = k.palette;
   const t = (c: number, b = 0.15): THREE.MeshToonMaterial => p.blend(toonUnique(c), c, 'stone', b);
   const japanese = def.style === 'gassho' || def.style === 'minka';
+  const lanka = def.style === 'gama';
   const m = {
     thatch: k.mats.thatch, wood: t(0x4a3020, 0.08), woodLight: t(0x8a6a44, 0.1), plaster: t(0xf0e8d8, 0.12), mud: t(0xb89a6a, 0.15),
     tile: t(0x3c4046, 0.15), stone: t(0x9a968e, 0.3), lacquer: t(0xc8321e, 0.06), black: t(0x1e1a18, 0.05), jar: t(0x5a3420, 0.1),
@@ -62,7 +65,24 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   k.avoid.push([cx, cz, def.r + 4]);
 
   // --- The centre --------------------------------------------------------------------------
-  if (japanese) {
+  if (lanka) {
+    // A bodhighara: the village Bo tree on a white-washed platform, a little dagoba, and a well with a sweep pole.
+    B.add(new THREE.CylinderGeometry(3.2, 3.4, 0.9, 16), m.plaster, cx, y + 0.45, cz);
+    B.add(new THREE.CylinderGeometry(0.8, 1.2, 5, 10), m.wood, cx, y + 3.4, cz);
+    for (const [dx, dy, dz, rr] of [[0, 8, 0, 3.6], [2.6, 6.8, 1.2, 2.6], [-2.4, 7, -1.4, 2.7], [0.8, 9.6, -1, 2.2], [-1, 6.4, 2.4, 2.2]] as const) B.add(new THREE.IcosahedronGeometry(rr, 1), k.mats.foliage, cx + dx, y + dy, cz + dz, 0, 0, 0, 1, 0.75, 1);
+    // Prayer flags strung from the tree (blue, yellow, red, white, saffron).
+    const flags = [0x2a4aa8, 0xf2c22e, 0xc8281e, 0xf4f0e6, 0xe8902a].map((c) => t(c, 0.05));
+    for (let j = 0; j < 15; j++) B.add(BOX, flags[j % 5], cx - 3 + j * 0.5, y + 4.6 - Math.sin((j / 14) * Math.PI) * 0.6, cz + 3.2, 0, 0, 0, 0.3, 0.4, 0.02);
+    k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: 3.3, y0: y - 1, y1: y + 0.9 });
+    dagoba(1.1).forEach((g, i) => B.add(g, i === 3 ? k.mats.gold : k.mats.white, cx + 4.6, y, cz - 3));
+    k.colliders.add({ kind: 'cyl', x: cx + 4.6, z: cz - 3, r: 1.4, y0: y - 1, y1: y + 2.6 });
+    const wx = cx - 5, wz = cz + 3;
+    B.add(new THREE.CylinderGeometry(0.9, 0.9, 0.8, 12, 1, true), m.stone, wx, y + 0.4, wz);
+    B.add(CYL, m.wood, wx - 1.6, y + 1.3, wz, 0, 0, 0, 0.18, 2.6, 0.18);
+    B.add(CYL, m.wood, wx - 0.4, y + 2.7, wz, 0, 0, 1.1, 0.1, 5, 0.1);
+    k.colliders.add({ kind: 'cyl', x: wx, z: wz, r: 1, y0: y - 1, y1: y + 0.8 });
+    info.spots.push({ x: wx + 1.6, z: wz, yaw: -Math.PI / 2, kind: 'well' });
+  } else if (japanese) {
     // A village shrine: a torii, a small hokora on stone, a stone lantern and a well with a bucket.
     torii(B, m.lacquer, m.black, cx, y, cz - 3.5, 0, 2.8, 3.4);
     for (const s of [-1, 1]) k.colliders.add({ kind: 'cyl', x: cx + s * 1.4, z: cz - 3.5, r: 0.25, y0: y - 1, y1: y + 3.4 });
@@ -159,6 +179,16 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
         B.add(new THREE.DodecahedronGeometry(0.55, 0), m.stone, x, y + 0.5, z, 0, ang, 0, 1.3, 1, 0.8);
         k.colliders.add({ kind: 'cyl', x, z, r: 0.55, y0: y - 1, y1: y + 1 });
       }
+    } else if (def.style === 'gama') {
+      // A wattle-and-daub hut: mud walls, a raised front veranda (pila) and a hipped roof of plaited cadjan.
+      const w = 6.4, d = 4.6;
+      add(m.mud, 0, y + 0.25, 0.7, w + 0.8, 0.5, d + 2.2);
+      add(m.mud, 0, y + 1.4, 0, w, 2.3, d);
+      add(m.plaster, 0, y + 0.9, d / 2 + 0.03, w, 0.9, 0.04);
+      add(m.black, 0, y + 1.5, d / 2 + 0.05, 1.1, 2, 0.05);
+      for (const lx of [-w / 2, -w / 6, w / 6, w / 2]) add(m.wood, lx, y + 1.5, d / 2 + 1.2, 0.18, 2.1, 0.18);
+      B.add(hipRoof(w, d + 2.2, 2.6, 0.6), m.thatch, ...pos3(at(0, 0.7), y + 2.5), 0, yaw, 0);
+      solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + 3.6);
     } else {
       // Giwa-jip: a tiled hanok on its stone platform, upswept eaves and a painted rafter band.
       const w = 8, d = 5;
@@ -185,7 +215,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
     const w = 12, d = 8;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const at = (lx: number, lz: number): [number, number] => [fx + lx * c + lz * s, fz - lx * s + lz * c];
-    if (japanese) {
+    if (japanese || lanka) {
       // A flooded rice paddy with rows of green shoots and a low earth bank.
       B.add(BOX, m.water, fx, fy + 0.06, fz, 0, yaw, 0, w, 0.04, d);
       for (let row = 0; row < 6; row++) for (let col = 0; col < 9; col++) {
@@ -193,6 +223,16 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
         B.add(new THREE.ConeGeometry(0.12, 0.45, 4), m.green, x, fy + 0.28, z);
       }
       for (const sz of [-1, 1]) B.add(BOX, m.mud, ...pos3(at(0, sz * (d / 2 + 0.2)), fy + 0.15), 0, yaw, 0, w + 0.8, 0.3, 0.4);
+      if (lanka) {
+        // A pela: a palm-thatched watch hut on stilts, where the farmer keeps the elephants off the crop.
+        const [hx2, hz2] = at(w / 2 + 2, 0);
+        for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) B.add(CYL, m.wood, hx2 + sx * 0.8, fy + 1.6, hz2 + sz * 0.8, 0, 0, 0, 0.14, 3.2, 0.14);
+        B.add(BOX, m.woodLight, hx2, fy + 3.1, hz2, 0, yaw, 0, 2, 0.14, 2);
+        B.add(hipRoof(2, 2, 1.4, 0.4), m.thatch, hx2, fy + 3.2, hz2, 0, yaw, 0);
+        k.colliders.add({ kind: 'box', x: hx2, z: hz2, hx: 1, hz: 1, yaw, y0: fy + 3, y1: fy + 3.2 });
+        info.spots.push({ x: fx, z: fz, yaw: yaw + Math.PI, kind: 'field' });
+        continue;
+      }
       // Hazagake: a drying rack hung with rice sheaves.
       const [rx, rz] = at(0, d / 2 + 1.6);
       for (const lx of [-4, 0, 4]) B.add(CYL, m.wood, ...pos3(at(lx, d / 2 + 1.6), fy + 1.2), 0, 0, 0, 0.1, 2.4, 0.1);

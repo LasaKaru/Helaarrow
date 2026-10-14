@@ -53,6 +53,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xb8b2a6, armor: 0x6a6a62, scale: 140, crown: 7 },
     { body: 0x2f7a5a, armor: 0xc8321e, scale: 105, crown: 9 },
   ],
+  [ZoneId.Anuradhapura]: [
+    // A moonstone-white Naga guardian king and a red-ochre yaksha gatekeeper.
+    { body: 0xe8e2d4, armor: 0x8a6a3a, scale: 130, crown: 9 },
+    { body: 0xa8452a, armor: 0x2a2a2a, scale: 115, crown: 8 },
+  ],
 };
 
 /**

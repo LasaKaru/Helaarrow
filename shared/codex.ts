@@ -84,6 +84,22 @@ const PLACES: [string, string][] = [
   ['Hahoe Folk Village', 'Thatched choga houses and tiled yangban homes in a bend of the river, famous for its mask dance that mocks the nobles.'],
   ['Andong Yangban Village', 'The tiled houses of scholar-gentry families, with jar terraces of soy and pepper paste glazed by the sun.'],
   ['Baekdam Hermitage', 'A small mountain hermitage under the granite peaks, where monks copy sutras by lamplight.'],
+  ['Vijithapura', 'A royal city of lime-washed houses and terracotta roofs inside red-brick ramparts, with the four-storey Ratnaprasada tower over the square and moonstones at every gate.'],
+  ['Ruwanweli Seya', 'The Great Stupa raised by King Dutugemunu: a bubble of white lime on a court held up by a wall of stone elephants, its spire tipped with crystal.'],
+  ['Jetavana Dagoba', 'Once the tallest brick building in the world and the third tallest structure of any kind. Ninety million bricks, and grass now grows on its shoulders.'],
+  ['Thuparama', 'The first dagoba in Lanka, enshrining the Buddha’s collarbone, ringed by slender stone pillars that once carried a roof of timber and tile.'],
+  ['Sri Maha Bodhi', 'Grown from a cutting of the very tree under which the Buddha found enlightenment: the oldest tree in the world planted by human hand, propped on golden crutches.'],
+  ['The Twin Ponds', 'Kuttam Pokuna: two stone bathing ponds for the monks, fed through filters and a five-hooded naga stone, their steps going down like a stair into the sky.'],
+  ['Isurumuniya', 'A rock temple among great boulders, its face carved with elephants bathing in the pool below and, inside, a pair of lovers smiling at each other.'],
+  ['Samadhi Buddha', 'A limestone Buddha seated in deep meditation. Look long enough, people say, and his face changes from sorrow to peace.'],
+  ['The Brazen Palace', 'Lovamahapaya: nine storeys of chapter house for a thousand monks, roofed in bronze tiles. Only its sixteen hundred stone pillars remain.'],
+  ['Field of the Elephant Kings', 'The plain where two kings once settled a war by duel on elephant-back, so their armies would not have to die. A ring of stone tuskers still watches.'],
+  ['Tissa Wewa', 'A man-made lake older than any temple here, held back by a bund of earth and fed by channels that ran for days. The kings measured their glory in water.'],
+  ['Mihintale', 'The mountain where the teaching first came to Lanka, a white dagoba on its summit and a thousand-step stair up its side.'],
+  ['Abhayagiri', 'The great dagoba of the northern monastery, home once to five thousand monks and visitors from as far away as China.'],
+  ['Wewa Gama', 'A fishing village of mud huts on the tank shore, outriggers pulled up on the bank and a Bo tree hung with prayer flags.'],
+  ['Mihintale Road Village', 'Pilgrims pass through on their way to the holy hill, and every house sells lotus flowers and jasmine for the offering.'],
+  ['Ritigala Forest Hamlet', 'A few huts at the edge of the forest under Ritigala, where the herbs for every medicine in the kingdom are gathered.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [
