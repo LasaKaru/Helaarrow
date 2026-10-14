@@ -107,7 +107,7 @@ import { NEW_STORY, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { SNOW_COVER } from '../render/Snow';
-import { AUTUMN, SPRING, climateOf, driftFor, seasonDef, seasonState, snowCover, type Season } from '../../shared/seasons';
+import { WINTER, AUTUMN, SPRING, climateOf, driftFor, seasonDef, seasonState, snowCover, type Season } from '../../shared/seasons';
 import { Missions } from './Missions';
 import { Attract } from './Attract';
 import { Intro, introSeen } from './Intro';
@@ -180,6 +180,7 @@ export class Game implements GameContext {
   weather!: Weather;
   /** 0..1: how far underground the light has dropped (caves). */
   private underground = 0;
+  private inPool = false;
   private caveName: string | null = null;
   readonly progression = new Progression();
   readonly challenges = new Challenges();
@@ -3670,6 +3671,14 @@ export class Game implements GameContext {
     this.underground += ((cave ? cave.dark : 0) - this.underground) * Math.min(1, realDt * 2.5);
     if (cave && cave.name !== this.caveName) this.hud.toast(`${t('Entered')} ${t(cave.name)}`);
     this.caveName = cave?.name ?? null;
+    // Hot springs (onsen): wading in heals and refills stamina; welcome in winter.
+    const pool = this.state === 'playing' && !this.player.downed ? this.world.warmPoolAt(this.player.pos.x, this.player.pos.y, this.player.pos.z) : null;
+    if (pool) {
+      this.player.heal(realDt * (this.season === WINTER ? 12 : 8));
+      this.player.stamina = Math.min(this.player.maxStamina, this.player.stamina + realDt * 30);
+      if (!this.inPool) this.hud.toast(`♨ ${t('The hot spring warms you')}`);
+    }
+    this.inPool = !!pool;
     // The Margin (README §12.10): the further out you go, the more the world fades to pencil.
     const sk = this.state === 'title' ? 0 : this.world.sketchAt(this.player.pos.x, this.player.pos.y, this.player.pos.z);
     this.palette.sketch += (sk - this.palette.sketch) * Math.min(1, realDt * 1.5);

@@ -92,6 +92,7 @@ export const KO: Record<string, string> = {
   'Paper grain': '종이 질감',
   'Speed lines': '집중선',
   'Dynamic weather': '동적 날씨',
+  'The hot spring warms you': '온천이 몸을 데워 줍니다',
   'Seasons': '계절',
   'Follow the calendar': '달력을 따름',
   'Always spring': '항상 봄',

@@ -26,6 +26,7 @@ import { buildSilkRoad } from './zones/silk';
 import { buildAngkor } from './zones/angkor';
 import { buildHimalaya } from './zones/himalaya';
 import { buildMargin } from './zones/margin';
+import { buildYamatoExtras } from './zones/yamato2';
 import { climateOf, freezes, type Season } from '../../shared/seasons';
 
 /**
@@ -76,7 +77,7 @@ export class World {
     if (zone.id === ZoneId.Lanka) buildLanka(this.kit);
     else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
     else if (zone.id === ZoneId.Highlands) buildHighlands(this.kit);
-    else if (zone.id === ZoneId.Yamato) buildYamato(this.kit);
+    else if (zone.id === ZoneId.Yamato) { buildYamato(this.kit); buildYamatoExtras(this.kit); }
     else if (zone.id === ZoneId.Joseon) buildJoseon(this.kit);
     else if (zone.id === ZoneId.Anuradhapura) buildAnuradhapura(this.kit);
     else if (zone.id === ZoneId.SilkRoad) buildSilkRoad(this.kit);
@@ -198,6 +199,12 @@ export class World {
       if (Math.hypot(x - u.x, z - u.z) < u.r && y < u.top) return 44 * Math.min(1, (u.top - y) / 4);
     }
     return 0;
+  }
+
+  /** The hot spring a point is wading in, if any. */
+  warmPoolAt(x: number, y: number, z: number): { x: number; z: number; r: number; y: number } | null {
+    for (const p of this.kit.warmPools) if (Math.hypot(x - p.x, z - p.z) < p.r && Math.abs(y - p.y) < 1.4) return p;
+    return null;
   }
 
   /** The cave a point is inside, if any. */

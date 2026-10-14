@@ -92,6 +92,7 @@ export const TA: Record<string, string> = {
   'Paper grain': 'காகித அமைப்பு',
   'Speed lines': 'வேகக் கோடுகள்',
   'Dynamic weather': 'மாறும் வானிலை',
+  'The hot spring warms you': 'வெந்நீர் ஊற்று உங்களை சூடாக்குகிறது',
   'Seasons': 'பருவங்கள்',
   'Follow the calendar': 'நாட்காட்டியைப் பின்பற்று',
   'Always spring': 'எப்போதும் வசந்தம்',

@@ -92,6 +92,7 @@ export const SI: Record<string, string> = {
   'Paper grain': 'කඩදාසි වයනය',
   'Speed lines': 'වේග රේඛා',
   'Dynamic weather': 'වෙනස් වන කාලගුණය',
+  'The hot spring warms you': 'උණු දිය උල්පත ඔබව උණුසුම් කරයි',
   'Seasons': 'ඍතු',
   'Follow the calendar': 'දින දර්ශනය අනුව',
   'Always spring': 'සැමවිට වසන්තය',

@@ -92,6 +92,7 @@ export const JA: Record<string, string> = {
   'Paper grain': '紙の質感',
   'Speed lines': '集中線',
   'Dynamic weather': '動的な天候',
+  'The hot spring warms you': '温泉が体を温める',
   'Seasons': '季節',
   'Follow the calendar': '暦に従う',
   'Always spring': '常に春',

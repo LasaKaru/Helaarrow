@@ -122,6 +122,13 @@ export const YAMATO = {
   todaiji: [200, -110] as const,
   kofun: [-250, 120] as const,
   field: [-20, 210] as const,
+  /** Built on stone plinths over the natural ground (README §12.7, F8). */
+  zen: [-120, -120] as const,
+  onsen: [-160, 280] as const,
+  bamboo: [[-150, -262], [-138, -300], [-116, -334], [-104, -372]] as const,
+  dojo: [-360, 160] as const,
+  tea: [-280, 200] as const,
+  sumo: [240, 20] as const,
 };
 
 /** Joseon Valley (ancient Korea): the Han river, a palace, a mountain temple, a fortress, an observatory, dolmens. */

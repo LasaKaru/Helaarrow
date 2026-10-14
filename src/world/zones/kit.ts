@@ -64,6 +64,8 @@ export interface ZoneKit {
   sketchAt?: (x: number, y: number, z: number) => number;
   /** Rising wind columns that lift the hero (the Margin's paper updrafts): centre, radius and the height they carry you to. */
   updrafts: { x: number; z: number; r: number; top: number }[];
+  /** Hot springs (onsen): wading in heals and warms (Game). Centre, radius and water surface height. */
+  warmPools: { x: number; z: number; r: number; y: number }[];
 }
 
 /** A cave interior: a circle on the ground between a floor and a ceiling height. */
@@ -121,5 +123,5 @@ export function createZoneMaterials(palette: Palette): ZoneMaterials {
 }
 
 export function createKit(palette: Palette, colliders: ColliderGrid, group: THREE.Group, mats: ZoneMaterials): ZoneKit {
-  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [], waterOffset: 0, caves: [], updrafts: [] };
+  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [], waterOffset: 0, caves: [], updrafts: [], warmPools: [] };
 }

@@ -92,6 +92,7 @@ export const ZH_CN: Record<string, string> = {
   'Paper grain': '纸张纹理',
   'Speed lines': '速度线',
   'Dynamic weather': '动态天气',
+  'The hot spring warms you': '温泉温暖着你',
   'Seasons': '季节',
   'Follow the calendar': '跟随日历',
   'Always spring': '永远春天',

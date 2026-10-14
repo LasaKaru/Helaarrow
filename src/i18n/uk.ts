@@ -92,6 +92,7 @@ export const UK: Record<string, string> = {
   'Paper grain': 'Зернистість паперу',
   'Speed lines': 'Лінії швидкості',
   'Dynamic weather': 'Динамічна погода',
+  'The hot spring warms you': 'Гаряче джерело зігріває вас',
   'Seasons': 'Пори року',
   'Follow the calendar': 'За календарем',
   'Always spring': 'Завжди весна',

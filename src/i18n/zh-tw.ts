@@ -92,6 +92,7 @@ export const ZH_TW: Record<string, string> = {
   'Paper grain': '紙張紋理',
   'Speed lines': '速度線',
   'Dynamic weather': '動態天氣',
+  'The hot spring warms you': '溫泉溫暖著你',
   'Seasons': '季節',
   'Follow the calendar': '跟隨日曆',
   'Always spring': '永遠春天',

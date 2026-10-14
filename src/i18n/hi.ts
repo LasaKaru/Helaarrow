@@ -92,6 +92,7 @@ export const HI: Record<string, string> = {
   'Paper grain': 'काग़ज़ की बनावट',
   'Speed lines': 'गति रेखाएँ',
   'Dynamic weather': 'बदलता मौसम',
+  'The hot spring warms you': 'गर्म झरना आपको गर्माहट देता है',
   'Seasons': 'ऋतुएँ',
   'Follow the calendar': 'कैलेंडर के अनुसार',
   'Always spring': 'हमेशा वसंत',

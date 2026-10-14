@@ -92,6 +92,7 @@ export const TR: Record<string, string> = {
   'Paper grain': 'Kâğıt dokusu',
   'Speed lines': 'Hız çizgileri',
   'Dynamic weather': 'Dinamik hava',
+  'The hot spring warms you': 'Kaplıca seni ısıtıyor',
   'Seasons': 'Mevsimler',
   'Follow the calendar': 'Takvimi izle',
   'Always spring': 'Hep ilkbahar',

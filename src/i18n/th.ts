@@ -92,6 +92,7 @@ export const TH: Record<string, string> = {
   'Paper grain': 'ลายกระดาษ',
   'Speed lines': 'เส้นความเร็ว',
   'Dynamic weather': 'สภาพอากาศเปลี่ยนแปลง',
+  'The hot spring warms you': 'บ่อน้ำพุร้อนทำให้คุณอบอุ่น',
   'Seasons': 'ฤดูกาล',
   'Follow the calendar': 'ตามปฏิทิน',
   'Always spring': 'ฤดูใบไม้ผลิตลอด',

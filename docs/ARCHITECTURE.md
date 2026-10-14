@@ -116,6 +116,8 @@ src/
                         each registers kit.caves (World.caveAt → Game darkens and lights the lantern)
     zones/himalaya.ts   Tiger's Nest, White Dzong, Great Chorten, walkable rope bridges, mani wall,
                         glacier, a recurring avalanche, the Windhorse Plateau
+    zones/yamato2.ts    Yamato additions on levelled plinths (zones/plinth.ts): stone garden, hot springs
+                        (kit.warmPools → Game heals the wader), bamboo path, ninja village, teahouse, sumo ring
     zones/margin.ts     The Margin: floating paper islands (cyl colliders on their tops), paper updrafts
                         (kit.updrafts → World.updraftAt → Player lift), the Scribe's Desk, the Blank
                         Page; kit.sketchAt → Palette.sketch fades the world to pencil toward the edge

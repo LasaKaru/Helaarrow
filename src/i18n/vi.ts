@@ -92,6 +92,7 @@ export const VI: Record<string, string> = {
   'Paper grain': 'Vân giấy',
   'Speed lines': 'Vệt tốc độ',
   'Dynamic weather': 'Thời tiết động',
+  'The hot spring warms you': 'Suối nước nóng sưởi ấm bạn',
   'Seasons': 'Mùa',
   'Follow the calendar': 'Theo lịch',
   'Always spring': 'Luôn là mùa xuân',

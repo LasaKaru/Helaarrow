@@ -92,6 +92,7 @@ export const DE: Record<string, string> = {
   'Paper grain': 'Papierkörnung',
   'Speed lines': 'Speedlines',
   'Dynamic weather': 'Dynamisches Wetter',
+  'The hot spring warms you': 'Die heiße Quelle wärmt dich',
   'Seasons': 'Jahreszeiten',
   'Follow the calendar': 'Dem Kalender folgen',
   'Always spring': 'Immer Frühling',
