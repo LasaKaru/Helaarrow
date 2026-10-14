@@ -216,6 +216,7 @@ export const CODEX: readonly CodexEntry[] = [
   ...PLACES.map(([name, text]): CodexEntry => ({ id: `place-${slug(name)}`, cat: 'places', title: name, text, hint: 'Travel close to discover this place.' })),
   ...YAKSHAS.map(([id, title, text]): CodexEntry => ({ id: `yaksha-${id}`, cat: 'yakshas', title, text, hint: 'Banish one to learn more.' })),
   ...FAMILIES.map((f): CodexEntry => ({ id: `family-${f.id}`, cat: 'yakshas', title: `${f.name} (${f.names.join(', ')})`, text: `${f.lore} Trait: ${f.traitText}.`, hint: 'An eastern family. Banish one to learn more.' })),
+  { id: 'rival-akane', cat: 'yakshas', title: 'Akane, the Vermilion Arrow', text: 'The Scribe’s other apprentice, who took the Red Quill’s side when he chose you. She hunts you across every zone, falls back when hurt and returns at a higher rank, ready for whatever beat her last.', hint: 'Someone is hunting you. Survive her ambush to learn more.' },
   ...CHAMPIONS.map((c): CodexEntry => ({ id: `champion-${c.id}`, cat: 'yakshas', title: `${c.name}, ${c.title}`, text: c.lore, hint: 'A bounty champion. Banish it to learn more.' })),
   ...MASKS.map((m): CodexEntry => ({ id: `mask-${m.key}`, cat: 'masks', title: m.name, text: `${m.lore} ${m.traitText}.`, hint: 'Shatter this mask to learn more.' })),
   ...INKS.map((k): CodexEntry => ({ id: `ink-${k.key}`, cat: 'inks', title: `${k.name} ink`, text: k.description, hint: 'Loose an arrow of this ink.' })),

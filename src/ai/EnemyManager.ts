@@ -26,6 +26,8 @@ interface Rock {
   authoritative: boolean;
   /** Landing-zone marker on the ground. */
   marker: THREE.Mesh | null;
+  /** A rival's arrow (F31): flies flat and fast, points along its path, hits for this much. */
+  arrow?: number;
   flight: number;
   age: number;
 }
@@ -61,6 +63,8 @@ export class EnemyManager {
   private readonly markerMat = new THREE.MeshBasicMaterial({ color: 0xe0102f, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
   private readonly rockGeo = new THREE.DodecahedronGeometry(0.22, 0);
   private readonly rockMat = toon(0x9a9890);
+  private readonly arrowGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5).rotateX(Math.PI / 2);
+  private readonly arrowMat = toon(0xb5121b);
   readonly zones: FlowerZone[] = [];
   /** Weather modifiers (README §8.4): burn decay rate and mist sight radius. */
   static weather = { burnDecay: 1, sight: Infinity, wet: false };
@@ -302,6 +306,8 @@ export class EnemyManager {
       }
       dmg *= k;
     }
+    // A warded rival shrugs off part of every arrow (F31).
+    if (e.warded && ink <= 3) dmg *= 0.7;
     // Sanni masks soak headshots until they shatter; unmasked Yakshas take extra damage.
     if (e.mask >= 0) {
       if (!e.maskBroken && head) {
@@ -624,6 +630,20 @@ export class EnemyManager {
       if (target && e.targetId === null && best < 40) this.voiceOf(e, e.kind === EnemyKind.Brute && Math.random() < 0.5 ? 'taunt' : 'spot', 2);
       e.targetId = target?.id ?? null;
     }
+    // A wary rival leaps clear when you close in (F31).
+    if (e.wary && target && best < 6) {
+      e.evadeT -= dt;
+      if (e.evadeT <= 0) {
+        e.evadeT = 4;
+        const ax = e.pos.x - target.pos.x, az = e.pos.z - target.pos.z, al = Math.hypot(ax, az) || 1;
+        this.ctx.effects.bubbleBurst(e.pos.clone().setY(e.pos.y + 1), 10, 0.5);
+        e.pos.x += (ax / al) * 9;
+        e.pos.z += (az / al) * 9;
+        this.ctx.world.colliders.resolve(e.pos, 0.4 * d.scale, 2 * d.scale);
+        e.pos.y = this.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y);
+        best = Math.hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
+      }
+    }
     // Dokkaebi vanish and reappear closer (F26).
     if (e.family?.trait === 'blink' && target && e.state === AIState.Chase) {
       e.blinkT -= dt;
@@ -713,7 +733,7 @@ export class EnemyManager {
       case AIState.Recover:
         if (e.stateT >= d.recover) {
           this.releaseToken(e);
-          e.cooldown = e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
+          e.cooldown = e.archer ? 1.1 + Math.random() * 0.6 : e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
           e.setState(AIState.Chase);
           e.circleDir = Math.random() < 0.5 ? 1 : -1;
         }
@@ -849,6 +869,15 @@ export class EnemyManager {
     if (!target) return;
     const hand = e.model.rig.handWorld(false, new THREE.Vector3());
     const aim = target.pos.clone().setY(target.pos.y + 1.0);
+    if (e.archer) {
+      // A rival archer looses a fast, nearly flat arrow.
+      const from = e.pos.clone().setY(e.pos.y + 1.5 * e.def.scale);
+      const T = clamp(from.distanceTo(aim) / 42, 0.15, 1.2);
+      const v = new THREE.Vector3((aim.x - from.x) / T, (aim.y - from.y + 0.5 * 9.81 * T * T) / T, (aim.z - from.z) / T);
+      this.spawnRock(from, v, true, e.archer.damage);
+      this.ctx.audio.release(1, false);
+      return;
+    }
     // Lead slightly and lob with a fixed flight time.
     const dist = hand.distanceTo(aim);
     const T = clamp(dist / 16, 0.6, 1.8);
@@ -858,11 +887,15 @@ export class EnemyManager {
     this.ctx.send({ k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z] });
   }
 
-  spawnRock(o: THREE.Vector3, v: THREE.Vector3, authoritative: boolean): void {
-    const mesh = new THREE.Mesh(this.rockGeo, this.rockMat);
+  spawnRock(o: THREE.Vector3, v: THREE.Vector3, authoritative: boolean, arrow?: number): void {
+    const mesh = new THREE.Mesh(arrow ? this.arrowGeo : this.rockGeo, arrow ? this.arrowMat : this.rockMat);
     mesh.castShadow = true;
     mesh.position.copy(o);
     this.ctx.scene.add(mesh);
+    if (arrow) {
+      this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 3, authoritative, marker: null, flight: 1, age: 0, arrow });
+      return;
+    }
     // Predict the landing point and paint a target there until the rock arrives.
     const p = o.clone(), vel = v.clone();
     let flight = 0;
@@ -889,15 +922,18 @@ export class EnemyManager {
       r.vel.y -= 9.81 * dt;
       r.pos.addScaledVector(r.vel, dt);
       r.mesh.position.copy(r.pos);
-      r.mesh.rotation.x += dt * 8;
-      r.mesh.rotation.z += dt * 5;
+      if (r.arrow) r.mesh.lookAt(r.pos.clone().add(r.vel));
+      else {
+        r.mesh.rotation.x += dt * 8;
+        r.mesh.rotation.z += dt * 5;
+      }
       let done = r.life <= 0;
       if (r.authoritative && this.ctx.isAuthority) {
         for (const t of targets) {
           if (!t.alive) continue;
           const c = t.pos.clone().setY(t.pos.y + (t.crow ? 0 : 1));
           if (c.distanceTo(r.pos) < (t.crow ? 1.2 : 0.9)) {
-            this.ctx.damagePlayer(t.id, ENEMIES[EnemyKind.Thrower].damage, r.pos);
+            this.ctx.damagePlayer(t.id, r.arrow ?? ENEMIES[EnemyKind.Thrower].damage, r.pos);
             done = true;
           }
         }

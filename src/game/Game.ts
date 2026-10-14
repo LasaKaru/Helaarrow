@@ -126,6 +126,8 @@ import { Crafts } from './Crafts';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
+import { Rival } from './Rival';
+import { RIVAL, RIVAL_LOOK, rivalStats } from '../../shared/rival';
 import { MASTERY_MAX, MASTERY_TRACKS, inkTrack, masteryEffects, type MasteryId } from '../../shared/mastery';
 import { SCROLLS, RULE_TEXT } from '../../shared/scrolls';
 import { ZONES } from '../../shared/zones';
@@ -274,6 +276,7 @@ export class Game implements GameContext {
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
+  rival!: Rival;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -1002,6 +1005,54 @@ export class Game implements GameContext {
     });
     this.scene.add(this.tower.group);
     this.tower.load(this.zone.id);
+    this.rival = new Rival({
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
+        && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
+      busy: () => self.missions.busy || !!self.missions.active || self.tower.active || self.gauntlet.active || !!self.archery.objective() || !!self.festivals.kind
+        || self.civilians.raiding || self.notoriety.inCity() || !!self.player.vehicle || self.underground > 0,
+      playerPos: () => self.player.pos,
+      downed: () => self.player.downed,
+      freeSpot: (x, z) => {
+        const free = (px: number, pz: number): boolean => !self.world.colliders.pointInside(new THREE.Vector3(px, self.world.heightAt(px, pz) + 1, pz));
+        for (let r = 0; r < 16; r += 2) for (let a = 0; a < 10; a++) {
+          const px = x + Math.cos(a * 0.63) * r, pz = z + Math.sin(a * 0.63) * r;
+          if (free(px, pz)) return [px, pz];
+        }
+        return [x, z];
+      },
+      spawnRival: (x, z, st) => {
+        const e = self.enemies.spawn(EnemyKind.Thrower, x, z, -1, -1);
+        e.family = null;
+        const s = rivalStats(st);
+        e.setHuman(RIVAL_LOOK, 'bow', 1.05);
+        e.archer = { damage: s.damage };
+        e.warded = st.traits.includes('warded');
+        e.wary = st.traits.includes('wary');
+        e.maxHp = e.hp = s.hp;
+        e.speedMul = s.speed;
+        self.effects.spawnBeam(e.pos, 30, 1.4, 0xb5121b);
+        self.profile.discover('rival-akane');
+        return e;
+      },
+      spawnEscort: (x, z) => {
+        const e = self.enemies.spawn(EnemyKind.Grunt, x, z, -1);
+        self.effects.spawnBeam(e.pos, 20, 1.2, 0xb5121b);
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
+      lastBy: (id) => {
+        const st = self.lastStrike.get(id);
+        return !st ? null : st.includes('bow') ? 'arrow' : 'blade';
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4.5),
+      say: (t) => self.hud.toast(`${RIVAL.name}: “${t}”`),
+      smoke: (at) => { self.effects.bubbleBurst(at.clone().setY(at.y + 1), 24, 1.2); self.effects.ring(at, 3, 0xb5121b, 0.6); },
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+      },
+      stat: (n) => self.profile.add('rival', n),
+    });
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -4083,6 +4134,7 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
+    this.rival.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
@@ -4622,7 +4674,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective();
+    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.rival.objective();
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
@@ -4636,6 +4688,7 @@ export class Game implements GameContext {
     for (const e of this.enemies.enemies.values()) {
       if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.gauntlet.bossName() ?? this.tower.bossName() ?? this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
+    if (!boss) boss = this.rival.bossBar();
     if (!boss) boss = this.contracts.bossBar();
     if (!boss) boss = this.champions.bossBar(this.player.pos);
     const col = this.colossus.state();

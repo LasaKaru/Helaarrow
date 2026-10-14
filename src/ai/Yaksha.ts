@@ -125,10 +125,15 @@ export class Yaksha {
   private flinch = 0;
 
   /** Eastern family (F26): its look, name and trait (null for Sanni Yakshas and Wardens). */
-  readonly family: FamilyDef | null;
+  family: FamilyDef | null;
   /** Family trait state: blink cooldown, skin shed. */
   blinkT = 3 + Math.random() * 3;
   shed = false;
+  /** Rival archer (F31): looses arrows instead of rocks; resists arrows; leaps away when crowded. */
+  archer: { damage: number } | null = null;
+  warded = false;
+  wary = false;
+  evadeT = 0;
 
   constructor(readonly id: number, readonly kind: EnemyKind, scene: THREE.Object3D, family: FamilyDef | null = null) {
     this.def = ENEMIES[kind];
@@ -185,7 +190,7 @@ export class Yaksha {
     const h = new HeroModel(look);
     if (weapon) h.setWeapon(weapon);
     h.freeze();
-    h.rig.socketL.visible = false;
+    h.rig.socketL.visible = weapon === 'bow';
     h.addTo(this.sceneRef);
     h.root.scale.setScalar(scale);
     this.human = h;

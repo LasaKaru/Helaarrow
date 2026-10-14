@@ -7,7 +7,7 @@ export type LifeStat =
   | 'banish' | 'headshot' | 'perfect' | 'reaction' | 'combo' | 'banner' | 'warden' | 'colossus' | 'mask'
   | 'mission' | 'chapter' | 'craft' | 'upgrade' | 'parkour' | 'wallrun' | 'roll' | 'drive' | 'altitude'
   | 'swim' | 'train' | 'photo' | 'sigil' | 'paint' | 'wave' | 'level' | 'heroes' | 'challenge' | 'festival' | 'codex'
-  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city' | 'sink' | 'harbour' | 'mastery';
+  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city' | 'sink' | 'harbour' | 'mastery' | 'rival';
 
 export interface AchievementDef {
   id: string;
@@ -56,6 +56,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('master', '🌟', 'Master of the Brush', 'Raise a hero to level 30', 'level', 30),
   A('legend', '👑', 'Living Legend', 'Raise a hero to level 40', 'level', 40),
   A('adept', '⚔', 'Adept', 'Reach mastery rank 3 with any weapon or ink', 'mastery', 3),
+  A('vermilion', '🏹', 'The Vermilion Arrow', 'Drive Akane off for the first time', 'rival', 1),
+  A('last-page', '📜', 'The Last Page', 'Win the final duel against Akane', 'rival', 5),
   A('grandmaster', '🏵', 'Grandmaster', 'Reach the top mastery rank with any weapon or ink', 'mastery', 5),
   A('six-paths', '♾', 'Six Paths', 'Play as six different heroes', 'heroes', 6),
   A('devotion', '📅', 'Daily Devotion', 'Complete 10 challenges', 'challenge', 10),
@@ -74,7 +76,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
 ];
 
 /** Stats that keep their maximum instead of adding up. */
-export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter', 'city', 'mastery']);
+export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter', 'city', 'mastery', 'rival']);
 
 /** Achievements whose goals are met by `stats` but are not yet in `unlocked`. */
 export function newlyUnlocked(stats: Partial<Record<LifeStat, number>>, unlocked: ReadonlySet<string>): AchievementDef[] {

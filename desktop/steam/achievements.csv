@@ -32,6 +32,8 @@ api_name,name,description,hidden,progress_stat,goal
 "MASTER","Master of the Brush","Raise a hero to level 30","0","","30"
 "LEGEND","Living Legend","Raise a hero to level 40","0","","40"
 "ADEPT","Adept","Reach mastery rank 3 with any weapon or ink","0","","3"
+"VERMILION","The Vermilion Arrow","Drive Akane off for the first time","0","","1"
+"LAST_PAGE","The Last Page","Win the final duel against Akane","0","","5"
 "GRANDMASTER","Grandmaster","Reach the top mastery rank with any weapon or ink","0","","5"
 "SIX_PATHS","Six Paths","Play as six different heroes","0","","6"
 "DEVOTION","Daily Devotion","Complete 10 challenges","0","","10"

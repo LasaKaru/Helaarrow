@@ -264,6 +264,22 @@
     "goal": 3
   },
   {
+    "apiName": "VERMILION",
+    "name": "The Vermilion Arrow",
+    "description": "Drive Akane off for the first time",
+    "hidden": false,
+    "stat": null,
+    "goal": 1
+  },
+  {
+    "apiName": "LAST_PAGE",
+    "name": "The Last Page",
+    "description": "Win the final duel against Akane",
+    "hidden": false,
+    "stat": null,
+    "goal": 5
+  },
+  {
     "apiName": "GRANDMASTER",
     "name": "Grandmaster",
     "description": "Reach the top mastery rank with any weapon or ink",
