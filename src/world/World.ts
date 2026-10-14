@@ -21,6 +21,7 @@ import { buildYamato } from './zones/yamato';
 import { buildVillage, type VillageInfo } from './Village';
 import { buildJoseon } from './zones/joseon';
 import { buildAnuradhapura } from './zones/anuradhapura';
+import { buildSilkRoad } from './zones/silk';
 
 /**
  * The playable world for one zone: terrain, landmarks, field props,
@@ -71,6 +72,7 @@ export class World {
     else if (zone.id === ZoneId.Yamato) buildYamato(this.kit);
     else if (zone.id === ZoneId.Joseon) buildJoseon(this.kit);
     else if (zone.id === ZoneId.Anuradhapura) buildAnuradhapura(this.kit);
+    else if (zone.id === ZoneId.SilkRoad) buildSilkRoad(this.kit);
     else buildMeadows(this.kit);
     // The zone's secret city (README §12.5).
     this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));

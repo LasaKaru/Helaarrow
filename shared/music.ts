@@ -35,6 +35,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Pyeongjo', root: 123.47, scale: [0, 2, 5, 7, 9] },
   // Kingdom of Anuradhapura: a temple-chant colour, Kharaharapriya over a drone.
   { name: 'Pirith chant', root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10] },
+  // The Silk Road: maqam hijaz over a camel-bell drone.
+  { name: 'Maqam hijaz', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -56,6 +58,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   // Hanyang: a pentatonic gayageum sanjo mode.
   hanok: { name: 'Gayageum sanjo', root: 130.81, scale: [0, 2, 5, 7, 9] },
   // Vijithapura: a royal hewisi drum-and-horanewa procession tune.
+  // Marakanda: a shashmaqam court suite on dutar and doira.
+  oasis: { name: 'Shashmaqam', root: 146.83, scale: [0, 2, 3, 5, 7, 8, 10] },
   sinhala: { name: 'Hewisi horanewa', root: 155.56, scale: [0, 1, 4, 5, 7, 8, 11] },
 };
 

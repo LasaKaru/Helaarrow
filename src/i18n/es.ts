@@ -29,6 +29,7 @@ export const ES: Record<string, string> = {
   'Yamato Province': 'Provincia de Yamato',
   'Joseon Valley': 'Valle de Joseon',
   'Kingdom of Anuradhapura': 'Reino de Anuradhapura',
+  'The Silk Road': 'La Ruta de la Seda',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Hasta 4 arqueros. El anfitrión controla a los Yakshas; si se va, otro jugador toma el relevo.',
   'Name': 'Nombre',

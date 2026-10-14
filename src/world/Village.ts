@@ -54,6 +54,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const t = (c: number, b = 0.15): THREE.MeshToonMaterial => p.blend(toonUnique(c), c, 'stone', b);
   const japanese = def.style === 'gassho' || def.style === 'minka';
   const lanka = def.style === 'gama';
+  const steppe = def.style === 'yurt' || def.style === 'adobe';
   const m = {
     thatch: k.mats.thatch, wood: t(0x4a3020, 0.08), woodLight: t(0x8a6a44, 0.1), plaster: t(0xf0e8d8, 0.12), mud: t(0xb89a6a, 0.15),
     tile: t(0x3c4046, 0.15), stone: t(0x9a968e, 0.3), lacquer: t(0xc8321e, 0.06), black: t(0x1e1a18, 0.05), jar: t(0x5a3420, 0.1),
@@ -65,7 +66,34 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   k.avoid.push([cx, cz, def.r + 4]);
 
   // --- The centre --------------------------------------------------------------------------
-  if (lanka) {
+  if (steppe) {
+    if (def.style === 'yurt') {
+      // A fire ring with a cooking pot, and the tug: a tall standard hung with horse-hair.
+      for (let j = 0; j < 9; j++) B.add(new THREE.DodecahedronGeometry(0.3, 0), m.stone, cx + Math.sin((j / 9) * TAU) * 1.1, y + 0.2, cz + Math.cos((j / 9) * TAU) * 1.1);
+      B.add(new THREE.ConeGeometry(0.4, 0.8, 6), k.mats.glow, cx, y + 0.4, cz);
+      B.add(new THREE.SphereGeometry(0.45, 10, 8, 0, TAU, Math.PI / 2, Math.PI / 2), m.black, cx, y + 1.1, cz);
+      for (const a of [0, 2.1, 4.2]) B.add(CYL, m.wood, cx + Math.sin(a) * 0.6, y + 0.8, cz + Math.cos(a) * 0.6, Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35, 0.06, 1.8, 0.06);
+      B.add(CYL, m.wood, cx + 3.4, y + 3.6, cz - 2, 0, 0, 0, 0.12, 7.2, 0.12);
+      B.add(new THREE.ConeGeometry(0.45, 1.6, 8), m.black, cx + 3.4, y + 6.4, cz - 2, Math.PI, 0, 0);
+      B.add(new THREE.ConeGeometry(0.1, 0.5, 6), k.mats.gold, cx + 3.4, y + 7.4, cz - 2);
+      k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: 1.3, y0: y - 1, y1: y + 0.5 });
+      k.colliders.add({ kind: 'cyl', x: cx + 3.4, z: cz - 2, r: 0.2, y0: y - 1, y1: y + 7 });
+    } else {
+      // A shaduf well with its counterweighted sweep, a great mulberry tree and a clay tandir oven.
+      B.add(new THREE.CylinderGeometry(1, 1, 0.9, 12, 1, true), m.mud, cx - 4, y + 0.45, cz + 2.5);
+      B.add(CYL, m.wood, cx - 5.6, y + 1.3, cz + 2.5, 0, 0, 0, 0.16, 2.6, 0.16);
+      B.add(CYL, m.wood, cx - 4.6, y + 2.6, cz + 2.5, 0, 0, 1.2, 0.1, 5.4, 0.1);
+      B.add(new THREE.SphereGeometry(0.45, 8, 6), m.stone, cx - 7.1, y + 1.9, cz + 2.5);
+      k.colliders.add({ kind: 'cyl', x: cx - 4, z: cz + 2.5, r: 1.05, y0: y - 1, y1: y + 0.9 });
+      B.add(new THREE.CylinderGeometry(0.6, 0.9, 4.4, 10), m.wood, cx + 2, y + 2.2, cz - 2);
+      for (const [dx, dy, dz, rr] of [[0, 6, 0, 3], [2, 5.2, 1, 2.2], [-1.8, 5.4, -1, 2.3]] as const) B.add(new THREE.IcosahedronGeometry(rr, 1), k.mats.foliage, cx + 2 + dx, y + dy, cz - 2 + dz, 0, 0, 0, 1, 0.8, 1);
+      k.colliders.add({ kind: 'cyl', x: cx + 2, z: cz - 2, r: 0.9, y0: y - 1, y1: y + 4.4 });
+      B.add(new THREE.SphereGeometry(0.9, 12, 8, 0, TAU, 0, Math.PI / 2), m.mud, cx + 4.5, y + 0.4, cz + 2, 0, 0, 0, 1, 1.3, 1);
+      B.add(BOX, m.mud, cx + 4.5, y + 0.2, cz + 2, 0, 0, 0, 2, 0.4, 2);
+      k.colliders.add({ kind: 'cyl', x: cx + 4.5, z: cz + 2, r: 1, y0: y - 1, y1: y + 1.5 });
+    }
+    info.spots.push({ x: cx - 2.4, z: cz + 2.5, yaw: Math.PI / 2, kind: 'well' });
+  } else if (lanka) {
     // A bodhighara: the village Bo tree on a white-washed platform, a little dagoba, and a well with a sweep pole.
     B.add(new THREE.CylinderGeometry(3.2, 3.4, 0.9, 16), m.plaster, cx, y + 0.45, cz);
     B.add(new THREE.CylinderGeometry(0.8, 1.2, 5, 10), m.wood, cx, y + 3.4, cz);
@@ -179,6 +207,27 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
         B.add(new THREE.DodecahedronGeometry(0.55, 0), m.stone, x, y + 0.5, z, 0, ang, 0, 1.3, 1, 0.8);
         k.colliders.add({ kind: 'cyl', x, z, r: 0.55, y0: y - 1, y1: y + 1 });
       }
+    } else if (def.style === 'yurt') {
+      // A yurt: felt walls on a lattice, a domed roof round the smoke ring, a painted red door.
+      const R = 3, felt = i % 3 === 1 ? m.mud : m.plaster;
+      B.add(new THREE.CylinderGeometry(R, R, 2.1, 20), felt, ...pos3(at(0, 0), y + 1.05));
+      B.add(new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.18, 20), m.lacquer, ...pos3(at(0, 0), y + 1.9));
+      B.add(new THREE.ConeGeometry(R + 0.25, 1.5, 20), felt, ...pos3(at(0, 0), y + 2.85));
+      B.add(new THREE.CylinderGeometry(0.55, 0.55, 0.2, 12), m.wood, ...pos3(at(0, 0), y + 3.55));
+      add(m.lacquer, 0, y + 0.85, R - 0.02, 1.1, 1.7, 0.12);
+      for (let j = -2; j <= 2; j++) add(m.wood, j * 0.22, y + 0.85, R + 0.05, 0.05, 1.6, 0.03);
+      k.colliders.add({ kind: 'cyl', x: hx, z: hz, r: R, y0: y - 1, y1: y + 3.5 });
+    } else if (def.style === 'adobe') {
+      // An adobe house: thick mud-brick walls under a flat poplar-beam roof, a blue door and a dome over the best room.
+      const w = 7, d = 5.4;
+      add(m.mud, 0, y + 1.5, 0, w, 3, d);
+      add(m.mud, 0, y + 3.25, d / 2 - 0.15, w, 0.5, 0.3);
+      add(m.mud, 0, y + 3.25, -d / 2 + 0.15, w, 0.5, 0.3);
+      for (let j = 0; j < 5; j++) add(m.wood, -w / 2 + 0.7 + j * 1.4, y + 2.7, d / 2 + 0.2, 0.14, 0.14, 0.4);
+      add(m.water, 0, y + 1.2, d / 2 + 0.04, 1.3, 2.4, 0.05);
+      add(m.wood, 0, y + 1.2, d / 2 + 0.07, 1.1, 2.2, 0.05);
+      if (i % 2 === 0) B.add(new THREE.SphereGeometry(1.6, 12, 8, 0, TAU, 0, Math.PI / 2), m.mud, ...pos3(at(-w * 0.2, -0.2), y + 3));
+      solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + 3);
     } else if (def.style === 'gama') {
       // A wattle-and-daub hut: mud walls, a raised front veranda (pila) and a hipped roof of plaited cadjan.
       const w = 6.4, d = 4.6;
@@ -215,6 +264,35 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
     const w = 12, d = 8;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const at = (lx: number, lz: number): [number, number] => [fx + lx * c + lz * s, fz - lx * s + lz * c];
+    if (def.style === 'yurt') {
+      // A corral of posts and rails where the horses spend the night.
+      for (let j = 0; j < 14; j++) {
+        const a2 = (j / 14) * TAU;
+        const px = fx + Math.sin(a2) * 5, pz = fz + Math.cos(a2) * 5;
+        B.add(CYL, m.wood, px, fy + 0.7, pz, 0, 0, 0, 0.12, 1.4, 0.12);
+        const a3 = a2 + TAU / 28;
+        B.add(BOX, m.woodLight, fx + Math.sin(a3) * 5, fy + 1.1, fz + Math.cos(a3) * 5, 0, a3 + Math.PI / 2, 0, 0.08, 0.08, 2.3);
+        k.colliders.add({ kind: 'cyl', x: px, z: pz, r: 0.12, y0: fy - 1, y1: fy + 1.4 });
+      }
+      info.spots.push({ x: fx + 5.8, z: fz, yaw: -Math.PI / 2, kind: 'field' });
+      continue;
+    }
+    if (def.style === 'adobe') {
+      // A melon patch and a grape trellis, watered by a little irrigation channel.
+      B.add(BOX, m.mud, fx, fy + 0.05, fz, 0, yaw, 0, w, 0.1, d);
+      for (let row = 0; row < 4; row++) for (let col = 0; col < 7; col++) {
+        const [x, z] = at(-w / 2 + 1.2 + col * 1.6, -d / 2 + 1.2 + row * 1.8);
+        B.add(new THREE.SphereGeometry(0.32, 8, 6), (row + col) % 3 ? m.green : k.mats.gold, x, fy + 0.3, z, 0, 0, 0, 1.3, 0.8, 1);
+      }
+      B.add(BOX, m.water, ...pos3(at(0, d / 2 + 0.6), fy + 0.08), 0, yaw, 0, w, 0.04, 0.5);
+      for (const lx of [-4, 0, 4]) {
+        B.add(CYL, m.wood, ...pos3(at(lx, d / 2 + 2), fy + 1.1), 0, 0, 0, 0.1, 2.2, 0.1);
+        B.add(new THREE.IcosahedronGeometry(0.7, 0), m.green, ...pos3(at(lx, d / 2 + 2), fy + 2.3), 0, 0, 0, 1.6, 0.5, 1);
+      }
+      B.add(BOX, m.wood, ...pos3(at(0, d / 2 + 2), fy + 2.2), 0, yaw, 0, 9, 0.08, 0.08);
+      info.spots.push({ x: fx, z: fz, yaw: yaw + Math.PI, kind: 'field' });
+      continue;
+    }
     if (japanese || lanka) {
       // A flooded rice paddy with rows of green shoots and a low earth bank.
       B.add(BOX, m.water, fx, fy + 0.06, fz, 0, yaw, 0, w, 0.04, d);

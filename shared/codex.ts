@@ -100,6 +100,18 @@ const PLACES: [string, string][] = [
   ['Wewa Gama', 'A fishing village of mud huts on the tank shore, outriggers pulled up on the bank and a Bo tree hung with prayer flags.'],
   ['Mihintale Road Village', 'Pilgrims pass through on their way to the holy hill, and every house sells lotus flowers and jasmine for the offering.'],
   ['Ritigala Forest Hamlet', 'A few huts at the edge of the forest under Ritigala, where the herbs for every medicine in the kingdom are gathered.'],
+  ['Marakanda', 'An oasis city of sun-baked adobe and blue tile on the Silk Road: a bazaar under pierced-brass lanterns, a madrasa with a turquoise dome, and a minaret you can see from a day away.'],
+  ['The Oasis', 'A spring-fed pool ringed with date palms and reeds, where every caravan on the road stops to water its camels. A wooden noria lifts the water into the fields.'],
+  ['The Caravanserai', 'A walled inn for caravans: rooms round an arcaded court, a covered well in the middle, and a great tiled gate wide enough for a loaded camel.'],
+  ['The Mud-Brick Citadel', 'A fortress of sun-dried brick on its hill, wall within wall, the governor’s keep stepping up to a turquoise dome.'],
+  ['Wind-Carved Rocks', 'Yardangs: ridges of rock the wind has sanded into the shape of upturned ships, all pointing the same way, like a fleet sailing into the gale.'],
+  ['The Buried City', 'A city the dunes swallowed. Every sandstorm uncovers a little more of it — columns, arches, a dome, the face of a king — and the next one buries it again.'],
+  ['The Singing Sands', 'A bowl in the dunes where the sand hums when the wind blows. The bones of something enormous lie at its edge.'],
+  ['The Dune Sea', 'Crescent dunes marching west to the edge of the map, each one taller than a house and never in the same place twice.'],
+  ['The Heavenly Mountains', 'Snow peaks on the northern horizon. The caravans that cross them say the passes are the roof of the world.'],
+  ['Tash Rabat Yurts', 'A camp of felt yurts round a fire ring and a horse-hair standard, where the herders winter their horses.'],
+  ['Oasis Hamlet', 'Adobe houses by the oasis, with melon patches, grape trellises and a well sweep creaking all day long.'],
+  ['Caravan Well', 'The last well before the mountains: a handful of mud houses round water more precious than silk.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [

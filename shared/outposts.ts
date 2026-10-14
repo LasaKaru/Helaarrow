@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { HIGHLANDS, YAMATO, JOSEON, ANURADHA, ZoneId } from './terrain';
+import { HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -63,6 +63,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Anuradhapura, 'ac-mihintale', 'Mihintale Stair Raiders', 400, -140, [9, 3, 2, 3], 280, 'charm-elephant'),
   camp(ZoneId.Anuradhapura, 'ac-bund', 'Tank Bund Poachers', -340, 230, [8, 3, 3, 2], 270),
   camp(ZoneId.Anuradhapura, 'ac-forest', 'Wilpattu Edge Camp', 60, -385, [10, 3, 3, 3], 310, 'quiver-well'),
+  camp(ZoneId.SilkRoad, 'sc-salt', 'Salt Flat Brigands', -380, -200, [9, 3, 2, 3], 280, 'tea'),
+  camp(ZoneId.SilkRoad, 'sc-pass', 'Mountain Pass Bandits', 100, 400, [9, 3, 3, 3], 300, 'charm-feather'),
+  camp(ZoneId.SilkRoad, 'sc-tower', 'Ruined Watchtower', 400, 180, [10, 3, 2, 3], 290),
+  camp(ZoneId.SilkRoad, 'sc-bones', 'Bone Valley Camp', -120, -400, [10, 3, 3, 3], 320, 'quiver-well'),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -95,6 +99,7 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     while (zone === ZoneId.Joseon && d < 460 && inRiver(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     // Anuradhapura: out of the tank.
     while (zone === ZoneId.Anuradhapura && d < 460 && inTank(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
+    while (zone === ZoneId.SilkRoad && d < 460 && Math.hypot((Math.sin(a) * d - SILK.oasis[0]) / SILK.oasisA, (Math.cos(a) * d - SILK.oasis[1]) / SILK.oasisB) < 1.2) d += 12;
     out.push({ id: `sh-${zone}-${i}`, zone, x: Math.round(Math.sin(a) * d), z: Math.round(Math.cos(a) * d) });
   }
   return out;

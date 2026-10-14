@@ -94,6 +94,10 @@ export const BOUNTIES: Record<ZoneId, BountyDef[]> = {
     { id: 'b-vij-twins', kind: 'twin', title: 'The Two Tax Ledgers', pitch: 'The Quill’s tax gatherers split the royal ledger in two, one half at each end of the ring street. Burn one and the other doubles the tax. Take both at once.', marks: [mark('Gatherer Siriwardana', ring(ZoneId.Anuradhapura, Q * 0.5)), mark('Gatherer Ekanayake', ring(ZoneId.Anuradhapura, Q * 2.5))], guards: 1, reward: { xp: 300, shards: 180 }, bonus: { xp: 240, shards: 140 } },
     { id: 'b-vij-silent', kind: 'silent', title: 'The Relic Thief', pitch: 'A Quill agent bought a temple relic from a corrupt keeper and waits by the west gate for his cart. If his guard raises the conch, he is gone with it.', marks: [mark('Relic Broker Danton', gate(ZoneId.Anuradhapura, Q * 3))], guards: 3, reward: { xp: 420, shards: 240 } },
   ],
+  [ZoneId.SilkRoad]: [
+    { id: 'b-mar-twins', kind: 'twin', title: 'The Two Seals of the Bazaar', pitch: 'The Quill’s money-changers set the price of silk from two stalls at opposite ends of the bazaar. Close both stalls at once, or the survivor buys the whole city.', marks: [mark('Money-changer Navid', ring(ZoneId.SilkRoad, Q * 0.5)), mark('Money-changer Darius', ring(ZoneId.SilkRoad, Q * 2.5))], guards: 1, reward: { xp: 310, shards: 185 }, bonus: { xp: 250, shards: 145 } },
+    { id: 'b-mar-silent', kind: 'silent', title: 'The Caravan Spy', pitch: 'A Quill spy counts the caravans at the south gate and sends his tallies east by pigeon. If his guard so much as shouts, the birds fly. Quietly.', marks: [mark('Tally-keeper Barzin', gate(ZoneId.SilkRoad, Q * 2))], guards: 3, reward: { xp: 430, shards: 245 } },
+  ],
 };
 
 export function bountyById(id: string): BountyDef | undefined {

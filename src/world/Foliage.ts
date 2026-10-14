@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -240,6 +240,12 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'silverOak', count: 50, canopy: 0x9aa05a, trunk: 0xd8d4c8, where: (x, z) => joseonDry(x, z) && Math.abs(x - JOSEON.riverX) < 120, scale: [0.7, 1.0] },
     { species: 'bush', count: 300, canopy: 0x8a5a2a, where: joseonDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.SilkRoad]: [
+    // Date palms round the oasis, poplars along the northern streams, tamarisk and saxaul scrub on the gravel.
+    { species: 'palm', count: 110, canopy: 0x4a7a3a, trunk: 0x8a6a48, where: (x, z) => { const e = oasisDist(x, z); return e > 1.02 && e < 2.4; }, scale: [0.9, 1.4] },
+    { species: 'cypress', count: 90, canopy: 0x4a6a2a, trunk: 0x8a7a5a, where: (x, z) => z > 220 || (oasisDist(x, z) > 1.1 && oasisDist(x, z) < 3), scale: [1.0, 1.6], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'bush', count: 180, canopy: 0x8a8a4a, where: (x, z) => oasisDist(x, z) > 1.05, scale: [0.4, 1.0] },
+  ],
   [ZoneId.Anuradhapura]: [
     // Dry-zone forest: banyan and bo-like figs by the monasteries, palmyrah and coconut palms by the tank, ironwood (na) and thorny scrub.
     { species: 'banyan', count: 40, canopy: 0x2f6a34, trunk: 0x7a6a58, where: anuDry, scale: [0.9, 1.5] },
@@ -248,6 +254,11 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'bush', count: 360, canopy: 0x6a6a2e, where: anuDry, scale: [0.5, 1.2] },
   ],
 };
+
+/** Silk Road: how far out from the oasis (1 = its shore). */
+function oasisDist(x: number, z: number): number {
+  return Math.hypot((x - SILK.oasis[0]) / SILK.oasisA, (z - SILK.oasis[1]) / SILK.oasisB);
+}
 
 /** Anuradhapura: above the tank. */
 function anuDry(x: number, z: number): boolean {

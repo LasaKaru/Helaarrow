@@ -200,6 +200,7 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .zone-yamato { --zone: #c8324e; }
 .zone-joseon { --zone: #2f7a5a; }
 .zone-anuradhapura { --zone: #d8a02a; }
+.zone-silkroad { --zone: #2a8a9a; }
 .zone-name { font-family: var(--brush); font-size: 26px; letter-spacing: 0.05em; margin-top: 6px; }
 .zone-blurb { font-size: 14px; line-height: 1.4; opacity: 0.85; }
 .zone-boss { font-family: var(--hand); font-size: 13px; color: var(--red); margin-top: auto; }

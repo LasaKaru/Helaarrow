@@ -31,7 +31,7 @@ interface Villager {
 }
 
 /** Villages dress like their region's city. */
-const STYLE: Record<string, CityStyle> = { gassho: 'edo', minka: 'edo', choga: 'hanok', giwa: 'hanok', gama: 'sinhala' };
+const STYLE: Record<string, CityStyle> = { gassho: 'edo', minka: 'edo', choga: 'hanok', giwa: 'hanok', gama: 'sinhala', yurt: 'oasis', adobe: 'oasis' };
 
 /** Villagers only animate this close to the camera. */
 const DRAW = 85;

@@ -79,6 +79,9 @@ export const ITEMS: Record<string, ItemDef> = {
   'bow-vij': { id: 'bow-vij', name: 'Royal Dunu of Vijithapura', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A recurved bow of ebony and buffalo horn, its grip bound in gold thread like the king’s own.', stats: { damage: 1.22, drawSpeed: 1.06 }, price: 380, set: 'vijithapura' },
   'quiver-vij': { id: 'quiver-vij', name: 'Ivory Lotus Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Carved with a lotus at the mouth and elephants round the rim, after the moonstones of the old capital.', stats: { maxInk: 1.24, inkRegen: 1.14 }, price: 310, set: 'vijithapura' },
   'charm-vij': { id: 'charm-vij', name: 'Moonstone Amulet', slot: 'charm', rarity: 'epic', icon: '🌙', description: 'A half-moon of polished stone ringed with elephants, horses, lions and bulls — the four rings of life.', stats: { maxHealth: 1.1, moveSpeed: 1.05 }, price: 290, set: 'vijithapura' },
+  'bow-mar': { id: 'bow-mar', name: 'Composite Bow of the Steppe', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'Horn, sinew and mulberry wood, glued and lacquered over a winter. Short enough for the saddle, strong enough for anything.', stats: { damage: 1.2, drawSpeed: 1.1 }, price: 380, set: 'marakanda' },
+  'quiver-mar': { id: 'quiver-mar', name: 'Gilded Saadak', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'A leather bow-case and quiver tooled with gold vines, the kind the caravan guards wore to the bazaar.', stats: { maxInk: 1.26, stamina: 1.1 }, price: 310, set: 'marakanda' },
+  'charm-mar': { id: 'charm-mar', name: 'Lapis Eye Bead', slot: 'charm', rarity: 'epic', icon: '🧿', description: 'A bead of lapis from the mountain mines, ringed in white. Traders say it turns the sandstorm aside.', stats: { moveSpeed: 1.06, inkRegen: 1.12 }, price: 290, set: 'marakanda' },
   // Relics (mission collectibles; sellable).
   'relic-shard': { id: 'relic-shard', name: 'Scribe Relic Shard', slot: 'relic', rarity: 'epic', icon: '💠', description: 'A fragment of the First Scribe’s inkstone.', price: 75, stack: 99 },
 };
@@ -124,6 +127,7 @@ export const GEAR_SETS: Record<string, GearSet> = {
   kyohana: { key: 'kyohana', name: 'Way of the Bow', pieces: ['bow-kyo', 'quiver-kyo', 'charm-kyo'], bonus: { damage: 1.1, drawSpeed: 1.05 }, text: '+10% damage, +5% draw speed' },
   hanyang: { key: 'hanyang', name: 'Royal Archer of Joseon', pieces: ['bow-han', 'quiver-han', 'charm-han'], bonus: { drawSpeed: 1.1, maxInk: 1.1, moveSpeed: 1.04 }, text: '+10% draw speed and ink capacity, +4% move speed' },
   vijithapura: { key: 'vijithapura', name: 'Guard of the Moonstone', pieces: ['bow-vij', 'quiver-vij', 'charm-vij'], bonus: { maxHealth: 1.08, damage: 1.06, inkRegen: 1.08 }, text: '+8% health, +6% damage, +8% ink regeneration' },
+  marakanda: { key: 'marakanda', name: 'Caravan Guard', pieces: ['bow-mar', 'quiver-mar', 'charm-mar'], bonus: { drawSpeed: 1.08, stamina: 1.12, moveSpeed: 1.04 }, text: '+8% draw speed, +12% stamina, +4% move speed' },
 };
 
 /** Set bonuses earned by what you are wearing (all three pieces of a set). */

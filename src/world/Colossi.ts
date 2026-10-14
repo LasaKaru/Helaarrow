@@ -58,6 +58,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xe8e2d4, armor: 0x8a6a3a, scale: 130, crown: 9 },
     { body: 0xa8452a, armor: 0x2a2a2a, scale: 115, crown: 8 },
   ],
+  [ZoneId.SilkRoad]: [
+    // A sandstone colossus wrapped in a dust-coloured cloak, and a lapis-blue giant crowned with turquoise tiles.
+    { body: 0xc8a46a, armor: 0x8a6a3a, scale: 140, crown: 7 },
+    { body: 0x2a4a8a, armor: 0x2a8a9a, scale: 115, crown: 10 },
+  ],
 };
 
 /**

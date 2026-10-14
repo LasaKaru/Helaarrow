@@ -6,7 +6,7 @@ import { MISSIONS } from '../shared/missions';
 const valid = {
   v: 1, created: 1, updated: 2, playTime: 3725, zone: ZoneId.Lanka, pos: [10, 1.2, -20], kills: 42, ult: 3,
   look: {}, hero: 'kavi', loadout: ['rain', 'swarm', 'bogus'], waypoint: [5, 6],
-  zones: { 1: { captured: [0, 2, 99, 'x'], victory: false, missions: ['l-tea'] }, 7: { captured: [0] } },
+  zones: { 1: { captured: [0, 2, 99, 'x'], victory: false, missions: ['l-tea'] }, 99: { captured: [0] } },
   inventory: { bag: [], shards: 5 },
 };
 

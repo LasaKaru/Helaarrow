@@ -1,4 +1,4 @@
-import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA } from './terrain';
+import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -158,6 +158,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: ANURADHA.tankLevel, x0: -315, x1: -105, z0: -32, z1: 112 },
     tint: {
       0: { grassBase: 0x3a4a1e, grassTip: 0x1a2a0c, petalA: 0xf2f0e8, petalB: 0xe8a0b8, stone: 0xdcd6c8 },
+    },
+  },
+  [ZoneId.SilkRoad]: {
+    id: ZoneId.SilkRoad,
+    key: 'silkroad',
+    name: 'The Silk Road',
+    subtitle: 'Caravans across the dune sea',
+    blurb: 'A dune sea and a palm oasis, a caravanserai where the roads meet, a mud-brick citadel on its hill, wind-carved rocks, a city the sand buried and the blue domes of Marakanda.',
+    spawn: [0, -192],
+    spawnYaw: 0.1,
+    sites: [[-40, -120], [150, 60], [-120, 160]],
+    siteNames: ['Salt Well', 'Mulberry Grove', 'Old Watchtower'],
+    boss: [SILK.field[0], SILK.field[1]],
+    bossName: 'Azhdaha, the Dune Warden',
+    pois: [['The Oasis', SILK.oasis[0], SILK.oasis[1]], ['The Caravanserai', SILK.caravanserai[0], SILK.caravanserai[1]], ['The Mud-Brick Citadel', SILK.citadel[0], SILK.citadel[1]], ['Wind-Carved Rocks', SILK.yardangs[0], SILK.yardangs[1]], ['The Buried City', SILK.buried[0], SILK.buried[1]], ['The Singing Sands', SILK.field[0], SILK.field[1]], ['The Dune Sea', -300, 120], ['The Heavenly Mountains', 0, 640], ['Tash Rabat Yurts', -330, -10], ['Oasis Hamlet', -140, -20], ['Caravan Well', 320, 60]],
+    vehicles: [['horse', 10, -186, 0.1, 0x8a5a2a], ['horse', 262, -186, 0, 0x2a1a10], ['jeep', 18, -182, 0.1, 0xc8a46a], ['bike', 4, -180, 0.1, 0xa8323a], ['balloon', -20, -170, 0, 0x2a6aa8], ['oruwa', -60, 30, 0.4, 0x8a5a2a]],
+    water: { level: SILK.oasisLevel, x0: -105, x1: -15, z0: 8, z1: 72 },
+    tint: {
+      0: { paper: 0xf2e4c4, grassBase: 0x8a7a3a, grassTip: 0x5a4a1e, petalA: 0xe8a02a, petalB: 0xa8323a, stone: 0xdcc49a, fog: 0xf0dcb8 },
     },
   },
 };

@@ -29,6 +29,7 @@ export const TR: Record<string, string> = {
   'Yamato Province': 'Yamato Eyaleti',
   'Joseon Valley': 'Joseon Vadisi',
   'Kingdom of Anuradhapura': 'Anuradhapura Krallığı',
+  'The Silk Road': 'İpek Yolu',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'En fazla 4 okçu. Yakşaları oda sahibi yönetir; ayrılırsa başka bir oyuncu kesintisiz devralır.',
   'Name': 'Ad',

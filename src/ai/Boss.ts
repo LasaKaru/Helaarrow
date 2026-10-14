@@ -181,6 +181,7 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Yamato]: ['leap', 'wave', 'charge'],
   [ZoneId.Joseon]: ['charge', 'bone', 'charge'],
   [ZoneId.Anuradhapura]: ['wave', 'leap', 'bone'],
+  [ZoneId.SilkRoad]: ['charge', 'wave', 'leap'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -191,6 +192,7 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Yamato]: ['', 'Ō-Tengu beats the storm from his wings', 'The Field of Swords howls with Ō-Tengu’s gale'],
   [ZoneId.Joseon]: ['', 'Bulgasari swallows the iron of the fortress', 'Bulgasari’s iron hide glows red-hot'],
   [ZoneId.Anuradhapura]: ['', 'Riri Yaka drinks the red dust of the field', 'Riri Yaka’s blood-mask splits into a hundred faces'],
+  [ZoneId.SilkRoad]: ['', 'Azhdaha coils the sand into a storm', 'The Singing Sands scream as Azhdaha breathes fire'],
 };
 
 /**
