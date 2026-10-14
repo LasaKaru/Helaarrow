@@ -283,6 +283,9 @@ export class Missions {
       case 'defend':
         this.host.festival.start(d.type, d.points[0]);
         break;
+      case 'caravan':
+        this.host.festival.startCaravan(d.points, d.beasts ?? 'horse');
+        break;
       case 'courier': {
         const [x, z] = d.points[1];
         this.beacon(run, x, z);
@@ -405,10 +408,13 @@ export class Missions {
     run.status = 'done';
     this.activeId = null;
     const r = run.def.reward;
-    this.host.inventory.addShards(r.shards);
+    // Caravans pay for what arrived.
+    const cargo = run.def.type === 'caravan' ? this.host.festival.cargo : 1;
+    const shards = Math.round(r.shards * cargo);
+    this.host.inventory.addShards(shards);
     if (r.item) this.host.inventory.add(r.item, 1);
     const item = r.item ? ITEMS[r.item] : undefined;
-    this.host.banner('MISSION COMPLETE', `${run.def.title} · +${r.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}`);
+    this.host.banner('MISSION COMPLETE', `${run.def.title}${cargo < 1 ? ` · ${Math.round(cargo * 100)}% of the cargo` : ''} · +${shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}`);
     this.host.ctx.audio.victory();
     this.host.completed?.(run.def.id);
     this.host.ctx.effects.confettiBurst(this.host.player.pos.clone().setY(this.host.player.pos.y + 2), 60, [0xf2c22e, 0x8f6bff, 0xe0102f], 9);
@@ -483,7 +489,8 @@ export class Missions {
       case 'tanabata':
       case 'chuseok':
       case 'yeondeung':
-      case 'defend': {
+      case 'defend':
+      case 'caravan': {
         const st = this.host.festival.update(dt);
         if (st === 'done') this.complete(run);
         else if (st === 'failed') this.abandon(run, FESTIVAL_FAIL[d.type]);
@@ -697,6 +704,7 @@ export class Missions {
       case 'chuseok':
       case 'yeondeung':
       case 'defend':
+      case 'caravan':
         return this.host.festival.objective();
       case 'relics': {
         const nearest = run.relics[0];

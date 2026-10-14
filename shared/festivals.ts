@@ -5,11 +5,11 @@
  */
 import { SPRING, SUMMER, AUTUMN, type Season } from './seasons';
 
-export const FESTIVAL_KINDS = ['vesak', 'perahera', 'obon', 'tanabata', 'chuseok', 'yeondeung', 'defend'] as const;
+export const FESTIVAL_KINDS = ['vesak', 'perahera', 'obon', 'tanabata', 'chuseok', 'yeondeung', 'defend', 'caravan'] as const;
 export type FestivalKind = (typeof FESTIVAL_KINDS)[number];
 
 /** Events that run on the festival machinery but are not festivals (no codex entry). */
-export const NOT_FESTIVALS: readonly FestivalKind[] = ['defend'];
+export const NOT_FESTIVALS: readonly FestivalKind[] = ['defend', 'caravan'];
 
 export function isFestival(type: string): type is FestivalKind {
   return (FESTIVAL_KINDS as readonly string[]).includes(type);
@@ -27,4 +27,5 @@ export const FESTIVAL_FAIL: Record<FestivalKind, string> = {
   chuseok: 'The moon rose on an empty table. Talk to the giver to try again.',
   yeondeung: 'The elephant lantern went dark. Talk to the giver to try again.',
   defend: 'The hearth went cold and the village fled. Talk to the headman to try again.',
+  caravan: 'The bandits took the whole caravan. Talk to the merchant to try again.',
 };

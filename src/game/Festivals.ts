@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ElephantModel } from '../characters/ElephantModel';
+import { HorseModel } from '../characters/HorseModel';
 import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { terrainHeight, ROADS, ZoneId, VILLAGES } from '../../shared/terrain';
@@ -37,6 +38,7 @@ interface BuildSpot {
 const LANTERN_SPOTS: [number, number][] = [[-70, 40], [-52, 68], [-88, 10], [12, 56], [36, -18], [-14, -34], [-44, 20], [-24, 2]];
 const LANTERN_COLORS = [0xe0102f, 0xf2c22e, 0x1e3bd6, 0xe0179a, 0x2f9a4a, 0xf06a1c];
 const PROCESSION_SPEED = 1.4;
+const CARAVAN_SPEED = 2.2;
 export const PERAHERA_TARGET = 'perahera';
 
 interface Lantern {
@@ -48,8 +50,8 @@ interface Lantern {
 }
 
 interface Walker {
-  kind: 'elephant' | 'dancer' | 'drummer';
-  model: ElephantModel | HeroModel;
+  kind: 'elephant' | 'dancer' | 'drummer' | 'horse' | 'porter';
+  model: ElephantModel | HeroModel | HorseModel;
   anim?: AnimInput;
   /** Metres ahead (+) or behind (-) the lead tusker. */
   offset: number;
@@ -219,6 +221,70 @@ export class Festivals {
     add('elephant', -15, new ElephantModel({ size: 2.7, skin: 0x625a56, tusks: false, caparison: 0x2f6b34 }));
     for (let i = 0; i < 3; i++) add('drummer', -21 - i * 1.8, new HeroModel(dancer({ top: '#e2a72e', cape: '#e2a72e', headgear: 'hat' })));
     this.host.toast('Escort the Perahera to the Lion Gate. Protect the lead tusker!');
+  }
+
+  /** What share of a caravan's cargo is still on the animals (0.3 at worst once it arrives). */
+  get cargo(): number {
+    return this.kind === 'caravan' ? Math.max(0.3, this.hp / 100) : 1;
+  }
+
+  /** A merchant's caravan (F15) walking a trade route; bandits ambush it and it halts until they are driven off. */
+  startCaravan(route: [number, number][], beasts: 'horse' | 'elephant' | 'porter'): void {
+    this.stop();
+    this.kind = 'caravan';
+    this.t = 0;
+    this.night = 0;
+    this.leadName = 'Caravan';
+    this.path = route.map(([x, z]) => new THREE.Vector3(x, terrainHeight(x, z), z));
+    this.lengths = [0];
+    for (let i = 1; i < this.path.length; i++) this.lengths.push(this.lengths[i - 1] + this.path[i].distanceTo(this.path[i - 1]));
+    this.s = 0;
+    this.hp = 100;
+    this.waveT = 12;
+    const bale = [0xc8a070, 0x8a3a2a, 0x2a5aa8, 0xe8c02a].map((c) => this.mat(toonUnique(c)));
+    const driver = (offset: number, i: number): void => {
+      const model = new HeroModel(dancer({ skin: '#c98e62', top: ['#8a6a3a', '#5a3a2a', '#3a4a5a'][i % 3], skirt: '#5a4a3a', legs: '#3a2a1a', capeStyle: 'none', headgear: 'hat', outfit: 'pants' }));
+      model.freeze();
+      model.addTo(this.group);
+      if (beasts === 'porter') {
+        // A jige: an A-frame carrier loaded high with bundles.
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.08), this.mat(toonUnique(0x6a4a2a)));
+        frame.position.set(0, 1.2, -0.3);
+        model.root.add(frame);
+        const load = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.5), bale[i % 4]);
+        load.position.set(0, 1.7, -0.55);
+        model.root.add(load);
+      }
+      this.walkers.push({ kind: 'porter', model, offset, anim: defaultAnimInput(terrainHeight) });
+    };
+    driver(6, 0);
+    for (let i = 0; i < 4; i++) {
+      const offset = 2 - i * 4;
+      if (beasts === 'porter') { driver(offset, i + 1); continue; }
+      if (beasts === 'elephant') {
+        const e = new ElephantModel({ size: 2.6, skin: 0x625a56, tusks: i === 0, caparison: [0xb5121b, 0xe2a72e, 0x1e3bd6, 0x2f6b34][i] });
+        const load = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 1.4), bale[i % 4]);
+        load.position.set(0, 3.1, -0.2);
+        e.root.add(load);
+        this.group.add(e.root);
+        this.walkers.push({ kind: 'elephant', model: e, offset: offset * 1.4 });
+        continue;
+      }
+      const h = new HorseModel({ coat: [0x6a4024, 0x8a6a4a, 0x2a1a12, 0xd8d0c0][i], mane: 0x1a1210, tack: 'harness', tackColor: 0x5a3a22 });
+      for (const s of [-1, 1]) {
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.55, 0.8), bale[(i + (s > 0 ? 1 : 0)) % 4]);
+        bag.position.set(s * 0.45, 1.25, 0);
+        h.root.add(bag);
+      }
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 10), bale[(i + 2) % 4]);
+      top.rotation.z = Math.PI / 2;
+      top.position.set(0, 1.7, 0);
+      h.root.add(top);
+      this.group.add(h.root);
+      this.walkers.push({ kind: 'horse', model: h, offset });
+    }
+    driver(-16, 4);
+    this.host.toast('Keep the caravan moving — it halts while bandits are on it, and they spoil the cargo');
   }
 
   // --- Defend the village (F14) ------------------------------------------------------------------------
@@ -638,12 +704,12 @@ export class Festivals {
 
   /** The lead tusker as an AI target while the procession walks. */
   targets(): TargetInfo[] {
-    const guarded = this.kind === 'perahera' || this.kind === 'yeondeung' || this.kind === 'obon' || this.kind === 'defend';
+    const guarded = this.kind === 'perahera' || this.kind === 'yeondeung' || this.kind === 'obon' || this.kind === 'defend' || this.kind === 'caravan';
     return guarded && this.hp > 0 ? [{ id: PERAHERA_TARGET, pos: this.lead, alive: true, crow: false, name: this.leadName }] : [];
   }
 
   damage(dmg: number): void {
-    if (this.kind !== 'perahera' && this.kind !== 'yeondeung' && this.kind !== 'obon' && this.kind !== 'defend') return;
+    if (this.kind !== 'perahera' && this.kind !== 'yeondeung' && this.kind !== 'obon' && this.kind !== 'defend' && this.kind !== 'caravan') return;
     this.hp = Math.max(0, this.hp - dmg * 0.6);
     this.host.ctx.effects.inkStar(this.lead.clone().setY(this.lead.y + 2.5), 1.2, 0xe0102f);
   }
@@ -672,21 +738,23 @@ export class Festivals {
     if (this.kind === 'chuseok') return this.updateChuseok(dt);
     // Processions: the Perahera and the Lotus Lantern parade.
     const total = this.lengths[this.lengths.length - 1];
-    this.s = Math.min(total, this.s + PROCESSION_SPEED * dt);
+    // A caravan halts while bandits are on it; a procession walks on regardless.
+    const halted = this.kind === 'caravan' && this.host.aliveNear(this.lead, 18) > 0;
+    if (!halted) this.s = Math.min(total, this.s + (this.kind === 'caravan' ? CARAVAN_SPEED : PROCESSION_SPEED) * dt);
     const p = new THREE.Vector3();
     for (const w of this.walkers) {
       const yaw = this.pointAt(this.s + w.offset, p);
-      if (w.model instanceof ElephantModel) {
+      if (w.model instanceof ElephantModel || w.model instanceof HorseModel) {
         w.model.root.position.copy(p);
         w.model.root.rotation.y = yaw;
-        w.model.update(dt, PROCESSION_SPEED);
+        w.model.update(dt, this.kind === 'caravan' ? CARAVAN_SPEED : PROCESSION_SPEED);
       } else if (w.anim) {
         w.model.root.position.copy(p);
         w.model.root.rotation.y = yaw;
         const a = w.anim;
         a.dt = dt;
-        const walking = this.kind === 'yeondeung';
-        a.speed = walking ? PROCESSION_SPEED : 0;
+        const walking = this.kind === 'yeondeung' || this.kind === 'caravan';
+        a.speed = walking ? (this.kind === 'caravan' ? CARAVAN_SPEED : PROCESSION_SPEED) : 0;
         a.emote = walking ? -1 : w.kind === 'dancer' ? 3 : 2;
         a.emoteT = this.t + w.offset;
         w.model.update(a, new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), false);
@@ -714,9 +782,9 @@ export class Festivals {
       const next = this.lanterns.find((l) => !l.lit);
       return { text: `Light the Vesak lanterns with Crimson arrows (${lit}/${this.lanterns.length})`, target: next ? [next.pos.x, next.pos.z] : null };
     }
-    if (this.kind === 'perahera' || this.kind === 'yeondeung') {
+    if (this.kind === 'perahera' || this.kind === 'yeondeung' || this.kind === 'caravan') {
       const total = this.lengths[this.lengths.length - 1] || 1;
-      const what = this.kind === 'perahera' ? ['Escort the Perahera', 'Tusker'] : ['Escort the Lotus Lantern parade', 'Elephant lantern'];
+      const what = this.kind === 'perahera' ? ['Escort the Perahera', 'Tusker'] : this.kind === 'yeondeung' ? ['Escort the Lotus Lantern parade', 'Elephant lantern'] : [this.host.aliveNear(this.lead, 18) > 0 ? 'Bandits! The caravan has halted' : 'Escort the caravan', 'Cargo'];
       return { text: `${what[0]} · ${Math.round((this.s / total) * 100)}% · ${what[1]} ${Math.ceil(this.hp)}%`, target: [this.lead.x, this.lead.z] };
     }
     if (this.kind === 'defend') {
