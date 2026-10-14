@@ -53,7 +53,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const p = k.palette;
   const t = (c: number, b = 0.15): THREE.MeshToonMaterial => p.blend(toonUnique(c), c, 'stone', b);
   const japanese = def.style === 'gassho' || def.style === 'minka';
-  const lanka = def.style === 'gama';
+  const lanka = def.style === 'gama' || def.style === 'stilt';
   const steppe = def.style === 'yurt' || def.style === 'adobe';
   const m = {
     thatch: k.mats.thatch, wood: t(0x4a3020, 0.08), woodLight: t(0x8a6a44, 0.1), plaster: t(0xf0e8d8, 0.12), mud: t(0xb89a6a, 0.15),
@@ -93,6 +93,21 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
       k.colliders.add({ kind: 'cyl', x: cx + 4.5, z: cz + 2, r: 1, y0: y - 1, y1: y + 1.5 });
     }
     info.spots.push({ x: cx - 2.4, z: cz + 2.5, yaw: Math.PI / 2, kind: 'well' });
+  } else if (def.style === 'stilt') {
+    // A spirit house (neak ta) on a pole with offerings, a rain-water jar terrace and a great tamarind.
+    B.add(CYL, m.wood, cx + 3, y + 0.9, cz - 2, 0, 0, 0, 0.16, 1.8, 0.16);
+    B.add(BOX, m.lacquer, cx + 3, y + 2.1, cz - 2, 0, 0, 0, 1, 0.8, 0.8);
+    B.add(eaveRoof(1, 0.8, 0.6, 0.35, 0.4, 3), k.mats.gold, cx + 3, y + 2.5, cz - 2);
+    k.colliders.add({ kind: 'cyl', x: cx + 3, z: cz - 2, r: 0.4, y0: y - 1, y1: y + 2.6 });
+    B.add(new THREE.CylinderGeometry(0.8, 1.2, 5, 10), m.wood, cx, y + 2.5, cz);
+    for (const [dx, dy, dz, rr] of [[0, 7, 0, 3.4], [2.4, 6, 1.2, 2.5], [-2.2, 6.2, -1.3, 2.6]] as const) B.add(new THREE.IcosahedronGeometry(rr, 1), k.mats.foliageDark, cx + dx, y + dy, cz + dz, 0, 0, 0, 1, 0.75, 1);
+    k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: 1.2, y0: y - 1, y1: y + 5 });
+    for (let j = 0; j < 5; j++) {
+      B.add(new THREE.SphereGeometry(0.6, 10, 8), m.jar, cx - 5 + j * 1.3, y + 0.7, cz + 3, 0, 0, 0, 1, 1.25, 1);
+      B.add(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 10), m.jar, cx - 5 + j * 1.3, y + 1.4, cz + 3);
+    }
+    k.colliders.add({ kind: 'box', x: cx - 2.4, z: cz + 3, hx: 3.4, hz: 0.7, yaw: 0, y0: y - 1, y1: y + 1.4 });
+    info.spots.push({ x: cx - 2.4, z: cz + 4.4, yaw: Math.PI, kind: 'well' });
   } else if (lanka) {
     // A bodhighara: the village Bo tree on a white-washed platform, a little dagoba, and a well with a sweep pole.
     B.add(new THREE.CylinderGeometry(3.2, 3.4, 0.9, 16), m.plaster, cx, y + 0.45, cz);
@@ -228,6 +243,20 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
       add(m.wood, 0, y + 1.2, d / 2 + 0.07, 1.1, 2.2, 0.05);
       if (i % 2 === 0) B.add(new THREE.SphereGeometry(1.6, 12, 8, 0, TAU, 0, Math.PI / 2), m.mud, ...pos3(at(-w * 0.2, -0.2), y + 3));
       solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + 3);
+    } else if (def.style === 'stilt') {
+      // A Khmer stilt house: teak posts, a woven-bamboo room up a ladder, a steep palm-thatch gable.
+      const w = 7, d = 5, up = 2.3;
+      for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) add(m.wood, sx * (w / 2 - 0.2), y + up / 2, sz * (d / 2 - 0.2), 0.24, up, 0.24);
+      add(m.woodLight, 0, y + up, 0, w + 0.4, 0.2, d + 0.4);
+      add(m.mud, 0, y + up + 1.4, 0, w, 2.8, d);
+      add(m.black, 0, y + up + 1, d / 2 + 0.03, 1, 1.8, 0.05);
+      for (let j = 0; j < 6; j++) add(m.wood, 0, y + 0.3 + j * 0.38, d / 2 + 0.7 + (5 - j) * 0.13, 0.9, 0.06, 0.12);
+      B.add(aFrame(w + 1, d + 1.4, 3.2), m.thatch, ...pos3(at(0, 0), y + up + 2.8), 0, yaw + Math.PI / 2, 0);
+      k.colliders.add({ kind: 'box', x: hx, z: hz, hx: w / 2, hz: d / 2, yaw, y0: y + up - 0.1, y1: y + up + 2.8 });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const [px, pz] = at(sx * (w / 2 - 0.2), sz * (d / 2 - 0.2));
+        k.colliders.add({ kind: 'cyl', x: px, z: pz, r: 0.15, y0: y - 1, y1: y + up });
+      }
     } else if (def.style === 'gama') {
       // A wattle-and-daub hut: mud walls, a raised front veranda (pila) and a hipped roof of plaited cadjan.
       const w = 6.4, d = 4.6;

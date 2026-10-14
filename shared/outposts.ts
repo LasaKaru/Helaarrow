@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ZoneId } from './terrain';
+import { HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -67,6 +67,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.SilkRoad, 'sc-pass', 'Mountain Pass Bandits', 100, 400, [9, 3, 3, 3], 300, 'charm-feather'),
   camp(ZoneId.SilkRoad, 'sc-tower', 'Ruined Watchtower', 400, 180, [10, 3, 2, 3], 290),
   camp(ZoneId.SilkRoad, 'sc-bones', 'Bone Valley Camp', -120, -400, [10, 3, 3, 3], 320, 'quiver-well'),
+  camp(ZoneId.Angkor, 'kc-quarry', 'Kulen Quarry Raiders', 140, 400, [10, 3, 2, 3], 300, 'tea'),
+  camp(ZoneId.Angkor, 'kc-delta', 'Flooded Forest Camp', 390, -200, [9, 3, 3, 2], 290, 'charm-feather'),
+  camp(ZoneId.Angkor, 'kc-ruin', 'Strangler Fig Ruin', -400, 230, [10, 3, 2, 3], 300),
+  camp(ZoneId.Angkor, 'kc-trail', 'Elephant Trail Camp', -30, -400, [10, 3, 3, 3], 320, 'quiver-well'),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -99,6 +103,7 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     while (zone === ZoneId.Joseon && d < 460 && inRiver(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     // Anuradhapura: out of the tank.
     while (zone === ZoneId.Anuradhapura && d < 460 && inTank(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
+    while (zone === ZoneId.Angkor && d < 460 && (Math.hypot((Math.sin(a) * d - ANGKOR.lake[0]) / ANGKOR.lakeA, (Math.cos(a) * d - ANGKOR.lake[1]) / ANGKOR.lakeB) < 1.2 || (Math.abs(Math.sin(a) * d - ANGKOR.wat[0]) < 70 && Math.abs(Math.cos(a) * d - ANGKOR.wat[1]) < 62))) d += 12;
     while (zone === ZoneId.SilkRoad && d < 460 && Math.hypot((Math.sin(a) * d - SILK.oasis[0]) / SILK.oasisA, (Math.cos(a) * d - SILK.oasis[1]) / SILK.oasisB) < 1.2) d += 12;
     out.push({ id: `sh-${zone}-${i}`, zone, x: Math.round(Math.sin(a) * d), z: Math.round(Math.cos(a) * d) });
   }

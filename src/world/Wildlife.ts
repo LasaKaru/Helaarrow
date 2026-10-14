@@ -37,6 +37,8 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.Anuradhapura]: [['elephant', -250, 140, 5], ['elephant', -330, -120, 3], ['peacock', 40, 40, 4], ['peacock', -60, 160, 3], ['monkey', 200, 30, 6], ['monkey', -110, -40, 4], ['deer', 100, -200, 5], ['egret', -150, 60, 7], ['leopard', -360, -280, 1], ['eagle', 0, 0, 2]],
   // Bactrian camels by the caravanserai and the oasis, gazelles on the gravel plain, a snow leopard in the northern passes.
   [ZoneId.SilkRoad]: [['camel', 80, 0, 5], ['camel', -100, 10, 4], ['camel', 230, -120, 3], ['deer', 120, 120, 5], ['deer', -60, -150, 4], ['egret', -60, 60, 4], ['leopard', 160, 380, 1], ['eagle', 0, 0, 3]],
+  // Elephants on the old causeways, macaques on the temple walls, peafowl in the clearings, egrets on the lake, a leopard in the hills.
+  [ZoneId.Angkor]: [['elephant', -60, -150, 4], ['elephant', 160, 120, 3], ['monkey', -170, -10, 7], ['monkey', -200, 200, 6], ['monkey', 40, 110, 4], ['peacock', -100, 140, 3], ['egret', 220, -20, 7], ['deer', 260, 120, 4], ['leopard', 40, 380, 1], ['eagle', 0, 0, 2]],
   [ZoneId.Joseon]: [['deer', 120, 80, 6], ['deer', -160, 200, 4], ['egret', -95, -80, 6], ['egret', -80, 150, 4], ['leopard', 330, 0, 1], ['eagle', 0, 0, 3]],
 };
 

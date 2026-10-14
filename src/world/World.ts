@@ -22,6 +22,7 @@ import { buildVillage, type VillageInfo } from './Village';
 import { buildJoseon } from './zones/joseon';
 import { buildAnuradhapura } from './zones/anuradhapura';
 import { buildSilkRoad } from './zones/silk';
+import { buildAngkor } from './zones/angkor';
 
 /**
  * The playable world for one zone: terrain, landmarks, field props,
@@ -73,6 +74,7 @@ export class World {
     else if (zone.id === ZoneId.Joseon) buildJoseon(this.kit);
     else if (zone.id === ZoneId.Anuradhapura) buildAnuradhapura(this.kit);
     else if (zone.id === ZoneId.SilkRoad) buildSilkRoad(this.kit);
+    else if (zone.id === ZoneId.Angkor) buildAngkor(this.kit);
     else buildMeadows(this.kit);
     // The zone's secret city (README §12.5).
     this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));
@@ -171,7 +173,8 @@ export class World {
   waterAt(x: number, z: number): number | null {
     const w = this.zone.water;
     if (!w || x < w.x0 || x > w.x1 || z < w.z0 || z > w.z1) return null;
-    return terrainHeight(x, z) < w.level - 0.2 ? w.level : null;
+    const level = w.level + this.kit.waterOffset;
+    return terrainHeight(x, z) < level - 0.2 ? level : null;
   }
 
   private buildWater(): void {
@@ -187,7 +190,10 @@ export class World {
     mesh.receiveShadow = true;
     mesh.name = 'water';
     this.group.add(mesh);
+    this.waterMesh = mesh;
   }
+
+  private waterMesh: THREE.Mesh | null = null;
 
   /** The moving platform (train roof) under a point, if any. */
   platformAt(x: number, z: number, y: number): { top: number; vel: THREE.Vector3; id: number } | null {
@@ -387,6 +393,7 @@ export class World {
   update(time: number, dt = 1 / 60): void {
     this.paint.update(dt);
     for (const u of this.kit.updaters) u(time, dt);
+    if (this.waterMesh && this.zone.water) this.waterMesh.position.y = this.zone.water.level + this.kit.waterOffset;
     const wind = this.palette.uniforms.uWind.value;
     for (const p of this.pennants) p.update(time, wind);
     for (const s of this.siteBanners) if (s.group.visible) s.update(time, wind);

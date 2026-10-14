@@ -98,6 +98,10 @@ export const BOUNTIES: Record<ZoneId, BountyDef[]> = {
     { id: 'b-mar-twins', kind: 'twin', title: 'The Two Seals of the Bazaar', pitch: 'The Quill’s money-changers set the price of silk from two stalls at opposite ends of the bazaar. Close both stalls at once, or the survivor buys the whole city.', marks: [mark('Money-changer Navid', ring(ZoneId.SilkRoad, Q * 0.5)), mark('Money-changer Darius', ring(ZoneId.SilkRoad, Q * 2.5))], guards: 1, reward: { xp: 310, shards: 185 }, bonus: { xp: 250, shards: 145 } },
     { id: 'b-mar-silent', kind: 'silent', title: 'The Caravan Spy', pitch: 'A Quill spy counts the caravans at the south gate and sends his tallies east by pigeon. If his guard so much as shouts, the birds fly. Quietly.', marks: [mark('Tally-keeper Barzin', gate(ZoneId.SilkRoad, Q * 2))], guards: 3, reward: { xp: 430, shards: 245 } },
   ],
+  [ZoneId.Angkor]: [
+    { id: 'b-yas-twins', kind: 'twin', title: 'The Two Temple Treasurers', pitch: 'The Quill bought two treasurers of the royal temple, one at each end of the ring street, and they are melting the gold leaf off the gods. Take both together.', marks: [mark('Treasurer Sokha', ring(ZoneId.Angkor, Q * 0.5)), mark('Treasurer Vanna', ring(ZoneId.Angkor, Q * 2.5))], guards: 1, reward: { xp: 320, shards: 190 }, bonus: { xp: 260, shards: 150 } },
+    { id: 'b-yas-silent', kind: 'silent', title: 'The Dam Keeper', pitch: 'A Quill agent holds the key to the city’s water gates by the north gate. One shout from his guard and he opens them — and the floods take the lower town.', marks: [mark('Dam Keeper Rithy', gate(ZoneId.Angkor, 0))], guards: 3, reward: { xp: 440, shards: 250 } },
+  ],
 };
 
 export function bountyById(id: string): BountyDef | undefined {

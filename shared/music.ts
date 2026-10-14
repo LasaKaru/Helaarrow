@@ -37,6 +37,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Pirith chant', root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10] },
   // The Silk Road: maqam hijaz over a camel-bell drone.
   { name: 'Maqam hijaz', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
+  // Angkor Jungle: the bright pentatonic of a pinpeat temple ensemble (roneat, gongs and sralai).
+  { name: 'Pinpeat', root: 155.56, scale: [0, 2, 4, 7, 9] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -58,6 +60,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   // Hanyang: a pentatonic gayageum sanjo mode.
   hanok: { name: 'Gayageum sanjo', root: 130.81, scale: [0, 2, 5, 7, 9] },
   // Vijithapura: a royal hewisi drum-and-horanewa procession tune.
+  // Yasodharapura: a mahori court tune for the apsara dancers.
+  khmer: { name: 'Mahori', root: 146.83, scale: [0, 2, 4, 7, 9] },
   // Marakanda: a shashmaqam court suite on dutar and doira.
   oasis: { name: 'Shashmaqam', root: 146.83, scale: [0, 2, 3, 5, 7, 8, 10] },
   sinhala: { name: 'Hewisi horanewa', root: 155.56, scale: [0, 1, 4, 5, 7, 8, 11] },

@@ -56,6 +56,8 @@ export interface ZoneKit {
   platforms: ((x: number, z: number, y: number) => { top: number; vel: THREE.Vector3; id: number } | null)[];
   /** Things the player can board with Interact (train cars). */
   boardables: (() => { pos: THREE.Vector3; top: number; id: number; endsIn: number }[])[];
+  /** Metres the zone's water stands above its base level right now (monsoon floods). */
+  waterOffset: number;
 }
 
 export function createZoneMaterials(palette: Palette): ZoneMaterials {
@@ -101,5 +103,5 @@ export function createZoneMaterials(palette: Palette): ZoneMaterials {
 }
 
 export function createKit(palette: Palette, colliders: ColliderGrid, group: THREE.Group, mats: ZoneMaterials): ZoneKit {
-  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [] };
+  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [], waterOffset: 0 };
 }

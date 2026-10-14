@@ -63,6 +63,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xc8a46a, armor: 0x8a6a3a, scale: 140, crown: 7 },
     { body: 0x2a4a8a, armor: 0x2a8a9a, scale: 115, crown: 10 },
   ],
+  [ZoneId.Angkor]: [
+    // A moss-grey stone deva from the churning, and a jungle-green asura with a gilded crown.
+    { body: 0x9a9a8a, armor: 0x4a6a3a, scale: 135, crown: 9 },
+    { body: 0x2a5a3a, armor: 0xd8a83a, scale: 120, crown: 11 },
+  ],
 };
 
 /**

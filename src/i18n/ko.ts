@@ -30,6 +30,7 @@ export const KO: Record<string, string> = {
   'Joseon Valley': '조선 계곡',
   'Kingdom of Anuradhapura': '아누라다푸라 왕국',
   'The Silk Road': '실크로드',
+  'Angkor Jungle': '앙코르 정글',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '최대 4명의 궁수. 호스트가 야차를 제어하며, 호스트가 나가도 다른 플레이어가 끊김 없이 이어받습니다.',
   'Name': '이름',

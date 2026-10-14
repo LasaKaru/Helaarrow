@@ -30,6 +30,7 @@ export const PT_BR: Record<string, string> = {
   'Joseon Valley': 'Vale de Joseon',
   'Kingdom of Anuradhapura': 'Reino de Anuradhapura',
   'The Silk Road': 'A Rota da Seda',
+  'Angkor Jungle': 'Selva de Angkor',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Até 4 arqueiros. O anfitrião controla os Yakshas; se ele sair, outro jogador assume sem interrupção.',
   'Name': 'Nome',

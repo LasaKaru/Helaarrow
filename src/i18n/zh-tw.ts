@@ -30,6 +30,7 @@ export const ZH_TW: Record<string, string> = {
   'Joseon Valley': '朝鮮山谷',
   'Kingdom of Anuradhapura': '阿努拉德普勒王國',
   'The Silk Road': '絲綢之路',
+  'Angkor Jungle': '吳哥叢林',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '最多 4 名弓手。由房主運算夜叉；房主離開時，其他玩家會無縫接手。',
   'Name': '名字',

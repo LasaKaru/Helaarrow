@@ -30,6 +30,7 @@ export const HI: Record<string, string> = {
   'Joseon Valley': 'जोसॉन घाटी',
   'Kingdom of Anuradhapura': 'अनुराधापुर राज्य',
   'The Silk Road': 'रेशम मार्ग',
+  'Angkor Jungle': 'अंगकोर जंगल',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '4 तीरंदाज़ तक। मेज़बान यक्षों को चलाता है; उसके जाने पर कोई और खिलाड़ी सँभाल लेता है।',
   'Name': 'नाम',

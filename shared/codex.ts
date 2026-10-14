@@ -112,6 +112,19 @@ const PLACES: [string, string][] = [
   ['Tash Rabat Yurts', 'A camp of felt yurts round a fire ring and a horse-hair standard, where the herders winter their horses.'],
   ['Oasis Hamlet', 'Adobe houses by the oasis, with melon patches, grape trellises and a well sweep creaking all day long.'],
   ['Caravan Well', 'The last well before the mountains: a handful of mud houses round water more precious than silk.'],
+  ['Yasodharapura', 'The royal city of the god-kings: teak houses on stilts under palm thatch, laterite walls with gates of faces, and the Tower of Faces smiling over the square.'],
+  ['Angkor Temple-Mountain', 'A mountain of stone for the gods: three galleries rising inside a moat as wide as a river, crowned by five lotus-bud towers. The walls are carved with a whole world of battles and dancers.'],
+  ['Bayon', 'A temple of more than two hundred enormous stone faces, calm and smiling, looking out from its towers in every direction at once.'],
+  ['Ta Prohm', 'A temple the jungle has taken back. Silk-cotton and strangler fig trees grow from its roofs, their roots poured down the walls like candle wax.'],
+  ['Tonlé Sap', 'The great lake that breathes with the monsoon, doubling in size when the rains come. Its floating village lives on stilts above the flood.'],
+  ['Terrace of the Elephants', 'A long royal terrace from which the king watched parades, its face carved with elephants marching trunk to tail.'],
+  ['Phnom Bakheng', 'A stepped temple-pyramid on the only hill for miles, where everyone climbs to watch the sun set over the jungle.'],
+  ['The Churning Field', 'Gods and demons pull a great naga back and forth to churn the ocean of milk and win the elixir of life. Here, their stone rows ring an empty field.'],
+  ['The Gate of Faces', 'A gate tower with four great faces looking north, south, east and west, and a causeway lined with gods holding a serpent.'],
+  ['Kulen Hills', 'The sacred hills where the river runs over a thousand carved lingas, and the quarries that gave the temples their stone.'],
+  ['Srah Srang Village', 'Stilt houses by the royal bathing pool, with paddies and duck pens and a spirit house that is always fed.'],
+  ['Banteay Hamlet', 'A few stilt houses in the jungle round a great tamarind and the neak ta, the village spirit, in its tiny house on a pole.'],
+  ['Kulen Foothill Village', 'Woodcutters and charcoal burners at the foot of the hills, where tigers still come down at night.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -240,6 +240,14 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'silverOak', count: 50, canopy: 0x9aa05a, trunk: 0xd8d4c8, where: (x, z) => joseonDry(x, z) && Math.abs(x - JOSEON.riverX) < 120, scale: [0.7, 1.0] },
     { species: 'bush', count: 300, canopy: 0x8a5a2a, where: joseonDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Angkor]: [
+    // Dense jungle: strangler figs and silk-cotton trees, sugar palms by the paddies, bamboo and thick undergrowth.
+    { species: 'banyan', count: 90, canopy: 0x1e4a24, trunk: 0x9a8a78, where: angkorDry, scale: [1.0, 1.7] },
+    { species: 'broadleaf', count: 260, canopy: 0x2a5a2a, trunk: 0x5a4a3a, where: angkorDry, scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 50 },
+    { species: 'palm', count: 120, canopy: 0x3a6a2a, trunk: 0x6a5a40, where: angkorDry, scale: [0.9, 1.4] },
+    { species: 'bamboo', count: 90, canopy: 0x5a8a2a, trunk: 0x7a9a3a, where: angkorDry, scale: [1.0, 1.4] },
+    { species: 'bush', count: 520, canopy: 0x2a4a1e, where: angkorDry, scale: [0.6, 1.5] },
+  ],
   [ZoneId.SilkRoad]: [
     // Date palms round the oasis, poplars along the northern streams, tamarisk and saxaul scrub on the gravel.
     { species: 'palm', count: 110, canopy: 0x4a7a3a, trunk: 0x8a6a48, where: (x, z) => { const e = oasisDist(x, z); return e > 1.02 && e < 2.4; }, scale: [0.9, 1.4] },
@@ -254,6 +262,11 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'bush', count: 360, canopy: 0x6a6a2e, where: anuDry, scale: [0.5, 1.2] },
   ],
 };
+
+/** Angkor: dry land, off the lake and the moat. */
+function angkorDry(x: number, z: number): boolean {
+  return terrainHeight(x, z) > ANGKOR.waterLevel + 1.2 && !(Math.abs(x - ANGKOR.wat[0]) < 68 && Math.abs(z - ANGKOR.wat[1]) < 60);
+}
 
 /** Silk Road: how far out from the oasis (1 = its shore). */
 function oasisDist(x: number, z: number): number {
