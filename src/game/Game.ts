@@ -123,6 +123,7 @@ import { Shrines } from './Shrines';
 import { Champions } from './Champions';
 import { Crafts } from './Crafts';
 import { Scrolls } from './Scrolls';
+import { Gauntlet } from './Gauntlet';
 import { SCROLLS, RULE_TEXT } from '../../shared/scrolls';
 import { ZONES } from '../../shared/zones';
 import { ARCHERY } from '../../shared/archery';
@@ -265,6 +266,7 @@ export class Game implements GameContext {
   champions!: Champions;
   crafts!: Crafts;
   scrolls!: Scrolls;
+  gauntlet!: Gauntlet;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -688,6 +690,7 @@ export class Game implements GameContext {
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
+    this.gauntlet?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -926,6 +929,30 @@ export class Game implements GameContext {
     });
     this.scene.add(this.scrolls.group);
     this.scrolls.load(this.zone.id);
+    this.gauntlet = new Gauntlet({
+      get authority() { return self.authority; },
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      downed: () => self.player.downed,
+      heal: (f) => self.player.heal(self.player.maxHealth * f),
+      spawnWarden: (x, z, bz) => {
+        self.enemies.bossZone = bz;
+        const e = self.enemies.spawn(EnemyKind.Warden, x, z, -1);
+        self.enemies.bossZone = null;
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+      },
+      submit: (board, score) => self.postScore(board, score),
+      get audio() { return self.audio; },
+    });
+    this.scene.add(this.gauntlet.group);
+    this.gauntlet.load(this.zone.id);
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -1726,6 +1753,7 @@ export class Game implements GameContext {
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
+    this.gauntlet?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -3951,6 +3979,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.shrines.update(dt);
     if (this.state === 'playing') this.crafts.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
+    if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
@@ -4276,6 +4305,7 @@ export class Game implements GameContext {
         ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.festivals.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.gauntlet.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
@@ -4487,7 +4517,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.archery.objective() ?? this.scrolls.objective();
+    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective();
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
@@ -4499,7 +4529,7 @@ export class Game implements GameContext {
     // Boss bar.
     let boss: { name: string; hp: number } | null = null;
     for (const e of this.enemies.enemies.values()) {
-      if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
+      if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.gauntlet.bossName() ?? this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
     if (!boss) boss = this.contracts.bossBar();
     if (!boss) boss = this.champions.bossBar(this.player.pos);

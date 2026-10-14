@@ -82,6 +82,8 @@ export class EnemyManager {
   /** Warden brain (authority only, while a Warden lives). */
   boss: BossDirector | null = null;
   zoneId: ZoneId = ZoneId.Meadows;
+  /** Whose Warden moves the next boss uses (the Warden Gauntlet redraws other zones' Wardens). */
+  bossZone: ZoneId | null = null;
   /** Chance a new grunt/brute/thrower wears a Sanni mask. */
   maskChance = 0.22;
   /** Called when a mask shatters (for HUD feedback). */
@@ -91,7 +93,7 @@ export class EnemyManager {
   onBossPhase: (phase: number, boss: Yaksha) => void = () => undefined;
 
   private makeBoss(e: Yaksha): void {
-    this.boss = new BossDirector(this.ctx, this.hazards, this.zoneId, (p, b) => this.onBossPhase(p, b));
+    this.boss = new BossDirector(this.ctx, this.hazards, this.bossZone ?? this.zoneId, (p, b) => this.onBossPhase(p, b));
     this.boss.phase = e.hp01 < 0.33 ? 3 : e.hp01 < 0.66 ? 2 : 1;
   }
 
