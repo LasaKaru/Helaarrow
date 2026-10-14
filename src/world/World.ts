@@ -31,6 +31,7 @@ import { buildJoseonExtras } from './zones/joseon2';
 import { buildHanFerry, buildLakeBarge, buildRaceBoats } from './zones/boats';
 import { buildArcheryRanges } from './zones/archery';
 import { buildShrines } from './zones/shrines';
+import { buildCrafts } from './zones/crafts';
 import { climateOf, freezes, type Season } from '../../shared/seasons';
 
 /**
@@ -96,6 +97,8 @@ export class World {
     this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));
     // Villages outside the walls (README §12.8).
     this.villages = VILLAGES[zone.id].map((v) => buildVillage(this.kit, v));
+    // Cooking fires and the potter's wheel (F19), placed once the houses stand.
+    this.cookSpots = buildCrafts(this.kit, zone.id);
     yield 'Raising the landmarks';
     const near = this.kit.batch.build(true, true);
     near.name = 'landmarks';
@@ -247,6 +250,8 @@ export class World {
 
   private waterMesh: THREE.Mesh | null = null;
   private waterMat: THREE.MeshToonMaterial | null = null;
+  /** Where the cooking fires are (F19). */
+  cookSpots: [number, number][] = [];
   /** Still water has frozen over (winter in cold climates). */
   frozen = false;
 

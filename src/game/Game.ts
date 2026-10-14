@@ -121,6 +121,7 @@ import { Festivals, PERAHERA_TARGET } from './Festivals';
 import { Archery } from './Archery';
 import { Shrines } from './Shrines';
 import { Champions } from './Champions';
+import { Crafts } from './Crafts';
 import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
@@ -258,6 +259,7 @@ export class Game implements GameContext {
   archery!: Archery;
   shrines!: Shrines;
   champions!: Champions;
+  crafts!: Crafts;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -679,6 +681,7 @@ export class Game implements GameContext {
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
+    this.crafts?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -881,6 +884,22 @@ export class Game implements GameContext {
       discover: (id) => self.profile.discover(id),
     });
     this.champions.load(this.zone.id);
+    this.crafts = new Crafts({
+      playerPos: () => self.player.pos,
+      playerYaw: () => self.player.yaw,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed && !self.player.swimming,
+      waterAt: (x, z) => self.world.waterAt(x, z),
+      cookSpots: () => self.world.cookSpots,
+      night: () => self.clockNight > 0.45,
+      count: (id) => self.inventory.count(id),
+      add: (id, n) => self.inventory.add(id, n),
+      remove: (id, n) => { self.inventory.remove(id, n); },
+      toast: (t) => self.hud.toast(t),
+      get audio() { return self.audio; },
+      get effects() { return self.effects; },
+    });
+    this.scene.add(this.crafts.group);
+    this.crafts.load(this.zone.id);
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -1645,6 +1664,7 @@ export class Game implements GameContext {
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
+    this.crafts?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -3855,6 +3875,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.bounties.update(dt);
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.shrines.update(dt);
+    if (this.state === 'playing') this.crafts.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
@@ -4180,6 +4201,7 @@ export class Game implements GameContext {
         ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.festivals.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
