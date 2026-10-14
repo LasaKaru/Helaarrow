@@ -106,12 +106,14 @@ src/
                         fortress, Cheomseongdae, dolmens, river bridges, jangseung, Seorak
     zones/anuradhapura.ts  Ruwanweli Seya and its elephant wall, Jetavana, Thuparama, Sri Maha Bodhi,
                         Twin Ponds, Isurumuniya, Samadhi Buddha, Brazen Palace, the tank, Mihintale
-    Village.ts          Villages (gasshō, minka, choga, giwa, gama houses; paddies or fields, well,
+    zones/silk.ts       Caravanserai, mud-brick citadel, oasis and noria, yardangs, the Buried City
+                        (rises with sandstorm dust), beacon towers, a walking camel caravan
+    Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe houses; paddies or fields, well,
                         water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
-    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala): streets, wall and
+    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala / oasis): streets, wall and
                         gatehouses, landmarks with viewpoint summits and hay carts, houses
                         (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material
