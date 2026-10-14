@@ -90,7 +90,7 @@ export function weeklyFor(week: number): ChallengeDef[] {
 
 // --- Leaderboards -----------------------------------------------------------------------------
 
-export type BoardId = 'endless-daily' | 'endless-best' | 'banish-weekly' | 'yabusame-weekly' | 'gungdo-weekly' | 'dunu-weekly' | 'gauntlet-weekly';
+export type BoardId = 'endless-daily' | 'endless-best' | 'banish-weekly' | 'yabusame-weekly' | 'gungdo-weekly' | 'dunu-weekly' | 'gauntlet-weekly' | 'tower-weekly';
 
 export const BOARDS: Record<BoardId, { name: string; unit: string; max: number; period: 'day' | 'week' | 'all' }> = {
   'endless-daily': { name: 'Endless Siege — today', unit: 'wave', max: 999, period: 'day' },
@@ -100,6 +100,7 @@ export const BOARDS: Record<BoardId, { name: string; unit: string; max: number; 
   'gungdo-weekly': { name: 'Gungdo — this week', unit: 'points', max: 20, period: 'week' },
   'dunu-weekly': { name: 'Dunu Shilpa — this week', unit: 'points', max: 600, period: 'week' },
   'gauntlet-weekly': { name: 'Warden Gauntlet — this week', unit: 'points', max: 12_000, period: 'week' },
+  'tower-weekly': { name: 'Ink Tower — this week', unit: 'points', max: 200_000, period: 'week' },
 };
 
 export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];

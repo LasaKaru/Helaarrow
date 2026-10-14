@@ -178,6 +178,7 @@ const PLACES: [string, string][] = [
   ['The Paper Crane Roost', 'Folded cranes as big as houses perch round this island. Every wish written on paper ends up here, folded.'],
   ['The Scribe’s Desk', 'On the blank page below the islands: a sheet of writing, a giant inkwell, a quill and a ruler — and the red blot where the trouble began.'],
   ['The Blank Page', 'An empty circle ruled with faint pencil lines. Someone meant to draw something here. The Blot got here first.'],
+  ['The Ink Tower', 'A ring brushed on the paper below the Unwritten Tower. Wet your brush at the ink stone and the Scribe draws floor after floor of Yakshas. The curses change every week; so does the tower.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [
