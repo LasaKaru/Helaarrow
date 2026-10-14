@@ -30,6 +30,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
   gauntlet.ts           Warden Gauntlet order, health scale, rest, scoring
   tower.ts              Ink Tower: weekly curse order, floors, seeded boons, floor scoring
+  mastery.ts            weapon/ink mastery tracks, rank thresholds, bonuses, titles
   scrolls.ts            Challenge scroll levels: waves, rule twist, par times, star rating, milestones
   crafts.ts             Fishing catch tables, dishes and their costs, kiln positions, pottery grading
   champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
@@ -230,7 +231,7 @@ src/
     ColossusEvent.ts    The fightable Colossus
     Progression.ts      Hero XP, levels, skill points
     Challenges.ts       Daily/weekly challenge tracking
-    Profile.ts          Lifetime stats, achievements, codex unlocks
+    Profile.ts          Lifetime stats, achievements, codex unlocks, weapon/ink mastery counts (Game.lastStrike credits kills)
     SaveGame.ts         Save slots
     War.ts              PvP Banner War client
     Wanted.ts           PvP Wanted controller (host ring and clock, client mirror)

@@ -85,6 +85,8 @@ export class Player {
   stamina = PLAYER_MAX_STAMINA;
   ink = PLAYER_MAX_INK;
   inkId: InkId = 0;
+  /** Ink mastery (F25): cost multiplier per ink. */
+  inkCostMul: number[] = [1, 1, 1, 1];
   isCrow = false;
   /** The vehicle being driven, if any. */
   vehicle: Vehicle | null = null;
@@ -938,7 +940,7 @@ export class Player {
     this.ctx.audio.drawStop();
     if (draw < MIN_DRAW_TO_FIRE) return;
     let ink = this.inkId;
-    const cost = inkById(ink).cost;
+    const cost = Math.round(inkById(ink).cost * (this.inkCostMul[ink] ?? 1));
     if (this.ink < cost) {
       this.events.onMessage(`Not enough ink for ${inkById(ink).name} — loosing a Bone arrow`);
       ink = 0;

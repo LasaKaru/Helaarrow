@@ -125,6 +125,7 @@ import { Crafts } from './Crafts';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
+import { MASTERY_MAX, MASTERY_TRACKS, inkTrack, masteryEffects, type MasteryId } from '../../shared/mastery';
 import { SCROLLS, RULE_TEXT } from '../../shared/scrolls';
 import { ZONES } from '../../shared/zones';
 import { ARCHERY } from '../../shared/archery';
@@ -198,6 +199,9 @@ export class Game implements GameContext {
   readonly progression = new Progression();
   readonly challenges = new Challenges();
   readonly profile = new Profile();
+  /** Weapon and ink mastery bonuses (F25), and the weapon or ink that last struck each Yaksha. */
+  mastery = masteryEffects(this.profile.mastery);
+  private readonly lastStrike = new Map<number, MasteryId[]>();
   private discoverT = 0;
   private colossusCounted = false;
   private lastMoves = { wallRuns: 0, rolls: 0 };
@@ -426,6 +430,7 @@ export class Game implements GameContext {
       onMessage: (t) => this.hud.toast(t),
     });
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
+    this.player.inkCostMul = this.mastery.inkCost;
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const game = this;
     this.powers = new Powers({
@@ -1797,6 +1802,7 @@ export class Game implements GameContext {
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
+    this.lastStrike.clear();
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -2215,8 +2221,9 @@ export class Game implements GameContext {
     this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
     if (i.enemyId !== null) {
       if (i.local) {
-        const crit = Math.random() < BASE_CRIT + this.player.skills.crit;
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId));
+        const crit = Math.random() < BASE_CRIT + this.player.skills.crit + this.mastery.weaponCrit.bow;
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1));
+        this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
         this.hud.hitMarker(i.head);
         if (i.head) {
           this.story.onEvent('headshot');
@@ -2363,7 +2370,7 @@ export class Game implements GameContext {
   }
 
   private weaponCrit(def: WeaponDef): boolean {
-    return Math.random() < BASE_CRIT + this.player.skills.crit + def.crit;
+    return Math.random() < BASE_CRIT + this.player.skills.crit + def.crit + this.mastery.weaponCrit[def.id];
   }
 
   private onSwing(def: WeaponDef, sw: Swing, heavy: boolean, pos: THREE.Vector3, fwd: THREE.Vector3): void {
@@ -2393,7 +2400,8 @@ export class Game implements GameContext {
 
   private weaponHit(def: WeaponDef, sw: Swing, heavy: boolean, e: Yaksha, level: number, dir: THREE.Vector3): void {
     const crit = this.weaponCrit(def);
-    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) });
+    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] });
+    this.lastStrike.set(e.id, [def.id]);
     // Mask-breaking heavies count as head blows so they crack Sanni masks.
     this.damageEnemy(e.id, dmg, 9, heavy && !!def.maskBreaker, dir);
     if (this.authority && e.alive) {
@@ -2468,6 +2476,9 @@ export class Game implements GameContext {
       return;
     }
     this.tutStats.kills++;
+    const strike = this.lastStrike.get(e.id);
+    this.lastStrike.delete(e.id);
+    if (strike && (by === this.localId || by === '') && !this.tutorial.active) this.creditMastery(strike);
     this.effects.splat(e.pos, 1.3 * e.def.scale, e.kind === EnemyKind.Warden ? 0xb5121b : 0x111111);
     if (by === this.localId || by === '') this.hud.hitMarker(true, true);
     // Last Yaksha of a wave, or the Warden: a beat of slow motion.
@@ -3425,6 +3436,20 @@ export class Game implements GameContext {
     cam.lookAt(f);
   }
 
+  /** A banish counts toward the weapon and ink that landed it (F25). */
+  private creditMastery(ids: MasteryId[]): void {
+    for (const id of ids) {
+      const rank = this.profile.addMastery(id);
+      if (!rank) continue;
+      const t = MASTERY_TRACKS.find((x) => x.id === id)!;
+      this.mastery = masteryEffects(this.profile.mastery);
+      this.player.inkCostMul = this.mastery.inkCost;
+      this.hud.showBanner(`${t.icon} ${t.name.toUpperCase()} MASTERY ${rank}`, rank >= MASTERY_MAX ? `Title earned: ${t.title}` : t.perRank, 3);
+      this.audio.perfectWindow();
+      this.inventory.addShards(25 * rank);
+    }
+  }
+
   /** Curses in play: the Endless Siege's Omens, or the Ink Tower's floors (F24). */
   private activeCurses(): readonly string[] {
     return this.siege.mode === 'endless' ? this.siege.curses : this.tower?.active ? this.tower.curses : [];
@@ -3686,7 +3711,7 @@ export class Game implements GameContext {
         },
         close: () => (fromTitle ? this.menu.show('title') : this.resume()),
         click: () => this.audio.ui(),
-      }));
+      }, this.profile.mastery));
     };
     render();
   }

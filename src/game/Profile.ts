@@ -1,5 +1,6 @@
 import { MAX_STATS, newlyUnlocked, type AchievementDef, type LifeStat } from '../../shared/achievements';
 import { CODEX, CODEX_IDS, type CodexEntry } from '../../shared/codex';
+import { masteryRank, parseMastery, type MasteryId } from '../../shared/mastery';
 
 const KEY = 'helarrow.profile.v1';
 
@@ -11,6 +12,8 @@ export class Profile {
   readonly stats: Partial<Record<LifeStat, number>> = {};
   readonly unlocked = new Set<string>();
   readonly codex = new Set<string>();
+  /** Banishes per weapon and ink (F25). */
+  mastery: Record<string, number> = {};
   onAchievement: (a: AchievementDef) => void = () => undefined;
   onDiscover: (e: CodexEntry) => void = () => undefined;
   /** Every stat change (analytics listens for a few of them). */
@@ -24,6 +27,7 @@ export class Profile {
         for (const [k, v] of Object.entries(raw.stats)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) this.stats[k as LifeStat] = v;
       }
       if (Array.isArray(raw.unlocked)) for (const id of raw.unlocked) if (typeof id === 'string') this.unlocked.add(id);
+      this.mastery = parseMastery(raw.mastery);
       if (Array.isArray(raw.codex)) for (const id of raw.codex) if (typeof id === 'string' && CODEX_IDS.has(id)) this.codex.add(id);
     } catch {
       // Fresh profile.
@@ -58,6 +62,17 @@ export class Profile {
     return true;
   }
 
+  /** Count a banish toward a weapon or ink; returns the new rank when it rose, else 0. */
+  addMastery(id: MasteryId): number {
+    const before = masteryRank(this.mastery[id] ?? 0);
+    this.mastery[id] = (this.mastery[id] ?? 0) + 1;
+    const after = masteryRank(this.mastery[id]);
+    this.saveSoon();
+    if (after <= before) return 0;
+    this.add('mastery', after);
+    return after;
+  }
+
   get codexPercent(): number {
     return Math.round((this.codex.size / CODEX.length) * 100);
   }
@@ -79,7 +94,7 @@ export class Profile {
 
   save(): void {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ stats: this.stats, unlocked: [...this.unlocked], codex: [...this.codex] }));
+      localStorage.setItem(KEY, JSON.stringify({ stats: this.stats, unlocked: [...this.unlocked], codex: [...this.codex], mastery: this.mastery }));
     } catch {
       // Storage unavailable.
     }

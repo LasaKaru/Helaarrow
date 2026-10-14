@@ -256,6 +256,22 @@
     "goal": 40
   },
   {
+    "apiName": "ADEPT",
+    "name": "Adept",
+    "description": "Reach mastery rank 3 with any weapon or ink",
+    "hidden": false,
+    "stat": null,
+    "goal": 3
+  },
+  {
+    "apiName": "GRANDMASTER",
+    "name": "Grandmaster",
+    "description": "Reach the top mastery rank with any weapon or ink",
+    "hidden": false,
+    "stat": null,
+    "goal": 5
+  },
+  {
     "apiName": "SIX_PATHS",
     "name": "Six Paths",
     "description": "Play as six different heroes",

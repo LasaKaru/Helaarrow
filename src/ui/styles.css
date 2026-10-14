@@ -510,6 +510,13 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .pips i { width: 10px; height: 10px; border: 1.5px solid var(--ink); }
 .pips i.on { background: #5a3fd6; }
 .skills-panel { max-height: 92vh; overflow-y: auto; }
+.mastery-block h3 { margin: 4px 0 0; }
+.mastery-block .small { margin: 0 0 6px; opacity: 0.7; }
+.mastery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.mastery { display: grid; grid-template-columns: 28px 1fr; gap: 6px; border: 2px solid var(--ink); padding: 5px 6px; background: var(--paper); }
+.mastery.top { background: #fff4c4; }
+.mbar { display: block; height: 5px; border: 1.5px solid var(--ink); margin-top: 3px; }
+.mbar i { display: block; height: 100%; background: #b5121b; }
 
 /* Forge & crafting (README §22.3). */
 .inv-tabs { margin: 4px 0 10px; }

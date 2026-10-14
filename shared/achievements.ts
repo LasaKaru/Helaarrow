@@ -7,7 +7,7 @@ export type LifeStat =
   | 'banish' | 'headshot' | 'perfect' | 'reaction' | 'combo' | 'banner' | 'warden' | 'colossus' | 'mask'
   | 'mission' | 'chapter' | 'craft' | 'upgrade' | 'parkour' | 'wallrun' | 'roll' | 'drive' | 'altitude'
   | 'swim' | 'train' | 'photo' | 'sigil' | 'paint' | 'wave' | 'level' | 'heroes' | 'challenge' | 'festival' | 'codex'
-  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city' | 'sink' | 'harbour';
+  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city' | 'sink' | 'harbour' | 'mastery';
 
 export interface AchievementDef {
   id: string;
@@ -55,6 +55,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('unbroken', '🛡', 'Unbroken', 'Reach wave 20 in Endless Siege', 'wave', 20),
   A('master', '🌟', 'Master of the Brush', 'Raise a hero to level 30', 'level', 30),
   A('legend', '👑', 'Living Legend', 'Raise a hero to level 40', 'level', 40),
+  A('adept', '⚔', 'Adept', 'Reach mastery rank 3 with any weapon or ink', 'mastery', 3),
+  A('grandmaster', '🏵', 'Grandmaster', 'Reach the top mastery rank with any weapon or ink', 'mastery', 5),
   A('six-paths', '♾', 'Six Paths', 'Play as six different heroes', 'heroes', 6),
   A('devotion', '📅', 'Daily Devotion', 'Complete 10 challenges', 'challenge', 10),
   A('festival', '🏮', 'Festival Lights', 'Take part in a festival', 'festival', 1),
@@ -72,7 +74,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
 ];
 
 /** Stats that keep their maximum instead of adding up. */
-export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter', 'city']);
+export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter', 'city', 'mastery']);
 
 /** Achievements whose goals are met by `stats` but are not yet in `unlocked`. */
 export function newlyUnlocked(stats: Partial<Record<LifeStat, number>>, unlocked: ReadonlySet<string>): AchievementDef[] {

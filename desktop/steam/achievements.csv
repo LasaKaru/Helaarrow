@@ -31,6 +31,8 @@ api_name,name,description,hidden,progress_stat,goal
 "UNBROKEN","Unbroken","Reach wave 20 in Endless Siege","0","","20"
 "MASTER","Master of the Brush","Raise a hero to level 30","0","","30"
 "LEGEND","Living Legend","Raise a hero to level 40","0","","40"
+"ADEPT","Adept","Reach mastery rank 3 with any weapon or ink","0","","3"
+"GRANDMASTER","Grandmaster","Reach the top mastery rank with any weapon or ink","0","","5"
 "SIX_PATHS","Six Paths","Play as six different heroes","0","","6"
 "DEVOTION","Daily Devotion","Complete 10 challenges","0","","10"
 "FESTIVAL","Festival Lights","Take part in a festival","0","","1"
