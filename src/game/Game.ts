@@ -118,6 +118,7 @@ import { LoadingScreen } from '../ui/LoadingScreen';
 import { PhotoMode } from './PhotoMode';
 import { ColossusEvent, SEAL_ID } from './ColossusEvent';
 import { Festivals, PERAHERA_TARGET } from './Festivals';
+import { Archery } from './Archery';
 import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
@@ -250,6 +251,7 @@ export class Game implements GameContext {
   contracts!: Contracts;
   /** Co-op contracts from the city contract board (README §12.6). */
   bounties!: Bounties;
+  archery!: Archery;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -664,6 +666,7 @@ export class Game implements GameContext {
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
+    this.archery?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -816,6 +819,23 @@ export class Game implements GameContext {
     });
     this.scene.add(this.bounties.group);
     this.bounties.load(this.zone.id);
+    this.archery = new Archery({
+      playerPos: () => self.player.pos,
+      onHorse: () => self.player.vehicle?.spec.kind === 'horse',
+      isCrow: () => self.player.isCrow,
+      toast: (t) => self.hud.toast(t),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      pay: (shards) => self.inventory.addShards(shards),
+      submit: (board, score) => self.postScore(board, score),
+      get effects() { return self.effects; },
+      get audio() { return self.audio; },
+    });
+    this.scene.add(this.archery.group);
+    this.archery.load(this.zone.id);
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -1577,6 +1597,7 @@ export class Game implements GameContext {
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
+    this.archery?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -2016,6 +2037,7 @@ export class Game implements GameContext {
     }
     if (!i.local) return;
     this.festivals.inkImpact(i.pos, i.ink);
+    this.archery.onImpact(i.pos);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
       return;
@@ -3776,6 +3798,7 @@ export class Game implements GameContext {
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
     if (this.state !== 'title') this.bounties.update(dt);
+    if (this.state === 'playing') this.archery.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
     if (playing) {
@@ -4097,6 +4120,7 @@ export class Game implements GameContext {
         return;
       }
       const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
@@ -4306,6 +4330,8 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
+    const contest = this.archery.objective();
+    if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
     this.hud.setObjective(obj);

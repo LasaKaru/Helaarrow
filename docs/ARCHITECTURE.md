@@ -27,6 +27,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   masks.ts              Sanni-mask Yaksha variants and traits
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
+  archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
   story.ts              Seven-act, 36-chapter campaign: steps (trials, counts, viewpoints,
@@ -121,6 +122,7 @@ src/
                         (kit.warmPools → Game heals the wader), bamboo path, ninja village, teahouse, sumo ring
     zones/joseon2.ts    Joseon additions on plinths: hanok guesthouse, kimjang yard, royal tomb, mask-dance yard, ssireum ring
     zones/boats.ts      The Han ferry raft and Yamato's lantern barge (moving kit.platforms you ride), Khmer race boats
+    zones/archery.ts    The archery ranges' targets (with colliders), track, pavilion and judges' stands
     zones/margin.ts     The Margin: floating paper islands (cyl colliders on their tops), paper updrafts
                         (kit.updrafts → World.updraftAt → Player lift), the Scribe's Desk, the Blank
                         Page; kit.sketchAt → Palette.sketch fades the world to pencil toward the edge
@@ -205,6 +207,7 @@ src/
     Harbour.ts          Galle harbour bell, smuggler boat waves, sloop bow cannon
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
+    Archery.ts          Archery rounds: start gate / judge, hit scoring from arrow impacts, bests, leaderboards
     Weather.ts          Weather director (follows shared schedule, lightning)
                         Game.updateSeason → Palette (snow/autumn/spring), World.setSeason (Foliage canopies,
                         frozen water as an ice platform), render/Snow.ts (snow caps on world props), InkPost
