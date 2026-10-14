@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight } from '../../shared/terrain';
+import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight, VILLAGES } from '../../shared/terrain';
 import { buildCity, type CityInfo } from './City';
 import { Foliage } from './Foliage';
 import { Colossi } from './Colossi';
@@ -18,6 +18,7 @@ import { buildLanka } from './zones/lanka';
 import { buildWonders } from './zones/wonders';
 import { buildHighlands } from './zones/highlands';
 import { buildYamato } from './zones/yamato';
+import { buildVillage, type VillageInfo } from './Village';
 import { buildJoseon } from './zones/joseon';
 
 /**
@@ -33,6 +34,7 @@ export class World {
   private readonly kit: ZoneKit;
   /** The zone's secret city: hay carts, viewpoints, street graph, doors. */
   city!: CityInfo;
+  villages: VillageInfo[] = [];
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
@@ -70,6 +72,8 @@ export class World {
     else buildMeadows(this.kit);
     // The zone's secret city (README §12.5).
     this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));
+    // Villages outside the walls (README §12.8).
+    this.villages = VILLAGES[zone.id].map((v) => buildVillage(this.kit, v));
     yield 'Raising the landmarks';
     const near = this.kit.batch.build(true, true);
     near.name = 'landmarks';

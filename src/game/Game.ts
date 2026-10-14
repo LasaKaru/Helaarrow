@@ -57,6 +57,7 @@ import { PETS, PET_GO } from '../../shared/pets';
 import { nearestNode, civilianLook } from '../../shared/civilians';
 import { Wanted } from './Wanted';
 import { Bounties } from './Bounties';
+import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
 import { NOTORIETY } from '../../shared/notoriety';
 import { Voice } from '../audio/Voice';
@@ -235,6 +236,8 @@ export class Game implements GameContext {
   trial!: TrialRunner;
   outposts!: Outposts;
   civilians!: Civilians;
+  /** Villagers in the zone's villages (README §12.8). */
+  villagers!: Villagers;
   stealth!: Stealth;
   pets!: Pets;
   contracts!: Contracts;
@@ -597,6 +600,13 @@ export class Game implements GameContext {
       save: () => self.saveNow(true),
     });
     this.scene.add(this.outposts.group);
+    this.villagers = new Villagers({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      playerPos: () => self.player.pos,
+      bark: (key, pos, voice, speaker, priority, cooldown) => self.bark(key, pos, voice, speaker, priority, cooldown),
+      threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
+    });
+    this.scene.add(this.villagers.group);
     this.civilians = new Civilians({
       get authority() { return self.authority; },
       playerYaw: () => self.player.yaw,
@@ -641,6 +651,7 @@ export class Game implements GameContext {
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
@@ -1518,6 +1529,7 @@ export class Game implements GameContext {
     this.enemies.maskChance = this.zone.id === ZoneId.Lanka ? 0.35 : 0.22;
     this.missions.load(this.zone.id);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
@@ -3707,6 +3719,7 @@ export class Game implements GameContext {
       this.checkCity(dt);
     }
     if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
+    if (this.state !== 'title') this.villagers.update(dt, this.cam.camera.position);
     if (playing) {
       this.stealth.update(dt);
       this.updateHints(dt);

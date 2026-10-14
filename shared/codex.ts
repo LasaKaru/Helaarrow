@@ -78,6 +78,12 @@ const PLACES: [string, string][] = [
   ['Dolmen Field', 'Great capstones balanced on standing stones: tombs raised by chieftains three thousand years before the first palace.'],
   ['The Han River', 'The wide river at the heart of the kingdom, crossed by ferries and watched by herons.'],
   ['Seorak Peaks', 'Granite peaks to the east, their cliffs turned scarlet by maples every autumn.'],
+  ['Shirakawa-gō', 'A mountain village of gassho-zukuri farmhouses, their steep thatched roofs joined like hands in prayer to shed the winter snow. Silkworms are raised in the attics.'],
+  ['Ōmi Lakeside', 'Fishing families and a creaking water wheel on the lake shore. They say a kappa lives in the reeds and bows to anyone who bows first.'],
+  ['Tanada Hamlet', 'Farmhouses among the stepped rice terraces, where every paddy is a mirror for the sky in spring.'],
+  ['Hahoe Folk Village', 'Thatched choga houses and tiled yangban homes in a bend of the river, famous for its mask dance that mocks the nobles.'],
+  ['Andong Yangban Village', 'The tiled houses of scholar-gentry families, with jar terraces of soy and pepper paste glazed by the sun.'],
+  ['Baekdam Hermitage', 'A small mountain hermitage under the granite peaks, where monks copy sutras by lamplight.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [

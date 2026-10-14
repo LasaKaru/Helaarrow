@@ -1,0 +1,232 @@
+import * as THREE from 'three';
+import { toonUnique } from '../render/Materials';
+import { villageHeight, type VillageDef } from '../../shared/terrain';
+import type { ZoneKit } from './zones/kit';
+import { eaveRoof, ridge, stoneLantern, torii } from './zones/eastern';
+
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+const TAU = Math.PI * 2;
+
+/** What the game needs about a built village (villagers, map, missions). */
+export interface VillageInfo {
+  def: VillageDef;
+  y: number;
+  /** Where villagers stand: x, z, facing, and what they are doing there. */
+  spots: { x: number; z: number; yaw: number; kind: 'door' | 'field' | 'well' | 'chat' }[];
+}
+
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A triangular prism roof (gassho-zukuri): ridge along local X, span d, height h. */
+function aFrame(w: number, d: number, h: number): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-d / 2, 0);
+  s.lineTo(d / 2, 0);
+  s.lineTo(0, h);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false });
+  g.translate(0, 0, -w / 2);
+  g.rotateY(Math.PI / 2);
+  return g;
+}
+
+/**
+ * A village (README §12.8): houses round a centre (a shrine and well in
+ * Japan, a great tree and jar terrace in Korea), fields and drying racks
+ * outside the ring, fences, and spots where villagers live their day.
+ */
+export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
+  const y = villageHeight(def.key);
+  const B = k.batch;
+  const p = k.palette;
+  const t = (c: number, b = 0.15): THREE.MeshToonMaterial => p.blend(toonUnique(c), c, 'stone', b);
+  const japanese = def.style === 'gassho' || def.style === 'minka';
+  const m = {
+    thatch: k.mats.thatch, wood: t(0x4a3020, 0.08), woodLight: t(0x8a6a44, 0.1), plaster: t(0xf0e8d8, 0.12), mud: t(0xb89a6a, 0.15),
+    tile: t(0x3c4046, 0.15), stone: t(0x9a968e, 0.3), lacquer: t(0xc8321e, 0.06), black: t(0x1e1a18, 0.05), jar: t(0x5a3420, 0.1),
+    pepper: t(0xc8281e, 0.05), green: t(0x4a7a2e, 0.15), water: k.mats.water, paper: t(0xf4f0e6, 0.08),
+  };
+  const r = rng(def.key.length * 131 + Math.round(def.x * 7 - def.z * 3));
+  const info: VillageInfo = { def, y, spots: [] };
+  const { x: cx, z: cz } = def;
+  k.avoid.push([cx, cz, def.r + 4]);
+
+  // --- The centre --------------------------------------------------------------------------
+  if (japanese) {
+    // A village shrine: a torii, a small hokora on stone, a stone lantern and a well with a bucket.
+    torii(B, m.lacquer, m.black, cx, y, cz - 3.5, 0, 2.8, 3.4);
+    for (const s of [-1, 1]) k.colliders.add({ kind: 'cyl', x: cx + s * 1.4, z: cz - 3.5, r: 0.25, y0: y - 1, y1: y + 3.4 });
+    B.add(BOX, m.stone, cx, y + 0.4, cz, 0, 0, 0, 2.4, 0.8, 2);
+    B.add(BOX, m.wood, cx, y + 1.5, cz, 0, 0, 0, 1.4, 1.4, 1.2);
+    B.add(eaveRoof(1.4, 1.2, 0.7, 0.45, 0.2, 3), m.thatch, cx, y + 2.2, cz);
+    k.colliders.add({ kind: 'box', x: cx, z: cz, hx: 1.2, hz: 1, yaw: 0, y0: y - 1, y1: y + 2.3 });
+    stoneLantern(B, m.stone, k.mats.glow, cx + 2.6, y, cz - 1.5, 0.9);
+    const wx = cx - 4, wz = cz + 2.5;
+    B.add(new THREE.CylinderGeometry(0.9, 0.9, 0.9, 12, 1, true), m.stone, wx, y + 0.45, wz);
+    for (const s of [-1, 1]) B.add(BOX, m.wood, wx + s * 0.9, y + 1.2, wz, 0, 0, 0, 0.12, 2.4, 0.12);
+    B.add(BOX, m.wood, wx, y + 2.4, wz, 0, 0, 0, 2, 0.12, 0.12);
+    k.colliders.add({ kind: 'cyl', x: wx, z: wz, r: 1, y0: y - 1, y1: y + 0.9 });
+    info.spots.push({ x: wx + 1.6, z: wz, yaw: -Math.PI / 2, kind: 'well' });
+  } else {
+    // A great zelkova tree with a straw rope, a sotdae bird pole, and the jangdokdae jar terrace.
+    B.add(new THREE.CylinderGeometry(0.7, 1.1, 5, 10), m.wood, cx, y + 2.5, cz);
+    for (const [dx, dy, dz, rr] of [[0, 7.2, 0, 3.4], [2.2, 6.2, 1, 2.4], [-2, 6.4, -1.2, 2.5], [0.6, 8.6, -0.8, 2]] as const) B.add(new THREE.IcosahedronGeometry(rr, 1), k.mats.foliage, cx + dx, y + dy, cz + dz, 0, 0, 0, 1, 0.75, 1);
+    B.add(new THREE.TorusGeometry(0.95, 0.06, 4, 16), m.thatch, cx, y + 1.6, cz, Math.PI / 2, 0, 0);
+    k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: 1.1, y0: y - 1, y1: y + 5 });
+    B.add(CYL, m.wood, cx + 3, y + 3.5, cz - 2, 0, 0, 0, 0.12, 7, 0.12);
+    B.add(new THREE.ConeGeometry(0.18, 0.6, 6), m.wood, cx + 3, y + 7.2, cz - 2, 0, 0, Math.PI / 2);
+    const jx = cx - 5, jz = cz + 3;
+    B.add(BOX, m.stone, jx, y + 0.3, jz, 0, 0.3, 0, 4.4, 0.6, 2.6);
+    for (let i = 0; i < 9; i++) {
+      const ox = jx - 1.6 + (i % 3) * 1.4 + (r() - 0.5) * 0.3, oz = jz - 0.8 + Math.floor(i / 3) * 0.8;
+      const s = 0.8 + r() * 0.5;
+      B.add(new THREE.SphereGeometry(0.45 * s, 10, 8), m.jar, ox, y + 0.6 + 0.4 * s, oz, 0, 0, 0, 1, 1.25, 1);
+      B.add(new THREE.CylinderGeometry(0.3 * s, 0.3 * s, 0.1, 10), m.jar, ox, y + 0.6 + 0.92 * s, oz);
+    }
+    k.colliders.add({ kind: 'box', x: jx, z: jz, hx: 2.2, hz: 1.3, yaw: 0.3, y0: y - 1, y1: y + 1.4 });
+    info.spots.push({ x: jx, z: jz - 2.2, yaw: 0, kind: 'well' });
+  }
+  info.spots.push({ x: cx + 2, z: cz + 3.4, yaw: Math.PI, kind: 'chat' }, { x: cx + 2.6, z: cz + 2.4, yaw: -Math.PI / 2, kind: 'chat' });
+
+  // --- Houses round the centre ----------------------------------------------------------------
+  const n = def.houses;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + 0.35 + (r() - 0.5) * 0.25;
+    const rad = def.r * (0.62 + r() * 0.12);
+    const hx = cx + Math.sin(a) * rad, hz = cz + Math.cos(a) * rad;
+    const yaw = a + Math.PI; // front faces the centre
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const at = (lx: number, lz: number): [number, number] => [hx + lx * c + lz * s, hz - lx * s + lz * c];
+    const add = (mat: THREE.Material, lx: number, yy: number, lz: number, sx: number, sy: number, sz: number): void => {
+      const [x, z] = at(lx, lz);
+      B.add(BOX, mat, x, yy, z, 0, yaw, 0, sx, sy, sz);
+    };
+    const [dx, dz] = at(0, 4.6);
+    info.spots.push({ x: dx, z: dz, yaw, kind: 'door' });
+    if (def.style === 'gassho') {
+      // Gassho-zukuri: hands joined in prayer — a huge steep thatch roof over a low timber frame.
+      const w = 7, d = 10;
+      add(m.wood, 0, y + 1.2, 0, w, 2.4, d);
+      add(m.paper, 0, y + 1.2, d / 2 + 0.05, w * 0.7, 1.6, 0.05);
+      for (let j = -2; j <= 2; j++) add(m.black, j * 1.2, y + 1.2, d / 2 + 0.08, 0.08, 1.6, 0.05);
+      B.add(aFrame(w + 1.4, d + 1.6, 8), m.thatch, ...pos3(at(0, 0), y + 2.3), 0, yaw + Math.PI / 2, 0);
+      for (const sz of [-1, 1]) {
+        add(m.wood, 0, y + 4.8, sz * (w / 2 + 0.72), 2.6, 3.6, 0.1);
+        add(m.paper, 0, y + 4.6, sz * (w / 2 + 0.75), 1.4, 1, 0.05);
+      }
+      solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + 6);
+    } else if (def.style === 'minka') {
+      // Minka: plaster and timber under a hipped thatch roof with a smoke ridge.
+      const w = 8, d = 6;
+      add(m.plaster, 0, y + 1.4, 0, w, 2.8, d);
+      for (const lx of [-w / 2, -w / 4, 0, w / 4, w / 2]) add(m.wood, lx, y + 1.4, d / 2 + 0.04, 0.2, 2.8, 0.08);
+      add(m.wood, 0, y + 2.75, d / 2 + 0.06, w, 0.18, 0.08);
+      add(m.paper, -w * 0.25, y + 1.3, d / 2 + 0.06, 2.2, 1.6, 0.04);
+      add(m.wood, w * 0.2, y + 1.1, d / 2 + 0.06, 1.4, 2.2, 0.05);
+      B.add(eaveRoof(w, d, 3.2, 1.1, 0.15), m.thatch, ...pos3(at(0, 0), y + 2.8), 0, yaw, 0);
+      ridge(B, m.wood, ...pos3(at(0, 0), y + 5.9), yaw, w - d + 1.2, 0.2);
+      // A veranda (engawa) along the front.
+      add(m.woodLight, 0, y + 0.45, d / 2 + 0.7, w, 0.12, 1.2);
+      solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + 3.8);
+    } else if (def.style === 'choga') {
+      // Choga-jip: low mud walls, a round thatch roof bound with straw rope, inside a stone wall.
+      const w = 6.4, d = 4.6;
+      add(m.mud, 0, y + 1.1, 0, w, 2.2, d);
+      for (const lx of [-w / 2, 0, w / 2]) add(m.wood, lx, y + 1.1, d / 2 + 0.04, 0.22, 2.2, 0.1);
+      add(m.paper, -1.4, y + 1.2, d / 2 + 0.05, 1.2, 1.2, 0.04);
+      add(m.paper, 1.4, y + 1.2, d / 2 + 0.05, 1.2, 1.2, 0.04);
+      B.add(new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI / 2), m.thatch, ...pos3(at(0, 0), y + 2.1), 0, yaw, 0, w / 2 + 0.9, 1.6, d / 2 + 0.9);
+      for (let j = -2; j <= 2; j++) {
+        const [x, z] = at(j * 1.1, 0);
+        B.add(new THREE.TorusGeometry(1, 0.03, 3, 18, Math.PI), m.wood, x, y + 2.1, z, 0, yaw + Math.PI / 2, 0, (d / 2 + 0.9) * 0.98, 1.6, 1);
+      }
+      solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + 3.4);
+      // The doldam: a dry-stone wall round the yard, open toward the centre.
+      for (let j = 0; j < 14; j++) {
+        const ang = (j / 14) * TAU;
+        if (Math.abs(ang - Math.PI) < 0.5) continue;
+        const [x, z] = at(Math.sin(ang) * 5.6, Math.cos(ang) * 4.6 - 0.6);
+        B.add(new THREE.DodecahedronGeometry(0.55, 0), m.stone, x, y + 0.5, z, 0, ang, 0, 1.3, 1, 0.8);
+        k.colliders.add({ kind: 'cyl', x, z, r: 0.55, y0: y - 1, y1: y + 1 });
+      }
+    } else {
+      // Giwa-jip: a tiled hanok on its stone platform, upswept eaves and a painted rafter band.
+      const w = 8, d = 5;
+      add(m.stone, 0, y + 0.3, 0.3, w + 1.4, 0.6, d + 1.8);
+      add(m.plaster, 0, y + 1.9, 0, w, 2.6, d);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(m.wood, sx * (w / 2 + 0.02), y + 1.9, sz * (d / 2 + 0.02), 0.26, 2.6, 0.26);
+      for (const lx of [-w * 0.27, w * 0.27]) {
+        add(m.paper, lx, y + 1.9, d / 2 + 0.06, 1.5, 1.6, 0.04);
+        for (let j = -1; j <= 1; j++) add(m.wood, lx + j * 0.45, y + 1.9, d / 2 + 0.08, 0.05, 1.6, 0.03);
+      }
+      add(m.green, 0, y + 3.3, 0, w + 0.4, 0.3, d + 0.4);
+      B.add(eaveRoof(w, d, 2.3, 1.4, 0.95), m.tile, ...pos3(at(0, 0), y + 3.4), 0, yaw, 0);
+      ridge(B, m.tile, ...pos3(at(0, 0), y + 5.7), yaw, w - d + 1, 0.5);
+      solidBox(k, at(0, 0), w / 2 + 0.7, d / 2 + 0.9, yaw, y, y + 3.3);
+    }
+  }
+
+  // --- Fields, racks and fences outside the ring ------------------------------------------------
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU + 1.1;
+    const fx = cx + Math.sin(a) * (def.r + 6), fz = cz + Math.cos(a) * (def.r + 6);
+    const fy = villageHeight(def.key);
+    const yaw = a;
+    const w = 12, d = 8;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const at = (lx: number, lz: number): [number, number] => [fx + lx * c + lz * s, fz - lx * s + lz * c];
+    if (japanese) {
+      // A flooded rice paddy with rows of green shoots and a low earth bank.
+      B.add(BOX, m.water, fx, fy + 0.06, fz, 0, yaw, 0, w, 0.04, d);
+      for (let row = 0; row < 6; row++) for (let col = 0; col < 9; col++) {
+        const [x, z] = at(-w / 2 + 0.8 + col * 1.3, -d / 2 + 0.8 + row * 1.25);
+        B.add(new THREE.ConeGeometry(0.12, 0.45, 4), m.green, x, fy + 0.28, z);
+      }
+      for (const sz of [-1, 1]) B.add(BOX, m.mud, ...pos3(at(0, sz * (d / 2 + 0.2)), fy + 0.15), 0, yaw, 0, w + 0.8, 0.3, 0.4);
+      // Hazagake: a drying rack hung with rice sheaves.
+      const [rx, rz] = at(0, d / 2 + 1.6);
+      for (const lx of [-4, 0, 4]) B.add(CYL, m.wood, ...pos3(at(lx, d / 2 + 1.6), fy + 1.2), 0, 0, 0, 0.1, 2.4, 0.1);
+      B.add(BOX, m.wood, rx, fy + 2.1, rz, 0, yaw, 0, 8.4, 0.08, 0.08);
+      for (let j = -6; j <= 6; j++) B.add(BOX, m.thatch, ...pos3(at(j * 0.6, d / 2 + 1.6), fy + 1.7), 0, yaw, 0, 0.45, 0.9, 0.3);
+      info.spots.push({ x: fx, z: fz, yaw: yaw + Math.PI, kind: 'field' });
+    } else {
+      // A vegetable field (cabbages and red peppers) and a mat of peppers drying in the sun.
+      B.add(BOX, m.mud, fx, fy + 0.05, fz, 0, yaw, 0, w, 0.1, d);
+      for (let row = 0; row < 5; row++) for (let col = 0; col < 8; col++) {
+        const [x, z] = at(-w / 2 + 1 + col * 1.4, -d / 2 + 1 + row * 1.5);
+        B.add(new THREE.SphereGeometry(0.28, 6, 5), row % 2 ? m.green : m.pepper, x, fy + 0.25, z, 0, 0, 0, 1, 0.7, 1);
+      }
+      const [px, pz] = at(0, d / 2 + 2);
+      B.add(BOX, m.thatch, px, fy + 0.05, pz, 0, yaw, 0, 3, 0.04, 2);
+      for (let j = 0; j < 20; j++) B.add(BOX, m.pepper, px + (r() - 0.5) * 2.6, fy + 0.09, pz + (r() - 0.5) * 1.6, 0, r() * Math.PI, 0, 0.18, 0.06, 0.06);
+      info.spots.push({ x: fx, z: fz, yaw: yaw + Math.PI, kind: 'field' });
+    }
+    // A brushwood fence on the field's far side.
+    for (let j = -6; j <= 6; j++) B.add(BOX, m.woodLight, ...pos3(at(j, -d / 2 - 0.8), fy + 0.5), 0, yaw, 0.1 * (j % 2), 0.1, 1, 0.1);
+    B.add(BOX, m.woodLight, ...pos3(at(0, -d / 2 - 0.8), fy + 0.8), 0, yaw, 0, 13, 0.08, 0.08);
+  }
+  // A water wheel by the lakeside village (Ōmi).
+  if (def.style === 'minka' && def.key === 'omi') {
+    const wx = cx + def.r + 2, wz = cz - 6, wy = villageHeight(def.key);
+    B.add(new THREE.TorusGeometry(2.2, 0.15, 6, 20), m.wood, wx, wy + 2.4, wz, 0, Math.PI / 2, 0);
+    for (let j = 0; j < 8; j++) B.add(BOX, m.wood, wx, wy + 2.4, wz, (j / 8) * Math.PI, Math.PI / 2, 0, 0.12, 4.4, 0.5);
+    B.add(BOX, m.wood, wx, wy + 2.4, wz, 0, 0, Math.PI / 2, 0.3, 1.2, 0.3);
+  }
+  return info;
+}
+
+const pos3 = (p: [number, number], y: number): [number, number, number] => [p[0], y, p[1]];
+
+function solidBox(k: ZoneKit, at: [number, number], hx: number, hz: number, yaw: number, y: number, top: number): void {
+  k.colliders.add({ kind: 'box', x: at[0], z: at[1], hx, hz, yaw, y0: y - 2, y1: top });
+}

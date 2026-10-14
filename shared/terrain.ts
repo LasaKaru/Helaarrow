@@ -147,6 +147,46 @@ export const CITIES: Record<ZoneId, CityDef> = {
   [ZoneId.Joseon]: { key: 'hanyang', name: 'Hanyang', style: 'hanok', x: -250, z: -280, r: 64 },
 };
 
+// --- Villages (README §12.8): small flat sites outside the walls -----------------------------------
+/** gassho: steep A-frame thatch; minka: hipped thatch farmhouses; choga: Korean rounded thatch; giwa: Korean tile-roofed houses. */
+export type VillageStyle = 'gassho' | 'minka' | 'choga' | 'giwa';
+export interface VillageDef {
+  key: string;
+  name: string;
+  style: VillageStyle;
+  x: number;
+  z: number;
+  /** Flat radius; the ground blends back over VILLAGE_BLEND metres. */
+  r: number;
+  houses: number;
+}
+export const VILLAGE_BLEND = 18;
+export const VILLAGES: Record<ZoneId, VillageDef[]> = {
+  [ZoneId.Meadows]: [], [ZoneId.Lanka]: [], [ZoneId.Wonders]: [], [ZoneId.Highlands]: [],
+  [ZoneId.Yamato]: [
+    { key: 'shirakawa', name: 'Shirakawa-gō', style: 'gassho', x: -330, z: 40, r: 22, houses: 7 },
+    { key: 'omi', name: 'Ōmi Lakeside', style: 'minka', x: -50, z: 128, r: 20, houses: 6 },
+    { key: 'tanada', name: 'Tanada Hamlet', style: 'minka', x: -250, z: -232, r: 20, houses: 5 },
+  ],
+  [ZoneId.Joseon]: [
+    { key: 'hahoe', name: 'Hahoe Folk Village', style: 'choga', x: -150, z: 330, r: 24, houses: 8 },
+    { key: 'andong', name: 'Andong Yangban Village', style: 'giwa', x: 180, z: 120, r: 22, houses: 6 },
+    { key: 'baekdam', name: 'Baekdam Hermitage', style: 'giwa', x: 320, z: -60, r: 18, houses: 4 },
+  ],
+};
+/** Plateau heights, filled in once the base height functions exist. */
+const VILLAGE_H: Record<string, number> = {};
+
+function villages(h: number, x: number, z: number, zn: ZoneId): number {
+  for (const v of VILLAGES[zn]) h = flatten(h, x, z, v.x, v.z, v.r, v.r + VILLAGE_BLEND, VILLAGE_H[v.key]);
+  return h;
+}
+
+/** The plateau height of a village (builders and NPC placement). */
+export function villageHeight(key: string): number {
+  return VILLAGE_H[key] ?? 0;
+}
+
 function meadows(x: number, z: number): number {
   return city(meadowsBase(x, z), x, z, ZoneId.Meadows) + rim(x, z);
 }
@@ -164,11 +204,11 @@ function highlands(x: number, z: number): number {
 }
 
 function yamato(x: number, z: number): number {
-  return city(yamatoBase(x, z), x, z, ZoneId.Yamato) + rim(x, z) * 1.3;
+  return city(villages(yamatoBase(x, z), x, z, ZoneId.Yamato), x, z, ZoneId.Yamato) + rim(x, z) * 1.3;
 }
 
 function joseon(x: number, z: number): number {
-  return city(joseonBase(x, z), x, z, ZoneId.Joseon) + rim(x, z) * 1.5;
+  return city(villages(joseonBase(x, z), x, z, ZoneId.Joseon), x, z, ZoneId.Joseon) + rim(x, z) * 1.5;
 }
 
 /** Plateau height for each city: the natural ground at its centre, rounded so the GLSL literal matches. */
@@ -310,6 +350,8 @@ CITY_H[ZoneId.Wonders] = Math.round(wondersBase(CITIES[ZoneId.Wonders].x, CITIES
 CITY_H[ZoneId.Highlands] = Math.round(highlandsBase(CITIES[ZoneId.Highlands].x, CITIES[ZoneId.Highlands].z) * 10) / 10;
 CITY_H[ZoneId.Yamato] = Math.round(yamatoBase(CITIES[ZoneId.Yamato].x, CITIES[ZoneId.Yamato].z) * 10) / 10;
 CITY_H[ZoneId.Joseon] = Math.round(joseonBase(CITIES[ZoneId.Joseon].x, CITIES[ZoneId.Joseon].z) * 10) / 10;
+for (const v of VILLAGES[ZoneId.Yamato]) VILLAGE_H[v.key] = Math.round(yamatoBase(v.x, v.z) * 10) / 10;
+for (const v of VILLAGES[ZoneId.Joseon]) VILLAGE_H[v.key] = Math.round(joseonBase(v.x, v.z) * 10) / 10;
 
 /** The city plateau height in a zone (world builders put streets on it). */
 export function cityHeight(zn: ZoneId): number {
@@ -381,6 +423,9 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[110, -115], [200, -170], [250, -215]],
     [[60, 10], [20, 100], [-10, 170]],
     [[-60, -10], [-160, -40], [-215, 10], [-245, 48]],
+    [[-160, -40], [-250, 0], [-312, 32]],
+    [[20, 100], [-20, 116], [-34, 124]],
+    [[-10, -150], [-120, -190], [-232, -226]],
   ],
   [ZoneId.Joseon]: [
     [[0, -190], [10, -100], [10, 0], [10, 70], [10, 100]],
@@ -389,6 +434,9 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[10, -100], [-60, -110], [-150, -60], [-205, -45]],
     [[-150, -60], [-200, -140], [-225, -215]],
     [[10, 70], [-80, 120], [-150, 200], [-165, 220]],
+    [[-165, 220], [-160, 300], [-152, 310]],
+    [[10, 70], [100, 100], [162, 116]],
+    [[80, -120], [160, -70], [250, -60], [304, -60]],
   ],
 };
 
@@ -418,6 +466,8 @@ export function grassDensity(x: number, z: number): number {
   m *= smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 1.2, roadDistance(x, z));
   const cty = CITIES[zone];
   m *= smoothstep(cty.r - 4, cty.r + 8, Math.hypot(x - cty.x, z - cty.z));
+  // Packed earth in the middle of each village.
+  for (const v of VILLAGES[zone]) m *= smoothstep(v.r * 0.55, v.r * 0.55 + 6, Math.hypot(x - v.x, z - v.z));
   if (zone === ZoneId.Lanka) {
     // Tea terraces are planted with bushes, not grass.
     m *= 1.0 - smoothstep(80, 110, x) * 0.85;
@@ -449,6 +499,14 @@ export function grassDensity(x: number, z: number): number {
 }
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+function villageGlsl(z: ZoneId): string {
+  return VILLAGES[z].map((v) => `h = tFlatten(h, p, vec2(${f(v.x)}, ${f(v.z)}), ${f(v.r)}, ${f(v.r + VILLAGE_BLEND)}, ${f(VILLAGE_H[v.key])});`).join('\n  ');
+}
+
+function villageMaskGlsl(z: ZoneId): string {
+  return VILLAGES[z].map((v) => `m *= smoothstep(${f(v.r * 0.55)}, ${f(v.r * 0.55 + 6)}, length(p - vec2(${f(v.x)}, ${f(v.z)})));`).join('\n    ');
+}
 
 function roadGlsl(z: ZoneId): string {
   const lines: string[] = [];
@@ -553,6 +611,7 @@ float tYamato(vec2 p) {
   h = tFlatten(h, p, vec2(${f(YAMATO.pagoda[0])}, ${f(YAMATO.pagoda[1])}), 24.0, 40.0, 3.0);
   h = tFlatten(h, p, vec2(${f(YAMATO.todaiji[0])}, ${f(YAMATO.todaiji[1])}), 40.0, 62.0, 3.0);
   h = tFlatten(h, p, vec2(${f(YAMATO.field[0])}, ${f(YAMATO.field[1])}), 34.0, 56.0, 4.0);
+  ${villageGlsl(ZoneId.Yamato)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}), ${f(CITIES[ZoneId.Yamato].r)}, ${f(CITY_H[ZoneId.Yamato])}) + tRim(p) * 1.3;
 }
 float tJoseon(vec2 p) {
@@ -568,6 +627,7 @@ float tJoseon(vec2 p) {
   h = tFlatten(h, p, vec2(${f(JOSEON.fortress[0])}, ${f(JOSEON.fortress[1])}), 56.0, 80.0, 6.0);
   h = tFlatten(h, p, vec2(${f(JOSEON.observatory[0])}, ${f(JOSEON.observatory[1])}), 12.0, 24.0, 3.0);
   h = tFlatten(h, p, vec2(${f(JOSEON.dolmens[0])}, ${f(JOSEON.dolmens[1])}), 30.0, 52.0, 3.0);
+  ${villageGlsl(ZoneId.Joseon)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}), ${f(CITIES[ZoneId.Joseon].r)}, ${f(CITY_H[ZoneId.Joseon])}) + tRim(p) * 1.5;
 }
 float tSeg(vec2 p, vec2 a, vec2 b) {
@@ -609,10 +669,12 @@ float grassMask(vec2 p) {
   float cr = uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
   m *= smoothstep(cr - 4.0, cr + 8.0, length(p - cc));
   if (uZone > 4.5) {
+    ${villageMaskGlsl(ZoneId.Joseon)}
     float jr = abs(p.x - (${f(JOSEON.riverX)} + ${f(JOSEON.riverAmp)} * sin(p.y * ${f(JOSEON.riverFreq)})));
     m *= smoothstep(14.0, 20.0, jr);
     m *= max(smoothstep(44.0, 48.0, abs(p.x - ${f(JOSEON.palace[0])})), smoothstep(56.0, 60.0, abs(p.y - ${f(JOSEON.palace[1])})));
   } else if (uZone > 3.5) {
+    ${villageMaskGlsl(ZoneId.Yamato)}
     m *= smoothstep(0.9, 1.05, length(vec2((p.x - ${f(YAMATO.lake[0])}) / ${f(YAMATO.lakeA)}, (p.y - ${f(YAMATO.lake[1])}) / ${f(YAMATO.lakeB)})));
     m *= smoothstep(18.0, 24.0, length(p - vec2(${f(YAMATO.pagoda[0])}, ${f(YAMATO.pagoda[1])})));
     m *= smoothstep(30.0, 36.0, length(p - vec2(${f(YAMATO.todaiji[0])}, ${f(YAMATO.todaiji[1])})));
