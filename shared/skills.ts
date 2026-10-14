@@ -6,7 +6,10 @@
  */
 import { HEROES } from './heroes';
 
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 40;
+/** Prestige stars a hero can earn by going back to level 1 from MAX_LEVEL, and what each is worth. */
+export const MAX_PRESTIGE = 10;
+export const PRESTIGE_BONUS = 0.02;
 
 export type SkillTree = 'bow' | 'ink' | 'wing' | 'hero';
 
@@ -84,18 +87,24 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'quiver', tree: 'bow', name: 'Deep Inkwell', icon: '🫙', text: '+10% maximum ink per rank', ranks: 2, level: 6, requires: 'keen', apply: mul('maxInk', 0.1) },
   { id: 'poise', tree: 'bow', name: 'Poise', icon: '🪶', text: '+25% perfect-draw window per rank', ranks: 2, level: 9, requires: 'quiver', apply: mul('perfectWindow', 0.25) },
   { id: 'volley', tree: 'bow', name: 'Twin Volley', icon: '➶', text: 'Perfect releases loose a second arrow', ranks: 1, level: 14, requires: 'poise', apply: (e) => { e.volley = true; } },
+  { id: 'eagle', tree: 'bow', name: 'Eagle’s Eye', icon: '🦅', text: '+5% damage and +4% critical chance per rank', ranks: 2, level: 32, requires: 'volley', apply: (e, r) => { e.damage *= 1 + 0.05 * r; e.crit += 0.04 * r; } },
+  { id: 'deadeye', tree: 'bow', name: 'Deadeye', icon: '◎', text: 'Perfect-draw window +40%, +10% damage', ranks: 1, level: 38, requires: 'eagle', apply: (e) => { e.perfectWindow *= 1.4; e.damage *= 1.1; } },
   // Ink: marks, reactions and powers.
   { id: 'flow', tree: 'ink', name: 'Ink Flow', icon: '💧', text: '+8% ink regeneration per rank', ranks: 3, level: 1, apply: mul('inkRegen', 0.08) },
   { id: 'potent', tree: 'ink', name: 'Lasting Marks', icon: '◉', text: '+2 s ink marks, +15% reaction damage per rank', ranks: 2, level: 4, requires: 'flow', apply: (e, r) => { e.markTime += 2 * r; e.reactionDamage *= 1 + 0.15 * r; } },
   { id: 'focus', tree: 'ink', name: 'Focus', icon: '✴', text: '-8% power cooldowns per rank', ranks: 2, level: 7, requires: 'potent', apply: (e, r) => { e.cooldown *= 1 - 0.08 * r; } },
   { id: 'siphon', tree: 'ink', name: 'Siphon', icon: '⟲', text: 'Reactions you set off refund 8 ink per rank', ranks: 2, level: 10, requires: 'focus', apply: (e, r) => { e.reactionInk += 8 * r; } },
   { id: 'overflow', tree: 'ink', name: 'Overflow', icon: '⚡', text: 'Reactions charge your ultimate twice as fast', ranks: 1, level: 15, requires: 'siphon', apply: (e) => { e.reactionUlt += 1; } },
+  { id: 'wellspring', tree: 'ink', name: 'Wellspring', icon: '⛲', text: '+10% maximum ink and ink regeneration per rank', ranks: 2, level: 31, requires: 'overflow', apply: (e, r) => { e.maxInk *= 1 + 0.1 * r; e.inkRegen *= 1 + 0.1 * r; } },
+  { id: 'catalyst', tree: 'ink', name: 'Catalyst', icon: '⚗', text: '+30% reaction damage, -10% power cooldowns', ranks: 1, level: 37, requires: 'wellspring', apply: (e) => { e.reactionDamage *= 1.3; e.cooldown *= 0.9; } },
   // Wing: movement and the crow.
   { id: 'stride', tree: 'wing', name: 'Fleet Foot', icon: '👣', text: '+3% move speed per rank', ranks: 3, level: 1, apply: mul('moveSpeed', 0.03) },
   { id: 'lungs', tree: 'wing', name: 'Second Wind', icon: '🌬', text: '+8% stamina per rank', ranks: 3, level: 3, requires: 'stride', apply: mul('stamina', 0.08) },
   { id: 'wing', tree: 'wing', name: 'Swift Wing', icon: '🐦', text: '+8% crow speed per rank', ranks: 2, level: 6, requires: 'lungs', apply: mul('crowSpeed', 0.08) },
   { id: 'grip', tree: 'wing', name: 'Sure Grip', icon: '🧗', text: 'Climbing costs 25% less stamina per rank', ranks: 2, level: 9, requires: 'wing', apply: (e, r) => { e.climbCost *= 1 - 0.25 * r; } },
   { id: 'feather', tree: 'wing', name: 'Featherfall', icon: '🍃', text: 'No fall damage; gliding costs half the stamina', ranks: 1, level: 13, requires: 'grip', apply: (e) => { e.featherfall = true; } },
+  { id: 'tempest', tree: 'wing', name: 'Tempest', icon: '🌪', text: '+5% move speed and +6% crow speed per rank', ranks: 2, level: 33, requires: 'feather', apply: (e, r) => { e.moveSpeed *= 1 + 0.05 * r; e.crowSpeed *= 1 + 0.06 * r; } },
+  { id: 'stormrider', tree: 'wing', name: 'Stormrider', icon: '⛈', text: '+20% stamina, take 8% less damage', ranks: 1, level: 39, requires: 'tempest', apply: (e) => { e.stamina *= 1.2; e.damageTaken *= 0.92; } },
   // Signatures: one per hero, from level 10.
   { id: 'sig-nila', tree: 'hero', hero: 'nila', name: 'Perfect Form', icon: '✒', text: 'Perfect-draw window +40%, +8% damage', ranks: 1, level: 10, apply: (e) => { e.perfectWindow *= 1.4; e.damage *= 1.08; } },
   { id: 'sig-kavi', tree: 'hero', hero: 'kavi', name: 'Bulwark', icon: '🛡', text: 'Take 15% less damage, +10% health', ranks: 1, level: 10, apply: (e) => { e.damageTaken *= 0.85; e.maxHealth *= 1.1; } },
@@ -128,6 +137,8 @@ export function levelForXp(xp: number): number {
 export interface HeroProgress {
   xp: number;
   ranks: Record<string, number>;
+  /** Prestige stars (times this hero went back to level 1 from MAX_LEVEL). */
+  prestige?: number;
 }
 
 export function pointsSpent(p: HeroProgress): number {
@@ -155,6 +166,10 @@ export function canRank(hero: string, p: HeroProgress, id: string): string | nul
 export function skillEffects(hero: string, p: HeroProgress | null): SkillEffects {
   const e = { ...BASE_EFFECTS };
   if (!p) return e;
+  // Each prestige star: a little more damage and health, for good.
+  const stars = Math.min(MAX_PRESTIGE, p.prestige ?? 0);
+  e.damage *= 1 + PRESTIGE_BONUS * stars;
+  e.maxHealth *= 1 + PRESTIGE_BONUS * stars;
   for (const [id, r] of Object.entries(p.ranks)) {
     const s = SKILL_BY_ID[id];
     if (!s || r <= 0 || (s.hero && s.hero !== hero)) continue;
@@ -169,6 +184,7 @@ export function parseHeroProgress(raw: unknown): HeroProgress {
   if (!raw || typeof raw !== 'object') return out;
   const r = raw as Record<string, unknown>;
   out.xp = typeof r.xp === 'number' && Number.isFinite(r.xp) ? Math.max(0, Math.min(xpForLevel(MAX_LEVEL), Math.floor(r.xp))) : 0;
+  if (typeof r.prestige === 'number' && Number.isFinite(r.prestige) && r.prestige > 0) out.prestige = Math.min(MAX_PRESTIGE, Math.floor(r.prestige));
   let budget = levelForXp(out.xp) - 1;
   if (r.ranks && typeof r.ranks === 'object') {
     for (const s of SKILLS) {
@@ -182,6 +198,11 @@ export function parseHeroProgress(raw: unknown): HeroProgress {
     }
   }
   return out;
+}
+
+/** Can this hero prestige now? */
+export function canPrestige(p: HeroProgress): boolean {
+  return levelForXp(p.xp) >= MAX_LEVEL && (p.prestige ?? 0) < MAX_PRESTIGE;
 }
 
 /** XP rewards (README §5.7). */

@@ -248,6 +248,14 @@
     "goal": 30
   },
   {
+    "apiName": "LEGEND",
+    "name": "Living Legend",
+    "description": "Raise a hero to level 40",
+    "hidden": false,
+    "stat": null,
+    "goal": 40
+  },
+  {
     "apiName": "SIX_PATHS",
     "name": "Six Paths",
     "description": "Play as six different heroes",
@@ -266,7 +274,7 @@
   {
     "apiName": "FESTIVAL",
     "name": "Festival Lights",
-    "description": "Take part in Vesak or the Perahera",
+    "description": "Take part in a festival",
     "hidden": false,
     "stat": null,
     "goal": 1

@@ -1,4 +1,4 @@
-import { HERO_IDS, canRank, levelForXp, parseHeroProgress, skillEffects, xpForLevel, MAX_LEVEL, type HeroProgress, type SkillEffects } from '../../shared/skills';
+import { HERO_IDS, canPrestige, canRank, levelForXp, parseHeroProgress, skillEffects, xpForLevel, MAX_LEVEL, type HeroProgress, type SkillEffects } from '../../shared/skills';
 
 const KEY = 'helarrow.heroes.v1';
 
@@ -58,6 +58,21 @@ export class Progression {
     p.ranks[id] = (p.ranks[id] ?? 0) + 1;
     this.save();
     return null;
+  }
+
+  /** Go back to level 1 for a prestige star (README §5.7, F20). */
+  prestige(hero: string): boolean {
+    const p = this.get(hero);
+    if (!canPrestige(p)) return false;
+    p.prestige = (p.prestige ?? 0) + 1;
+    p.xp = 0;
+    p.ranks = {};
+    this.save();
+    return true;
+  }
+
+  stars(hero: string): number {
+    return this.get(hero).prestige ?? 0;
   }
 
   respec(hero: string): void {

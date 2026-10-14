@@ -3533,6 +3533,13 @@ export class Game implements GameContext {
           this.refreshStats();
           render();
         },
+        prestige: () => {
+          if (!this.progression.prestige(hero)) return;
+          this.refreshStats();
+          this.hud.showBanner('PRESTIGE', `${'★'.repeat(this.progression.stars(hero))} · back to level 1, stronger for good`, 4);
+          this.audio.victory();
+          render();
+        },
         close: () => (fromTitle ? this.menu.show('title') : this.resume()),
         click: () => this.audio.ui(),
       }));

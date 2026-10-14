@@ -46,3 +46,22 @@ describe('hero skills', () => {
     expect(parseHeroProgress('x')).toEqual({ xp: 0, ranks: {} });
   });
 });
+
+describe('level cap 40 and prestige', () => {
+  it('has enough skill ranks for every point up to the cap', async () => {
+    const { SKILLS, MAX_LEVEL } = await import('../shared/skills');
+    const shared = SKILLS.filter((s) => !s.hero).reduce((a, s) => a + s.ranks, 0);
+    expect(MAX_LEVEL).toBe(40);
+    expect(shared + 1).toBeGreaterThanOrEqual(MAX_LEVEL - 1);
+  });
+
+  it('prestige stars add a little damage and health and survive saving', async () => {
+    const { skillEffects, parseHeroProgress, canPrestige, xpForLevel, MAX_LEVEL } = await import('../shared/skills');
+    const p = parseHeroProgress({ xp: 0, ranks: {}, prestige: 3 });
+    expect(p.prestige).toBe(3);
+    expect(skillEffects('nila', p).damage).toBeCloseTo(1.06, 5);
+    expect(canPrestige({ xp: xpForLevel(MAX_LEVEL), ranks: {} })).toBe(true);
+    expect(canPrestige({ xp: xpForLevel(MAX_LEVEL - 1), ranks: {} })).toBe(false);
+    expect(parseHeroProgress({ xp: 0, ranks: {}, prestige: 99 }).prestige).toBe(10);
+  });
+});
