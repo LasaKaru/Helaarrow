@@ -6,7 +6,7 @@ const BOX = new THREE.BoxGeometry(1, 1, 1);
 const prangCache = new Map<string, THREE.BufferGeometry>();
 /** An upright half disc (the naga's hood fan), facing local +Z. */
 const HOOD = (() => {
-  const g = new THREE.CylinderGeometry(1.6, 1.6, 0.18, 14, 1, false, Math.PI / 2, Math.PI);
+  const g = new THREE.CylinderGeometry(1.05, 1.05, 0.14, 14, 1, false, Math.PI / 2, Math.PI);
   g.rotateX(Math.PI / 2);
   return g;
 })();
@@ -72,8 +72,8 @@ export function nagaRail(B: GeoBatch, mat: THREE.Material, x0: number, z0: numbe
   const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   B.add(new THREE.CylinderGeometry(0.4, 0.5, 1.6, 8), mat, x0, y + 1.1, z0);
   for (let j = -3; j <= 3; j++) {
-    const lift = 2.4 - Math.abs(j) * 0.25;
-    B.add(new THREE.SphereGeometry(0.32, 8, 6), mat, x0 + rx * j * 0.42 - fx * 0.2, y + lift, z0 + rz * j * 0.42 - fz * 0.2, 0, yaw, 0, 1, 1.2, 0.8);
+    const lift = 2.3 - Math.abs(j) * 0.18;
+    B.add(new THREE.SphereGeometry(0.26, 8, 6), mat, x0 + rx * j * 0.3 - fx * 0.2, y + lift, z0 + rz * j * 0.3 - fz * 0.2, 0, yaw, 0, 1, 1.3, 0.9);
   }
-  B.add(HOOD, mat, x0 - fx * 0.35, y + 1.4, z0 - fz * 0.35, 0, yaw, 0);
+  B.add(HOOD, mat, x0 - fx * 0.45, y + 1.5, z0 - fz * 0.45, 0, yaw, 0);
 }
