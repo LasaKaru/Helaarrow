@@ -90,10 +90,18 @@
   {
     "apiName": "FOUR_LANDS",
     "name": "Lord of the North",
-    "description": "Defeat all four Zone Wardens",
+    "description": "Defeat four Zone Wardens",
     "hidden": false,
     "stat": "STAT_WARDEN",
     "goal": 4
+  },
+  {
+    "apiName": "SIX_LANDS",
+    "name": "Lord of the Eastern Road",
+    "description": "Defeat all six Zone Wardens",
+    "hidden": false,
+    "stat": "STAT_WARDEN",
+    "goal": 6
   },
   {
     "apiName": "GIANT_SLAYER",
@@ -242,7 +250,7 @@
   {
     "apiName": "SIX_PATHS",
     "name": "Six Paths",
-    "description": "Play as all six heroes",
+    "description": "Play as six different heroes",
     "hidden": false,
     "stat": null,
     "goal": 6
@@ -322,10 +330,18 @@
   {
     "apiName": "HIDDEN_CITIES",
     "name": "Hidden Cities",
-    "description": "Discover all four secret cities",
+    "description": "Discover four secret cities",
     "hidden": true,
     "stat": "STAT_CITY",
     "goal": 4
+  },
+  {
+    "apiName": "SIX_CITIES",
+    "name": "Atlas of Cities",
+    "description": "Discover all six secret cities",
+    "hidden": true,
+    "stat": "STAT_CITY",
+    "goal": 6
   },
   {
     "apiName": "HARBOUR_MASTER",

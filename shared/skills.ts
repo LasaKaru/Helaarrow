@@ -107,6 +107,8 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'sig-leela', tree: 'hero', hero: 'leela', name: 'Monsoon Legs', icon: '🌊', text: 'Sprinting costs 25% less stamina, +10% health', ranks: 1, level: 10, apply: (e) => { e.sprintCost *= 0.75; e.maxHealth *= 1.1; } },
   { id: 'sig-ada', tree: 'hero', hero: 'ada', name: 'Deduction', icon: '🔎', text: 'Ink marks last 3 s longer, -10% power cooldowns', ranks: 1, level: 10, apply: (e) => { e.markTime += 3; e.cooldown *= 0.9; } },
   { id: 'sig-isla', tree: 'hero', hero: 'isla', name: 'Ghillie’s Eye', icon: '🦌', text: '+6% critical chance, +10% move speed', ranks: 1, level: 10, apply: (e) => { e.crit += 0.06; e.moveSpeed *= 1.1; } },
+  { id: 'sig-tomoe', tree: 'hero', hero: 'tomoe', name: 'Falling Petal', icon: '🌸', text: 'Perfect-draw window +30%, +8% critical chance', ranks: 1, level: 10, apply: (e) => { e.perfectWindow *= 1.3; e.crit += 0.08; } },
+  { id: 'sig-seoyeon', tree: 'hero', hero: 'seoyeon', name: 'Five Darts', icon: '🎯', text: '+10% damage, -12% power cooldowns', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.cooldown *= 0.88; } },
 ];
 
 export const SKILL_BY_ID: Record<string, SkillDef> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));

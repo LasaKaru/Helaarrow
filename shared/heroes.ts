@@ -104,6 +104,20 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 1.0, build: 1.0, skin: '#f1d0b5', hair: '#b0502a', cape: '#1e4a2a', top: '#e8e0d0', skirt: '#8a1a1a', legs: '#3a3a3a', bow: '#4a3a2a', hairStyle: 'ponytail', outfit: 'skirt', capeStyle: 'long', headgear: 'none' },
     perks: { maxHealth: 1.12, stamina: 1.12 },
   },
+  {
+    id: 'tomoe', name: 'Tomoe', title: 'Onna-Musha of Kyōhana',
+    bio: 'Tomoe draws the great asymmetric yumi from horseback, and her arrows are said to split falling petals. She keeps the castle town’s gates while its lord is away at war.',
+    perkText: '+12% damage, +6% draw speed.',
+    look: { ...base, height: 1.01, build: 1.0, skin: '#f1d0b5', hair: '#111111', cape: '#c8321e', top: '#f4f0e6', skirt: '#1e2a5a', legs: '#2a2a2a', bow: '#1e1a18', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'scarf', headgear: 'circlet' },
+    perks: { damage: 1.12, drawSpeed: 1.06 },
+  },
+  {
+    id: 'seoyeon', name: 'Seo-yeon', title: 'Royal Archer of Hanyang',
+    bio: 'Seo-yeon won the king’s archery contest with a horn bow no longer than her arm, and has guarded the palace gate ever since. She can loose five darts before the first lands.',
+    perkText: '+14% draw speed, +10% ink regeneration.',
+    look: { ...base, height: 0.99, build: 0.95, skin: '#f1d0b5', hair: '#111111', cape: '#2a5aa8', top: '#7ab8a0', skirt: '#c8321e', legs: '#f4f0e6', bow: '#6a3a1e', hairStyle: 'long', outfit: 'skirt', capeStyle: 'long', headgear: 'hat' },
+    perks: { drawSpeed: 1.14, inkRegen: 1.1 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {
