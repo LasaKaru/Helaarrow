@@ -1010,7 +1010,12 @@ export class Game implements GameContext {
       resolve: (pos) => { self.world.colliders.resolve(pos, 0.35, 1.7); },
       enemies: () => self.enemies.enemies.values(),
       arrow: (o, v) => self.arrows.fire(o, v, 0, 1, false, false, false, 'ally'),
-      hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
+      hit: (e, dmg, dir, ink) => self.damageEnemy(e.id, dmg, ink ?? 0, false, dir),
+      healPlayer: (f) => { self.player.heal(self.player.maxHealth * f); self.effects.ring(self.player.pos, 1.6, 0x2ea84a, 0.6); },
+      snare: (pos, r) => { self.enemies.zones.push({ pos: pos.clone(), radius: r, until: self.time + 5 }); self.effects.ring(pos, r, 0x2ea84a, 0.8); },
+      downed: () => self.player.downed,
+      revive: () => self.player.revive(),
+      announce: (a, b) => self.hud.showBanner(a, b, 3),
       setAway: (id, away) => { if (away) self.missions.away.add(id); else self.missions.away.delete(id); },
       bark: (pos, key, speaker) => self.bark(key, pos, 'ally', speaker, 1, key === 'spot' ? 14 : 8),
       level: () => self.progression.level(self.settings.hero),
@@ -2226,6 +2231,8 @@ export class Game implements GameContext {
         const crit = Math.random() < BASE_CRIT + this.player.skills.crit + this.mastery.weaponCrit.bow;
         const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum());
         this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
+        const struck = this.enemies.enemies.get(i.enemyId);
+        if (struck) this.allies?.focus(struck);
         this.hud.hitMarker(i.head);
         if (i.head) {
           this.story.onEvent('headshot');
@@ -2404,6 +2411,7 @@ export class Game implements GameContext {
     const crit = this.weaponCrit(def);
     const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) : 1) });
     this.lastStrike.set(e.id, [def.id]);
+    this.allies?.focus(e);
     // Mask-breaking heavies count as head blows so they crack Sanni masks.
     this.damageEnemy(e.id, dmg, 9, heavy && !!def.maskBreaker, dir);
     if (this.authority && e.alive) {
@@ -2486,6 +2494,7 @@ export class Game implements GameContext {
     const strike = this.lastStrike.get(e.id);
     this.lastStrike.delete(e.id);
     if (strike && (by === this.localId || by === '') && !this.tutorial.active) this.creditMastery(strike);
+    if (by === this.localId || by === '') this.allies?.onPlayerKill();
     this.effects.splat(e.pos, 1.3 * e.def.scale, e.kind === EnemyKind.Warden ? 0xb5121b : 0x111111);
     if (by === this.localId || by === '') this.hud.hitMarker(true, true);
     // Last Yaksha of a wave, or the Warden: a beat of slow motion.
@@ -3726,7 +3735,11 @@ export class Game implements GameContext {
         },
         close: () => (fromTitle ? this.menu.show('title') : this.resume()),
         click: () => this.audio.ui(),
-      }, this.profile.mastery));
+      }, this.profile.mastery, {
+        roster: this.allies.roster(),
+        chosen: this.allies.favourite,
+        choose: (id) => { this.allies.choose(id); render(); },
+      }));
     };
     render();
   }
@@ -4508,7 +4521,8 @@ export class Game implements GameContext {
     const inWar = this.siege.mode === 'war';
     const inHunt = this.siege.mode === 'wanted';
     const alliesUp = !inWar && !inHunt && [...this.remotes.values()].some((r) => !r.downed);
-    const wait = inWar ? RESPAWN_TIME : inHunt ? WANTED_RESPAWN : alliesUp ? 25 : 3.5;
+    // A bonded companion (F30) gets a moment to reach you before you respawn.
+    const wait = inWar ? RESPAWN_TIME : inHunt ? WANTED_RESPAWN : alliesUp ? 25 : this.allies.canRevive() ? 7 : 3.5;
     const left = Math.max(0, wait - p.downedTime);
     this.hud.setDowned(alliesUp ? `DOWN — an ally can revive you (${Math.ceil(left)}s)` : `Respawning in ${Math.ceil(left)}…`);
     if (left <= 0) {

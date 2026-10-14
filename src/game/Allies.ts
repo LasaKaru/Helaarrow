@@ -6,8 +6,10 @@ import { ZoneId } from '../../shared/terrain';
 import { ARROW_GRAVITY, solveLaunchAngle } from '../../shared/rules';
 import { dampAngle } from '../core/math';
 import type { Yaksha } from '../ai/Yaksha';
+import { ABILITIES, BOND, bondLevel, bondStats, parseBonds } from '../../shared/companions';
 
 const KEY = 'helarrow.allies.v1';
+const BOND_KEY = 'helarrow.allyBond.v1';
 
 /** Act V allies: who, where they live, and the side mission that wins their trust. */
 export const ALLIES: Record<string, { zone: ZoneId; mission: string; name: string }> = {
@@ -32,7 +34,14 @@ export interface AllyHost {
   enemies(): Iterable<Yaksha>;
   /** Cosmetic arrow. */
   arrow(origin: THREE.Vector3, vel: THREE.Vector3): void;
-  hit(e: Yaksha, dmg: number, dir: THREE.Vector3): void;
+  hit(e: Yaksha, dmg: number, dir: THREE.Vector3, ink?: number): void;
+  /** Companion upgrades (F30): heal the player by a share of max health, root Yakshas round a point. */
+  healPlayer(frac: number): void;
+  snare(pos: THREE.Vector3, radius: number): void;
+  downed(): boolean;
+  revive(): void;
+  /** A banner line: bond level-ups, abilities, revives. */
+  announce(title: string, sub: string): void;
   /** The giver stays home (hidden) while following you. */
   setAway(id: string, away: boolean): void;
   bark(pos: THREE.Vector3, key: 'cheer' | 'spot', speaker: string): void;
@@ -51,7 +60,12 @@ interface Companion {
   cool: number;
   draw: number;
   target: Yaksha | null;
-  flights: { e: Yaksha; t: number; dmg: number; dir: THREE.Vector3 }[];
+  flights: { e: Yaksha; t: number; dmg: number; dir: THREE.Vector3; ink?: number }[];
+  /** Ability cooldown, revive progress. */
+  abilityT: number;
+  reviveT: number;
+  /** Next arrow is a Petal Shot (triple damage). */
+  crit: boolean;
 }
 
 /**
@@ -64,6 +78,12 @@ export class Allies {
   readonly group = new THREE.Group();
   private recruited = new Set<string>();
   private comp: Companion | null = null;
+  /** Bond XP per ally, the ally taken along everywhere, and the revive cooldown. */
+  private bonds: Record<string, number> = {};
+  favourite: string | null = null;
+  private reviveCd = 0;
+  /** The player's last target: the companion shoots at it too. */
+  private focusOn: Yaksha | null = null;
 
   /** Lip movement for the companion's lines. */
   talk(id: string, seconds: number): void {
@@ -74,6 +94,62 @@ export class Allies {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
       if (Array.isArray(raw)) for (const v of raw) if (typeof v === 'string' && v in ALLIES) this.recruited.add(v);
+      const b = JSON.parse(localStorage.getItem(BOND_KEY) ?? '{}') as { bonds?: unknown; fav?: unknown };
+      this.bonds = parseBonds(b?.bonds, Object.keys(ALLIES));
+      if (typeof b?.fav === 'string' && b.fav in ALLIES) this.favourite = b.fav;
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Recruited allies with their bond (for the companions panel). */
+  roster(): { id: string; name: string; xp: number; level: number }[] {
+    return Object.keys(ALLIES).filter((k) => this.recruited.has(k)).map((k) => ({ id: k, name: ALLIES[k].name, xp: this.bonds[k] ?? 0, level: bondLevel(this.bonds[k] ?? 0) }));
+  }
+
+  /** Take this ally along into every zone (null: each zone's own ally). */
+  choose(id: string | null): void {
+    this.favourite = id && this.recruited.has(id) ? id : null;
+    this.saveBonds();
+  }
+
+  /** The player struck a Yaksha: the companion turns on it too. */
+  focus(e: Yaksha): void {
+    this.focusOn = e;
+  }
+
+  /** The player banished a Yaksha with the companion at their side. */
+  onPlayerKill(): void {
+    if (this.comp) this.addBond(this.comp.id, 1);
+  }
+
+  /** Will the companion pull the player up if they fall right now? */
+  canRevive(): boolean {
+    const c = this.comp;
+    return !!c && bondLevel(this.bonds[c.id] ?? 0) >= BOND.reviveAt && this.reviveCd <= 0;
+  }
+
+  private addBond(id: string, n: number): void {
+    const before = bondLevel(this.bonds[id] ?? 0);
+    this.bonds[id] = (this.bonds[id] ?? 0) + n;
+    const after = bondLevel(this.bonds[id]);
+    if (after > before) {
+      const ab = ABILITIES[id];
+      const extra = after === BOND.abilityAt && ab ? ` · new ability: ${ab.name} — ${ab.text}` : after === BOND.reviveAt ? ' · will pull you up when you fall' : '';
+      this.host.announce(`${ALLIES[id].name.toUpperCase()} · BOND ${after}`, `Arrows hit harder and come faster${extra}`);
+    }
+    this.saveBondsSoon();
+  }
+
+  private saveT = 0;
+  private saveBondsSoon(): void {
+    if (this.saveT) return;
+    this.saveT = window.setTimeout(() => { this.saveT = 0; this.saveBonds(); }, 2000);
+  }
+
+  private saveBonds(): void {
+    try {
+      localStorage.setItem(BOND_KEY, JSON.stringify({ bonds: this.bonds, fav: this.favourite }));
     } catch {
       /* ignore */
     }
@@ -101,7 +177,10 @@ export class Allies {
   }
 
   update(dt: number): void {
-    const want = this.host.active() ? Object.keys(ALLIES).find((k) => ALLIES[k].zone === this.host.zone() && this.recruited.has(k) && !this.host.needed(k)) ?? null : null;
+    // The chosen companion follows you everywhere; otherwise each zone's own ally does.
+    const fav = this.favourite && this.recruited.has(this.favourite) && !this.host.needed(this.favourite) ? this.favourite : null;
+    const want = this.host.active() ? fav ?? Object.keys(ALLIES).find((k) => ALLIES[k].zone === this.host.zone() && this.recruited.has(k) && !this.host.needed(k)) ?? null : null;
+    this.reviveCd = Math.max(0, this.reviveCd - dt);
     if (want !== (this.comp?.id ?? null)) {
       this.dismiss();
       if (want) this.summon(want);
@@ -116,8 +195,25 @@ export class Allies {
     if (dGoal > 60 && !o.away) {
       c.pos.set(gx, this.host.groundAt(gx, gz, o.pos.y + 1), gz);
     }
-    // Pick a target.
+    // Revive (bond 4): run to a fallen player and pull them up.
+    if (this.host.downed() && this.canRevive()) {
+      const d = Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z);
+      if (d > 10) c.pos.set(o.pos.x - 2, this.host.groundAt(o.pos.x - 2, o.pos.z, o.pos.y + 1), o.pos.z);
+      c.yaw = Math.atan2(o.pos.x - c.pos.x, o.pos.z - c.pos.z);
+      if (d > 1.4) {
+        c.pos.x += Math.sin(c.yaw) * 7 * dt;
+        c.pos.z += Math.cos(c.yaw) * 7 * dt;
+      } else if ((c.reviveT += dt) >= BOND.reviveTime) {
+        c.reviveT = 0;
+        this.reviveCd = BOND.reviveCooldown;
+        this.host.revive();
+        this.host.announce('REVIVED', `${ALLIES[c.id].name} pulled you back up`);
+      }
+    } else c.reviveT = 0;
+    // Pick a target: the player's own target first.
     if (!c.target?.alive) c.target = null;
+    if (this.focusOn && this.focusOn.alive && this.focusOn.pos.distanceTo(c.pos) < 40) c.target = this.focusOn;
+    if (!this.focusOn?.alive) this.focusOn = null;
     if (!c.target) {
       let bd = 28;
       for (const e of this.host.enemies()) {
@@ -139,6 +235,8 @@ export class Allies {
         c.draw = Math.min(1, c.draw + dt / 0.55);
         if (c.draw >= 1) this.loose(c, t);
       }
+      c.abilityT -= dt;
+      if (c.abilityT <= 0 && bondLevel(this.bonds[c.id] ?? 0) >= BOND.abilityAt) this.ability(c, t);
       if (t.pos.distanceTo(c.pos) > 40) c.target = null;
     } else {
       c.draw = Math.max(0, c.draw - dt * 3);
@@ -159,8 +257,11 @@ export class Allies {
       if (f.t > 0) continue;
       c.flights.splice(i, 1);
       if (f.e.alive) {
-        this.host.hit(f.e, f.dmg, f.dir);
-        if (!f.e.alive) this.host.bark(c.pos.clone().setY(c.pos.y + 2.1), 'cheer', `ally-${c.id}`);
+        this.host.hit(f.e, f.dmg, f.dir, f.ink);
+        if (!f.e.alive) {
+          this.host.bark(c.pos.clone().setY(c.pos.y + 2.1), 'cheer', `ally-${c.id}`);
+          this.addBond(c.id, 1);
+        }
       }
     }
     // Animate.
@@ -178,9 +279,48 @@ export class Allies {
     c.model.update(a, new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw)), c.draw > 0.2);
   }
 
-  private loose(c: Companion, t: Yaksha): void {
+  /** The ally's own ability (bond 2+), every twenty seconds in a fight. */
+  private ability(c: Companion, t: Yaksha): void {
+    const ab = ABILITIES[c.id];
+    if (!ab) return;
+    c.abilityT = BOND.abilityCooldown;
+    const near = (r: number): Yaksha[] => [...this.host.enemies()].filter((e) => e.alive && !e.removed && e.pos.distanceTo(t.pos) < r);
+    switch (ab.kind) {
+      case 'volley': {
+        if (c.id === 'seoyeon') for (let i = 0; i < 5; i++) this.loose(c, t, 0.45, i * 0.12);
+        else {
+          const ts = [...this.host.enemies()].filter((e) => e.alive && !e.removed && e.pos.distanceTo(c.pos) < 32).sort((a, b) => a.pos.distanceTo(c.pos) - b.pos.distanceTo(c.pos)).slice(0, 3);
+          for (const e of ts) this.loose(c, e, 1);
+        }
+        break;
+      }
+      case 'heal':
+        this.host.healPlayer(c.id === 'karma' ? 0.33 : 0.2);
+        break;
+      case 'mark':
+        this.loose(c, t, 1, 0, 2);
+        break;
+      case 'snare':
+        this.host.snare(t.pos, 6);
+        break;
+      case 'crit':
+        c.crit = true;
+        c.cool = 0;
+        break;
+      case 'burst':
+        for (const e of near(5)) this.loose(c, e, 0.9);
+        break;
+    }
+    this.host.announce(ab.name.toUpperCase(), `${ALLIES[c.id].name}: ${ab.text}`);
+  }
+
+  private loose(c: Companion, t: Yaksha, mul = 1, delay = 0, ink?: number): void {
     c.draw = 0;
-    c.cool = 1.5 + Math.random() * 0.6;
+    c.cool = (1.5 + Math.random() * 0.6) * bondStats(bondLevel(this.bonds[c.id] ?? 0)).interval;
+    if (c.crit && mul === 1 && !ink) {
+      c.crit = false;
+      mul = 3;
+    }
     const from = c.pos.clone().setY(c.pos.y + 1.45);
     const aim = t.pos.clone().setY(t.pos.y + 1.3 * t.def.scale);
     const flat = Math.hypot(aim.x - from.x, aim.z - from.z);
@@ -189,8 +329,8 @@ export class Allies {
     const dir = new THREE.Vector3(aim.x - from.x, 0, aim.z - from.z).normalize();
     const vel = dir.clone().multiplyScalar(Math.cos(ang) * speed).setY(Math.sin(ang) * speed);
     this.host.arrow(from, vel);
-    const dmg = Math.round(48 + this.host.level() * 4);
-    c.flights.push({ e: t, t: flat / (Math.cos(ang) * speed), dmg, dir });
+    const dmg = Math.round((48 + this.host.level() * 4) * bondStats(bondLevel(this.bonds[c.id] ?? 0)).damage * mul);
+    c.flights.push({ e: t, t: delay + flat / (Math.cos(ang) * speed), dmg, dir, ink });
   }
 
   private summon(id: string): void {
@@ -201,7 +341,7 @@ export class Allies {
     const o = this.host.player();
     const pos = new THREE.Vector3(o.pos.x - 2, 0, o.pos.z - 2);
     pos.y = this.host.groundAt(pos.x, pos.z, o.pos.y + 1);
-    this.comp = { id, model, anim: defaultAnimInput((x, z) => this.host.groundAt(x, z, pos.y + 1)), pos, yaw: o.yaw, speed: 0, cool: 1, draw: 0, target: null, flights: [] };
+    this.comp = { id, model, anim: defaultAnimInput((x, z) => this.host.groundAt(x, z, pos.y + 1)), pos, yaw: o.yaw, speed: 0, cool: 1, draw: 0, target: null, flights: [], abilityT: 6, reviveT: 0, crit: false };
     this.host.setAway(id, true);
   }
 

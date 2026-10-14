@@ -2,6 +2,7 @@ import { h } from './dom';
 import { HEROES, heroById } from '../../shared/heroes';
 import { SKILLS, canPrestige, canRank, levelForXp, pointsFree, xpForLevel, MAX_LEVEL, MAX_PRESTIGE, PRESTIGE_BONUS, type SkillTree } from '../../shared/skills';
 import type { Progression } from '../game/Progression';
+import { ABILITIES, BOND, BOND_MAX, BOND_THRESHOLDS, bondFraction } from '../../shared/companions';
 import { MASTERY_MAX, MASTERY_THRESHOLDS, MASTERY_TRACKS, masteryFraction, masteryRank, masteryTitles } from '../../shared/mastery';
 
 const TREES: [SkillTree, string, string][] = [
@@ -11,7 +12,7 @@ const TREES: [SkillTree, string, string][] = [
 ];
 
 /** Hero skill trees (README §5.7): level, XP bar, points and three trees plus a signature. */
-export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}): HTMLElement {
+export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}, companions?: CompanionsInfo): HTMLElement {
   const def = heroById(hero);
   const p = prog.get(hero);
   const level = levelForXp(p.xp);
@@ -49,6 +50,7 @@ export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id
         ...SKILLS.filter((s) => s.tree === tree).map((s) => node(s.id)))),
       sig ? h('div', { class: 'tree sig' }, h('h3', { text: 'Signature' }), h('p', { class: 'small', text: `${def.name} only` }), node(sig.id)) : null),
     masteryBlock(mastery),
+    companions ? companionsBlock(companions, act.click) : null,
     h('p', { class: 'small', text: 'Earn XP by banishing Yakshas, setting off ink reactions, reclaiming banners and finishing missions and chapters. Each hero levels on their own; switch heroes in Heroes & Wardrobe.' }),
     h('div', { class: 'stack row-end' },
       canPrestige(p) && act.prestige ? h('button', { class: 'btn', title: `Back to level 1 for a prestige star: +${Math.round(PRESTIGE_BONUS * 100)}% damage and health for good`, onclick: () => { act.click(); act.prestige!(); } }, `Prestige ★ (${(p.prestige ?? 0) + 1}/${MAX_PRESTIGE})`) : null,
@@ -73,4 +75,35 @@ function masteryBlock(counts: Readonly<Record<string, number>>): HTMLElement {
     h('h3', { text: 'Mastery' }),
     h('p', { class: 'small', text: `The weapon or ink that lands the last blow learns from it. Every hero shares these.${titles.length ? ` Titles: ${titles.join(', ')}` : ''}` }),
     h('div', { class: 'mastery-grid' }, ...MASTERY_TRACKS.map(row)));
+}
+
+export interface CompanionsInfo {
+  roster: { id: string; name: string; xp: number; level: number }[];
+  chosen: string | null;
+  choose(id: string | null): void;
+}
+
+/** Companion upgrades (F30): bond with each recruited ally, and who to take along. */
+function companionsBlock(c: CompanionsInfo, click: () => void): HTMLElement {
+  const row = (a: CompanionsInfo['roster'][number]): HTMLElement => {
+    const ab = ABILITIES[a.id];
+    const next = a.level >= BOND_MAX ? null : BOND_THRESHOLDS[a.level];
+    const lines = [
+      next ? `Bond ${a.level} · ${a.xp} / ${next} banished together` : `Bond ${a.level} · inseparable`,
+      ab ? `${a.level >= BOND.abilityAt ? '' : `Bond ${BOND.abilityAt}: `}${ab.name} — ${ab.text}` : '',
+      a.level >= BOND.reviveAt ? 'Pulls you up when you fall' : `Bond ${BOND.reviveAt}: pulls you up when you fall`,
+    ];
+    const me = c.chosen === a.id;
+    return h('div', { class: `mastery${me ? ' top' : ''}` },
+      h('span', { class: 'skill-icon', text: me ? '★' : '☆' }),
+      h('span', { class: 'skill-body' },
+        h('b', { text: a.name }),
+        ...lines.filter(Boolean).map((t) => h('small', { text: t })),
+        h('span', { class: 'mbar' }, h('i', { style: `width:${Math.round(bondFraction(a.xp) * 100)}%` })),
+        h('button', { class: 'btn ghost small', onclick: () => { click(); c.choose(me ? null : a.id); } }, me ? 'Stop taking along' : 'Take along everywhere')));
+  };
+  return h('div', { class: 'mastery-block' },
+    h('h3', { text: 'Companions' }),
+    h('p', { class: 'small', text: c.roster.length ? 'Allies grow closer as you banish Yakshas together. The one you take along follows you into every zone; otherwise each zone’s own ally joins you there.' : 'Finish a city ally’s side mission and they will fight beside you.' }),
+    c.roster.length ? h('div', { class: 'mastery-grid' }, ...c.roster.map(row)) : null);
 }

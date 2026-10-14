@@ -27,6 +27,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   masks.ts              Sanni-mask Yaksha variants and traits
   families.ts           eastern enemy families per zone: names, colours, head style, trait tuning
   mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
+  companions.ts         companion bond levels, stats, abilities and revive tuning
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -208,7 +209,7 @@ src/
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
-    Allies.ts           Recruited city allies following and fighting beside you (solo)
+    Allies.ts           Recruited city allies following and fighting beside you (solo): bonds, abilities, revives, focus, the chosen companion
     Villagers.ts        Village people: field work, chatting, doorways; greet the player, cower near Yakshas
     Hints.ts            Field-guide cards shown once per situation
     Tactics.ts          Whistle and thrown-stone distractions, ink stains, alarm bells
