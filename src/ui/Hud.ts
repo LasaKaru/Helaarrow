@@ -74,6 +74,8 @@ export class Hud {
   private readonly comboEl: HTMLDivElement;
   private readonly omenChip: HTMLDivElement;
   private readonly warBar: HTMLDivElement;
+  private readonly huntBar: HTMLDivElement;
+  private huntKey = '';
   readonly streamWidget: HTMLDivElement;
   private warKey = '';
   private readonly levelFill: HTMLDivElement;
@@ -147,9 +149,10 @@ export class Hud {
     this.comboEl = h('div', { class: 'combo hidden' });
     this.omenChip = h('div', { class: 'omen-chip hidden' });
     this.warBar = h('div', { class: 'warbar hidden' });
+    this.huntBar = h('div', { class: 'huntbar hidden' });
     this.streamWidget = h('div', { class: 'stream-widget hidden' });
     this.root.append(this.streamWidget);
-    this.root.append(this.weatherChip, this.comboEl, this.omenChip, this.warBar);
+    this.root.append(this.weatherChip, this.comboEl, this.omenChip, this.warBar, this.huntBar);
     this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
@@ -367,6 +370,24 @@ export class Hud {
     this.warKey = key;
     const site = (o: number, p: number, i: number): string => `<span class="war-site o${o}" style="--p:${Math.round(Math.abs(p) * 100)}%;--c:${p >= 0 ? '#1e3bd6' : '#b5121b'}">${'ABC'[i] ?? i + 1}</span>`;
     this.warBar.innerHTML = `<b class="t0${w.myTeam === 0 ? ' me' : ''}">BLUE ${Math.floor(w.score[0])}</b>${w.owners.map((o, i) => site(o, w.progress[i], i)).join('')}<b class="t1${w.myTeam === 1 ? ' me' : ''}">${Math.floor(w.score[1])} CRIMSON</b><span class="war-time">${m}:${String(s).padStart(2, '0')}</span>`;
+  }
+
+  /**
+   * Wanted: your target's proximity compass (band, and a bearing once close),
+   * how near your own hunter is, your score and the clock.
+   */
+  setHunt(w: { target: string | null; band: string; bearing: number | null; hunted: string; score: number; rank: string; time: number } | null): void {
+    this.huntBar.classList.toggle('hidden', !w);
+    if (!w) return;
+    const m = Math.floor(w.time / 60), s = Math.floor(w.time % 60);
+    const bearing = w.bearing === null ? null : Math.round(w.bearing / 15) * 15;
+    const key = `${w.target}|${w.band}|${bearing}|${w.hunted}|${w.score}|${w.rank}|${m}:${s}`;
+    if (key === this.huntKey) return;
+    this.huntKey = key;
+    const arrow = bearing === null ? '' : `<span class="hunt-arrow" style="transform:rotate(${bearing}deg)">▲</span>`;
+    const target = w.target ? `<span class="hunt-target band-${w.band}">◎ ${tr('Target')}: <b>${w.target}</b> · ${tr(w.band === 'here' ? 'Close enough to touch' : w.band === 'close' ? 'Close' : w.band === 'near' ? 'Near' : 'Far')}${arrow}</span>` : `<span class="hunt-target">${tr('Waiting for a contract…')}</span>`;
+    const hunted = w.hunted === 'far' || !w.hunted ? '' : `<span class="hunt-hunted band-${w.hunted}">⚠ ${tr(w.hunted === 'here' ? 'Your hunter is upon you' : 'Your hunter is close')}</span>`;
+    this.huntBar.innerHTML = `${target}${hunted}<span class="hunt-score">${w.score} · ${w.rank}</span><span class="war-time">${m}:${String(s).padStart(2, '0')}</span>`;
   }
 
   /** Endless Siege curses in play and the score multiplier. */

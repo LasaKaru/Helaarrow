@@ -55,6 +55,7 @@ export class RemotePlayer {
     private readonly vehicleOf: (driver: string) => Vehicle | null = () => null,
   ) {
     this.model = new HeroModel(look);
+    this.ownLook = look;
     this.pet = look.pet ?? 'none';
     this.petOutfit = look.petOutfit ?? 'none';
     this.model.addTo(scene);
@@ -98,6 +99,18 @@ export class RemotePlayer {
       this.yaw = s.y;
     }
     this.lastState = s;
+  }
+
+  /**
+   * Wanted: dress as a townsperson (null restores the player's own look).
+   * The nameplate is then hidden, or shown as a target mark.
+   */
+  plate: 'name' | 'hidden' | 'target' = 'name';
+  private ownLook: PlayerLook;
+  disguise(look: PlayerLook | null): void {
+    this.model.applyLook(look ?? this.ownLook);
+    this.model.rig.socketL.visible = !look;
+    this.plate = look ? 'hidden' : 'name';
   }
 
   /** Banner War team colour on the nameplate (-1 none). */
@@ -214,12 +227,13 @@ export class RemotePlayer {
     }
     // Nameplate.
     const p = this.pos.clone().setY(this.pos.y + (crow ? 1.2 : 2.1)).project(camera);
-    const visible = p.z < 1 && p.z > -1 && !this.spectator;
+    const visible = p.z < 1 && p.z > -1 && !this.spectator && this.plate !== 'hidden';
     this.label.style.display = visible ? 'block' : 'none';
     if (visible) {
       this.label.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px)`;
       this.label.classList.toggle('downed', this.downed);
-      this.label.textContent = this.downed ? `${this.name} — DOWN (hold E)` : this.name;
+      this.label.classList.toggle('target-mark', this.plate === 'target');
+      this.label.textContent = this.plate === 'target' ? '◎ TARGET' : this.downed ? `${this.name} — DOWN (hold E)` : this.name;
     }
     this.bubbleT = Math.max(0, this.bubbleT - dt);
     const showBubble = visible && this.bubbleT > 0;

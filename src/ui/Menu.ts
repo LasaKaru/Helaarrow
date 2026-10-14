@@ -327,7 +327,8 @@ export class Menu {
     const mode = h('select', { class: 'field' },
       h('option', { value: 'campaign', text: 'Campaign' }),
       h('option', { value: 'endless', text: 'Endless Siege' }),
-      h('option', { value: 'war', text: 'Banner War (PvP, teams)' })) as HTMLSelectElement;
+      h('option', { value: 'war', text: 'Banner War (PvP, teams)' }),
+      h('option', { value: 'wanted', text: 'Wanted (PvP, hide and hunt)' })) as HTMLSelectElement;
     const zone = h('select', { class: 'field' }, ...Object.values(ZONES).map((z) =>
       h('option', { value: String(z.id), text: z.name, selected: z.id === this.selectedZone }))) as HTMLSelectElement;
     const saveName = (): void => {
@@ -345,7 +346,7 @@ export class Menu {
         else if (!rooms.length) list.append(h('p', { class: 'small', text: 'No public rooms right now — host one!' }));
         for (const r of rooms ?? []) {
           list.append(h('button', { class: 'room-row', onclick: () => { saveName(); this.actions.click(); this.actions.join(r.code); } },
-            h('b', { text: r.code }), h('span', { text: `${r.host} · ${r.mode === 'war' ? 'Banner War' : r.mode === 'endless' ? 'Endless' : 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }), h('span', { text: `${r.players}/${r.max}` })));
+            h('b', { text: r.code }), h('span', { text: `${r.host} · ${r.mode === 'war' ? 'Banner War' : r.mode === 'wanted' ? 'Wanted' : r.mode === 'endless' ? 'Endless' : 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }), h('span', { text: `${r.players}/${r.max}` })));
         }
       });
     };

@@ -8,7 +8,7 @@ import type { GameContext, TargetInfo } from './context';
 import { TAU } from '../core/math';
 import { CURSES, curseEffects, omenAfterWave, rollCurse, type CurseDef } from '../../shared/modifiers';
 
-export type GameMode = 'campaign' | 'endless' | 'war';
+export type GameMode = 'campaign' | 'endless' | 'war' | 'wanted';
 export type Phase = 'explore' | 'siege' | 'boss' | 'victory';
 
 export interface SiteState {
@@ -68,7 +68,7 @@ export class Siege {
 
   /** Nearest corrupted site within plant range. */
   plantableSite(pos: THREE.Vector3): SiteState | null {
-    if (this.phase === 'siege' || this.phase === 'victory' || this.mode === 'war') return null;
+    if (this.phase === 'siege' || this.phase === 'victory' || this.mode === 'war' || this.mode === 'wanted') return null;
     for (const s of this.sites) {
       if (s.state === 0 && Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z) < 7) return s;
     }
@@ -173,7 +173,7 @@ export class Siege {
       }
     }
     // Ambient roaming packs while exploring.
-    if (this.phase === 'explore') {
+    if (this.phase === 'explore' && this.mode !== 'wanted') {
       this.roamTimer -= dt;
       if (this.roamTimer <= 0 && targets.length > 0) {
         this.roamTimer = 14 + Math.random() * 10;

@@ -35,9 +35,9 @@ export interface RoomListing {
 export function sanitizeMeta(raw: unknown): RoomMeta | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war'].includes(r.mode) ? r.mode : null;
+  const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war', 'wanted'].includes(r.mode) ? r.mode : null;
   if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || r.zone < 0 || r.zone > 9) return null;
-  return { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && mode !== 'war' };
+  return { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && (mode === 'campaign' || mode === 'endless') };
 }
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
@@ -120,6 +120,8 @@ export interface WorldSnapshot {
   curses?: string[];
   /** Banner War state (README §14.9). */
   war?: unknown;
+  /** Wanted (hide-and-hunt) state (README §14.9b). */
+  wanted?: unknown;
 }
 
 /** Largest damage a melee swing event may carry. */
@@ -145,8 +147,8 @@ export type GameEvent =
   | { k: 'mission'; id: string }
   | { k: 'paint'; kind: 'bridge' | 'vine'; v: number[] }
   | { k: 'colossus'; v: number[] }
-  /** Banner War: the victim reports a PvP hit (and whether it banished them). */
-  | { k: 'pvp'; by: string; dmg: number; dead: boolean; head: boolean }
+  /** PvP: the victim reports a hit (and whether it banished them). Wanted adds how it landed (0 arrow, 1 melee, 2 thrown) and whether they saw it coming. */
+  | { k: 'pvp'; by: string; dmg: number; dead: boolean; head: boolean; w?: number; u?: boolean }
   /** A melee swing: weapon index, combo step (-1 heavy), position, facing, and its damage (for Banner War victims). */
   | { k: 'swing'; w: number; s: number; p: [number, number, number]; d: [number, number]; dmg: number }
   /** A thrown weapon (chakram / vel javelin). */
@@ -157,6 +159,8 @@ export type GameEvent =
   | { k: 'raid'; s: 'end'; won: boolean }
   /** Assassination contracts (host → all): the named target's enemy id appears, falls or escapes. */
   | { k: 'contract'; s: 'spawn' | 'done' | 'escape'; e: number; n: string }
+  /** Co-op contracts (README §12.6): a partner takes one at the board (ask → host); the host starts it with the marks' enemy ids, then reports the end (b: both marks fell together). */
+  | { k: 'bounty'; s: 'ask' | 'start' | 'done' | 'fail'; id: string; e?: number[]; b?: boolean }
   /** A player switched companion pet mid-session. */
   | { k: 'pet'; p: PetId; o?: PetOutfit };
 
@@ -329,7 +333,8 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'pvp': {
       const a = e as Record<string, unknown>;
-      return typeof a.by === 'string' && a.by.length <= 40 && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= 500 && typeof a.dead === 'boolean' && typeof a.head === 'boolean';
+      return typeof a.by === 'string' && a.by.length <= 40 && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= 500 && typeof a.dead === 'boolean' && typeof a.head === 'boolean'
+        && (a.w === undefined || (isNum(a.w) && [0, 1, 2].includes(a.w))) && (a.u === undefined || typeof a.u === 'boolean');
     }
     case 'mission': {
       const id = (e as Record<string, unknown>).id;
@@ -345,6 +350,13 @@ export function isGameEvent(e: unknown): e is GameEvent {
     case 'contract': {
       const a = e as Record<string, unknown>;
       return (a.s === 'spawn' || a.s === 'done' || a.s === 'escape') && isNum(a.e) && Number.isInteger(a.e) && a.e >= 0 && typeof a.n === 'string' && a.n.length > 0 && a.n.length <= 40;
+    }
+    case 'bounty': {
+      const a = e as Record<string, unknown>;
+      if (!['ask', 'start', 'done', 'fail'].includes(a.s as string) || typeof a.id !== 'string' || !/^[a-z0-9-]{1,32}$/.test(a.id)) return false;
+      if (a.e !== undefined && !(Array.isArray(a.e) && a.e.length <= 4 && a.e.every((x) => isNum(x) && Number.isInteger(x) && x >= 0))) return false;
+      if (a.s === 'start' && a.e === undefined) return false;
+      return a.b === undefined || typeof a.b === 'boolean';
     }
     case 'pet': {
       const a = e as Record<string, unknown>;

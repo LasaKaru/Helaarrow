@@ -9,7 +9,7 @@ import {
   adjacency, cageNodes, civilianLook, dayIndex, fleeNode, isMarketDay, nearestNode, outFraction, rng, wanderNode,
 } from '../../shared/civilians';
 import type { CityInfo } from '../world/City';
-import type { GameEvent } from '../../shared/protocol';
+import type { GameEvent, PlayerLook } from '../../shared/protocol';
 import type { MapMarker } from '../ui/MapView';
 import { dampAngle } from '../core/math';
 import { EMOTES, POSE } from '../../shared/emotes';
@@ -49,6 +49,9 @@ type CivState = 'walk' | 'idle' | 'flee' | 'cower' | 'hide' | 'caged' | 'merchan
 interface Civ {
   id: number;
   model: HeroModel;
+  /** The townsperson's own clothes (Wanted lookalikes borrow a player's for a while). */
+  base: PlayerLook;
+  double: boolean;
   anim: AnimInput;
   voice: VoiceKind;
   x: number;
@@ -176,7 +179,7 @@ export class Civilians {
       const node = Math.floor(this.rand() * city.nodes.length);
       const [x, z] = merchant ? [stalls[i].x, stalls[i].z] : city.nodes[node];
       const c: Civ = {
-        id: i, model, anim: defaultAnimInput(this.host.groundAt), voice, x: x + (this.rand() - 0.5) * 2, z: z + (this.rand() - 0.5) * 2,
+        id: i, model, base: look, double: false, anim: defaultAnimInput(this.host.groundAt), voice, x: x + (this.rand() - 0.5) * 2, z: z + (this.rand() - 0.5) * 2,
         yaw: merchant ? stalls[i].yaw + Math.PI : this.rand() * Math.PI * 2, speed: 0,
         walk: WALK_SPEED[0] + this.rand() * (WALK_SPEED[1] - WALK_SPEED[0]), lane: 0.6 + this.rand() * 1.3, node, prev: -1, target: node, spot: null,
         state: merchant ? 'merchant' : 'walk', t: this.rand() * 5, greetAt: -99, door: null, cage: null,
@@ -202,6 +205,36 @@ export class Civilians {
       this.lit.push(false);
     }
     this.day = -1;
+  }
+
+  /** Wanted: no raids while archers hunt each other. */
+  raidsOff = false;
+
+  /**
+   * Wanted: dress `per` townsfolk in each player's disguise so every archer
+   * has lookalikes in the crowd ([] gives everyone their own clothes back).
+   */
+  setDoubles(looks: PlayerLook[], per: number): void {
+    const walkers = this.civs.filter((c) => !c.lamplighter && c.state !== 'merchant');
+    for (const c of this.civs) {
+      if (!c.double) continue;
+      c.model.applyLook(c.base);
+      c.double = false;
+    }
+    let k = 0;
+    for (const look of looks) {
+      for (let i = 0; i < per && k < walkers.length; i++, k++) {
+        const c = walkers[(k * 7 + 3) % walkers.length];
+        if (c.double) continue;
+        c.model.applyLook(look);
+        c.double = true;
+      }
+    }
+  }
+
+  /** Lookalikes currently walking (tests). */
+  get doubles(): number {
+    return this.civs.filter((c) => c.double).length;
   }
 
   clear(): void {
@@ -365,7 +398,7 @@ export class Civilians {
     // Raids find you while you are inside a discovered city, every few minutes.
     if (!this.raiding && this.host.cityFound() && this.host.active()) {
       this.raidCool -= dt;
-      if (inside && this.raidCool <= 0 && this.host.authority) this.startRaid();
+      if (inside && this.raidCool <= 0 && this.host.authority && !this.raidsOff) this.startRaid();
     }
     this.updateRaid(dt, p);
     this.routines(dt, inside);

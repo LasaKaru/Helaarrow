@@ -54,7 +54,10 @@ import { Harbour } from './Harbour';
 import { Atmosphere } from '../render/Atmosphere';
 import { Restoration } from './Restoration';
 import { PETS, PET_GO } from '../../shared/pets';
-import { nearestNode } from '../../shared/civilians';
+import { nearestNode, civilianLook } from '../../shared/civilians';
+import { Wanted } from './Wanted';
+import { Bounties } from './Bounties';
+import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
 import { NOTORIETY } from '../../shared/notoriety';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
@@ -199,6 +202,10 @@ export class Game implements GameContext {
   private watchIndex = 0;
   private warTeamSeen = -1;
   private warEnded = false;
+  /** Wanted (hide-and-hunt PvP) controller while the mode is 'wanted' (README §14.9b). */
+  private wanted: Wanted | null = null;
+  private huntEnded = false;
+  private huntDoublesKey = '';
   private movesSeen = 0;
   private driveAcc = 0;
   private xpPending = 0;
@@ -231,6 +238,8 @@ export class Game implements GameContext {
   stealth!: Stealth;
   pets!: Pets;
   contracts!: Contracts;
+  /** Co-op contracts from the city contract board (README §12.6). */
+  bounties!: Bounties;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -632,6 +641,7 @@ export class Game implements GameContext {
     });
     this.scene.add(this.civilians.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.bounties?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -749,6 +759,41 @@ export class Game implements GameContext {
       enemy: (id) => self.enemies.enemies.get(id),
     });
     this.scene.add(this.contracts.group);
+    this.bounties = new Bounties({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      players: () => 1 + [...self.remotes.values()].filter((r) => !r.spectator).length,
+      spawn: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        self.enemies.makeSentry(e);
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
+      enemy: (id) => self.enemies.enemies.get(id),
+      exits: () => {
+        const c = self.world.city.def;
+        return [0, 1, 2, 3].map((i) => new THREE.Vector3(c.x + Math.sin((i * Math.PI) / 2) * (c.r - 2), 0, c.z + Math.cos((i * Math.PI) / 2) * (c.r - 2)));
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      sound: (k) => {
+        if (k === 'appear') self.audio.spotted();
+        else if (k === 'done') { self.audio.victory('discovery'); self.audio.bell(2, 30); }
+        else if (k === 'down') self.audio.telegraph(1);
+        else self.audio.hurt();
+      },
+      send: (e) => self.send(e),
+    });
+    this.scene.add(this.bounties.group);
+    this.bounties.load(this.zone.id);
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -1473,6 +1518,7 @@ export class Game implements GameContext {
     this.enemies.maskChance = this.zone.id === ZoneId.Lanka ? 0.35 : 0.22;
     this.missions.load(this.zone.id);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.bounties?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -1527,6 +1573,10 @@ export class Game implements GameContext {
     this.time = 0;
     if (mode === 'campaign') {
       this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
+    } else if (mode === 'wanted') {
+      this.hud.showBanner('WANTED', 'Blend into the crowd · find your target · trust no one', 4.5);
+    } else if (mode === 'war') {
+      this.hud.showBanner('BANNER WAR', 'Hold the banner sites · banish rival archers', 4);
     } else {
       this.hud.showBanner('ENDLESS SIEGE', 'Plant the banner. Hold as long as you can.', 4);
     }
@@ -1672,7 +1722,7 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, undefined, { mode, zone, pub, ded: dedicated && mode !== 'war' });
+    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, undefined, { mode, zone, pub, ded: dedicated && (mode === 'campaign' || mode === 'endless') });
   }
 
   /** Back in the room after a dropped connection: same game, refreshed roster. */
@@ -1718,12 +1768,16 @@ export class Game implements GameContext {
       this.loadZone(w.zone as ZoneId);
       this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
     }
-    if (w.mode !== this.siege.mode && (w.mode === 'campaign' || w.mode === 'endless' || w.mode === 'war')) {
+    if (w.mode !== this.siege.mode && (w.mode === 'campaign' || w.mode === 'endless' || w.mode === 'war' || w.mode === 'wanted')) {
       this.siege = this.makeSiege(w.mode);
     }
     if (w.war && this.siege.mode === 'war') {
       this.syncWar();
       for (const f of this.war!.apply(w.war)) this.onWarFlip(f.site, f.team);
+    }
+    if (w.wanted && this.siege.mode === 'wanted') {
+      this.syncWanted();
+      this.wanted!.apply(w.wanted);
     }
     const prevPhase = this.siege.phase;
     const res = this.siege.applySnapshot(w);
@@ -1825,6 +1879,10 @@ export class Game implements GameContext {
         break;
       case 'contract':
         if (!this.authority) this.contracts.remote(e);
+        break;
+      case 'bounty':
+        if (e.s === 'ask') this.bounties.ask(e.id);
+        else if (!this.authority) this.bounties.remote(e);
         break;
       case 'pet': {
         const r = this.remotes.get(id);
@@ -2083,7 +2141,7 @@ export class Game implements GameContext {
     const h = this.pvpTest({ local: false, owner: t.owner }, p0, p1);
     if (!h) return false;
     const sw = t.heavy && t.def.heavy ? t.def.heavy : t.def.combo[0];
-    this.takePvp(t.owner, Math.round(weaponDamage({ weapon: t.def.id, swing: sw, level: 1, crit: false }) * PVP_DAMAGE), h.head, p0);
+    this.takePvp(t.owner, Math.round(weaponDamage({ weapon: t.def.id, swing: sw, level: 1, crit: false }) * PVP_DAMAGE), h.head, p0, 'thrown');
     return true;
   }
 
@@ -2095,14 +2153,11 @@ export class Game implements GameContext {
     const p = new THREE.Vector3(...e.p);
     if (sw.style === 'slam') this.effects.ring(p, sw.reach, 0x111111, 0.55);
     else this.effects.slash(p, Math.atan2(e.d[0], e.d[1]), sw.reach, sw.arc, 0x111111);
-    // Banner War: you decide whether the blade reached you.
-    const war = this.war;
-    if (!war || war.state.winner >= 0 || this.player.downed || this.player.isCrow) return;
-    const ts = war.team(id), me = war.team(this.localId);
-    if (ts === undefined || me === undefined || ts === me) return;
+    // PvP: you decide whether the blade reached you.
+    if (!this.pvpRival(id, this.localId) || this.player.downed || this.player.isCrow) return;
     const pp = this.player.pos;
     if (Math.abs(pp.y - p.y) > 2.5 || !inSwing(sw, pp.x - p.x, pp.z - p.z, e.d[0], e.d[1], 0.45)) return;
-    this.takePvp(id, Math.round(Math.min(e.dmg, MAX_EVENT_DMG) * PVP_DAMAGE), false, p);
+    this.takePvp(id, Math.round(Math.min(e.dmg, MAX_EVENT_DMG) * PVP_DAMAGE), false, p, 'melee');
   }
 
   private onCrowLanding(p: THREE.Vector3): void {
@@ -2225,6 +2280,10 @@ export class Game implements GameContext {
 
   private syncBanners(): void {
     const banners = this.world.siteBanners;
+    if (this.siege.mode === 'wanted') {
+      for (const b of banners) b.group.visible = false;
+      return;
+    }
     if (this.siege.mode === 'war' && this.war) {
       banners.forEach((b, i) => {
         b.group.visible = i < this.zone.sites.length;
@@ -2360,7 +2419,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.chases.markers(), ...this.harbour.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -2733,10 +2792,19 @@ export class Game implements GameContext {
     return new THREE.Vector3(x + Math.cos(a) * 4, 0, z + Math.sin(a) * 4);
   }
 
+  /** May archer `a` hurt archer `b`? Banner War: rival teams. Wanted: along a contract only. */
+  private pvpRival(a: string, b: string): boolean {
+    if (this.war) {
+      if (this.war.state.winner >= 0) return false;
+      const ta = this.war.team(a), tb = this.war.team(b);
+      return ta !== undefined && tb !== undefined && ta !== tb;
+    }
+    return !!this.wanted && this.wanted.canStrike(a, b);
+  }
+
   /** Arrow vs archer capsule: remote arrows test you (damage), your arrows test rivals (visuals). */
   private pvpTest(a: { local: boolean; owner: string }, p0: THREE.Vector3, p1: THREE.Vector3): { t: number; head: boolean; id: string } | null {
-    const war = this.war;
-    if (!war || war.state.winner >= 0) return null;
+    if (!this.war && !this.wanted) return null;
     const hit = (base: THREE.Vector3, id: string): { t: number; head: boolean; id: string } | null => {
       for (let k = 1; k <= 6; k++) {
         const t = k / 6;
@@ -2746,14 +2814,11 @@ export class Game implements GameContext {
       return null;
     };
     if (!a.local) {
-      const ts = war.team(a.owner), me = war.team(this.localId);
-      if (ts === undefined || me === undefined || ts === me || this.player.downed || this.player.isCrow) return null;
+      if (!this.pvpRival(a.owner, this.localId) || this.player.downed || this.player.isCrow) return null;
       return hit(this.player.pos, this.localId);
     }
-    const me = war.team(this.localId);
     for (const r of this.remotes.values()) {
-      const t = war.team(r.id);
-      if (t === undefined || t === me || r.downed || r.isCrow) continue;
+      if (!this.pvpRival(this.localId, r.id) || r.downed || r.isCrow) continue;
       const h = hit(r.pos, r.id);
       if (h) return h;
     }
@@ -2765,32 +2830,72 @@ export class Game implements GameContext {
     if (h.local) return;
     // You were hit: the victim decides and tells everyone.
     const dmg = Math.round(arrowDamage({ ink: h.ink, draw: h.draw, perfect: h.perfect, head: h.head }) * PVP_DAMAGE);
-    this.takePvp(h.owner, dmg, h.head, h.pos.clone().sub(h.dir));
+    this.takePvp(h.owner, dmg, h.head, h.pos.clone().sub(h.dir), 'arrow');
   }
 
-  /** Apply a Banner War hit to the local archer and report it. */
-  private takePvp(owner: string, dmg: number, head: boolean, from: THREE.Vector3): void {
+  /** Apply a PvP hit to the local archer and report it. In Wanted every contract blow is fatal. */
+  private takePvp(owner: string, dmg: number, head: boolean, from: THREE.Vector3, how: KillHow): void {
     const wasDown = this.player.downed;
+    // Wanted: did you see it coming? (the attacker was inside your view)
+    let incognito = false;
+    if (this.wanted) {
+      // Fatal whatever the armour or ward (a well-timed dodge roll still saves you).
+      dmg = 1e6;
+      this.player.shield = 0;
+      const to = this.remotes.get(owner)?.pos ?? from;
+      const fwd = new THREE.Vector3();
+      this.cam.camera.getWorldDirection(fwd);
+      const dir = to.clone().sub(this.player.pos).setY(0).normalize();
+      incognito = fwd.setY(0).normalize().dot(dir) < Math.cos(THREE.MathUtils.degToRad(70));
+    }
     this.player.takeDamage(dmg, from, this.cam.yaw);
     const dead = !wasDown && this.player.downed;
-    this.send({ k: 'pvp', by: owner, dmg: Math.min(500, dmg), dead, head });
+    this.send({ k: 'pvp', by: owner, dmg: Math.min(500, Math.round(dmg)), dead, head, ...(this.wanted ? { w: KILL_HOWS.indexOf(how), u: incognito } : {}) });
     if (dead) {
       const who = this.remotes.get(owner)?.name ?? 'A rival';
-      this.hud.feedLine(`${who} banished you`);
-      if (this.authority) this.war?.kill(owner);
+      if (this.wanted) {
+        const v = killValue(this.wanted.state, owner, this.localId, how, incognito);
+        this.hud.showBanner(v.kind === 'stun' ? 'YOU WERE STUNNED' : 'YOU WERE CAUGHT', v.kind === 'stun' ? `${who} turned on their hunter` : `${who} was hunting you${incognito ? ' — you never saw them' : ''}`, 3);
+        if (this.authority) this.wantedKill(owner, this.localId, how, incognito);
+      } else {
+        this.hud.feedLine(`${who} banished you`);
+        if (this.authority) this.war?.kill(owner);
+      }
     }
   }
 
-  private onPvpEvent(victim: string, e: { by: string; dmg: number; dead: boolean; head: boolean }): void {
+  /** Host: score a Wanted kill (the ring is redrawn and shared in the next snapshot). */
+  private wantedKill(killer: string, victim: string, how: KillHow, incognito: boolean): void {
+    this.wanted?.kill(killer, victim, how, incognito, this.huntIds());
+  }
+
+  /** Everyone taking part in the hunt (spectators sit it out). */
+  private huntIds(): string[] {
+    return [this.localId, ...[...this.remotes.values()].filter((r) => !r.spectator).map((r) => r.id)];
+  }
+
+  private onPvpEvent(victim: string, e: { by: string; dmg: number; dead: boolean; head: boolean; w?: number; u?: boolean }): void {
     const vName = this.remotes.get(victim)?.name ?? 'Someone';
     if (e.by === this.localId) {
       this.hud.hitMarker(e.head, e.dead);
       const r = this.remotes.get(victim);
       if (r) this.hud.damageNumber(r.pos.clone().setY(r.pos.y + 1.8), e.dmg, e.head);
-      if (e.dead) {
+      if (e.dead && !this.wanted) {
         this.hud.toast(`You banished ${vName} (+5)`);
         this.gainXp(40);
       }
+    }
+    if (e.dead && this.wanted) {
+      const how = KILL_HOWS[e.w ?? 0] ?? 'arrow';
+      const v = killValue(this.wanted.state, e.by, victim, how, !!e.u);
+      if (e.by === this.localId && v.kind === 'contract') {
+        this.hud.showBanner('CONTRACT COMPLETE', `${vName} · +${v.points}${e.u ? ' · incognito' : ''}`, 2.5);
+        this.audio.victory('achievement');
+      } else if (e.by === this.localId && v.kind === 'stun') {
+        this.hud.showBanner('PURSUER STUNNED', `${vName} was hunting you · +${WANTED_POINTS.stun}`, 2.5);
+      } else if (e.by !== this.localId) this.hud.feedLine(`${this.remotes.get(e.by)?.name ?? 'Someone'} ${v.kind === 'stun' ? 'stunned' : 'caught'} ${vName}`);
+      if (this.authority) this.wantedKill(e.by, victim, how, !!e.u);
+      return;
     }
     if (e.dead) {
       const by = e.by === this.localId ? this.player.name : this.remotes.get(e.by)?.name ?? 'Someone';
@@ -2810,6 +2915,7 @@ export class Game implements GameContext {
 
   /** Per-frame war upkeep: host scoring, team setup, HUD and the result. */
   private updateWar(dt: number, playing: boolean): void {
+    this.updateWanted(dt, playing);
     this.syncWar();
     const war = this.war;
     if (!war) return;
@@ -2844,6 +2950,134 @@ export class Game implements GameContext {
         this.input.exitPointerLock();
         this.menu.inGame = true;
         this.menu.showEnd(title, [`Blue ${Math.floor(st.score[0])} — ${Math.floor(st.score[1])} Crimson`, `You banished ${this.player.kills} Yakshas this match.`], null);
+      }, 4500);
+    }
+  }
+
+  // --- Wanted: hide-and-hunt (README §14.9b) ------------------------------------------------
+  /** A townsperson's clothes for an archer (the same on every client). */
+  private huntLook(id: string): PlayerLook {
+    const style = this.world.city?.def.style ?? 'english';
+    const { look } = civilianLook(style, disguiseSeed(id));
+    // Never a child: archers keep an adult silhouette (and hit box).
+    return { ...look, height: Math.max(0.97, look.height), build: Math.max(0.95, look.build) };
+  }
+
+  /** Create or drop the Wanted controller to match the mode, dressing everyone for the crowd. */
+  private syncWanted(): void {
+    if (this.siege.mode !== 'wanted') {
+      if (!this.wanted) return;
+      this.wanted = null;
+      if (!this.war) Arrows.pvp = null;
+      this.hud.setHunt(null);
+      this.civilians.raidsOff = false;
+      this.civilians.setDoubles([], 0);
+      this.huntDoublesKey = '';
+      for (const r of this.remotes.values()) r.disguise(null);
+      this.player.model.applyLook(this.settings.look);
+      this.player.model.rig.socketL.visible = true;
+      return;
+    }
+    if (this.wanted) return;
+    this.wanted = new Wanted();
+    this.huntEnded = false;
+    this.civilians.raidsOff = true;
+    Arrows.pvp = (a, p0, p1) => this.pvpTest(a, p0, p1);
+    Arrows.onPvp = (hit) => this.onPvpHit(hit);
+    this.player.model.applyLook(this.huntLook(this.localId));
+    this.huntSpawn();
+  }
+
+  /** Respawn somewhere in the city streets, as far as possible from whoever hunts you. */
+  private huntSpawn(): void {
+    const nodes = this.world.city?.nodes;
+    if (!nodes?.length) return;
+    const hunter = this.wanted?.hunterOf(this.localId);
+    const hp = hunter ? this.remotes.get(hunter)?.pos : undefined;
+    let best = nodes[Math.floor(Math.random() * nodes.length)];
+    if (hp) {
+      let bd = -1;
+      for (let i = 0; i < 6; i++) {
+        const n = nodes[Math.floor(Math.random() * nodes.length)];
+        const d = Math.hypot(n[0] - hp.x, n[1] - hp.z);
+        if (d > bd) { bd = d; best = n; }
+      }
+    }
+    this.player.spawn(best[0], best[1], Math.random() * Math.PI * 2);
+    this.cam.snapTo(this.player.pivot(new THREE.Vector3()));
+  }
+
+  /** Per-frame hunt upkeep: host clock and ring, disguises, compass, and the result. */
+  private updateWanted(dt: number, playing: boolean): void {
+    this.syncWanted();
+    const w = this.wanted;
+    if (!w) return;
+    if (this.authority && playing) w.update(dt, this.huntIds());
+    // Everyone (and their lookalikes in the crowd) wears a townsperson's clothes.
+    const ids = this.huntIds();
+    for (const r of this.remotes.values()) if (r.plate === 'name') r.disguise(this.huntLook(r.id));
+    const key = ids.slice().sort().join('|');
+    if (key !== this.huntDoublesKey || (this.civilians.doubles === 0 && ids.length)) {
+      this.huntDoublesKey = key;
+      this.civilians.setDoubles(ids.map((id) => this.huntLook(id)), DOUBLES);
+    }
+    // Your contract: a proximity compass, and a mark once they are close and in sight.
+    const me = this.localId;
+    const fresh = w.newContract(me);
+    const targetId = w.targetOf(me);
+    const target = targetId ? this.remotes.get(targetId) : undefined;
+    if (fresh && target && !w.over) {
+      this.hud.toast(`New contract: ${target.name}`);
+      this.audio.ui();
+    }
+    const p = this.player.pos;
+    let bandName = 'far', bearing: number | null = null;
+    for (const r of this.remotes.values()) {
+      if (r.id !== targetId) {
+        if (r.plate === 'target') r.plate = 'hidden';
+        continue;
+      }
+      const d = Math.hypot(r.pos.x - p.x, r.pos.z - p.z);
+      bandName = huntBand(d);
+      const fwd = new THREE.Vector3();
+      this.cam.camera.getWorldDirection(fwd);
+      if (bandName !== 'far') {
+        // Screen-relative: 0° straight ahead, positive to the right.
+        const f = fwd.clone().setY(0).normalize(), right = new THREE.Vector3(-f.z, 0, f.x);
+        const to = r.pos.clone().sub(p).setY(0).normalize();
+        bearing = THREE.MathUtils.radToDeg(Math.atan2(to.dot(right), to.dot(f)));
+      }
+      const inView = fwd.dot(r.pos.clone().sub(this.cam.camera.position).normalize()) > 0.5;
+      r.plate = d < REVEAL_DISTANCE && inView && !w.over ? 'target' : 'hidden';
+    }
+    const hunterId = w.hunterOf(me);
+    const hunter = hunterId ? this.remotes.get(hunterId) : undefined;
+    const hunted = hunter ? huntBand(Math.hypot(hunter.pos.x - p.x, hunter.pos.z - p.z)) : 'far';
+    const ranked = w.ranking();
+    const place = ranked.findIndex(([id]) => id === me);
+    this.hud.setHunt(this.state === 'playing' ? {
+      target: target?.name ?? null, band: bandName, bearing, hunted: hunted === 'here' || hunted === 'close' ? hunted : 'far',
+      score: w.state.scores[me] ?? 0, rank: place >= 0 ? `#${place + 1}/${ranked.length}` : '', time: w.state.time,
+    } : null);
+    // The result.
+    if (w.over && !this.huntEnded && this.state === 'playing') {
+      this.huntEnded = true;
+      const win = w.state.winner === me;
+      const title = w.state.winner === '-' ? 'DRAW' : win ? 'VICTORY' : 'DEFEAT';
+      const name = (id: string): string => (id === me ? this.player.name : this.remotes.get(id)?.name ?? 'Someone');
+      const lines = ranked.map(([id, sc], i) => `${i + 1}. ${name(id)} — ${sc}`);
+      this.hud.showBanner(title, lines[0] ?? '', 5);
+      if (win) {
+        this.audio.victory();
+        this.gainXp(400);
+      } else this.audio.stinger('defeat');
+      window.setTimeout(() => {
+        if (this.state !== 'playing') return;
+        this.state = 'ended';
+        this.input.enabled = false;
+        this.input.exitPointerLock();
+        this.menu.inGame = true;
+        this.menu.showEnd(title, lines, null);
       }, 4500);
     }
   }
@@ -3465,6 +3699,7 @@ export class Game implements GameContext {
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
+    if (this.state !== 'title') this.bounties.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
     if (playing) {
@@ -3476,7 +3711,7 @@ export class Game implements GameContext {
       this.stealth.update(dt);
       this.updateHints(dt);
       this.tactics.update(dt);
-      this.notoriety.update(dt);
+      if (this.siege.mode !== 'wanted') this.notoriety.update(dt);
       this.chases.update(dt);
       this.harbour.cameraQuat.copy(this.cam.camera.quaternion);
       this.harbour.update(dt);
@@ -3513,7 +3748,7 @@ export class Game implements GameContext {
     if (nb && this.presenceT <= 0) {
       this.presenceT = 15;
       const what = this.state === 'title' ? 'At the title screen' : this.customMap ? `Playing “${this.customMap.name}”`
-        : `${this.siege.mode === 'war' ? 'Banner War' : this.siege.mode === 'endless' ? 'Endless Siege' : 'Campaign'} · ${this.zone.name}${this.net ? ' · online' : ''}`;
+        : `${this.siege.mode === 'war' ? 'Banner War' : this.siege.mode === 'wanted' ? 'Wanted' : this.siege.mode === 'endless' ? 'Endless Siege' : 'Campaign'} · ${this.zone.name}${this.net ? ' · online' : ''}`;
       void nb.setPresence(what);
     }
     this.steamStatsT -= realDt;
@@ -3692,7 +3927,7 @@ export class Game implements GameContext {
         this.worldSendT -= realDt;
         if (this.worldSendT <= 0) {
           this.worldSendT = 1 / 12;
-          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id, war: this.war?.state });
+          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id, war: this.war?.state, wanted: this.wanted?.state });
         }
       }
     }
@@ -3784,7 +4019,8 @@ export class Game implements GameContext {
         this.hud.setPrompt(cagePrompt);
         return;
       }
-      const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact')) : null;
+      const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
         return;
@@ -3891,13 +4127,18 @@ export class Game implements GameContext {
       return;
     }
     const inWar = this.siege.mode === 'war';
-    const alliesUp = !inWar && [...this.remotes.values()].some((r) => !r.downed);
-    const wait = inWar ? RESPAWN_TIME : alliesUp ? 25 : 3.5;
+    const inHunt = this.siege.mode === 'wanted';
+    const alliesUp = !inWar && !inHunt && [...this.remotes.values()].some((r) => !r.downed);
+    const wait = inWar ? RESPAWN_TIME : inHunt ? WANTED_RESPAWN : alliesUp ? 25 : 3.5;
     const left = Math.max(0, wait - p.downedTime);
     this.hud.setDowned(alliesUp ? `DOWN — an ally can revive you (${Math.ceil(left)}s)` : `Respawning in ${Math.ceil(left)}…`);
     if (left <= 0) {
       // Respawn at the nearest reclaimed banner (or the start); in Banner War, at your team's base.
       let spawn = new THREE.Vector3(this.zone.spawn[0], 0, this.zone.spawn[1]);
+      if (inHunt) {
+        this.huntSpawn();
+        return;
+      }
       if (inWar) {
         const b = this.warBase();
         p.spawn(b.x, b.z, p.yaw);
@@ -3960,7 +4201,10 @@ export class Game implements GameContext {
     const site = this.siege.activeSite();
     const mission = this.missions.objective();
     const raid = this.civilians.objective() ?? this.harbour.objective() ?? this.chases.objective();
-    if (raid && this.siege.phase !== 'siege') {
+    const bounty = this.bounties.objective();
+    if (bounty && !raid && this.siege.phase !== 'siege') {
+      obj = bounty;
+    } else if (raid && this.siege.phase !== 'siege') {
       obj = `${raid.text}${raid.target ? ` · ${Math.round(Math.hypot(raid.target[0] - p.pos.x, raid.target[1] - p.pos.z))} m ${this.arrowTo(raid.target[0], raid.target[1])}` : ''}`;
     } else if (this.siege.phase === 'siege' && site) {
       const alive = this.enemies.aliveForSite(site.id) + site.pending.length;
@@ -3986,6 +4230,7 @@ export class Game implements GameContext {
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
+    if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
     this.hud.setObjective(obj);
     this.hud.alerts(this.stealth.alerts(), this.cam.camera, this.width, this.height);
     this.hud.setStealth(this.state === 'playing' ? this.stealth.tag ?? (this.notoriety.disguised ? 'DISGUISED' : null) : null);

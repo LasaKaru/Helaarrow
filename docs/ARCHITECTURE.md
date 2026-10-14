@@ -41,6 +41,9 @@ shared/                 Pure data + logic, shared by client, server and tests
   codex.ts              Lore codex entries
   modifiers.ts          Endless Siege Omens (curses) and boons
   war.ts                PvP Banner War state, teams, scoring
+  wanted.ts             PvP Wanted (hide and hunt): contract ring, scoring, compass bands
+  bounties.ts           Co-op contracts: Twin Marks and Silent Hand per city, guard scaling
+  steam.ts              Steam API names, STAT_* stats, partner-site manifest, cloud merge rule
   maps.ts               Map editor props, HLM1 map codes
   twitch.ts             IRC parsing, chat polls and stream effects
   music.ts              Adaptive score rules: zone themes, cues, talas, phrases, stingers
@@ -68,6 +71,7 @@ src/
     math.ts             Damping, springs, RNG, segment tests, two-bone IK, bone aiming
     Input.ts            Action map, rebinding, pointer lock, gamepad (standard mapping);
                         InputLike is what gameplay reads (also implemented by bots)
+    padGlyphs.ts        Controller prompt styles (Xbox / Steam Deck, PlayStation, Nintendo)
   render/
     Palette.ts          Live palette + transitions + night blending + material binding
     Materials.ts        Shared toon ramp, cached toon/flat materials
@@ -149,6 +153,7 @@ src/
     Tutorial.ts         First-ten-minutes guided mission
     Story.ts, Cutscene.ts   Five-act campaign director, in-engine cutscenes, chapter replay
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
+    Bounties.ts         City contract board; host-run co-op contracts shared with the party
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas
@@ -162,6 +167,7 @@ src/
     Profile.ts          Lifetime stats, achievements, codex unlocks
     SaveGame.ts         Save slots
     War.ts              PvP Banner War client
+    Wanted.ts           PvP Wanted controller (host ring and clock, client mirror)
     Replay.ts           Kill-cam recording and playback
     Editor.ts           Map editor
     StreamMode.ts       Twitch chat polls → in-game effects
@@ -184,7 +190,8 @@ src/
     index.ts            t(), translateTree(), language switching
     <lang>.ts           18 interface dictionaries (keys = English source strings)
   platform/
-    Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, presence
+    Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
+    CloudSaves.ts       Steam Cloud save sync (push after save, pull newer at boot, tombstones)
     Telemetry.ts        Local error log + opt-in crash reports and analytics
   ui/
     Hud.ts, Menu.ts     HUD (reference layout) and all menus (title, zones, co-op,

@@ -1,0 +1,90 @@
+import { CITIES, ZoneId } from './terrain';
+
+/**
+ * Co-op contracts (README §12.6): a contract board on each secret city's
+ * square offers Red Quill marks built for a party. Twin Marks: two
+ * lieutenants at posts far apart must fall within a few seconds of each
+ * other, or the survivor bolts for a gate. Silent Hand: a mark with a guard
+ * that must die before anyone raises the alarm. Both work solo, and the
+ * guard grows with the party. The host runs them and tells the room.
+ */
+export type BountyKind = 'twin' | 'silent';
+
+export interface BountyMark {
+  name: string;
+  x: number;
+  z: number;
+}
+
+export interface BountyDef {
+  id: string;
+  kind: BountyKind;
+  title: string;
+  pitch: string;
+  marks: BountyMark[];
+  /** Guards per mark for one archer (more join for each partner). */
+  guards: number;
+  reward: { xp: number; shards: number };
+  /** Twin Marks: extra for dropping both inside the window. */
+  bonus?: { xp: number; shards: number };
+}
+
+/** Twin Marks: seconds between the two kills that still count as together. */
+export const TWIN_WINDOW = 12;
+/** After the window the survivor has this long before it reaches a gate (it really runs). */
+export const MAX_GUARDS = 8;
+/** Contracts can be taken again after this long. */
+export const BOUNTY_COOLDOWN = 240;
+
+/** Extra guards per partner, capped. */
+export function guardsFor(base: number, players: number): number {
+  return Math.min(MAX_GUARDS, base + 2 * Math.max(0, players - 1));
+}
+
+/** Were the two kills close enough together? */
+export function inSync(a: number | null, b: number | null): boolean {
+  return a !== null && b !== null && Math.abs(a - b) <= TWIN_WINDOW;
+}
+
+const at = (zone: ZoneId, dx: number, dz: number): [number, number] => [CITIES[zone].x + dx, CITIES[zone].z + dz];
+/** On the ring street at angle `a` (0 north). */
+const ring = (zone: ZoneId, a: number): [number, number] => {
+  const r = Math.round(CITIES[zone].r * 0.58);
+  return at(zone, Math.round(Math.sin(a) * r), Math.round(Math.cos(a) * r));
+};
+/** Just inside the gate at angle `a`. */
+const gate = (zone: ZoneId, a: number): [number, number] => {
+  const r = CITIES[zone].r - 8;
+  return at(zone, Math.round(Math.sin(a) * r), Math.round(Math.cos(a) * r));
+};
+const mark = (name: string, p: [number, number]): BountyMark => ({ name, x: p[0], z: p[1] });
+
+/** The board stands at the north edge of each city square. */
+export function boardPos(zone: ZoneId): [number, number] {
+  return at(zone, 0, 11.5);
+}
+
+const Q = Math.PI / 2;
+export const BOUNTIES: Record<ZoneId, BountyDef[]> = {
+  [ZoneId.Meadows]: [
+    { id: 'b-ravens-twins', kind: 'twin', title: 'The Raven Twins', pitch: 'Two Quill couriers carry the same cipher, one at each end of the ring street. Drop one and the other burns it — unless both fall together.', marks: [mark('Corvin Hale', ring(ZoneId.Meadows, Q * 0.5)), mark('Corva Hale', ring(ZoneId.Meadows, Q * 2.5))], guards: 1, reward: { xp: 260, shards: 160 }, bonus: { xp: 200, shards: 120 } },
+    { id: 'b-ravens-silent', kind: 'silent', title: 'The Bell-Ringer’s Debt', pitch: 'The Quill’s paymaster counts coin by the south gate. If his guard so much as shouts, he is gone for good. Quietly, archer.', marks: [mark('Paymaster Grell', gate(ZoneId.Meadows, Q * 2))], guards: 3, reward: { xp: 380, shards: 220 } },
+  ],
+  [ZoneId.Lanka]: [
+    { id: 'b-galle-twins', kind: 'twin', title: 'Salt and Pepper', pitch: 'The Quill’s harbour factors keep two ledgers, at two ends of the fort. Close both books at once, or one sails at dawn.', marks: [mark('Factor Vos', ring(ZoneId.Lanka, Q * 1.5)), mark('Factor Mendis', ring(ZoneId.Lanka, Q * 3.5))], guards: 1, reward: { xp: 260, shards: 160 }, bonus: { xp: 200, shards: 120 } },
+    { id: 'b-galle-silent', kind: 'silent', title: 'The Lighthouse Keeper', pitch: 'A Quill signaller sits by the north gate, ready to light the warning lamp. Let no guard see you, or the whole fort will know.', marks: [mark('Signaller Rook', gate(ZoneId.Lanka, 0))], guards: 3, reward: { xp: 380, shards: 220 } },
+  ],
+  [ZoneId.Wonders]: [
+    { id: 'b-kings-twins', kind: 'twin', title: 'The Fog Brothers', pitch: 'Two printers set the Quill’s lies in type, a street apart in the fog. Stop both presses at once, or the morning papers carry their poison.', marks: [mark('Silas Penn', ring(ZoneId.Wonders, Q * 0.25)), mark('Abel Penn', ring(ZoneId.Wonders, Q * 2.25))], guards: 1, reward: { xp: 260, shards: 160 }, bonus: { xp: 200, shards: 120 } },
+    { id: 'b-kings-silent', kind: 'silent', title: 'The Magistrate’s Clerk', pitch: 'The clerk who signs the Quill’s warrants waits by the east gate. One cry from his guard and he burns every page.', marks: [mark('Clerk Ambrose', gate(ZoneId.Wonders, Q))], guards: 3, reward: { xp: 380, shards: 220 } },
+  ],
+  [ZoneId.Highlands]: [
+    { id: 'b-dun-twins', kind: 'twin', title: 'The Piper and the Drum', pitch: 'The Thane’s signallers, a piper and a drummer, stand at opposite ends of the high street. Silence both tunes together, or the castle wakes.', marks: [mark('Piper Dougal', ring(ZoneId.Highlands, Q * 1.25)), mark('Drummer Kerr', ring(ZoneId.Highlands, Q * 3.25))], guards: 1, reward: { xp: 280, shards: 170 }, bonus: { xp: 220, shards: 130 } },
+    { id: 'b-dun-silent', kind: 'silent', title: 'The Tithe-Taker', pitch: 'Corrach’s tithe-taker counts the crofters’ silver by the west port. Take him quietly — if his men cry out, he rides for the castle.', marks: [mark('Tithe-taker Moray', gate(ZoneId.Highlands, Q * 3))], guards: 3, reward: { xp: 400, shards: 230 } },
+  ],
+};
+
+export function bountyById(id: string): BountyDef | undefined {
+  for (const list of Object.values(BOUNTIES)) for (const b of list) if (b.id === id) return b;
+  return undefined;
+}

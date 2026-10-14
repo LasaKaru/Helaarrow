@@ -163,6 +163,8 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 - **Co-op (up to 4):** host migration, reconnect after a drop (20 s grace), and quick match, a public room browser and invite links. Chat, emotes and pings are included.
 - **Dedicated server:** a room can run its Yakshas on the server instead of a player's machine.
 - **PvP Banner War:** two teams capture banner sites. Respawns and score are tracked.
+- **PvP Wanted (hide and hunt):** played in a secret city. Every archer is dressed as a townsperson and has lookalikes walking in the crowd. Each player gets one rival to hunt and is hunted by someone else (one ring of contracts, redrawn after every kill). The only clues are a proximity compass (far, near, close, close enough to touch), a warning when your own hunter is close, and how people move. Contract blows are fatal and nobody else can be hurt: a blade scores 500, a thrown weapon 350 and an arrow 250, plus 300 if the target never saw you. Turning on your own hunter scores 200. The match lasts five minutes.
+- **Co-op contracts:** a contract board on each city square offers Red Quill marks built for a party. *Twin Marks*: two lieutenants at opposite ends of the ring street must fall within 12 seconds of each other, or the survivor runs for a gate; together pays a bonus. *Silent Hand*: a mark whose guard must not raise the alarm. The guard grows with the party, the host runs the contract and everyone shares the reward. Both work solo too.
 - **Spectating and kill-cam:** watch a room as a spectator. In solo play, a kill-cam replays the moment you went down.
 - **Challenges:** daily and weekly challenges with leaderboards.
 - **Achievements and codex:** 40 achievements and a codex of about 60 lore entries.
@@ -192,7 +194,7 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 | Five vehicles, train, crow flight, swimming, parkour | ✅ |
 | Inventory, gear upgrades, crafting, salvage, merchant | ✅ |
 | Save slots, achievements, codex, daily/weekly challenges + leaderboards | ✅ |
-| Endless Siege with Omens and boons; PvP Banner War | ✅ |
+| Endless Siege with Omens and boons; PvP Banner War; PvP Wanted (hide and hunt); co-op contracts | ✅ |
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |
@@ -703,6 +705,7 @@ The reference shows red-skinned, horned, masked, slender humanoids with oversize
 | **Banner Siege** (co-op) | 1–4 | Endless waves with escalating modifiers and leaderboards |
 | **Yaksha Hunt** | 1–4 | Timed hunt for elite targets across the open zone. Crow scouting matters |
 | **Banner War** (PvP) | 8v8 | **Red vs Blue** capture-and-hold of banner points. The team colours come straight from the reference flags |
+| **Wanted** (PvP) | 2–4 | Hide and hunt in a secret city: everyone is disguised as a townsperson, hunts one rival and is hunted by another. Proximity compass, lookalikes in the crowd, bonus for kills the target never saw coming |
 | **Ink Duel** (PvP) | 1v1, 2v2 | Small arena. Best of 5 rounds. Ink loadouts are locked per round |
 | **Crimson Tide** (PvPvE) | 4×4 squads | Teams compete to banish the most Yakshas. Kill-steals allowed. Extraction at the end |
 | **Crow Race** | 2–12 | Flight races through rings over the ruins |
