@@ -24,6 +24,7 @@ import { buildAnuradhapura } from './zones/anuradhapura';
 import { buildSilkRoad } from './zones/silk';
 import { buildAngkor } from './zones/angkor';
 import { buildHimalaya } from './zones/himalaya';
+import { buildMargin } from './zones/margin';
 
 /**
  * The playable world for one zone: terrain, landmarks, field props,
@@ -77,6 +78,7 @@ export class World {
     else if (zone.id === ZoneId.SilkRoad) buildSilkRoad(this.kit);
     else if (zone.id === ZoneId.Angkor) buildAngkor(this.kit);
     else if (zone.id === ZoneId.Himalaya) buildHimalaya(this.kit);
+    else if (zone.id === ZoneId.Margin) buildMargin(this.kit);
     else buildMeadows(this.kit);
     // The zone's secret city (README §12.5).
     this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));
@@ -169,6 +171,19 @@ export class World {
       if (hit && hit.top > g) g = hit.top;
     }
     return g;
+  }
+
+  /** How far toward a pencil sketch the world is at a point (the Margin; 0 elsewhere). */
+  sketchAt(x: number, y: number, z: number): number {
+    return this.kit.sketchAt ? this.kit.sketchAt(x, y, z) : 0;
+  }
+
+  /** Upward pull (m/s²) of a wind column at a point; it fades out over the last few metres below the top. */
+  updraftAt(x: number, y: number, z: number): number {
+    for (const u of this.kit.updrafts) {
+      if (Math.hypot(x - u.x, z - u.z) < u.r && y < u.top) return 44 * Math.min(1, (u.top - y) / 4);
+    }
+    return 0;
   }
 
   /** The cave a point is inside, if any. */

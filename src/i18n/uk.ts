@@ -32,6 +32,7 @@ export const UK: Record<string, string> = {
   'The Silk Road': 'Великий шовковий шлях',
   'Angkor Jungle': 'Джунглі Ангкора',
   'The High Himalaya': 'Високі Гімалаї',
+  'The Margin': 'Поля сувою',
   'Entered': 'Ви увійшли:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'До 4 лучників. Хост керує якшами; якщо він вийде, його непомітно замінить інший гравець.',

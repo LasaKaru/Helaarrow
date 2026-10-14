@@ -115,6 +115,9 @@ src/
                         each registers kit.caves (World.caveAt → Game darkens and lights the lantern)
     zones/himalaya.ts   Tiger's Nest, White Dzong, Great Chorten, walkable rope bridges, mani wall,
                         glacier, a recurring avalanche, the Windhorse Plateau
+    zones/margin.ts     The Margin: floating paper islands (cyl colliders on their tops), paper updrafts
+                        (kit.updrafts → World.updraftAt → Player lift), the Scribe's Desk, the Blank
+                        Page; kit.sketchAt → Palette.sketch fades the world to pencil toward the edge
     Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe, stilt, stone, tent; paddies or fields, well,
                         water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules

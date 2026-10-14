@@ -141,6 +141,19 @@ const PLACES: [string, string][] = [
   ['The Catacombs of the Bone Saints', 'A vault dug beneath the meadow where the bone saints were laid to rest. The red ink found it first: it pools on the floor and glows in the dark.'],
   ['Dambulla Cave Temple', 'Caves under a great rock, painted from floor to ceiling with Buddhas, where kings hid from invaders and gave thanks with gold. A reclining Buddha fourteen metres long sleeps inside.'],
   ['The Crystal Caves', 'A cavern inside a hollow mountain, grown with crystals of ice and quartz. They sleep in the dark — but loose an Azure arrow, and they wake glowing blue.'],
+  ['Marginalia', 'A town only half drawn: paper houses outlined in ink, some not even filled in yet, and the Inkwell Tower with a quill leaning against it.'],
+  ['The Last Inked Page', 'The last island where the colour still clings: a garden round an unrolled scroll, and a pot of the first blue ink.'],
+  ['The Floating Library', 'Shelves of books in a ring on an island in the sky. The ones that have been read float off and drift about on the air.'],
+  ['The Open Book', 'An island that is a book, open in the middle, its pages wide enough to walk across. The text runs out halfway down.'],
+  ['Isle of Lost Letters', 'Letters blown loose from every story end up here, standing about like stones and waiting for a word to belong to.'],
+  ['The Quill Spire', 'A quill thirty metres tall, planted nib-first into the island, as if the writer had simply put it down and walked away.'],
+  ['Candle Lighthouse', 'A great white candle that never burns down, lighting the way for anything lost in the margin.'],
+  ['The Torn Corner', 'Here the page was torn, and the paper curls up into the sky. A bridge was started across the gap and never finished.'],
+  ['The Unwritten Tower', 'A tower drawn only in outline, never filled in. You can climb its floating steps to the top and see the whole margin.'],
+  ['Inkstone Reef', 'Black rocks round pools of ink, where the scribes once ground the ink for the whole scroll.'],
+  ['The Paper Crane Roost', 'Folded cranes as big as houses perch round this island. Every wish written on paper ends up here, folded.'],
+  ['The Scribe’s Desk', 'On the blank page below the islands: a sheet of writing, a giant inkwell, a quill and a ruler — and the red blot where the trouble began.'],
+  ['The Blank Page', 'An empty circle ruled with faint pencil lines. Someone meant to draw something here. The Blot got here first.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [

@@ -610,6 +610,12 @@ export class Player {
       } else {
         this.vel.y -= GRAVITY * (this.parkour === 'wallrun' ? 0.28 : 1) * dt;
       }
+      // Wind columns carry you up (paper updrafts in the Margin).
+      const lift = this.ctx.world.updraftAt(this.pos.x, this.pos.y, this.pos.z);
+      if (lift > 0) {
+        this.vel.y = Math.min(this.vel.y + lift * dt, 13);
+        this.grounded = false;
+      }
     }
     this.pos.addScaledVector(this.vel, dt);
 

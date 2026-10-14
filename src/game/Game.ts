@@ -3632,6 +3632,9 @@ export class Game implements GameContext {
     this.underground += ((cave ? cave.dark : 0) - this.underground) * Math.min(1, realDt * 2.5);
     if (cave && cave.name !== this.caveName) this.hud.toast(`${t('Entered')} ${t(cave.name)}`);
     this.caveName = cave?.name ?? null;
+    // The Margin (README §12.10): the further out you go, the more the world fades to pencil.
+    const sk = this.state === 'title' ? 0 : this.world.sketchAt(this.player.pos.x, this.player.pos.y, this.player.pos.z);
+    this.palette.sketch += (sk - this.palette.sketch) * Math.min(1, realDt * 1.5);
     this.palette.night = this.photo.active ? this.photo.look.night : Math.max(night, this.state !== 'title' ? this.festivals.night : 0,
       this.siege.mode === 'endless' && this.siege.curses.includes('nightfall') ? 0.8 : 0, this.underground);
     // Weather (README §8.4): follows the shared schedule unless photo mode or the tutorial pins it.

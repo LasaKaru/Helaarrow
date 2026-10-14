@@ -203,7 +203,7 @@ export class Missions {
             if (!this.host.ctx.world.colliders.pointInside(probe) && !this.host.ctx.world.colliders.resolve(pushed, 1.2, 2)) break;
           }
           const m = new THREE.Mesh(relicGeo, this.relicMat);
-          m.position.set(x, terrainHeight(x, z) + 1.2, z);
+          m.position.set(x, (d.onTop ? this.host.ctx.world.groundAt(x, z, 999) : terrainHeight(x, z)) + 1.2, z);
           m.castShadow = true;
           this.group.add(m);
           run.relics.push(m);

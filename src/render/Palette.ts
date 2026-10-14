@@ -13,6 +13,8 @@ const COLOR_KEYS = [
 ] as const;
 export type PaletteColor = (typeof COLOR_KEYS)[number];
 
+/** Pencil-sketch targets for the Margin. */
+const SKETCH = { paper: new THREE.Color(0xf8f6f0), pencil: new THREE.Color(0x9a9894), lead: new THREE.Color(0x4a4a48) };
 const SCALAR_KEYS = ['sunOpacity', 'fogNear', 'fogFar', 'lineStrength', 'grain', 'vignette', 'hatch', 'saturation', 'light'] as const;
 type PaletteScalar = (typeof SCALAR_KEYS)[number];
 
@@ -66,6 +68,8 @@ export class Palette {
   ink: InkId = 0;
   /** 0 = day, 1 = full night. */
   night = 0;
+  /** 0..1: how far toward a bare pencil sketch the world has faded (the Margin of the scroll). */
+  sketch = 0;
   /** Live weather blend, layered after the night tint. */
   weather: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0 };
   /** Transition progress for the post-process ink wave (0..1, 1 = idle). */
@@ -202,6 +206,21 @@ export class Palette {
       c.paper.lerp(WX.dustSky, w.dust * 0.2);
       sc.saturation *= 1 - 0.2 * w.dust;
       sc.grain *= 1 + 0.8 * w.dust;
+    }
+    // The Margin: colour drains out, the ink lines thicken and the hatching grows, until only pencil is left.
+    const sk = this.sketch;
+    if (sk > 0.001) {
+      c.paper.lerp(SKETCH.paper, sk * 0.7);
+      c.skyTop.lerp(SKETCH.paper, sk * 0.6);
+      c.skyBottom.lerp(SKETCH.paper, sk * 0.7);
+      c.fog.lerp(SKETCH.paper, sk * 0.6);
+      c.grassBase.lerp(SKETCH.pencil, sk * 0.8);
+      c.grassTip.lerp(SKETCH.lead, sk * 0.8);
+      c.stone.lerp(SKETCH.paper, sk * 0.5);
+      sc.saturation *= 1 - 0.85 * sk;
+      sc.lineStrength *= 1 + 0.9 * sk;
+      sc.hatch = Math.min(1, sc.hatch + 0.7 * sk);
+      sc.sunOpacity *= 1 - 0.6 * sk;
     }
     const u = this.uniforms;
     u.uPaper.value.copy(c.paper);

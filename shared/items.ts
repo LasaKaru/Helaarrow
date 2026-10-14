@@ -88,6 +88,9 @@ export const ITEMS: Record<string, ItemDef> = {
   'bow-dzo': { id: 'bow-dzo', name: 'Bamboo Bow of the Archery Field', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A tall bow of mountain bamboo, the kind the villages shoot at festival targets a hundred and forty metres away — while the other team sings to put them off.', stats: { damage: 1.2, drawSpeed: 1.08 }, price: 380, set: 'dzongkhar' },
   'quiver-dzo': { id: 'quiver-dzo', name: 'Yak-Leather Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Stitched yak leather with a felt lining and a string of prayer flags tied to the strap.', stats: { maxInk: 1.24, stamina: 1.12 }, price: 310, set: 'dzongkhar' },
   'charm-dzo': { id: 'charm-dzo', name: 'Turquoise Gau', slot: 'charm', rarity: 'epic', icon: '🧿', description: 'A silver amulet box set with turquoise and coral, holding a tiny prayer folded small enough to carry over any pass.', stats: { maxHealth: 1.12, moveSpeed: 1.05 }, price: 290, set: 'dzongkhar' },
+  'bow-mrg': { id: 'bow-mrg', name: 'Half-Drawn Bow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A bow sketched in a single pencil line and only inked where the hand holds it. The arrows it looses fill themselves in mid-flight.', stats: { damage: 1.22, drawSpeed: 1.06 }, price: 400, set: 'marginalia' },
+  'quiver-mrg': { id: 'quiver-mrg', name: 'Inkwell Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'A rolled sheet of blank paper. Reach in and there is always another arrow — someone keeps drawing them.', stats: { maxInk: 1.32, inkRegen: 1.08 }, price: 330, set: 'marginalia' },
+  'charm-mrg': { id: 'charm-mrg', name: 'Folded Crane', slot: 'charm', rarity: 'epic', icon: '🕊️', description: 'A paper crane from the roost, with a wish written inside that you are not allowed to read.', stats: { maxHealth: 1.1, moveSpeed: 1.06 }, price: 300, set: 'marginalia' },
   // Relics (mission collectibles; sellable).
   'relic-shard': { id: 'relic-shard', name: 'Scribe Relic Shard', slot: 'relic', rarity: 'epic', icon: '💠', description: 'A fragment of the First Scribe’s inkstone.', price: 75, stack: 99 },
 };
@@ -136,6 +139,7 @@ export const GEAR_SETS: Record<string, GearSet> = {
   marakanda: { key: 'marakanda', name: 'Caravan Guard', pieces: ['bow-mar', 'quiver-mar', 'charm-mar'], bonus: { drawSpeed: 1.08, stamina: 1.12, moveSpeed: 1.04 }, text: '+8% draw speed, +12% stamina, +4% move speed' },
   yasodharapura: { key: 'yasodharapura', name: 'Temple Guardian', pieces: ['bow-yas', 'quiver-yas', 'charm-yas'], bonus: { damage: 1.08, maxHealth: 1.08, maxInk: 1.08 }, text: '+8% damage, health and ink capacity' },
   dzongkhar: { key: 'dzongkhar', name: 'Archer of the High Passes', pieces: ['bow-dzo', 'quiver-dzo', 'charm-dzo'], bonus: { stamina: 1.15, maxHealth: 1.06, drawSpeed: 1.06 }, text: '+15% stamina, +6% health and draw speed' },
+  marginalia: { key: 'marginalia', name: 'Scribe of the Margin', pieces: ['bow-mrg', 'quiver-mrg', 'charm-mrg'], bonus: { maxInk: 1.12, inkRegen: 1.1, damage: 1.05 }, text: '+12% ink capacity, +10% ink regen, +5% damage' },
 };
 
 /** Set bonuses earned by what you are wearing (all three pieces of a set). */

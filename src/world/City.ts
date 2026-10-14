@@ -66,6 +66,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     return { ...base, wall: t(0xefe8dc, 0.12), wall2: t(0xd8c8a8, 0.15), wall3: t(0xc4b294, 0.18), trim: t(0x2f7a5a, 0.08), roof: t(0x3c4046, 0.15), roof2: t(0x4a4e54, 0.15),
       cityWall: t(0x9a968c, 0.3), cloth: t(0x2a5aa8, 0.08), cloth2: t(0xc8321e, 0.08), timber: t(0x6a3a1e, 0.05) };
   }
+  if (style === 'sketch') {
+    // Marginalia: paper-white walls outlined in ink, pencil-grey roofs, one red and one blue for the cloth.
+    return { ...base, wall: t(0xf6f3ea, 0.1), wall2: t(0xe8e6e0, 0.1), wall3: t(0xdcdad4, 0.12), trim: t(0x2a2a2a, 0.04), roof: t(0x8a8884, 0.15), roof2: t(0x5a5a58, 0.15),
+      cityWall: t(0xd2d0ca, 0.2), cloth: t(0xb5121b, 0.06), cloth2: t(0x1e3bd6, 0.06), timber: t(0x1a1a1a, 0.04) };
+  }
   if (style === 'dzong') {
     // Dzongkhar: lime-white stone, a maroon kemar band under the eaves, dark timber, grey slate and gilded roofs.
     return { ...base, wall: t(0xf4f2ec, 0.12), wall2: t(0x6a3a22, 0.08), wall3: t(0xe8e2d6, 0.14), trim: t(0x7a1a1a, 0.06), roof: t(0x5a5e66, 0.18), roof2: k.mats.gold,
@@ -415,6 +420,24 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
       for (const st of p.storeys) k.colliders.add({ kind: 'box', x, z, hx: st.half, hz: st.half, yaw, y0: st.y0 - 0.2, y1: st.y1 });
       k.colliders.add({ kind: 'box', x, z, hx: 5.2, hz: 5.2, yaw, y0: y - 2, y1: y + 0.8 });
       summit(def.style === 'edo' ? 'Kyōhana Pagoda' : 'Palsang Pagoda', x, z, p.storeys[p.storeys.length - 1].half, p.top);
+    } else if (def.style === 'sketch') {
+      // The Inkwell Tower: a squat inkwell of black glass, a white tower rising out of it ringed in ink, and a quill leaning on it.
+      B.add(new THREE.CylinderGeometry(6, 6.6, 5, 20), m.timber, x, y + 2.5, z);
+      B.add(new THREE.CylinderGeometry(3.6, 6, 1.6, 20), m.timber, x, y + 5.8, z);
+      const H = 22;
+      B.add(new THREE.CylinderGeometry(3, 3.4, H, 16), m.wall, x, y + 6.6 + H / 2, z);
+      for (let i = 1; i <= 5; i++) B.add(new THREE.CylinderGeometry(3.35 - i * 0.07, 3.35 - i * 0.07, 0.35, 16), m.trim, x, y + 6.6 + i * 3.8, z);
+      const top = y + 6.6 + H;
+      B.add(new THREE.CylinderGeometry(4, 3, 1, 16), m.wall2, x, top + 0.5, z);
+      B.add(new THREE.ConeGeometry(3.4, 4, 16), m.roof2, x, top + 3.4, z);
+      // The quill: a long shaft and a feather vane, leaning against the tower.
+      const qx = x + 4.2, qz = z - 2;
+      B.add(new THREE.CylinderGeometry(0.12, 0.25, 30, 8), m.wall3, qx, y + 15, qz, 0, 0, -0.18);
+      B.add(new THREE.SphereGeometry(1, 10, 8), m.wall, qx - 2.4, y + 25, qz, 0, 0, -0.18, 1.1, 7, 0.12);
+      k.colliders.add({ kind: 'cyl', x, z, r: 6.3, y0: y - 2, y1: y + 6.6 });
+      k.colliders.add({ kind: 'cyl', x, z, r: 3.4, y0: y + 6, y1: top });
+      k.colliders.add({ kind: 'cyl', x, z, r: 4, y0: top - 0.2, y1: top + 1 });
+      summit('The Inkwell Tower', x, z, 4, top + 1);
     } else if (def.style === 'dzong') {
       // The Utse: the central tower of the dzong, tapering white walls, rows of dark windows, a maroon band and a golden roof.
       const H = 24;
@@ -533,7 +556,7 @@ export function buildCity(k: ZoneKit, def: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : 'The Brass Lantern';
+    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -821,6 +844,7 @@ function houseName(style: CityStyle, i: number): string {
     baronial: ['the Weaver’s Close', 'the Distillery', 'the Piper’s House', 'the Wool Exchange', 'the Kirk Manse', 'the Tartan Mill'],
     edo: ['the Sake Brewer’s', 'the Fan Maker’s', 'the Sword Polisher’s', 'the Woodblock Printer’s', 'the Tea Merchant’s', 'the Paper Lantern Shop'],
     hanok: ['the Hanji Maker’s', 'the Celadon Potter’s', 'the Scholar’s House', 'the Herbalist’s', 'the Brass Smith’s', 'the Silk Weaver’s'],
+    sketch: ['the Pencil Maker’s', 'the Eraser’s Workshop', 'the Ink Mixer’s', 'the Unfinished House', 'the Letter Press', 'the Margin Notes'],
     dzong: ['the Thangka Painter’s', 'the Incense Maker’s', 'the Silversmith’s', 'the Bow Maker’s', 'the Paper Maker’s', 'the Healer’s House'],
     khmer: ['the Silk Weaver’s', 'the Palm-Sugar Boiler’s', 'the Bronze Caster’s', 'the Rice Merchant’s', 'the Healer’s House', 'the Mask Carver’s'],
     oasis: ['the Carpet Weaver’s', 'the Spice Seller’s', 'the Paper Mill', 'the Silk Dyer’s', 'the Coppersmith’s', 'the Bread Oven'],
@@ -854,6 +878,25 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
     B.add(BOX, mat, x, yy, z, 0, yaw, 0, sx, sy, sz);
   };
   const t = 0.35; // wall thickness
+  if (style === 'sketch' && !enterable && r() < 0.35) {
+    // A house only half drawn: the ink outline of walls and roof, nothing filled in yet.
+    const e = 0.12;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(m.timber, sx * wd / 2, y + H / 2, sz * dp / 2, e, H, e);
+    for (const yy of [0.06, H]) {
+      for (const sz of [-1, 1]) add(m.timber, 0, y + yy, sz * dp / 2, wd, e, e);
+      for (const sx of [-1, 1]) add(m.timber, sx * wd / 2, y + yy, 0, e, e, dp);
+    }
+    for (const sx of [-1, 1]) {
+      const [px, pz] = f(sx * wd / 2, 0);
+      B.add(BOX, m.timber, px, y + H + 1.2, pz + 0, 0, yaw, 0, e, e, dp + 0.1);
+      for (const sz of [-1, 1]) {
+        const [qx, qz] = f(sx * wd / 2, sz * dp / 4);
+        B.add(BOX, m.timber, qx, y + H + 0.6, qz, sz * 0.7, yaw, 0, e, 1.5, e);
+      }
+    }
+    add(m.timber, 0, y + H + 1.2, 0, wd, e, e);
+    return;
+  }
   if (style === 'khmer' && !enterable) {
     // A house on stilts: an open space beneath for looms and buffalo, a ladder up to the door, a steep thatched gable.
     const up = 2.4, hh = 3;
@@ -971,6 +1014,13 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
     add(m.trim, 0, y + H + 0.1, 0, wd + 0.4, 0.3, dp + 0.4);
     B.add(eaveRoof(wd, dp, 2.4, 1.4, 0.9), r() < 0.2 ? m.hay : m.roof, ...withY(f(0, 0), y + H + 0.2), 0, yaw, 0);
     ridge(B, m.roof2, ...withY(f(0, 0), y + H + 2.6), yaw, Math.max(0.6, wd - dp), 0.5);
+  } else if (style === 'sketch') {
+    // A paper house drawn in ink: every edge outlined, a pencil-grey gable roof.
+    const e = 0.08;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(m.timber, sx * (wd / 2 + 0.02), y + H / 2, sz * (dp / 2 + 0.02), e, H, e);
+    for (const sz of [-1, 1]) add(m.timber, 0, y + H, sz * (dp / 2 + 0.03), wd + 0.1, e, e);
+    for (let fl = 1; fl < floors; fl++) add(m.timber, 0, y + fl * fh, dp / 2 + 0.04, wd + 0.1, e, e);
+    B.add(gableRoof(wd, dp, 2.6, 0.3), r() < 0.3 ? m.roof2 : m.roof, ...withY(f(0, 0), y + H), 0, yaw, 0);
   } else if (style === 'dzong') {
     // A Himalayan town house: whitewashed stone below, a timber top floor of carved windows, a low slate roof lifted on posts, a flag pole.
     add(m.wall2, 0, y + H - 1.3, 0, wd + 0.16, 2.6, dp + 0.16);

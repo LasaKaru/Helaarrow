@@ -13,7 +13,7 @@ describe('the larger world and its outer ring', () => {
 
   it('places four camps per zone inside the outer ring, away from banner sites', () => {
     expect(new Set(CAMPS.map((c) => c.id)).size).toBe(CAMPS.length);
-    for (const z of [ZoneId.Meadows, ZoneId.Lanka, ZoneId.Wonders, ZoneId.Highlands, ZoneId.Yamato, ZoneId.Joseon, ZoneId.Anuradhapura, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya]) {
+    for (const z of [ZoneId.Meadows, ZoneId.Lanka, ZoneId.Wonders, ZoneId.Highlands, ZoneId.Yamato, ZoneId.Joseon, ZoneId.Anuradhapura, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya, ZoneId.Margin]) {
       const camps = campsFor(z);
       expect(camps).toHaveLength(4);
       for (const c of camps) {
@@ -28,7 +28,7 @@ describe('the larger world and its outer ring', () => {
   });
 
   it('seeds ten shrines per zone, stable across calls and spread out', () => {
-    for (const z of [ZoneId.Meadows, ZoneId.Lanka, ZoneId.Wonders, ZoneId.Highlands, ZoneId.Yamato, ZoneId.Joseon, ZoneId.Anuradhapura, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya]) {
+    for (const z of [ZoneId.Meadows, ZoneId.Lanka, ZoneId.Wonders, ZoneId.Highlands, ZoneId.Yamato, ZoneId.Joseon, ZoneId.Anuradhapura, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya, ZoneId.Margin]) {
       const a = shrinesFor(z), b = shrinesFor(z);
       expect(a).toEqual(b);
       expect(a).toHaveLength(SHRINES_PER_ZONE);
@@ -41,7 +41,7 @@ describe('the larger world and its outer ring', () => {
 describe('secret cities', () => {
   it('sit on flat plateaus inside the play area, clear of camps, sites and spawns', async () => {
     const { CITIES, CITY_BLEND, cityHeight, setTerrainZone, terrainHeight } = await import('../shared/terrain');
-    for (const z of [ZoneId.Meadows, ZoneId.Lanka, ZoneId.Wonders, ZoneId.Highlands, ZoneId.Yamato, ZoneId.Joseon, ZoneId.Anuradhapura, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya]) {
+    for (const z of [ZoneId.Meadows, ZoneId.Lanka, ZoneId.Wonders, ZoneId.Highlands, ZoneId.Yamato, ZoneId.Joseon, ZoneId.Anuradhapura, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya, ZoneId.Margin]) {
       const c = CITIES[z];
       setTerrainZone(z);
       expect(Math.hypot(c.x, c.z) + c.r + CITY_BLEND).toBeLessThan(PLAY_RADIUS);

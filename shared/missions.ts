@@ -1,4 +1,4 @@
-import { CITIES, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MEADOWS, VILLAGES, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MEADOWS, MARGIN, VILLAGES, ZoneId } from './terrain';
 import { heroById } from './heroes';
 import type { PlayerLook } from './protocol';
 import { DEFAULT_LOOK } from './protocol';
@@ -23,6 +23,8 @@ export interface MissionDef {
   count?: number;
   /** Relics: the ring they scatter in round their centre, metres (default 55–90; small for caves). */
   spread?: [number, number];
+  /** Relics: rest on the highest walkable surface (floating islands) instead of the ground. */
+  onTop?: boolean;
   reward: { shards: number; item?: string };
 }
 
@@ -335,6 +337,28 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
       { id: 'h2-juniper', type: 'courier', title: 'Juniper for the Chorten', pitch: 'The lamas burn juniper at the Great Chorten every dawn, and my brother is ill. Run this bundle to them before the sun is up.', objective: 'Run the juniper to the Great Chorten', done: 'Just in time. Smell that — the whole valley smells of juniper now.', points: [inVillage('shingkhar', 0, 0), [HIMAL.chorten[0] + 4, HIMAL.chorten[1] - 26]], timeLimit: 90, reward: { shards: 170, item: 'herb' } },
       { id: 'h2-wool', type: 'relics', title: 'The Blown-Away Wool', pitch: 'The wind took my dyed wool off the drying lines — red, blue, saffron, green, white. Five skeins, archer, or there will be no cloth for the festival.', objective: 'Collect the dyed wool skeins around Lingshi', done: 'All five colours! I will weave you a strip for your quiver.', points: [inVillage('lingshi', 0, 0)], count: 5, reward: { shards: 200, item: 'tea' } },
       { id: 'h2-wolf', type: 'hunt', title: 'The Ink Wolf of the Moraine', pitch: 'A wolf of red ink comes down from the moraine and takes a yak every night. My dogs will not go near it. Will you?', objective: 'Banish the ink wolf on the moraine', done: 'My herd sleeps safe. Stay for tea — no, I insist.', points: [[360, 130]], reward: { shards: 250, item: 'charm-elephant' } },
+    ],
+  },
+  [ZoneId.Margin]: {
+    npcs: [
+      { id: 'unfinished', name: 'The Unfinished Scribe', role: 'Half drawn, and still drawing', pos: [14, -176], yaw: 0.3, mission: 'mg-winds', look: villager({ skin: '#f4f2ec', hair: '#8a8884', top: '#c8c6c0', skirt: '#8a8884', legs: '#5a5a58', hairStyle: 'long', outfit: 'robe', headgear: 'hood' }) },
+      { id: 'pip', name: 'Inkling Pip', role: 'A blot of ink who wants to be a letter', pos: [22, -170], yaw: -0.4, mission: 'mg-letters', look: villager({ skin: '#1a1a1a', hair: '#1a1a1a', top: '#1a1a1a', skirt: '#1a1a1a', legs: '#1a1a1a', hairStyle: 'short', outfit: 'pants', height: 0.7 }) },
+      { id: 'margo', name: 'Margo the Archivist’s Ghost', role: 'Once kept the floating library', pos: [-6, -168], yaw: 0.6, mission: 'mg-pages', look: villager({ skin: '#e8e6e0', hair: '#c8c6c0', top: '#8a8884', skirt: '#5a5a58', legs: '#5a5a58', hairStyle: 'bun', outfit: 'skirt' }) },
+      { id: 'blotter', name: 'The Blotter', role: 'Soaks up spills before they spread', pos: [MARGIN.desk[0] + 36, MARGIN.desk[1] + 4], yaw: -1.4, mission: 'mg-blot', look: villager({ skin: '#f4f2ec', hair: '#5a5a58', top: '#f4f2ec', skirt: '#c8c6c0', legs: '#8a8884', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
+      { id: 'sketcher', name: 'Sketcher Lin', role: 'Draws lamps for the half-drawn town', pos: inCity(ZoneId.Margin, -4, -11), yaw: 0.2, mission: 'mg-lamps', look: villager({ skin: '#e0ac86', hair: '#1a1a1a', top: '#f4f2ec', skirt: '#1a1a1a', legs: '#2a2a2a', hairStyle: 'bun', outfit: 'skirt' }) },
+      { id: 'smudge', name: 'Smudge the Runner', role: 'Runs ink to wherever it is missing', pos: inCity(ZoneId.Margin, 9, 9), yaw: -2.4, mission: 'mg-ink', look: villager({ skin: '#c98e62', hair: '#1a1a1a', top: '#1a1a1a', skirt: '#5a5a58', legs: '#2a2a2a', hairStyle: 'short', outfit: 'pants', height: 0.9 }) },
+      { id: 'outline', name: 'Outline Ota', role: 'Traces the roofs before they fade', pos: inCity(ZoneId.Margin, -11, -3), yaw: 1.6, mission: 'mg-roofs', look: villager({ skin: '#f1d0b5', hair: '#5a5a58', top: '#c8c6c0', skirt: '#2a2a2a', legs: '#2a2a2a', hairStyle: 'short', outfit: 'pants' }) },
+      { id: 'lastline', name: 'The Last Line', role: 'A sentence looking for its full stop', pos: inCity(ZoneId.Margin, 3, -11), yaw: 0.2, mission: 'mg-sentence', look: villager({ skin: '#f4f2ec', hair: '#1a1a1a', top: '#1a1a1a', skirt: '#1a1a1a', legs: '#1a1a1a', hairStyle: 'long', outfit: 'robe' }) },
+    ],
+    missions: [
+      { id: 'mg-winds', type: 'race', title: 'The Margin Winds', pitch: 'The wind up here blows between the last drawn islands. Become the crow and ride it from page to page — the Last Inked Page, the library, the book, the spire and the tower no one finished.', objective: 'Fly through the ink rings as a crow', done: 'You flew the whole margin! I will draw you into the next page, I promise.', points: [[0, -80], [0, 40], [-140, 120], [-80, 280], [150, 150], [300, 260], [380, 40], [200, -60], [60, -160]], heights: [40, 48, 72, 82, 64, 122, 76, 92, 60], timeLimit: 120, reward: { shards: 220, item: 'charm-feather' } },
+      { id: 'mg-letters', type: 'relics', title: 'The Lost Letters', pitch: 'All my letters blew away to the Isle of Lost Letters — an A, a B, and the others. If I collect five, I can be a word! Fly up and fetch them?', objective: 'Collect the lost letters on the Isle of Lost Letters', done: 'I am a word now! I mean — p, i, p. I am Pip!', points: [[MARGIN.islands[3][1], MARGIN.islands[3][2]]], count: 5, spread: [2, 13], onTop: true, reward: { shards: 230, item: 'charm-lotus' } },
+      { id: 'mg-pages', type: 'relics', title: 'Loose Pages', pitch: 'The floating library is losing its pages. Five have come loose and lie about its stacks. Gather them before the wind takes them over the edge.', objective: 'Collect the loose pages on the Floating Library', done: 'Every page back in its book. The library can rest.', points: [[MARGIN.islands[1][1], MARGIN.islands[1][2]]], count: 5, spread: [3, 18], onTop: true, reward: { shards: 240, item: 'charm-sun' } },
+      { id: 'mg-blot', type: 'hunt', title: 'The First Blot', pitch: 'A blot of red ink fell from the Scribe’s Desk and it has started to spread — and to walk. Stop it before it soaks the whole margin.', objective: 'Banish the walking blot by the Scribe’s Desk', done: 'Blotted out. The page is white again here.', points: [[MARGIN.desk[0] + 20, MARGIN.desk[1] + 30]], reward: { shards: 260, item: 'charm-elephant' } },
+      { id: 'mg-lamps', type: 'relics', title: 'Lamps Not Yet Drawn', pitch: 'I drew five lamps for the town and they wandered off before I could ink them in. Find them, archer — a town without lamps is just an outline.', objective: 'Collect the wandering lamps in Marginalia', done: 'Inked in at last. Look how the town fills in round them.', points: [inCity(ZoneId.Margin, 0, 0)], count: 5, reward: { shards: 220, item: 'charm-lotus' } },
+      { id: 'mg-ink', type: 'courier', title: 'Ink for the Gate', pitch: 'The north gate is fading — it is only pencil now. Run this ink up there before it rubs out altogether!', objective: 'Run the ink to the north gate of Marginalia', done: 'In time! The gate is solid again — mostly.', points: [inCity(ZoneId.Margin, 9, 9), gateAt(ZoneId.Margin, 0)], timeLimit: 45, reward: { shards: 130, item: 'tea' } },
+      { id: 'mg-roofs', type: 'rooftop', title: 'Tracing the Roofs', pitch: 'Run my rings over the roofs and they will stay drawn a little longer. Quickly, and lightly — pencil smudges.', objective: 'Run through the rings around Marginalia', done: 'Traced! The roofs will hold till morning.', points: runRoute(ZoneId.Margin, 1.6), heights: RUN_HEIGHTS, timeLimit: 120, reward: { shards: 170, item: 'charm-feather' } },
+      { id: 'mg-sentence', type: 'escort', title: 'The Full Stop', pitch: 'I am the last line of a story, and my full stop is out past the east gate. Walk with me, archer. I would like to end properly.', objective: 'Walk the Last Line safely to the east gate', done: 'There. A full stop. It feels good to be finished.', points: [inCity(ZoneId.Margin, 3, -11), gateAt(ZoneId.Margin, Math.PI / 2)], timeLimit: 150, reward: { shards: 190, item: 'charm-sun' } },
     ],
   },
 };

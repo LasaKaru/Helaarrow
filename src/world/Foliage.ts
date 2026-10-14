@@ -240,6 +240,12 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'silverOak', count: 50, canopy: 0x9aa05a, trunk: 0xd8d4c8, where: (x, z) => joseonDry(x, z) && Math.abs(x - JOSEON.riverX) < 120, scale: [0.7, 1.0] },
     { species: 'bush', count: 300, canopy: 0x8a5a2a, where: joseonDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Margin]: [
+    // Ink trees near the middle, thinning to pencil scribbles toward the edge of the page.
+    { species: 'inkTree', count: 70, canopy: 0x2a2a2a, trunk: 0x1a1a1a, where: (x, z) => Math.hypot(x, z) < 260, scale: [0.8, 1.4] },
+    { species: 'broadleaf', count: 60, canopy: 0xb8b6b0, trunk: 0x5a5a58, scale: [0.7, 1.3], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'bush', count: 120, canopy: 0x8a8884, scale: [0.5, 1.1] },
+  ],
   [ZoneId.Himalaya]: [
     // Blue pine and fir on the slopes, rhododendron in the valleys, juniper scrub, and nothing above the snow line.
     { species: 'cypress', count: 220, canopy: 0x1e3a2a, trunk: 0x4a3a2a, where: himalDry, scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 30 },

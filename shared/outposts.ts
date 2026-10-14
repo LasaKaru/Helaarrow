@@ -75,6 +75,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Himalaya, 'hm-cave', 'Hermit Cave Squatters', -400, -160, [10, 3, 2, 3], 300, 'charm-feather'),
   camp(ZoneId.Himalaya, 'hm-moraine', 'Moraine Watch', 400, 160, [9, 3, 3, 3], 300),
   camp(ZoneId.Himalaya, 'hm-salt', 'Salt Trader Ruins', 40, -400, [10, 3, 3, 3], 320, 'quiver-well'),
+  camp(ZoneId.Margin, 'mg-blot', 'The Spreading Blot', -380, -180, [10, 3, 3, 3], 320, 'tea'),
+  camp(ZoneId.Margin, 'mg-scrawl', 'Scrawl Hollow', 120, 400, [10, 3, 3, 3], 330, 'charm-feather'),
+  camp(ZoneId.Margin, 'mg-crease', 'The Crease', 400, 160, [10, 3, 3, 3], 320),
+  camp(ZoneId.Margin, 'mg-tear', 'The Tear', -360, 230, [11, 3, 3, 4], 340, 'quiver-well'),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */

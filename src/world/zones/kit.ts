@@ -60,6 +60,10 @@ export interface ZoneKit {
   waterOffset: number;
   /** Caves (README §12.9): inside one, the light drops and the hero's lantern comes on. */
   caves: CaveVolume[];
+  /** The Margin: how far a point has faded toward a bare pencil sketch (0..1). */
+  sketchAt?: (x: number, y: number, z: number) => number;
+  /** Rising wind columns that lift the hero (the Margin's paper updrafts): centre, radius and the height they carry you to. */
+  updrafts: { x: number; z: number; r: number; top: number }[];
 }
 
 /** A cave interior: a circle on the ground between a floor and a ceiling height. */
@@ -117,5 +121,5 @@ export function createZoneMaterials(palette: Palette): ZoneMaterials {
 }
 
 export function createKit(palette: Palette, colliders: ColliderGrid, group: THREE.Group, mats: ZoneMaterials): ZoneKit {
-  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [], waterOffset: 0, caves: [] };
+  return { batch: new GeoBatch(), farBatch: new GeoBatch(), mats, colliders, group, palette, avoid: [], updaters: [], chunks: [], platforms: [], boardables: [], waterOffset: 0, caves: [], updrafts: [] };
 }

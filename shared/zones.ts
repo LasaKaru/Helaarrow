@@ -1,4 +1,4 @@
-import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL } from './terrain';
+import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -215,6 +215,24 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: HIMAL.waterLevel, x0: -480, x1: 480, z0: -210, z1: 40 },
     tint: {
       0: { grassBase: 0x5a6a3a, grassTip: 0x2a3a1e, petalA: 0xc8321e, petalB: 0x2a4aa8, stone: 0xc8c4bc, fog: 0xe4ecf2 },
+    },
+  },
+  [ZoneId.Margin]: {
+    id: ZoneId.Margin,
+    key: 'margin',
+    name: 'The Margin',
+    subtitle: 'Where the scroll runs out of ink',
+    blurb: 'A blank sheet of paper stretching to the edge of the world, and above it the last drawn islands drifting in the sky — a floating library, an open book, a quill-spire, a tower no one finished — and the half-drawn town of Marginalia.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-80, -40], [120, 60], [-120, 160]],
+    siteNames: ['Ink Blot', 'Smudged Line', 'Erased Corner'],
+    boss: [MARGIN.field[0], MARGIN.field[1]],
+    bossName: 'The Blot, the Margin Warden',
+    pois: [...MARGIN.islands.map(([name, x, z]) => [name, x, z] as [string, number, number]), ['The Scribe’s Desk', MARGIN.desk[0], MARGIN.desk[1]], ['The Blank Page', MARGIN.field[0], MARGIN.field[1]]],
+    vehicles: [['horse', 10, -186, 0, 0xf4f2ec], ['balloon', -20, -170, 0, 0x1a1a1a], ['bike', 4, -180, 0, 0x2a2a2a], ['jeep', 18, -182, 0, 0x8a8a8a]],
+    tint: {
+      0: { paper: 0xf6f3ea, grassBase: 0x6a6a64, grassTip: 0x2a2a28, petalA: 0x1a1a1a, petalB: 0xb5121b, stone: 0xdedad2, fog: 0xf2efe6 },
     },
   },
 };

@@ -73,6 +73,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xe8eef2, armor: 0xc8321e, scale: 150, crown: 8 },
     { body: 0x2a3a5a, armor: 0xe8902a, scale: 125, crown: 12 },
   ],
+  [ZoneId.Margin]: [
+    // A giant half-sketched in pencil, and one drawn only in red ink.
+    { body: 0xd8d6d0, armor: 0x5a5a58, scale: 150, crown: 6 },
+    { body: 0xb5121b, armor: 0x1a1a1a, scale: 120, crown: 9 },
+  ],
 };
 
 /**

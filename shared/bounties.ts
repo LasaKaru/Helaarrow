@@ -106,6 +106,10 @@ export const BOUNTIES: Record<ZoneId, BountyDef[]> = {
     { id: 'b-dzo-twins', kind: 'twin', title: 'The Two Salt Traders', pitch: 'Two Quill salt traders set the price of every grain that crosses the passes, one at each end of the ring street. Close both stalls together or the survivor flees over the mountains.', marks: [mark('Trader Norbu', ring(ZoneId.Himalaya, Q * 0.5)), mark('Trader Dorje', ring(ZoneId.Himalaya, Q * 2.5))], guards: 1, reward: { xp: 330, shards: 195 }, bonus: { xp: 270, shards: 155 } },
     { id: 'b-dzo-silent', kind: 'silent', title: 'The Horn Blower', pitch: 'A Quill traitor waits by the west gate with a great horn to call the raiders down from the passes. One shout from his guard and he blows it. Quietly, archer.', marks: [mark('Horn Blower Tashi', gate(ZoneId.Himalaya, Q * 3))], guards: 3, reward: { xp: 450, shards: 255 } },
   ],
+  [ZoneId.Margin]: [
+    { id: 'b-mar2-twins', kind: 'twin', title: 'The Two Erasers', pitch: 'Two Quill erasers are rubbing out Marginalia street by street, one at each end of the ring. Stop both at once, or the survivor erases the other half.', marks: [mark('Eraser Grey', ring(ZoneId.Margin, Q * 0.5)), mark('Eraser Pale', ring(ZoneId.Margin, Q * 2.5))], guards: 1, reward: { xp: 340, shards: 200 }, bonus: { xp: 280, shards: 160 } },
+    { id: 'b-mar2-silent', kind: 'silent', title: 'The Forger', pitch: 'A Quill forger by the south gate is redrawing the townsfolk with red ink. If his guard shouts, he dips his pen and is gone. Quietly.', marks: [mark('Forger Smudge', gate(ZoneId.Margin, Q * 2))], guards: 3, reward: { xp: 460, shards: 260 } },
+  ],
 };
 
 export function bountyById(id: string): BountyDef | undefined {

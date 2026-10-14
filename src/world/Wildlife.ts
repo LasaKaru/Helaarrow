@@ -41,6 +41,8 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.Angkor]: [['elephant', -60, -150, 4], ['elephant', 160, 120, 3], ['monkey', -170, -10, 7], ['monkey', -200, 200, 6], ['monkey', 40, 110, 4], ['peacock', -100, 140, 3], ['egret', 220, -20, 7], ['deer', 260, 120, 4], ['leopard', 40, 380, 1], ['eagle', 0, 0, 2]],
   // Yak herds on the pastures, blue sheep (deer) on the crags, a snow leopard above the glacier, lammergeiers riding the wind.
   [ZoneId.Himalaya]: [['yak', 220, -60, 6], ['yak', 300, 80, 5], ['yak', -300, 40, 4], ['deer', -160, 60, 5], ['deer', 100, 180, 4], ['leopard', 60, 300, 1], ['eagle', 0, 0, 4]],
+  // Paper cranes (egrets) and ink crows (eagles) riding the margin's winds; a few deer sketched in pencil.
+  [ZoneId.Margin]: [['egret', 0, 40, 8], ['egret', 150, 150, 6], ['deer', -60, -80, 4], ['eagle', 0, 0, 5]],
   [ZoneId.Joseon]: [['deer', 120, 80, 6], ['deer', -160, 200, 4], ['egret', -95, -80, 6], ['egret', -80, 150, 4], ['leopard', 330, 0, 1], ['eagle', 0, 0, 3]],
 };
 
