@@ -222,13 +222,13 @@ function buildFortress(k: ZoneKit, m: JMats): void {
     if (gates.some((ga) => Math.abs(am - ga) < 0.1)) continue;
     const len = R * (a1 - a0) + 0.3;
     const x = fx + Math.sin(am) * R, z = fz + Math.cos(am) * R, yaw = am + Math.PI / 2;
-    B.add(BOX, m.granite, x, g + H / 2 - 0.5, z, 0, yaw, 0, len, H + 1, 3);
+    B.add(BOX, m.granite, x, g + H / 2 - 0.5, z, 0, yaw, 0, 3, H + 1, len);
     // The dark brick parapet (yeojang) with gun loops.
     for (const c of [-0.3, 0.3]) {
       const ox = x + Math.sin(am) * 1.3, oz = z + Math.cos(am) * 1.3;
-      B.add(BOX, m.brick, ox + Math.cos(am) * c * len, g + H + 0.6, oz - Math.sin(am) * c * len, 0, yaw, 0, len * 0.38, 1.2, 0.5);
+      B.add(BOX, m.brick, ox + Math.cos(am) * c * len, g + H + 0.6, oz - Math.sin(am) * c * len, 0, yaw, 0, 0.5, 1.2, len * 0.38);
     }
-    k.colliders.add({ kind: 'box', x, z, hx: len / 2, hz: 1.5, yaw, y0: g - 2, y1: g + H });
+    k.colliders.add({ kind: 'box', x, z, hx: 1.5, hz: len / 2, yaw, y0: g - 2, y1: g + H });
     if (i % 8 === 4) {
       // A watchtower pavilion on the wall walk.
       pavilion(B, hall(m), x, g + H, z, am, 4, 3.6, 2.6, { plinth: 0.2, lift: 1.3 });

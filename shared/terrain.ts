@@ -164,7 +164,7 @@ export const VILLAGE_BLEND = 18;
 export const VILLAGES: Record<ZoneId, VillageDef[]> = {
   [ZoneId.Meadows]: [], [ZoneId.Lanka]: [], [ZoneId.Wonders]: [], [ZoneId.Highlands]: [],
   [ZoneId.Yamato]: [
-    { key: 'shirakawa', name: 'Shirakawa-gō', style: 'gassho', x: -330, z: 40, r: 22, houses: 7 },
+    { key: 'shirakawa', name: 'Shirakawa-gō', style: 'gassho', x: -330, z: 40, r: 24, houses: 6 },
     { key: 'omi', name: 'Ōmi Lakeside', style: 'minka', x: -50, z: 128, r: 20, houses: 6 },
     { key: 'tanada', name: 'Tanada Hamlet', style: 'minka', x: -250, z: -232, r: 20, houses: 5 },
   ],

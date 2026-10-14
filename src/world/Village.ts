@@ -102,7 +102,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const n = def.houses;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU + 0.35 + (r() - 0.5) * 0.25;
-    const rad = def.r * (0.62 + r() * 0.12);
+    const rad = def.r * ((def.style === 'gassho' ? 0.78 : 0.62) + r() * 0.1);
     const hx = cx + Math.sin(a) * rad, hz = cz + Math.cos(a) * rad;
     const yaw = a + Math.PI; // front faces the centre
     const c = Math.cos(yaw), s = Math.sin(yaw);

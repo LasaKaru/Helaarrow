@@ -126,10 +126,10 @@ function buildCastle(k: ZoneKit, m: YMats): void {
     const len = R * (a1 - a0) + 0.3;
     const wx = cx + Math.sin(am) * R, wz = cz + Math.cos(am) * R;
     const wy = terrainHeight(wx, wz);
-    B.add(BOX, m.stone, wx, wy + 0.6, wz, 0, am + Math.PI / 2, 0, len, 1.6, 1.2);
-    B.add(BOX, m.plaster, wx, wy + 2.2, wz, 0, am + Math.PI / 2, 0, len, 1.8, 0.6);
-    B.add(eaveRoof(len, 0.6, 0.5, 0.4, 0.05, 2), m.tile, wx, wy + 3.1, wz, 0, am + Math.PI / 2, 0);
-    k.colliders.add({ kind: 'box', x: wx, z: wz, hx: len / 2, hz: 0.6, yaw: am + Math.PI / 2, y0: wy - 2, y1: wy + 3.1 });
+    B.add(BOX, m.stone, wx, wy + 0.6, wz, 0, am, 0, len, 1.6, 1.2);
+    B.add(BOX, m.plaster, wx, wy + 2.2, wz, 0, am, 0, len, 1.8, 0.6);
+    B.add(eaveRoof(len, 0.6, 0.5, 0.4, 0.05, 2), m.tile, wx, wy + 3.1, wz, 0, am, 0);
+    k.colliders.add({ kind: 'box', x: wx, z: wz, hx: len / 2, hz: 0.6, yaw: am, y0: wy - 2, y1: wy + 3.1 });
   }
   const ga = Math.PI * 1.25, gx = cx + Math.sin(ga) * R, gz = cz + Math.cos(ga) * R, gy = terrainHeight(gx, gz);
   for (const s of [-1, 1]) {
@@ -159,7 +159,8 @@ function buildInari(k: ZoneKit, m: YMats): void {
     dist += Math.hypot(p[0] - last[0], p[1] - last[1]);
     if (dist >= 1.8) {
       dist = 0;
-      const yaw = Math.atan2(p[0] - last[0], p[1] - last[1]) + Math.PI / 2;
+      // Posts either side of the path: the gate's span runs across the direction of travel.
+      const yaw = Math.atan2(p[0] - last[0], p[1] - last[1]);
       const y = terrainHeight(p[0], p[1]) - 0.1;
       torii(k.batch, m.lacquer, m.black, p[0], y, p[1], yaw, 2.6, 3.4);
       for (const s of [-1, 1]) k.colliders.add({ kind: 'cyl', x: p[0] + Math.cos(yaw) * s * 1.3, z: p[1] - Math.sin(yaw) * s * 1.3, r: 0.25, y0: y - 1, y1: y + 3.4 });
