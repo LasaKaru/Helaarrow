@@ -4075,7 +4075,7 @@ export class Game implements GameContext {
         }
       }
     }
-    if (!prompt && !p.vehicle && !p.isCrow && p.speed < 1 && this.cityFound && this.notoriety.inCity() && this.civilians.escorts === 0 && this.civilians.crowdNear(p.pos.x, p.pos.z, 2.6) >= 2) {
+    if (!prompt && this.siege.mode !== 'wanted' && !p.vehicle && !p.isCrow && p.speed < 1 && this.cityFound && this.notoriety.inCity() && this.civilians.escorts === 0 && this.civilians.crowdNear(p.pos.x, p.pos.z, 2.6) >= 2) {
       prompt = `<b>[${this.keyFor('interact')}]</b> Pay these townsfolk to walk with you (${NOTORIETY.hireCost} ◆)`;
       if (this.input.pressed('interact')) this.notoriety.hire();
     }
