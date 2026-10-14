@@ -55,6 +55,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const japanese = def.style === 'gassho' || def.style === 'minka';
   const lanka = def.style === 'gama' || def.style === 'stilt';
   const steppe = def.style === 'yurt' || def.style === 'adobe';
+  const himal = def.style === 'stone' || def.style === 'tent';
   const m = {
     thatch: k.mats.thatch, wood: t(0x4a3020, 0.08), woodLight: t(0x8a6a44, 0.1), plaster: t(0xf0e8d8, 0.12), mud: t(0xb89a6a, 0.15),
     tile: t(0x3c4046, 0.15), stone: t(0x9a968e, 0.3), lacquer: t(0xc8321e, 0.06), black: t(0x1e1a18, 0.05), jar: t(0x5a3420, 0.1),
@@ -66,7 +67,31 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   k.avoid.push([cx, cz, def.r + 4]);
 
   // --- The centre --------------------------------------------------------------------------
-  if (steppe) {
+  if (himal) {
+    // A small white chorten, a mani-stone cairn, and a tall pole of prayer flags (and a fire ring in the nomad camp).
+    B.add(BOX, m.plaster, cx + 3, y + 0.6, cz - 2, 0, 0, 0, 2.2, 1.2, 2.2);
+    B.add(new THREE.SphereGeometry(0.9, 12, 8, 0, TAU, 0, Math.PI / 2), m.plaster, cx + 3, y + 1.2, cz - 2, 0, 0, 0, 1, 1.2, 1);
+    B.add(new THREE.ConeGeometry(0.28, 1.4, 8), k.mats.gold, cx + 3, y + 2.9, cz - 2);
+    k.colliders.add({ kind: 'box', x: cx + 3, z: cz - 2, hx: 1.1, hz: 1.1, yaw: 0, y0: y - 1, y1: y + 2.2 });
+    for (let j = 0; j < 14; j++) B.add(new THREE.DodecahedronGeometry(0.35 + (j % 3) * 0.1, 0), m.stone, cx - 3 + (j % 4) * 0.6, y + 0.3 + Math.floor(j / 4) * 0.4, cz + 2 + (j % 2) * 0.4);
+    B.add(CYL, m.wood, cx, y + 4, cz, 0, 0, 0, 0.14, 8, 0.14);
+    const flagCols = [0x2a4aa8, 0xf4f0e6, 0xc8281e, 0x3a8a3a, 0xf2c22e].map((c) => t(c, 0.05));
+    for (let j = 0; j < 5; j++) B.add(BOX, flagCols[j], cx + 0.3, y + 7.4 - j * 0.9, cz, 0, 0, 0, 0.6, 0.8, 0.03);
+    // Lines of prayer flags from the pole out to the houses.
+    for (let l = 0; l < 3; l++) {
+      const a = (l / 3) * TAU + 0.6, ex = cx + Math.sin(a) * def.r * 0.6, ez = cz + Math.cos(a) * def.r * 0.6;
+      for (let j = 1; j < 12; j++) {
+        const f2 = j / 12;
+        B.add(BOX, flagCols[j % 5], cx + (ex - cx) * f2, y + 7.6 - f2 * 4.5 - Math.sin(f2 * Math.PI) * 0.8, cz + (ez - cz) * f2, 0, a + Math.PI / 2, 0, 0.35, 0.4, 0.02);
+      }
+    }
+    k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: 0.2, y0: y - 1, y1: y + 8 });
+    if (def.style === 'tent') {
+      for (let j = 0; j < 9; j++) B.add(new THREE.DodecahedronGeometry(0.3, 0), m.stone, cx - 4 + Math.sin((j / 9) * TAU) * 1, y + 0.2, cz - 3 + Math.cos((j / 9) * TAU) * 1);
+      B.add(new THREE.ConeGeometry(0.35, 0.7, 6), k.mats.glow, cx - 4, y + 0.35, cz - 3);
+    }
+    info.spots.push({ x: cx - 2, z: cz + 3.4, yaw: Math.PI, kind: 'well' });
+  } else if (steppe) {
     if (def.style === 'yurt') {
       // A fire ring with a cooking pot, and the tug: a tall standard hung with horse-hair.
       for (let j = 0; j < 9; j++) B.add(new THREE.DodecahedronGeometry(0.3, 0), m.stone, cx + Math.sin((j / 9) * TAU) * 1.1, y + 0.2, cz + Math.cos((j / 9) * TAU) * 1.1);
@@ -243,6 +268,27 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
       add(m.wood, 0, y + 1.2, d / 2 + 0.07, 1.1, 2.2, 0.05);
       if (i % 2 === 0) B.add(new THREE.SphereGeometry(1.6, 12, 8, 0, TAU, 0, Math.PI / 2), m.mud, ...pos3(at(-w * 0.2, -0.2), y + 3));
       solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + 3);
+    } else if (def.style === 'stone') {
+      // A Himalayan farmhouse: whitewashed stone walls that lean inwards, a timber top floor, firewood stacked along the roof edge.
+      const w = 7.4, d = 6;
+      B.add(new THREE.CylinderGeometry((w / 2 - 0.3) * Math.SQRT2, (w / 2) * Math.SQRT2, 3.4, 4, 1), m.plaster, ...pos3(at(0, 0), y + 1.7), 0, yaw + Math.PI / 4, 0, 1, 1, d / w);
+      add(m.wood, 0, y + 4.4, 0, w - 0.6, 2, d - 0.5);
+      for (let j = -1; j <= 1; j++) add(m.paper, j * 2, y + 4.4, (d - 0.5) / 2 + 0.04, 1.1, 1, 0.04);
+      add(m.black, 0, y + 1.3, d / 2 - 0.12, 1.1, 2.2, 0.06);
+      for (const j of [-1, 1]) add(m.black, j * 2.2, y + 2.2, d / 2 - 0.13, 0.9, 0.9, 0.05);
+      add(m.mud, 0, y + 5.5, 0, w - 0.4, 0.2, d - 0.3);
+      for (const sz of [-1, 1]) add(m.woodLight, 0, y + 5.85, sz * ((d - 0.5) / 2), w - 0.6, 0.5, 0.5);
+      solidBox(k, at(0, 0), w / 2 - 0.2, d / 2 - 0.2, yaw, y, y + 5.6);
+    } else if (def.style === 'tent') {
+      // A nomad's black tent of woven yak hair, low and wide, pegged out with guy ropes; a white kitchen tent beside some.
+      const w = 7, d = 5.4;
+      B.add(new THREE.ConeGeometry(1, 1, 4, 1), i % 3 === 2 ? m.plaster : m.black, ...pos3(at(0, 0), y + 1.3), 0, yaw + Math.PI / 4, 0, w * 0.72, 2.6, d * 0.72);
+      add(m.wood, 0, y + 1.4, 0, 0.12, 2.8, 0.12);
+      for (const [lx, lz] of [[-w / 2 - 1.2, -d / 2], [w / 2 + 1.2, -d / 2], [-w / 2 - 1.2, d / 2], [w / 2 + 1.2, d / 2]]) {
+        const [px, pz] = at(lx, lz);
+        B.add(CYL, m.woodLight, px, y + 0.25, pz, 0, 0, 0, 0.06, 0.5, 0.06);
+      }
+      k.colliders.add({ kind: 'box', x: hx, z: hz, hx: w * 0.4, hz: d * 0.4, yaw, y0: y - 1, y1: y + 2.4 });
     } else if (def.style === 'stilt') {
       // A Khmer stilt house: teak posts, a woven-bamboo room up a ladder, a steep palm-thatch gable.
       const w = 7, d = 5, up = 2.3;
@@ -293,6 +339,15 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
     const w = 12, d = 8;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const at = (lx: number, lz: number): [number, number] => [fx + lx * c + lz * s, fz - lx * s + lz * c];
+    if (himal) {
+      // Terraced barley strips with dry-stone walls, and a yak pen of stacked stone.
+      B.add(BOX, m.green, fx, fy + 0.06, fz, 0, yaw, 0, w, 0.12, d);
+      for (let row = 0; row < 6; row++) B.add(BOX, m.thatch, ...pos3(at(0, -d / 2 + 0.7 + row * 1.3), fy + 0.22), 0, yaw, 0, w - 0.6, 0.24, 0.3);
+      for (const sz of [-1, 1]) B.add(BOX, m.stone, ...pos3(at(0, sz * (d / 2 + 0.3)), fy + 0.4), 0, yaw, 0, w + 0.6, 0.8, 0.5);
+      for (const sx of [-1, 1]) B.add(BOX, m.stone, ...pos3(at(sx * (w / 2 + 0.3), 0), fy + 0.4), 0, yaw, 0, 0.5, 0.8, d + 1);
+      info.spots.push({ x: fx, z: fz, yaw: yaw + Math.PI, kind: 'field' });
+      continue;
+    }
     if (def.style === 'yurt') {
       // A corral of posts and rails where the horses spend the night.
       for (let j = 0; j < 14; j++) {

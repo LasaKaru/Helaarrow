@@ -31,6 +31,7 @@ export const TA: Record<string, string> = {
   'Kingdom of Anuradhapura': 'அனுராதபுர இராச்சியம்',
   'The Silk Road': 'பட்டுப் பாதை',
   'Angkor Jungle': 'அங்கோர் காடு',
+  'The High Himalaya': 'உயர் இமயமலை',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '4 வில்லாளர்கள் வரை. விருந்தோம்பி இயக்கர்களை இயக்குகிறார்; அவர் வெளியேறினால் இன்னொருவர் தொடர்கிறார்.',
   'Name': 'பெயர்',

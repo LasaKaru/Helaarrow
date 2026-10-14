@@ -125,6 +125,19 @@ const PLACES: [string, string][] = [
   ['Srah Srang Village', 'Stilt houses by the royal bathing pool, with paddies and duck pens and a spirit house that is always fed.'],
   ['Banteay Hamlet', 'A few stilt houses in the jungle round a great tamarind and the neak ta, the village spirit, in its tiny house on a pole.'],
   ['Kulen Foothill Village', 'Woodcutters and charcoal burners at the foot of the hills, where tigers still come down at night.'],
+  ['Dzongkhar', 'A walled city of whitewashed stone under the snow peaks: timber top floors with carved windows, a maroon band round every temple, and the golden-roofed Utse Tower over the square.'],
+  ['Tiger’s Nest', 'A monastery clinging to a cliff nine hundred metres above the valley, where a saint is said to have flown in on the back of a tigress to meditate in a cave.'],
+  ['The White Dzong', 'A fortress-monastery above the gorge: battered white walls round a courtyard, monks and soldiers under one roof, and a great central tower with a golden crown.'],
+  ['The Great Chorten', 'A white dome as big as a hill, crowned by a gilded tower with the Buddha’s eyes painted on all four sides, watching the valley with endless patience.'],
+  ['Turquoise Lake', 'A high lake the colour of the stone it is named after, so still you can see the peaks upside down in it.'],
+  ['The Rope Bridges', 'Planks hung on ropes over the gorge, swinging in the wind and draped with prayer flags so every crossing is a prayer.'],
+  ['The Windhorse Plateau', 'A high plateau ringed with cairns and flags. The lungta, the windhorse, carries the prayers printed on them to every corner of the world.'],
+  ['The Glacier', 'A river of ice pouring down from the snowfields, groaning as it moves, scored with blue crevasses that have no bottom anyone has found.'],
+  ['Mani Wall', 'A long wall of stones carved with prayers, left by pilgrims over hundreds of years. Always walk past it keeping it on your right.'],
+  ['The Snow Peaks', 'The highest mountains in the world, so high that no bird flies over them and the snow on their summits never melts.'],
+  ['Shingkhar', 'Whitewashed farmhouses with timber top floors and firewood stacked on the roofs, above terraced barley fields.'],
+  ['Lingshi', 'A remote village of stone houses below a ruined fort, where the weavers dye yak wool in five colours.'],
+  ['Drokpa Camp', 'The black yak-hair tents of the nomads, pitched wherever the grass is best this season.'],
 ];
 
 const YAKSHAS: [string, string, string][] = [
@@ -143,6 +156,7 @@ const WILDLIFE: [string, string, string][] = [
   ['deer', 'Spotted Deer', 'Herds graze the meadow edges and bolt at the first creak of a bowstring.'],
   ['egret', 'Cattle Egret', 'White birds that follow the herds, and now the Yakshas, for the insects they stir.'],
   ['eagle', 'Serpent Eagle', 'Circles high above every zone. The crow form envies it.'],
+  ['yak', 'Himalayan Yak', 'Shaggy, patient and unbothered by a blizzard. The herders get milk, butter, wool and warmth from it, and it asks for little but grass.'],
 ];
 
 const FESTIVALS: [string, string, string][] = [

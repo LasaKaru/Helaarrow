@@ -83,6 +83,7 @@ const VISTAS: Record<ZoneId, [number, number, number][]> = {
   [ZoneId.Anuradhapura]: [[40, 110, 30], [210, -20, 34], [-80, 120, 10], [-210, 40, 4]],
   [ZoneId.SilkRoad]: [[90, -40, 10], [200, 160, 26], [-60, 40, 4], [-230, -130, 10]],
   [ZoneId.Angkor]: [[40, 140, 30], [-170, -30, 18], [230, -60, 4], [-40, 300, 22]],
+  [ZoneId.Himalaya]: [[-220, 115, 44], [160, 90, 30], [40, -120, 20], [-60, -53, 2]],
 };
 
 const UP = new THREE.Vector3(0, 1, 0);

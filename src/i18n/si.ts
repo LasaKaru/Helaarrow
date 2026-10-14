@@ -31,6 +31,7 @@ export const SI: Record<string, string> = {
   'Kingdom of Anuradhapura': 'අනුරාධපුර රාජධානිය',
   'The Silk Road': 'සේද මාවත',
   'Angkor Jungle': 'අංකෝර් වනාන්තරය',
+  'The High Himalaya': 'උස් හිමාලය',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'දුනුවායන් 4 දක්වා. සත්කාරකයා යක්ෂයන් පාලනය කරයි; ඔහු ඉවත් වුවහොත් වෙනත් ක්‍රීඩකයෙක් බාර ගනී.',
   'Name': 'නම',

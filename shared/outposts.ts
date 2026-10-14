@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, ZoneId } from './terrain';
+import { HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -71,6 +71,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Angkor, 'kc-delta', 'Flooded Forest Camp', 390, -200, [9, 3, 3, 2], 290, 'charm-feather'),
   camp(ZoneId.Angkor, 'kc-ruin', 'Strangler Fig Ruin', -400, 230, [10, 3, 2, 3], 300),
   camp(ZoneId.Angkor, 'kc-trail', 'Elephant Trail Camp', -30, -400, [10, 3, 3, 3], 320, 'quiver-well'),
+  camp(ZoneId.Himalaya, 'hm-pass', 'High Pass Raiders', 160, 380, [10, 3, 3, 3], 320, 'tea'),
+  camp(ZoneId.Himalaya, 'hm-cave', 'Hermit Cave Squatters', -400, -160, [10, 3, 2, 3], 300, 'charm-feather'),
+  camp(ZoneId.Himalaya, 'hm-moraine', 'Moraine Watch', 400, 160, [9, 3, 3, 3], 300),
+  camp(ZoneId.Himalaya, 'hm-salt', 'Salt Trader Ruins', 40, -400, [10, 3, 3, 3], 320, 'quiver-well'),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -103,6 +107,7 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     while (zone === ZoneId.Joseon && d < 460 && inRiver(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     // Anuradhapura: out of the tank.
     while (zone === ZoneId.Anuradhapura && d < 460 && inTank(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
+    while (zone === ZoneId.Himalaya && d < 460 && (Math.abs(Math.cos(a) * d - himalRiverZ(Math.sin(a) * d)) < 20 || Math.hypot((Math.sin(a) * d - HIMAL.lake[0]) / HIMAL.lakeA, (Math.cos(a) * d - HIMAL.lake[1]) / HIMAL.lakeB) < 1.2)) d += 12;
     while (zone === ZoneId.Angkor && d < 460 && (Math.hypot((Math.sin(a) * d - ANGKOR.lake[0]) / ANGKOR.lakeA, (Math.cos(a) * d - ANGKOR.lake[1]) / ANGKOR.lakeB) < 1.2 || (Math.abs(Math.sin(a) * d - ANGKOR.wat[0]) < 70 && Math.abs(Math.cos(a) * d - ANGKOR.wat[1]) < 62))) d += 12;
     while (zone === ZoneId.SilkRoad && d < 460 && Math.hypot((Math.sin(a) * d - SILK.oasis[0]) / SILK.oasisA, (Math.cos(a) * d - SILK.oasis[1]) / SILK.oasisB) < 1.2) d += 12;
     out.push({ id: `sh-${zone}-${i}`, zone, x: Math.round(Math.sin(a) * d), z: Math.round(Math.cos(a) * d) });

@@ -1,4 +1,4 @@
-import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR } from './terrain';
+import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -196,6 +196,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: ANGKOR.waterLevel, x0: -30, x1: 312, z0: -118, z1: 200 },
     tint: {
       0: { grassBase: 0x24401e, grassTip: 0x10200c, petalA: 0xe8a02a, petalB: 0xf2f0e8, stone: 0xb8b0a0, fog: 0xd8e0d0 },
+    },
+  },
+  [ZoneId.Himalaya]: {
+    id: ZoneId.Himalaya,
+    key: 'himalaya',
+    name: 'The High Himalaya',
+    subtitle: 'Prayer flags on the roof of the world',
+    blurb: 'A monastery clinging to a cliff, a white dzong above the gorge, rope bridges, a great chorten watching with painted eyes, a turquoise lake, glaciers and the walled city of Dzongkhar.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-80, -150], [210, -60], [-120, 120]],
+    siteNames: ['Mani Stone Cairn', 'Yak Pasture', 'Juniper Shrine'],
+    boss: [HIMAL.field[0], HIMAL.field[1]],
+    bossName: 'The Migoi, the Snow Warden',
+    pois: [['Tiger’s Nest', HIMAL.ledge[0], HIMAL.ledge[1]], ['The White Dzong', HIMAL.dzong[0], HIMAL.dzong[1]], ['The Great Chorten', HIMAL.chorten[0], HIMAL.chorten[1]], ['Turquoise Lake', HIMAL.lake[0], HIMAL.lake[1]], ['The Rope Bridges', HIMAL.bridges[0], -53], ['The Windhorse Plateau', HIMAL.field[0], HIMAL.field[1]], ['The Glacier', HIMAL.glacier[0], HIMAL.glacier[1]], ['Mani Wall', -150, -175], ['The Snow Peaks', 0, 640], ['Shingkhar', 120, -240], ['Lingshi', -330, 20], ['Drokpa Camp', 300, 60]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['horse', -250, -195, 0, 0xe8e0d0], ['bike', 4, -180, 0, 0xc8321e], ['jeep', 18, -182, 0, 0x6a2a1e], ['balloon', -20, -170, 0, 0xe8a02a]],
+    water: { level: HIMAL.waterLevel, x0: -480, x1: 480, z0: -210, z1: 40 },
+    tint: {
+      0: { grassBase: 0x5a6a3a, grassTip: 0x2a3a1e, petalA: 0xc8321e, petalB: 0x2a4aa8, stone: 0xc8c4bc, fog: 0xe4ecf2 },
     },
   },
 };

@@ -39,6 +39,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Maqam hijaz', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   // Angkor Jungle: the bright pentatonic of a pinpeat temple ensemble (roneat, gongs and sralai).
   { name: 'Pinpeat', root: 155.56, scale: [0, 2, 4, 7, 9] },
+  // The High Himalaya: long horns and singing bowls over a deep drone, a minor pentatonic.
+  { name: 'Dungchen drone', root: 110.0, scale: [0, 3, 5, 7, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -60,6 +62,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   // Hanyang: a pentatonic gayageum sanjo mode.
   hanok: { name: 'Gayageum sanjo', root: 130.81, scale: [0, 2, 5, 7, 9] },
   // Vijithapura: a royal hewisi drum-and-horanewa procession tune.
+  // Dzongkhar: a dranyen lute dance.
+  dzong: { name: 'Dranyen dance', root: 130.81, scale: [0, 2, 4, 7, 9] },
   // Yasodharapura: a mahori court tune for the apsara dancers.
   khmer: { name: 'Mahori', root: 146.83, scale: [0, 2, 4, 7, 9] },
   // Marakanda: a shashmaqam court suite on dutar and doira.

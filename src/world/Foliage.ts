@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -240,6 +240,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'silverOak', count: 50, canopy: 0x9aa05a, trunk: 0xd8d4c8, where: (x, z) => joseonDry(x, z) && Math.abs(x - JOSEON.riverX) < 120, scale: [0.7, 1.0] },
     { species: 'bush', count: 300, canopy: 0x8a5a2a, where: joseonDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Himalaya]: [
+    // Blue pine and fir on the slopes, rhododendron in the valleys, juniper scrub, and nothing above the snow line.
+    { species: 'cypress', count: 220, canopy: 0x1e3a2a, trunk: 0x4a3a2a, where: himalDry, scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 30 },
+    { species: 'pine', count: 90, canopy: 0x2a4a34, trunk: 0x5a4030, where: himalDry, scale: [0.9, 1.4] },
+    { species: 'bush', count: 140, canopy: 0xc8325a, where: (x, z) => himalDry(x, z) && z < 150, scale: [0.5, 1.1] },
+    { species: 'bush', count: 220, canopy: 0x4a5a3a, where: himalDry, scale: [0.4, 0.9] },
+  ],
   [ZoneId.Angkor]: [
     // Dense jungle: strangler figs and silk-cotton trees, sugar palms by the paddies, bamboo and thick undergrowth.
     { species: 'banyan', count: 90, canopy: 0x1e4a24, trunk: 0x9a8a78, where: angkorDry, scale: [1.0, 1.7] },
@@ -262,6 +269,12 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'bush', count: 360, canopy: 0x6a6a2e, where: anuDry, scale: [0.5, 1.2] },
   ],
 };
+
+/** Himalaya: above the gorge and the lake, below the snow line. */
+function himalDry(x: number, z: number): boolean {
+  const y = terrainHeight(x, z);
+  return y > HIMAL.waterLevel + 3 && z < 300 && y < 60;
+}
 
 /** Angkor: dry land, off the lake and the moat. */
 function angkorDry(x: number, z: number): boolean {

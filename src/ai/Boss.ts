@@ -183,6 +183,7 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Anuradhapura]: ['wave', 'leap', 'bone'],
   [ZoneId.SilkRoad]: ['charge', 'wave', 'leap'],
   [ZoneId.Angkor]: ['leap', 'bone', 'wave'],
+  [ZoneId.Himalaya]: ['leap', 'charge', 'wave'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -195,6 +196,7 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Anuradhapura]: ['', 'Riri Yaka drinks the red dust of the field', 'Riri Yaka’s blood-mask splits into a hundred faces'],
   [ZoneId.SilkRoad]: ['', 'Azhdaha coils the sand into a storm', 'The Singing Sands scream as Azhdaha breathes fire'],
   [ZoneId.Angkor]: ['', 'Kala Rahu opens his jaws to swallow the sun', 'The sky goes dark as Kala Rahu devours the light'],
+  [ZoneId.Himalaya]: ['', 'The Migoi beats its chest and the snow answers', 'The Windhorse Plateau shakes under the Migoi’s avalanche roar'],
 };
 
 /**

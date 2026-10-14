@@ -5,7 +5,7 @@ import { toonUnique, flat } from '../render/Materials';
 import { rng, TAU } from '../core/math';
 import type { GameContext } from '../game/context';
 
-export type Species = 'elephant' | 'peacock' | 'monkey' | 'leopard' | 'camel' | 'deer' | 'egret' | 'eagle';
+export type Species = 'elephant' | 'peacock' | 'monkey' | 'leopard' | 'camel' | 'deer' | 'egret' | 'eagle' | 'yak';
 
 interface Animal {
   species: Species;
@@ -39,11 +39,13 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.SilkRoad]: [['camel', 80, 0, 5], ['camel', -100, 10, 4], ['camel', 230, -120, 3], ['deer', 120, 120, 5], ['deer', -60, -150, 4], ['egret', -60, 60, 4], ['leopard', 160, 380, 1], ['eagle', 0, 0, 3]],
   // Elephants on the old causeways, macaques on the temple walls, peafowl in the clearings, egrets on the lake, a leopard in the hills.
   [ZoneId.Angkor]: [['elephant', -60, -150, 4], ['elephant', 160, 120, 3], ['monkey', -170, -10, 7], ['monkey', -200, 200, 6], ['monkey', 40, 110, 4], ['peacock', -100, 140, 3], ['egret', 220, -20, 7], ['deer', 260, 120, 4], ['leopard', 40, 380, 1], ['eagle', 0, 0, 2]],
+  // Yak herds on the pastures, blue sheep (deer) on the crags, a snow leopard above the glacier, lammergeiers riding the wind.
+  [ZoneId.Himalaya]: [['yak', 220, -60, 6], ['yak', 300, 80, 5], ['yak', -300, 40, 4], ['deer', -160, 60, 5], ['deer', 100, 180, 4], ['leopard', 60, 300, 1], ['eagle', 0, 0, 4]],
   [ZoneId.Joseon]: [['deer', 120, 80, 6], ['deer', -160, 200, 4], ['egret', -95, -80, 6], ['egret', -80, 150, 4], ['leopard', 330, 0, 1], ['eagle', 0, 0, 3]],
 };
 
-const SPEED: Record<Species, number> = { elephant: 1.6, peacock: 1.2, monkey: 3, leopard: 2.4, camel: 1.8, deer: 2.2, egret: 1.4, eagle: 9 };
-const FLEE: Record<Species, number> = { elephant: 0, peacock: 7, monkey: 12, leopard: 22, camel: 0, deer: 26, egret: 14, eagle: 0 };
+const SPEED: Record<Species, number> = { elephant: 1.6, peacock: 1.2, monkey: 3, leopard: 2.4, camel: 1.8, deer: 2.2, egret: 1.4, eagle: 9, yak: 1.3 };
+const FLEE: Record<Species, number> = { elephant: 0, peacock: 7, monkey: 12, leopard: 22, camel: 0, deer: 26, egret: 14, eagle: 0, yak: 0 };
 
 /**
  * Ambient wildlife (README §12.3). Animals wander near home, react to the
@@ -121,6 +123,17 @@ export class Wildlife {
         neck.rotation.x = 0.7;
         add(new THREE.SphereGeometry(0.2, 10, 8), m, 0, 2.45, 1.35).scale.set(0.8, 0.8, 1.5);
         tail = add(new THREE.CylinderGeometry(0.03, 0.02, 0.5, 5), m, 0, 1.4, -1.05);
+        break;
+      }
+      case 'yak': {
+        // A shaggy yak: a dark body with a skirt of long hair, a shoulder hump and pale curved horns.
+        const m = quad(1.8, 1.1, r() < 0.3 ? 0xe8e0d0 : 0x2a1e18, 0.09);
+        add(new THREE.SphereGeometry(0.5, 10, 8), m, 0, 1.55, 0.35).scale.set(1, 0.8, 1.2);
+        add(new THREE.CylinderGeometry(0.62, 0.78, 0.7, 12, 1, true), m, 0, 0.8, 0).scale.set(1, 1, 1.7);
+        add(new THREE.SphereGeometry(0.28, 10, 8), m, 0, 1.15, 1.05).scale.set(1, 0.9, 1.2);
+        const horn = this.mat(0xe8e2d0);
+        for (const s of [1, -1]) add(new THREE.ConeGeometry(0.06, 0.45, 5), horn, s * 0.25, 1.35, 1.05).rotation.z = -s * 1.0;
+        tail = add(new THREE.CylinderGeometry(0.05, 0.12, 0.6, 5), m, 0, 1.0, -0.95);
         break;
       }
       case 'leopard': {

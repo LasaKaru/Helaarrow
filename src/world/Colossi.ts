@@ -68,6 +68,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0x9a9a8a, armor: 0x4a6a3a, scale: 135, crown: 9 },
     { body: 0x2a5a3a, armor: 0xd8a83a, scale: 120, crown: 11 },
   ],
+  [ZoneId.Himalaya]: [
+    // A snow-white mountain guardian draped in prayer flags, and a dark storm protector with a crown of skulls of ice.
+    { body: 0xe8eef2, armor: 0xc8321e, scale: 150, crown: 8 },
+    { body: 0x2a3a5a, armor: 0xe8902a, scale: 125, crown: 12 },
+  ],
 };
 
 /**

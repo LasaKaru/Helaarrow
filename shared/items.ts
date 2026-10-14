@@ -85,6 +85,9 @@ export const ITEMS: Record<string, ItemDef> = {
   'bow-yas': { id: 'bow-yas', name: 'Apsara Longbow', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A long bow of dark tamarind wood, its tips carved as dancing apsaras with upswept fingers.', stats: { damage: 1.24, drawSpeed: 1.04 }, price: 380, set: 'yasodharapura' },
   'quiver-yas': { id: 'quiver-yas', name: 'Naga Scale Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Lacquered rattan scaled like the seven-headed naga that guards the causeways.', stats: { maxInk: 1.28, inkRegen: 1.1 }, price: 310, set: 'yasodharapura' },
   'charm-yas': { id: 'charm-yas', name: 'Smiling Face Amulet', slot: 'charm', rarity: 'epic', icon: '🙂', description: 'A tiny sandstone face from a fallen tower, calm and smiling. Nothing seems quite so frightening with it in your pocket.', stats: { maxHealth: 1.12, stamina: 1.08 }, price: 290, set: 'yasodharapura' },
+  'bow-dzo': { id: 'bow-dzo', name: 'Bamboo Bow of the Archery Field', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'A tall bow of mountain bamboo, the kind the villages shoot at festival targets a hundred and forty metres away — while the other team sings to put them off.', stats: { damage: 1.2, drawSpeed: 1.08 }, price: 380, set: 'dzongkhar' },
+  'quiver-dzo': { id: 'quiver-dzo', name: 'Yak-Leather Quiver', slot: 'quiver', rarity: 'epic', icon: '🎒', description: 'Stitched yak leather with a felt lining and a string of prayer flags tied to the strap.', stats: { maxInk: 1.24, stamina: 1.12 }, price: 310, set: 'dzongkhar' },
+  'charm-dzo': { id: 'charm-dzo', name: 'Turquoise Gau', slot: 'charm', rarity: 'epic', icon: '🧿', description: 'A silver amulet box set with turquoise and coral, holding a tiny prayer folded small enough to carry over any pass.', stats: { maxHealth: 1.12, moveSpeed: 1.05 }, price: 290, set: 'dzongkhar' },
   // Relics (mission collectibles; sellable).
   'relic-shard': { id: 'relic-shard', name: 'Scribe Relic Shard', slot: 'relic', rarity: 'epic', icon: '💠', description: 'A fragment of the First Scribe’s inkstone.', price: 75, stack: 99 },
 };
@@ -132,6 +135,7 @@ export const GEAR_SETS: Record<string, GearSet> = {
   vijithapura: { key: 'vijithapura', name: 'Guard of the Moonstone', pieces: ['bow-vij', 'quiver-vij', 'charm-vij'], bonus: { maxHealth: 1.08, damage: 1.06, inkRegen: 1.08 }, text: '+8% health, +6% damage, +8% ink regeneration' },
   marakanda: { key: 'marakanda', name: 'Caravan Guard', pieces: ['bow-mar', 'quiver-mar', 'charm-mar'], bonus: { drawSpeed: 1.08, stamina: 1.12, moveSpeed: 1.04 }, text: '+8% draw speed, +12% stamina, +4% move speed' },
   yasodharapura: { key: 'yasodharapura', name: 'Temple Guardian', pieces: ['bow-yas', 'quiver-yas', 'charm-yas'], bonus: { damage: 1.08, maxHealth: 1.08, maxInk: 1.08 }, text: '+8% damage, health and ink capacity' },
+  dzongkhar: { key: 'dzongkhar', name: 'Archer of the High Passes', pieces: ['bow-dzo', 'quiver-dzo', 'charm-dzo'], bonus: { stamina: 1.15, maxHealth: 1.06, drawSpeed: 1.06 }, text: '+15% stamina, +6% health and draw speed' },
 };
 
 /** Set bonuses earned by what you are wearing (all three pieces of a set). */

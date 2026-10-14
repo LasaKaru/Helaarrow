@@ -102,6 +102,10 @@ export const BOUNTIES: Record<ZoneId, BountyDef[]> = {
     { id: 'b-yas-twins', kind: 'twin', title: 'The Two Temple Treasurers', pitch: 'The Quill bought two treasurers of the royal temple, one at each end of the ring street, and they are melting the gold leaf off the gods. Take both together.', marks: [mark('Treasurer Sokha', ring(ZoneId.Angkor, Q * 0.5)), mark('Treasurer Vanna', ring(ZoneId.Angkor, Q * 2.5))], guards: 1, reward: { xp: 320, shards: 190 }, bonus: { xp: 260, shards: 150 } },
     { id: 'b-yas-silent', kind: 'silent', title: 'The Dam Keeper', pitch: 'A Quill agent holds the key to the city’s water gates by the north gate. One shout from his guard and he opens them — and the floods take the lower town.', marks: [mark('Dam Keeper Rithy', gate(ZoneId.Angkor, 0))], guards: 3, reward: { xp: 440, shards: 250 } },
   ],
+  [ZoneId.Himalaya]: [
+    { id: 'b-dzo-twins', kind: 'twin', title: 'The Two Salt Traders', pitch: 'Two Quill salt traders set the price of every grain that crosses the passes, one at each end of the ring street. Close both stalls together or the survivor flees over the mountains.', marks: [mark('Trader Norbu', ring(ZoneId.Himalaya, Q * 0.5)), mark('Trader Dorje', ring(ZoneId.Himalaya, Q * 2.5))], guards: 1, reward: { xp: 330, shards: 195 }, bonus: { xp: 270, shards: 155 } },
+    { id: 'b-dzo-silent', kind: 'silent', title: 'The Horn Blower', pitch: 'A Quill traitor waits by the west gate with a great horn to call the raiders down from the passes. One shout from his guard and he blows it. Quietly, archer.', marks: [mark('Horn Blower Tashi', gate(ZoneId.Himalaya, Q * 3))], guards: 3, reward: { xp: 450, shards: 255 } },
+  ],
 };
 
 export function bountyById(id: string): BountyDef | undefined {

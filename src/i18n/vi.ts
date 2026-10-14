@@ -31,6 +31,7 @@ export const VI: Record<string, string> = {
   'Kingdom of Anuradhapura': 'Vương quốc Anuradhapura',
   'The Silk Road': 'Con đường Tơ lụa',
   'Angkor Jungle': 'Rừng Angkor',
+  'The High Himalaya': 'Đỉnh Himalaya',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Tối đa 4 cung thủ. Chủ phòng điều khiển Dạ Xoa; nếu họ rời đi, người chơi khác sẽ tiếp quản liền mạch.',
   'Name': 'Tên',

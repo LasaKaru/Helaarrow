@@ -45,7 +45,7 @@ export const WEATHER_FADE = 14;
 /** Mist sight radius for Yakshas picking up a new target. */
 export const MIST_SIGHT = 26;
 
-/** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands, Yamato Province, Joseon Valley, Kingdom of Anuradhapura, The Silk Road, Angkor Jungle. */
+/** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands, Yamato Province, Joseon Valley, Kingdom of Anuradhapura, The Silk Road, Angkor Jungle, The High Himalaya. */
 const TABLES: [WeatherKind, number][][] = [
   [['clear', 0.45], ['rain', 0.25], ['mist', 0.2], ['storm', 0.1]],
   [['clear', 0.3], ['rain', 0.3], ['mist', 0.25], ['storm', 0.15]],
@@ -61,6 +61,8 @@ const TABLES: [WeatherKind, number][][] = [
   [['clear', 0.45], ['dust', 0.42], ['storm', 0.13]],
   // Angkor: the monsoon — heavy rain that floods the lake, steamy mist, thunderstorms.
   [['clear', 0.3], ['rain', 0.35], ['mist', 0.2], ['storm', 0.15]],
+  // The Himalaya: dazzling clear days, cloud boiling up the valleys, and the odd mountain storm.
+  [['clear', 0.5], ['mist', 0.35], ['storm', 0.15]],
 ];
 
 function hash01(a: number, b: number): number {
