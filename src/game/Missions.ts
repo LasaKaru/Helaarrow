@@ -46,6 +46,8 @@ interface Runtime {
   relics: THREE.Mesh[];
   /** Escort missions: the townsperson walking with you, and whether the ambush has sprung. */
   escort?: { model: HeroModel; anim: AnimInput; pos: THREE.Vector3; yaw: number; ambushed: boolean; trail: THREE.Vector3[] };
+  /** Investigations: clue markers found so far, and the suspects once every clue is in. */
+  case?: { clues: { mesh: THREE.Mesh; found: boolean }[]; suspects: { model: HeroModel; anim: AnimInput; pos: THREE.Vector3 }[] };
 }
 
 interface Npc {
@@ -59,6 +61,7 @@ interface Npc {
 
 const ringGeo = new THREE.TorusGeometry(4, 0.35, 8, 32);
 const relicGeo = new THREE.OctahedronGeometry(0.45, 0);
+const clueGeo = new THREE.TorusKnotGeometry(0.28, 0.08, 40, 6);
 
 /**
  * Side missions (README §13): NPC quest-givers, hunts, relic hunts, crow
@@ -83,6 +86,10 @@ export class Missions {
   private readonly ringMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
   private readonly ringNext = new THREE.MeshBasicMaterial({ color: 0xf2c22e });
   private readonly relicMat = new THREE.MeshToonMaterial({ color: 0x8f6bff, emissive: 0x3a1f8a });
+  private readonly clueMat = new THREE.MeshBasicMaterial({ color: 0x8fd8ff });
+  /** Investigations: seconds the open clue card stays up, and the suspect being questioned. */
+  private clueOpen = 0;
+  private accusing: number | null = null;
   private time = 0;
 
   constructor(private readonly host: MissionHost) {
@@ -132,6 +139,39 @@ export class Missions {
   /** E-key interaction with NPCs; returns a HUD prompt or null. */
   interact(pressed: boolean, key: string): string | null {
     const p = this.host.player.pos;
+    const cs = this.active?.case;
+    if (cs && cs.suspects.length) {
+      const d = this.active!.def;
+      const i = cs.suspects.findIndex((s) => Math.hypot(s.pos.x - p.x, s.pos.z - p.z) < 3);
+      if (i < 0) {
+        if (this.accusing !== null) {
+          this.accusing = null;
+          this.host.dialog(null);
+        }
+      } else {
+        const sus = d.suspects![i];
+        if (this.accusing === i) {
+          if (!pressed) return `<b>[${key}]</b> Accuse ${sus.name} · walk away to keep thinking`;
+          const run = this.active!;
+          this.host.dialog(null);
+          if (i === d.culprit) {
+            this.host.toast(`${sus.name} confesses!`);
+            this.complete(run);
+          } else {
+            const who = d.suspects![d.culprit ?? 0].name;
+            this.abandon(run, `Wrong — ${sus.name} was telling the truth, and ${who} slipped away. Talk to the giver to reopen the case.`);
+            this.host.ctx.audio.hurt();
+          }
+          return null;
+        }
+        if (pressed) {
+          this.accusing = i;
+          this.host.dialog(`<div class="dlg-name">${sus.name}<span>Suspect</span></div><p>${sus.alibi}</p>`);
+          return null;
+        }
+        return `<b>[${key}]</b> Question ${sus.name}`;
+      }
+    }
     let near: Npc | null = null;
     let best = 3.2;
     for (const n of this.npcs) {
@@ -275,6 +315,20 @@ export class Missions {
         this.host.toast('Take a boat — the clock starts when you push off');
         break;
       }
+      case 'investigate': {
+        const clues = (d.clues ?? []).map(({ at }) => {
+          const [x, z] = this.freeSpot(at[0], at[1]);
+          const m = new THREE.Mesh(clueGeo, this.clueMat);
+          m.position.set(x, this.host.ctx.world.groundAt(x, z, terrainHeight(x, z) + 2) + 1.1, z);
+          this.group.add(m);
+          run.objects.push(m);
+          this.beacon(run, x, z, 0.25, 18);
+          return { mesh: m, found: false };
+        });
+        run.case = { clues, suspects: [] };
+        this.host.toast('Find the clues — walk up to each glowing mark to examine it');
+        break;
+      }
       case 'escort': {
         const giver = this.npcs.find((n) => n.def.mission === d.id);
         const look = giver ? { ...giver.def.look, height: giver.def.look.height * 0.98 } : undefined;
@@ -301,6 +355,18 @@ export class Missions {
     }
   }
 
+  /** Nearest point to (x, z) not inside a building (clues and suspects must be reachable). */
+  private freeSpot(x: number, z: number): [number, number] {
+    const w = this.host.ctx.world;
+    const free = (px: number, pz: number): boolean => !w.colliders.pointInside(new THREE.Vector3(px, terrainHeight(px, pz) + 1, pz));
+    if (free(x, z)) return [x, z];
+    for (let r = 1.5; r < 14; r += 1.5) for (let a = 0; a < 12; a++) {
+      const px = x + Math.cos((a / 12) * Math.PI * 2) * r, pz = z + Math.sin((a / 12) * Math.PI * 2) * r;
+      if (free(px, pz)) return [px, pz];
+    }
+    return [x, z];
+  }
+
   private beacon(run: Runtime, x: number, z: number, radius = 0.6, height = 70): void {
     const g = new THREE.Group();
     const col = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 10, 1, true), this.beaconMat);
@@ -317,6 +383,12 @@ export class Missions {
     for (const r of run.relics) this.group.remove(r);
     run.objects = [];
     run.relics = [];
+    for (const s of run.case?.suspects ?? []) {
+      s.model.removeFrom(this.group);
+      s.model.dispose();
+    }
+    run.case = undefined;
+    this.accusing = null;
     this.dropEscort(run);
   }
 
@@ -465,6 +537,51 @@ export class Missions {
         if (Math.hypot(p.pos.x - x, p.pos.z - z) < 4) this.complete(run);
         break;
       }
+      case 'investigate': {
+        const cs = run.case;
+        if (!cs) break;
+        if (this.clueOpen > 0) {
+          this.clueOpen -= dt;
+          if (this.clueOpen <= 0) this.host.dialog(null);
+        }
+        cs.clues.forEach((c, i) => {
+          c.mesh.rotation.y += dt * 1.5;
+          if (c.found || c.mesh.position.distanceTo(p.pos.clone().setY(p.pos.y + 1)) > 2.6) return;
+          c.found = true;
+          c.mesh.visible = false;
+          this.host.ctx.audio.pickup();
+          this.host.ctx.effects.shardBurst(c.mesh.position, 12, 3, 0x8fd8ff);
+          this.host.dialog(`<div class="dlg-name">Clue ${cs.clues.filter((x) => x.found).length} of ${cs.clues.length}<span>${d.title}</span></div><p>${d.clues![i].text}</p>`);
+          this.clueOpen = 7;
+        });
+        if (cs.suspects.length === 0 && cs.clues.every((c) => c.found)) {
+          for (const s of d.suspects ?? []) {
+            const [x, z] = this.freeSpot(s.at[0], s.at[1]);
+            const model = new HeroModel(s.look);
+            model.freeze();
+            model.rig.socketL.visible = false;
+            model.addTo(this.group);
+            const pos = new THREE.Vector3(x, terrainHeight(x, z), z);
+            model.root.position.copy(pos);
+            // A pale-blue mark over each suspect's head, like the clues.
+            const mark = new THREE.Mesh(clueGeo, this.clueMat);
+            mark.position.y = 2.5;
+            mark.scale.setScalar(0.7);
+            model.root.add(mark);
+            cs.suspects.push({ model, anim: defaultAnimInput(terrainHeight), pos });
+          }
+          this.host.banner('ALL CLUES FOUND', 'Question the suspects — then accuse the one who did it');
+        }
+        for (const s of cs.suspects) {
+          const dx = p.pos.x - s.pos.x, dz = p.pos.z - s.pos.z;
+          const yaw = Math.atan2(dx, dz);
+          s.model.root.rotation.y = yaw;
+          s.anim.dt = dt;
+          s.anim.speed = 0;
+          s.model.update(s.anim, new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), false);
+        }
+        break;
+      }
       case 'regatta': {
         const afloat = !!p.vehicle && floats(p.vehicle.spec.kind);
         if (!run.started && afloat) {
@@ -596,6 +713,17 @@ export class Missions {
       }
       case 'escort':
         return { text: `${d.objective}${timer}`, target: d.points[1] };
+      case 'investigate': {
+        const cs = run.case;
+        if (!cs) return { text: d.objective, target: null };
+        if (!cs.suspects.length) {
+          const next = cs.clues.find((c) => !c.found);
+          return { text: `${d.objective} · clues ${cs.clues.filter((c) => c.found).length}/${cs.clues.length}`, target: next ? [next.mesh.position.x, next.mesh.position.z] : null };
+        }
+        const pp = this.host.player.pos;
+        const near = [...cs.suspects].sort((a, b) => a.pos.distanceTo(pp) - b.pos.distanceTo(pp))[0];
+        return { text: `Question the suspects and accuse the culprit (${cs.suspects.length} suspects)`, target: [near.pos.x, near.pos.z] };
+      }
       case 'regatta': {
         const ring = run.objects[run.progress];
         return { text: `${run.started ? d.objective : 'Take a boat'} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
