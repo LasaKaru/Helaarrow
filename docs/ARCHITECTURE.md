@@ -27,6 +27,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   masks.ts              Sanni-mask Yaksha variants and traits
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
+  festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
   story.ts              Seven-act, 36-chapter campaign: steps (trials, counts, viewpoints,
                         assassinations), cutscenes, progress parser with save migration

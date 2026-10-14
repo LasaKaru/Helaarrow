@@ -1,3 +1,4 @@
+import type { FestivalKind } from './festivals';
 /**
  * Adaptive soundtrack rules (README §21.2). Everything here is pure so the
  * director's choices can be unit tested: zone themes (scale + root), the cue
@@ -144,7 +145,7 @@ export interface MusicState {
   /** Yakshas within earshot of the player. */
   nearEnemies: number;
   aliveEnemies: number;
-  festival: 'vesak' | 'perahera' | null;
+  festival: FestivalKind | null;
   /** 0..1 darkness. */
   night: number;
   paused: boolean;
@@ -161,13 +162,13 @@ export function pickCue(s: MusicState): { cue: MusicCue; intensity: number } {
   if (s.cutscene) return { cue: 'story', intensity: 0.3 };
   if (s.boss) return { cue: 'boss', intensity: 1 };
   if (s.war) return { cue: 'war', intensity: 0.6 + Math.min(0.4, s.nearEnemies * 0.1) };
-  if (s.festival === 'perahera') return { cue: 'festival', intensity: 0.85 };
+  if (s.festival === 'perahera' || s.festival === 'yeondeung' || s.festival === 'obon') return { cue: 'festival', intensity: 0.85 };
   if (s.siege) return { cue: 'siege', intensity: 0.55 + Math.min(0.45, s.aliveEnemies * 0.05) };
   if (s.nearEnemies > 0) return { cue: 'combat', intensity: Math.min(1, 0.4 + s.nearEnemies * 0.12) };
   // Sneaking past sentries: the heartbeat comes in as they grow suspicious.
   if ((s.stealth ?? 0) > 0.12) return { cue: 'stealth', intensity: Math.min(1, s.stealth ?? 0) };
   if (s.city && s.night < 0.7) return { cue: 'city', intensity: 0.3 };
-  if (s.festival === 'vesak' || s.night > 0.45) return { cue: 'night', intensity: 0.2 };
+  if (s.festival === 'vesak' || s.festival === 'tanabata' || s.festival === 'chuseok' || s.night > 0.45) return { cue: 'night', intensity: 0.2 };
   return { cue: 'explore', intensity: 0.15 };
 }
 

@@ -197,6 +197,10 @@ const WILDLIFE: [string, string, string][] = [
 const FESTIVALS: [string, string, string][] = [
   ['vesak', 'Vesak', 'The full-moon festival of light: paper lanterns (koodu), lit pandals, and free food at roadside dansals for every traveller.'],
   ['perahera', 'Esala Perahera', 'The great procession of Kandy: caparisoned tuskers, fire-dancers, whip-crackers and the deep beat of the Geta Bera drum.'],
+  ['obon', 'Obon', 'In summer the ancestors come home, and Yamato dances for them round the yagura drum tower under strings of lanterns. At the end the lanterns float away on the lake.'],
+  ['tanabata', 'Tanabata', 'The Weaver and the Herdsman, two stars on either side of the River of Heaven, meet on a bridge of magpies once a year. People hang wishes on bamboo.'],
+  ['chuseok', 'Chuseok', 'The autumn harvest festival of Joseon: the harvest brought in, ancestors honoured, half-moon songpyeon steamed on pine needles, and women dancing the ganggangsullae under the full moon.'],
+  ['yeondeung', 'Lotus Lantern Festival', 'For the Buddha’s birthday in spring, Hanyang fills with lotus lanterns, carried in a parade behind a great white elephant — the one Queen Maya dreamed of.'],
 ];
 
 const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

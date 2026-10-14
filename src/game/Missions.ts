@@ -6,6 +6,7 @@ import { EnemyKind } from '../../shared/rules';
 import { terrainHeight, type ZoneId } from '../../shared/terrain';
 import { HeroModel } from '../characters/HeroModel';
 import { floats } from '../vehicles/VehicleModels';
+import { FESTIVAL_FAIL, FESTIVAL_SEASON, isFestival } from '../../shared/festivals';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { GameContext } from './context';
 import type { Player } from '../player/Player';
@@ -27,6 +28,8 @@ export interface MissionHost {
   completed?(id: string): void;
   /** Festival events (Vesak, Perahera). */
   festival: Festivals;
+  /** The current season (festivals keep to theirs). */
+  season?(): number;
   /** Are Yakshas within `r` of a point (escorts cower)? */
   threatNear?(pos: THREE.Vector3, r: number): boolean;
 }
@@ -145,7 +148,13 @@ export class Missions {
     }
     if (!near) return null;
     const run = this.runs.get(near.def.mission)!;
+    const due = isFestival(run.def.type) ? FESTIVAL_SEASON[run.def.type] : undefined;
+    const outOfSeason = run.status === 'available' && due !== undefined && this.host.season !== undefined && this.host.season() !== due;
     if (this.talkingTo === near) {
+      if (outOfSeason) {
+        if (pressed) { this.talkingTo = null; this.host.dialog(null); }
+        return null;
+      }
       if (pressed && run.status === 'available') {
         this.start(run);
         this.talkingTo = null;
@@ -164,7 +173,8 @@ export class Missions {
       const text = run.status === 'done' ? run.def.done : run.status === 'active' ? `${run.def.objective}. You can do it!` : run.def.pitch;
       const reward = ITEMS[run.def.reward.item ?? ''];
       this.host.dialog(`<div class="dlg-name">${near.def.name}<span>${near.def.role}</span></div><p>${text}</p>` +
-        (run.status === 'available' ? `<div class="dlg-reward">Reward: ${run.def.reward.shards} ◆${reward ? ` + ${reward.icon} ${reward.name}` : ''}</div>` : ''));
+        (outOfSeason ? `<div class="dlg-reward">This festival comes in ${['spring', 'summer', 'autumn', 'winter'][due!]}. Come back then — or pin the season in Settings.</div>` : '') +
+        (run.status === 'available' && !outOfSeason ? `<div class="dlg-reward">Reward: ${run.def.reward.shards} ◆${reward ? ` + ${reward.icon} ${reward.name}` : ''}</div>` : ''));
       return null;
     }
     return `<b>[${key}]</b> Talk to ${near.def.name}`;
@@ -226,6 +236,10 @@ export class Missions {
       }
       case 'vesak':
       case 'perahera':
+      case 'obon':
+      case 'tanabata':
+      case 'chuseok':
+      case 'yeondeung':
         this.host.festival.start(d.type);
         break;
       case 'courier': {
@@ -298,7 +312,7 @@ export class Missions {
   }
 
   private cleanup(run: Runtime): void {
-    if ((run.def.type === 'vesak' || run.def.type === 'perahera') && this.host.festival.kind === run.def.type) this.host.festival.stop();
+    if (isFestival(run.def.type) && this.host.festival.kind === run.def.type) this.host.festival.stop();
     for (const o of run.objects) this.group.remove(o);
     for (const r of run.relics) this.group.remove(r);
     run.objects = [];
@@ -391,10 +405,14 @@ export class Missions {
     }
     switch (d.type) {
       case 'vesak':
-      case 'perahera': {
+      case 'perahera':
+      case 'obon':
+      case 'tanabata':
+      case 'chuseok':
+      case 'yeondeung': {
         const st = this.host.festival.update(dt);
         if (st === 'done') this.complete(run);
-        else if (st === 'failed') this.abandon(run, 'The tusker fell back. Talk to the Nilame to try again.');
+        else if (st === 'failed') this.abandon(run, FESTIVAL_FAIL[d.type]);
         break;
       }
       case 'relics':
@@ -555,6 +573,10 @@ export class Missions {
     switch (d.type) {
       case 'vesak':
       case 'perahera':
+      case 'obon':
+      case 'tanabata':
+      case 'chuseok':
+      case 'yeondeung':
         return this.host.festival.objective();
       case 'relics': {
         const nearest = run.relics[0];

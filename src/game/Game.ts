@@ -106,6 +106,7 @@ import { CutscenePlayer } from './Cutscene';
 import { NEW_STORY, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
+import { isFestival } from '../../shared/festivals';
 import { SNOW_COVER } from '../render/Snow';
 import { WINTER, AUTUMN, SPRING, climateOf, driftFor, seasonDef, seasonState, snowCover, type Season } from '../../shared/seasons';
 import { Missions } from './Missions';
@@ -441,8 +442,11 @@ export class Game implements GameContext {
       get ctx() { return game; },
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       toast: (t) => game.hud.toast(t),
+      playerPos: () => game.player.pos,
+      isCrow: () => game.player.isCrow,
     });
     this.missions = new Missions({
+      season: () => game.season,
       get festival() { return game.festivals; },
       threatNear: (pos, r) => [...game.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
       get ctx() { return game; },
@@ -460,9 +464,10 @@ export class Game implements GameContext {
         const ally = game.allies?.onMission(id);
         if (ally) window.setTimeout(() => game.hud.showBanner(`${ally.toUpperCase()} JOINS YOU`, `${ally} will fight beside you here`, 4), 3000);
         game.gainXp(XP.mission);
-        if (id === 'l-vesak' || id === 'l-perahera') {
+        const fest = Object.values(MISSIONS).flatMap((b) => b.missions).find((m) => m.id === id)?.type;
+        if (fest && isFestival(fest)) {
           game.profile.add('festival');
-          game.profile.discover(id === 'l-vesak' ? 'fest-vesak' : 'fest-perahera');
+          game.profile.discover(`fest-${fest}`);
         }
         game.challenges.bump('mission');
         game.profile.add('mission');

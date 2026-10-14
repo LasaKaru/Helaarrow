@@ -2,19 +2,22 @@ import * as THREE from 'three';
 import { ElephantModel } from '../characters/ElephantModel';
 import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
-import { terrainHeight, ROADS, ZoneId } from '../../shared/terrain';
+import { terrainHeight, ROADS, ZoneId, VILLAGES } from '../../shared/terrain';
 import { DEFAULT_LOOK, type PlayerLook } from '../../shared/protocol';
 import { EnemyKind } from '../../shared/rules';
 import { toonUnique } from '../render/Materials';
 import type { GameContext, TargetInfo } from './context';
+import type { FestivalKind } from '../../shared/festivals';
 
-export type FestivalKind = 'vesak' | 'perahera';
+export type { FestivalKind } from '../../shared/festivals';
 export type FestivalStatus = 'running' | 'done' | 'failed';
 
 export interface FestivalHost {
   readonly ctx: GameContext;
   requestSpawn(kind: EnemyKind, x: number, z: number): void;
   toast(text: string): void;
+  playerPos(): THREE.Vector3;
+  isCrow(): boolean;
 }
 
 const LANTERN_SPOTS: [number, number][] = [[-70, 40], [-52, 68], [-88, 10], [12, 56], [36, -18], [-14, -34], [-44, 20], [-24, 2]];
@@ -64,6 +67,15 @@ export class Festivals {
   private waveT = 8;
   private t = 0;
   private readonly lead = new THREE.Vector3();
+  /** Eastern festivals (F11). */
+  private leadName = 'Lead tusker';
+  private circle: { model: HeroModel; anim: AnimInput; a: number; r: number; speed: number }[] = [];
+  private readonly centre = new THREE.Vector3();
+  private rings: THREE.Mesh[] = [];
+  private ringIdx = 0;
+  private baskets: THREE.Group[] = [];
+  private timeLeft = 0;
+  private finale = -1;
   private readonly mats: THREE.Material[] = [];
 
   constructor(private readonly host: FestivalHost) {
@@ -79,7 +91,11 @@ export class Festivals {
     this.kind = kind;
     this.t = 0;
     if (kind === 'vesak') this.buildVesak();
-    else this.buildPerahera();
+    else if (kind === 'perahera') this.buildPerahera();
+    else if (kind === 'obon') this.buildObon();
+    else if (kind === 'tanabata') this.buildTanabata();
+    else if (kind === 'chuseok') this.buildChuseok();
+    else this.buildYeondeung();
   }
 
   // --- Vesak ------------------------------------------------------------------------------------
@@ -182,6 +198,271 @@ export class Festivals {
     this.host.toast('Escort the Perahera to the Lion Gate. Protect the lead tusker!');
   }
 
+  // --- Eastern festivals (F11) ---------------------------------------------------------------------
+  /** A ring of dancers circling a point (Bon odori, ganggangsullae). */
+  private danceRing(n: number, r: number, look: (i: number) => PlayerLook, speed: number): void {
+    for (let i = 0; i < n; i++) {
+      const model = new HeroModel(look(i));
+      model.freeze();
+      model.addTo(this.group);
+      this.circle.push({ model, anim: defaultAnimInput(terrainHeight), a: (i / n) * Math.PI * 2, r, speed });
+    }
+  }
+
+  private updateCircle(dt: number): void {
+    for (const c of this.circle) {
+      c.a += (c.speed / c.r) * dt;
+      const x = this.centre.x + Math.cos(c.a) * c.r, z = this.centre.z + Math.sin(c.a) * c.r;
+      const yaw = Math.atan2(-Math.sin(c.a), Math.cos(c.a));
+      c.model.root.position.set(x, terrainHeight(x, z), z);
+      c.model.root.rotation.y = yaw;
+      c.anim.dt = dt;
+      c.anim.speed = c.speed;
+      c.model.update(c.anim, new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), false);
+    }
+  }
+
+  private fireworks(at: THREE.Vector3, colors: number[]): void {
+    for (let i = 0; i < 5; i++) {
+      const p = new THREE.Vector3(at.x + (Math.random() - 0.5) * 50, at.y + 24 + Math.random() * 12, at.z + (Math.random() - 0.5) * 50);
+      this.host.ctx.effects.confettiBurst(p, 40, colors, 14);
+    }
+  }
+
+  private raid(at: THREE.Vector3, n: number, r: number): void {
+    if (!this.host.ctx.isAuthority) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.host.requestSpawn(i === n - 1 && Math.random() < 0.4 ? EnemyKind.Thrower : EnemyKind.Grunt, at.x + Math.cos(a) * r, at.z + Math.sin(a) * r);
+    }
+  }
+
+  /** Obon (Yamato, summer): a Bon dance round the yagura drum tower; hungry ghosts come for the drum. */
+  private buildObon(): void {
+    this.night = 0.7;
+    const v = VILLAGES[ZoneId.Yamato].find((x) => x.key === 'omi')!;
+    const cx = v.x + 24, cz = v.z - 6, gy = terrainHeight(cx, cz);
+    this.centre.set(cx, gy, cz);
+    this.lead.set(cx, gy + 1.5, cz);
+    this.leadName = 'Yagura drum';
+    const wood = this.mat(toonUnique(0x8a6a48)), red = this.mat(toonUnique(0xc8321e)), white = this.mat(toonUnique(0xf4f0e6));
+    const glow = this.mat(new THREE.MeshBasicMaterial({ color: 0xf2a85a }));
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(cx + x, gy + y, cz + z);
+      this.group.add(o);
+      return o;
+    };
+    for (const [px, pz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) add(new THREE.BoxGeometry(0.25, 4.2, 0.25), wood, px, 2.1, pz);
+    add(new THREE.BoxGeometry(3.8, 0.2, 3.8), wood, 0, 3.2, 0);
+    // Red-and-white striped curtain (kōhaku maku) round the base.
+    for (let i = 0; i < 16; i++) {
+      const side = Math.floor(i / 4), k = (i % 4) - 1.5;
+      const [x, z] = side === 0 ? [k * 0.85, 1.65] : side === 1 ? [1.65, k * 0.85] : side === 2 ? [-k * 0.85, -1.65] : [-1.65, -k * 0.85];
+      add(new THREE.BoxGeometry(side % 2 ? 0.06 : 0.85, 2.6, side % 2 ? 0.85 : 0.06), i % 2 ? red : white, x, 1.6, z);
+    }
+    add(new THREE.CylinderGeometry(0.7, 0.7, 1, 16), red, 0, 3.85, 0).rotation.z = Math.PI / 2;
+    add(new THREE.ConeGeometry(2.6, 1.2, 4), wood, 0, 5.1, 0).rotation.y = Math.PI / 4;
+    // Strings of lanterns from the tower top to a ring of poles.
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, px = Math.cos(a) * 15, pz = Math.sin(a) * 15;
+      const pg = terrainHeight(cx + px, cz + pz) - gy;
+      add(new THREE.CylinderGeometry(0.06, 0.08, 4.4, 6), wood, px, pg + 2.2, pz);
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 7, y = 4.6 + (pg + 4.2 - 4.6) * t - Math.sin(t * Math.PI) * 0.9;
+        add(new THREE.SphereGeometry(0.2, 8, 6), glow, px * t, y - 0.25, pz * t).scale.set(1, 1.3, 1);
+      }
+    }
+    const yukata = ['#1e2a5a', '#c8321e', '#f4f0e6', '#6a2a4a', '#2a6a4a'];
+    this.danceRing(10, 8, (i) => dancer({ skin: '#f1d0b5', top: yukata[i % 5], skirt: yukata[(i + 2) % 5], legs: '#f4f0e6', cape: '#c8321e', capeStyle: 'none', headgear: 'none', hairStyle: i % 2 ? 'bun' : 'short' }), 1.1);
+    this.hp = 100;
+    this.timeLeft = 90;
+    this.waveT = 6;
+    this.host.toast('The hungry ghosts want the drum silenced. Defend the yagura until the dance ends!');
+  }
+
+  private updateObon(dt: number): FestivalStatus {
+    this.updateCircle(dt);
+    this.timeLeft -= dt;
+    this.waveT -= dt;
+    if (this.waveT <= 0) {
+      this.waveT = 12;
+      this.raid(this.centre, 3, 28);
+    }
+    if (this.hp <= 0) return 'failed';
+    if (this.timeLeft <= 0) {
+      this.fireworks(this.centre, [0xc8321e, 0xf2a85a, 0xf4f0e6]);
+      return 'done';
+    }
+    return 'running';
+  }
+
+  /** Tanabata (Yamato, summer): the Weaver and the Herdsman meet once a year on a bridge of magpies. */
+  private buildTanabata(): void {
+    this.night = 0.85;
+    const A = new THREE.Vector3(-200, 66, 40), B = new THREE.Vector3(-40, 66, 40);
+    this.centre.copy(A).lerp(B, 0.5);
+    const star = (p: THREE.Vector3, c: number): void => {
+      const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 1), this.mat(new THREE.MeshBasicMaterial({ color: c })));
+      s.position.copy(p);
+      this.group.add(s);
+      for (let k = 0; k < 4; k++) {
+        const ray = new THREE.Mesh(new THREE.ConeGeometry(0.5, 4, 4), s.material);
+        ray.position.copy(p);
+        ray.rotation.z = (k / 4) * Math.PI * 2;
+        ray.translateY(3.2);
+        this.group.add(ray);
+      }
+    };
+    star(A, 0xf4f0ff);
+    star(B, 0xffe08a);
+    const ringGeo = new THREE.TorusGeometry(3.2, 0.25, 8, 28);
+    const ringMat = this.mat(new THREE.MeshBasicMaterial({ color: 0x8fb8ff }));
+    for (let i = 1; i <= 9; i++) {
+      const t = i / 10;
+      const m = new THREE.Mesh(ringGeo, ringMat);
+      m.position.set(A.x + (B.x - A.x) * t, A.y + Math.sin(t * Math.PI) * 22, A.z + Math.sin(t * Math.PI * 2) * 8);
+      m.rotation.y = Math.PI / 2;
+      this.group.add(m);
+      this.rings.push(m);
+    }
+    // A bamboo hung with paper wishes by the shore.
+    const bx = -218, bz = 44, by = terrainHeight(bx, bz);
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 7, 8), this.mat(toonUnique(0x7a9a3a)));
+    stalk.position.set(bx, by + 3.5, bz);
+    this.group.add(stalk);
+    const wishColors = [0xe0102f, 0xf2c22e, 0x1e3bd6, 0x2f9a4a, 0xf4f0e6, 0xe0179a];
+    for (let i = 0; i < 18; i++) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.6), this.mat(toonUnique(wishColors[i % 6], { side: THREE.DoubleSide })));
+      w.position.set(bx + Math.cos(i * 2.4) * (0.4 + (i % 3) * 0.3), by + 3.5 + (i % 6) * 0.55, bz + Math.sin(i * 2.4) * (0.4 + (i % 3) * 0.3));
+      this.group.add(w);
+    }
+    this.ringIdx = 0;
+    this.timeLeft = 120;
+    this.host.toast('Become the crow and fly the magpie bridge from the Weaver to the Herdsman');
+  }
+
+  private updateTanabata(dt: number): FestivalStatus {
+    this.timeLeft -= dt;
+    const r = this.rings[this.ringIdx];
+    for (const m of this.rings) m.rotation.x += dt * 0.6;
+    if (r && this.host.isCrow() && r.position.distanceTo(this.host.playerPos()) < 5) {
+      // A magpie settles where the ring was: the bridge grows.
+      const bird = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 4), this.mat(toonUnique(0x1a1a1e)));
+      bird.position.copy(r.position);
+      bird.rotation.z = Math.PI / 2;
+      this.group.add(bird);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 2.4), this.mat(toonUnique(0xf4f0e6)));
+      wing.position.copy(r.position).add(new THREE.Vector3(0, 0.2, 0));
+      this.group.add(wing);
+      r.visible = false;
+      this.host.ctx.audio.pickup();
+      this.host.ctx.effects.confettiBurst(r.position, 16, [0x1a1a1e, 0xf4f0e6], 5);
+      this.ringIdx++;
+    }
+    if (this.ringIdx >= this.rings.length) {
+      this.fireworks(this.centre.clone().setY(40), [0x8fb8ff, 0xffe08a, 0xf4f0ff]);
+      return 'done';
+    }
+    return this.timeLeft <= 0 ? 'failed' : 'running';
+  }
+
+  /** Chuseok (Joseon, autumn): bring in the harvest before the full moon rises, then dance the ganggangsullae. */
+  private buildChuseok(): void {
+    this.night = 0.45;
+    const v = VILLAGES[ZoneId.Joseon].find((x) => x.key === 'andong')!;
+    this.centre.set(v.x, terrainHeight(v.x, v.z), v.z);
+    const wicker = this.mat(toonUnique(0xb8964e));
+    const fruit = [0xe86a1e, 0xc8321e, 0xe8c02a, 0x9ac86a].map((c) => this.mat(toonUnique(c)));
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.3, d = 28 + (i % 3) * 8;
+      const x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d;
+      const g = new THREE.Group();
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.55, 12), wicker);
+      basket.position.y = 0.28;
+      g.add(basket);
+      for (let k = 0; k < 5; k++) {
+        const f = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), fruit[(i + k) % 4]);
+        f.position.set(Math.cos(k * 1.3) * 0.22, 0.62, Math.sin(k * 1.3) * 0.22);
+        g.add(f);
+      }
+      g.position.set(x, terrainHeight(x, z), z);
+      this.group.add(g);
+      this.baskets.push(g);
+    }
+    this.timeLeft = 150;
+    this.finale = -1;
+    this.host.toast('Gather the eight harvest baskets before the moon rises — the dokkaebi want them too');
+  }
+
+  private updateChuseok(dt: number): FestivalStatus {
+    if (this.finale >= 0) {
+      this.finale += dt;
+      this.night = Math.min(0.7, this.night + dt * 0.1);
+      this.updateCircle(dt);
+      if (this.finale > 7) {
+        this.fireworks(this.centre, [0xe8c02a, 0xf4f0e6, 0xe86a1e]);
+        return 'done';
+      }
+      return 'running';
+    }
+    this.timeLeft -= dt;
+    const p = this.host.playerPos();
+    for (const b of this.baskets) {
+      if (!b.visible || b.position.distanceTo(p) > 2.6) continue;
+      b.visible = false;
+      this.host.ctx.audio.pickup();
+      this.host.ctx.effects.shardBurst(b.position, 14, 3, 0xe8c02a);
+      const got = this.baskets.filter((x) => !x.visible).length;
+      if (got === 4) {
+        this.raid(this.centre, 4, 30);
+        this.host.toast('Dokkaebi! They want the harvest for themselves');
+      }
+    }
+    if (this.baskets.every((b) => !b.visible)) {
+      this.finale = 0;
+      // The dance needs open ground: the threshing floor south of the houses.
+      this.centre.set(this.centre.x, 0, this.centre.z - 34);
+      this.centre.y = terrainHeight(this.centre.x, this.centre.z);
+      const hanbok = ['#c8321e', '#2a5aa8', '#e8c02a', '#2f8a4a', '#e88aa0'];
+      this.danceRing(10, 6, (i) => dancer({ skin: '#f1d0b5', top: hanbok[i % 5], skirt: hanbok[(i + 1) % 5], legs: '#f4f0e6', capeStyle: 'none', headgear: 'none', hairStyle: 'long', outfit: 'skirt' }), 1.6);
+      this.host.toast('The full moon rises — the women join hands for the ganggangsullae');
+    }
+    return this.timeLeft <= 0 ? 'failed' : 'running';
+  }
+
+  /** The Lotus Lantern parade (Joseon, spring): lantern bearers and a great white elephant lantern walk to Hanyang. */
+  private buildYeondeung(): void {
+    this.night = 0.75;
+    this.leadName = 'Elephant lantern';
+    this.path = ROADS[ZoneId.Joseon][4].map(([x, z]) => new THREE.Vector3(x, terrainHeight(x, z), z));
+    this.lengths = [0];
+    for (let i = 1; i < this.path.length; i++) this.lengths.push(this.lengths[i - 1] + this.path[i].distanceTo(this.path[i - 1]));
+    this.s = 0;
+    this.hp = 100;
+    this.waveT = 10;
+    const lotus = [0xe88aa0, 0xf2c22e, 0xc8321e, 0xf4f0e6, 0x2a8a4a];
+    const bearer = (offset: number, i: number): void => {
+      const model = new HeroModel(dancer({ skin: '#f1d0b5', top: '#f4f0e6', skirt: ['#c8321e', '#2a5aa8', '#e8c02a'][i % 3], legs: '#f4f0e6', capeStyle: 'none', headgear: 'none', hairStyle: i % 2 ? 'long' : 'short', outfit: 'skirt' }));
+      model.freeze();
+      model.addTo(this.group);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), this.mat(toonUnique(0x6a4a2a)));
+      pole.position.set(0.3, 1.9, 0.25);
+      model.root.add(pole);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.mat(new THREE.MeshBasicMaterial({ color: lotus[i % lotus.length] })));
+      lamp.position.set(0.3, 2.55, 0.25);
+      lamp.scale.set(1, 0.8, 1);
+      model.root.add(lamp);
+      this.walkers.push({ kind: 'dancer', model, offset, anim: defaultAnimInput(terrainHeight) });
+    };
+    for (let i = 0; i < 6; i++) bearer(14 - i * 2, i);
+    const ele = new ElephantModel({ size: 3.4, skin: 0xf4f0e6, tusks: true, caparison: 0xc8321e });
+    this.group.add(ele.root);
+    this.walkers.push({ kind: 'elephant', model: ele, offset: 0 });
+    for (let i = 0; i < 5; i++) bearer(-7 - i * 2, i + 6);
+    this.host.toast('Walk the Lotus Lantern parade to Hanyang — keep the white elephant lantern alight!');
+  }
+
   private pointAt(s: number, out: THREE.Vector3): number {
     const total = this.lengths[this.lengths.length - 1];
     s = Math.max(0, Math.min(total, s));
@@ -196,11 +477,12 @@ export class Festivals {
 
   /** The lead tusker as an AI target while the procession walks. */
   targets(): TargetInfo[] {
-    return this.kind === 'perahera' && this.hp > 0 ? [{ id: PERAHERA_TARGET, pos: this.lead, alive: true, crow: false, name: 'Lead tusker' }] : [];
+    const guarded = this.kind === 'perahera' || this.kind === 'yeondeung' || this.kind === 'obon';
+    return guarded && this.hp > 0 ? [{ id: PERAHERA_TARGET, pos: this.lead, alive: true, crow: false, name: this.leadName }] : [];
   }
 
   damage(dmg: number): void {
-    if (this.kind !== 'perahera') return;
+    if (this.kind !== 'perahera' && this.kind !== 'yeondeung' && this.kind !== 'obon') return;
     this.hp = Math.max(0, this.hp - dmg * 0.6);
     this.host.ctx.effects.inkStar(this.lead.clone().setY(this.lead.y + 2.5), 1.2, 0xe0102f);
   }
@@ -223,7 +505,10 @@ export class Festivals {
       }
       return 'running';
     }
-    // Perahera.
+    if (this.kind === 'obon') return this.updateObon(dt);
+    if (this.kind === 'tanabata') return this.updateTanabata(dt);
+    if (this.kind === 'chuseok') return this.updateChuseok(dt);
+    // Processions: the Perahera and the Lotus Lantern parade.
     const total = this.lengths[this.lengths.length - 1];
     this.s = Math.min(total, this.s + PROCESSION_SPEED * dt);
     const p = new THREE.Vector3();
@@ -238,8 +523,9 @@ export class Festivals {
         w.model.root.rotation.y = yaw;
         const a = w.anim;
         a.dt = dt;
-        a.speed = 0;
-        a.emote = w.kind === 'dancer' ? 3 : 2;
+        const walking = this.kind === 'yeondeung';
+        a.speed = walking ? PROCESSION_SPEED : 0;
+        a.emote = walking ? -1 : w.kind === 'dancer' ? 3 : 2;
         a.emoteT = this.t + w.offset;
         w.model.update(a, new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), false);
       }
@@ -266,9 +552,19 @@ export class Festivals {
       const next = this.lanterns.find((l) => !l.lit);
       return { text: `Light the Vesak lanterns with Crimson arrows (${lit}/${this.lanterns.length})`, target: next ? [next.pos.x, next.pos.z] : null };
     }
-    if (this.kind === 'perahera') {
+    if (this.kind === 'perahera' || this.kind === 'yeondeung') {
       const total = this.lengths[this.lengths.length - 1] || 1;
-      return { text: `Escort the Perahera · ${Math.round((this.s / total) * 100)}% · Tusker ${Math.ceil(this.hp)}%`, target: [this.lead.x, this.lead.z] };
+      const what = this.kind === 'perahera' ? ['Escort the Perahera', 'Tusker'] : ['Escort the Lotus Lantern parade', 'Elephant lantern'];
+      return { text: `${what[0]} · ${Math.round((this.s / total) * 100)}% · ${what[1]} ${Math.ceil(this.hp)}%`, target: [this.lead.x, this.lead.z] };
+    }
+    if (this.kind === 'obon') return { text: `Defend the yagura while the Bon dance goes on · ${Math.ceil(this.timeLeft)}s · Drum ${Math.ceil(this.hp)}%`, target: [this.centre.x, this.centre.z] };
+    if (this.kind === 'tanabata') {
+      const r = this.rings[this.ringIdx];
+      return { text: `Fly the magpie bridge as the crow (${this.ringIdx}/${this.rings.length}) · ${Math.ceil(this.timeLeft)}s`, target: r ? [r.position.x, r.position.z] : null };
+    }
+    if (this.kind === 'chuseok') {
+      const left = this.baskets.filter((b) => b.visible);
+      return { text: this.finale >= 0 ? 'Dance under the harvest moon' : `Gather the harvest before the moon rises (${this.baskets.length - left.length}/${this.baskets.length}) · ${Math.ceil(this.timeLeft)}s`, target: left[0] ? [left[0].position.x, left[0].position.z] : [this.centre.x, this.centre.z] };
     }
     return null;
   }
@@ -289,6 +585,15 @@ export class Festivals {
       }
     }
     this.walkers = [];
+    for (const c of this.circle) {
+      c.model.removeFrom(this.group);
+      c.model.dispose();
+    }
+    this.circle = [];
+    this.rings = [];
+    this.baskets = [];
+    this.finale = -1;
+    this.leadName = 'Lead tusker';
     for (const o of [...this.group.children]) {
       this.group.remove(o);
       o.traverse((c) => {
