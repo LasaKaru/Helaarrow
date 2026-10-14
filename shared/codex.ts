@@ -1,3 +1,4 @@
+import { CHAMPIONS } from './champions';
 /**
  * The Lore Codex (README §16.3): entries the player fills in by exploring,
  * fighting and playing. Places unlock on approach, creatures when met,
@@ -212,6 +213,7 @@ const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').
 export const CODEX: readonly CodexEntry[] = [
   ...PLACES.map(([name, text]): CodexEntry => ({ id: `place-${slug(name)}`, cat: 'places', title: name, text, hint: 'Travel close to discover this place.' })),
   ...YAKSHAS.map(([id, title, text]): CodexEntry => ({ id: `yaksha-${id}`, cat: 'yakshas', title, text, hint: 'Banish one to learn more.' })),
+  ...CHAMPIONS.map((c): CodexEntry => ({ id: `champion-${c.id}`, cat: 'yakshas', title: `${c.name}, ${c.title}`, text: c.lore, hint: 'A bounty champion. Banish it to learn more.' })),
   ...MASKS.map((m): CodexEntry => ({ id: `mask-${m.key}`, cat: 'masks', title: m.name, text: `${m.lore} ${m.traitText}.`, hint: 'Shatter this mask to learn more.' })),
   ...INKS.map((k): CodexEntry => ({ id: `ink-${k.key}`, cat: 'inks', title: `${k.name} ink`, text: k.description, hint: 'Loose an arrow of this ink.' })),
   ...REACTIONS.map((r): CodexEntry => ({ id: `react-${r.key}`, cat: 'reactions', title: r.name, text: r.text, hint: 'Set off this ink reaction.' })),

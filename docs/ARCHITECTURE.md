@@ -28,6 +28,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
+  champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
@@ -210,6 +211,7 @@ src/
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Archery.ts          Archery rounds: start gate / judge, hit scoring from arrow impacts, bests, leaderboards
+    Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
     Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards
     Weather.ts          Weather director (follows shared schedule, lightning)
                         Game.updateSeason → Palette (snow/autumn/spring), World.setSeason (Foliage canopies,

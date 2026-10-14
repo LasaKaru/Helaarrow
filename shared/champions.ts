@@ -1,0 +1,34 @@
+/**
+ * Bounty champions (F18): one named elite Yaksha roams the wilds of each
+ * of these zones. It wears a fixed Sanni mask (its trait) and has a gift of
+ * its own — summoning or regenerating — and comes back every week.
+ */
+import { ZoneId } from './terrain';
+
+export interface ChampionDef {
+  id: string;
+  zone: ZoneId;
+  name: string;
+  title: string;
+  lore: string;
+  /** Sanni mask (shared/masks.ts) it always wears. */
+  mask: number;
+  extra: 'summoner' | 'regen';
+  home: [number, number];
+  /** Health multiplier on a brute. */
+  hp: number;
+  reward: { shards: number; item: string };
+}
+
+export const CHAMPIONS: ChampionDef[] = [
+  { id: 'shuten', zone: ZoneId.Yamato, name: 'Shuten-dōji', title: 'the Sake-Drinking Oni', lore: 'An oni who drinks a barrel a night and heals as fast as he drinks. Break his mask, then do not let him catch his breath.', mask: 2, extra: 'regen', home: [240, 80], hp: 4, reward: { shards: 450, item: 'charm-sun' } },
+  { id: 'bulgae', zone: ZoneId.Joseon, name: 'Bulgae', title: 'the Fire-Dog of the Dark', lore: 'The hound that chases the sun and moon. Crimson ink cannot burn it, and it howls up dokkaebi from the ground.', mask: 1, extra: 'summoner', home: [0, 320], hp: 3.5, reward: { shards: 450, item: 'charm-sun' } },
+  { id: 'kumbha', zone: ZoneId.Anuradhapura, name: 'Kumbhakarna’s Heir', title: 'the Sleeping Giant', lore: 'A giant who sleeps half the year and cannot be stunned the other half. While he rests between blows, he heals.', mask: 3, extra: 'regen', home: [-240, -320], hp: 4.5, reward: { shards: 450, item: 'charm-sun' } },
+  { id: 'sandkhan', zone: ZoneId.SilkRoad, name: 'The Sand Khan', title: 'Rider of the Dunes', lore: 'Swift as a sandstorm, the Khan calls riders out of the dunes to fight for him. Strike the riders down, or be surrounded.', mask: 0, extra: 'summoner', home: [-200, -160], hp: 3.5, reward: { shards: 450, item: 'charm-sun' } },
+  { id: 'rahu', zone: ZoneId.Angkor, name: 'Rahu’s Shadow', title: 'Who Swallows the Moon', lore: 'A headless shadow that heals in the dark and bursts like an eclipse when it dies. Step back when it falls.', mask: 4, extra: 'regen', home: [-360, -40], hp: 4, reward: { shards: 450, item: 'charm-sun' } },
+  { id: 'oldyeti', zone: ZoneId.Himalaya, name: 'The Old Yeti', title: 'Grandfather of the Snows', lore: 'The eldest of the migoi, hard as glacier ice, followed everywhere by a brood of his grandchildren.', mask: 2, extra: 'summoner', home: [-400, 80], hp: 4.5, reward: { shards: 450, item: 'charm-sun' } },
+];
+
+export function championIn(zone: ZoneId): ChampionDef | null {
+  return CHAMPIONS.find((c) => c.zone === zone) ?? null;
+}

@@ -120,6 +120,7 @@ import { ColossusEvent, SEAL_ID } from './ColossusEvent';
 import { Festivals, PERAHERA_TARGET } from './Festivals';
 import { Archery } from './Archery';
 import { Shrines } from './Shrines';
+import { Champions } from './Champions';
 import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
@@ -256,6 +257,7 @@ export class Game implements GameContext {
   bounties!: Bounties;
   archery!: Archery;
   shrines!: Shrines;
+  champions!: Champions;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -676,6 +678,7 @@ export class Game implements GameContext {
     this.bounties?.load(this.zone.id);
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
+    this.champions?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -863,6 +866,21 @@ export class Game implements GameContext {
     });
     this.scene.add(this.shrines.group);
     this.shrines.load(this.zone.id);
+    this.champions = new Champions({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      spawn: (kind, x, z, mask) => self.enemies.spawn(kind, x, z, -1, mask),
+      despawn: (e) => self.enemies.despawn(e.id),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, item) => {
+        self.inventory.addShards(shards);
+        self.inventory.add(item, 1);
+        self.gainXp(XP.mission * 2);
+      },
+      discover: (id) => self.profile.discover(id),
+    });
+    this.champions.load(this.zone.id);
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -1626,6 +1644,7 @@ export class Game implements GameContext {
     this.bounties?.load(this.zone.id);
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
+    this.champions?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -2318,6 +2337,7 @@ export class Game implements GameContext {
     this.inventory.addShards([4, 15, 5, 150][e.kind] ?? 4);
     this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
     this.missions.onEnemyDeath(e.kind, e.pos);
+    this.champions.onDeath(e.id);
     this.audio.enemyDeath();
     if (this.authority) {
       this.siege.kills++;
@@ -2528,7 +2548,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.champions.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -3835,6 +3855,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.bounties.update(dt);
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.shrines.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
     if (playing) {
@@ -4383,6 +4404,7 @@ export class Game implements GameContext {
       if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
     if (!boss) boss = this.contracts.bossBar();
+    if (!boss) boss = this.champions.bossBar(this.player.pos);
     const col = this.colossus.state();
     if (!boss && this.colossus.active) boss = { name: 'THE COLOSSUS', hp: (col[4] + col[5] + col[6]) / (3 * 320) };
     if (boss) this.lastBossHp = damp(this.lastBossHp, boss.hp, 8, dt);

@@ -93,7 +93,7 @@ export class EnemyManager {
     this.boss.phase = e.hp01 < 0.33 ? 3 : e.hp01 < 0.66 ? 2 : 1;
   }
 
-  spawn(kind: EnemyKind, x: number, z: number, siteId = -1): Yaksha {
+  spawn(kind: EnemyKind, x: number, z: number, siteId = -1, mask?: number): Yaksha {
     const e = new Yaksha(this.nextId++, kind, this.ctx.scene);
     e.pos.set(x, terrainHeight(x, z), z);
     e.siteId = siteId;
@@ -101,6 +101,7 @@ export class EnemyManager {
     e.setState(AIState.Spawn);
     this.enemies.set(e.id, e);
     if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
+    else if (mask !== undefined) e.setMask(mask);
     else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || Math.random() < this.maskChance)) e.setMask(Math.floor(Math.random() * MASKS.length));
     if (this.ctx.isAuthority && kind !== EnemyKind.Warden && EnemyManager.curse.hp !== 1) {
       e.maxHp *= EnemyManager.curse.hp;
