@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { LANGUAGES, detectLanguage, dictionaries, loadLanguage, setLanguage, t } from '../src/i18n';
+import { LANGUAGES, detectLanguage, dictionaries, loadLanguage, setLanguage, t, translateTree } from '../src/i18n';
 import { SI } from '../src/i18n/si';
 
 describe('localisation', () => {
@@ -34,6 +34,13 @@ describe('localisation', () => {
     expect(t('DOWN — an ally can revive you (4s)')).toBe('வீழ்ந்தீர் — நண்பர் உயிர்ப்பிக்கலாம் (4s)');
     setLanguage('es');
     expect(t('Defend the banner — wave 2/4 · 7 left')).toBe('Defiende el estandarte — oleada 2/4 · quedan 7');
+  });
+
+  it('translates prompt words between key glyphs piece by piece', () => {
+    setLanguage('si');
+    const el = { nodeType: 3, textContent: ' Play · Settings ' } as unknown as Node;
+    translateTree(el);
+    expect(el.textContent).toBe(' ක්‍රීඩා කරන්න · සැකසුම් ');
   });
 
   it('falls back to English for unknown languages', () => {

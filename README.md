@@ -19,9 +19,9 @@
 
 ---
 
-## 🎮 Play & Develop (v0.4)
+## 🎮 Play & Develop (v0.5)
 
-This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **three large zones** (480 m radius each, with Yaksha camps, ink shrines and fast travel), each hiding a **walled secret city** in English Tudor, colonial or Victorian style with **townsfolk to protect and rescue**, a **five-act, twenty-three-chapter campaign** that ends with a hunt for the Red Quill, **stealth with takedowns, viewpoints and leaps of faith**, **spoken voice lines**, **companion pets**, **nine heroes** with skill trees, a **bow plus four melee and thrown weapons**, **five vehicles** and a rideable train, **parkour**, **dynamic weather**, **boss fights**, **festivals and wildlife**, **4-player co-op**, **PvP Banner War**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack**, **19 interface languages**, and **photo and trailer modes**.
+This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **four large zones** (480 m radius each, with Yaksha camps, ink shrines and fast travel), each hiding a **walled secret city** (English Tudor, colonial, Victorian and Scots baronial) with **townsfolk who keep daily routines**, a **six-act, twenty-eight-chapter campaign** that hunts the Red Quill into the Northern Highlands, **stealth with takedowns, distractions, disguises and city notoriety**, **ziplines, chases and city restoration**, **voiced cutscenes with lip movement**, **companion pets with commands and outfits**, **ten heroes** with skill trees, a **bow plus four melee and thrown weapons**, **horses, carriages and elephants** alongside **five vehicles**, a harbour sloop and a rideable train, **parkour**, **dynamic weather with lamplit nights and rain puddles**, **boss fights**, **festivals and wildlife**, **4-player co-op with co-op contracts**, **PvP Banner War and Wanted (hide and hunt)**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack with city themes**, **19 interface languages**, and **photo and trailer modes**.
 
 <p align="center">
   <img src="docs/screenshots/intro-sigiriya.jpg" width="49%" alt="Intro shot: Sigiriya's Lion Rock with a colossus walking on the horizon" />
@@ -42,6 +42,14 @@ This repository contains a playable build. It runs in any WebGL2 browser and as 
   <img src="docs/screenshots/hidden-in-hay.jpg" width="49%" alt="Hidden in a hay cart after a leap of faith" />
   <img src="docs/screenshots/townsfolk.jpg" width="49%" alt="Kingsbridge townsfolk sitting, chatting, cowering and leaning" />
   <img src="docs/screenshots/pets.jpg" width="49%" alt="Companion pets: dog, cat, mongoose, peacock and elephant calf" />
+  <img src="docs/screenshots/highlands-castle.jpg" width="49%" alt="Eilean Mhor Castle on its loch island in the Northern Highlands" />
+  <img src="docs/screenshots/dunmarrow.jpg" width="49%" alt="Dunmarrow, the Scots baronial secret city, with its mercat cross" />
+  <img src="docs/screenshots/elephant-ride.jpg" width="49%" alt="Riding a caparisoned elephant through Lanka" />
+  <img src="docs/screenshots/harbour-battle.jpg" width="49%" alt="The harbour sloop firing its bow cannon at Red Quill smuggler boats" />
+  <img src="docs/screenshots/night-lamps.jpg" width="49%" alt="Lamplit streets and glowing windows in a secret city at night" />
+  <img src="docs/screenshots/rain-puddles.jpg" width="49%" alt="Rain puddles with ripples on the cobbles" />
+  <img src="docs/screenshots/pet-outfits.jpg" width="49%" alt="Companion pets wearing outfits: bandana, tartan scarf, bonnet and crown" />
+  <img src="docs/screenshots/voiced-cutscene.jpg" width="49%" alt="A voiced cutscene with the speaker's ink name plate" />
 </p>
 
 ### Quick start
@@ -60,7 +68,7 @@ npm run build && npm start   # → http://localhost:8787
 
 Desktop build (Electron, with optional Steamworks): `npm run desktop:prepare`, then follow [desktop/README.md](desktop/README.md).
 
-Quality gates: `npm run typecheck` · `npm test` (Vitest, 150 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run build`.
+Quality gates: `npm run typecheck` · `npm test` (Vitest, about 200 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run test:story` (headless playthrough of Acts V–VI through the game's own systems) · `npm run build`.
 
 The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen.
 
@@ -86,8 +94,9 @@ The intro plays on the first visit and can be skipped with any key. Replay it wi
 | **Bone Meadows** | Mesa castle, cathedrals, gothic gates, the obelisk forest, fallen tablets | Maha Kola |
 | **Lanka Highlands** | Sigiriya's Lion Rock (lion paws, stairway, water gardens), Ella tea terraces, the Nine Arch Bridge with a running train and tunnels, dagobas, a village, the Lotus Tower and Little Adam's Peak on the horizon | Mahasona, Lord of the Lion Gate |
 | **Atlas of Wonders** | Colosseum (playable arena), Taj Mahal and gardens, El Castillo (Chichen Itza), the Great Wall, Petra's Treasury, Machu Picchu, an open-armed statue on a peak | The Ash Gladiator |
+| **Northern Highlands** | A winding loch with Eilean Mhor Castle on its island and a causeway, the Stones of Callan, a glen viaduct, the Old Man of Storr, crofts, a broch and snow-capped bens | The Cailleach, the Winter Warden |
 
-Each zone also hides a **secret city** behind its hills: **Ravensmoor** (Tudor half-timbering and St. Corvin's Spire, Bone Meadows), **Galle Fort** (colonial verandas, a clock tower and a lighthouse on the ramparts, Lanka Highlands) and **Kingsbridge** (Victorian brick and the Great Clock, Atlas of Wonders). They stay fogged on the map until you find them.
+Each zone also hides a **secret city** behind its hills: **Ravensmoor** (Tudor half-timbering and St. Corvin's Spire, Bone Meadows), **Galle Fort** (colonial verandas, a clock tower and a lighthouse on the ramparts, Lanka Highlands) **Kingsbridge** (Victorian brick and the Great Clock, Atlas of Wonders) and **Dunmarrow** (granite, crow-stepped gables and a mercat cross, Northern Highlands). They stay fogged on the map until you find them.
 
 Giant colossi walk the horizon of every zone. Each zone has its own palette tint, foliage (ink trees, palms, banyan, silver oak, bamboo, olive, cypress), roads, vehicles, banner sites and four mission givers.
 
@@ -116,15 +125,25 @@ Giant colossi walk the horizon of every zone. Each zone has its own palette tint
 | Chat (co-op) | Enter | — |
 | Driving: throttle/steer · handbrake · boost · horn | WASD · Space · Shift · F | Sticks · A · L3 · RB |
 | First / third person · Shoulder swap | V · Tab | R3 · LB + R3 |
+| Stealth tools: whistle · throw a stone · pet (tap = send, hold = stay) | Y · U · O | Hold View + X · Y · B (tap View alone = map) |
+| Mounts: dismount · rein in · gallop/charge · whinny/trumpet | E · Space · Shift · F | X · A · L3 · RB |
+| Harbour sloop: sail · steer · bow cannon | W · A/D · LMB | Left stick · RT |
 | Pause | Esc / P | Start |
 
-Every binding can be remapped in **Controls**. **Settings** covers camera, audio (with the adaptive soundtrack toggle), graphics (quality presets, dynamic resolution, ink lines, grain, weather, day/night, kill-cam), interface and language, accessibility (colour-blind filters, UI scale, sound captions, readable fonts, toggle sprint/aim, reduced motion), streaming and privacy.
+Every binding can be remapped in **Controls**, and gamepad prompts follow the connected controller (Xbox / Steam Deck letters, PlayStation shapes, Nintendo letters) or the **Button prompts** setting. **Settings** covers camera, audio (with the adaptive soundtrack toggle), graphics (quality presets, dynamic resolution, ink lines, grain, weather, day/night, kill-cam), interface and language, accessibility (colour-blind filters, UI scale, sound captions, readable fonts, toggle sprint/aim, reduced motion), streaming and privacy.
 
 ### What's in the game
 
 **Story and world**
-- **Campaign:** five acts and twenty-three chapters, from the Trial of the Kastane in the meadow to the Last Page in the Colosseum, with in-engine cutscenes. Steps include arena trials (waves of Yakshas, sometimes timed), weapon trials, mission chains, headshot / reaction / mask goals and hero-level gates. Chapters can reward weapons early. Older saves carry over by chapter id. The tutorial covers the first ten minutes. Finished chapters filmed in your current zone can be replayed from the journal.
+- **Campaign:** six acts and twenty-eight chapters, from the Trial of the Kastane in the meadow through the Last Page in the Colosseum to the Grey Lady in the Northern Highlands, with in-engine cutscenes. Steps include arena trials (waves of Yakshas, sometimes timed), weapon trials, mission chains, headshot / reaction / mask goals and hero-level gates. Chapters can reward weapons early. Older saves carry over by chapter id. The tutorial covers the first ten minutes. Finished chapters filmed in your current zone can be replayed from the journal.
 - **Act V · The Red Quill:** a red-iron quill leads to the secret cities. Edmund of the Ravensmoor watch, Leela the Galle harbour pilot and Inspector Ada Crane of Kingsbridge help you hunt three lieutenants of the Red Quill (Brother Malverne, Captain Varga and Lady Hester Vane) through rescue raids, viewpoints and stealth, before Lord Ashgrave waits for you in the finale. Stories finished before v0.4 continue into Act V.
+- **Act VI · The Unwritten North:** five chapters in the Northern Highlands with Isla MacRae, ending with Morwen, the Grey Lady, who has her own boss phases. Thane Corrach rules Dunmarrow for the Quill. Finished stories continue into Act VI.
+- **City life:** most townsfolk walk home after dark and come back at dawn; two lamplighters light the street lamps at dusk; umbrellas come out in the rain; every other day is market day. Distant townsfolk animate at a lower rate so busy cities stay smooth.
+- **Notoriety:** being spotted, letting an alarm bell ring or killing a guard who saw you raises your notoriety in that city (Known, Noticed, Wanted). Wanted posters go up, human City Watch and Red Quill patrols walk the ring street, and sentries notice you faster. Tear posters down, bribe the herald, wear a city cloak as a disguise or hire a crowd to blend into.
+- **City restoration:** a ledger in each plaza funds six projects (tavern, smithy, tailor, apothecary, honest watch, walls), each with a perk, a blue banner on the plaza and a coffer that pays out over time. Each city also sells its own gear set (Yeoman of the Watch, Harbour Pilot, Fog Detective, Ghillie of the Glen) whose pieces unlock as the shops are restored.
+- **City side missions:** courier runs on foot, rooftop ring runs and escorts with an ambush halfway, from three givers per city. Ziplines run from viewpoints and gatehouses, and pickpockets snatch shards and run.
+- **Co-op contracts:** a contract board on each city square: *Twin Marks* (two lieutenants who must fall within 12 seconds of each other) and *Silent Hand* (no alarm allowed). The guard grows with the party and the reward is shared.
+- **Galle harbour:** ring the harbour bell to start a smuggler raid, then sail the sloop and sink three waves of Red Quill boats with its bow cannon.
 - **Secret cities and townsfolk:** twenty townsfolk per city in period dress walk the streets, browse stalls, sit on benches, chat, greet you and panic or cower when Yakshas come near; merchants call out their wares. Some buildings can be entered. A bell rings the hour.
 - **Rescue raids:** every few minutes inside a discovered city, Yakshas lock townsfolk in three iron cages around the ring street. Hold interact at each cage before the four-minute timer runs out. Freed townsfolk thank you and run indoors.
 - **Checkpoints:** entering a city, synchronising a viewpoint, a rescue raid, a freed camp and each story step set a checkpoint; you respawn there when it is closer than the nearest banner.
@@ -144,16 +163,22 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 - **Sanni-mask Yakshas:** six masks (Naga, Gini Jala, Kora, Bihiri, Maru, Deva) with their own traits. Attacks are telegraphed.
 - **Stealth:** camp garrisons, raid guards and story targets are sentries. They patrol, see in a cone (blocked by buildings, shorter at night and in mist) and hear sprinting. A filling **?** over a sentry turns into a red **!** when you are spotted; it calls nearby guards and gives up if you hide or get away. Crouching, hay carts and crowds keep you hidden. Silent takedowns and air assassinations work on anyone who has not seen you.
 - **Assassination contracts:** Act V targets are masked lieutenants with a sentry guard and a red marker. Killing one unseen pays a bonus.
+- **Voiced cutscenes:** lines are spoken in your language when a voice is installed, each speaker with their own voice, with an ink name plate and typed-out subtitles; mouths move while characters talk.
 - **Voice:** Yakshas shout when they spot, lose, attack or hunt you ("Halt, you wretched worm!", "Hey, you!", "Stop right there!"), townsfolk greet, panic and thank you, and allies cheer. Lines are spoken with the browser's speech voices (British English when available), pitched per character, and always shown as speech bubbles. Volume and an on/off switch are in Settings › Audio.
-- **Heroes:** nine heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend. The three newest come from the secret cities: Edmund the Ravensmoor Longbowman, Leela the Galle Navigator and Ada the Kingsbridge Detective (sentries notice her 30% slower).
-- **Companion pets:** a dog and a cat from the start, and a mongoose, a peacock and an elephant calf to unlock. Pets follow you, sit when you stop, can be patted, cheer after fights and sniff out Yakshas, marking them on the minimap. Co-op partners see each other's pets.
+- **Heroes:** ten heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend. The three newest come from the secret cities: Edmund the Ravensmoor Longbowman, Leela the Galle Navigator, Ada the Kingsbridge Detective (sentries notice her 30% slower) and Isla MacRae of Dunmarrow. City allies you recruit fight beside you in solo play.
+- **Companion pets:** a dog and a cat from the start, and a mongoose, a peacock and an elephant calf to unlock. Pets follow you, sit when you stop, can be patted, cheer after fights and sniff out Yakshas, marking them on the minimap. Tap O to send your pet where you look (it sniffs out Yakshas and barks to draw sentries), hold O to make it stay. Six outfits (bandana, bell collar, tartan scarf, marigold garland, Highland bonnet, gold crown). Co-op partners see each other's pets and outfits.
+- **Distractions and alarms:** whistle or throw a stone to lure sentries into a takedown; banished sentries leave ink stains that make guards search; alarm bells call reinforcements unless you cut the rope first.
+- **Villains:** the Red Quill lieutenants have human bodies and run for the gates when they spot you; Lord Ashgrave and Morwen fight in phases with summons and red rain.
+- **Faces and deaths:** expressions follow what a character is doing (calm, happy, hurt, scared, focused, fierce) with blinking; deaths topple away from the killing blow and go limp; climbing feet find holds.
 - **Animation:** new rig poses for sitting, chatting, cowering, looking out, crossed arms and the leap-of-faith swan dive (most are on the emote wheel).
 - **Gear and crafting:** rarity loot and a merchant. A Forge upgrades gear with materials from fallen Yakshas, and gear can be salvaged and recipes crafted.
 
 **Traversal**
 - **Parkour:** mantle, climb, wall-run, wall-jump and roll landings, plus fall damage.
 - **Viewpoints and leaps of faith:** each city's tallest landmarks have a summit beam. Synchronise for XP, an eagle cry and a camera sweep (it also reveals the zone's shrines on the map), then jump: the dive steers you into the hay cart below with no fall damage.
-- **Crow-form flight**, a rideable **Nine Arch train**, and **vehicles**: tuk-tuk, jeep, motorbike, oruwa outrigger boat and hot-air balloon.
+- **Crow-form flight**, a rideable **Nine Arch train**, and **vehicles**: tuk-tuk, jeep, motorbike, oruwa outrigger boat, hot-air balloon and the harbour sloop.
+- **Mounts:** horses that walk, trot and gallop, two-horse carriages and caparisoned elephants with a howdah that trample Yakshas, each with hoofbeats or footfalls.
+- **Ziplines and ledges:** slide down city ropes; hang from ledges and shimmy along them.
 - **Swimming** in rivers and lakes.
 - **Maps:** minimap, compass and a full world map with waypoints.
 
@@ -167,31 +192,33 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 - **Co-op contracts:** a contract board on each city square offers Red Quill marks built for a party. *Twin Marks*: two lieutenants at opposite ends of the ring street must fall within 12 seconds of each other, or the survivor runs for a gate; together pays a bonus. *Silent Hand*: a mark whose guard must not raise the alarm. The guard grows with the party, the host runs the contract and everyone shares the reward. Both work solo too.
 - **Spectating and kill-cam:** watch a room as a spectator. In solo play, a kill-cam replays the moment you went down.
 - **Challenges:** daily and weekly challenges with leaderboards.
-- **Achievements and codex:** 40 achievements and a codex of about 60 lore entries.
+- **Achievements and codex:** 43 achievements and a codex of 78 lore entries.
 
 **Creation and sharing**
 - **Map editor:** place props, banner sites and a Warden arena on any zone. Maps can be shared as `HLM1.` codes or published to the Workshop.
 - **Photo mode:** free camera with ink, look, weather, time and pose controls, saved as a PNG.
-- **Trailer camera:** keyframe camera moves or load a preset (hero orbit, banner flyover, Warden crane, landmark tour). Recordings are WebM with game audio, letterbox bars and an end title card. Camera paths can be shared as `HLC1.` codes.
+- **Trailer camera:** keyframe camera moves or load a preset (hero orbit, banner flyover, Warden crane, landmark tour, secret city sweep). Recordings are WebM with game audio, letterbox bars and an end title card. Camera paths can be shared as `HLC1.` codes.
 - **Stream mode:** connect a Twitch channel (read anonymously) and let chat vote on what happens next: Yaksha packs, storms, mist, heals, treasure, freezes. Room codes can be hidden on screen.
 
 **Presentation and platform**
-- **Adaptive soundtrack:** a procedural band (drone, pad, bansuri-style flute, plucked strings, Geta Bera drums, thalam cymbals) plays in each zone's scale. It follows the action through explore, night, combat, siege, boss, story, festival and war cues. Stingers mark waves, banners, level ups and discoveries.
-- **Languages (19):** English, Simplified and Traditional Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, Korean, Turkish, Italian, Ukrainian, Thai, Vietnamese, Sinhala, Tamil and Hindi, with Noto fonts for every script. The first launch follows the browser language. Story and lore text is still English.
+- **Adaptive soundtrack:** a procedural band (drone, pad, bansuri-style flute, plucked strings, Geta Bera drums, thalam cymbals) plays in each zone's scale. It follows the action through explore, night, combat, siege, boss, story, festival and war cues. Each secret city has its own theme (a Tudor lute dance, a harbour baila, a clockwork waltz, a pipe reel), and suspicious sentries bring a held-breath stealth heartbeat instead of combat drums. Stingers mark waves, banners, level ups and discoveries.
+- **Languages (19):** English, Simplified and Traditional Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, Korean, Turkish, Italian, Ukrainian, Thai, Vietnamese, Sinhala, Tamil and Hindi, with Noto fonts for every script. The first launch follows the browser language. The story is translated too; each language downloads on demand. Lore codex entries are still English.
 - **Performance:** LOD, impostors, dynamic resolution, quality presets and a loading screen with tips. Full gamepad support and a Steam Deck layout.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
-- **Desktop:** an Electron build with an embedded server for LAN co-op and optional Steamworks achievements and rich presence.
+- **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.
+- **Saves:** three slots with autosave, Steam Cloud sync on desktop, and export / import of save files in the browser.
+- **Desktop:** an Electron build with an embedded server for LAN co-op and optional Steamworks achievements (with progress stats), Steam Cloud saves and rich presence.
 
 ### What is implemented
 
 | Area | Status |
 |---|---|
 | Ink-and-paper renderer: toon ramp, depth/colour ink lines, paper grain, hatching, weather washes (rain streaks, drips, haze, dust), speed lines, ink-wave transition | ✅ |
-| Three zones with analytic terrain (CPU + identical GLSL), water, roads, zone palettes, procedural landmarks (Sri Lanka + world wonders), LOD and impostors | ✅ |
-| Procedural humanoid rig with IK, parkour poses, emotes; six heroes; wardrobe; skill trees and XP | ✅ |
+| Four zones with analytic terrain (CPU + identical GLSL), water, roads, zone palettes, procedural landmarks (Sri Lanka + world wonders), LOD and impostors | ✅ |
+| Procedural humanoid rig with IK, parkour poses, emotes; ten heroes; wardrobe; skill trees and XP | ✅ |
 | Yakshas with Sanni masks, telegraphs, ink reactions; phased Wardens; the Colossus event | ✅ |
 | Story chapters + cutscenes, tutorial, missions, festivals, wildlife, weather, day/night | ✅ |
-| Five vehicles, train, crow flight, swimming, parkour | ✅ |
+| Five vehicles, the harbour sloop, mounts (horse, carriage, elephant), train, crow flight, swimming, parkour | ✅ |
 | Inventory, gear upgrades, crafting, salvage, merchant | ✅ |
 | Save slots, achievements, codex, daily/weekly challenges + leaderboards | ✅ |
 | Endless Siege with Omens and boons; PvP Banner War; PvP Wanted (hide and hunt); co-op contracts | ✅ |
@@ -205,6 +232,11 @@ Every binding can be remapped in **Controls**. **Settings** covers camera, audio
 | Secret cities (Tudor, colonial, Victorian) with enterable buildings; townsfolk crowds; rescue raids; checkpoints | ✅ |
 | Stealth (sentry perception, hiding, takedowns), viewpoints and leaps of faith; spoken voice barks | ✅ |
 | Act V and assassination contracts; chapter replay; nine heroes; companion pets; new rig poses | ✅ |
+| Act VI and the Northern Highlands; Dunmarrow; human villains with boss phases; city allies | ✅ |
+| Notoriety, disguises, distractions, alarm bells, human patrols; ziplines, chases; city side missions and restoration; gear sets | ✅ |
+| Townsfolk routines; mounts; Galle harbour boat combat; pet commands and outfits | ✅ |
+| Voiced cutscenes, lip movement, faces, ragdoll-style deaths; night lighting, mist and puddles; city music themes | ✅ |
+| Steam achievement stats, Steam Cloud saves, PlayStation / Nintendo prompts; on-demand language chunks; story playthrough test | ✅ |
 | Electron desktop build + Steamworks scaffolding | ✅ (store release: §30, §32) |
 
 Code map and conventions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. Real-world landmark notes: **§35**.

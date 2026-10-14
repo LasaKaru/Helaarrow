@@ -18,7 +18,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   zones.ts              Zone table: spawn, banner sites, boss, vehicles, palette tint
   inks.ts               The Four Inks: arrow stats + world palettes + night tint
   rules.ts              Tuning: damage, ballistics solve, enemy table, wave plans
-  heroes.ts             Nine playable heroes: default looks, bios, stat perks (incl. stealth)
+  heroes.ts             Ten playable heroes: default looks, bios, stat perks (incl. stealth)
   items.ts              Bows, quivers, charms, consumables, rarity, loot rolls
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
@@ -44,6 +44,12 @@ shared/                 Pure data + logic, shared by client, server and tests
   wanted.ts             PvP Wanted (hide and hunt): contract ring, scoring, compass bands
   bounties.ts           Co-op contracts: Twin Marks and Silent Hand per city, guard scaling
   steam.ts              Steam API names, STAT_* stats, partner-site manifest, cloud merge rule
+  notoriety.ts          City notoriety levels, decay, poster/herald/cloak/crowd costs
+  restoration.ts        City restoration projects, perks and coffer income
+  harbour.ts            Galle harbour raid: waves, boat health, cannon arc helpers
+  villains.ts           Red Quill lieutenants' looks and weapons, boss phases, guard looks
+  voices.ts             Speaker → voice profile for cutscene lines, line timing
+  hints.ts              Field-guide hint definitions (one-time stealth tips)
   maps.ts               Map editor props, HLM1 map codes
   twitch.ts             IRC parsing, chat polls and stream effects
   music.ts              Adaptive score rules: zone themes, cues, talas, phrases, stingers
@@ -79,6 +85,7 @@ src/
                         hatching, paper grain, speed lines, ink-wave, damage splat
     Sky.ts              Gradient dome, line-only clouds (Line2), red sun
     Grass.ts            Infinite GPU grass (camera-wrapped instances) + star petals
+    Atmosphere.ts       Hero lantern, lamp point lights, ground mist, rain puddles with ripples
                         (InkPost also draws the weather washes: rain, drips, haze, dust)
   world/
     World.ts            Builds one zone: terrain, zone landmarks, roads, foliage, colossi,
@@ -90,10 +97,11 @@ src/
                         Lotus Tower horizon
     zones/wonders.ts    Colosseum, Taj Mahal, El Castillo, Great Wall, Petra, Machu Picchu,
                         open-armed statue
+    zones/highlands.ts  Eilean Mhor Castle and causeway, standing stones, viaduct, Storr, crofts
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
-    City.ts             Secret walled cities (Tudor / colonial / Victorian): streets, wall and
+    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial): streets, wall and
                         gatehouses, landmarks with viewpoint summits and hay carts, houses
                         (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material
@@ -113,7 +121,8 @@ src/
     HeroParts.ts        Hair styles, outfits and headgear generators
     YakshaModel.ts      Yaksha ogres: horned crown, harness, spiked club, hit flash
     CrowModel.ts        Crow familiar with procedural flapping
-    ElephantModel.ts    Perahera elephants (and the elephant-calf pet)
+    ElephantModel.ts    Perahera elephants (and the elephant-calf pet), howdah canopy for rides
+    HorseModel.ts       Procedural horse with walk / trot / gallop gait (mounts, carriages)
     PetModel.ts         Pets: small quadruped rig (dog, cat, mongoose), peacock, calf
     WeaponModels.ts     Procedural Kastane, Vel, Gada and Chakram
     Cape.ts             Verlet cloth with body-sphere and ground collision
@@ -125,7 +134,7 @@ src/
     CameraRig.ts        Third/first-person camera: springs, shoulder swap, aim zoom,
                         collision pull-in, recoil, trauma shake
   vehicles/
-    VehicleModels.ts    Tuk-tuk, jeep, motorbike, oruwa boat, balloon specs + models
+    VehicleModels.ts    Tuk-tuk, jeep, motorbike, oruwa boat, balloon, sloop and mount specs + models
     Vehicle.ts          Raycast-suspension car controller, drift, pose for networking
     VehicleManager.ts   Per-zone vehicles, remote drivers
   combat/
@@ -151,12 +160,20 @@ src/
     Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
-    Story.ts, Cutscene.ts   Five-act campaign director, in-engine cutscenes, chapter replay
+    Story.ts, Cutscene.ts   Six-act campaign director, in-engine cutscenes, chapter replay
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
-    Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas
+    Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
+    Allies.ts           Recruited city allies following and fighting beside you (solo)
+    Hints.ts            Field-guide cards shown once per situation
+    Tactics.ts          Whistle and thrown-stone distractions, ink stains, alarm bells
+    Notoriety.ts        Per-city notoriety, wanted posters, herald, cloaks, hired crowds, patrols
+    Ziplines.ts         City ziplines (summit and gatehouse ropes) and ledge shimmy
+    Chases.ts           Pickpocket chases through the city streets
+    Restoration.ts      City restoration ledger, perks, plaza banners, coffer, gear-set outfitter
+    Harbour.ts          Galle harbour bell, smuggler boat waves, sloop bow cannon
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Weather.ts          Weather director (follows shared schedule, lightning)
@@ -276,7 +293,9 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 
 ## Testing
 
-- `npm test`: Vitest unit tests for ballistics, damage, waves, IK, collision maths, terrain/GLSL parity, protocol validation, the room server (host migration, reconnect, matchmaking), the dedicated sim, and every shared rule module (weather, story, reactions, skills, crafting, challenges, achievements, modifiers, war, maps, twitch, music, telemetry, camera paths, i18n dictionaries).
+- `npm test`: Vitest unit tests for ballistics, damage, waves, IK, collision maths, terrain/GLSL parity, protocol validation, the room server (host migration, reconnect, matchmaking), the dedicated sim, and every shared rule module (weather, story, reactions, skills, crafting, challenges, achievements, modifiers, war, maps, twitch, music, telemetry, camera paths, i18n dictionaries, civilians, harbour, pets, Steam names and cloud merge, Wanted, co-op contracts, save export).
 - `npm run typecheck`: strict TypeScript across client, server, shared code and tests.
 - `npm run test:browser`: headless Chromium (SwiftShader) run. It checks CPU↔GLSL terrain parity in every zone, starts a siege in each zone, and fails on page errors.
+- `npm run test:story`: headless playthrough of Acts V and VI. Every story step is completed through the game's own systems (travel, talking, viewpoints, missions, banners, trials, assassinations and bosses), and the run fails if chapters stop advancing, a cutscene never ends or the page throws.
+- `npm run steam:achievements`: regenerates the Steamworks achievement list in `desktop/steam/` (a unit test fails when it is stale).
 - Manual or automated browser runs: `window.helarrow` exposes the running `Game` for debugging and smoke tests. Example: `helarrow.debugCamera = { pos, target }` sets a free camera.

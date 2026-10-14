@@ -396,7 +396,7 @@ export class Harbour {
     if (!this.onSloop()) return { text: `Board the harbour sloop! · ${Math.ceil(HARBOUR.ashore - this.ashore)} s`, target: [HARBOUR.jetty.x + 3, HARBOUR.jetty.z1 + 6] };
     const left = this.boatsLeft;
     const near = this.boats.find((b) => b.sunk < 0);
-    return { text: `Defend Galle harbour · wave ${this.wave + 1}/${HARBOUR.waves} · ${left} boat${left === 1 ? '' : 's'} left`, target: near ? [near.x, near.z] : null };
+    return { text: `Defend Galle harbour · wave ${this.wave + 1}/${HARBOUR.waves} · boats left: ${left}`, target: near ? [near.x, near.z] : null };
   }
 
   markers(): MapMarker[] {

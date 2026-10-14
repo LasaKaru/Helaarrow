@@ -154,7 +154,9 @@ export function translateTree(root: Node): void {
   const walk = (n: Node): void => {
     if (n.nodeType === 3) {
       const v = n.textContent ?? '';
-      const tr = t(v);
+      let tr = t(v);
+      // Prompts mix key glyphs and words: " rein in · " is translated piece by piece.
+      if (tr === v && v.includes('·')) tr = v.split('·').map((part) => t(part)).join('·');
       if (tr !== v) n.textContent = tr;
       return;
     }

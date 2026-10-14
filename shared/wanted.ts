@@ -27,9 +27,9 @@ export const WANTED_POINTS = {
 /** Proximity compass bands (metres). */
 export const BANDS = [
   { max: 15, name: 'here', label: 'Close enough to touch' },
-  { max: 35, name: 'close', label: 'Close' },
-  { max: 70, name: 'near', label: 'Near' },
-  { max: Infinity, name: 'far', label: 'Far' },
+  { max: 35, name: 'close', label: 'Close by' },
+  { max: 70, name: 'near', label: 'Nearby' },
+  { max: Infinity, name: 'far', label: 'Far away' },
 ] as const;
 export type Band = (typeof BANDS)[number]['name'];
 

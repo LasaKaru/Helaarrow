@@ -385,7 +385,7 @@ export class Hud {
     if (key === this.huntKey) return;
     this.huntKey = key;
     const arrow = bearing === null ? '' : `<span class="hunt-arrow" style="transform:rotate(${bearing}deg)">▲</span>`;
-    const target = w.target ? `<span class="hunt-target band-${w.band}">◎ ${tr('Target')}: <b>${w.target}</b> · ${tr(w.band === 'here' ? 'Close enough to touch' : w.band === 'close' ? 'Close' : w.band === 'near' ? 'Near' : 'Far')}${arrow}</span>` : `<span class="hunt-target">${tr('Waiting for a contract…')}</span>`;
+    const target = w.target ? `<span class="hunt-target band-${w.band}">◎ ${tr('Target')}: <b>${w.target}</b> · ${tr(w.band === 'here' ? 'Close enough to touch' : w.band === 'close' ? 'Close by' : w.band === 'near' ? 'Nearby' : 'Far away')}${arrow}</span>` : `<span class="hunt-target">${tr('Waiting for a contract…')}</span>`;
     const hunted = w.hunted === 'far' || !w.hunted ? '' : `<span class="hunt-hunted band-${w.hunted}">⚠ ${tr(w.hunted === 'here' ? 'Your hunter is upon you' : 'Your hunter is close')}</span>`;
     this.huntBar.innerHTML = `${target}${hunted}<span class="hunt-score">${w.score} · ${w.rank}</span><span class="war-time">${m}:${String(s).padStart(2, '0')}</span>`;
   }

@@ -4205,7 +4205,7 @@ export class Game implements GameContext {
     if (bounty && !raid && this.siege.phase !== 'siege') {
       obj = bounty;
     } else if (raid && this.siege.phase !== 'siege') {
-      obj = `${raid.text}${raid.target ? ` · ${Math.round(Math.hypot(raid.target[0] - p.pos.x, raid.target[1] - p.pos.z))} m ${this.arrowTo(raid.target[0], raid.target[1])}` : ''}`;
+      obj = `${t(raid.text)}${raid.target ? ` · ${Math.round(Math.hypot(raid.target[0] - p.pos.x, raid.target[1] - p.pos.z))} m ${this.arrowTo(raid.target[0], raid.target[1])}` : ''}`;
     } else if (this.siege.phase === 'siege' && site) {
       const alive = this.enemies.aliveForSite(site.id) + site.pending.length;
       obj = this.siege.mode === 'endless'
@@ -4213,9 +4213,9 @@ export class Game implements GameContext {
         : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left`;
     } else if (!mission && this.storyOn && this.story.objective([]) && this.siege.phase !== 'boss') {
       const so = this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0 })))!;
-      obj = `${so.text}${so.target ? ` · ${Math.round(Math.hypot(so.target[0] - p.pos.x, so.target[1] - p.pos.z))} m ${this.arrowTo(so.target[0], so.target[1])}` : ''}`;
+      obj = `${t(so.text)}${so.target ? ` · ${Math.round(Math.hypot(so.target[0] - p.pos.x, so.target[1] - p.pos.z))} m ${this.arrowTo(so.target[0], so.target[1])}` : ''}`;
     } else if (mission) {
-      obj = `${mission.text}${mission.target ? ` ${this.arrowTo(mission.target[0], mission.target[1])}` : ''}`;
+      obj = `${t(mission.text)}${mission.target ? ` ${this.arrowTo(mission.target[0], mission.target[1])}` : ''}`;
     } else if (this.siege.phase === 'boss') {
       obj = `Defeat ${this.zone.bossName.split(',')[0]} ${this.arrowTo(this.zone.boss[0], this.zone.boss[1])}`;
     } else if (this.siege.phase === 'victory') {
