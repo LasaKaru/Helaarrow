@@ -27,7 +27,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   masks.ts              Sanni-mask Yaksha variants and traits
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule
-  story.ts              Five-act, 23-chapter campaign: steps (trials, counts, viewpoints,
+  story.ts              Seven-act, 36-chapter campaign: steps (trials, counts, viewpoints,
                         assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
   civilians.ts          Townsfolk wardrobes per city style, street-graph helpers, raid tuning
@@ -98,10 +98,18 @@ src/
     zones/wonders.ts    Colosseum, Taj Mahal, El Castillo, Great Wall, Petra, Machu Picchu,
                         open-armed statue
     zones/highlands.ts  Eilean Mhor Castle and causeway, standing stones, viaduct, Storr, crofts
+    zones/eastern.ts    Shared East Asian pieces: upswept eave roofs, ridges, pagodas, torii,
+                        stone lanterns, pillared pavilions, bronze bells
+    zones/yamato.ts     Golden Pavilion, floating torii, White Heron Castle, Inari torii tunnel,
+                        pagoda temple, Great Buddha Hall, keyhole tomb, Field of Swords, Fuji
+    zones/joseon.ts     Gyeongbok Palace, Bulguksa-style temple and twin pagodas, Hwaseong
+                        fortress, Cheomseongdae, dolmens, river bridges, jangseung, Seorak
+    Village.ts          Villages (gasshō, minka, choga, giwa houses; paddies or fields, well,
+                        water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
-    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial): streets, wall and
+    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok): streets, wall and
                         gatehouses, landmarks with viewpoint summits and hay carts, houses
                         (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material
@@ -167,6 +175,7 @@ src/
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
     Allies.ts           Recruited city allies following and fighting beside you (solo)
+    Villagers.ts        Village people: field work, chatting, doorways; greet the player, cower near Yakshas
     Hints.ts            Field-guide cards shown once per situation
     Tactics.ts          Whistle and thrown-stone distractions, ink stains, alarm bells
     Notoriety.ts        Per-city notoriety, wanted posters, herald, cloaks, hired crowds, patrols
@@ -285,6 +294,7 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - **A new weapon:** add it to `shared/weapons.ts` (combo, heavy, unlock level) and `WEAPON_ORDER`, a model in `characters/WeaponModels.ts`, and (if it needs a new move) a pose in `Humanoid.meleeArms`.
 - **A new chapter or trial:** add a `Chapter` to `shared/story.ts` (trial goals take waves of `[grunts, throwers, brutes, masked]`); saves track chapters by id, so insert anywhere.
 - **A new camp:** add a `camp(...)` row to `shared/outposts.ts`.
+- **A new village:** add a `VillageDef` (zone, style, position, radius, house count) to `VILLAGES` in `shared/terrain.ts`, and a road to it in `ROADS`. The terrain flattens a pad for it (CPU and GLSL), `world/Village.ts` builds it, and villagers fill its spots; run `npm run test:browser` for parity.
 - **A new secret city:** add a `CityDef` to `CITIES` in `shared/terrain.ts` (the plateau and GLSL blend follow) and, for a new style, branches in `world/City.ts`.
 - **A new bark line:** add it to `BARKS` in `shared/barks.ts`; call `ctx.bark(key, pos, voice, speaker)` where it should be said.
 - **A new pet:** add a `PetDef` to `shared/pets.ts` and a body in `characters/PetModel.ts`; the wardrobe lists it automatically.

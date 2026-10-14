@@ -19,9 +19,9 @@
 
 ---
 
-## 🎮 Play & Develop (v0.5)
+## 🎮 Play & Develop (v0.6)
 
-This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **four large zones** (480 m radius each, with Yaksha camps, ink shrines and fast travel), each hiding a **walled secret city** (English Tudor, colonial, Victorian and Scots baronial) with **townsfolk who keep daily routines**, a **six-act, twenty-eight-chapter campaign** that hunts the Red Quill into the Northern Highlands, **stealth with takedowns, distractions, disguises and city notoriety**, **ziplines, chases and city restoration**, **voiced cutscenes with lip movement**, **companion pets with commands and outfits**, **ten heroes** with skill trees, a **bow plus four melee and thrown weapons**, **horses, carriages and elephants** alongside **five vehicles**, a harbour sloop and a rideable train, **parkour**, **dynamic weather with lamplit nights and rain puddles**, **boss fights**, **festivals and wildlife**, **4-player co-op with co-op contracts**, **PvP Banner War and Wanted (hide and hunt)**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack with city themes**, **19 interface languages**, and **photo and trailer modes**.
+This repository contains a playable build. It runs in any WebGL2 browser and as a desktop app. It has **six large zones** (480 m radius each, with Yaksha camps, ink shrines and fast travel), including **ancient Japan (Yamato Province)** and **ancient Korea (the Joseon Valley)** with castles, palaces, pagodas, temples, fortresses, **villages with villagers** and roads between them. Each zone hides a **walled secret city** (English Tudor, colonial, Victorian, Scots baronial, an Edo castle town and a Joseon hanok capital) with **townsfolk who keep daily routines**. A **seven-act, thirty-six-chapter campaign** hunts the Red Quill into the Northern Highlands and down the eastern road to the Red Inkstone. The game also has **stealth with takedowns, distractions, disguises and city notoriety**, **ziplines, chases and city restoration**, **voiced cutscenes with lip movement**, **companion pets with commands and outfits**, **twelve heroes** with skill trees, a **bow plus four melee and thrown weapons**, **horses, carriages and elephants** alongside **five vehicles**, a harbour sloop and a rideable train, **parkour**, **dynamic weather with lamplit nights and rain puddles**, **boss fights**, **festivals and wildlife**, **4-player co-op with co-op contracts**, **PvP Banner War and Wanted (hide and hunt)**, a **map editor with a Workshop**, **daily challenges and leaderboards**, **achievements and a lore codex**, an **adaptive soundtrack with city themes**, **19 interface languages**, and **photo and trailer modes**.
 
 <p align="center">
   <img src="docs/screenshots/intro-sigiriya.jpg" width="49%" alt="Intro shot: Sigiriya's Lion Rock with a colossus walking on the horizon" />
@@ -50,6 +50,12 @@ This repository contains a playable build. It runs in any WebGL2 browser and as 
   <img src="docs/screenshots/rain-puddles.jpg" width="49%" alt="Rain puddles with ripples on the cobbles" />
   <img src="docs/screenshots/pet-outfits.jpg" width="49%" alt="Companion pets wearing outfits: bandana, tartan scarf, bonnet and crown" />
   <img src="docs/screenshots/voiced-cutscene.jpg" width="49%" alt="A voiced cutscene with the speaker's ink name plate" />
+  <img src="docs/screenshots/yamato-castle.jpg" width="49%" alt="White Heron Castle on its stone base in Yamato Province" />
+  <img src="docs/screenshots/yamato-inari.jpg" width="49%" alt="The tunnel of red torii climbing Inari's hill" />
+  <img src="docs/screenshots/joseon-palace.jpg" width="49%" alt="Gyeongbok Palace and its throne hall in the Joseon Valley" />
+  <img src="docs/screenshots/joseon-temple.jpg" width="49%" alt="The Temple of the Buddha Land with its twin stone pagodas" />
+  <img src="docs/screenshots/village-shirakawa.jpg" width="49%" alt="Thatched gasshō farmhouses and rice paddies in Shirakawa-gō" />
+  <img src="docs/screenshots/village-hahoe.jpg" width="49%" alt="Hahoe Folk Village: thatched choga houses behind stone walls" />
 </p>
 
 ### Quick start
@@ -68,7 +74,7 @@ npm run build && npm start   # → http://localhost:8787
 
 Desktop build (Electron, with optional Steamworks): `npm run desktop:prepare`, then follow [desktop/README.md](desktop/README.md).
 
-Quality gates: `npm run typecheck` · `npm test` (Vitest, about 200 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run test:story` (headless playthrough of Acts V–VI through the game's own systems) · `npm run build`.
+Quality gates: `npm run typecheck` · `npm test` (Vitest, about 200 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run test:story` (headless playthrough of Acts V–VII through the game's own systems) · `npm run build`.
 
 The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen.
 
@@ -95,8 +101,12 @@ The intro plays on the first visit and can be skipped with any key. Replay it wi
 | **Lanka Highlands** | Sigiriya's Lion Rock (lion paws, stairway, water gardens), Ella tea terraces, the Nine Arch Bridge with a running train and tunnels, dagobas, a village, the Lotus Tower and Little Adam's Peak on the horizon | Mahasona, Lord of the Lion Gate |
 | **Atlas of Wonders** | Colosseum (playable arena), Taj Mahal and gardens, El Castillo (Chichen Itza), the Great Wall, Petra's Treasury, Machu Picchu, an open-armed statue on a peak | The Ash Gladiator |
 | **Northern Highlands** | A winding loch with Eilean Mhor Castle on its island and a causeway, the Stones of Callan, a glen viaduct, the Old Man of Storr, crofts, a broch and snow-capped bens | The Cailleach, the Winter Warden |
+| **Yamato Province** (ancient Japan) | The Golden Pavilion on a still lake, a floating torii, White Heron Castle (stone ishigaki base, five storeys, chidori gables, golden shachihoko), the Mountain of a Thousand Torii with a fox shrine, a five-storey pagoda temple with its cloister, the Great Buddha Hall (enterable, with a seated Buddha), a keyhole tomb ringed with haniwa, the Field of Swords, roadside lanterns and Jizō statues, and a sacred snow-capped mountain on the horizon | Ō-Tengu, the Storm Warden |
+| **Joseon Valley** (ancient Korea) | Gyeongbok Palace (the Gate of Light with three arches, haechi guardians, rank stones, the throne hall on its terraces, a pavilion on a lotus pond), the Temple of the Buddha Land (cloud stairs, a cloister and the twin pagodas Seokgatap and Dabotap), the Fortress of Hwaseong (ring wall, watch pavilions, gates with barbicans, a beacon tower), the Star-Gazing Tower, a dolmen field, the Han River with two stone bridges, village guardian posts and the Seorak peaks | Bulgasari, the Iron Warden |
 
-Each zone also hides a **secret city** behind its hills: **Ravensmoor** (Tudor half-timbering and St. Corvin's Spire, Bone Meadows), **Galle Fort** (colonial verandas, a clock tower and a lighthouse on the ramparts, Lanka Highlands) **Kingsbridge** (Victorian brick and the Great Clock, Atlas of Wonders) and **Dunmarrow** (granite, crow-stepped gables and a mercat cross, Northern Highlands). They stay fogged on the map until you find them.
+Each zone also hides a **secret city** behind its hills: **Ravensmoor** (Tudor half-timbering and St. Corvin's Spire, Bone Meadows), **Galle Fort** (colonial verandas, a clock tower and a lighthouse on the ramparts, Lanka Highlands) **Kingsbridge** (Victorian brick and the Great Clock, Atlas of Wonders) **Dunmarrow** (granite, crow-stepped gables and a mercat cross, Northern Highlands), **Kyōhana** (an Edo castle town with plaster walls, tiled gates, a lacquered five-storey pagoda, a temple hall, a plaza torii and the Plum Blossom Teahouse, Yamato) and **Hanyang** (a walled hanok capital with curved tile roofs, the green Palsang Pagoda, a palace hall, the Bosingak bell pavilion and the Willow Jumak, Joseon). They stay fogged on the map until you find them.
+
+The eastern zones also have **villages** joined by **roads**: Shirakawa-gō (steep thatched gasshō farmhouses), Ōmi Lakeside (with a water wheel) and the Tanada terraced hamlet in Yamato, and Hahoe (thatched choga houses behind stone walls), the Andong yangban village (tiled giwa houses) and the Baekdam hermitage in Joseon. Each village has rice paddies with drying racks or vegetable fields with pepper mats, and its villagers plant the fields, chat by the well and lean in their doorways. They greet you when you come near and cower when Yakshas walk in.
 
 Giant colossi walk the horizon of every zone. Each zone has its own palette tint, foliage (ink trees, palms, banyan, silver oak, bamboo, olive, cypress), roads, vehicles, banner sites and four mission givers.
 
@@ -135,12 +145,14 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 ### What's in the game
 
 **Story and world**
-- **Campaign:** six acts and twenty-eight chapters, from the Trial of the Kastane in the meadow through the Last Page in the Colosseum to the Grey Lady in the Northern Highlands, with in-engine cutscenes. Steps include arena trials (waves of Yakshas, sometimes timed), weapon trials, mission chains, headshot / reaction / mask goals and hero-level gates. Chapters can reward weapons early. Older saves carry over by chapter id. The tutorial covers the first ten minutes. Finished chapters filmed in your current zone can be replayed from the journal.
+- **Campaign:** seven acts and thirty-six chapters, from the Trial of the Kastane in the meadow through the Last Page in the Colosseum and the Grey Lady in the Northern Highlands to the Red Inkstone in the East, with in-engine cutscenes. Steps include arena trials (waves of Yakshas, sometimes timed), weapon trials, mission chains, headshot / reaction / mask goals and hero-level gates. Chapters can reward weapons early. Older saves carry over by chapter id. The tutorial covers the first ten minutes. Finished chapters filmed in your current zone can be replayed from the journal.
 - **Act V · The Red Quill:** a red-iron quill leads to the secret cities. Edmund of the Ravensmoor watch, Leela the Galle harbour pilot and Inspector Ada Crane of Kingsbridge help you hunt three lieutenants of the Red Quill (Brother Malverne, Captain Varga and Lady Hester Vane) through rescue raids, viewpoints and stealth, before Lord Ashgrave waits for you in the finale. Stories finished before v0.4 continue into Act V.
 - **Act VI · The Unwritten North:** five chapters in the Northern Highlands with Isla MacRae, ending with Morwen, the Grey Lady, who has her own boss phases. Thane Corrach rules Dunmarrow for the Quill. Finished stories continue into Act VI.
+- **Act VII · The Eastern Road:** eight chapters across Yamato and Joseon. The red ink was ground from a red inkstone, split between two lords of the East. With Tomoe, the onna-musha who keeps Kyōhana's gates, you climb the Kyōhana Pagoda, stop a ronin and the nine-tailed fox of Inari, assassinate Lord Kurogane in White Heron Castle and defeat Ō-Tengu on the Field of Swords. In Joseon, Seo-yeon the royal archer helps you clear the eastern pass, banish the dokkaebi, relight the beacon fires and bring down Bulgasari, before Minister Gwak (with his own boss phases) waits behind the Gate of Light. Finished stories continue into Act VII.
+- **Eastern missions:** twenty-two new missions, including the nine-tailed fox, the kappa of the lake, Obon and lotus lanterns, the Hahoe dance masks, the ink tiger above Andong, the silkworm baskets of Shirakawa-gō, rooftop runs over the kawara and the curved hanok eaves, crane and kite races, and pilgrim and scholar escorts along the village roads.
 - **City life:** most townsfolk walk home after dark and come back at dawn; two lamplighters light the street lamps at dusk; umbrellas come out in the rain; every other day is market day. Distant townsfolk animate at a lower rate so busy cities stay smooth.
 - **Notoriety:** being spotted, letting an alarm bell ring or killing a guard who saw you raises your notoriety in that city (Known, Noticed, Wanted). Wanted posters go up, human City Watch and Red Quill patrols walk the ring street, and sentries notice you faster. Tear posters down, bribe the herald, wear a city cloak as a disguise or hire a crowd to blend into.
-- **City restoration:** a ledger in each plaza funds six projects (tavern, smithy, tailor, apothecary, honest watch, walls), each with a perk, a blue banner on the plaza and a coffer that pays out over time. Each city also sells its own gear set (Yeoman of the Watch, Harbour Pilot, Fog Detective, Ghillie of the Glen) whose pieces unlock as the shops are restored.
+- **City restoration:** a ledger in each plaza funds six projects (tavern, smithy, tailor, apothecary, honest watch, walls), each with a perk, a blue banner on the plaza and a coffer that pays out over time. Each city also sells its own gear set (Yeoman of the Watch, Harbour Pilot, Fog Detective, Ghillie of the Glen, Way of the Bow, Royal Archer of Joseon) whose pieces unlock as the shops are restored.
 - **City side missions:** courier runs on foot, rooftop ring runs and escorts with an ambush halfway, from three givers per city. Ziplines run from viewpoints and gatehouses, and pickpockets snatch shards and run.
 - **Co-op contracts:** a contract board on each city square: *Twin Marks* (two lieutenants who must fall within 12 seconds of each other) and *Silent Hand* (no alarm allowed). The guard grows with the party and the reward is shared.
 - **Galle harbour:** ring the harbour bell to start a smuggler raid, then sail the sloop and sink three waves of Red Quill boats with its bow cannon.
@@ -165,10 +177,10 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Assassination contracts:** Act V targets are masked lieutenants with a sentry guard and a red marker. Killing one unseen pays a bonus.
 - **Voiced cutscenes:** lines are spoken in your language when a voice is installed, each speaker with their own voice, with an ink name plate and typed-out subtitles; mouths move while characters talk.
 - **Voice:** Yakshas shout when they spot, lose, attack or hunt you ("Halt, you wretched worm!", "Hey, you!", "Stop right there!"), townsfolk greet, panic and thank you, and allies cheer. Lines are spoken with the browser's speech voices (British English when available), pitched per character, and always shown as speech bubbles. Volume and an on/off switch are in Settings › Audio.
-- **Heroes:** ten heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend. The three newest come from the secret cities: Edmund the Ravensmoor Longbowman, Leela the Galle Navigator, Ada the Kingsbridge Detective (sentries notice her 30% slower) and Isla MacRae of Dunmarrow. City allies you recruit fight beside you in solo play.
+- **Heroes:** twelve heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend. The newest come from the secret cities: Edmund the Ravensmoor Longbowman, Leela the Galle Navigator, Ada the Kingsbridge Detective (sentries notice her 30% slower), Isla MacRae of Dunmarrow, Tomoe of Kyōhana and Seo-yeon of Hanyang. City allies you recruit fight beside you in solo play.
 - **Companion pets:** a dog and a cat from the start, and a mongoose, a peacock and an elephant calf to unlock. Pets follow you, sit when you stop, can be patted, cheer after fights and sniff out Yakshas, marking them on the minimap. Tap O to send your pet where you look (it sniffs out Yakshas and barks to draw sentries), hold O to make it stay. Six outfits (bandana, bell collar, tartan scarf, marigold garland, Highland bonnet, gold crown). Co-op partners see each other's pets and outfits.
 - **Distractions and alarms:** whistle or throw a stone to lure sentries into a takedown; banished sentries leave ink stains that make guards search; alarm bells call reinforcements unless you cut the rope first.
-- **Villains:** the Red Quill lieutenants have human bodies and run for the gates when they spot you; Lord Ashgrave and Morwen fight in phases with summons and red rain.
+- **Villains:** the Red Quill lieutenants have human bodies and run for the gates when they spot you; Lord Ashgrave, Morwen and Minister Gwak fight in phases with summons and red rain.
 - **Faces and deaths:** expressions follow what a character is doing (calm, happy, hurt, scared, focused, fierce) with blinking; deaths topple away from the killing blow and go limp; climbing feet find holds.
 - **Animation:** new rig poses for sitting, chatting, cowering, looking out, crossed arms and the leap-of-faith swan dive (most are on the emote wheel).
 - **Gear and crafting:** rarity loot and a merchant. A Forge upgrades gear with materials from fallen Yakshas, and gear can be salvaged and recipes crafted.
@@ -192,7 +204,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Co-op contracts:** a contract board on each city square offers Red Quill marks built for a party. *Twin Marks*: two lieutenants at opposite ends of the ring street must fall within 12 seconds of each other, or the survivor runs for a gate; together pays a bonus. *Silent Hand*: a mark whose guard must not raise the alarm. The guard grows with the party, the host runs the contract and everyone shares the reward. Both work solo too.
 - **Spectating and kill-cam:** watch a room as a spectator. In solo play, a kill-cam replays the moment you went down.
 - **Challenges:** daily and weekly challenges with leaderboards.
-- **Achievements and codex:** 43 achievements and a codex of 78 lore entries.
+- **Achievements and codex:** 45 achievements and a codex of 105 lore entries.
 
 **Creation and sharing**
 - **Map editor:** place props, banner sites and a Warden arena on any zone. Maps can be shared as `HLM1.` codes or published to the Workshop.
@@ -201,7 +213,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Stream mode:** connect a Twitch channel (read anonymously) and let chat vote on what happens next: Yaksha packs, storms, mist, heals, treasure, freezes. Room codes can be hidden on screen.
 
 **Presentation and platform**
-- **Adaptive soundtrack:** a procedural band (drone, pad, bansuri-style flute, plucked strings, Geta Bera drums, thalam cymbals) plays in each zone's scale. It follows the action through explore, night, combat, siege, boss, story, festival and war cues. Each secret city has its own theme (a Tudor lute dance, a harbour baila, a clockwork waltz, a pipe reel), and suspicious sentries bring a held-breath stealth heartbeat instead of combat drums. Stingers mark waves, banners, level ups and discoveries.
+- **Adaptive soundtrack:** a procedural band (drone, pad, bansuri-style flute, plucked strings, Geta Bera drums, thalam cymbals) plays in each zone's scale. It follows the action through explore, night, combat, siege, boss, story, festival and war cues. Each secret city has its own theme (a Tudor lute dance, a harbour baila, a clockwork waltz, a pipe reel, a koto melody in the in scale, a gayageum sanjo), and suspicious sentries bring a held-breath stealth heartbeat instead of combat drums. Stingers mark waves, banners, level ups and discoveries.
 - **Languages (19):** English, Simplified and Traditional Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, Korean, Turkish, Italian, Ukrainian, Thai, Vietnamese, Sinhala, Tamil and Hindi, with Noto fonts for every script. The first launch follows the browser language. The story is translated too; each language downloads on demand. Lore codex entries are still English.
 - **Performance:** LOD, impostors, dynamic resolution, quality presets and a loading screen with tips. Full gamepad support and a Steam Deck layout.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
@@ -214,8 +226,8 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Area | Status |
 |---|---|
 | Ink-and-paper renderer: toon ramp, depth/colour ink lines, paper grain, hatching, weather washes (rain streaks, drips, haze, dust), speed lines, ink-wave transition | ✅ |
-| Four zones with analytic terrain (CPU + identical GLSL), water, roads, zone palettes, procedural landmarks (Sri Lanka + world wonders), LOD and impostors | ✅ |
-| Procedural humanoid rig with IK, parkour poses, emotes; ten heroes; wardrobe; skill trees and XP | ✅ |
+| Six zones with analytic terrain (CPU + identical GLSL), water, roads, zone palettes, procedural landmarks (Sri Lanka + world wonders), LOD and impostors | ✅ |
+| Procedural humanoid rig with IK, parkour poses, emotes; twelve heroes; wardrobe; skill trees and XP | ✅ |
 | Yakshas with Sanni masks, telegraphs, ink reactions; phased Wardens; the Colossus event | ✅ |
 | Story chapters + cutscenes, tutorial, missions, festivals, wildlife, weather, day/night | ✅ |
 | Five vehicles, the harbour sloop, mounts (horse, carriage, elephant), train, crow flight, swimming, parkour | ✅ |
@@ -233,6 +245,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Stealth (sentry perception, hiding, takedowns), viewpoints and leaps of faith; spoken voice barks | ✅ |
 | Act V and assassination contracts; chapter replay; nine heroes; companion pets; new rig poses | ✅ |
 | Act VI and the Northern Highlands; Dunmarrow; human villains with boss phases; city allies | ✅ |
+| Yamato Province and the Joseon Valley; Kyōhana and Hanyang; villages, villagers and village roads; Tomoe and Seo-yeon; Act VII | ✅ |
 | Notoriety, disguises, distractions, alarm bells, human patrols; ziplines, chases; city side missions and restoration; gear sets | ✅ |
 | Townsfolk routines; mounts; Galle harbour boat combat; pet commands and outfits | ✅ |
 | Voiced cutscenes, lip movement, faces, ragdoll-style deaths; night lighting, mist and puddles; city music themes | ✅ |
@@ -1393,7 +1406,7 @@ Timeline estimates assume the core team in section 31. These estimates are reali
 - **User content:** a Terms of Service and a content policy for imported VRMs, Workshop items and chat. Use DMCA/notice-and-takedown workflows.
 - **Privacy:** a GDPR/CCPA-compliant privacy policy, consent for telemetry, account deletion and data export, and age gating for chat (COPPA considerations if under-13 players are possible).
 - **Trademark:** file "HELARROW" in your main markets (class 9: software; class 41: entertainment services) before the public announcement.
-- **Real-world landmarks:** the game uses stylised, low-poly interpretations of real places built entirely in code. No photos, scans or third-party models are used. Ancient monuments (Sigiriya, the Colosseum, the Taj Mahal, Petra, Machu Picchu, Chichen Itza, the Great Wall) are generally safe to depict. Before commercial release, review two cases. (1) **Christ the Redeemer:** the Archdiocese of Rio de Janeiro licenses the statue's image for commercial use. The game shows an unnamed "open-armed statue on a peak"; keep it generic or get a licence. (2) **The Lotus Tower (Colombo, 2019)** and other modern buildings may carry architectural copyright depending on the country's freedom-of-panorama rules. Get legal sign-off or replace them with a fictional tower. Do not use UNESCO or site-authority logos or names in marketing in a way that suggests endorsement.
+- **Real-world landmarks:** the game uses stylised, low-poly interpretations of real places built entirely in code. No photos, scans or third-party models are used. Ancient monuments (Sigiriya, the Colosseum, the Taj Mahal, Petra, Machu Picchu, Chichen Itza, the Great Wall) are generally safe to depict. Before commercial release, review two cases. (1) **Christ the Redeemer:** the Archdiocese of Rio de Janeiro licenses the statue's image for commercial use. The game shows an unnamed "open-armed statue on a peak"; keep it generic or get a licence. (2) **The Lotus Tower (Colombo, 2019)** and other modern buildings may carry architectural copyright depending on the country's freedom-of-panorama rules. Get legal sign-off or replace them with a fictional tower. Do not use UNESCO or site-authority logos or names in marketing in a way that suggests endorsement. The eastern zones follow the same rule: Himeji, Kinkaku-ji, Fushimi Inari, Tōdai-ji, Gyeongbokgung, Bulguksa, Hwaseong and Cheomseongdae are historic sites drawn as stylised, renamed interpretations (White Heron Castle, the Golden Pavilion, the Mountain of a Thousand Torii, the Great Buddha Hall, Gyeongbok Palace, the Temple of the Buddha Land, the Fortress of Hwaseong, the Star-Gazing Tower). Shrines, temples and the seated Buddha are shown respectfully as places of worship, and no enemy spawns inside them.
 - **Store compliance:** follow the Steam content rules and refund policy. Disclose any **AI-generated content** in the Steamworks content survey, as Steam requires.
 
 ---
@@ -1441,6 +1454,6 @@ A feature is **done** only when all of these are true:
 ### 🏹 HELARROW
 *Every arrow redraws the world.*
 
-**Status:** Pre-production · **Document version:** 1.0 · **Last updated:** 2026-10-08
+**Status:** Pre-production · **Document version:** 1.0 · **Last updated:** 2026-10-14
 
 </div>
