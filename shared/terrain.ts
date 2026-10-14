@@ -832,12 +832,14 @@ export function grassDensity(x: number, z: number): number {
     m *= smoothstep(22, 28, Math.hypot(x - A.ponds[0], z - A.ponds[1]));
     m *= smoothstep(14, 18, Math.hypot(x - A.bodhi[0], z - A.bodhi[1]));
     m *= smoothstep(14, 18, Math.hypot(x - A.thuparama[0], z - A.thuparama[1]));
+    m *= Math.max(smoothstep(19, 21, Math.abs(x - A.dambulla[0])), smoothstep(8, 10, Math.abs(z - A.dambulla[1] - 6)));
   } else if (zone === ZoneId.Himalaya) {
     // Thin alpine turf: none in the gorge or the lake, none on the snowfields to the north.
     const H = HIMAL;
     const rd = Math.abs(z - (H.riverZ + H.riverAmp * Math.sin(x * H.riverFreq)));
     m *= 0.55 * smoothstep(14, 22, rd) * (1.0 - smoothstep(230, 300, z));
     m *= smoothstep(1.0, 1.15, Math.hypot((x - H.lake[0]) / H.lakeA, (z - H.lake[1]) / H.lakeB));
+    m *= smoothstep(18, 21, Math.hypot(x - H.crystal[0], z - H.crystal[1]));
   } else if (zone === ZoneId.Angkor) {
     // The lake and the moat; paved courts on the temple island and round Bayon.
     const A = ANGKOR;
@@ -1144,6 +1146,7 @@ float grassMask(vec2 p) {
     float hr = abs(p.y - (${f(HIMAL.riverZ)} + ${f(HIMAL.riverAmp)} * sin(p.x * ${f(HIMAL.riverFreq)})));
     m *= 0.55 * smoothstep(14.0, 22.0, hr) * (1.0 - smoothstep(230.0, 300.0, p.y));
     m *= smoothstep(1.0, 1.15, length(vec2((p.x - ${f(HIMAL.lake[0])}) / ${f(HIMAL.lakeA)}, (p.y - ${f(HIMAL.lake[1])}) / ${f(HIMAL.lakeB)})));
+    m *= smoothstep(18.0, 21.0, length(p - vec2(${f(HIMAL.crystal[0])}, ${f(HIMAL.crystal[1])})));
   } else if (uZone > 7.5) {
     ${villageMaskGlsl(ZoneId.Angkor)}
     m *= smoothstep(0.95, 1.08, length(vec2((p.x - ${f(ANGKOR.lake[0])}) / ${f(ANGKOR.lakeA)}, (p.y - ${f(ANGKOR.lake[1])}) / ${f(ANGKOR.lakeB)})));
@@ -1161,6 +1164,7 @@ float grassMask(vec2 p) {
     m *= smoothstep(22.0, 28.0, length(p - vec2(${f(ANURADHA.ponds[0])}, ${f(ANURADHA.ponds[1])})));
     m *= smoothstep(14.0, 18.0, length(p - vec2(${f(ANURADHA.bodhi[0])}, ${f(ANURADHA.bodhi[1])})));
     m *= smoothstep(14.0, 18.0, length(p - vec2(${f(ANURADHA.thuparama[0])}, ${f(ANURADHA.thuparama[1])})));
+    m *= max(smoothstep(19.0, 21.0, abs(p.x - ${f(ANURADHA.dambulla[0])})), smoothstep(8.0, 10.0, abs(p.y - ${f(ANURADHA.dambulla[1] + 6)})));
   } else if (uZone > 4.5) {
     ${villageMaskGlsl(ZoneId.Joseon)}
     float jr = abs(p.x - (${f(JOSEON.riverX)} + ${f(JOSEON.riverAmp)} * sin(p.y * ${f(JOSEON.riverFreq)})));

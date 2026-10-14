@@ -111,6 +111,8 @@ src/
     zones/khmer.ts      Shared Khmer pieces: lotus-bud prangs, Bayon tower faces, naga balustrades
     zones/angkor.ts     Temple-mountain and moat, Bayon, Ta Prohm, Elephant Terrace, Bakheng, Gate of
                         Faces, floating village; monsoon floods (kit.waterOffset)
+    zones/caves.ts      Cave levels: Dambulla, the Catacombs of the Bone Saints, the Crystal Caves;
+                        each registers kit.caves (World.caveAt → Game darkens and lights the lantern)
     zones/himalaya.ts   Tiger's Nest, White Dzong, Great Chorten, walkable rope bridges, mani wall,
                         glacier, a recurring avalanche, the Windhorse Plateau
     Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe, stilt, stone, tent; paddies or fields, well,

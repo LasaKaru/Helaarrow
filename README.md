@@ -64,6 +64,8 @@ This repository contains a playable build. It runs in any WebGL2 browser and as 
   <img src="docs/screenshots/angkor-bayon.jpg" width="49%" alt="The smiling face towers of Bayon" />
   <img src="docs/screenshots/himalaya-chorten.jpg" width="49%" alt="The Great Chorten hung with prayer flags in the High Himalaya" />
   <img src="docs/screenshots/himalaya-dzongkhar.jpg" width="49%" alt="Dzongkhar and its golden-roofed Utse Tower" />
+  <img src="docs/screenshots/cave-catacombs.jpg" width="49%" alt="The Catacombs of the Bone Saints, flooded with glowing red ink" />
+  <img src="docs/screenshots/cave-dambulla.jpg" width="49%" alt="Inside the Dambulla Cave Temple, lit by the hero's lantern" />
 </p>
 
 ### Quick start
@@ -162,6 +164,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Act VI · The Unwritten North:** five chapters in the Northern Highlands with Isla MacRae, ending with Morwen, the Grey Lady, who has her own boss phases. Thane Corrach rules Dunmarrow for the Quill. Finished stories continue into Act VI.
 - **Act VII · The Eastern Road:** eight chapters across Yamato and Joseon. The red ink was ground from a red inkstone, split between two lords of the East. With Tomoe, the onna-musha who keeps Kyōhana's gates, you climb the Kyōhana Pagoda, stop a ronin and the nine-tailed fox of Inari, assassinate Lord Kurogane in White Heron Castle and defeat Ō-Tengu on the Field of Swords. In Joseon, Seo-yeon the royal archer helps you clear the eastern pass, banish the dokkaebi, relight the beacon fires and bring down Bulgasari, before Minister Gwak (with his own boss phases) waits behind the Gate of Light. Finished stories continue into Act VII.
 - **Eastern missions:** twenty-two new missions, including the nine-tailed fox, the kappa of the lake, Obon and lotus lanterns, the Hahoe dance masks, the ink tiger above Andong, the silkworm baskets of Shirakawa-gō, rooftop runs over the kawara and the curved hanok eaves, crane and kite races, and pilgrim and scholar escorts along the village roads.
+- **Caves:** walk into the Dambulla Cave Temple (Anuradhapura: a painted ceiling, a fourteen-metre reclining Buddha), the Catacombs of the Bone Saints (Bone Meadows: a vault dug under the meadow, ossuaries and a glowing flood of red ink) or the Crystal Caves (Himalaya: crystals that wake glowing blue when you load Azure ink). Inside, the light falls away and your lantern comes on; each cave has its own mission.
 - **City life:** most townsfolk walk home after dark and come back at dawn; two lamplighters light the street lamps at dusk; umbrellas come out in the rain; every other day is market day. Distant townsfolk animate at a lower rate so busy cities stay smooth.
 - **Notoriety:** being spotted, letting an alarm bell ring or killing a guard who saw you raises your notoriety in that city (Known, Noticed, Wanted). Wanted posters go up, human City Watch and Red Quill patrols walk the ring street, and sentries notice you faster. Tear posters down, bribe the herald, wear a city cloak as a disguise or hire a crowd to blend into.
 - **City restoration:** a ledger in each plaza funds six projects (tavern, smithy, tailor, apothecary, honest watch, walls), each with a perk, a blue banner on the plaza and a coffer that pays out over time. Each city also sells its own gear set (Yeoman of the Watch, Harbour Pilot, Fog Detective, Ghillie of the Glen, Way of the Bow, Royal Archer of Joseon, Guard of the Moonstone, Caravan Guard, Temple Guardian, Archer of the High Passes) whose pieces unlock as the shops are restored.
@@ -257,6 +260,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Stealth (sentry perception, hiding, takedowns), viewpoints and leaps of faith; spoken voice barks | ✅ |
 | Act V and assassination contracts; chapter replay; nine heroes; companion pets; new rig poses | ✅ |
 | Act VI and the Northern Highlands; Dunmarrow; human villains with boss phases; city allies | ✅ |
+| Cave levels (Dambulla, the Catacombs, the Crystal Caves) with underground darkness; monsoon floods; sand-buried ruins; avalanches | ✅ |
 | Yamato Province and the Joseon Valley; Kyōhana and Hanyang; villages, villagers and village roads; Tomoe and Seo-yeon; Act VII | ✅ |
 | Notoriety, disguises, distractions, alarm bells, human patrols; ziplines, chases; city side missions and restoration; gear sets | ✅ |
 | Townsfolk routines; mounts; Galle harbour boat combat; pet commands and outfits | ✅ |

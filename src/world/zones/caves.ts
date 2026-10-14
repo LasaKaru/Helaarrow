@@ -225,8 +225,8 @@ export function buildCrystalCaves(k: ZoneKit): void {
   k.updaters.push((_t, dt) => {
     const target = k.palette.ink === 2 ? 1 : 0.08;
     glow += (target - glow) * Math.min(1, dt * 1.8);
-    crystal.emissive.setRGB(0.25, 0.65, 1).multiplyScalar(glow * 1.3);
-    violet.emissive.setRGB(0.5, 0.35, 1).multiplyScalar(glow * 1.1);
+    crystal.emissive.setRGB(0, 0.35, 1).multiplyScalar(glow * 0.9);
+    violet.emissive.setRGB(0.3, 0, 1).multiplyScalar(glow * 0.8);
   });
   k.caves.push({ name: 'The Crystal Caves', x: cx, z: cz, r: R - 1, floor: g, ceiling: g + R * 0.62, dark: 0.9 });
   k.avoid.push([cx, cz, R + 14]);
