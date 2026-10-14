@@ -118,6 +118,9 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'sig-isla', tree: 'hero', hero: 'isla', name: 'Ghillie’s Eye', icon: '🦌', text: '+6% critical chance, +10% move speed', ranks: 1, level: 10, apply: (e) => { e.crit += 0.06; e.moveSpeed *= 1.1; } },
   { id: 'sig-tomoe', tree: 'hero', hero: 'tomoe', name: 'Falling Petal', icon: '🌸', text: 'Perfect-draw window +30%, +8% critical chance', ranks: 1, level: 10, apply: (e) => { e.perfectWindow *= 1.3; e.crit += 0.08; } },
   { id: 'sig-seoyeon', tree: 'hero', hero: 'seoyeon', name: 'Five Darts', icon: '🎯', text: '+10% damage, -12% power cooldowns', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.cooldown *= 0.88; } },
+  { id: 'sig-chenda', tree: 'hero', hero: 'chenda', name: 'Apsara’s Grace', icon: '💃', text: 'Sprinting costs 30% less stamina, +15% reaction damage', ranks: 1, level: 10, apply: (e) => { e.sprintCost *= 0.7; e.reactionDamage *= 1.15; } },
+  { id: 'sig-aigerim', tree: 'hero', hero: 'aigerim', name: 'Golden Eagle', icon: '🦅', text: '+15% crow speed, +6% critical chance', ranks: 1, level: 10, apply: (e) => { e.crowSpeed *= 1.15; e.crit += 0.06; } },
+  { id: 'sig-karma', tree: 'hero', hero: 'karma', name: 'Butter-Lamp Mantra', icon: '🪔', text: '+20% ink regeneration, take 10% less damage', ranks: 1, level: 10, apply: (e) => { e.inkRegen *= 1.2; e.damageTaken *= 0.9; } },
 ];
 
 export const SKILL_BY_ID: Record<string, SkillDef> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));

@@ -118,6 +118,27 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 0.99, build: 0.95, skin: '#f1d0b5', hair: '#111111', cape: '#2a5aa8', top: '#7ab8a0', skirt: '#c8321e', legs: '#f4f0e6', bow: '#6a3a1e', hairStyle: 'long', outfit: 'skirt', capeStyle: 'long', headgear: 'hat' },
     perks: { drawSpeed: 1.14, inkRegen: 1.1 },
   },
+  {
+    id: 'chenda', name: 'Chenda', title: 'Apsara of the Temple Walls',
+    bio: 'Chenda dances the stories carved on Angkor’s galleries, and learned the bow from the same reliefs: every step of the dance is a step of the hunt. She moves like water and never stands where a club comes down.',
+    perkText: '+12% move speed, +10% stamina.',
+    look: { ...base, height: 0.98, build: 0.92, skin: '#c98e62', hair: '#1b1b1b', cape: '#8a2a5a', top: '#f2c22e', skirt: '#8a2a5a', legs: '#c98e62', bow: '#c8a040', hairStyle: 'bun', outfit: 'skirt', capeStyle: 'scarf', headgear: 'circlet' },
+    perks: { moveSpeed: 1.12, stamina: 1.1 },
+  },
+  {
+    id: 'aigerim', name: 'Aigerim', title: 'Falconer of the Steppe',
+    bio: 'Aigerim rides out of the yurt camps of the high steppe with a golden eagle on her fist and a horn bow across her saddle. The eagle finds the Yakshas; she finds the range.',
+    perkText: '+20% crow speed, +8% draw speed.',
+    look: { ...base, height: 1.0, build: 1.0, skin: '#e0ac86', hair: '#1b1b1b', cape: '#a8323a', top: '#a8323a', skirt: '#2a3a2a', legs: '#3a2a1a', bow: '#6a3a1e', hairStyle: 'twin', outfit: 'pants', capeStyle: 'short', headgear: 'hat' },
+    perks: { crowSpeed: 1.2, drawSpeed: 1.08 },
+  },
+  {
+    id: 'karma', name: 'Karma', title: 'Monk of the Great Chorten',
+    bio: 'Lama Karma has kept the butter lamps of the Great Chorten for thirty winters. He holds that a quiet mind draws a steady bow, and he has not missed since the year the snow lion came down.',
+    perkText: '+12% max health, +14% ink regeneration.',
+    look: { ...base, height: 1.02, build: 1.08, skin: '#b9784f', hair: '#1b1b1b', cape: '#e8902a', top: '#7a1a1a', skirt: '#7a1a1a', legs: '#b9784f', bow: '#3a2a1a', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', headgear: 'none' },
+    perks: { maxHealth: 1.12, inkRegen: 1.14 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {

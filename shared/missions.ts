@@ -77,7 +77,7 @@ const runRoute = (zone: ZoneId, start: number): [number, number][] => [
 const RUN_HEIGHTS = [1.8, 1.8, 1.8, 1.6, 1.8, 1.8, 1.8, 1.8];
 
 /** Act V allies (README §12.5): they live in the secret cities and fight beside you once you have helped them. */
-export const ALLY_NPCS = ['edmund', 'leela', 'ada', 'isla', 'tomoe', 'seoyeon'] as const;
+export const ALLY_NPCS = ['edmund', 'leela', 'ada', 'isla', 'tomoe', 'seoyeon', 'chenda', 'aigerim', 'karma'] as const;
 
 export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }> = {
   [ZoneId.Meadows]: {
@@ -357,7 +357,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
   [ZoneId.SilkRoad]: {
     npcs: [
       { id: 'rustam', name: 'Caravan Master Rustam', role: 'Leads the silk caravans east', pos: [14, -176], yaw: 0.3, mission: 's-caravan', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#2a3a7a', skirt: '#a8323a', legs: '#3a2a1a', hairStyle: 'short', outfit: 'robe', headgear: 'hat' }) },
-      { id: 'aigerim', name: 'Aigerim the Falconer', role: 'Flies her golden eagle over the dunes', pos: [22, -170], yaw: -0.4, mission: 's-eagle', look: villager({ skin: '#e0ac86', hair: '#1b1b1b', top: '#a8323a', skirt: '#2a3a2a', legs: '#3a2a1a', hairStyle: 'twin', outfit: 'pants', headgear: 'hat' }) },
+      { id: 'aigerim', name: 'Aigerim the Falconer', role: 'Flies her golden eagle over the dunes', pos: [22, -170], yaw: -0.4, mission: 's-eagle', look: heroById('aigerim').look },
       { id: 'farida', name: 'Astronomer Farida', role: 'Charts the stars from the citadel roof', pos: [-6, -168], yaw: 0.6, mission: 's-astrolabe', look: villager({ skin: '#e0ac86', hair: '#1b1b1b', top: '#2a8a9a', skirt: '#2a3a7a', legs: '#e8e0d0', hairStyle: 'long', outfit: 'robe', headgear: 'hood' }) },
       { id: 'timur', name: 'Timur the Rock Guide', role: 'Knows every wind-carved rock by name', pos: [SILK.yardangs[0] + 34, SILK.yardangs[1] + 24], yaw: -1.2, mission: 's-lurker', look: villager({ skin: '#b9784f', hair: '#3a2a1a', top: '#8a6a3a', skirt: '#5a3a2a', legs: '#3a2a1a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
       { id: 'bahram', name: 'Bahram the Silk Merchant', role: 'Trades silk for horses at the caravanserai', pos: [SILK.caravanserai[0] - 4, SILK.caravanserai[1] - 28], yaw: 0, mission: 's-silk', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#e8a02a', skirt: '#6a2a6a', legs: '#3a2a1a', hairStyle: 'short', outfit: 'robe', headgear: 'hat' }) },
@@ -390,7 +390,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
     npcs: [
       { id: 'sopheap', name: 'Monk Sopheap', role: 'Sweeps the causeway of the temple-mountain', pos: [14, -176], yaw: 0.3, mission: 'k-rahu', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#e8902a', skirt: '#e8902a', legs: '#b9784f', hairStyle: 'short', outfit: 'robe' }) },
       { id: 'dara', name: 'Dara the Mahout', role: 'Rides the old temple elephant', pos: [22, -170], yaw: -0.4, mission: 'k-lotus', look: villager({ skin: '#8d5a3b', hair: '#1b1b1b', top: '#2a8a5a', skirt: '#8a2a5a', legs: '#8d5a3b', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
-      { id: 'chenda', name: 'Chenda the Apsara', role: 'Dances the stories carved on the temple walls', pos: [-6, -168], yaw: 0.6, mission: 'k-hornbill', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#f2c22e', skirt: '#8a2a5a', legs: '#c98e62', hairStyle: 'bun', outfit: 'skirt', headgear: 'circlet' }) },
+      { id: 'chenda', name: 'Chenda the Apsara', role: 'Dances the stories carved on the temple walls', pos: [-6, -168], yaw: 0.6, mission: 'k-hornbill', look: heroById('chenda').look },
       { id: 'vibol', name: 'Vibol the Root Cutter', role: 'Holds back the jungle at Ta Prohm', pos: [ANGKOR.taprohm[0] + 34, ANGKOR.taprohm[1] - 20], yaw: -1.2, mission: 'k-heads', look: villager({ skin: '#8d5a3b', hair: '#3a2a1a', top: '#6a5a3a', skirt: '#3a3a2a', legs: '#8d5a3b', hairStyle: 'short', outfit: 'pants' }) },
       { id: 'srey', name: 'Srey the Boatwoman', role: 'Paddles the floating village', pos: [ANGKOR.lake[0] - ANGKOR.lakeA - 6, ANGKOR.lake[1] + 4], yaw: 1.4, mission: 'k-flood', look: villager({ skin: '#8d5a3b', hair: '#1b1b1b', top: '#2a4a8a', skirt: '#c8461e', legs: '#8d5a3b', hairStyle: 'long', outfit: 'skirt', headgear: 'hat' }) },
       { id: 'bopha', name: 'Bopha the Silk Weaver', role: 'Weaves sampot on a loom under her house', pos: inCity(ZoneId.Angkor, -4, -11), yaw: 0.2, mission: 'k-lamps', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#8a2a5a', skirt: '#2a8a5a', legs: '#c98e62', hairStyle: 'bun', outfit: 'skirt' }) },
@@ -421,7 +421,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
   [ZoneId.Himalaya]: {
     npcs: [
       { id: 'drolma', name: 'Ama Drolma', role: 'Seeks the singing crystals of the mountain', pos: [HIMAL.crystal[0] + 4, HIMAL.crystal[1] - 26], yaw: 0, mission: 'h2-crystal', look: villager({ skin: '#c98e62', hair: '#8a8a8a', top: '#2a8a9a', skirt: '#7a1a1a', legs: '#3a2a1a', hairStyle: 'bun', outfit: 'skirt', headgear: 'hat' }) },
-      { id: 'lama', name: 'Lama Karma', role: 'Keeps the butter lamps of the Great Chorten', pos: [14, -176], yaw: 0.3, mission: 'h2-migoi', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#7a1a1a', skirt: '#7a1a1a', legs: '#b9784f', hairStyle: 'short', outfit: 'robe' }) },
+      { id: 'karma', name: 'Lama Karma', role: 'Keeps the butter lamps of the Great Chorten', pos: [14, -176], yaw: 0.3, mission: 'h2-migoi', look: heroById('karma').look },
       { id: 'pema', name: 'Pema the Yak Herder', role: 'Grazes her herd on the high pastures', pos: [22, -170], yaw: -0.4, mission: 'h2-yaks', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#c8321e', skirt: '#3a2a1a', legs: '#3a2a1a', hairStyle: 'twin', outfit: 'skirt', headgear: 'hat' }) },
       { id: 'sonam', name: 'Sonam the Flag Hanger', role: 'Strings prayer flags across the passes', pos: [-6, -168], yaw: 0.6, mission: 'h2-windhorse', look: villager({ skin: '#c98e62', hair: '#1b1b1b', top: '#2a4a8a', skirt: '#7a1a1a', legs: '#3a2a1a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
       { id: 'tenzin', name: 'Tenzin the Bridge Keeper', role: 'Mends the rope bridges over the gorge', pos: [HIMAL.bridges[0] + 6, -82], yaw: 0.2, mission: 'h2-bridge', look: villager({ skin: '#b9784f', hair: '#3a2a1a', top: '#5a4a3a', skirt: '#3a2a1a', legs: '#3a2a1a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
