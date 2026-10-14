@@ -34,9 +34,9 @@ describe('story chapters', () => {
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
     const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
-    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 3, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 4, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
-    expect(parseStory({ id: 'done', v: 3 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 4 }).chapter).toBe(CHAPTERS.length);
   });
 
   it('sends stories finished before Act V into the secret cities', () => {
@@ -51,7 +51,26 @@ describe('story chapters', () => {
     const north = CHAPTERS.findIndex((c) => c.id === 'north');
     expect(north).toBeGreaterThan(CHAPTERS.findIndex((c) => c.id === 'finale'));
     expect(parseStory({ id: 'done', v: 2 })).toMatchObject({ chapter: north, step: 0, id: 'north' });
-    expect(parseStory({ id: 'done', v: 3 }).chapter).toBe(CHAPTERS.length);
+  });
+
+  it('sends stories finished before Act VII down the eastern road', () => {
+    const east = CHAPTERS.findIndex((c) => c.id === 'east');
+    expect(east).toBeGreaterThan(CHAPTERS.findIndex((c) => c.id === 'grey-lady'));
+    expect(parseStory({ id: 'done', v: 3 })).toMatchObject({ chapter: east, step: 0, seen: false, id: 'east' });
+    expect(parseStory({ id: 'done', v: 4 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'grey-lady', step: 1, v: 3 }).chapter).toBe(CHAPTERS.findIndex((c) => c.id === 'grey-lady'));
+  });
+
+  it('Act VII crosses Yamato and Joseon to the Red Inkstone', () => {
+    const act7 = CHAPTERS.filter((c) => c.act === 7);
+    expect(act7.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(act7.map((c) => c.zone))).toEqual(new Set([ZoneId.Yamato, ZoneId.Joseon]));
+    const kinds = act7.flatMap((c) => c.steps.map((s) => s.goal.kind));
+    expect(kinds.filter((k) => k === 'viewpoint').length).toBe(2);
+    expect(kinds.filter((k) => k === 'warden').length).toBe(2);
+    const last = act7[act7.length - 1].steps.at(-1)!.goal;
+    expect(last.kind === 'assassinate' && last.boss).toBe(true);
+    for (const c of act7) for (const s of c.steps) if (s.goal.kind === 'assassinate') expect(Math.hypot(s.goal.x, s.goal.z)).toBeLessThan(440);
   });
 
   it('Act VI crosses the Northern Highlands to the Grey Lady', () => {
@@ -84,11 +103,11 @@ describe('story chapters', () => {
     expect(done.seen).toBe(false);
   });
 
-  it('is a six-act campaign that ends with the epilogue', () => {
-    expect(CHAPTERS.length).toBeGreaterThanOrEqual(28);
-    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
+  it('is a seven-act campaign that ends with the epilogue', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(36);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7]));
     expect(CHAPTERS[0].id).toBe('prologue');
-    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('grey-lady');
+    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('gwak');
     for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);
     expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
     // Trials sit inside the play area and level gates climb.

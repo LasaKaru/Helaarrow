@@ -1,14 +1,15 @@
 /**
- * Story mode (README §5.6): "The Unfinished Scroll". A six-act campaign —
- * twenty-eight chapters across the four zones and their secret cities —
+ * Story mode (README §5.6): "The Unfinished Scroll". A seven-act campaign —
+ * thirty-six chapters across the six zones and their secret cities —
  * from the first trial in the meadow, through the hunt for the Red Quill
- * and the Last Page, to the Grey Lady in the unwritten north. Steps reuse the systems the world already has
+ * and the Last Page, to the Grey Lady in the unwritten north and the Red
+ * Inkstone on the eastern road. Steps reuse the systems the world already has
  * (banner sieges, wardens, missions, NPCs, the colossus) and add combat
  * trials, weapon trials, mission chains and level gates, framed by short
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { CITIES, HIGHLANDS, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, YAMATO, ZoneId } from './terrain';
 
 export type StoryGoal =
   | { kind: 'talk'; npc: string }
@@ -82,7 +83,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -102,6 +103,13 @@ const [castX, castZ] = HIGHLANDS.castle;
 const [stoneX, stoneZ] = HIGHLANDS.stones;
 const MOR = 'Morwen, the Grey Lady';
 const THANE = 'Thane Corrach';
+const KYO = CITIES[ZoneId.Yamato], HAN = CITIES[ZoneId.Joseon];
+const [kyoPagodaX, kyoPagodaZ] = cityAt(ZoneId.Yamato, ringR(KYO.r) + 14, Math.PI / 4);
+const [hanPagodaX, hanPagodaZ] = cityAt(ZoneId.Joseon, ringR(HAN.r) + 14, Math.PI / 4);
+const [heronX, heronZ] = YAMATO.castle;
+const [palX, palZ] = JOSEON.palace;
+const KURO = 'Lord Kurogane';
+const GWAK = 'Minister Gwak';
 
 const S = 'The Scribe';
 /** A short player-framed shot with dialogue (used by most chapter intros). */
@@ -528,16 +536,157 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 1500, item: 'charm-lotus' },
   },
+  // --- ACT VII · The Eastern Road: Yamato Province and the Joseon Valley ---------------------------
+  {
+    id: 'east', act: 7, numeral: 'CHAPTER', title: 'The Red Inkstone', zone: ZoneId.Yamato,
+    synopsis: 'Every quill needs an inkstone. When Morwen fell, Rhea found the grain of the red ink in the shard — stone ground on stone, from somewhere far to the east, where the sun rises over painted roofs.',
+    intro: { zone: ZoneId.Yamato, shots: [
+      { dur: 6, from: [KYO.x - 120, 50, KYO.z + 110], to: [KYO.x - 70, 36, KYO.z + 70], look: [kyoPagodaX, 20, kyoPagodaZ], lines: [{ speaker: S, text: 'East of every map Hela had ever drawn, the scroll unrolled into cedar, rice and lacquer — and a city of a thousand roofs called Kyōhana.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'The quill is broken, but the ink was never made by the quill. It was ground — from a red inkstone, in the East.' }, { speaker: 'Archivist Rhea', text: 'Find the gatekeeper of Kyōhana. A woman named Tomoe wrote to me once, about ink that bleeds from castle walls.' }], 8),
+    ] },
+    steps: [
+      { text: 'Travel to Yamato Province', goal: { kind: 'zone', zone: ZoneId.Yamato } },
+      { text: 'Find the lantern city of Kyōhana', goal: { kind: 'reach', x: KYO.x, z: KYO.z, radius: KYO.r - 8 } },
+      { text: 'Talk to Tomoe in the Kyōhana plaza', goal: { kind: 'talk', npc: 'tomoe' } },
+      { text: 'Climb the Kyōhana Pagoda and synchronise', goal: { kind: 'viewpoint', name: 'Kyōhana Pagoda', x: kyoPagodaX, z: kyoPagodaZ } },
+    ],
+    outro: { zone: ZoneId.Yamato, shots: [
+      talk([{ speaker: 'Tomoe', text: 'Lord Kurogane holds the White Heron Castle. Since winter, his ink-stone has never stopped grinding, and his walls weep red.' }, { speaker: 'Tomoe', text: 'Half the stone is his. The other half crossed the sea to Joseon, wrapped in a minister’s sleeve.' }], 8),
+    ] },
+    reward: { shards: 1000 },
+  },
+  {
+    id: 'inari', act: 7, numeral: 'CHAPTER', title: 'A Thousand Gates', zone: ZoneId.Yamato,
+    synopsis: 'Kurogane buys his servants cheap: a ronin with a debt, and a nine-tailed fox on Inari’s hill. Tomoe will not march on the castle until both are dealt with.',
+    intro: { zone: ZoneId.Yamato, shots: [
+      { dur: 6, from: [YAMATO.inari[0] + 50, 26, YAMATO.inari[1] + 60], to: [YAMATO.inari[0] + 26, 18, YAMATO.inari[1] + 34], look: [YAMATO.inari[0], 8, YAMATO.inari[1]], lines: [{ speaker: S, text: 'A thousand red gates climbed the hill of Inari, and something with nine tails ran through every one of them.' }] },
+      talk([{ speaker: 'Tomoe', text: 'First the ronin on the castle road — he was my brother-in-arms once. Then the fox.' }, { speaker: 'Tomoe', text: 'A lord with no servants is just a man in a tall house.' }], 7),
+    ] },
+    steps: [
+      { text: 'Stop the Quill’s ronin with Tomoe', goal: { kind: 'mission', id: 'y-ronin' } },
+      { text: 'Banish the nine-tailed fox on the torii hill', goal: { kind: 'mission', id: 'y-kitsune' } },
+      { text: 'Reclaim banner sites in Yamato', goal: { kind: 'banners', count: 2 } },
+    ],
+    outro: { zone: ZoneId.Yamato, shots: [
+      talk([{ speaker: 'Tomoe', text: 'The fox spoke before it faded. Kurogane walks his courtyard alone at the hour of the ox — only his guards awake.' }], 6),
+    ] },
+    reward: { shards: 1050 },
+  },
+  {
+    id: 'heron', act: 7, numeral: 'CHAPTER', title: 'The White Heron', zone: ZoneId.Yamato,
+    synopsis: 'White Heron Castle rises over the paddies like a bird about to take flight. Inside its walls, Lord Kurogane grinds red ink by moonlight.',
+    intro: { zone: ZoneId.Yamato, shots: [
+      { dur: 6, from: [heronX - 70, 34, heronZ - 80], to: [heronX - 40, 28, heronZ - 50], look: [heronX, 26, heronZ], lines: [{ speaker: S, text: 'Five white storeys, five tiled roofs, and on the ridge two golden fish that had never once swum.' }] },
+      talk([{ speaker: 'Tomoe', text: 'I serve no lord now, so I will tell you plainly: the honourable way is the front gate. The living way is over the wall.' }, { speaker: 'Tomoe', text: 'Take the living way, archer.' }], 7),
+    ] },
+    steps: [
+      { text: 'Reach hero level 18', goal: { kind: 'level', level: 18 } },
+      { text: 'Perform silent takedowns on Kurogane’s guards', goal: { kind: 'count', stat: 'takedown', count: 4 } },
+      { text: 'Assassinate Lord Kurogane in the castle courtyard', goal: { kind: 'assassinate', name: KURO, x: heronX, z: heronZ - 19, hp: 5, guards: 6 } },
+    ],
+    outro: { zone: ZoneId.Yamato, shots: [
+      talk([{ speaker: KURO, text: 'You split the stone, you split the ink… but Gwak holds the other half. In Hanyang the king signs whatever Gwak writes.' }, { speaker: 'Tomoe', text: 'Then the king will need a new minister.' }], 8),
+    ] },
+    reward: { shards: 1100, item: 'bow-kyo' },
+  },
+  {
+    id: 'tengu', act: 7, numeral: 'CHAPTER', title: 'Storm over the Field of Swords', zone: ZoneId.Yamato,
+    synopsis: 'With Kurogane fallen, his half of the inkstone cracked — and the storm it held broke loose. Ō-Tengu, a mountain goblin of wind and ink, has taken the old battlefield.',
+    intro: { zone: ZoneId.Yamato, shots: [
+      { dur: 6, from: [YAMATO.field[0] - 60, 30, YAMATO.field[1] - 70], to: [YAMATO.field[0] - 30, 20, YAMATO.field[1] - 40], look: [YAMATO.field[0], 6, YAMATO.field[1]], lines: [{ speaker: S, text: 'The banners on the Field of Swords stood up all at once, though there was no wind — and then there was nothing but wind.' }] },
+      talk([{ speaker: 'Tomoe', text: 'Ō-Tengu. My grandmother said he taught swordsmen in the mountains. Now he teaches Yakshas.' }], 6),
+    ] },
+    steps: [
+      { text: 'Finish missions in Yamato Province', goal: { kind: 'missions', zone: ZoneId.Yamato, count: 4 } },
+      { text: 'Defeat Ō-Tengu, the Storm Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Yamato, shots: [
+      talk([{ speaker: 'Tomoe', text: 'The storm is spent. The ship for Joseon sails from the lake at dawn — and my bow sails with you.' }, { speaker: S, text: 'Half of the red inkstone was dust. The other half was waiting across the water.' }], 8),
+    ] },
+    reward: { shards: 1150, item: 'charm-kyo' },
+  },
+  {
+    id: 'hanyang', act: 7, numeral: 'CHAPTER', title: 'The Walled Capital', zone: ZoneId.Joseon,
+    synopsis: 'Hanyang sits between its mountains like ink in a stone’s well. Its gates are kept by Seo-yeon, a royal archer who has watched the minister’s red seals multiply.',
+    intro: { zone: ZoneId.Joseon, shots: [
+      { dur: 6, from: [HAN.x + 120, 50, HAN.z + 110], to: [HAN.x + 70, 36, HAN.z + 70], look: [hanPagodaX, 20, hanPagodaZ], lines: [{ speaker: S, text: 'Across the sea, the valley of Joseon curled its roofs at the corners, as though every house were about to bow.' }] },
+      talk([{ speaker: 'Tomoe', text: 'The palace archer — Seo-yeon. She answered Rhea’s letters too. Find her at the gate.' }], 6),
+    ] },
+    steps: [
+      { text: 'Travel to the Joseon Valley', goal: { kind: 'zone', zone: ZoneId.Joseon } },
+      { text: 'Find the walled capital of Hanyang', goal: { kind: 'reach', x: HAN.x, z: HAN.z, radius: HAN.r - 8 } },
+      { text: 'Talk to Seo-yeon in the Hanyang plaza', goal: { kind: 'talk', npc: 'seoyeon' } },
+      { text: 'Climb the Palsang Pagoda and synchronise', goal: { kind: 'viewpoint', name: 'Palsang Pagoda', x: hanPagodaX, z: hanPagodaZ } },
+    ],
+    outro: { zone: ZoneId.Joseon, shots: [
+      talk([{ speaker: 'Seo-yeon', text: 'Minister Gwak keeps the king behind three gates and writes every edict himself — in red.' }, { speaker: 'Seo-yeon', text: 'The beacons on the mountains are how Joseon calls for help. He has had them all put out.' }], 8),
+    ] },
+    reward: { shards: 1200 },
+  },
+  {
+    id: 'beacons', act: 7, numeral: 'CHAPTER', title: 'Beacon Fires', zone: ZoneId.Joseon,
+    synopsis: 'Gwak’s bandits hold the eastern pass, a dokkaebi sinks the ferries, and Hanyang’s people fill his cages. Light the valley up again, one fire at a time.',
+    intro: { zone: ZoneId.Joseon, shots: [
+      { dur: 6, from: [JOSEON.fortress[0] - 80, 40, JOSEON.fortress[1] + 60], to: [JOSEON.fortress[0] - 50, 30, JOSEON.fortress[1] + 30], look: [JOSEON.fortress[0], 10, JOSEON.fortress[1]], lines: [{ speaker: S, text: 'On every ridge stood a beacon tower, and every one of them was cold.' }] },
+      talk([{ speaker: 'Seo-yeon', text: 'Clear the pass, free the ferry, and open the cages. When the people see that, they will light the beacons themselves.' }], 6),
+    ] },
+    steps: [
+      { text: 'Clear the bandit chief from the eastern pass', goal: { kind: 'mission', id: 'j-pass' } },
+      { text: 'Banish the dokkaebi of the reeds', goal: { kind: 'mission', id: 'j-dokkaebi' } },
+      { text: 'Save townsfolk in a Hanyang rescue raid', goal: { kind: 'count', stat: 'saved', count: 4 } },
+    ],
+    outro: { zone: ZoneId.Joseon, shots: [
+      talk([{ speaker: 'Seo-yeon', text: 'Look — the first beacon is lit. Then the next ridge, and the next.' }, { speaker: 'Seo-yeon', text: 'Gwak will answer with iron. He has woken the fortress’s old guardian.' }], 8),
+    ] },
+    reward: { shards: 1250, item: 'charm-han' },
+  },
+  {
+    id: 'iron-warden', act: 7, numeral: 'CHAPTER', title: 'The Iron Warden', zone: ZoneId.Joseon,
+    synopsis: 'Bulgasari, the beast that eats iron and cannot be killed, was a children’s story. Gwak fed it red ink and the fortress gates, and now it stands in Hwaseong.',
+    intro: { zone: ZoneId.Joseon, shots: [
+      { dur: 6, from: [JOSEON.fortress[0] - 90, 36, JOSEON.fortress[1] - 40], to: [JOSEON.fortress[0] - 60, 26, JOSEON.fortress[1] - 20], look: [JOSEON.fortress[0], 8, JOSEON.fortress[1]], lines: [{ speaker: S, text: 'The great fortress of Hwaseong had been built to keep things out. Now it kept something in.' }] },
+      talk([{ speaker: 'Seo-yeon', text: 'The story says Bulgasari cannot be killed. The story never met you.' }], 6),
+    ] },
+    steps: [
+      { text: 'Reach hero level 19', goal: { kind: 'level', level: 19 } },
+      { text: 'Reclaim banner sites in the Joseon Valley', goal: { kind: 'banners', count: 2 } },
+      { text: 'Defeat Bulgasari, the Iron Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Joseon, shots: [
+      talk([{ speaker: 'Seo-yeon', text: 'Every beacon in the valley is burning. Gwak has nowhere left to hide but the throne hall.' }, { speaker: 'Tomoe', text: 'Then we go in through the Gate of Light — together.' }], 8),
+    ] },
+    reward: { shards: 1300 },
+  },
+  {
+    id: 'gwak', act: 7, numeral: 'EPILOGUE', title: 'The Gate of Light', zone: ZoneId.Joseon,
+    synopsis: 'In Gyeongbok Palace, Minister Gwak grinds the last half of the red inkstone and writes edicts no one dares to read aloud. End the ink where it began.',
+    intro: { zone: ZoneId.Joseon, shots: [
+      { dur: 6, from: [palX + 60, 34, palZ - 120], to: [palX + 30, 22, palZ - 80], look: [palX, 10, palZ - 50], lines: [{ speaker: S, text: 'The beacons burned on every ridge, and their light fell on the Gate of Light, which had been shut for a year.' }] },
+      { dur: 6, from: [palX - 8, 3, palZ - 26], to: [palX - 5, 3, palZ - 20], look: [palX, 2, palZ - 14], lines: [{ speaker: GWAK, text: 'Ashgrave wrote with anger, Morwen with patience. I write with law, archer — and the law has no ending.' }, { speaker: GWAK, text: 'Come in. The court is in session.' }] },
+      talk([{ speaker: 'Seo-yeon', text: 'His guard will pour out of the gate. Hold them, and I will open the way.' }], 5),
+    ] },
+    steps: [
+      { text: 'Hold the Gate of Light against Gwak’s guard', goal: { kind: 'trial', name: 'The Gate of Light', x: palX, z: palZ - 74, radius: 18, waves: [[10, 3, 2, 4], [10, 4, 3, 6], [8, 5, 4, 8], [6, 6, 6, 10], [0, 4, 8, 12]] } },
+      { text: 'Enter the throne courtyard of Gyeongbok Palace', goal: { kind: 'reach', x: palX, z: palZ - 14, radius: 12 } },
+      { text: 'Defeat Minister Gwak, keeper of the Red Inkstone', goal: { kind: 'assassinate', name: GWAK, x: palX, z: palZ - 14, hp: 11, guards: 6, boss: true } },
+    ],
+    outro: { zone: ZoneId.Joseon, shots: [
+      { dur: 6, from: [palX - 8, 3, palZ - 26], to: [palX - 6, 5, palZ - 22], look: [palX, 1.5, palZ - 14], lines: [{ speaker: GWAK, text: 'Without the stone… who will write the law?' }, { speaker: 'Seo-yeon', text: 'Everyone. In black ink, where we can all read it.' }] },
+      { dur: 6, from: [palX + 120, 50, palZ - 150], to: [palX + 70, 36, palZ - 90], look: [palX, 10, palZ], lines: [{ speaker: S, text: 'The red inkstone split into sand, and from Kyōhana to Hanyang the red ran out of every wall like rain off a tiled roof.' }] },
+      talk([{ speaker: 'Tomoe', text: 'Two lands, one archer. Where will your road go next?' }, { speaker: S, text: 'And the archer, for once, did not answer — but dipped the brush in clear black ink, and kept walking east.' }], 8),
+    ] },
+    reward: { shards: 1800, item: 'bow-han' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX', 'XXXI', 'XXXII', 'XXXIII', 'XXXIV', 'XXXV', 'XXXVI', 'XXXVII', 'XXXVIII', 'XXXIX', 'XL'];
 CHAPTERS.forEach((c, i) => {
   if (c.numeral !== 'PROLOGUE' && c.numeral !== 'FINALE' && c.numeral !== 'EPILOGUE') (c as { numeral: string }).numeral = `CHAPTER ${ROMAN[i] ?? i}`;
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 added Act VI (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -549,7 +698,7 @@ export interface StoryProgress {
   id?: string;
 }
 
-export const STORY_VERSION = 3;
+export const STORY_VERSION = 4;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -573,6 +722,10 @@ export function parseStory(raw: unknown): StoryProgress {
   // A story finished before Act VI existed continues north into the Highlands.
   if (r.v === 2 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'north'), step: 0, count: 0, seen: false, id: 'north' };
+  }
+  // A story finished before Act VII existed takes the eastern road.
+  if (r.v === 3 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'east'), step: 0, count: 0, seen: false, id: 'east' };
   }
   const byId = typeof r.id === 'string' ? CHAPTERS.findIndex((c) => c.id === r.id) : -1;
   if (byId >= 0) chapter = byId;
