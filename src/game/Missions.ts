@@ -48,6 +48,8 @@ interface Runtime {
   escort?: { model: HeroModel; anim: AnimInput; pos: THREE.Vector3; yaw: number; ambushed: boolean; trail: THREE.Vector3[] };
   /** Investigations: clue markers found so far, and the suspects once every clue is in. */
   case?: { clues: { mesh: THREE.Mesh; found: boolean }[]; suspects: { model: HeroModel; anim: AnimInput; pos: THREE.Vector3 }[] };
+  /** Photo missions: which subjects are already on film. */
+  shots?: boolean[];
 }
 
 interface Npc {
@@ -319,6 +321,12 @@ export class Missions {
         this.host.toast('Take a boat — the clock starts when you push off');
         break;
       }
+      case 'photo': {
+        run.shots = (d.shots ?? []).map(() => false);
+        for (const s of d.shots ?? []) if (s.at && Math.hypot(s.at[0], s.at[1]) < 500) this.beacon(run, s.at[0], s.at[1], 0.3, 30);
+        this.host.toast('Press P for photo mode, frame each subject and capture it');
+        break;
+      }
       case 'investigate': {
         const clues = (d.clues ?? []).map(({ at }) => {
           const [x, z] = this.freeSpot(at[0], at[1]);
@@ -357,6 +365,50 @@ export class Missions {
         break;
       }
     }
+  }
+
+  /**
+   * A photo was taken (F16): tick off every subject that is well framed —
+   * near the middle of the picture, close enough, not hidden behind a
+   * building — and in the right light or weather.
+   */
+  onPhoto(camera: THREE.Camera, cond: { night: boolean; snow: boolean; animals(species: string): THREE.Vector3[] }): void {
+    const run = this.active;
+    if (!run || run.def.type !== 'photo' || !run.shots) return;
+    const d = run.def;
+    const w = this.host.ctx.world;
+    const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
+    const framed = (p: THREE.Vector3, range: number): boolean => {
+      const dist = p.distanceTo(eye);
+      if (dist > range) return false;
+      const ndc = p.clone().project(camera);
+      if (ndc.z > 1 || Math.abs(ndc.x) > 0.65 || Math.abs(ndc.y) > 0.65) return false;
+      // Line of sight: walk the ray and stop short of the subject itself.
+      const steps = Math.min(120, Math.ceil(dist / 1.5));
+      for (let k = 1; k < steps - 3; k++) {
+        const q = eye.clone().lerp(p, k / steps);
+        if (q.y < terrainHeight(q.x, q.z) - 0.5 || w.colliders.pointInside(q)) return false;
+      }
+      return true;
+    };
+    let got = 0;
+    d.shots!.forEach((s, i) => {
+      if (run.shots![i]) return;
+      if (s.when === 'night' && !cond.night) return;
+      if (s.when === 'snow' && !cond.snow) return;
+      const range = s.range ?? (s.animal ? 45 : 160);
+      const pts = s.animal ? cond.animals(s.animal) : s.at ? [new THREE.Vector3(s.at[0], terrainHeight(s.at[0], s.at[1]) + (s.h ?? 3), s.at[1])] : [];
+      if (pts.some((p) => framed(p, range))) {
+        run.shots![i] = true;
+        got++;
+        this.host.toast(`📷 ${s.name} — a fine picture!`);
+      }
+    });
+    if (!got) {
+      const next = d.shots!.find((_, i) => !run.shots![i]);
+      if (next) this.host.toast(next.when === 'night' && !cond.night ? `${next.name} needs to be shot at night` : next.when === 'snow' && !cond.snow ? `${next.name} needs snow` : `Not quite — get ${next.name} near the middle of the frame`);
+    }
+    if (run.shots.every(Boolean)) this.complete(run);
   }
 
   /** Nearest point to (x, z) not inside a building (clues and suspects must be reachable). */
@@ -724,6 +776,12 @@ export class Missions {
       }
       case 'escort':
         return { text: `${d.objective}${timer}`, target: d.points[1] };
+      case 'photo': {
+        const i = run.shots?.findIndex((x) => !x) ?? -1;
+        const s = i >= 0 ? d.shots![i] : null;
+        const when = s?.when === 'night' ? ' (at night)' : s?.when === 'snow' ? ' (in snow)' : '';
+        return { text: `${d.objective} · ${run.shots?.filter(Boolean).length ?? 0}/${d.shots?.length ?? 0}${s ? ` · next: ${s.name}${when}` : ''}`, target: s?.at && Math.hypot(s.at[0], s.at[1]) < 500 ? s.at : null };
+      }
       case 'investigate': {
         const cs = run.case;
         if (!cs) return { text: d.objective, target: null };

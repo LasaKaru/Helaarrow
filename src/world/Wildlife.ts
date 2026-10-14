@@ -293,6 +293,11 @@ export class Wildlife {
     }
   }
 
+  /** Where every animal of a species is right now (photo missions). */
+  positionsOf(species: string): THREE.Vector3[] {
+    return this.animals.filter((a) => a.species === species).map((a) => a.pos.clone().setY(a.pos.y + 0.8));
+  }
+
   /** Nearest animal species within `r` metres (codex discoveries). */
   nearest(p: THREE.Vector3, r: number): Species | null {
     let best: Species | null = null;

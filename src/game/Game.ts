@@ -183,6 +183,8 @@ export class Game implements GameContext {
   /** 0..1: how far underground the light has dropped (caves). */
   private underground = 0;
   private inPool = false;
+  /** Night from the day/night clock alone (photo mode's own sky does not count). */
+  private clockNight = 0;
   private caveName: string | null = null;
   readonly progression = new Progression();
   readonly challenges = new Challenges();
@@ -2815,6 +2817,11 @@ export class Game implements GameContext {
   private capturePhoto(watermark: boolean): void {
     this.profile.add('photo');
     this.render();
+    this.missions.onPhoto(this.cam.camera, {
+      night: Math.max(this.clockNight, this.festivals.night) > 0.45,
+      snow: this.palette.snowCover > 0.5 || this.weather.mix.snow > 0.5,
+      animals: (sp) => this.wildlife?.positionsOf(sp) ?? [],
+    });
     const src = this.renderer.domElement;
     const out = document.createElement('canvas');
     out.width = src.width;
@@ -3697,6 +3704,7 @@ export class Game implements GameContext {
     const night = this.settings.dayCycle && this.state !== 'title'
       ? smoothstep(0.35, 0.95, Math.sin((this.time / 300) * TAU - Math.PI / 2) * 0.5 + 0.5) * 0.85
       : 0;
+    this.clockNight = night;
     // Caves (README §12.9): the light falls away as you walk in, and the lantern comes on.
     const cave = this.state === 'playing' ? this.world.caveAt(this.player.pos.x, this.player.pos.y, this.player.pos.z) : null;
     this.underground += ((cave ? cave.dark : 0) - this.underground) * Math.min(1, realDt * 2.5);
