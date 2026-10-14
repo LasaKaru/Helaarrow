@@ -67,7 +67,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   music.ts              Adaptive score rules: zone themes, cues, talas, phrases, stingers
   telemetry.ts          Opt-in report schema, scrubbing, validation, aggregate
   camerapath.ts         Trailer camera splines, HLC1 path codes, presets
-  weapons.ts            Weapon table (Kastane, Vel, Gada, Chakram), combos, heavies, damage, unlocks
+  weapons.ts            Weapon table (Kastane, Vel, Gada, Chakram, Shuriken, Katana, Woldo), combos, heavies, damage, unlocks
   outposts.ts           Outer-ring Yaksha camps and seeded ink shrines per zone
 
 server/
@@ -335,7 +335,7 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names.
 - **A new music cue or stinger:** add it to `shared/music.ts` (`CUES` mix, `talaFor`, `pickCue` priority or `STINGERS`) and call `audio.stinger(kind)` where it should play.
 - **A new analytics event:** add the name to `ANALYTICS_EVENTS` in `shared/telemetry.ts` (the server drops unknown names) and call `telemetry.track()`.
-- **A new weapon:** add it to `shared/weapons.ts` (combo, heavy, unlock level) and `WEAPON_ORDER`, a model in `characters/WeaponModels.ts`, and (if it needs a new move) a pose in `Humanoid.meleeArms`.
+- **A new weapon:** add it to `shared/weapons.ts` (combo, heavy, unlock level) and the end of `WEAPON_ORDER` (its index is the network id), a title in `shared/mastery.ts`, a model in `characters/WeaponModels.ts`, and (if it needs a new move) a pose in `Humanoid.meleeArms`.
 - **A new chapter or trial:** add a `Chapter` to `shared/story.ts` (trial goals take waves of `[grunts, throwers, brutes, masked]`); saves track chapters by id, so insert anywhere.
 - **A new camp:** add a `camp(...)` row to `shared/outposts.ts`.
 - **A new village:** add a `VillageDef` (zone, style, position, radius, house count) to `VILLAGES` in `shared/terrain.ts`, and a road to it in `ROADS`. The terrain flattens a pad for it (CPU and GLSL), `world/Village.ts` builds it, and villagers fill its spots; run `npm run test:browser` for parity.

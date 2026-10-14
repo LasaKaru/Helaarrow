@@ -411,7 +411,7 @@ export class Game implements GameContext {
       enemies: () => this.enemies.enemies.values(),
       ownerPos: (o) => (o === '' ? this.player.pos : this.remotes.get(o)?.pos ?? null),
       onHit: (t, e, pos, dir) => this.onThrownHit(t, e, pos, dir),
-      onDone: () => { this.player.thrownOut = false; },
+      onDone: (t) => { if (!t.def.expendable) this.player.thrownOut = false; },
       pvp: (t, p0, p1) => this.thrownPvp(t, p0, p1),
       thud: (p) => { this.audio.thud(); this.effects.dust(p, 4, 1.2); },
     });
@@ -2416,10 +2416,15 @@ export class Game implements GameContext {
   }
 
   private onThrow(def: WeaponDef, _sw: Swing, heavy: boolean, origin: THREE.Vector3, aim: THREE.Vector3): void {
-    const v = Thrown.velocity(def, origin, aim, heavy);
-    this.thrown.throw(def, origin, v, heavy, true, '');
-    this.player.thrownOut = true;
-    this.send({ k: 'throw', w: WEAPON_ORDER.indexOf(def.id), o: [origin.x, origin.y, origin.z], v: [v.x, v.y, v.z], h: heavy });
+    const v0 = Thrown.velocity(def, origin, aim, heavy);
+    // Shuriken leave the hand in a fan (wider for the heavy throw).
+    const n = def.volley ?? 1, spread = heavy ? 0.16 : 0.08;
+    for (let i = 0; i < n; i++) {
+      const v = v0.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - (n - 1) / 2) * spread);
+      this.thrown.throw(def, origin, v, heavy, true, '');
+      this.send({ k: 'throw', w: WEAPON_ORDER.indexOf(def.id), o: [origin.x, origin.y, origin.z], v: [v.x, v.y, v.z], h: heavy });
+    }
+    if (!def.expendable) this.player.thrownOut = true;
   }
 
   private onThrownHit(t: ThrownInfo, e: Yaksha, _pos: THREE.Vector3, dir: THREE.Vector3): void {
@@ -2442,7 +2447,7 @@ export class Game implements GameContext {
     const def = WEAPONS[WEAPON_ORDER[e.w]];
     const sw = def ? (e.s < 0 ? def.heavy : def.combo[e.s]) : null;
     if (!def || !sw) return;
-    this.remotes.get(id)?.playSwing(sw, def.id === 'gada' || def.id === 'vel');
+    this.remotes.get(id)?.playSwing(sw, def.id === 'gada' || def.id === 'vel' || !!def.twoHanded);
     const p = new THREE.Vector3(...e.p);
     if (sw.style === 'slam') this.effects.ring(p, sw.reach, 0x111111, 0.55);
     else this.effects.slash(p, Math.atan2(e.d[0], e.d[1]), sw.reach, sw.arc, 0x111111);

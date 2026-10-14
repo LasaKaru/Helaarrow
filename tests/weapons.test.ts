@@ -3,14 +3,24 @@ import { WEAPONS, WEAPON_ORDER, inSwing, levelScale, nextCombo, unlockedWeapons,
 import { ENEMIES, EnemyKind, MAX_HIT, arrowDamage } from '../shared/rules';
 
 describe('weapons', () => {
+  it('adds the eastern weapons at the end of the arsenal (F28)', () => {
+    expect(WEAPON_ORDER.slice(0, 5)).toEqual(['bow', 'kastane', 'chakram', 'vel', 'gada']);
+    for (const id of ['katana', 'woldo', 'shuriken'] as const) expect(WEAPON_ORDER).toContain(id);
+    expect(WEAPONS.woldo.combo[0].arc).toBeGreaterThan(WEAPONS.kastane.combo[0].arc);
+    expect(WEAPONS.katana.heavy!.lunge).toBeGreaterThan(10);
+    expect(WEAPONS.shuriken.expendable && WEAPONS.shuriken.flat).toBe(true);
+  });
+
   it('every melee/thrown weapon hits harder than a full-draw body arrow', () => {
     const arrow = arrowDamage({ ink: 0, draw: 1, perfect: false, head: false });
     for (const id of WEAPON_ORDER) {
       const w = WEAPONS[id];
       if (w.kind === 'bow') continue;
-      const best = Math.max(...w.combo.map((s) => weaponDamage({ weapon: id, swing: s, level: 1, crit: false })));
+      // A shuriken volley counts all its stars.
+      const n = w.volley ?? 1;
+      const best = Math.max(...w.combo.map((s) => weaponDamage({ weapon: id, swing: s, level: 1, crit: false }))) * n;
       expect(best, id).toBeGreaterThan(arrow * 0.85);
-      if (w.heavy) expect(weaponDamage({ weapon: id, swing: w.heavy, level: 1, crit: false }), id).toBeGreaterThan(ENEMIES[EnemyKind.Grunt].hp * 1.5);
+      if (w.heavy) expect(weaponDamage({ weapon: id, swing: w.heavy, level: 1, crit: false }) * n, id).toBeGreaterThan(ENEMIES[EnemyKind.Grunt].hp * 1.5);
     }
   });
 

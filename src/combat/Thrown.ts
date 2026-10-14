@@ -64,7 +64,7 @@ export class Thrown {
   static velocity(def: WeaponDef, origin: THREE.Vector3, aim: THREE.Vector3, heavy: boolean): THREE.Vector3 {
     const speed = (def.throwSpeed ?? 30) * (heavy ? 1.2 : 1);
     const d = new THREE.Vector3().subVectors(aim, origin);
-    if (def.id === 'chakram') return d.normalize().multiplyScalar(speed);
+    if (def.id === 'chakram' || def.flat) return d.normalize().multiplyScalar(speed);
     // Lob a little to counter gravity over the distance.
     const horiz = Math.hypot(d.x, d.z);
     const tFlight = horiz / speed;
@@ -90,10 +90,11 @@ export class Thrown {
       const prev = p.pos.clone();
       if (p.def.id === 'chakram') this.stepChakram(p, dt);
       else {
-        p.vel.y -= ARROW_GRAVITY * 0.8 * dt;
+        p.vel.y -= ARROW_GRAVITY * (p.def.flat ? 0.15 : 0.8) * dt;
         p.pos.addScaledVector(p.vel, dt);
-        // Point along the flight path.
-        p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.vel.clone().normalize());
+        // Point along the flight path (stars spin flat as they fly).
+        if (p.def.flat) p.mesh.rotation.set(Math.PI / 2, 0, p.life * 40);
+        else p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.vel.clone().normalize());
       }
       p.mesh.position.copy(p.pos);
       this.collide(p, prev);

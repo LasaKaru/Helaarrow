@@ -7,12 +7,18 @@
  *   Gada     — the war mace: slow, huge hits, ground-slam heavy, cracks masks
  *   Chakram  — a thrown ink ring that cuts through a line and flies back
  *
+ * and from the eastern provinces (F28):
+ *
+ *   Katana   — the Yamato sword: quick two-handed cuts, heavy is an iai dash
+ *   Woldo    — the Joseon crescent glaive: the widest sweeps of any weapon
+ *   Shuriken — iron throwing stars, three in a fan, thrown straight and fast
+ *
  * Tap the attack button for the combo, hold past `chargeTime` and release for
  * the heavy. Data and damage maths live here so tests can check the balance.
  */
 import { CRIT_MUL } from './rules';
 
-export type WeaponId = 'bow' | 'kastane' | 'vel' | 'gada' | 'chakram';
+export type WeaponId = 'bow' | 'kastane' | 'vel' | 'gada' | 'chakram' | 'katana' | 'woldo' | 'shuriken';
 export type WeaponKind = 'bow' | 'melee' | 'thrown';
 export type SwingStyle = 'slash' | 'backslash' | 'thrust' | 'overhead' | 'spin' | 'slam' | 'throw';
 
@@ -59,6 +65,15 @@ export interface WeaponDef {
   pierce?: number;
   /** Heavy hits break Sanni masks outright. */
   maskBreaker?: boolean;
+  /** Held in both hands (animation). */
+  twoHanded?: boolean;
+  /** Thrown weapons: flies straight (no lob), and how many leave the hand at once (fanned). */
+  flat?: boolean;
+  volley?: number;
+  /** Thrown weapons that don't come back: the hand is free again at once. */
+  expendable?: boolean;
+  /** Where it comes from (shown in the arsenal). */
+  origin?: string;
   /** Hero level that unlocks the weapon (a story reward can unlock it sooner). */
   level: number;
   text: string;
@@ -118,9 +133,43 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     level: 2, text: 'A razor ring of hardened ink. Cuts through a line of Yakshas and flies back to your hand.',
     metal: 0x2348e8, trim: 0xf2d22e,
   },
+  katana: {
+    id: 'katana', name: 'Katana', icon: '⚔️', kind: 'melee', damage: 70, chargeTime: 0.5, crit: 0.2, comboWindow: 0.45,
+    combo: [
+      sw('slash', 0.32, 0.4, 2.9, 75, 1),
+      sw('backslash', 0.32, 0.4, 2.9, 75, 1.1),
+      sw('overhead', 0.42, 0.45, 3, 45, 1.6, { knock: 6, stamina: 8 }),
+    ],
+    // Iai: a dashing draw-cut that crosses several metres in an instant.
+    heavy: sw('thrust', 0.5, 0.42, 3.4, 40, 3, { lunge: 16, knock: 6, stun: 0.6, stamina: 18 }),
+    twoHanded: true, origin: 'Yamato',
+    level: 7, text: 'The Yamato sword, folded a thousand times. Quick two-handed cuts that crit often; hold for an iai dash that cuts through a line.',
+    metal: 0xe8e6e0, trim: 0x1a1a1a,
+  },
+  woldo: {
+    id: 'woldo', name: 'Woldo', icon: '🌙', kind: 'melee', damage: 90, chargeTime: 0.55, crit: 0.05, comboWindow: 0.55,
+    combo: [
+      sw('slash', 0.55, 0.48, 3.9, 130, 1, { knock: 9, stamina: 9 }),
+      sw('backslash', 0.55, 0.48, 3.9, 130, 1.15, { knock: 9, stamina: 9 }),
+      sw('thrust', 0.5, 0.45, 4.3, 25, 1.5, { lunge: 4, knock: 10, stamina: 9 }),
+    ],
+    heavy: sw('spin', 0.8, 0.5, 4.4, 180, 2.4, { knock: 13, stun: 0.8, stamina: 22 }),
+    twoHanded: true, origin: 'Joseon',
+    level: 9, text: 'The crescent-moon glaive of the Joseon guard. The widest sweeps of any weapon keep a crowd at bay; hold for a whirling reap.',
+    metal: 0xd8d4c8, trim: 0xb5121b,
+  },
+  shuriken: {
+    id: 'shuriken', name: 'Shuriken', icon: '✴️', kind: 'thrown', damage: 34, chargeTime: 0.45, crit: 0.25, comboWindow: 0,
+    combo: [sw('throw', 0.24, 0.35, 0, 0, 1, { stamina: 4 })],
+    heavy: sw('throw', 0.32, 0.35, 0, 0, 1.6, { stamina: 10 }),
+    throwSpeed: 52, range: 40, pierce: 1, flat: true, volley: 3, expendable: true, origin: 'Yamato',
+    level: 4, text: 'Iron throwing stars from the hidden village of Iga. Three leave the hand at once, flat and fast; hold for a wider, harder fan.',
+    metal: 0x3a3a40, trim: 0xb5121b,
+  },
 };
 
-export const WEAPON_ORDER: WeaponId[] = ['bow', 'kastane', 'chakram', 'vel', 'gada'];
+/** Arsenal order; new weapons go on the end so network indices stay stable. */
+export const WEAPON_ORDER: WeaponId[] = ['bow', 'kastane', 'chakram', 'vel', 'gada', 'shuriken', 'katana', 'woldo'];
 
 export function weaponById(id: string): WeaponDef {
   return WEAPONS[id as WeaponId] ?? WEAPONS.bow;

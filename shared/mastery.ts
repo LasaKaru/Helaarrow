@@ -33,6 +33,9 @@ const WEAPON_TITLES: Record<WeaponId, string> = {
   chakram: 'Ring of Ink',
   vel: 'Spear of Murugan',
   gada: 'Mace of the Mountain',
+  shuriken: 'Shadow of Iga',
+  katana: 'Sword Saint',
+  woldo: 'Moon Reaper',
 };
 
 const INK_ICONS = ['🦴', '🔥', '💧', '🌙'];

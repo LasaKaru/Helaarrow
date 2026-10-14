@@ -1199,7 +1199,7 @@ export class Player {
         a.hitAt = next?.hitAt ?? 0.4;
         a.action = a.hitAt * (0.4 + 0.5 * this.charge);
       }
-      a.twoHanded = this.weapon === 'gada' || this.weapon === 'vel';
+      a.twoHanded = this.weapon === 'gada' || this.weapon === 'vel' || !!this.weaponDef.twoHanded;
     }
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;

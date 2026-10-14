@@ -74,6 +74,49 @@ export function buildWeapon(id: WeaponId): THREE.Group {
       const s = add(new THREE.ConeGeometry(0.014, 0.05, 4), trim, Math.cos(a) * 0.215, 0.17 + Math.sin(a) * 0.215, 0);
       s.rotation.z = a - Math.PI / 2;
     }
+  } else if (id === 'katana') {
+    // Cord-wrapped grip, a round tsuba and a long, gently curved blade.
+    add(new THREE.CylinderGeometry(0.02, 0.022, 0.26, 8), dark, 0, -0.05, 0);
+    for (let i = 0; i < 5; i++) add(new THREE.TorusGeometry(0.022, 0.004, 4, 8), trim, 0, -0.15 + i * 0.05, 0).rotation.x = Math.PI / 2;
+    add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 16), trim, 0, 0.09, 0);
+    add(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 8), toonUnique(0xc8a040), 0, 0.11, 0);
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.016, 0);
+    shape.quadraticCurveTo(-0.01, 0.5, 0.03, 0.92);
+    shape.lineTo(0.02, 1.0);
+    shape.quadraticCurveTo(0.028, 0.5, 0.018, 0);
+    shape.lineTo(-0.016, 0);
+    const blade = add(new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 12 }), metal, 0, 0.12, -0.003);
+    blade.rotation.y = Math.PI / 2;
+    // The hamon: a pale temper line along the edge.
+    add(new THREE.BoxGeometry(0.003, 0.7, 0.012), flat(0xffffff), 0, 0.5, 0.012);
+  } else if (id === 'woldo') {
+    // A long red-lacquered haft, a dragon-mouth collar and a broad crescent blade.
+    add(new THREE.CylinderGeometry(0.024, 0.026, 1.9, 8), toonUnique(0x7a1a14), 0, 0.3, 0);
+    add(new THREE.CylinderGeometry(0.036, 0.03, 0.1, 8), trim, 0, 1.26, 0);
+    const crescent = new THREE.Shape();
+    crescent.moveTo(0, 0);
+    crescent.quadraticCurveTo(0.2, 0.18, 0.12, 0.58);
+    crescent.quadraticCurveTo(0.06, 0.32, -0.05, 0.06);
+    crescent.lineTo(0, 0);
+    const b = add(new THREE.ExtrudeGeometry(crescent, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 1, curveSegments: 10 }), metal, 0, 1.3, -0.006);
+    b.rotation.y = Math.PI / 2;
+    add(new THREE.ConeGeometry(0.02, 0.08, 5), trim, 0, 1.34, -0.07).rotation.x = -Math.PI / 2;
+    add(new THREE.ConeGeometry(0.03, 0.08, 6), trim, 0, -0.68, 0).rotation.x = Math.PI;
+  } else if (id === 'shuriken') {
+    // A four-pointed iron star held between the fingers.
+    const star = new THREE.Shape();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, r = i % 2 === 0 ? 0.08 : 0.022;
+      if (i === 0) star.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    star.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.01, 0, Math.PI * 2, true);
+    star.holes.push(hole);
+    add(new THREE.ExtrudeGeometry(star, { depth: 0.006, bevelEnabled: false }), metal, 0, 0.08, -0.003);
+    add(new THREE.TorusGeometry(0.014, 0.003, 4, 10), trim, 0, 0.08, 0.004);
   }
   return g;
 }
@@ -85,6 +128,10 @@ export function buildProjectile(id: WeaponId): THREE.Group {
   if (id === 'chakram') {
     g.children.forEach((c) => c.position.y -= 0.17);
     g.scale.setScalar(1.4);
+  }
+  if (id === 'shuriken') {
+    g.children.forEach((c) => c.position.y -= 0.08);
+    g.scale.setScalar(1.8);
   }
   return g;
 }
