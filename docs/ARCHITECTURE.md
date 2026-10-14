@@ -104,12 +104,14 @@ src/
                         pagoda temple, Great Buddha Hall, keyhole tomb, Field of Swords, Fuji
     zones/joseon.ts     Gyeongbok Palace, Bulguksa-style temple and twin pagodas, Hwaseong
                         fortress, Cheomseongdae, dolmens, river bridges, jangseung, Seorak
-    Village.ts          Villages (gasshō, minka, choga, giwa houses; paddies or fields, well,
+    zones/anuradhapura.ts  Ruwanweli Seya and its elephant wall, Jetavana, Thuparama, Sri Maha Bodhi,
+                        Twin Ponds, Isurumuniya, Samadhi Buddha, Brazen Palace, the tank, Mihintale
+    Village.ts          Villages (gasshō, minka, choga, giwa, gama houses; paddies or fields, well,
                         water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
-    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok): streets, wall and
+    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala): streets, wall and
                         gatehouses, landmarks with viewpoint summits and hay carts, houses
                         (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material
