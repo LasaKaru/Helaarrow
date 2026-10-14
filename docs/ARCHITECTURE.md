@@ -28,6 +28,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
+  scrolls.ts            Challenge scroll levels: waves, rule twist, par times, star rating, milestones
   crafts.ts             Fishing catch tables, dishes and their costs, kiln positions, pottery grading
   champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
@@ -213,6 +214,7 @@ src/
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Archery.ts          Archery rounds: start gate / judge, hit scoring from arrow impacts, bests, leaderboards
+    Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
     Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards

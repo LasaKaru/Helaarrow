@@ -12,7 +12,14 @@ const dur = (ms: number): string => {
 };
 
 /** Challenges & leaderboards screen (README §16.2). */
-export function buildChallengesPanel(ch: Challenges, me: string, act: { close(): void; click(): void }): HTMLElement {
+export interface ChallengeExtras {
+  /** Your best on boards the challenge tracker does not keep (archery). */
+  bestFor?(board: BoardId): number | null;
+  /** Challenge scrolls and their stars (F22). */
+  scrolls?: { name: string; zone: string; rule: string; stars: number }[];
+}
+
+export function buildChallengesPanel(ch: Challenges, me: string, act: { close(): void; click(): void }, extras: ChallengeExtras = {}): HTMLElement {
   const root = h('div', { class: 'panel wide challenges-panel' });
   let board: BoardId = 'endless-daily';
   const boardBox = h('div', { class: 'board' });
@@ -20,7 +27,7 @@ export function buildChallengesPanel(ch: Challenges, me: string, act: { close():
     boardBox.innerHTML = '';
     boardBox.append(h('p', { class: 'small', text: 'Loading…' }));
     const b = ch.bests;
-    const mine = board === 'banish-weekly' ? b.weekBanish : board === 'endless-daily' ? b.waveToday : b.wave;
+    const mine = extras.bestFor?.(board) ?? (board === 'banish-weekly' ? b.weekBanish : board === 'endless-daily' ? b.waveToday : b.wave);
     void fetchBoard(board).then((r) => {
       boardBox.innerHTML = '';
       if (!r) {
@@ -50,7 +57,10 @@ export function buildChallengesPanel(ch: Challenges, me: string, act: { close():
       h('div', { class: 'chal-cols' },
         h('div', {},
           h('h3', { text: `Daily · resets in ${dur(untilReset(t, false))}` }), ...list.filter((v) => !v.weekly).map(row),
-          h('h3', { text: `Weekly · resets in ${dur(untilReset(t, true))}` }), ...list.filter((v) => v.weekly).map(row)),
+          h('h3', { text: `Weekly · resets in ${dur(untilReset(t, true))}` }), ...list.filter((v) => v.weekly).map(row),
+          extras.scrolls ? h('h3', { text: `Challenge scrolls · ${extras.scrolls.reduce((a, s) => a + s.stars, 0)} / ${extras.scrolls.length * 3} ★` }) : null,
+          ...(extras.scrolls ?? []).map((s) => h('div', { class: `chal${s.stars ? ' done' : ''}` },
+            h('div', { class: 'chal-text' }, h('b', { text: `${'★'.repeat(s.stars)}${'☆'.repeat(3 - s.stars)} ${s.name}` }), h('small', { text: `${s.zone} · ${s.rule}` }))))),
         h('div', {},
           h('div', { class: 'chips inv-tabs' }, ...BOARD_IDS.map((id) => h('button', { class: `btn chip${board === id ? ' on' : ''}`, onclick: () => { act.click(); board = id; render(); } }, BOARDS[id].name))),
           boardBox)),

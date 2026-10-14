@@ -122,6 +122,10 @@ import { Archery } from './Archery';
 import { Shrines } from './Shrines';
 import { Champions } from './Champions';
 import { Crafts } from './Crafts';
+import { Scrolls } from './Scrolls';
+import { SCROLLS, RULE_TEXT } from '../../shared/scrolls';
+import { ZONES } from '../../shared/zones';
+import { ARCHERY } from '../../shared/archery';
 import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
@@ -260,6 +264,7 @@ export class Game implements GameContext {
   shrines!: Shrines;
   champions!: Champions;
   crafts!: Crafts;
+  scrolls!: Scrolls;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -682,6 +687,7 @@ export class Game implements GameContext {
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
+    this.scrolls?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -900,6 +906,26 @@ export class Game implements GameContext {
     });
     this.scene.add(this.crafts.group);
     this.crafts.load(this.zone.id);
+    this.scrolls = new Scrolls({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      health: () => self.player.health,
+      maxHealth: () => self.player.maxHealth,
+      isCrow: () => self.player.isCrow,
+      downed: () => self.player.downed,
+      spawn: (kind, x, z, masked) => self.enemies.spawn(kind, x, z, -1, masked ? Math.floor(Math.random() * MASKS.length) : undefined).id,
+      alive: (id) => !!self.enemies.enemies.get(id)?.alive,
+      despawn: (id) => self.enemies.despawn(id),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+      },
+      get audio() { return self.audio; },
+    });
+    this.scene.add(this.scrolls.group);
+    this.scrolls.load(this.zone.id);
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -1699,6 +1725,7 @@ export class Game implements GameContext {
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
+    this.scrolls?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -2605,7 +2632,7 @@ export class Game implements GameContext {
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
     for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.champions.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -3483,6 +3510,9 @@ export class Game implements GameContext {
     this.menu.showCustom('challenges', buildChallengesPanel(this.challenges, this.player.name, {
       close: () => (fromTitle ? this.menu.show('title') : this.resume()),
       click: () => this.audio.ui(),
+    }, {
+      bestFor: (board) => ARCHERY.find((r) => r.board === board) ? this.archery.bestFor(ARCHERY.find((r) => r.board === board)!.id) : null,
+      scrolls: SCROLLS.map((s) => ({ name: s.name, zone: ZONES[s.zone].name, rule: RULE_TEXT[s.rule], stars: this.scrolls.stars(s.id) })),
     }));
   }
 
@@ -3920,6 +3950,7 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.shrines.update(dt);
     if (this.state === 'playing') this.crafts.update(dt);
+    if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
@@ -4245,6 +4276,7 @@ export class Game implements GameContext {
         ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.festivals.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
@@ -4455,7 +4487,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.archery.objective();
+    const contest = this.archery.objective() ?? this.scrolls.objective();
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
