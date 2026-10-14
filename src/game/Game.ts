@@ -7,6 +7,7 @@ import { World } from '../world/World';
 import { VehicleManager } from '../vehicles/VehicleManager';
 import { Vehicle, type VehiclePose } from '../vehicles/Vehicle';
 import { isMount } from '../vehicles/VehicleModels';
+import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
 import { CITIES, setTerrainZone, terrainNormal, ZoneId } from '../../shared/terrain';
@@ -431,6 +432,7 @@ export class Game implements GameContext {
     });
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
     this.player.inkCostMul = this.mastery.inkCost;
+    this.player.aimHit = (a, b) => this.enemies.raycast(a, b, new Set())?.t ?? null;
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const game = this;
     this.powers = new Powers({
@@ -2222,7 +2224,7 @@ export class Game implements GameContext {
     if (i.enemyId !== null) {
       if (i.local) {
         const crit = Math.random() < BASE_CRIT + this.player.skills.crit + this.mastery.weaponCrit.bow;
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1));
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum());
         this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
         this.hud.hitMarker(i.head);
         if (i.head) {
@@ -2400,7 +2402,7 @@ export class Game implements GameContext {
 
   private weaponHit(def: WeaponDef, sw: Swing, heavy: boolean, e: Yaksha, level: number, dir: THREE.Vector3): void {
     const crit = this.weaponCrit(def);
-    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] });
+    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) : 1) });
     this.lastStrike.set(e.id, [def.id]);
     // Mask-breaking heavies count as head blows so they crack Sanni masks.
     this.damageEnemy(e.id, dmg, 9, heavy && !!def.maskBreaker, dir);
@@ -3438,6 +3440,12 @@ export class Game implements GameContext {
     cam.lookAt(f);
   }
 
+  /** Mounted combat (F27): arrows loosed from a galloping mount hit harder. */
+  private momentum(): number {
+    const v = this.player.vehicle;
+    return v && canFightFrom(v.spec.kind) && v.speed > MOUNTED.gallop ? MOUNTED.arrowMomentum : 1;
+  }
+
   /** A banish counts toward the weapon and ink that landed it (F25). */
   private creditMastery(ids: MasteryId[]): void {
     for (const id of ids) {
@@ -4029,7 +4037,7 @@ export class Game implements GameContext {
       // Chase camera swings behind the vehicle when the player isn't looking around.
       this.lookIdle = Math.abs(look.x) + Math.abs(look.y) > 0.0005 ? 0 : this.lookIdle + realDt;
       const v = this.player.vehicle;
-      if (v && this.lookIdle > 0.8 && v.speed > 2) {
+      if (v && this.lookIdle > 0.8 && v.speed > 2 && !this.player.drawing) {
         const k = 1 - Math.exp(-3 * realDt);
         this.cam.yaw += Math.atan2(Math.sin(v.yaw - this.cam.yaw), Math.cos(v.yaw - this.cam.yaw)) * k;
         this.cam.pitch += (-0.18 - this.cam.pitch) * k;
@@ -4352,7 +4360,7 @@ export class Game implements GameContext {
       this.reviveT = 0;
       const k = p.vehicle.spec.kind;
       prompt = isMount(k)
-        ? `<b>[${this.keyFor('interact')}]</b> ${k === 'carriage' ? 'Climb down' : 'Dismount'} · <b>${this.keyFor('jump')}</b> rein in · <b>${this.keyFor('sprint')}</b> ${k === 'elephant' ? 'charge' : 'gallop'} · <b>${this.keyFor('melee')}</b> ${k === 'elephant' ? 'trumpet' : 'whinny'}`
+        ? `<b>[${this.keyFor('interact')}]</b> ${k === 'carriage' ? 'Climb down' : 'Dismount'} · <b>${this.keyFor('jump')}</b> rein in · <b>${this.keyFor('sprint')}</b> ${k === 'elephant' ? 'charge' : 'gallop'} · <b>${this.keyFor('melee')}</b> ${k === 'elephant' ? 'trumpet' : 'whinny'}${canFightFrom(k) ? ` · <b>${this.keyFor('draw')}</b> ${this.player.weapon === 'bow' ? 'loose' : 'strike'}` : ''}`
         : k === 'balloon'
         ? `<b>[${this.keyFor('interact')}]</b> Climb out · <b>${this.keyFor('jump')}</b> burner · <b>${this.keyFor('forward')}</b> drift · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> turn`
         : k === 'sloop'

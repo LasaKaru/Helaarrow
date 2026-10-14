@@ -1,3 +1,4 @@
+import { MOUNTED, MOUNTED_SWING, canFightFrom } from '../../shared/mounted';
 import * as THREE from 'three';
 import { weaponById, nextCombo, WEAPON_ORDER, type WeaponDef, type WeaponId, type Swing } from '../../shared/weapons';
 import { HeroModel } from '../characters/HeroModel';
@@ -87,6 +88,8 @@ export class Player {
   inkId: InkId = 0;
   /** Ink mastery (F25): cost multiplier per ink. */
   inkCostMul: number[] = [1, 1, 1, 1];
+  /** Fraction (0..1) along a segment where it first meets a Yaksha, if it does (set by the game). */
+  aimHit: ((a: THREE.Vector3, b: THREE.Vector3) => number | null) | null = null;
   isCrow = false;
   /** The vehicle being driven, if any. */
   vehicle: Vehicle | null = null;
@@ -257,7 +260,7 @@ export class Player {
   }
 
   private get drawTime(): number {
-    return DRAW_TIME / this.stats.drawSpeed;
+    return DRAW_TIME / this.stats.drawSpeed / (this.vehicle ? MOUNTED.drawSlow : 1);
   }
 
   get drawAmount(): number {
@@ -979,6 +982,10 @@ export class Player {
       }
       if (s > 60) s += 1.2;
     }
+    // Yakshas under the crosshair stop the ray too, so arrows converge on them rather than the ground
+    // behind (this matters most from the saddle, where the camera sits far back).
+    const hit = this.aimHit?.(origin, origin.clone().addScaledVector(dir, dist));
+    if (hit !== null && hit !== undefined && hit * dist > 2) dist *= hit;
     return origin.addScaledVector(dir, dist);
   }
 
@@ -1082,6 +1089,48 @@ export class Player {
     this.vel.copy(v.vel);
     this.grounded = true;
     cam.mode = 'vehicle';
+    if (canFightFrom(v.spec.kind)) this.updateMounted(dt, input, cam, on);
+  }
+
+  /** Mounted combat (F27): loose arrows or strike from the saddle toward the camera. */
+  private mountCool = 0;
+  private updateMounted(dt: number, input: InputLike, cam: CameraRig, on: boolean): void {
+    this.mountCool = Math.max(0, this.mountCool - dt);
+    this.aimHeld = on && input.isDown('aim');
+    cam.zoom = damp(cam.zoom, this.aimHeld || this.drawing ? 0.6 : 0, 8, dt);
+    if (on && input.pressed('weaponNext') && !this.drawing) this.cycleWeapon(1);
+    const def = this.weaponDef;
+    if (def.kind === 'bow') {
+      if (on && input.pressed('draw') && !this.drawing) {
+        this.drawing = true;
+        this.drawT = 0;
+        this.perfectCued = false;
+        this.ctx.audio.drawStart();
+      }
+      if (this.drawing) {
+        this.drawT += dt;
+        this.ctx.audio.drawUpdate(this.drawAmount);
+        if (!this.perfectCued && this.drawT >= this.drawTime) {
+          this.perfectCued = true;
+          this.ctx.audio.perfectWindow();
+        }
+        if (!on || !input.isDown('draw')) this.release(cam);
+      }
+      return;
+    }
+    if (!on || !input.pressed('draw') || this.mountCool > 0) return;
+    if (def.kind === 'thrown') {
+      if (this.thrownOut) return this.events.onMessage(`${def.name} is still in flight`);
+      const f = cam.flatForward(new THREE.Vector3());
+      this.events.onThrow(def, def.combo[0], false, this.pos.clone().setY(this.pos.y + 0.6).addScaledVector(f, 0.6), this.aimPoint(cam));
+    } else {
+      if (this.stamina < MOUNTED_SWING.stamina * 0.5) return this.events.onMessage('Too tired to swing — catch your breath');
+      this.stamina = Math.max(0, this.stamina - MOUNTED_SWING.stamina);
+      // Strike toward the camera: the rider leans out on that side of the mount.
+      this.events.onSwing(def, MOUNTED_SWING, false, this.pos.clone(), cam.flatForward(new THREE.Vector3()));
+    }
+    this.mountCool = MOUNTED.cooldown;
+    this.ctx.audio.swing();
   }
 
   get driving(): boolean {
@@ -1167,10 +1216,12 @@ export class Player {
     if (this.vehicle) {
       const v = this.vehicle;
       a.speed = 0;
-      a.upper = 'relaxed';
+      // Mounted archery (F27): the rider lets go of the reins to draw.
+      a.upper = this.aiming ? 'bow' : 'relaxed';
+      a.action = this.aiming ? this.drawAmount : 0;
       a.roll = -1;
       a.crouch = 0;
-      a.lookYaw = clamp(-v.steer * 0.4, -0.5, 0.5);
+      a.lookYaw = this.aiming ? 0 : clamp(-v.steer * 0.4, -0.5, 0.5);
       a.seated = { handL: v.chassisToWorld(v.spec.handL, this.seatL), handR: v.chassisToWorld(v.spec.handR, this.seatR) };
     } else {
       a.seated = null;

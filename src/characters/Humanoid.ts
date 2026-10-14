@@ -606,7 +606,7 @@ export class Humanoid {
       poleR = poleR.clone().lerp(new THREE.Vector3(0, -1, -0.3), w);
     }
 
-    if (inp.seated) {
+    if (inp.seated && inp.upper !== 'bow') {
       // Hands on the handlebar / steering wheel (given in world space).
       tL.copy(inp.seated.handL);
       this.chest.worldToLocal(tL);

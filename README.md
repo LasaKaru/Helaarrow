@@ -164,7 +164,7 @@ Giant colossi walk the horizon of every zone. Each zone has its own palette tint
 | Driving: throttle/steer · handbrake · boost · horn | WASD · Space · Shift · F | Sticks · A · L3 · RB |
 | First / third person · Shoulder swap | V · Tab | R3 · LB + R3 |
 | Stealth tools: whistle · throw a stone · pet (tap = send, hold = stay) | Y · U · O | Hold View + X · Y · B (tap View alone = map) |
-| Mounts: dismount · rein in · gallop/charge · whinny/trumpet | E · Space · Shift · F | X · A · L3 · RB |
+| Mounts: dismount · rein in · gallop/charge · whinny/trumpet · loose/strike | E · Space · Shift · F · LMB | X · A · L3 · RB · RT |
 | Harbour sloop: sail · steer · bow cannon | W · A/D · LMB | Left stick · RT |
 | Pause | Esc / P | Start |
 
@@ -237,6 +237,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Viewpoints and leaps of faith:** each city's tallest landmarks have a summit beam. Synchronise for XP, an eagle cry and a camera sweep (it also reveals the zone's shrines on the map), then jump: the dive steers you into the hay cart below with no fall damage.
 - **Crow-form flight**, a rideable **Nine Arch train**, and **vehicles**: tuk-tuk, jeep, motorbike, oruwa outrigger boat, hot-air balloon and the harbour sloop.
 - **Mounts:** horses that walk, trot and gallop, two-horse carriages and caparisoned elephants with a howdah that trample Yakshas, each with hoofbeats or footfalls.
+- **Mounted combat:** from a horse or an elephant the rider can fight. With the bow, hold to draw (a little slower than on foot) and aim with the camera while the mount keeps running; arrows loosed at a gallop hit 20% harder, and the chase camera stops swinging behind you while you draw. With the Kastane, Vel or Gada, press to strike a wide sweep on the side the camera faces, up to 60% harder at full gallop; the Chakram can be thrown from the saddle. Trampling still works, and yabusame is now ridden and shot for real. The crosshair ray now stops at Yakshas, so arrows converge on what you aim at even from the mount’s far camera.
 - **Ziplines and ledges:** slide down city ropes; hang from ledges and shimmy along them.
 - **Swimming** in rivers and lakes.
 - **Maps:** minimap, compass and a full world map with waypoints.
@@ -277,6 +278,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Procedural humanoid rig with IK, parkour poses, emotes; twelve heroes; wardrobe; skill trees and XP | ✅ |
 | Yakshas with Sanni masks, telegraphs, ink reactions; phased Wardens; the Colossus event | ✅ |
 | Eastern enemy families (Oni, Dokkaebi, Ghul, Naga, Migoi) with looks and traits | ✅ |
+| Mounted combat: archery and blade strikes from horses and elephants | ✅ |
 | Story chapters + cutscenes, tutorial, missions, festivals, wildlife, weather, day/night | ✅ |
 | Five vehicles, the harbour sloop, mounts (horse, carriage, elephant), train, crow flight, swimming, parkour | ✅ |
 | Inventory, gear upgrades, crafting, salvage, merchant | ✅ |

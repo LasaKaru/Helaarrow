@@ -26,6 +26,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   protocol.ts           Wire messages, validators, sanitisers, room meta
   masks.ts              Sanni-mask Yaksha variants and traits
   families.ts           eastern enemy families per zone: names, colours, head style, trait tuning
+  mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -170,7 +171,8 @@ src/
   player/
     Player.ts           Local controller: run/sprint/slide/jump/glide/dodge, parkour
                         (mantle, climb, wall-run, rolls), swimming, bow draw with perfect
-                        window, inks, crow flight, damage/downed, pose capture (kill-cam)
+                        window, inks, crow flight, mounted combat (updateMounted), damage/downed,
+                        pose capture (kill-cam)
     CameraRig.ts        Third/first-person camera: springs, shoulder swap, aim zoom,
                         collision pull-in, recoil, trauma shake
   vehicles/
