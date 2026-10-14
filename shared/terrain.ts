@@ -144,6 +144,12 @@ export const JOSEON = {
   fortress: [210, -150] as const,
   observatory: [110, 30] as const,
   dolmens: [-180, 240] as const,
+  /** Built on plinths over the natural ground (F9). */
+  guesthouse: [-250, 120] as const,
+  kimchi: [-205, 86] as const,
+  tomb: [80, -215] as const,
+  maskStage: [-240, 318] as const,
+  ssireum: [60, 340] as const,
 };
 
 /** Kingdom of Anuradhapura (ancient Sri Lanka): a great tank, white dagobas, the Bo tree, twin ponds, a rock temple. */

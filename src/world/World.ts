@@ -27,6 +27,7 @@ import { buildAngkor } from './zones/angkor';
 import { buildHimalaya } from './zones/himalaya';
 import { buildMargin } from './zones/margin';
 import { buildYamatoExtras } from './zones/yamato2';
+import { buildJoseonExtras } from './zones/joseon2';
 import { climateOf, freezes, type Season } from '../../shared/seasons';
 
 /**
@@ -78,7 +79,7 @@ export class World {
     else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
     else if (zone.id === ZoneId.Highlands) buildHighlands(this.kit);
     else if (zone.id === ZoneId.Yamato) { buildYamato(this.kit); buildYamatoExtras(this.kit); }
-    else if (zone.id === ZoneId.Joseon) buildJoseon(this.kit);
+    else if (zone.id === ZoneId.Joseon) { buildJoseon(this.kit); buildJoseonExtras(this.kit); }
     else if (zone.id === ZoneId.Anuradhapura) buildAnuradhapura(this.kit);
     else if (zone.id === ZoneId.SilkRoad) buildSilkRoad(this.kit);
     else if (zone.id === ZoneId.Angkor) buildAngkor(this.kit);

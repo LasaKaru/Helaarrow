@@ -118,6 +118,7 @@ src/
                         glacier, a recurring avalanche, the Windhorse Plateau
     zones/yamato2.ts    Yamato additions on levelled plinths (zones/plinth.ts): stone garden, hot springs
                         (kit.warmPools → Game heals the wader), bamboo path, ninja village, teahouse, sumo ring
+    zones/joseon2.ts    Joseon additions on plinths: hanok guesthouse, kimjang yard, royal tomb, mask-dance yard, ssireum ring
     zones/margin.ts     The Margin: floating paper islands (cyl colliders on their tops), paper updrafts
                         (kit.updrafts → World.updraftAt → Player lift), the Scribe's Desk, the Blank
                         Page; kit.sketchAt → Palette.sketch fades the world to pencil toward the edge
