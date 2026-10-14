@@ -371,6 +371,28 @@ export class GameAudio {
     }
   }
 
+  /** A single bell or singing-bowl note (puzzle shrines): `note` steps up a pentatonic scale. */
+  chime(note: number): void {
+    this.onCue?.('[Bell chimes]');
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const steps = [0, 2, 4, 7, 9, 12, 14];
+    const f = 392 * Math.pow(2, steps[note % steps.length] / 12);
+    const t = ctx.currentTime;
+    for (const [r, a] of [[1, 1], [2.0, 0.4], [3.01, 0.2]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f * r;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.08 * a, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / r);
+      o.connect(g).connect(this.sfx);
+      o.start(t);
+      o.stop(t + 2.4);
+    }
+  }
+
   /** A songbird phrase: quick chirps sweeping up and down. */
   private chirp(): void {
     const n = 2 + Math.floor(Math.random() * 4);

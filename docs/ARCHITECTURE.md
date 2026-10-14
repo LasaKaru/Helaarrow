@@ -28,6 +28,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
+  shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
   story.ts              Seven-act, 36-chapter campaign: steps (trials, counts, viewpoints,
@@ -123,6 +124,7 @@ src/
     zones/joseon2.ts    Joseon additions on plinths: hanok guesthouse, kimjang yard, royal tomb, mask-dance yard, ssireum ring
     zones/boats.ts      The Han ferry raft and Yamato's lantern barge (moving kit.platforms you ride), Khmer race boats
     zones/archery.ts    The archery ranges' targets (with colliders), track, pavilion and judges' stands
+    zones/shrines.ts    Puzzle shrines' stone parts with colliders (bell frames, brazier bowls, ink pillars, tablet)
     zones/margin.ts     The Margin: floating paper islands (cyl colliders on their tops), paper updrafts
                         (kit.updrafts → World.updraftAt → Player lift), the Scribe's Desk, the Blank
                         Page; kit.sketchAt → Palette.sketch fades the world to pencil toward the edge
@@ -208,6 +210,7 @@ src/
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Archery.ts          Archery rounds: start gate / judge, hit scoring from arrow impacts, bests, leaderboards
+    Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards
     Weather.ts          Weather director (follows shared schedule, lightning)
                         Game.updateSeason → Palette (snow/autumn/spring), World.setSeason (Foliage canopies,
                         frozen water as an ice platform), render/Snow.ts (snow caps on world props), InkPost

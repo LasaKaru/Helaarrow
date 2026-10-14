@@ -119,6 +119,7 @@ import { PhotoMode } from './PhotoMode';
 import { ColossusEvent, SEAL_ID } from './ColossusEvent';
 import { Festivals, PERAHERA_TARGET } from './Festivals';
 import { Archery } from './Archery';
+import { Shrines } from './Shrines';
 import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
@@ -254,6 +255,7 @@ export class Game implements GameContext {
   /** Co-op contracts from the city contract board (README §12.6). */
   bounties!: Bounties;
   archery!: Archery;
+  shrines!: Shrines;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -673,6 +675,7 @@ export class Game implements GameContext {
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.archery?.load(this.zone.id);
+    this.shrines?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -842,6 +845,24 @@ export class Game implements GameContext {
     });
     this.scene.add(this.archery.group);
     this.archery.load(this.zone.id);
+    this.shrines = new Shrines({
+      playerPos: () => self.player.pos,
+      toast: (t) => self.hud.toast(t),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      reward: (shards, item) => {
+        self.inventory.addShards(shards);
+        self.inventory.add(item, 1);
+        self.gainXp(XP.mission);
+      },
+      get effects() { return self.effects; },
+      get audio() { return self.audio; },
+    });
+    this.scene.add(this.shrines.group);
+    this.shrines.load(this.zone.id);
     this.allies = new Allies({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && self.settings.allies && !self.tutorial.active,
       zone: () => self.zone.id,
@@ -1604,6 +1625,7 @@ export class Game implements GameContext {
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.archery?.load(this.zone.id);
+    this.shrines?.load(this.zone.id);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
     this.ziplines?.load(this.world.city);
@@ -2044,6 +2066,7 @@ export class Game implements GameContext {
     if (!i.local) return;
     this.festivals.inkImpact(i.pos, i.ink);
     this.archery.onImpact(i.pos);
+    this.shrines.onImpact(i.pos, i.ink);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
       return;
@@ -3811,6 +3834,7 @@ export class Game implements GameContext {
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
     if (this.state !== 'title') this.bounties.update(dt);
     if (this.state === 'playing') this.archery.update(dt);
+    if (this.state !== 'title') this.shrines.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
     if (playing) {
@@ -4134,6 +4158,7 @@ export class Game implements GameContext {
       const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.festivals.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);

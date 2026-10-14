@@ -78,6 +78,7 @@ This repository contains a playable build. It runs in any WebGL2 browser and as 
   <img src="docs/screenshots/festival-obon.jpg" width="49%" alt="The Bon dance circling the yagura at Obon" />
   <img src="docs/screenshots/festival-lotus-lantern.jpg" width="49%" alt="The Lotus Lantern parade and its white elephant lantern" />
   <img src="docs/screenshots/defend-tanada.jpg" width="49%" alt="Palisades raised round Tanada Hamlet before the Yakshas come" />
+  <img src="docs/screenshots/shrine-five-directions.jpg" width="49%" alt="The Shrine of the Five Directions with its ink pillars lit" />
 </p>
 
 ### Quick start
@@ -186,6 +187,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Defend the village:** four headmen (Tanada, Hahoe, Wewa Gama, Shingkhar) give you three kits and four gaps to fill — raise a palisade to block a road or light a brazier that burns whatever walks past — then four waves come down the roads for the village hearth, the last led by a brute.
 - **Caravans:** four merchant runs along the trade roads — silk to Marakanda, salt down to Dzongkhar, pepper on the king’s elephants to Vijithapura, and mountain ginseng on the backs of Joseon’s bobusang peddlers to Hahoe. The caravan halts while bandits are on it and they spoil the cargo; you are paid for what arrives.
 - **Photo commissions:** four painters want pictures — Old Hokusai (the Golden Pavilion by night, the Floating Torii, the Sacred Mountain, a deer), Kim Hong-do (the ssireum ring, the mask-dance yard, the jar terrace, the Star-Gazing Tower), Painter Kalu (the Ruwanweli Seya under the moon, the Samadhi Buddha, Isurumuniya, a wild elephant) and Pema the thangka painter (the Tiger’s Nest, the Great Chorten in snow, a yak). Open photo mode (P) and capture; a subject counts when it is near the middle of the frame, close enough and not hidden behind a building, in the right light or weather.
+- **Puzzle shrines:** four shrines with a riddle on a stone tablet, solved with the bow. The Shrine of the Four Winds (Yamato) and the Shrine of the Singing Bowls (Himalaya): touch the stone to hear a melody, then strike the bells in the same order. The Shrine of the Five Directions (Joseon): feed each pillar the ink of its colour. The Shrine of the Sacred Fire (Anuradhapura): kindle all five lamps with Crimson before the first burns out. Each pays out once and stays lit.
 - **City life:** most townsfolk walk home after dark and come back at dawn; two lamplighters light the street lamps at dusk; umbrellas come out in the rain; every other day is market day. Distant townsfolk animate at a lower rate so busy cities stay smooth.
 - **Notoriety:** being spotted, letting an alarm bell ring or killing a guard who saw you raises your notoriety in that city (Known, Noticed, Wanted). Wanted posters go up, human City Watch and Red Quill patrols walk the ring street, and sentries notice you faster. Tear posters down, bribe the herald, wear a city cloak as a disguise or hire a crowd to blend into.
 - **City restoration:** a ledger in each plaza funds six projects (tavern, smithy, tailor, apothecary, honest watch, walls), each with a perk, a blue banner on the plaza and a coffer that pays out over time. Each city also sells its own gear set (Yeoman of the Watch, Harbour Pilot, Fog Detective, Ghillie of the Glen, Way of the Bow, Royal Archer of Joseon, Guard of the Moonstone, Caravan Guard, Temple Guardian, Archer of the High Passes) whose pieces unlock as the shops are restored.
@@ -293,6 +295,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Defend the village: build palisades and braziers, then hold the hearth through four waves; four villages | ✅ |
 | Caravan runs: pack horses, elephants and porters on four trade routes; reward scales with the cargo that arrives | ✅ |
 | Photo missions checked in photo mode: framing, distance, line of sight, night or snow; animals as subjects | ✅ |
+| Puzzle shrines: bell melodies, ink pillars, a sacred-fire brazier race | ✅ |
 | Yamato Province and the Joseon Valley; Kyōhana and Hanyang; villages, villagers and village roads; Tomoe and Seo-yeon; Act VII | ✅ |
 | Notoriety, disguises, distractions, alarm bells, human patrols; ziplines, chases; city side missions and restoration; gear sets | ✅ |
 | Townsfolk routines; mounts; Galle harbour boat combat; pet commands and outfits | ✅ |

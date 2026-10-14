@@ -30,6 +30,7 @@ import { buildYamatoExtras } from './zones/yamato2';
 import { buildJoseonExtras } from './zones/joseon2';
 import { buildHanFerry, buildLakeBarge, buildRaceBoats } from './zones/boats';
 import { buildArcheryRanges } from './zones/archery';
+import { buildShrines } from './zones/shrines';
 import { climateOf, freezes, type Season } from '../../shared/seasons';
 
 /**
@@ -90,6 +91,7 @@ export class World {
     else buildMeadows(this.kit);
     // Archery ranges (F12).
     buildArcheryRanges(this.kit, zone.id);
+    buildShrines(this.kit, zone.id);
     // The zone's secret city (README §12.5).
     this.city = buildCity(this.kit, CITIES[zone.id], cityHeight(zone.id));
     // Villages outside the walls (README §12.8).
