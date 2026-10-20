@@ -48,6 +48,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   festivalcrowd.ts      Festival crowds: sizes, route lining (clear of bends), gathering rings, fireworks timing (G6)
   crowdaudio.ts         Crowd sound: murmur and cheer levels from head counts, spot-sound ranges and timing (G7)
   militia.ts            Militia: volunteers per reputation tier, the ring round the banner, damage (G8)
+  regulars.ts           Named regulars: six story templates, names per city style, schedules, chapter gating (G9)
   demo.ts               The Steam demo: its lands and last chapter (F50)
   contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser
@@ -243,6 +244,7 @@ src/
     Spectators.ts       Onlookers (G5): gather at archery rounds and fights near towns; cheer, gasp, flee, leave
     FestivalCrowd.ts    Festival crowds (G6): hundreds of batched festival-goers, parade dancers, fireworks
     Militia.ts          Militia (G8): townsfolk spear-carriers and archers who hold siege banners with you
+    Regulars.ts         Named regulars (G9): street-graph routines, speech bubbles, chapter dialogs, saved progress
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
     Allies.ts           Recruited city allies following and fighting beside you (solo): bonds, abilities, revives, focus, the chosen companion

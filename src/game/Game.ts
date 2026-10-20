@@ -68,6 +68,8 @@ import { VillageLife } from './VillageLife';
 import { Spectators } from './Spectators';
 import { FestivalCrowd } from './FestivalCrowd';
 import { Militia } from './Militia';
+import { Regulars } from './Regulars';
+import { dayIndex } from '../../shared/civilians';
 import { militiaCount } from '../../shared/militia';
 import { festivalCrowdSize } from '../../shared/festivalcrowd';
 import { SPECTATE, arcSpots, ringSpots } from '../../shared/spectators';
@@ -318,6 +320,8 @@ export class Game implements GameContext {
   festivalCrowd!: FestivalCrowd;
   /** Townsfolk volunteers who hold the banner with you in sieges (G8). */
   militia!: Militia;
+  /** Three named townsfolk per city with routines and stories (G9). */
+  regulars!: Regulars;
   private militiaPhase = 'explore';
   private fightCalm = 0;
   private lastHealth = 0;
@@ -779,6 +783,24 @@ export class Game implements GameContext {
       level: () => self.progression.level(self.settings.hero),
     });
     this.scene.add(this.militia.group);
+    this.regulars = new Regulars({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      playerPos: () => self.player.pos,
+      resolve: (pos) => { self.world.colliders.resolve(pos, 0.35, 1.7); },
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      toast: (t) => self.hud.toast(t),
+      reward: (shards) => {
+        self.inventory.addShards(shards);
+        if (self.siege.mode === 'campaign') self.reputation?.earn('event');
+        self.audio.victory('discovery');
+      },
+      dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
+      day: () => dayIndex(self.time),
+    });
+    this.scene.add(this.regulars.group);
     this.civilians = new Civilians({
       get authority() { return self.authority; },
       playerYaw: () => self.player.yaw,
@@ -806,7 +828,7 @@ export class Game implements GameContext {
       },
       saved: (n) => {
         self.profile.add('saved', n);
-        if (self.siege.mode === 'campaign') self.reputation?.earn('saved', n);
+        if (self.siege.mode === 'campaign') { self.reputation?.earn('saved', n); self.regulars?.onRescue(n); }
         for (let i = 0; i < n; i++) self.story.onEvent('saved');
       },
       raidCue: (k) => {
@@ -2890,6 +2912,7 @@ export class Game implements GameContext {
     this.lastStrike.delete(e.id);
     if (strike && (by === this.localId || by === '') && !this.tutorial.active) this.creditMastery(strike);
     if ((by === this.localId || by === '') && this.spectators?.has('fight')) this.spectators.react('cheer', 'fight', 0.7);
+    if ((by === this.localId || by === '') && this.siege.mode === 'campaign') this.regulars?.onKill();
     if (by === this.localId || by === '') { this.allies?.onPlayerKill(); this.sides?.onKill(); this.clans?.earn('banish'); }
     this.effects.splat(e.pos, 1.3 * e.def.scale, e.kind === EnemyKind.Warden ? 0xb5121b : 0x111111);
     if (by === this.localId || by === '') this.hud.hitMarker(true, true);
@@ -3952,6 +3975,7 @@ export class Game implements GameContext {
     this.spectators.setStyle(this.world.city.def.style);
     this.festivalCrowd.clear();
     this.militia.setStyle(this.world.city.def.style);
+    this.regulars.load(this.world.city, this.zone.id * 131 + 17);
     this.militiaPhase = 'explore';
     this.festivalCrowd.setStyle(this.world.city.def.style);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
@@ -4909,6 +4933,7 @@ export class Game implements GameContext {
       this.festivalCrowd.update(dt, this.cam.camera.position);
       this.updateCrowdSound(dt);
       this.updateMilitia(dt);
+      this.regulars.update(dt, this.cam.camera.position);
     }
     if (playing) {
       this.stealth.update(dt);
@@ -5228,6 +5253,7 @@ export class Game implements GameContext {
       }
       const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? (this.siege.mode === 'campaign' ? this.regulars.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.festivals.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.gauntlet.interact(this.input.pressed('interact'), this.keyFor('interact'))
