@@ -36,7 +36,7 @@ export function buildCodexPanel(p: Profile, act: { close(): void; click(): void 
       }));
     }
     root.append(
-      h('div', { class: 'inv-head' }, h('h2', { text: 'Achievements & Lore Codex' }), h('div', { class: 'shards', text: `${t('Codex')} ${p.codexPercent}%` })),
+      h('div', { class: 'inv-head' }, h('h2', { text: 'Achievements & Codex' }), h('div', { class: 'shards', text: `${t('Codex')} ${p.codexPercent}%` })),
       tabs, body,
       h('div', { class: 'stack row-end' }, h('button', { class: 'btn primary', onclick: () => { act.click(); act.close(); } }, 'Done')));
     // Tabs rebuild the panel, so it translates itself (achievement and codex text are whole text nodes).

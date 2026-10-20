@@ -283,7 +283,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 
 **Presentation and platform**
 - **Adaptive soundtrack:** a procedural band (drone, pad, bansuri-style flute, plucked strings, Geta Bera drums, thalam cymbals) plays in each zone's scale. It follows the action through explore, night, combat, siege, boss, story, festival and war cues. Each secret city has its own theme (a Tudor lute dance, a harbour baila, a clockwork waltz, a pipe reel, a koto melody in the in scale, a gayageum sanjo), and suspicious sentries bring a held-breath stealth heartbeat instead of combat drums. Stingers mark waves, banners, level ups and discoveries.
-- **Languages (19):** English, Simplified and Traditional Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, Korean, Turkish, Italian, Ukrainian, Thai, Vietnamese, Sinhala, Tamil and Hindi, with Noto fonts for every script. The first launch follows the browser language. The story is translated too; each language downloads on demand. Lore codex entries are still English.
+- **Languages (19):** English, Simplified and Traditional Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, Korean, Turkish, Italian, Ukrainian, Thai, Vietnamese, Sinhala, Tamil and Hindi, with Noto fonts for every script. The first launch follows the browser language. The story and all the game's content are translated too: missions, quest-givers, investigation clues and alibis, achievements and every lore codex entry (1,387 strings per language). Each language downloads on demand.
 - **Performance:** LOD, impostors, dynamic resolution, quality presets and a loading screen with tips. Full gamepad support and a Steam Deck layout.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.
@@ -328,7 +328,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |
-| Localisation (19 languages); accessibility options | ✅ |
+| Localisation (19 languages, including the story, missions, achievements and lore codex); accessibility options | ✅ |
 | Melee and thrown weapons; damage rebalance and crits | ✅ |
 | Four-act campaign with trials and finale; 480 m zones with camps, shrines and fast travel | ✅ |
 | Opt-in error reporting and analytics | ✅ |
