@@ -124,6 +124,8 @@ export interface WorldSnapshot {
   wanted?: unknown;
   /** Duel or yabusame race state (F44). */
   duel?: unknown;
+  /** The host's play clock in seconds (G10): guests follow it, so crowds, market days and the day cycle match. */
+  clock?: number;
 }
 
 /** Largest damage a melee swing event may carry. */

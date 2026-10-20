@@ -49,6 +49,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   crowdaudio.ts         Crowd sound: murmur and cheer levels from head counts, spot-sound ranges and timing (G7)
   militia.ts            Militia: volunteers per reputation tier, the ring round the banner, damage (G8)
   regulars.ts           Named regulars: six story templates, names per city style, schedules, chapter gating (G9)
+  tracks.ts             Shared routes: hash-driven street-graph and road routes and clock-driven queues, identical for every player (G10)
   demo.ts               The Steam demo: its lands and last chapter (F50)
   contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser

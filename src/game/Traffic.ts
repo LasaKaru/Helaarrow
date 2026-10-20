@@ -4,8 +4,9 @@ import { HorseModel } from '../characters/HorseModel';
 import { OxModel } from '../characters/OxModel';
 import { toonUnique } from '../render/Materials';
 import { Figures, lowerShape } from './Figures';
-import { FLEE_RADIUS, RUN_SPEED, ROUTINE, civilianLook, outFraction, rng } from '../../shared/civilians';
-import { TRAFFIC, placeTraveller, pointAt, roadLength, roadLinks, stepTraveller, trafficKinds, type Link, type Traveller, type TravellerKind } from '../../shared/traffic';
+import { FLEE_RADIUS, civilianLook, outFraction, rng } from '../../shared/civilians';
+import { RoadTrack, hash01 } from '../../shared/tracks';
+import { TRAFFIC, placeTraveller, pointAt, roadLength, roadLinks, trafficKinds, type Link, type Traveller, type TravellerKind } from '../../shared/traffic';
 import type { CityStyle } from '../../shared/terrain';
 import type { PlayerLook } from '../../shared/protocol';
 
@@ -16,6 +17,8 @@ export interface TrafficHost {
   threats(x: number, z: number, r: number): THREE.Vector3[];
   night(): number;
   rain(): number;
+  /** The shared clock (G10): every player's travellers are where it says. */
+  clock(): number;
 }
 
 /** A cart, a horse, or a string of pack horses that goes with a traveller. */
@@ -38,6 +41,9 @@ interface Mover extends Traveller {
   rig: Rig | null;
   /** Carries a pingo: a shoulder pole with a basket at each end. */
   pingo: boolean;
+  /** The shared route (leaders only, G10) and how many seconds behind it this traveller has fallen by stopping. */
+  track: RoadTrack | null;
+  lag: number;
 }
 
 const PILGRIM: Partial<PlayerLook> = { top: '#f2efe6', skirt: '#f2efe6', legs: '#e8e4da' };
@@ -102,7 +108,7 @@ export class Traffic {
     this.rand = rng(seed * 31 + 17);
     const total = this.lengths.reduce((a, b) => a + b, 0);
     const robe = MONK_ROBES[style];
-    const kinds = trafficKinds(n, this.rand, !!robe);
+    const kinds = trafficKinds(n, rng(seed * 31 + 17), !!robe);
     const figs = new Figures(this.group, n * 2);
     this.figs = figs;
     let lead = -1;
@@ -117,12 +123,15 @@ export class Traffic {
       let at = this.rand() * total, road = 0;
       while (road < this.lengths.length - 1 && at > this.lengths[road]) at -= this.lengths[road++];
       const [lo, hi] = TRAFFIC.speed[kind];
+      // Each traveller is decided by its own index (G10), so smaller crowds are the same people, fewer of them.
+      const r = rng(seed * 6271 + i * 7919 + 3);
       const m: Mover = {
-        kind, road, s: at, dir: this.rand() < 0.5 ? 1 : -1, walk: lo + this.rand() * (hi - lo), speed: 0, pause: 0, dodge: 0, flee: 0,
-        phase: this.rand() * 6.28, x: 0, z: 0, yaw: 0, look, scale: look.height, lower: lowerShape(look),
-        lead: follow ? lead : -1, offset: follow ? (i - lead) * 1.5 : 0, rig: null, pingo: kind === 'walker' && this.rand() < 0.35,
+        kind, road, s: at, dir: r() < 0.5 ? 1 : -1, walk: lo + r() * (hi - lo), speed: 0, pause: 0, dodge: 0, flee: 0,
+        phase: r() * 6.28, x: 0, z: 0, yaw: 0, look, scale: look.height, lower: lowerShape(look),
+        lead: follow ? lead : -1, offset: follow ? (i - lead) * 1.5 : 0, rig: null, pingo: kind === 'walker' && r() < 0.35, track: null, lag: 0,
       };
       if (follow) m.walk = this.movers[lead].walk;
+      else m.track = new RoadTrack(this.lengths, this.links, Math.floor(hash01(seed, i, 41) * 2 ** 31), m.walk);
       m.rig = this.buildRig(kind, i);
       this.movers.push(m);
       figs.setLook(i * 2, look);
@@ -258,7 +267,7 @@ export class Traffic {
     if (!figs || !this.movers.length) return;
     this.frame++;
     const p = this.host.playerPos();
-    const pace = 1 + this.host.rain() * (ROUTINE.rainHurry - 1);
+    const clock = this.host.clock();
     // Fewer people on the roads at night; bands and strings stay together because followers come right after their leader.
     this.out = Math.round(this.movers.length * outFraction(this.host.night()));
     this.threatT -= dt;
@@ -269,8 +278,8 @@ export class Traffic {
     for (let i = 0; i < this.movers.length; i++) {
       const m = this.movers[i];
       const home = i >= this.out && (m.lead < 0 || m.lead >= this.out);
-      if (home || Math.hypot(m.x - p.x, m.z - p.z) > TRAFFIC.active) {
-        if (home) this.hideMover(i, m);
+      if (home) {
+        this.hideMover(i, m);
         continue;
       }
       if (m.lead >= 0) {
@@ -282,10 +291,18 @@ export class Traffic {
         m.speed = l.speed;
         m.phase += m.speed * dt * 2.4;
         m.flee = l.flee;
-      } else {
-        this.react(m, p);
-        const run = m.flee > 0 ? (m.kind === 'rider' ? 2.4 : m.rig ? 1.6 : RUN_SPEED / m.walk) : pace;
-        stepTraveller(m, this.links, this.lengths, dt, this.rand, run);
+      } else if (m.track) {
+        // Stopping (for the player, or for Yakshas) puts a traveller behind its shared route; it makes the time up after.
+        const halt = this.react(m, p);
+        if (halt) m.lag += dt;
+        else if (m.lag > 0) m.lag = Math.max(0, m.lag - dt * 0.5);
+        const at = m.track.at(clock - m.lag);
+        m.road = at.road;
+        m.s = at.s;
+        m.dir = at.dir;
+        const want = halt ? 0 : at.speed * (m.lag > 0 ? 1.5 : 1);
+        m.speed += (want - m.speed) * Math.min(1, dt * 4);
+        m.phase += m.speed * dt * 2.4;
       }
       if (m.flee > 0) m.flee -= dt;
       // Step aside for the player, then ease back to the travelling side.
@@ -299,28 +316,22 @@ export class Traffic {
     if (this.pingos) this.pingos.instanceMatrix.needsUpdate = true;
   }
 
-  /** Halt for a player in the way; flee or halt when Yakshas come near. */
-  private react(m: Mover, p: THREE.Vector3): void {
+  /** Should this traveller stop: a player in the way of a cart or horse, or Yakshas near (walkers cower, carters wait)? */
+  private react(m: Mover, p: THREE.Vector3): boolean {
     const hx = Math.sin(m.yaw), hz = Math.cos(m.yaw);
+    let halt = false;
     if (m.rig) {
       const dx = p.x - m.x, dz = p.z - m.z;
       const ahead = dx * hx + dz * hz, lateral = Math.abs(dx * hz - dz * hx);
       const reach = m.kind === 'cart' ? 4.6 : m.kind === 'rider' ? TRAFFIC.halt + 0.8 : TRAFFIC.halt;
-      if (ahead > 0 && ahead < reach && lateral < 1.6) m.pause = Math.max(m.pause, 0.4);
+      if (ahead > 0 && ahead < reach && lateral < 1.6) halt = true;
     }
     for (const t of this.threats) {
-      const dx = t.x - m.x, dz = t.z - m.z;
-      if (Math.hypot(dx, dz) > FLEE_RADIUS) continue;
-      if (m.kind === 'cart') {
-        // An ox will not be hurried: the carter just stops and waits it out.
-        m.pause = Math.max(m.pause, 1);
-        return;
-      }
-      if (m.flee <= 0 && dx * hx + dz * hz > 0) m.dir = m.dir > 0 ? -1 : 1;
-      m.flee = 4;
-      m.pause = 0;
-      return;
+      if (Math.hypot(t.x - m.x, t.z - m.z) > FLEE_RADIUS) continue;
+      m.flee = 1;
+      return true;
     }
+    return halt;
   }
 
   private hideMover(i: number, m: Mover): void {
@@ -349,7 +360,9 @@ export class Traffic {
     const rig = m.rig;
     if (!rig) {
       if (far) return;
-      figs.pose(i * 2, { x: m.x, y, z: m.z, yaw: m.yaw, scale: m.scale, lower: m.lower, swing });
+      // Yakshas near: crouch with hands over the head until they pass.
+      const cower = m.flee > 0 || (m.lead >= 0 && this.movers[m.lead].flee > 0);
+      figs.pose(i * 2, { x: m.x, y, z: m.z, yaw: m.yaw, scale: m.scale, lower: m.lower, swing: cower ? 0 : swing, bend: cower ? 0.8 : 0, arms: cower ? [-2.6, -2.6] : undefined });
       figs.hide(i * 2 + 1);
       if (this.pingos) {
         if (m.pingo) {

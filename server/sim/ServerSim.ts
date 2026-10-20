@@ -355,7 +355,7 @@ export class ServerSim {
     return {
       enemies: rows,
       sites: this.sites.map((s): SiteRow => ({ id: s.id, s: s.state, wave: s.wave })),
-      kills: this.kills, boss: this.boss, phase: this.phase, mode: this.mode, zone: this.zone,
+      kills: this.kills, boss: this.boss, phase: this.phase, mode: this.mode, zone: this.zone, clock: this.time,
     };
   }
 }

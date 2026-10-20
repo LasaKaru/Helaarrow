@@ -6,6 +6,7 @@ import { CROWD, stepAside, stepWalker, type Walker } from '../../shared/crowd';
 import { FLEE_RADIUS, MARKET, RUN_SPEED, ROUTINE, civilianLook, dayIndex, isGrandMarket, isMarketDay, outFraction, queueSpot, rng } from '../../shared/civilians';
 import { POSE } from '../../shared/emotes';
 import { SPECTATE, bowPose, cheerPose } from '../../shared/spectators';
+import { GraphTrack, hash01, queueAt, type TrackPose } from '../../shared/tracks';
 import type { CityInfo } from '../world/City';
 import type { PlayerLook } from '../../shared/protocol';
 
@@ -41,6 +42,13 @@ interface CrowdWalker extends Walker {
   cheer: number;
   thank: 0 | 1 | 2;
   thankT: number;
+  /** Its shared route (G10; standers have none) and whether it is walking back to it after a detour. */
+  track: GraphTrack | null;
+  rejoin: boolean;
+  /** Where a stander stands. */
+  sx: number;
+  sz: number;
+  syaw: number;
 }
 
 interface Queue {
@@ -57,6 +65,9 @@ interface Borrowed {
 }
 
 const _dir = new THREE.Vector3();
+const _tp: TrackPose = { x: 0, z: 0, yaw: 0, speed: 0 };
+/** Seconds a shopper haggles at the counter before the line moves up. */
+const QUEUE_EPOCH = 8;
 
 /**
  * The background crowd of a secret city (G1). All walkers of one city draw
@@ -81,7 +92,6 @@ export class Crowd {
   private queues: Queue[] = [];
   private market = false;
   private grand = false;
-  private refillT = 0;
 
   constructor(private readonly host: CrowdHost) {}
 
@@ -129,32 +139,28 @@ export class Crowd {
     // Groups gather round plazas, benches and doors; the stalls are kept clear for the market queues.
     const open = city.spots.filter((sp) => sp.kind !== 'stall');
     const spots = open.length ? open : city.nodes.map(([x, z]) => ({ x, z, yaw: 0, kind: 'plaza' as const }));
-    const standers = Math.round(normal * 0.3);
     this.queues = city.spots.filter((sp) => sp.kind === 'stall').map((st) => ({ stall: st, line: [], t: 0 }));
     for (let i = 0; i < count; i++) {
       const { look } = civilianLook(city.def.style, seed * 101 + 1000 + i);
-      const from = Math.floor(this.rand() * city.nodes.length);
-      const nbrs = this.adj[from];
-      const to = nbrs.length ? nbrs[Math.floor(this.rand() * nbrs.length)] : from;
-      const [ax, az] = city.nodes[from], [bx, bz] = city.nodes[to];
-      const t = this.rand();
+      // Each walker is decided by its own index alone (G10), so players with smaller crowds see the same people, fewer of them.
+      const r = rng(seed * 7919 + i * 104729 + 1);
+      const lane = (r() < 0.5 ? -1 : 1) * (0.5 + r() * 1.8), walk = 1.05 + r() * 0.6, phase = r() * 6.28;
+      const stand = hash01(seed, i, 99) < 0.3;
       const w: CrowdWalker = {
-        x: ax + (bx - ax) * t, z: az + (bz - az) * t, yaw: Math.atan2(bx - ax, bz - az), from, to,
-        lane: (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.8), walk: 1.05 + this.rand() * 0.6, speed: 0,
-        pause: this.rand() < 0.2 ? this.rand() * 5 : 0, phase: this.rand() * 6.28,
-        look, scale: look.height, lower: lowerShape(look), flee: 0, full: -1, home: false, stand: false, shop: -1, slot: 0, cheer: -1, thank: 0, thankT: 0,
+        x: city.def.x, z: city.def.z, yaw: 0, from: 0, to: 0, lane, walk, speed: 0, pause: 0, phase,
+        look, scale: look.height, lower: lowerShape(look), flee: 0, full: -1, home: false, stand, shop: -1, slot: 0, cheer: -1, thank: 0, thankT: 0,
+        track: stand ? null : new GraphTrack(city.nodes, this.adj, Math.floor(hash01(seed, i, 7) * 2 ** 31), walk, lane, [city.def.x, city.def.z]),
+        rejoin: false, sx: 0, sz: 0, syaw: 0,
       };
-      if (i < standers) {
+      if (stand) {
         // A ring of people facing the middle of their group.
         const sp = spots[Math.floor(i / 4) % spots.length];
-        const a = (i % 4) / 4 * Math.PI * 2 + this.rand() * 0.6;
-        const r = 1.1 + this.rand() * 0.7;
-        const ox = sp.kind === 'stall' || sp.kind === 'door' ? Math.sin(sp.yaw) * 2.2 : 0, oz = sp.kind === 'stall' || sp.kind === 'door' ? Math.cos(sp.yaw) * 2.2 : 0;
-        w.x = sp.x + ox + Math.sin(a) * r;
-        w.z = sp.z + oz + Math.cos(a) * r;
-        w.yaw = Math.atan2(sp.x + ox - w.x, sp.z + oz - w.z);
-        w.stand = true;
-        w.from = w.to = city.nodes.reduce((best, n, k) => (Math.hypot(n[0] - w.x, n[1] - w.z) < Math.hypot(city.nodes[best][0] - w.x, city.nodes[best][1] - w.z) ? k : best), 0);
+        const a = (i % 4) / 4 * Math.PI * 2 + r() * 0.6;
+        const rad = 1.1 + r() * 0.7;
+        const ox = sp.kind === 'door' ? Math.sin(sp.yaw) * 2.2 : 0, oz = sp.kind === 'door' ? Math.cos(sp.yaw) * 2.2 : 0;
+        w.x = w.sx = sp.x + ox + Math.sin(a) * rad;
+        w.z = w.sz = sp.z + oz + Math.cos(a) * rad;
+        w.yaw = w.syaw = Math.atan2(sp.x + ox - w.x, sp.z + oz - w.z);
       }
       this.walkers.push(w);
       figs.setLook(i, look);
@@ -191,7 +197,6 @@ export class Crowd {
     const near: number[] = [];
     this.walkers.forEach((w, i) => {
       if (w.home || Math.hypot(w.x - x, w.z - z) > r) return;
-      if (w.shop >= 0) this.leaveQueue(i);
       w.stand = false;
       w.flee = 0;
       w.cheer = -this.rand() * 0.6;
@@ -231,20 +236,16 @@ export class Crowd {
     this.group.visible = visible;
     if (!visible) return;
     const p = this.host.playerPos();
-    const rain = this.host.rain();
-    const pace = 1 + rain * (ROUTINE.rainHurry - 1);
     // Market days: queues at the stalls; every third one is a grand market and the whole town turns out.
     const day = dayIndex(this.host.clock());
     const night = this.host.night();
     const market = isMarketDay(day) && night < ROUTINE.nightHome;
     this.grand = market && isGrandMarket(day);
-    if (market !== this.market) {
-      this.market = market;
-      if (!market) this.closeMarket();
-    }
+    this.market = market;
     // Most people go home at night: the last walkers in the list stay in first.
     const outN = Math.round((this.grand ? this.walkers.length : this.normal) * outFraction(night));
-    if (this.market) this.runMarket(dt, outN);
+    const clock = this.host.clock();
+    this.assignQueues(clock, outN);
     // Yakshas near the city, looked up a few times a second.
     this.threatT -= dt;
     if (this.threatT <= 0) {
@@ -255,24 +256,23 @@ export class Crowd {
     for (let i = 0; i < this.walkers.length; i++) {
       const w = this.walkers[i];
       w.home = i >= outN;
-      if (w.home && w.shop >= 0) this.leaveQueue(i);
       if (w.home) {
         this.hide(i);
         continue;
       }
-      // Scatter from Yakshas: run on, away from the nearest one.
+      // Scatter from Yakshas: run on, away from the nearest one (a detour off the shared route).
       for (const t of this.threats) {
         if (Math.hypot(t.x - w.x, t.z - w.z) < FLEE_RADIUS) {
           if (w.flee <= 0) this.turnAway(w, t);
           w.flee = 4;
           w.pause = 0;
+          w.shop = -1;
           break;
         }
       }
       if (w.flee > 0) w.flee -= dt;
-      if (w.shop >= 0 && w.flee > 0) this.leaveQueue(i);
-      // Cheering, or coming up to say thank you, after the city is saved.
       if (w.cheer > -1 || w.thank > 0) {
+        // Cheering, or coming up to say thank you, after the city is saved.
         const dx = p.x - w.x, dz = p.z - w.z, dp = Math.hypot(dx, dz);
         const face = Math.atan2(dx, dz);
         if (w.thank === 1 && dp > SPECTATE.thankAt + 0.05) {
@@ -288,20 +288,33 @@ export class Crowd {
         w.yaw += Math.atan2(Math.sin(face - w.yaw), Math.cos(face - w.yaw)) * Math.min(1, dt * 5);
         if (w.thank === 2 && (w.thankT += dt) > SPECTATE.bow) w.thank = 0;
         if (w.cheer > -1 && (w.cheer += dt) > SPECTATE.cheer * 2) w.cheer = -1;
-        if (w.thank === 0 && w.cheer <= -1) w.pause = 1;
+        w.rejoin = true;
+      } else if (w.flee > 0) {
+        stepWalker(w, city.nodes, this.adj, dt, this.rand, RUN_SPEED / w.walk);
+        w.rejoin = true;
       } else if (w.shop >= 0) {
         this.queueStep(w, dt);
-        stepAside(w, p.x, p.z, CROWD.personal);
-      } else if (w.stand && w.flee > 0) {
-        // A group breaks up when Yakshas come: everyone takes to the streets.
-        w.stand = false;
-        const nb = this.adj[w.from] ?? [];
-        if (nb.length) w.to = nb[0];
+        w.rejoin = true;
+      } else if (w.stand) {
+        // Back to their group after a detour, then stand and chat.
+        if (w.rejoin && this.walkTo(w, w.sx, w.sz, w.walk * 1.5, dt)) w.rejoin = false;
+        if (!w.rejoin) {
+          w.speed = 0;
+          w.yaw += Math.atan2(Math.sin(w.syaw - w.yaw), Math.cos(w.syaw - w.yaw)) * Math.min(1, dt * 4);
+        }
+      } else if (w.track) {
+        // Everyone else follows their shared route (G10), catching up first after any detour.
+        const tp = w.track.at(clock, _tp);
+        if (w.rejoin && this.walkTo(w, tp.x, tp.z, w.walk * 1.7, dt)) w.rejoin = false;
+        if (!w.rejoin) {
+          w.x = tp.x;
+          w.z = tp.z;
+          w.speed = tp.speed;
+          if (tp.speed > 0) w.yaw += Math.atan2(Math.sin(tp.yaw - w.yaw), Math.cos(tp.yaw - w.yaw)) * Math.min(1, dt * 6);
+          w.phase += w.speed * dt * 2.4;
+        }
       }
-      if (w.shop >= 0 || w.cheer > -1 || w.thank > 0) { /* handled above */ } else if (!w.stand) {
-        stepWalker(w, city.nodes, this.adj, dt, this.rand, w.flee > 0 ? RUN_SPEED / w.walk : pace, w.flee > 0 ? undefined : [city.def.x, city.def.z]);
-        stepAside(w, p.x, p.z, CROWD.personal);
-      } else w.speed = 0;
+      stepAside(w, p.x, p.z, CROWD.personal);
       const d = Math.hypot(w.x - camera.x, w.z - camera.z);
       if (w.full >= 0) {
         this.hide(i);
@@ -329,7 +342,8 @@ export class Crowd {
   private turnAway(w: CrowdWalker, t: THREE.Vector3): void {
     const nodes = this.city!.nodes;
     const dn = (n: number): number => Math.hypot(nodes[n][0] - w.x, nodes[n][1] - w.z);
-    const at = dn(w.from) < dn(w.to) ? w.from : w.to;
+    // Off its route now, so start from whichever corner is nearest.
+    const at = nodes.reduce((b, _n, k) => (dn(k) < dn(b) ? k : b), 0);
     let best = at, bd = -1;
     for (const n of this.adj[at] ?? []) {
       const d = Math.hypot(nodes[n][0] - t.x, nodes[n][1] - t.z);
@@ -339,40 +353,49 @@ export class Crowd {
     w.to = best;
   }
 
-  /** Keep every stall's line topped up and move it along as shoppers finish. */
-  private runMarket(dt: number, outN: number): void {
+  /**
+   * Market queues from the clock (G10): the same customers stand in the same
+   * lines for every player, moving up one place every few seconds of haggling.
+   * Each stall draws on its own share of the walkers out today.
+   */
+  private assignQueues(clock: number, outN: number): void {
+    for (const q of this.queues) q.line = [];
+    for (const w of this.walkers) w.shop = -1;
+    if (!this.market || !this.queues.length) return;
     const want = this.grand ? MARKET.grandQueue : MARKET.queue;
-    for (const q of this.queues) {
-      const head = q.line[0];
-      if (head === undefined) continue;
-      const hw = this.walkers[head];
-      if (hw && Math.hypot(hw.x - queueSpot(q.stall, 0).x, hw.z - queueSpot(q.stall, 0).z) < 0.5) q.t -= dt;
-      if (q.t <= 0) this.leaveQueue(head);
-    }
-    this.refillT -= dt;
-    if (this.refillT > 0) return;
-    this.refillT = 1.5;
-    for (let s = 0; s < this.queues.length; s++) {
-      const q = this.queues[s];
-      while (q.line.length < want) {
-        // The nearest passer-by who is out walking joins the back of the line.
-        let best = -1, bd = 40;
-        const back = queueSpot(q.stall, q.line.length);
-        for (let i = 0; i < outN; i++) {
-          const w = this.walkers[i];
-          if (w.shop >= 0 || w.stand || w.flee > 0 || w.home) continue;
-          const d = Math.hypot(w.x - back.x, w.z - back.z);
-          if (d < bd) { bd = d; best = i; }
-        }
-        if (best < 0) break;
-        const w = this.walkers[best];
+    const day = dayIndex(clock);
+    const epoch = Math.floor((clock - day * ROUTINE.daySeconds) / QUEUE_EPOCH);
+    const pools: number[][] = this.queues.map(() => []);
+    for (let i = 0; i < outN; i++) if (!this.walkers[i].stand) pools[i % this.queues.length].push(i);
+    this.queues.forEach((q, s) => {
+      const pool = pools[s];
+      const { slots, coming } = queueAt(pool.length, want, epoch, s + day * 31);
+      slots.forEach((m, j) => {
+        const w = this.walkers[pool[m]];
+        if (w.flee > 0 || w.cheer > -1 || w.thank > 0) return;
         w.shop = s;
-        w.slot = q.line.length;
-        w.pause = 0;
-        if (q.line.length === 0) q.t = MARKET.haggle[0] + this.rand() * (MARKET.haggle[1] - MARKET.haggle[0]);
-        q.line.push(best);
+        w.slot = j;
+        q.line.push(pool[m]);
+      });
+      // The next customer walks up to wait behind the line.
+      if (coming >= 0) {
+        const w = this.walkers[pool[coming]];
+        if (w.flee <= 0 && w.cheer <= -1 && w.thank === 0) { w.shop = s; w.slot = want; }
       }
-    }
+    });
+  }
+
+  /** Walk straight toward a point; true on arrival. */
+  private walkTo(w: CrowdWalker, x: number, z: number, pace: number, dt: number): boolean {
+    const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
+    if (d < 0.4) return true;
+    w.speed = pace;
+    const step = Math.min(d, pace * dt);
+    w.x += (dx / d) * step;
+    w.z += (dz / d) * step;
+    w.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - w.yaw), Math.cos(Math.atan2(dx, dz) - w.yaw)) * Math.min(1, dt * 8);
+    w.phase += pace * dt * 2.4;
+    return false;
   }
 
   /** Walk straight to the place in line, then stand facing the counter. */
@@ -392,29 +415,6 @@ export class Crowd {
       w.speed = Math.max(0, w.speed - dt * 4);
       w.yaw += Math.atan2(Math.sin(spot.yaw - w.yaw), Math.cos(spot.yaw - w.yaw)) * Math.min(1, dt * 4);
     }
-  }
-
-  /** A shopper is done (or frightened off): back to the streets, and the line moves up. */
-  private leaveQueue(i: number): void {
-    const w = this.walkers[i];
-    const q = this.queues[w.shop];
-    if (!q) return;
-    const k = q.line.indexOf(i);
-    if (k >= 0) q.line.splice(k, 1);
-    q.line.forEach((wi, n) => { this.walkers[wi].slot = n; });
-    if (k === 0) q.t = MARKET.haggle[0] + this.rand() * (MARKET.haggle[1] - MARKET.haggle[0]);
-    w.shop = -1;
-    w.slot = 0;
-    const nodes = this.city!.nodes;
-    let near = 0, nd = Infinity;
-    nodes.forEach(([x, z], n) => { const d = Math.hypot(x - w.x, z - w.z); if (d < nd) { nd = d; near = n; } });
-    w.from = near;
-    w.to = (this.adj[near] ?? [near])[Math.floor(this.rand() * (this.adj[near]?.length || 1))] ?? near;
-  }
-
-  /** Market's over: everyone in line goes about their day. */
-  private closeMarket(): void {
-    for (const q of this.queues) for (const i of [...q.line]) this.leaveQueue(i);
   }
 
   private hide(i: number): void {

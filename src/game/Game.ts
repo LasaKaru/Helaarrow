@@ -746,6 +746,7 @@ export class Game implements GameContext {
     });
     this.scene.add(this.villagers.group);
     this.villageLife = new VillageLife({
+      clock: () => self.time,
       groundAt: (x, z) => self.world.heightAt(x, z),
       waterAt: (x, z) => self.world.waterAt(x, z),
       threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
@@ -868,6 +869,7 @@ export class Game implements GameContext {
       },
       night: () => self.palette.night,
       rain: () => self.weather.mix.rain,
+      clock: () => self.time,
     });
     this.scene.add(this.traffic.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
@@ -2461,6 +2463,8 @@ export class Game implements GameContext {
 
   private onWorld(w: WorldSnapshot): void {
     if (this.authority || this.loading) return;
+    // One clock for the room (G10): day, market days and every crowd's routes follow the host's.
+    if (typeof w.clock === 'number' && Number.isFinite(w.clock) && Math.abs(w.clock - this.time) > 1) this.time = w.clock;
     if (typeof w.zone === 'number' && w.zone !== this.zone.id && w.zone in ZoneId) {
       this.loadZone(w.zone as ZoneId);
       this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
@@ -5157,7 +5161,7 @@ export class Game implements GameContext {
         this.worldSendT -= realDt;
         if (this.worldSendT <= 0) {
           this.worldSendT = 1 / 12;
-          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id, war: this.war?.state, wanted: this.wanted?.state, duel: this.duel?.state });
+          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id, war: this.war?.state, wanted: this.wanted?.state, duel: this.duel?.state, clock: this.time });
         }
       }
     }

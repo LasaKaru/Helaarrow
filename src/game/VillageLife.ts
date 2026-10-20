@@ -16,6 +16,8 @@ export interface VillageLifeHost {
   /** Are Yakshas within `r` of a point? */
   threatNear(pos: THREE.Vector3, r: number): boolean;
   dayPhase(): number | null;
+  /** The shared clock (G10): farmers are at the same place in their row for every player. */
+  clock(): number;
 }
 
 type Kind = 'farmer' | 'kid' | 'washer' | 'fisher';
@@ -283,19 +285,14 @@ export class VillageLife {
         m.inside = true;
         m.speed = 0;
       } else if (m.kind === 'farmer') {
-        // Shuffle sideways along the row, planting as they go.
-        const lx = Math.cos(m.face), lz = -Math.sin(m.face);
-        m.x += lx * m.dir * VILLAGE_LIFE.shuffle * dt;
-        m.z += lz * m.dir * VILLAGE_LIFE.shuffle * dt;
-        m.work = [m.x, m.z];
-        if (this.rand() < dt * 0.08) m.dir = -m.dir;
+        // Shuffle sideways along the row and back, planting as they go — where in the row comes from the shared clock.
+        [m.x, m.z] = m.work = this.rowAt(m, this.host.clock());
         m.yaw = m.face;
         m.speed = 0;
       } else if (m.kind !== 'kid') {
         m.yaw = m.face;
         m.speed = 0;
       }
-      if (m.kind === 'farmer') this.keepInRow(m);
       this.draw(i, m, camera);
     }
     figs.commit();
@@ -308,11 +305,14 @@ export class VillageLife {
     return !m.inside && Math.hypot(m.work[0] - m.x, m.work[1] - m.z) < 0.5;
   }
 
-  /** A farmer turns back at the end of the row. */
-  private keepInRow(m: Member): void {
+  /** A farmer's place along their row at a clock time: back and forth at a shuffle, each starting at their own point. */
+  private rowAt(m: Member, clock: number): [number, number] {
     const lx = Math.cos(m.face), lz = -Math.sin(m.face);
-    const off = (m.x - m.row[0]) * lx + (m.z - m.row[1]) * lz;
-    if (Math.abs(off) > VILLAGE_LIFE.row) m.dir = off > 0 ? -1 : 1;
+    const period = (VILLAGE_LIFE.row * 4) / VILLAGE_LIFE.shuffle;
+    const u = (((clock / period + m.phase / 6.283) % 1) + 1) % 1;
+    // A triangle wave: out to one end of the row, back past the middle to the other, and home.
+    const along = VILLAGE_LIFE.row * (u < 0.25 ? u * 4 : u < 0.75 ? 2 - u * 4 : u * 4 - 4);
+    return [m.row[0] + lx * along, m.row[1] + lz * along];
   }
 
   private draw(i: number, m: Member, camera: THREE.Vector3): void {
