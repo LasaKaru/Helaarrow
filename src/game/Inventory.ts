@@ -120,19 +120,28 @@ export class Inventory {
     return def.use;
   }
 
+  /** Market prices (F37): set by the game's economy; half price / list price otherwise. */
+  sellPriceOf: (id: string) => number = (id) => Math.max(1, Math.floor((ITEMS[id]?.price ?? 0) / 2));
+  buyPriceOf: (id: string) => number = (id) => ITEMS[id]?.price ?? 0;
+  onSold: (id: string) => void = () => undefined;
+
   sell(id: string): boolean {
     const def = ITEMS[id];
-    if (!def || !this.remove(id, 1)) return false;
-    this.shards += Math.max(1, Math.floor(def.price / 2));
+    if (!def) return false;
+    const price = this.sellPriceOf(id);
+    if (!this.remove(id, 1)) return false;
+    this.shards += price;
+    this.onSold(id);
     this.changed();
     return true;
   }
 
   buy(id: string): boolean {
     const def = ITEMS[id];
-    if (!def || this.shards < def.price) return false;
+    const price = this.buyPriceOf(id);
+    if (!def || this.shards < price) return false;
     if (this.add(id, 1) > 0) return false;
-    this.shards -= def.price;
+    this.shards -= price;
     this.changed();
     return true;
   }

@@ -130,6 +130,7 @@ import { Rival } from './Rival';
 import { SideStories } from './SideStories';
 import { LorePages } from './LorePages';
 import { Home } from './Home';
+import { Economy } from './Economy';
 import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
@@ -289,6 +290,7 @@ export class Game implements GameContext {
   sides!: SideStories;
   lore!: LorePages;
   home!: Home;
+  economy!: Economy;
   /** Rested after a night in your own bed (F36): seconds of bonus XP left. */
   private restedT = 0;
   hints!: Hints;
@@ -1067,6 +1069,10 @@ export class Game implements GameContext {
     });
     this.scene.add(this.home.group);
     this.home.load(this.zone.id);
+    this.economy = new Economy(() => self.zone.id);
+    this.inventory.sellPriceOf = (id) => self.economy.sellPrice(id);
+    this.inventory.buyPriceOf = (id) => self.economy.buyPrice(id);
+    this.inventory.onSold = (id) => self.economy.sold(id);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
@@ -2839,7 +2845,7 @@ export class Game implements GameContext {
       click: () => this.audio.ui(),
       toast: (t) => this.hud.toast(t),
       weapons: { level: this.progression.level(this.settings.hero), owned: this.player.weapons, active: this.player.weapon, equip: (id) => this.player.equip(id) },
-    }, shop ? SHOP_STOCK : null));
+    }, shop ? SHOP_STOCK : null, { report: this.economy.report(), hint: (id) => this.economy.hint(id) }));
   }
 
   /** Spawn an enemy for a mission (routed to the authority in co-op). */

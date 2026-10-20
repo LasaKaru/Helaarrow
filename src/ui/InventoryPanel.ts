@@ -49,7 +49,7 @@ function itemCard(def: ItemDef, qty: number, selected: boolean, onClick: () => v
  * equip / use / sell, and a stats summary. Optional shop column when
  * standing at a reclaimed banner (the Scribe's merchant).
  */
-export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopStock: string[] | null): HTMLElement {
+export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopStock: string[] | null, market?: { report: string; hint(id: string): number }): HTMLElement {
   const root = h('div', { class: 'panel wide inventory' });
   let selected: string | null = null;
   let selectedFromShop = false;
@@ -137,7 +137,12 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
         buttons.push(h('button', { class: 'btn chip', onclick: () => { actions.click(); inv.equip(sel.id); render(); } }, 'Equip'));
       }
       if (owned && sel.use) buttons.push(h('button', { class: 'btn chip', onclick: () => { actions.click(); actions.use(sel.id); render(); } }, 'Use'));
-      if (owned) buttons.push(h('button', { class: 'btn chip', onclick: () => { actions.click(); inv.sell(sel.id); if (inv.count(sel.id) === 0) selected = null; render(); } }, `Sell (${Math.max(1, Math.floor(sel.price / 2))} ◆)`));
+      if (owned) {
+        // The living economy (F37): what this merchant pays today, and whether that is a good price.
+        const k = market?.hint(sel.id) ?? 1;
+        const tag = k >= 1.15 ? ' ▲' : k <= 0.85 ? ' ▼' : '';
+        buttons.push(h('button', { class: 'btn chip', title: market ? `×${k.toFixed(2)} of the usual price here today` : '', onclick: () => { actions.click(); inv.sell(sel.id); if (inv.count(sel.id) === 0) selected = null; render(); } }, `Sell (${inv.sellPriceOf(sel.id)} ◆${tag})`));
+      }
       if (owned && canSalvage(sel)) {
         const y = Object.entries(salvageYield(sel)).map(([m, n]) => `${n}${ITEMS[m]?.icon ?? ''}`).join(' ');
         buttons.push(h('button', { class: 'btn chip', onclick: () => { actions.click(); inv.salvage(sel.id); if (inv.count(sel.id) === 0) selected = null; render(); } }, `Salvage (${y})`));
@@ -146,7 +151,7 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
         buttons.push(h('button', { class: 'btn chip', onclick: () => { actions.click(); inv.unequipCharm(); render(); } }, 'Unequip'));
       }
     } else if (sel && selectedFromShop) {
-      buttons.push(h('button', { class: 'btn chip', onclick: () => { actions.click(); inv.buy(sel.id); render(); } }, `Buy (${sel.price} ◆)`));
+      buttons.push(h('button', { class: 'btn chip', onclick: () => { actions.click(); inv.buy(sel.id); render(); } }, `Buy (${inv.buyPriceOf(sel.id)} ◆)`));
     }
     const detail = sel
       ? h('div', { class: 'item-detail', style: `--rarity:${RARITY_COLOR[sel.rarity]}` },
@@ -163,6 +168,7 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
     const shop = shopStock
       ? h('div', { class: 'shop' },
         h('h3', { text: 'Scribe’s Merchant' }),
+        market ? h('p', { class: 'small market', text: market.report }) : null,
         h('div', { class: 'bag' }, ...shopStock.map((id) => {
           const def = ITEMS[id];
           return def ? itemCard(def, 1, selected === id && selectedFromShop, () => { actions.click(); selected = id; selectedFromShop = true; render(); }) : h('div');

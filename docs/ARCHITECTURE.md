@@ -33,6 +33,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   choices.ts            story choices: the three decisions, their options and lasting effects
   lore.ts               lore pages: 33 notebook pages, their landmarks and fixed spots
   home.ts               the player home: where it stands, its price, the rested bonus, saved state
+  economy.ts            living economy: goods kinds, regional demand, daily swing, glut and recovery, prices
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -232,6 +233,7 @@ src/
     SideStories.ts      Companion side stories: talk to the follower, count kills/stats, travel and Warden goals
     LorePages.ts        Lore page pickups on dry, open ground (codex-backed, zone bonus)
     Home.ts             The cottage: walls with door gap, trophies, shelves, lore frame, bed (sleep to dawn)
+    Economy.ts          Market state per zone (recent sales, decay) feeding Inventory sell/buy prices
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
