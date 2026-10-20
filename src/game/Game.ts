@@ -134,6 +134,7 @@ import { Economy } from './Economy';
 import { dayPhase } from '../../shared/routines';
 import { WorldEvents } from './WorldEvents';
 import { Reputation } from './Reputation';
+import { BossRaid } from './BossRaid';
 import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
@@ -296,6 +297,7 @@ export class Game implements GameContext {
   economy!: Economy;
   events!: WorldEvents;
   reputation!: Reputation;
+  bossRaid!: BossRaid;
   /** Rested after a night in your own bed (F36): seconds of bonus XP left. */
   private restedT = 0;
   hints!: Hints;
@@ -733,6 +735,7 @@ export class Game implements GameContext {
     this.tower?.load(this.zone.id);
     this.lore?.load(this.zone.id);
     this.home?.load(this.zone.id);
+    this.bossRaid?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -1116,10 +1119,47 @@ export class Game implements GameContext {
       fx: (at) => { self.effects.ring(at, 6, 0xf2c22e, 0.8); self.effects.dust(at, 18, 3); self.shake(0.3); },
     });
     this.scene.add(this.events.group);
+    this.bossRaid = new BossRaid({
+      get authority() { return self.authority; },
+      allowed: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.gauntlet.active && !self.tower.active
+        && ![...self.enemies.enemies.values()].some((e) => e.alive && e.kind === EnemyKind.Warden),
+      players: () => 1 + self.remotes.size,
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      freeSpot: (x, z) => self.rival.host.freeSpot(x, z),
+      spawnWarden: (x, z, bz) => {
+        self.enemies.bossZone = bz;
+        const e = self.enemies.spawn(EnemyKind.Warden, x, z, -1);
+        self.enemies.bossZone = null;
+        self.effects.spawnBeam(e.pos, 40, 2.4, 0xb5121b);
+        return e;
+      },
+      spawn: (kind, x, z, masked) => {
+        const e = self.enemies.spawn(kind, x, z, -1, masked ? Math.floor(Math.random() * MASKS.length) : undefined);
+        self.effects.spawnBeam(e.pos, 16, 1, 0xb5121b);
+        return e;
+      },
+      enemy: (id) => self.enemies.enemies.get(id) ?? null,
+      despawn: (e) => self.enemies.despawn(e.id),
+      send: (e) => self.send(e),
+      banner: (a, b) => self.hud.showBanner(a, b, 5),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+        self.gainXp(XP.victory);
+        self.audio.victory();
+      },
+      clock: () => Date.now(),
+      horn: () => self.audio.horn(),
+    });
+    this.scene.add(this.bossRaid.group);
+    this.bossRaid.load(this.zone.id);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
-      busy: () => self.missions.busy || !!self.events?.active || !!self.missions.active || self.tower.active || self.gauntlet.active || !!self.archery.objective() || !!self.festivals.kind
+      busy: () => self.missions.busy || !!self.events?.active || !!self.bossRaid?.active || !!self.missions.active || self.tower.active || self.gauntlet.active || !!self.archery.objective() || !!self.festivals.kind
         || self.civilians.raiding || self.notoriety.inCity() || !!self.player.vehicle || self.underground > 0,
       playerPos: () => self.player.pos,
       downed: () => self.player.downed,
@@ -1993,6 +2033,7 @@ export class Game implements GameContext {
     this.tower?.load(this.zone.id);
     this.lore?.load(this.zone.id);
     this.home?.load(this.zone.id);
+    this.bossRaid?.load(this.zone.id);
     this.lastStrike.clear();
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
@@ -2357,6 +2398,9 @@ export class Game implements GameContext {
         break;
       case 'contract':
         if (!this.authority) this.contracts.remote(e);
+        break;
+      case 'bossraid':
+        this.bossRaid.remote(e);
         break;
       case 'bounty':
         if (e.s === 'ask') this.bounties.ask(e.id);
@@ -4331,6 +4375,7 @@ export class Game implements GameContext {
     this.restedT = Math.max(0, this.restedT - dt);
     this.rival.update(dt);
     this.events.update(dt);
+    if (this.state === 'playing') this.bossRaid.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
@@ -4659,6 +4704,7 @@ export class Game implements GameContext {
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.gauntlet.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.tower.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.bossRaid.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
@@ -4873,7 +4919,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.rival.objective() ?? this.events.objective();
+    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective();
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
@@ -4886,7 +4932,7 @@ export class Game implements GameContext {
     // Boss bar.
     let boss: { name: string; hp: number } | null = null;
     for (const e of this.enemies.enemies.values()) {
-      if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.gauntlet.bossName() ?? this.tower.bossName() ?? this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
+      if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.gauntlet.bossName() ?? this.tower.bossName() ?? this.bossRaid.bossName() ?? this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
     if (!boss) boss = this.rival.bossBar();
     if (!boss) boss = this.contracts.bossBar();

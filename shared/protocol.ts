@@ -162,7 +162,9 @@ export type GameEvent =
   /** Co-op contracts (README §12.6): a partner takes one at the board (ask → host); the host starts it with the marks' enemy ids, then reports the end (b: both marks fell together). */
   | { k: 'bounty'; s: 'ask' | 'start' | 'done' | 'fail'; id: string; e?: number[]; b?: boolean }
   /** A player switched companion pet mid-session. */
-  | { k: 'pet'; p: PetId; o?: PetOutfit };
+  | { k: 'pet'; p: PetId; o?: PetOutfit }
+  /** Co-op boss raid (F41): a gong struck (ask), the boss up, the raid over. */
+  | { k: 'bossraid'; s: 'ask' | 'start' | 'end'; e?: number; won?: boolean };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -361,6 +363,12 @@ export function isGameEvent(e: unknown): e is GameEvent {
     case 'pet': {
       const a = e as Record<string, unknown>;
       return isPetId(a.p) && (a.o === undefined || isPetOutfit(a.o));
+    }
+    case 'bossraid': {
+      const a = e as Record<string, unknown>;
+      if (!['ask', 'start', 'end'].includes(a.s as string)) return false;
+      if (a.e !== undefined && !(isNum(a.e) && Number.isInteger(a.e) && a.e >= 0)) return false;
+      return a.won === undefined || typeof a.won === 'boolean';
     }
     default:
       return false;
