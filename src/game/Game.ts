@@ -64,6 +64,8 @@ import { crowdSize } from '../../shared/crowd';
 import { trafficCount } from '../../shared/traffic';
 import { Traffic } from './Traffic';
 import { VillageLife } from './VillageLife';
+import { Spectators } from './Spectators';
+import { SPECTATE, arcSpots, ringSpots } from '../../shared/spectators';
 import { DEMO } from '../platform/edition';
 import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
 import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
@@ -305,6 +307,11 @@ export class Game implements GameContext {
   villagers!: Villagers;
   /** Farmers, children, washers and fishers filling out every village (G4). */
   villageLife!: VillageLife;
+  /** Onlookers at fights near towns and at archery rounds (G5). */
+  spectators!: Spectators;
+  private fightCalm = 0;
+  private lastHealth = 0;
+  private archeryEndT = 0;
   stealth!: Stealth;
   pets!: Pets;
   contracts!: Contracts;
@@ -726,6 +733,15 @@ export class Game implements GameContext {
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
     });
     this.scene.add(this.villageLife.group);
+    this.spectators = new Spectators({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      threats: (x, z, r) => {
+        const out: THREE.Vector3[] = [];
+        for (const e of self.enemies.enemies.values()) if (e.alive && Math.abs(e.pos.x - x) < r && Math.abs(e.pos.z - z) < r) out.push(e.pos);
+        return out;
+      },
+    });
+    this.scene.add(this.spectators.group);
     this.civilians = new Civilians({
       get authority() { return self.authority; },
       playerYaw: () => self.player.yaw,
@@ -758,7 +774,7 @@ export class Game implements GameContext {
       },
       raidCue: (k) => {
         if (k === 'start') { self.audio.bell(6, 20); self.audio.horn(); self.audio.stinger('wave'); self.cityCheckpoint(self.player.pos.x, self.player.pos.z, 'Rescue raid'); self.hints.trigger('raid'); }
-        else if (k === 'won') { self.audio.bell(4, 20); self.audio.victory('banner'); self.story.onEvent('raid'); }
+        else if (k === 'won') { self.audio.bell(4, 20); self.audio.victory('banner'); self.story.onEvent('raid'); self.crowd.celebrate(self.player.pos.x, self.player.pos.z); self.civilians.celebrate(self.player.pos.x, self.player.pos.z, SPECTATE.celebrate); }
         else if (k === 'lost') self.audio.hurt();
         else self.audio.pickup();
       },
@@ -967,7 +983,12 @@ export class Game implements GameContext {
       gateOpen: () => !self.duel || (self.duel.kind === 'race' && self.duel.state.phase === 'fight' && self.duel.isDuelist(self.localId)),
       onFinish: (range, score) => {
         if (range.kind === 'yabusame') self.raceFinished(score);
+        // The onlookers cheer a good round, then drift off.
+        self.spectators.react('cheer', 'archery', score > 0 ? 1 : 0.2);
+        self.archeryEndT = 3.5;
       },
+      onStart: (range) => self.gatherArchery(range),
+      onHit: () => self.spectators.react('cheer', 'archery', 0.6),
       isCrow: () => self.player.isCrow,
       toast: (t) => self.hud.toast(t),
       banner: (a, b) => self.hud.showBanner(a, b, 4),
@@ -2831,6 +2852,7 @@ export class Game implements GameContext {
     const strike = this.lastStrike.get(e.id);
     this.lastStrike.delete(e.id);
     if (strike && (by === this.localId || by === '') && !this.tutorial.active) this.creditMastery(strike);
+    if ((by === this.localId || by === '') && this.spectators?.has('fight')) this.spectators.react('cheer', 'fight', 0.7);
     if (by === this.localId || by === '') { this.allies?.onPlayerKill(); this.sides?.onKill(); this.clans?.earn('banish'); }
     this.effects.splat(e.pos, 1.3 * e.def.scale, e.kind === EnemyKind.Warden ? 0xb5121b : 0x111111);
     if (by === this.localId || by === '') this.hud.hitMarker(true, true);
@@ -3761,6 +3783,60 @@ export class Game implements GameContext {
     }
   }
 
+  /** Onlookers line up behind the shooting line (or behind the yabusame boards) as an archery round starts (G5). */
+  private gatherArchery(range: { kind: string; targets: { x: number; z: number; yaw: number }[]; line?: [number, number] }): void {
+    const n = Math.round(SPECTATE.archery * Math.min(1.5, this.settings.crowdDensity));
+    if (n <= 0 || !range.targets.length) return;
+    const p = this.player.pos;
+    let spots: { x: number; z: number; yaw: number }[];
+    if (range.kind === 'yabusame') {
+      // Behind each board, looking back at the track.
+      spots = [];
+      range.targets.forEach((t, k) => {
+        const bx = -Math.sin(t.yaw), bz = -Math.cos(t.yaw), lx = Math.cos(t.yaw), lz = -Math.sin(t.yaw);
+        const per = Math.ceil(n / range.targets.length);
+        for (let i = 0; i < per; i++) {
+          const along = (i - (per - 1) / 2) * 1.3, back = 5 + (i % 2) * 1.2 + k * 0;
+          spots.push({ x: t.x + bx * back + lx * along, z: t.z + bz * back + lz * along, yaw: t.yaw });
+        }
+      });
+    } else {
+      const from = range.line ?? [p.x, p.z];
+      const cx = range.targets.reduce((a, t) => a + t.x, 0) / range.targets.length, cz = range.targets.reduce((a, t) => a + t.z, 0) / range.targets.length;
+      spots = arcSpots(from[0], from[1], Math.atan2(cx - from[0], cz - from[1]), n, SPECTATE.arc[0], SPECTATE.arc[1], this.zone.id);
+    }
+    this.archeryEndT = 0;
+    this.spectators.gather('archery', p, spots.filter((s) => this.world.waterAt(s.x, s.z) === null), false);
+  }
+
+  /** A fight near a town draws a ring of onlookers that follows it, cheers kills and gasps at your wounds (G5). */
+  private updateOnlookers(dt: number): void {
+    if (this.archeryEndT > 0 && (this.archeryEndT -= dt) <= 0) this.spectators.disperse('archery');
+    const p = this.player.pos;
+    const sp = this.spectators;
+    const ok = this.state === 'playing' && this.siege.mode === 'campaign' && !this.customMap && !this.cutscene.active && this.siege.phase !== 'siege' && !this.player.downed;
+    const city = this.world.city.def;
+    const nearTown = Math.hypot(p.x - city.x, p.z - city.z) < city.r + SPECTATE.town || this.world.villages.some((v) => Math.hypot(p.x - v.def.x, p.z - v.def.z) < v.def.r + SPECTATE.town);
+    let foe = false;
+    if (ok && nearTown) for (const e of this.enemies.enemies.values()) if (e.alive && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < SPECTATE.fightRange) { foe = true; break; }
+    if (foe) {
+      this.fightCalm = 0;
+      if (!sp.has('fight')) {
+        const n = Math.round(SPECTATE.fight * Math.min(1.5, this.settings.crowdDensity));
+        if (n > 0) sp.gather('fight', p, ringSpots(p.x, p.z, n, SPECTATE.ring[0], SPECTATE.ring[1], Math.floor(this.time)).filter((s) => this.world.waterAt(s.x, s.z) === null), true);
+        this.lastHealth = this.player.health;
+      } else sp.follow('fight', p);
+      // A heavy blow draws a gasp from the crowd.
+      if (this.lastHealth - this.player.health > 12) sp.react('gasp', 'fight', 0.8);
+      this.lastHealth = this.player.health;
+    } else if (sp.has('fight')) {
+      this.fightCalm += dt;
+      // The last Yaksha falls: one big cheer, then everyone goes back to their day.
+      if (this.fightCalm > SPECTATE.calm && this.fightCalm - dt <= SPECTATE.calm) sp.react('cheer', 'fight', 1);
+      if (this.fightCalm > SPECTATE.calm + SPECTATE.cheer + 0.5 || !ok) sp.disperse('fight');
+    }
+  }
+
   /** Fill the zone's secret city with its background crowd (G1), sized by the density setting and quality. */
   private loadCrowd(): void {
     const n = crowdSize(this.settings.crowdDensity, this.settings.quality);
@@ -3768,6 +3844,7 @@ export class Game implements GameContext {
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
     this.villageLife.load(this.world.villages, this.settings.crowdDensity, this.settings.quality, this.zone.id * 71 + 9);
+    this.spectators.setStyle(this.world.city.def.style);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
   }
 
@@ -4716,6 +4793,10 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.traffic.update(dt, this.cam.camera.position);
     if (this.state !== 'title') this.villagers.update(dt, this.cam.camera.position);
     if (this.state !== 'title') this.villageLife.update(dt, this.cam.camera.position);
+    if (this.state !== 'title') {
+      this.updateOnlookers(dt);
+      this.spectators.update(dt, this.cam.camera.position);
+    }
     if (playing) {
       this.stealth.update(dt);
       this.updateHints(dt);

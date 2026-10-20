@@ -5,6 +5,7 @@ import { Figures, lowerShape } from './Figures';
 import { CROWD, stepAside, stepWalker, type Walker } from '../../shared/crowd';
 import { FLEE_RADIUS, MARKET, RUN_SPEED, ROUTINE, civilianLook, dayIndex, isGrandMarket, isMarketDay, outFraction, queueSpot, rng } from '../../shared/civilians';
 import { POSE } from '../../shared/emotes';
+import { SPECTATE, bowPose, cheerPose } from '../../shared/spectators';
 import type { CityInfo } from '../world/City';
 import type { PlayerLook } from '../../shared/protocol';
 
@@ -36,6 +37,10 @@ interface CrowdWalker extends Walker {
   /** Market day: the stall it queues at (-1 none) and its place in the line (0 = at the counter). */
   shop: number;
   slot: number;
+  /** City saved (G5): seconds into cheering (-1 not), and thanking the archer (0 no, 1 walking up, 2 bowing). */
+  cheer: number;
+  thank: 0 | 1 | 2;
+  thankT: number;
 }
 
 interface Queue {
@@ -137,7 +142,7 @@ export class Crowd {
         x: ax + (bx - ax) * t, z: az + (bz - az) * t, yaw: Math.atan2(bx - ax, bz - az), from, to,
         lane: (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.8), walk: 1.05 + this.rand() * 0.6, speed: 0,
         pause: this.rand() < 0.2 ? this.rand() * 5 : 0, phase: this.rand() * 6.28,
-        look, scale: look.height, lower: lowerShape(look), flee: 0, full: -1, home: false, stand: false, shop: -1, slot: 0,
+        look, scale: look.height, lower: lowerShape(look), flee: 0, full: -1, home: false, stand: false, shop: -1, slot: 0, cheer: -1, thank: 0, thankT: 0,
       };
       if (i < standers) {
         // A ring of people facing the middle of their group.
@@ -176,6 +181,33 @@ export class Crowd {
     let n = 0;
     for (const w of this.walkers) if (!w.home && Math.hypot(w.x - x, w.z - z) < r) n++;
     return n;
+  }
+
+  /**
+   * The city is saved (G5): everyone near the archer stops to cheer, and the
+   * few nearest walk up to thank them with a bow. Returns how many cheer.
+   */
+  celebrate(x: number, z: number, r: number = SPECTATE.celebrate): number {
+    const near: number[] = [];
+    this.walkers.forEach((w, i) => {
+      if (w.home || Math.hypot(w.x - x, w.z - z) > r) return;
+      if (w.shop >= 0) this.leaveQueue(i);
+      w.stand = false;
+      w.flee = 0;
+      w.cheer = -this.rand() * 0.6;
+      near.push(i);
+    });
+    near.sort((a, b) => Math.hypot(this.walkers[a].x - x, this.walkers[a].z - z) - Math.hypot(this.walkers[b].x - x, this.walkers[b].z - z));
+    for (const i of near.slice(0, SPECTATE.thankers)) {
+      this.walkers[i].thank = 1;
+      this.walkers[i].cheer = -1;
+    }
+    return near.length;
+  }
+
+  /** Walkers cheering or thanking right now (tests). */
+  get celebrating(): { cheer: number; thank: number } {
+    return { cheer: this.walkers.filter((w) => w.cheer > -1).length, thank: this.walkers.filter((w) => w.thank > 0).length };
   }
 
   update(dt: number, camera: THREE.Vector3): void {
@@ -227,7 +259,25 @@ export class Crowd {
       }
       if (w.flee > 0) w.flee -= dt;
       if (w.shop >= 0 && w.flee > 0) this.leaveQueue(i);
-      if (w.shop >= 0) {
+      // Cheering, or coming up to say thank you, after the city is saved.
+      if (w.cheer > -1 || w.thank > 0) {
+        const dx = p.x - w.x, dz = p.z - w.z, dp = Math.hypot(dx, dz);
+        const face = Math.atan2(dx, dz);
+        if (w.thank === 1 && dp > SPECTATE.thankAt + 0.05) {
+          w.speed = w.walk;
+          const step = Math.min(dp - SPECTATE.thankAt, w.speed * dt);
+          w.x += (dx / dp) * step;
+          w.z += (dz / dp) * step;
+          w.phase += w.speed * dt * 2.4;
+        } else {
+          w.speed = 0;
+          if (w.thank === 1) { w.thank = 2; w.thankT = 0; }
+        }
+        w.yaw += Math.atan2(Math.sin(face - w.yaw), Math.cos(face - w.yaw)) * Math.min(1, dt * 5);
+        if (w.thank === 2 && (w.thankT += dt) > SPECTATE.bow) w.thank = 0;
+        if (w.cheer > -1 && (w.cheer += dt) > SPECTATE.cheer * 2) w.cheer = -1;
+        if (w.thank === 0 && w.cheer <= -1) w.pause = 1;
+      } else if (w.shop >= 0) {
         this.queueStep(w, dt);
         stepAside(w, p.x, p.z, CROWD.personal);
       } else if (w.stand && w.flee > 0) {
@@ -236,7 +286,7 @@ export class Crowd {
         const nb = this.adj[w.from] ?? [];
         if (nb.length) w.to = nb[0];
       }
-      if (w.shop >= 0) { /* moved above */ } else if (!w.stand) {
+      if (w.shop >= 0 || w.cheer > -1 || w.thank > 0) { /* handled above */ } else if (!w.stand) {
         stepWalker(w, city.nodes, this.adj, dt, this.rand, w.flee > 0 ? RUN_SPEED / w.walk : pace, w.flee > 0 ? undefined : [city.def.x, city.def.z]);
         stepAside(w, p.x, p.z, CROWD.personal);
       } else w.speed = 0;
@@ -254,6 +304,11 @@ export class Crowd {
       const far = d > CROWD.animate;
       if (far && (this.frame + i) % 3 !== 0) continue;
       this.pose(i, w, far ? 0 : Math.sin(w.phase) * Math.min(1, w.speed / 1.2) * (w.flee > 0 ? 0.9 : 0.5), !far && w.shop >= 0 && w.slot === 0 && w.speed < 0.2);
+      if (w.cheer >= 0 || w.thank === 2) {
+        const c = cheerPose(w.cheer % SPECTATE.cheer, i);
+        const bow = w.thank === 2 ? bowPose(w.thankT) : 0;
+        figs.pose(i, { x: w.x, y: this.host.groundAt(w.x, w.z) + (bow ? 0 : c.hop), z: w.z, yaw: w.yaw, scale: w.scale, lower: w.lower, swing: 0, arms: bow ? [-0.4, -0.4] : [c.arms, c.arms], bend: bow });
+      }
     }
     figs.commit();
   }
@@ -404,7 +459,7 @@ export class Crowd {
     a.crouch = 0;
     a.lookYaw = 0;
     // Standing about: chat in a group, or haggle at a stall.
-    const want = w.speed > 0.3 ? -1 : w.shop >= 0 ? (w.slot === 0 ? POSE.point : -1) : w.stand ? POSE.talk : -1;
+    const want = w.speed > 0.3 ? -1 : w.thank === 2 ? POSE.ayubowan : w.cheer >= 0 ? POSE.cheer : w.shop >= 0 ? (w.slot === 0 ? POSE.point : -1) : w.stand ? POSE.talk : -1;
     if (a.emote !== want) {
       a.emote = want;
       a.emoteT = 0;

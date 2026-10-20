@@ -367,6 +367,21 @@ export class Civilians {
     return this.civs.filter((c) => c.state !== 'hide' && c.state !== 'caged').length;
   }
 
+  /** The city is saved (G5): townsfolk near the archer stop, turn to them and cheer. Returns how many. */
+  celebrate(x: number, z: number, r: number): number {
+    let n = 0;
+    for (const c of this.civs) {
+      if ((c.state !== 'walk' && c.state !== 'idle') || Math.hypot(c.x - x, c.z - z) > r) continue;
+      c.state = 'idle';
+      c.spot = null;
+      c.yaw = Math.atan2(x - c.x, z - c.z);
+      c.pose = POSE.cheer;
+      c.t = 4 + this.rand() * 1.5;
+      if (n++ === 0) this.say(c, 'cheer', 2, 6);
+    }
+    return n;
+  }
+
   /** Townsfolk walking or standing within r metres (crowd blending, README §8.6). */
   crowdNear(x: number, z: number, r: number): number {
     let n = 0;

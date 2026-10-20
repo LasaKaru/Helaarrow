@@ -19,6 +19,9 @@ export interface ArcheryHost {
   gateOpen?(): boolean;
   /** A round ended with this score (0 when void). */
   onFinish?(range: ArcheryRange, score: number): void;
+  /** A round began, and a hit scored (onlookers, G5). */
+  onStart?(range: ArcheryRange): void;
+  onHit?(): void;
 }
 
 interface Round {
@@ -119,6 +122,7 @@ export class Archery {
     this.round = { range, t: range.time, score: 0, hits: range.targets.map(() => 0), shots: 0, lit: -1, litT: 0, started: true };
     if (range.kind === 'popup') this.raise();
     this.host.banner(range.title.toUpperCase(), range.kind === 'gungdo' ? `${range.arrows} arrows` : `${range.time} seconds`);
+    this.host.onStart?.(range);
   }
 
   private raise(): void {
@@ -188,6 +192,7 @@ export class Archery {
   private cheer(pos: THREE.Vector3): void {
     this.host.audio.pickup();
     this.host.effects.shardBurst(pos, 14, 3, 0xf2c22e);
+    this.host.onHit?.();
   }
 
   update(dt: number): void {
