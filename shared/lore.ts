@@ -1,0 +1,82 @@
+/**
+ * Lore pages (F35): loose pages of the Scribe's notebooks, blown across every
+ * zone. Three per zone lie near a landmark, glowing faintly on the ground.
+ * Each one found joins the codex; every page in a zone pays a bonus, and all
+ * thirty-three tell the story of how the scroll was written.
+ */
+import { CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+
+export interface LorePage {
+  id: string;
+  zone: ZoneId;
+  title: string;
+  text: string;
+  /** The landmark it lies near (a clear spot is found around it). */
+  near: readonly [number, number];
+}
+
+const C = (z: ZoneId): [number, number] => [CITIES[z].x, CITIES[z].z];
+
+export const LORE: readonly LorePage[] = [
+  // Bone Meadows
+  { id: 'meadow-1', zone: ZoneId.Meadows, near: [40, -40], title: 'First Light', text: 'I drew the meadow first because grass is forgiving. If a line goes wrong, call it wind.' },
+  { id: 'meadow-2', zone: ZoneId.Meadows, near: C(ZoneId.Meadows), title: 'The Watch Roll', text: 'Forty bows for Ravensmoor. I wrote their names myself, and never told them they were written.' },
+  { id: 'meadow-3', zone: ZoneId.Meadows, near: [-170, -230], title: 'Below the Meadow', text: 'Every page has a back. I put the catacombs there, so the meadow would have something to stand on.' },
+  // Lanka
+  { id: 'lanka-1', zone: ZoneId.Lanka, near: LANKA.sigiriya, title: 'The Lion Rock', text: 'A king built a palace on a rock and painted women on its face. I only had to copy him.' },
+  { id: 'lanka-2', zone: ZoneId.Lanka, near: C(ZoneId.Lanka), title: 'Sea Charts', text: 'I gave the island a pilot’s family because islands need someone who knows the way off them.' },
+  { id: 'lanka-3', zone: ZoneId.Lanka, near: [LANKA.bridgeX, LANKA.valleyZ], title: 'Nine Arches', text: 'A bridge with nine arches and no iron in it. Engineers said it would fall. It is still standing; so am I.' },
+  // World Wonders
+  { id: 'wonders-1', zone: ZoneId.Wonders, near: WONDERS.colosseum, title: 'Arena Sand', text: 'I drew the Colosseum empty. Crowds are the hardest thing to draw — every face wants its own story.' },
+  { id: 'wonders-2', zone: ZoneId.Wonders, near: WONDERS.taj, title: 'A Tomb for Love', text: 'Marble that changes colour with the hour. I spent a year on the reflection and a day on the building.' },
+  { id: 'wonders-3', zone: ZoneId.Wonders, near: WONDERS.pyramid, title: 'Nine Steps', text: 'Every step of the pyramid is a year I could not write. Akane counted them with me once.' },
+  // Northern Highlands
+  { id: 'north-1', zone: ZoneId.Highlands, near: HIGHLANDS.stones, title: 'Singing Stones', text: 'The stones sang because I had no music of my own. Isla’s pipes learned the tune before I did.' },
+  { id: 'north-2', zone: ZoneId.Highlands, near: HIGHLANDS.castle, title: 'The Grey Lady', text: 'Morwen asked me for an ending. I gave her mist instead. She has been angry about it ever since.' },
+  { id: 'north-3', zone: ZoneId.Highlands, near: HIGHLANDS.viaduct, title: 'The Viaduct', text: 'Twenty-one arches over a glen nobody lived in. I drew it so the trains would have somewhere beautiful to go.' },
+  // Yamato
+  { id: 'yamato-1', zone: ZoneId.Yamato, near: YAMATO.pavilion, title: 'Gold Leaf', text: 'I gilded the pavilion so it would never need a reflection. The lake gave it one anyway.' },
+  { id: 'yamato-2', zone: ZoneId.Yamato, near: YAMATO.inari, title: 'A Thousand Gates', text: 'One gate for every promise. I stopped counting at a thousand, and the fox went on counting for me.' },
+  { id: 'yamato-3', zone: ZoneId.Yamato, near: YAMATO.zen, title: 'Fifteen Stones', text: 'From anywhere in the garden you can see only fourteen. I hid the fifteenth on purpose, as I hid myself.' },
+  // Joseon
+  { id: 'joseon-1', zone: ZoneId.Joseon, near: JOSEON.palace, title: 'The Gate of Light', text: 'I gave the palace a gate made of light, then forgot to write who keeps the key.' },
+  { id: 'joseon-2', zone: ZoneId.Joseon, near: JOSEON.observatory, title: 'Star Tower', text: 'The astronomers counted the stars and found one too many. That one was my lamp, left burning.' },
+  { id: 'joseon-3', zone: ZoneId.Joseon, near: JOSEON.fortress, title: 'Iron Teeth', text: 'Bulgasari was a bedtime story. I should never have written down a story I could not finish.' },
+  // Anuradhapura
+  { id: 'anura-1', zone: ZoneId.Anuradhapura, near: ANURADHA.ruwanweli, title: 'The White Dome', text: 'My first city. I drew the great stupa as round as I could, because I wanted it to have no corners to hide in.' },
+  { id: 'anura-2', zone: ZoneId.Anuradhapura, near: ANURADHA.bodhi, title: 'The Old Tree', text: 'The Bo tree was already old when I drew it. I do not know who drew it first. I hope they forgive me.' },
+  { id: 'anura-3', zone: ZoneId.Anuradhapura, near: ANURADHA.samadhi, title: 'Two Apprentices', text: 'Two children sat under the stone Buddha and copied my letters. One copied them perfectly. One made them her own.' },
+  // Silk Road
+  { id: 'silk-1', zone: ZoneId.SilkRoad, near: SILK.caravanserai, title: 'Mulberry Bark', text: 'The paper makers of Marakanda taught me to make pages. I never paid them. I owe the whole road a debt.' },
+  { id: 'silk-2', zone: ZoneId.SilkRoad, near: SILK.oasis, title: 'The Noria', text: 'A wheel that lifts water and sings. I wrote it to drown out an argument I was losing.' },
+  { id: 'silk-3', zone: ZoneId.SilkRoad, near: SILK.buried, title: 'The Buried City', text: 'Akane left on the morning I chose. I buried a city to forget her face. Sandstorms keep digging it up.' },
+  // Angkor
+  { id: 'angkor-1', zone: ZoneId.Angkor, near: ANGKOR.wat, title: 'Five Towers', text: 'I carved the churning of the sea into the galleries. Gods and demons pulling the same rope. I knew which side I was on.' },
+  { id: 'angkor-2', zone: ZoneId.Angkor, near: ANGKOR.bayon, title: 'Four Faces', text: 'Every tower smiles in four directions so that nobody can sneak away unseen. Except me.' },
+  { id: 'angkor-3', zone: ZoneId.Angkor, near: ANGKOR.taprohm, title: 'The Roots', text: 'I let the jungle take the temple. Some stories end best when you stop holding them up.' },
+  // Himalaya
+  { id: 'himal-1', zone: ZoneId.Himalaya, near: HIMAL.chorten, title: 'Sunwise', text: 'Walk around the chorten with the sun, and the prayers wind up tight. Walk against it, and they come undone.' },
+  { id: 'himal-2', zone: ZoneId.Himalaya, near: HIMAL.dzong, title: 'The Sealed Scroll', text: 'I left a confession with the lamp-keepers and told them to give it only to the one I chose. I was a coward to the end.' },
+  { id: 'himal-3', zone: ZoneId.Himalaya, near: HIMAL.crystal, title: 'Thin Air', text: 'Up here the air is too thin for arguments. I came to stop arguing with myself. It did not work.' },
+  // The Margin
+  { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
+  { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },
+  { id: 'margin-3', zone: ZoneId.Margin, near: C(ZoneId.Margin), title: 'To Whoever Holds the Brush', text: 'If you are reading this, you found the last of my pages. The rest of the story is yours. Write it in black.' },
+];
+
+export const LORE_PER_ZONE = 3;
+/** Shards for finding every page in a zone. */
+export const LORE_ZONE_BONUS = 300;
+
+export function loreFor(zone: ZoneId): LorePage[] {
+  return LORE.filter((p) => p.zone === zone);
+}
+
+/** Deterministic offset from the landmark (18–26 m), so every player finds the page in the same place. */
+export function loreSpot(p: LorePage): [number, number] {
+  let h = 0;
+  for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const a = (h % 360) * (Math.PI / 180);
+  const r = 18 + (h % 9);
+  return [p.near[0] + Math.cos(a) * r, p.near[1] + Math.sin(a) * r];
+}
