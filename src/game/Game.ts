@@ -129,6 +129,8 @@ import { Tower } from './Tower';
 import { Rival } from './Rival';
 import { SideStories } from './SideStories';
 import { LorePages } from './LorePages';
+import { Home } from './Home';
+import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
 import { SIDE_ABILITY_BONUS } from '../../shared/sidestories';
@@ -286,6 +288,9 @@ export class Game implements GameContext {
   rival!: Rival;
   sides!: SideStories;
   lore!: LorePages;
+  home!: Home;
+  /** Rested after a night in your own bed (F36): seconds of bonus XP left. */
+  private restedT = 0;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -716,6 +721,7 @@ export class Game implements GameContext {
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
     this.lore?.load(this.zone.id);
+    this.home?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -1042,6 +1048,25 @@ export class Game implements GameContext {
     });
     this.scene.add(this.lore.group);
     this.lore.load(this.zone.id);
+    this.home = new Home({
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      colliders: () => self.world.colliders,
+      shards: () => self.inventory.shards,
+      spend: (n) => {
+        if (self.inventory.shards < n) return false;
+        self.inventory.addShards(-n);
+        return true;
+      },
+      count: (prefix) => self.inventory.bag.filter((st) => st.id.startsWith(prefix)).reduce((n, st) => n + st.qty, 0),
+      loreFound: (id) => self.profile.codex.has(`lore-${id}`),
+      sleep: () => self.sleepAtHome(),
+      banner: (a, b) => self.hud.showBanner(a, b, 5),
+      toast: (t) => self.hud.toast(t),
+    });
+    this.scene.add(this.home.group);
+    this.home.load(this.zone.id);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
@@ -1918,6 +1943,7 @@ export class Game implements GameContext {
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
     this.lore?.load(this.zone.id);
+    this.home?.load(this.zone.id);
     this.lastStrike.clear();
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
@@ -2679,6 +2705,7 @@ export class Game implements GameContext {
 
   private onVictory(): void {
     this.gainXp(XP.victory);
+    if (this.siege.mode === 'campaign') this.home.addTrophy(this.zone.id);
     this.profile.add('warden');
     this.audio.victory();
     this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
@@ -3569,6 +3596,17 @@ export class Game implements GameContext {
     cam.lookAt(f);
   }
 
+  /** Sleep in your own bed (F36): wake at dawn, healed, rested for a while. */
+  private sleepAtHome(): void {
+    const period = 300;
+    this.time = Math.ceil((this.time + 1) / period) * period + 8;
+    this.player.heal(this.player.maxHealth);
+    this.restedT = HOME.restedFor;
+    this.flash = Math.max(this.flash, 0.6);
+    this.hud.showBanner('A NIGHT AT HOME', `You wake at dawn, rested · +${Math.round((HOME.restedXp - 1) * 100)}% XP for ${HOME.restedFor / 60} minutes`, 4);
+    this.saveNow(true);
+  }
+
   /** A story choice (F34): ask it once per save, then carry out what was chosen. */
   private askChoice(chapter: string): void {
     const c = choiceFor(chapter);
@@ -3901,6 +3939,7 @@ export class Game implements GameContext {
   /** Hero XP (README §5.7): batched into one popup, level-ups announced. */
   gainXp(amount: number): void {
     if (amount <= 0 || this.state === 'title' || this.tutorial.active) return;
+    if (this.restedT > 0) amount = Math.round(amount * HOME.restedXp);
     const hero = this.settings.hero;
     const gained = this.progression.addXp(hero, amount);
     this.challenges.bump('xp', amount);
@@ -4235,6 +4274,8 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.lore.update(dt);
+    if (this.state !== 'title') this.home.update(dt);
+    this.restedT = Math.max(0, this.restedT - dt);
     this.rival.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
@@ -4567,6 +4608,7 @@ export class Game implements GameContext {
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
