@@ -128,6 +128,7 @@ import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
 import { Rival } from './Rival';
 import { SideStories } from './SideStories';
+import { LorePages } from './LorePages';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
 import { SIDE_ABILITY_BONUS } from '../../shared/sidestories';
@@ -284,6 +285,7 @@ export class Game implements GameContext {
   tower!: Tower;
   rival!: Rival;
   sides!: SideStories;
+  lore!: LorePages;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -713,6 +715,7 @@ export class Game implements GameContext {
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
+    this.lore?.load(this.zone.id);
     this.atmosphere = new Atmosphere({
       playerPos: () => self.player.pos,
       // City streets are paved slabs a little above the ground.
@@ -1014,6 +1017,31 @@ export class Game implements GameContext {
     });
     this.scene.add(this.tower.group);
     this.tower.load(this.zone.id);
+    this.lore = new LorePages({
+      playerPos: () => self.player.pos,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      // Dry, open ground: not inside a rock or building, not under a lake or river.
+      freeSpot: (x, z) => {
+        const free = (px: number, pz: number): boolean => {
+          const h = self.world.heightAt(px, pz);
+          const w = self.world.waterAt(px, pz);
+          return (w === null || h > w + 0.3) && !self.world.colliders.pointInside(new THREE.Vector3(px, h + 1, pz)) && !self.world.colliders.pointInside(new THREE.Vector3(px, h + 0.3, pz));
+        };
+        for (let r = 0; r < 44; r += 2) for (let a = 0; a < 16; a++) {
+          const px = x + Math.cos(a * 0.39 + r) * r, pz = z + Math.sin(a * 0.39 + r) * r;
+          if (free(px, pz)) return [px, pz];
+        }
+        return [x, z];
+      },
+      found: (id) => self.profile.codex.has(`lore-${id}`),
+      collect: (page) => self.profile.discover(`lore-${page.id}`),
+      reward: (shards) => self.inventory.addShards(shards),
+      banner: (a, b) => self.hud.showBanner(a, b, 6),
+      toast: (t) => self.hud.toast(t),
+      chime: () => self.audio.pickup(),
+    });
+    this.scene.add(this.lore.group);
+    this.lore.load(this.zone.id);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
@@ -1889,6 +1917,7 @@ export class Game implements GameContext {
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
+    this.lore?.load(this.zone.id);
     this.lastStrike.clear();
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
@@ -4205,6 +4234,7 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.lore.update(dt);
     this.rival.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.

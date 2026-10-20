@@ -31,6 +31,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   rival.ts              the rival archer: ranks, adaptive traits, stats, lines
   sidestories.ts        companion side stories: chapters, goals, bond gates, progress parser
   choices.ts            story choices: the three decisions, their options and lasting effects
+  lore.ts               lore pages: 33 notebook pages, their landmarks and fixed spots
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -228,6 +229,7 @@ src/
     Tower.ts            Ink Tower climbs (boons/curses feed applyRunMods and EnemyManager.curse via Game.activeCurses)
     Rival.ts            Akane's ambushes (EnemyManager archer/warded/wary flags fire arrows and adapt)
     SideStories.ts      Companion side stories: talk to the follower, count kills/stats, travel and Warden goals
+    LorePages.ts        Lore page pickups on dry, open ground (codex-backed, zone bonus)
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
