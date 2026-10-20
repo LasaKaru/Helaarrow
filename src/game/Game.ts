@@ -67,6 +67,8 @@ import { CROWD_AUDIO, cheerLevel, falloff, murmurLevel, nextIn } from '../../sha
 import { VillageLife } from './VillageLife';
 import { Spectators } from './Spectators';
 import { FestivalCrowd } from './FestivalCrowd';
+import { Militia } from './Militia';
+import { militiaCount } from '../../shared/militia';
 import { festivalCrowdSize } from '../../shared/festivalcrowd';
 import { SPECTATE, arcSpots, ringSpots } from '../../shared/spectators';
 import { DEMO } from '../platform/edition';
@@ -314,6 +316,9 @@ export class Game implements GameContext {
   spectators!: Spectators;
   /** Hundreds of festival-goers, parades and fireworks (G6). */
   festivalCrowd!: FestivalCrowd;
+  /** Townsfolk volunteers who hold the banner with you in sieges (G8). */
+  militia!: Militia;
+  private militiaPhase = 'explore';
   private fightCalm = 0;
   private lastHealth = 0;
   private archeryEndT = 0;
@@ -764,6 +769,16 @@ export class Game implements GameContext {
       boom: (near) => self.audio.firework(near),
     });
     this.scene.add(this.festivalCrowd.group);
+    this.militia = new Militia({
+      groundAt: (x, z, y) => self.world.groundAt(x, z, y),
+      resolve: (pos) => { self.world.colliders.resolve(pos, 0.35, 1.7); },
+      enemies: () => self.enemies.enemies.values(),
+      arrow: (o, v) => self.arrows.fire(o, v, 0, 1, false, false, false, 'ally'),
+      hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
+      bark: (pos, key, voice, speaker) => self.bark(key, pos, voice, speaker, 1, 6),
+      level: () => self.progression.level(self.settings.hero),
+    });
+    this.scene.add(this.militia.group);
     this.civilians = new Civilians({
       get authority() { return self.authority; },
       playerYaw: () => self.player.yaw,
@@ -3806,6 +3821,32 @@ export class Game implements GameContext {
   }
 
   /**
+   * Militia (G8): raise a banner at a corrupted site in a land that counts
+   * you a Friend and its townsfolk come from the nearest town to hold it with
+   * you; they cheer and go home when the site is won.
+   */
+  private updateMilitia(dt: number): void {
+    const phase = this.siege.phase;
+    const ok = this.state === 'playing' && this.siege.mode === 'campaign' && !this.net && !this.customMap && this.settings.allies && !this.tutorial.active;
+    if (phase === 'siege' && this.militiaPhase !== 'siege' && ok) {
+      const site = this.siege.activeSite();
+      const n = militiaCount(this.reputation.of(this.zone.id));
+      if (site && n > 0) {
+        // From whichever town is nearest the site.
+        const towns = [new THREE.Vector3(this.world.city.def.x, 0, this.world.city.def.z), ...this.world.villages.map((v) => new THREE.Vector3(v.def.x, 0, v.def.z))];
+        const town = towns.reduce((a, b) => (a.distanceTo(site.pos) < b.distanceTo(site.pos) ? a : b));
+        // Start them within sight of the site rather than across the map.
+        const from = site.pos.clone().add(town.clone().sub(site.pos).setY(0).normalize().multiplyScalar(Math.min(45, town.distanceTo(site.pos))));
+        this.militia.muster(site.pos, from, n);
+        this.hud.toast(`🛡️ ${n} townsfolk come to hold the banner with you`);
+      }
+    } else if (phase !== 'siege' && this.militiaPhase === 'siege') this.militia.standDown(true);
+    else if (!ok && this.militia.active) this.militia.standDown(false);
+    this.militiaPhase = phase;
+    this.militia.update(dt, this.cam.camera.position);
+  }
+
+  /**
    * Crowd sound (G7): the murmur follows how many people are near, a
    * cheering bed swells when they cheer, and now and then a stall keeper
    * calls, children laugh at play, or a temple gong carries across the land.
@@ -3910,6 +3951,8 @@ export class Game implements GameContext {
     this.villageLife.load(this.world.villages, this.settings.crowdDensity, this.settings.quality, this.zone.id * 71 + 9);
     this.spectators.setStyle(this.world.city.def.style);
     this.festivalCrowd.clear();
+    this.militia.setStyle(this.world.city.def.style);
+    this.militiaPhase = 'explore';
     this.festivalCrowd.setStyle(this.world.city.def.style);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
   }
@@ -4865,6 +4908,7 @@ export class Game implements GameContext {
       this.festivalCrowd.sync(this.festivals.crowdInfo(), this.festivals.lastStatus === 'done', festivalCrowdSize(this.settings.crowdDensity, this.settings.quality));
       this.festivalCrowd.update(dt, this.cam.camera.position);
       this.updateCrowdSound(dt);
+      this.updateMilitia(dt);
     }
     if (playing) {
       this.stealth.update(dt);
