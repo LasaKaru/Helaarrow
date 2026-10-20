@@ -271,7 +271,9 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
     } else if (def.style === 'stone') {
       // A Himalayan farmhouse: whitewashed stone walls that lean inwards, a timber top floor, firewood stacked along the roof edge.
       const w = 7.4, d = 6;
-      B.add(new THREE.CylinderGeometry((w / 2 - 0.3) * Math.SQRT2, (w / 2) * Math.SQRT2, 3.4, 4, 1), m.plaster, ...pos3(at(0, 0), y + 1.7), 0, yaw + Math.PI / 4, 0, 1, 1, d / w);
+      // A square frustum: turn the 4-sided cylinder to put its faces square, then stretch it to the plan (in that order, or it shears into a rhombus).
+      const walls = new THREE.CylinderGeometry((w / 2 - 0.3) * Math.SQRT2, (w / 2) * Math.SQRT2, 3.4, 4, 1).rotateY(Math.PI / 4).scale(1, 1, d / w);
+      B.add(walls, m.plaster, ...pos3(at(0, 0), y + 1.7), 0, yaw, 0);
       add(m.wood, 0, y + 4.4, 0, w - 0.6, 2, d - 0.5);
       for (let j = -1; j <= 1; j++) add(m.paper, j * 2, y + 4.4, (d - 0.5) / 2 + 0.04, 1.1, 1, 0.04);
       add(m.black, 0, y + 1.3, d / 2 - 0.12, 1.1, 2.2, 0.06);

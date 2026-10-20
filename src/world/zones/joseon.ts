@@ -11,7 +11,7 @@ const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
 
 interface JMats {
   red: THREE.MeshToonMaterial; green: THREE.MeshToonMaterial; plaster: THREE.MeshToonMaterial; tile: THREE.MeshToonMaterial;
-  tileDark: THREE.MeshToonMaterial; wood: THREE.MeshToonMaterial; granite: THREE.MeshToonMaterial; granitePale: THREE.MeshToonMaterial;
+  tileDark: THREE.MeshToonMaterial; wood: THREE.MeshToonMaterial; granite: THREE.MeshToonMaterial; granitePale: THREE.MeshToonMaterial; dolmen: THREE.MeshToonMaterial;
   brick: THREE.MeshToonMaterial; gold: THREE.MeshToonMaterial; bronze: THREE.MeshToonMaterial; water: THREE.MeshToonMaterial;
 }
 
@@ -19,7 +19,7 @@ function mats(k: ZoneKit): JMats {
   const t = (c: number, b = 0.15): THREE.MeshToonMaterial => k.palette.blend(toonUnique(c), c, 'stone', b);
   return {
     red: t(0xb8321e, 0.06), green: t(0x2f7a5a, 0.06), plaster: t(0xefe8dc, 0.12), tile: t(0x3c4046, 0.15), tileDark: t(0x2a2e34, 0.12),
-    wood: t(0x6a3a1e, 0.08), granite: t(0xb4aea2, 0.3), granitePale: t(0xd2ccc0, 0.3), brick: t(0x3a3a3c, 0.2), gold: k.mats.gold,
+    wood: t(0x6a3a1e, 0.08), granite: t(0xb4aea2, 0.3), granitePale: t(0xd2ccc0, 0.3), dolmen: t(0x8c8a82, 0.35), brick: t(0x3a3a3c, 0.2), gold: k.mats.gold,
     bronze: k.mats.bronze, water: k.mats.water,
   };
 }
@@ -38,7 +38,7 @@ export function buildJoseon(k: ZoneKit): void {
   buildTemple(k, m);
   buildFortress(k, m);
   buildObservatory(k, m);
-  buildDolmens(k);
+  buildDolmens(k, m);
   buildBridges(k, m);
   buildRoadside(k, m);
   buildHorizon(k);
@@ -286,7 +286,7 @@ function buildObservatory(k: ZoneKit, m: JMats): void {
 }
 
 // --- Dolmens -----------------------------------------------------------------------------------------------
-function buildDolmens(k: ZoneKit): void {
+function buildDolmens(k: ZoneKit, m: JMats): void {
   const [dx, dz] = JOSEON.dolmens;
   const r = rng(3000);
   for (let i = 0; i < 16; i++) {
@@ -298,15 +298,15 @@ function buildDolmens(k: ZoneKit): void {
     if (table) {
       // Northern table dolmen: two slab walls and a capstone on top.
       for (const s of [-1, 1]) {
-        k.batch.add(roughen(new THREE.BoxGeometry(cw * 0.7, 2, 0.5, 2, 2, 1), 0.08, i * 7 + s, 0.02), k.mats.rock, x + Math.cos(yaw) * s * cd * 0.3, y + 1, z - Math.sin(yaw) * s * cd * 0.3, 0, yaw + Math.PI / 2, 0);
+        k.batch.add(roughen(new THREE.BoxGeometry(cw * 0.7, 2, 0.5, 4, 3, 1), 0.12, i * 7 + s, 0.02), m.dolmen, x + Math.cos(yaw) * s * cd * 0.3, y + 1, z - Math.sin(yaw) * s * cd * 0.3, 0, yaw + Math.PI / 2, 0);
       }
-      k.batch.add(roughen(new THREE.BoxGeometry(cw, ct, cd, 3, 1, 2), 0.15, i * 7 + 3, 0.04), k.mats.rock, x, y + 2 + ct / 2, z, 0, yaw, 0);
+      k.batch.add(roughen(new THREE.BoxGeometry(cw, ct, cd, 5, 2, 4), 0.24, i * 7 + 3, 0.04), m.dolmen, x, y + 2 + ct / 2, z, 0, yaw, 0);
       k.colliders.add({ kind: 'box', x, z, hx: cw / 2, hz: cd / 2, yaw, y0: y + 1.8, y1: y + 2 + ct });
       for (const s of [-1, 1]) k.colliders.add({ kind: 'box', x: x + Math.cos(yaw) * s * cd * 0.3, z: z - Math.sin(yaw) * s * cd * 0.3, hx: 0.3, hz: cw * 0.35, yaw: yaw + Math.PI / 2, y0: y - 1, y1: y + 2 });
     } else {
       // Southern go-board dolmen: a great capstone on low supporting stones.
-      for (let j = 0; j < 4; j++) k.batch.add(new THREE.DodecahedronGeometry(0.45, 0), k.mats.rock, x + randRange(r, -cw * 0.3, cw * 0.3), y + 0.3, z + randRange(r, -cd * 0.3, cd * 0.3));
-      k.batch.add(roughen(new THREE.BoxGeometry(cw, ct * 1.3, cd, 3, 1, 2), 0.2, i * 7 + 5, 0.05), k.mats.rock, x, y + 0.7 + ct * 0.65, z, 0, yaw, 0);
+      for (let j = 0; j < 4; j++) k.batch.add(new THREE.DodecahedronGeometry(0.45, 0), m.dolmen, x + randRange(r, -cw * 0.3, cw * 0.3), y + 0.3, z + randRange(r, -cd * 0.3, cd * 0.3));
+      k.batch.add(roughen(new THREE.BoxGeometry(cw, ct * 1.3, cd, 5, 2, 4), 0.28, i * 7 + 5, 0.05), m.dolmen, x, y + 0.7 + ct * 0.65, z, 0, yaw, 0);
       k.colliders.add({ kind: 'box', x, z, hx: cw / 2, hz: cd / 2, yaw, y0: y - 1, y1: y + 0.7 + ct * 1.3 });
     }
   }
