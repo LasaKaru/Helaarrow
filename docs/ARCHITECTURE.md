@@ -38,6 +38,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   routines.ts           villager routines: the day phase and what villagers do at each hour
   reputation.ts         regional reputation: tiers, gains per deed, price effects
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots
+  clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top)
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -88,6 +89,7 @@ server/
                         public listing, quick match, relay, rate limits (unit-tested)
   sim/ServerSim.ts      Dedicated-room simulation: Yaksha AI, director, snapshots
   leaderboard.ts        /api/leaderboard, /api/score
+  clans.ts              /api/clan (create, join, leave, points), /api/clans (weekly top), saved to data/clans.json
   maps.ts               Workshop: /api/maps
   telemetry.ts          /api/telemetry sink + summary
 
@@ -241,6 +243,7 @@ src/
     WorldEvents.ts      Runs one open-world event at a time (beam, foes, cart, timer, reward)
     Reputation.ts       Points per zone from deeds; tier-ups, the Hero gift; prices follow the tier
     BossRaid.ts         Raid gong and fight (authority-run; 'bossraid' ask/start/end events for co-op)
+    Clans.ts            My clan, clan API calls, batched point reports
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty

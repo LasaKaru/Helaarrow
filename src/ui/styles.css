@@ -728,3 +728,12 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 .wanted[data-level="2"] { border-color: #6a0a10; color: #6a0a10; box-shadow: 2px 2px 0 #e0102f; }
 .wanted-bar { width: 70px; height: 6px; background: #ddd; border: 1px solid var(--ink); }
 .wanted-bar i { display: block; height: 100%; background: #e0102f; }
+
+/* Clans (F42). */
+.clan-box { border: 2px solid var(--ink); padding: 8px 10px; margin-bottom: 10px; }
+.clan-box h3 { margin: 0 0 4px; }
+.clan-in { width: 64px; font: inherit; border: 2px solid var(--ink); padding: 3px 6px; background: var(--paper); text-transform: uppercase; }
+.clan-in.wide { width: 160px; text-transform: none; }
+.clan-colors { display: inline-flex; gap: 4px; align-items: center; }
+.clan-swatch { width: 18px; height: 18px; border: 2px solid var(--ink); cursor: pointer; padding: 0; }
+.clan-swatch.on { outline: 2px solid var(--ink); outline-offset: 2px; }

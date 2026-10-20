@@ -1,3 +1,5 @@
+import { CLAN_COLORS, CLAN_POINTS } from '../../shared/clans';
+import type { Clans } from '../game/Clans';
 import { h } from './dom';
 import { BOARDS, BOARD_IDS, untilReset, type BoardId } from '../../shared/challenges';
 import { ITEMS } from '../../shared/items';
@@ -17,10 +19,51 @@ export interface ChallengeExtras {
   bestFor?(board: BoardId): number | null;
   /** Challenge scrolls and their stars (F22). */
   scrolls?: { name: string; zone: string; rule: string; stars: number }[];
+  /** Clans (F42). */
+  clans?: Clans;
 }
 
 export function buildChallengesPanel(ch: Challenges, me: string, act: { close(): void; click(): void }, extras: ChallengeExtras = {}): HTMLElement {
   const root = h('div', { class: 'panel wide challenges-panel' });
+  // Clans (F42): my clan card, create / join / leave, and this week's top clans.
+  const clanBox = h('div', { class: 'clan-box' });
+  const drawClan = (msg = ''): void => {
+    const cl = extras.clans;
+    if (!cl) return;
+    clanBox.innerHTML = '';
+    const mine = cl.mine;
+    clanBox.append(h('h3', { text: 'Clan' }));
+    if (mine) {
+      clanBox.append(
+        h('p', {}, h('b', { style: `color:${mine.color}`, text: `[${mine.tag}] ${mine.name}` }), h('span', { class: 'small', text: ` · ${mine.points} points this week · ${mine.members.length} member${mine.members.length === 1 ? '' : 's'}` })),
+        h('p', { class: 'small', text: mine.members.slice(0, 12).map((m) => `${m}${mine.memberWeek[m] ? ` (${mine.memberWeek[m]})` : ''}`).join(', ') }),
+        h('button', { class: 'btn chip', onclick: () => { act.click(); void cl.leave().then(() => drawClan('You left the clan')); } }, 'Leave clan'));
+    } else {
+      const tag = h('input', { class: 'clan-in', placeholder: 'TAG', maxlength: '4' }) as HTMLInputElement;
+      const name = h('input', { class: 'clan-in wide', placeholder: 'Clan name', maxlength: '24' }) as HTMLInputElement;
+      let color: string = CLAN_COLORS[0];
+      const swatches = h('span', { class: 'clan-colors' }, ...CLAN_COLORS.map((c) => {
+        const b = h('button', { class: 'clan-swatch', style: `background:${c}`, title: c, onclick: () => { act.click(); color = c; swatches.querySelectorAll('.clan-swatch').forEach((x) => x.classList.toggle('on', x === b)); } });
+        if (c === color) b.classList.add('on');
+        return b;
+      }));
+      clanBox.append(
+        h('p', { class: 'small', text: `Band together: banishes (${CLAN_POINTS.banish}), missions (${CLAN_POINTS.mission}), Wardens (${CLAN_POINTS.warden}) and raids (${CLAN_POINTS.raid}) earn your clan weekly points.` }),
+        h('div', { class: 'stack row' }, tag, name, swatches),
+        h('div', { class: 'stack row' },
+          h('button', { class: 'btn chip', onclick: () => { act.click(); void cl.create(tag.value.toUpperCase(), name.value, color).then((e) => drawClan(e ?? 'Clan founded')); } }, 'Found a clan'),
+          h('button', { class: 'btn chip', onclick: () => { act.click(); void cl.join(tag.value).then((e) => drawClan(e ?? 'Welcome to the clan')); } }, 'Join by tag')));
+    }
+    if (msg) clanBox.append(h('p', { class: 'small', text: msg }));
+    const top = h('ol', { class: 'board-list' });
+    clanBox.append(h('small', { text: 'Top clans this week' }), top);
+    void cl.top().then((list) => {
+      if (!list) { top.replaceWith(h('p', { class: 'small', text: 'The clan board is offline (no game server).' })); return; }
+      if (!list.length) top.append(h('li', {}, h('span', { class: 'b-name', text: 'No clans yet — found the first.' })));
+      for (const c of list) top.append(h('li', { class: mine?.tag === c.tag ? 'me' : '' }, h('span', { class: 'b-name', style: `color:${c.color}`, text: `[${c.tag}] ${c.name}` }), h('span', { class: 'b-hero', text: `${c.members}` }), h('b', { text: String(c.points) })));
+    });
+  };
+  if (extras.clans) void extras.clans.refresh().then(() => drawClan());
   let board: BoardId = 'endless-daily';
   const boardBox = h('div', { class: 'board' });
   const loadBoard = (): void => {
@@ -62,6 +105,7 @@ export function buildChallengesPanel(ch: Challenges, me: string, act: { close():
           ...(extras.scrolls ?? []).map((s) => h('div', { class: `chal${s.stars ? ' done' : ''}` },
             h('div', { class: 'chal-text' }, h('b', { text: `${'★'.repeat(s.stars)}${'☆'.repeat(3 - s.stars)} ${s.name}` }), h('small', { text: `${s.zone} · ${s.rule}` }))))),
         h('div', {},
+          extras.clans ? clanBox : null,
           h('div', { class: 'chips inv-tabs' }, ...BOARD_IDS.map((id) => h('button', { class: `btn chip${board === id ? ' on' : ''}`, onclick: () => { act.click(); board = id; render(); } }, BOARDS[id].name))),
           boardBox)),
       h('div', { class: 'stack row-end' }, h('button', { class: 'btn primary', onclick: () => { act.click(); act.close(); } }, 'Done')));

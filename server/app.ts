@@ -1,3 +1,4 @@
+import { ClanApi } from './clans';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,6 +43,7 @@ export function startServer(opts: ServerOptions): Promise<{ port: number; close:
   const root = path.resolve(opts.root);
   const dataDir = opts.dataDir ?? path.resolve('data');
   const leaderboards = new LeaderboardApi(process.env.LEADERBOARD_FILE ?? path.join(dataDir, 'leaderboards.json'));
+  const clans = new ClanApi(process.env.CLANS_FILE ?? path.join(dataDir, 'clans.json'));
   const maps = new MapStore(process.env.MAPS_FILE ?? path.join(dataDir, 'maps.json'));
   const telemetry = new TelemetrySink(process.env.TELEMETRY_DIR ?? path.join(dataDir, 'telemetry'));
 
@@ -56,6 +58,7 @@ export function startServer(opts: ServerOptions): Promise<{ port: number; close:
         return;
       }
       if (maps.handle(req, res, url)) return;
+      if (clans.handle(req, res, url)) return;
       if (telemetry.handle(req, res, url)) return;
       if (!leaderboards.handle(req, res, url)) res.writeHead(404, { 'content-type': 'application/json' }).end('{"error":"not found"}');
       return;

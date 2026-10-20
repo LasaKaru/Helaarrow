@@ -135,6 +135,7 @@ import { dayPhase } from '../../shared/routines';
 import { WorldEvents } from './WorldEvents';
 import { Reputation } from './Reputation';
 import { BossRaid } from './BossRaid';
+import { Clans } from './Clans';
 import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
@@ -298,6 +299,7 @@ export class Game implements GameContext {
   events!: WorldEvents;
   reputation!: Reputation;
   bossRaid!: BossRaid;
+  clans!: Clans;
   /** Rested after a night in your own bed (F36): seconds of bonus XP left. */
   private restedT = 0;
   hints!: Hints;
@@ -518,6 +520,7 @@ export class Game implements GameContext {
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       completed: (id) => {
         game.reputation?.earn('mission');
+        game.clans?.earn('mission');
         const ally = game.allies?.onMission(id);
         if (ally) window.setTimeout(() => game.hud.showBanner(`${ally.toUpperCase()} JOINS YOU`, `${ally} will fight beside you here`, 4), 3000);
         game.gainXp(XP.mission);
@@ -1150,12 +1153,14 @@ export class Game implements GameContext {
         if (item) self.inventory.add(item, 1);
         self.gainXp(XP.victory);
         self.audio.victory();
+        self.clans.earn('raid');
       },
       clock: () => Date.now(),
       horn: () => self.audio.horn(),
     });
     this.scene.add(this.bossRaid.group);
     this.bossRaid.load(this.zone.id);
+    this.clans = new Clans(() => self.player.name || 'Archer');
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
@@ -2724,7 +2729,7 @@ export class Game implements GameContext {
     const strike = this.lastStrike.get(e.id);
     this.lastStrike.delete(e.id);
     if (strike && (by === this.localId || by === '') && !this.tutorial.active) this.creditMastery(strike);
-    if (by === this.localId || by === '') { this.allies?.onPlayerKill(); this.sides?.onKill(); }
+    if (by === this.localId || by === '') { this.allies?.onPlayerKill(); this.sides?.onKill(); this.clans?.earn('banish'); }
     this.effects.splat(e.pos, 1.3 * e.def.scale, e.kind === EnemyKind.Warden ? 0xb5121b : 0x111111);
     if (by === this.localId || by === '') this.hud.hitMarker(true, true);
     // Last Yaksha of a wave, or the Warden: a beat of slow motion.
@@ -2802,6 +2807,7 @@ export class Game implements GameContext {
     if (this.siege.mode === 'campaign') {
       this.home.addTrophy(this.zone.id);
       this.reputation.earn('warden');
+      this.clans.earn('warden');
     }
     this.profile.add('warden');
     this.audio.victory();
@@ -3921,6 +3927,7 @@ export class Game implements GameContext {
     }, {
       bestFor: (board) => ARCHERY.find((r) => r.board === board) ? this.archery.bestFor(ARCHERY.find((r) => r.board === board)!.id) : null,
       scrolls: SCROLLS.map((s) => ({ name: s.name, zone: ZONES[s.zone].name, rule: RULE_TEXT[s.rule], stars: this.scrolls.stars(s.id) })),
+      clans: this.clans,
     }));
   }
 
