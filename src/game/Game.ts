@@ -766,6 +766,7 @@ export class Game implements GameContext {
       },
       night: () => self.palette.night,
       rain: () => self.weather.mix.rain,
+      clock: () => self.time,
     });
     this.scene.add(this.crowd.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);

@@ -6,7 +6,7 @@ import { EnemyKind } from '../../shared/rules';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import {
   CIVILIANS_PER_CITY, COWER_RADIUS, CROWD_DRAW, FLEE_RADIUS, RAID, RAID_SHARDS, RAID_XP, ROUTINE, RUN_SPEED, WALK_SPEED,
-  adjacency, cageNodes, civilianLook, dayIndex, fleeNode, isMarketDay, nearestNode, outFraction, rng, wanderNode,
+  adjacency, cageNodes, civilianLook, dayIndex, fleeNode, isGrandMarket, isMarketDay, nearestNode, outFraction, rng, wanderNode,
 } from '../../shared/civilians';
 import type { CityInfo } from '../world/City';
 import type { GameEvent, PlayerLook } from '../../shared/protocol';
@@ -180,10 +180,10 @@ export class Civilians {
       const [x, z] = merchant ? [stalls[i].x, stalls[i].z] : city.nodes[node];
       const c: Civ = {
         id: i, model, base: look, double: false, anim: defaultAnimInput(this.host.groundAt), voice, x: x + (this.rand() - 0.5) * 2, z: z + (this.rand() - 0.5) * 2,
-        yaw: merchant ? stalls[i].yaw + Math.PI : this.rand() * Math.PI * 2, speed: 0,
+        yaw: merchant ? stalls[i].yaw : this.rand() * Math.PI * 2, speed: 0,
         walk: WALK_SPEED[0] + this.rand() * (WALK_SPEED[1] - WALK_SPEED[0]), lane: 0.6 + this.rand() * 1.3, node, prev: -1, target: node, spot: null,
         state: merchant ? 'merchant' : 'walk', t: this.rand() * 5, greetAt: -99, door: null, cage: null,
-        home: merchant ? { x: stalls[i].x, z: stalls[i].z, yaw: stalls[i].yaw + Math.PI } : null, pose: merchant ? POSE.lean : -1,
+        home: merchant ? { x: stalls[i].x, z: stalls[i].z, yaw: stalls[i].yaw } : null, pose: merchant ? POSE.lean : -1,
         homebody: this.rand(), brolly: this.rand(), animDt: 0, umbrella: null, lamplighter: i >= CIVILIANS_PER_CITY - 2, lamp: -1,
       };
       if (c.lamplighter) this.givePole(c);
@@ -309,10 +309,10 @@ export class Civilians {
       if (c.id < 2 || c.id >= stalls.length || c.lamplighter) continue;
       const st = stalls[c.id];
       if (on) {
-        c.home = { x: st.x, z: st.z, yaw: st.yaw + Math.PI };
+        c.home = { x: st.x, z: st.z, yaw: st.yaw };
         if (c.state === 'walk' || c.state === 'idle') {
           c.state = 'walk';
-          c.spot = { x: st.x, z: st.z, yaw: st.yaw + Math.PI };
+          c.spot = { x: st.x, z: st.z, yaw: st.yaw };
         }
       } else {
         c.home = null;
@@ -337,7 +337,7 @@ export class Civilians {
     }
     if (this.market && inside && this.marketToast !== day && this.night < ROUTINE.nightHome && this.host.cityFound()) {
       this.marketToast = day;
-      this.host.toast(`Market day in ${city.def.name} — every stall is open`);
+      this.host.toast(isGrandMarket(day) ? `Grand market in ${city.def.name} — the whole town is out` : `Market day in ${city.def.name} — every stall is open`);
     }
     // Lamps: lit one by one by the lamplighters, all out at dawn. Out of sight, a
     // lamp far from you lights itself every couple of seconds so the town is lit by full dark.

@@ -43,6 +43,31 @@ export function isMarketDay(day: number): boolean {
   return day % 2 === 0;
 }
 
+/** Every third market day is a grand market: half as many people again come to town (G2). */
+export function isGrandMarket(day: number): boolean {
+  return day % 6 === 0;
+}
+
+/** Stall queues on market days (G2). */
+export const MARKET = {
+  /** Shoppers in line at a stall, and on a grand market day. */
+  queue: 3, grandQueue: 5,
+  /** Gap between people in a line (m) and how far the first stands from the keeper's spot (across the counter). */
+  spacing: 0.8, front: 3.3,
+  /** Seconds the shopper at the counter haggles before going off with the goods. */
+  haggle: [5, 11] as const,
+  /** Extra people in town on a grand market day (share of the normal crowd). */
+  grandExtra: 0.5,
+} as const;
+
+/** Where the `slot`-th shopper in line stands at a stall: the keeper stands behind the counter and faces along `yaw`, toward the square. */
+export function queueSpot(stall: { x: number; z: number; yaw: number }, slot: number): { x: number; z: number; yaw: number } {
+  const out = stall.yaw;
+  const d = MARKET.front + slot * MARKET.spacing;
+  const x = stall.x + Math.sin(out) * d, z = stall.z + Math.cos(out) * d;
+  return { x, z, yaw: Math.atan2(stall.x - x, stall.z - z) };
+}
+
 export const RAID_XP = { perCaptive: 60, finish: 250 } as const;
 export const RAID_SHARDS = { perCaptive: 20, finish: 120 } as const;
 

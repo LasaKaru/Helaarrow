@@ -54,3 +54,24 @@ describe('background crowds (G1)', () => {
     expect(w.to).toBe(2);
   });
 });
+
+import { MARKET, isGrandMarket, isMarketDay, queueSpot } from '../shared/civilians';
+
+describe('market crowds (G2)', () => {
+  it('a grand market falls on every third market day', () => {
+    const days = Array.from({ length: 12 }, (_, d) => d);
+    expect(days.filter(isGrandMarket)).toEqual([0, 6]);
+    for (const d of days) if (isGrandMarket(d)) expect(isMarketDay(d)).toBe(true);
+  });
+
+  it('lines up shoppers across the counter, toward the square, facing the stall', () => {
+    // A stall whose keeper looks toward +z.
+    const st = { x: 0, z: 0, yaw: 0 };
+    const a = queueSpot(st, 0), b = queueSpot(st, 2);
+    expect(a.z).toBeCloseTo(MARKET.front);
+    expect(b.z - a.z).toBeCloseTo(2 * MARKET.spacing);
+    expect(Math.abs(a.x)).toBeLessThan(1e-9);
+    // Facing back toward the stall (−z).
+    expect(Math.cos(a.yaw)).toBeCloseTo(-1);
+  });
+});

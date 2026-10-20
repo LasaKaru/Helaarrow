@@ -3,7 +3,8 @@ import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { toonUnique } from '../render/Materials';
 import { CROWD, stepAside, stepWalker, type Walker } from '../../shared/crowd';
-import { FLEE_RADIUS, RUN_SPEED, ROUTINE, civilianLook, outFraction, rng } from '../../shared/civilians';
+import { FLEE_RADIUS, MARKET, RUN_SPEED, ROUTINE, civilianLook, dayIndex, isGrandMarket, isMarketDay, outFraction, queueSpot, rng } from '../../shared/civilians';
+import { POSE } from '../../shared/emotes';
 import type { CityInfo } from '../world/City';
 import type { PlayerLook } from '../../shared/protocol';
 
@@ -15,6 +16,8 @@ export interface CrowdHost {
   /** How dark it is (0 day … 0.85 night) and rain (0..1). */
   night(): number;
   rain(): number;
+  /** Play time in seconds (market days). */
+  clock(): number;
 }
 
 interface CrowdWalker extends Walker {
@@ -30,6 +33,16 @@ interface CrowdWalker extends Walker {
   home: boolean;
   /** Stands chatting in a group at a plaza, stall, bench or door instead of walking. */
   stand: boolean;
+  /** Market day: the stall it queues at (-1 none) and its place in the line (0 = at the counter). */
+  shop: number;
+  slot: number;
+}
+
+interface Queue {
+  stall: { x: number; z: number; yaw: number };
+  line: number[];
+  /** Seconds before the shopper at the counter is done haggling. */
+  t: number;
 }
 
 interface Borrowed {
@@ -82,6 +95,12 @@ export class Crowd {
   private frame = 0;
   private threatT = 0;
   private threats: THREE.Vector3[] = [];
+  /** Walkers out on an ordinary day; the rest only come for a grand market. */
+  private normal = 0;
+  private queues: Queue[] = [];
+  private market = false;
+  private grand = false;
+  private refillT = 0;
 
   constructor(private readonly host: CrowdHost) {}
 
@@ -94,14 +113,27 @@ export class Crowd {
     return this.walkers.filter((w) => !w.home).length;
   }
 
+  /** Shoppers standing in stall queues right now (tests). */
+  get shoppers(): number {
+    return this.queues.reduce((n, q) => n + q.line.length, 0);
+  }
+
+  /** Market day and grand market, as the crowd sees them (tests). */
+  get marketState(): { market: boolean; grand: boolean } {
+    return { market: this.market, grand: this.grand };
+  }
+
   /** Walkers promoted to full characters right now (tests). */
   get borrowed(): number {
     return this.pool.filter((b) => b.walker >= 0).length;
   }
 
-  load(city: CityInfo, seed: number, count: number): void {
+  load(city: CityInfo, seed: number, normal: number): void {
     this.clear();
-    if (count <= 0 || city.nodes.length < 2) return;
+    if (normal <= 0 || city.nodes.length < 2) return;
+    // Room for the grand-market crowd; only `normal` of them come out on other days.
+    const count = Math.round(normal * (1 + MARKET.grandExtra));
+    this.normal = normal;
     this.city = city;
     this.rand = rng(seed * 13 + 7);
     this.adj = Array.from({ length: city.nodes.length }, () => [] as number[]);
@@ -123,8 +155,11 @@ export class Crowd {
     this.meshes = meshes;
     const c = new THREE.Color();
     // Gathering places: groups of three to six stand around each one.
-    const spots = city.spots.length ? city.spots : city.nodes.map(([x, z]) => ({ x, z, yaw: 0, kind: 'plaza' as const }));
-    const standers = Math.round(count * 0.3);
+    // Groups gather round plazas, benches and doors; the stalls are kept clear for the market queues.
+    const open = city.spots.filter((sp) => sp.kind !== 'stall');
+    const spots = open.length ? open : city.nodes.map(([x, z]) => ({ x, z, yaw: 0, kind: 'plaza' as const }));
+    const standers = Math.round(normal * 0.3);
+    this.queues = city.spots.filter((sp) => sp.kind === 'stall').map((st) => ({ stall: st, line: [], t: 0 }));
     for (let i = 0; i < count; i++) {
       const { look } = civilianLook(city.def.style, seed * 101 + 1000 + i);
       const from = Math.floor(this.rand() * city.nodes.length);
@@ -136,7 +171,7 @@ export class Crowd {
         x: ax + (bx - ax) * t, z: az + (bz - az) * t, yaw: Math.atan2(bx - ax, bz - az), from, to,
         lane: (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.8), walk: 1.05 + this.rand() * 0.6, speed: 0,
         pause: this.rand() < 0.2 ? this.rand() * 5 : 0, phase: this.rand() * 6.28,
-        look, scale: look.height, lower: look.outfit === 'robe' ? 1 : look.outfit === 'pants' ? 2 : 0, flee: 0, full: -1, home: false, stand: false,
+        look, scale: look.height, lower: look.outfit === 'robe' ? 1 : look.outfit === 'pants' ? 2 : 0, flee: 0, full: -1, home: false, stand: false, shop: -1, slot: 0,
       };
       if (i < standers) {
         // A ring of people facing the middle of their group.
@@ -180,6 +215,8 @@ export class Crowd {
     }
     this.pool = [];
     this.walkers = [];
+    this.queues = [];
+    this.market = this.grand = false;
     this.city = null;
   }
 
@@ -201,8 +238,18 @@ export class Crowd {
     const p = this.host.playerPos();
     const rain = this.host.rain();
     const pace = 1 + rain * (ROUTINE.rainHurry - 1);
+    // Market days: queues at the stalls; every third one is a grand market and the whole town turns out.
+    const day = dayIndex(this.host.clock());
+    const night = this.host.night();
+    const market = isMarketDay(day) && night < ROUTINE.nightHome;
+    this.grand = market && isGrandMarket(day);
+    if (market !== this.market) {
+      this.market = market;
+      if (!market) this.closeMarket();
+    }
     // Most people go home at night: the last walkers in the list stay in first.
-    const outN = Math.round(this.walkers.length * outFraction(this.host.night()));
+    const outN = Math.round((this.grand ? this.walkers.length : this.normal) * outFraction(night));
+    if (this.market) this.runMarket(dt, outN);
     // Yakshas near the city, looked up a few times a second.
     this.threatT -= dt;
     if (this.threatT <= 0) {
@@ -213,6 +260,7 @@ export class Crowd {
     for (let i = 0; i < this.walkers.length; i++) {
       const w = this.walkers[i];
       w.home = i >= outN;
+      if (w.home && w.shop >= 0) this.leaveQueue(i);
       if (w.home) {
         this.hide(i);
         continue;
@@ -227,15 +275,20 @@ export class Crowd {
         }
       }
       if (w.flee > 0) w.flee -= dt;
-      if (w.stand && w.flee > 0) {
+      if (w.shop >= 0 && w.flee > 0) this.leaveQueue(i);
+      if (w.shop >= 0) {
+        this.queueStep(w, dt);
+        stepAside(w, p.x, p.z, CROWD.personal);
+      } else if (w.stand && w.flee > 0) {
         // A group breaks up when Yakshas come: everyone takes to the streets.
         w.stand = false;
         const nb = this.adj[w.from] ?? [];
         if (nb.length) w.to = nb[0];
       }
-      if (!w.stand) stepWalker(w, city.nodes, this.adj, dt, this.rand, w.flee > 0 ? RUN_SPEED / w.walk : pace, w.flee > 0 ? undefined : [city.def.x, city.def.z]);
-      else w.speed = 0;
-      stepAside(w, p.x, p.z, CROWD.personal);
+      if (w.shop >= 0) { /* moved above */ } else if (!w.stand) {
+        stepWalker(w, city.nodes, this.adj, dt, this.rand, w.flee > 0 ? RUN_SPEED / w.walk : pace, w.flee > 0 ? undefined : [city.def.x, city.def.z]);
+        stepAside(w, p.x, p.z, CROWD.personal);
+      } else w.speed = 0;
       const d = Math.hypot(w.x - camera.x, w.z - camera.z);
       if (w.full >= 0) {
         this.hide(i);
@@ -249,7 +302,7 @@ export class Crowd {
       // Far walkers glide without swinging limbs and refresh every third frame.
       const far = d > CROWD.animate;
       if (far && (this.frame + i) % 3 !== 0) continue;
-      this.pose(i, w, far ? 0 : Math.sin(w.phase) * Math.min(1, w.speed / 1.2) * (w.flee > 0 ? 0.9 : 0.5));
+      this.pose(i, w, far ? 0 : Math.sin(w.phase) * Math.min(1, w.speed / 1.2) * (w.flee > 0 ? 0.9 : 0.5), !far && w.shop >= 0 && w.slot === 0 && w.speed < 0.2);
     }
     for (const part of PARTS) meshes[part].instanceMatrix.needsUpdate = true;
   }
@@ -268,13 +321,91 @@ export class Crowd {
     w.to = best;
   }
 
+  /** Keep every stall's line topped up and move it along as shoppers finish. */
+  private runMarket(dt: number, outN: number): void {
+    const want = this.grand ? MARKET.grandQueue : MARKET.queue;
+    for (const q of this.queues) {
+      const head = q.line[0];
+      if (head === undefined) continue;
+      const hw = this.walkers[head];
+      if (hw && Math.hypot(hw.x - queueSpot(q.stall, 0).x, hw.z - queueSpot(q.stall, 0).z) < 0.5) q.t -= dt;
+      if (q.t <= 0) this.leaveQueue(head);
+    }
+    this.refillT -= dt;
+    if (this.refillT > 0) return;
+    this.refillT = 1.5;
+    for (let s = 0; s < this.queues.length; s++) {
+      const q = this.queues[s];
+      while (q.line.length < want) {
+        // The nearest passer-by who is out walking joins the back of the line.
+        let best = -1, bd = 40;
+        const back = queueSpot(q.stall, q.line.length);
+        for (let i = 0; i < outN; i++) {
+          const w = this.walkers[i];
+          if (w.shop >= 0 || w.stand || w.flee > 0 || w.home) continue;
+          const d = Math.hypot(w.x - back.x, w.z - back.z);
+          if (d < bd) { bd = d; best = i; }
+        }
+        if (best < 0) break;
+        const w = this.walkers[best];
+        w.shop = s;
+        w.slot = q.line.length;
+        w.pause = 0;
+        if (q.line.length === 0) q.t = MARKET.haggle[0] + this.rand() * (MARKET.haggle[1] - MARKET.haggle[0]);
+        q.line.push(best);
+      }
+    }
+  }
+
+  /** Walk straight to the place in line, then stand facing the counter. */
+  private queueStep(w: CrowdWalker, dt: number): void {
+    const q = this.queues[w.shop];
+    const spot = queueSpot(q.stall, w.slot);
+    const dx = spot.x - w.x, dz = spot.z - w.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.25) {
+      w.speed += (w.walk - w.speed) * Math.min(1, dt * 3);
+      const step = Math.min(d, w.speed * dt);
+      w.x += (dx / d) * step;
+      w.z += (dz / d) * step;
+      w.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - w.yaw), Math.cos(Math.atan2(dx, dz) - w.yaw)) * Math.min(1, dt * 6);
+      w.phase += w.speed * dt * 2.4;
+    } else {
+      w.speed = Math.max(0, w.speed - dt * 4);
+      w.yaw += Math.atan2(Math.sin(spot.yaw - w.yaw), Math.cos(spot.yaw - w.yaw)) * Math.min(1, dt * 4);
+    }
+  }
+
+  /** A shopper is done (or frightened off): back to the streets, and the line moves up. */
+  private leaveQueue(i: number): void {
+    const w = this.walkers[i];
+    const q = this.queues[w.shop];
+    if (!q) return;
+    const k = q.line.indexOf(i);
+    if (k >= 0) q.line.splice(k, 1);
+    q.line.forEach((wi, n) => { this.walkers[wi].slot = n; });
+    if (k === 0) q.t = MARKET.haggle[0] + this.rand() * (MARKET.haggle[1] - MARKET.haggle[0]);
+    w.shop = -1;
+    w.slot = 0;
+    const nodes = this.city!.nodes;
+    let near = 0, nd = Infinity;
+    nodes.forEach(([x, z], n) => { const d = Math.hypot(x - w.x, z - w.z); if (d < nd) { nd = d; near = n; } });
+    w.from = near;
+    w.to = (this.adj[near] ?? [near])[Math.floor(this.rand() * (this.adj[near]?.length || 1))] ?? near;
+  }
+
+  /** Market's over: everyone in line goes about their day. */
+  private closeMarket(): void {
+    for (const q of this.queues) for (const i of [...q.line]) this.leaveQueue(i);
+  }
+
   private hide(i: number): void {
     const m = this.meshes!;
     for (const part of PARTS) m[part].setMatrixAt(i, _zero);
   }
 
   /** Write one walker's eight part matrices. */
-  private pose(i: number, w: CrowdWalker, swing: number): void {
+  private pose(i: number, w: CrowdWalker, swing: number, haggle = false): void {
     const m = this.meshes!;
     const y = this.host.groundAt(w.x, w.z);
     _q.setFromEuler(_e.set(0, w.yaw, 0));
@@ -294,7 +425,8 @@ export class Crowd {
     limb('legL', 0.095, 0.86, swing);
     limb('legR', -0.095, 0.86, -swing);
     limb('armL', 0.235, 1.4, -swing * 0.8);
-    limb('armR', -0.235, 1.4, swing * 0.8);
+    // Haggling at the counter: one hand up and waving the price away.
+    limb('armR', -0.235, 1.4, haggle ? -1.5 + Math.sin(this.frame * 0.12 + i) * 0.35 : swing * 0.8);
   }
 
   /** Lend full characters to the walkers nearest the camera; take them back as they drift off. */
@@ -342,6 +474,13 @@ export class Crowd {
     a.sprint = w.speed > 3;
     a.crouch = 0;
     a.lookYaw = 0;
+    // Standing about: chat in a group, or haggle at a stall.
+    const want = w.speed > 0.3 ? -1 : w.shop >= 0 ? (w.slot === 0 ? POSE.point : -1) : w.stand ? POSE.talk : -1;
+    if (a.emote !== want) {
+      a.emote = want;
+      a.emoteT = 0;
+    } else a.emoteT += dt;
+    if (a.emote === POSE.point && a.emoteT > 2.3) a.emoteT = 0;
     b.model.update(a, _dir.set(Math.sin(w.yaw), 0, Math.cos(w.yaw)), false);
   }
 }
