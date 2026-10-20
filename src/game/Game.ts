@@ -15,7 +15,7 @@ import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
 import { Loot } from '../combat/Loot';
 import { EnemyManager } from '../ai/EnemyManager';
-import { Siege, type GameMode } from './Siege';
+import { GAME_MODES, MODE_NAMES, Siege, quietMode, type GameMode } from './Siege';
 import { Player, BASE_STATS, type FireRequest, type PlayerStats } from '../player/Player';
 import { perksFor, HEROES } from '../../shared/heroes';
 import { Inventory } from './Inventory';
@@ -57,6 +57,8 @@ import { Restoration } from './Restoration';
 import { PETS, PET_GO } from '../../shared/pets';
 import { nearestNode, civilianLook } from '../../shared/civilians';
 import { Wanted } from './Wanted';
+import { Duel } from './Duel';
+import { duelMarks, rankFor } from '../../shared/duel';
 import { Bounties } from './Bounties';
 import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
@@ -247,6 +249,10 @@ export class Game implements GameContext {
   private warEnded = false;
   /** Wanted (hide-and-hunt PvP) controller while the mode is 'wanted' (README §14.9b). */
   private wanted: Wanted | null = null;
+  /** Archery Duel / Yabusame Race controller while the mode is 'duel' or 'race' (F44). */
+  private duel: Duel | null = null;
+  private duelEnded = false;
+  private duelHelloT = 0;
   private huntEnded = false;
   private huntDoublesKey = '';
   private movesSeen = 0;
@@ -896,6 +902,10 @@ export class Game implements GameContext {
     this.archery = new Archery({
       playerPos: () => self.player.pos,
       onHorse: () => self.player.vehicle?.spec.kind === 'horse',
+      gateOpen: () => !self.duel || (self.duel.kind === 'race' && self.duel.state.phase === 'fight' && self.duel.isDuelist(self.localId)),
+      onFinish: (range, score) => {
+        if (range.kind === 'yabusame') self.raceFinished(score);
+      },
       isCrow: () => self.player.isCrow,
       toast: (t) => self.hud.toast(t),
       banner: (a, b) => self.hud.showBanner(a, b, 4),
@@ -2055,6 +2065,8 @@ export class Game implements GameContext {
   }
 
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null, after?: () => void): void {
+    // Yabusame races run on the Yamato track.
+    if (mode === 'race') zone = ZoneId.Yamato;
     this.audio.init();
     this.profile.discover(`hero-${this.settings.hero}`);
     this.runBoons = [];
@@ -2104,6 +2116,10 @@ export class Game implements GameContext {
       this.hud.showBanner('WANTED', 'Blend into the crowd · find your target · trust no one', 4.5);
     } else if (mode === 'war') {
       this.hud.showBanner('BANNER WAR', 'Hold the banner sites · banish rival archers', 4);
+    } else if (mode === 'duel') {
+      this.hud.showBanner('ARCHERY DUEL', 'Ranked 1v1 · best of five rounds · down your rival or out-damage them', 4);
+    } else if (mode === 'race') {
+      this.hud.showBanner('YABUSAME RACE', 'Ranked · two riders, three boards, best of three heats', 4);
     } else {
       this.hud.showBanner('ENDLESS SIEGE', 'Plant the banner. Hold as long as you can.', 4);
     }
@@ -2196,6 +2212,7 @@ export class Game implements GameContext {
   private readonly cloud = new CloudSaves();
 
   private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false): void {
+    if (mode === 'race') zone = ZoneId.Yamato;
     this.roomPub = code ? null : pub;
     this.audio.init();
     this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
@@ -2295,8 +2312,8 @@ export class Game implements GameContext {
       this.loadZone(w.zone as ZoneId);
       this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
     }
-    if (w.mode !== this.siege.mode && (w.mode === 'campaign' || w.mode === 'endless' || w.mode === 'war' || w.mode === 'wanted')) {
-      this.siege = this.makeSiege(w.mode);
+    if (w.mode !== this.siege.mode && GAME_MODES.includes(w.mode as GameMode)) {
+      this.siege = this.makeSiege(w.mode as GameMode);
     }
     if (w.war && this.siege.mode === 'war') {
       this.syncWar();
@@ -2305,6 +2322,10 @@ export class Game implements GameContext {
     if (w.wanted && this.siege.mode === 'wanted') {
       this.syncWanted();
       this.wanted!.apply(w.wanted);
+    }
+    if (w.duel && (this.siege.mode === 'duel' || this.siege.mode === 'race')) {
+      this.syncDuel();
+      this.duel!.apply(w.duel);
     }
     const prevPhase = this.siege.phase;
     const res = this.siege.applySnapshot(w);
@@ -2331,6 +2352,11 @@ export class Game implements GameContext {
       }
       case 'pvp':
         this.onPvpEvent(id, e);
+        break;
+      case 'duel':
+        if (!this.authority || !this.duel) break;
+        if (e.s === 'hi') this.duel.rating(id, e.r);
+        else this.duel.race(id, e.r);
         break;
       case 'swing':
         this.onRemoteSwing(id, e);
@@ -2837,7 +2863,7 @@ export class Game implements GameContext {
 
   private syncBanners(): void {
     const banners = this.world.siteBanners;
-    if (this.siege.mode === 'wanted') {
+    if (quietMode(this.siege.mode)) {
       for (const b of banners) b.group.visible = false;
       return;
     }
@@ -3337,7 +3363,7 @@ export class Game implements GameContext {
     if (this.siege.mode !== 'war') {
       if (this.war) {
         this.war = null;
-        Arrows.pvp = null;
+        if (!this.wanted && !this.duel) Arrows.pvp = null;
         this.hud.setWar(null);
         for (const r of this.remotes.values()) r.setTeam(-1);
       }
@@ -3366,12 +3392,13 @@ export class Game implements GameContext {
       const ta = this.war.team(a), tb = this.war.team(b);
       return ta !== undefined && tb !== undefined && ta !== tb;
     }
+    if (this.duel) return this.duel.canHit(a, b);
     return !!this.wanted && this.wanted.canStrike(a, b);
   }
 
   /** Arrow vs archer capsule: remote arrows test you (damage), your arrows test rivals (visuals). */
   private pvpTest(a: { local: boolean; owner: string }, p0: THREE.Vector3, p1: THREE.Vector3): { t: number; head: boolean; id: string } | null {
-    if (!this.war && !this.wanted) return null;
+    if (!this.war && !this.wanted && !this.duel) return null;
     const hit = (base: THREE.Vector3, id: string): { t: number; head: boolean; id: string } | null => {
       for (let k = 1; k <= 6; k++) {
         const t = k / 6;
@@ -3429,6 +3456,7 @@ export class Game implements GameContext {
         if (this.authority) this.war?.kill(owner);
       }
     }
+    if (this.authority) this.duel?.hit(owner, this.localId, dmg, dead);
   }
 
   /** Host: score a Wanted kill (the ring is redrawn and shared in the next snapshot). */
@@ -3443,6 +3471,7 @@ export class Game implements GameContext {
 
   private onPvpEvent(victim: string, e: { by: string; dmg: number; dead: boolean; head: boolean; w?: number; u?: boolean }): void {
     const vName = this.remotes.get(victim)?.name ?? 'Someone';
+    if (this.authority) this.duel?.hit(e.by, victim, e.dmg, e.dead);
     if (e.by === this.localId) {
       this.hud.hitMarker(e.head, e.dead);
       const r = this.remotes.get(victim);
@@ -3483,6 +3512,7 @@ export class Game implements GameContext {
   /** Per-frame war upkeep: host scoring, team setup, HUD and the result. */
   private updateWar(dt: number, playing: boolean): void {
     this.updateWanted(dt, playing);
+    this.updateDuel(dt, playing);
     this.syncWar();
     const war = this.war;
     if (!war) return;
@@ -3535,7 +3565,7 @@ export class Game implements GameContext {
     if (this.siege.mode !== 'wanted') {
       if (!this.wanted) return;
       this.wanted = null;
-      if (!this.war) Arrows.pvp = null;
+      if (!this.war && !this.duel) Arrows.pvp = null;
       this.hud.setHunt(null);
       this.civilians.raidsOff = false;
       this.civilians.setDoubles([], 0);
@@ -3647,6 +3677,162 @@ export class Game implements GameContext {
         this.menu.showEnd(title, lines, null);
       }, 4500);
     }
+  }
+
+  // --- Archery duels and yabusame races (F44) -----------------------------------------------
+  /** Create or drop the duel controller to match the mode, and wire the arrow hooks. */
+  private syncDuel(): void {
+    const kind = this.siege.mode === 'duel' || this.siege.mode === 'race' ? this.siege.mode : null;
+    if (!kind) {
+      if (!this.duel) return;
+      this.duel = null;
+      if (!this.war && !this.wanted) Arrows.pvp = null;
+      return;
+    }
+    if (this.duel?.kind === kind) return;
+    this.duel = new Duel(kind);
+    this.duelEnded = false;
+    this.duelHelloT = 0;
+    Arrows.pvp = (a, p0, p1) => this.pvpTest(a, p0, p1);
+    Arrows.onPvp = (hit) => this.onPvpHit(hit);
+  }
+
+  private duelName(id: string): string {
+    return id === this.localId ? this.player.name : this.remotes.get(id)?.name ?? 'Rival';
+  }
+
+  private duelScore(): string {
+    const s = this.duel!.state;
+    return `${this.duelName(s.a)} ${s.wins[s.a] ?? 0} – ${s.wins[s.b] ?? 0} ${this.duelName(s.b)}`;
+  }
+
+  /** The two horses of the yabusame start line, in rider order. */
+  private raceHorses(): Vehicle[] {
+    return this.vehicles.vehicles
+      .filter((v) => v.spec.kind === 'horse' && Math.hypot(v.spawn.x - 52, v.spawn.z - 241) < 8)
+      .sort((a, b) => a.spawn.z - b.spawn.z)
+      .slice(0, 2);
+  }
+
+  /** A new round: duelists back on their marks (duel) or in the saddle behind the gate (race), healed. */
+  private duelRound(round: number): void {
+    const d = this.duel!;
+    const s = d.state;
+    const me = this.localId;
+    const p = this.player;
+    this.hud.showBanner(`${s.kind === 'race' ? 'HEAT' : 'ROUND'} ${round}`, this.duelScore(), 2.5);
+    this.audio.ui();
+    if (s.kind === 'race') {
+      this.archery.stop();
+      const horses = this.raceHorses();
+      if (p.vehicle && horses.includes(p.vehicle)) p.exitVehicle();
+      for (const h of horses) h.reset();
+      if (!d.isDuelist(me)) return;
+      const horse = horses[s.a === me ? 0 : 1];
+      if (!horse) return;
+      p.spawn(horse.pos.x - 1.5, horse.pos.z, horse.yaw);
+      p.enterVehicle(horse);
+      this.cam.yaw = horse.yaw;
+      this.audio.animal('horse');
+    } else {
+      if (!d.isDuelist(me)) return;
+      p.exitVehicle();
+      const [sx, sz] = this.zone.spawn;
+      const yaw = this.zone.spawnYaw;
+      const marks = duelMarks(sx + Math.sin(yaw) * 20, sz + Math.cos(yaw) * 20, yaw);
+      const [mx, mz, face] = marks[s.a === me ? 0 : 1];
+      const [x, z] = this.rival.host.freeSpot(mx, mz);
+      p.spawn(x, z, face);
+      this.cam.yaw = face;
+    }
+    this.cam.snapTo(p.pivot(new THREE.Vector3()));
+  }
+
+  /** Per-frame duel upkeep: host rules, ratings, rounds, banners and the result. */
+  private updateDuel(dt: number, playing: boolean): void {
+    this.syncDuel();
+    const d = this.duel;
+    if (!d) return;
+    const me = this.localId;
+    const s = d.state;
+    if (this.authority && playing) {
+      d.update(dt, this.huntIds());
+      if (d.isDuelist(me)) d.rating(me, d.record.rating);
+    } else if (d.isDuelist(me) && !(me in s.ratings)) {
+      this.duelHelloT -= dt;
+      if (this.duelHelloT <= 0) {
+        this.duelHelloT = 2;
+        this.send({ k: 'duel', s: 'hi', r: d.record.rating });
+      }
+    }
+    const round = d.newRound();
+    if (round !== null) this.duelRound(round);
+    const ph = d.phaseChange();
+    if (ph === 'fight') {
+      this.hud.showBanner(s.kind === 'race' ? 'RIDE!' : 'LOOSE!', s.kind === 'race' ? 'The gate is open — three boards, then the finish' : 'Down your rival before the clock runs out', 1.6);
+      this.audio.horn();
+    } else if (ph === 'between') {
+      const mine = d.isDuelist(me);
+      const scores = s.kind === 'race' ? ` · ${Math.max(0, s.dmg[s.a] ?? 0)} to ${Math.max(0, s.dmg[s.b] ?? 0)}` : '';
+      const title = s.last === '-' ? (s.kind === 'race' ? 'HEAT DRAWN' : 'ROUND DRAWN')
+        : !mine ? `${this.duelName(s.last).toUpperCase()} TAKES IT`
+        : s.last === me ? (s.kind === 'race' ? 'HEAT WON' : 'ROUND WON') : s.kind === 'race' ? 'HEAT LOST' : 'ROUND LOST';
+      this.hud.showBanner(title, `${this.duelScore()}${scores}`, 2.8);
+      if (mine && s.last === me) this.audio.victory('achievement');
+    }
+    if (!d.over || this.duelEnded || this.state !== 'playing') return;
+    this.duelEnded = true;
+    const ch = d.settle(me);
+    const what = s.kind === 'race' ? 'race' : 'duel';
+    const title = s.winner === '-' ? 'DRAW' : s.winner === me ? 'VICTORY' : ch ? 'DEFEAT' : `${this.duelName(s.winner).toUpperCase()} WINS`;
+    const r = d.record;
+    const lines = [this.duelScore()];
+    if (ch) {
+      const delta = ch.after - ch.before;
+      const rank = rankFor(ch.after).name;
+      lines.push(`Rating ${ch.before} → ${ch.after} (${delta >= 0 ? '+' : ''}${delta}) · ${rank}`);
+      lines.push(`Your record: ${r.wins} won · ${r.losses} lost · ${r.draws} drawn${r.races ? ` · ${r.races} race${r.races === 1 ? '' : 's'} won` : ''}`);
+      if (rank !== rankFor(ch.before).name) lines.push(ch.after > ch.before ? `Promoted to ${rank}!` : `Down to ${rank}`);
+      this.postScore('duel-rating', ch.after);
+      if (ch.result === 'win') {
+        this.audio.victory();
+        this.gainXp(s.kind === 'race' ? 300 : 400);
+      } else if (ch.result === 'loss') this.audio.stinger('defeat');
+    } else lines.push(`You watched this ${what}`);
+    this.hud.showBanner(title, lines[1] ?? lines[0], 5);
+    window.setTimeout(() => {
+      if (this.state !== 'playing') return;
+      this.state = 'ended';
+      this.input.enabled = false;
+      this.input.exitPointerLock();
+      this.menu.inGame = true;
+      this.menu.showEnd(title, lines, null);
+    }, 4500);
+  }
+
+  private duelObjective(): string {
+    const d = this.duel!;
+    const s = d.state;
+    if (s.phase === 'wait') return `${MODE_NAMES[s.kind]} — waiting for a rival archer to join · ${d.rankName()} ${d.record.rating}`;
+    const watch = d.isDuelist(this.localId) ? '' : ' · watching';
+    const t = Math.ceil(s.t);
+    if (s.phase === 'over') return `The ${s.kind === 'race' ? 'race' : 'duel'} is over · ${this.duelScore()}`;
+    if (s.kind === 'race') {
+      if (s.phase === 'ready') return `Heat ${s.round} · on the start line — the gate opens in ${t}s · ${this.duelScore()}${watch}`;
+      if (s.phase === 'fight') return `${this.archery.objective() ?? `Heat ${s.round} · ride through the red gate!`} · ${t}s left · ${this.duelScore()}${watch}`;
+      return `Heat ${s.round} done · ${this.duelScore()}`;
+    }
+    if (s.phase === 'ready') return `Round ${s.round} · on your mark… ${t} · ${this.duelScore()}${watch}`;
+    if (s.phase === 'fight') return `Round ${s.round} · ${this.duelScore()} · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}${watch}`;
+    return `Round ${s.round} done · ${this.duelScore()}`;
+  }
+
+  /** Race: a heat run finished (or failed) on the local rider. */
+  private raceFinished(score: number): void {
+    const d = this.duel;
+    if (!d || d.kind !== 'race' || !d.isDuelist(this.localId)) return;
+    if (this.authority) d.race(this.localId, score);
+    else this.send({ k: 'duel', s: 'race', r: Math.max(0, Math.round(score)) });
   }
 
   // --- Kill-cam & spectating (README §16.4) ------------------------------------------------
@@ -4449,7 +4635,7 @@ export class Game implements GameContext {
     if (nb && this.presenceT <= 0) {
       this.presenceT = 15;
       const what = this.state === 'title' ? 'At the title screen' : this.customMap ? `Playing “${this.customMap.name}”`
-        : `${this.siege.mode === 'war' ? 'Banner War' : this.siege.mode === 'wanted' ? 'Wanted' : this.siege.mode === 'endless' ? 'Endless Siege' : 'Campaign'} · ${this.zone.name}${this.net ? ' · online' : ''}`;
+        : `${MODE_NAMES[this.siege.mode]} · ${this.zone.name}${this.net ? ' · online' : ''}`;
       void nb.setPresence(what);
     }
     this.steamStatsT -= realDt;
@@ -4628,7 +4814,7 @@ export class Game implements GameContext {
         this.worldSendT -= realDt;
         if (this.worldSendT <= 0) {
           this.worldSendT = 1 / 12;
-          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id, war: this.war?.state, wanted: this.wanted?.state });
+          this.net.sendWorld({ ...this.siege.snapshot(this.enemies.snapshot()), zone: this.zone.id, war: this.war?.state, wanted: this.wanted?.state, duel: this.duel?.state });
         }
       }
     }
@@ -4837,6 +5023,11 @@ export class Game implements GameContext {
       this.hud.setDowned(null);
       return;
     }
+    if (this.duel) {
+      // Duels: you stay down until the next round puts you back on your mark.
+      this.hud.setDowned(this.duel.over ? 'The duel is over' : 'Round lost — back on your mark for the next one');
+      return;
+    }
     const inWar = this.siege.mode === 'war';
     const inHunt = this.siege.mode === 'wanted';
     const alliesUp = !inWar && !inHunt && [...this.remotes.values()].some((r) => !r.downed);
@@ -4945,6 +5136,7 @@ export class Game implements GameContext {
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
+    if (this.duel) obj = this.duelObjective();
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
     this.hud.setObjective(obj);
     this.hud.alerts(this.stealth.alerts(), this.cam.camera, this.width, this.height);

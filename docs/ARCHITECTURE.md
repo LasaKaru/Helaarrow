@@ -67,6 +67,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   modifiers.ts          Endless Siege Omens (curses) and boons
   war.ts                PvP Banner War state, teams, scoring
   wanted.ts             PvP Wanted (hide and hunt): contract ring, scoring, compass bands
+  duel.ts               PvP duels and yabusame races: rounds, heats, Elo rating, ranks, marks
   bounties.ts           Co-op contracts: Twin Marks and Silent Hand per city, guard scaling
   steam.ts              Steam API names, STAT_* stats, partner-site manifest, cloud merge rule
   notoriety.ts          City notoriety levels, decay, poster/herald/cloak/crowd costs
@@ -262,6 +263,7 @@ src/
     SaveGame.ts         Save slots
     War.ts              PvP Banner War client
     Wanted.ts           PvP Wanted controller (host ring and clock, client mirror)
+    Duel.ts             Duel/race controller (host rules, client mirror, local rating record)
     Replay.ts           Kill-cam recording and playback
     Editor.ts           Map editor
     StreamMode.ts       Twitch chat polls → in-game effects

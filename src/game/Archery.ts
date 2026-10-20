@@ -15,6 +15,10 @@ export interface ArcheryHost {
   submit(board: BoardId, score: number): void;
   effects: { shardBurst(p: THREE.Vector3, n: number, s: number, c: number): void; confettiBurst(p: THREE.Vector3, n: number, c: number[], s?: number): void };
   audio: { pickup(): void; thud(): void };
+  /** Yabusame races (F44): the start gate only opens at the signal. */
+  gateOpen?(): boolean;
+  /** A round ended with this score (0 when void). */
+  onFinish?(range: ArcheryRange, score: number): void;
 }
 
 interface Round {
@@ -192,7 +196,7 @@ export class Archery {
     if (!r) {
       // Yabusame begins as a rider passes the start gate.
       const y = this.ranges.find((x) => x.kind === 'yabusame');
-      if (y && this.host.onHorse() && Math.abs(p.x - GATE_X) < 1.5 && p.z > 234 && p.z < 244) this.start(y);
+      if (y && this.host.onHorse() && Math.abs(p.x - GATE_X) < 1.5 && p.z > 234 && p.z < 244 && (this.host.gateOpen?.() ?? true)) this.start(y);
       return;
     }
     r.t -= dt;
@@ -228,6 +232,7 @@ export class Archery {
     }
     const shards = Math.round(score * r.range.pay * (prev === 0 ? 1 : record ? 0.6 : 0.25));
     if (shards > 0) this.host.pay(shards);
+    this.host.onFinish?.(r.range, score);
     this.host.banner(record ? 'NEW BEST!' : `${score} POINTS`, `${r.range.title} · ${score} points${record && prev ? ` (was ${prev})` : ''} · +${shards} ◆`);
     if (score > 0) {
       this.host.submit(r.range.board, score);
@@ -237,6 +242,7 @@ export class Archery {
   }
 
   private fail(why: string): void {
+    if (this.round) this.host.onFinish?.(this.round.range, 0);
     this.host.toast(why);
     this.host.audio.thud();
     this.stop();

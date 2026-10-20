@@ -35,8 +35,8 @@ export interface RoomListing {
 export function sanitizeMeta(raw: unknown): RoomMeta | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war', 'wanted'].includes(r.mode) ? r.mode : null;
-  if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || r.zone < 0 || r.zone > 9) return null;
+  const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war', 'wanted', 'duel', 'race'].includes(r.mode) ? r.mode : null;
+  if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || r.zone < 0 || r.zone > 10) return null;
   return { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && (mode === 'campaign' || mode === 'endless') };
 }
 export const MAX_MESSAGE_BYTES = 16 * 1024;
@@ -122,6 +122,8 @@ export interface WorldSnapshot {
   war?: unknown;
   /** Wanted (hide-and-hunt) state (README §14.9b). */
   wanted?: unknown;
+  /** Duel or yabusame race state (F44). */
+  duel?: unknown;
 }
 
 /** Largest damage a melee swing event may carry. */
@@ -164,7 +166,9 @@ export type GameEvent =
   /** A player switched companion pet mid-session. */
   | { k: 'pet'; p: PetId; o?: PetOutfit }
   /** Co-op boss raid (F41): a gong struck (ask), the boss up, the raid over. */
-  | { k: 'bossraid'; s: 'ask' | 'start' | 'end'; e?: number; won?: boolean };
+  | { k: 'bossraid'; s: 'ask' | 'start' | 'end'; e?: number; won?: boolean }
+  /** Duels (F44): 'hi' carries your rating to the host, 'race' your heat score. */
+  | { k: 'duel'; s: 'hi' | 'race'; r: number };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -369,6 +373,10 @@ export function isGameEvent(e: unknown): e is GameEvent {
       if (!['ask', 'start', 'end'].includes(a.s as string)) return false;
       if (a.e !== undefined && !(isNum(a.e) && Number.isInteger(a.e) && a.e >= 0)) return false;
       return a.won === undefined || typeof a.won === 'boolean';
+    }
+    case 'duel': {
+      const a = e as Record<string, unknown>;
+      return (a.s === 'hi' || a.s === 'race') && isNum(a.r) && a.r >= 0 && a.r <= 5000;
     }
     default:
       return false;
