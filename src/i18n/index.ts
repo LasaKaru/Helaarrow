@@ -56,17 +56,22 @@ export function onLanguageLoaded(cb: () => void): void {
   listeners.push(cb);
 }
 
-/** Story text (chapter titles, steps, cutscene lines) per language, loaded on demand to keep the bundle small. */
+/**
+ * Long-form text per language, loaded on demand to keep the bundle small:
+ * the story (chapter titles, steps, cutscene lines) and the game's content
+ * (missions, achievements, the lore codex).
+ */
 const STORY = import.meta.glob<{ default: Record<string, string> }>('./story/*.json');
+const CONTENT = import.meta.glob<{ default: Record<string, string> }>('./content/*.json');
 let storyReady: Promise<void> = Promise.resolve();
 
 function loadStory(l: Lang): void {
-  const load = STORY[`./story/${l}.json`];
-  if (!load) return;
-  storyReady = load().then((m) => {
+  const packs = [STORY[`./story/${l}.json`], CONTENT[`./content/${l}.json`]].filter((x) => x !== undefined);
+  if (!packs.length) return;
+  storyReady = Promise.all(packs.map((load) => load().then((m) => {
     if (lang !== l) return;
     for (const [k, v] of Object.entries(m.default)) if (!exact.has(k) && v) exact.set(k, v);
-  }).catch(() => undefined);
+  }).catch(() => undefined))).then(() => undefined);
 }
 
 /** Resolves once the current language's story text is in (tests, loading screen). */

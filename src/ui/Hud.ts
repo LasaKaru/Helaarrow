@@ -58,6 +58,8 @@ export class Hud {
   private readonly speedo: HTMLDivElement;
   private readonly quick: HTMLDivElement;
   private readonly dialogEl: HTMLDivElement;
+  /** The dialog's source HTML (its DOM holds the translation). */
+  private dialogHtml = '';
   private readonly powers: HTMLDivElement;
   private readonly shards: HTMLDivElement;
   private readonly numbers: DamageNumber[] = [];
@@ -329,7 +331,7 @@ export class Hud {
 
   /** Achievement unlocked card (README §16.3). */
   achievement(icon: string, name: string, text: string): void {
-    const el = h('div', { class: 'ach-pop' }, h('span', { class: 'ach-icon', text: icon }), h('div', {}, h('small', { text: 'Achievement unlocked' }), h('b', { text: name }), h('div', { text })));
+    const el = h('div', { class: 'ach-pop' }, h('span', { class: 'ach-icon', text: icon }), h('div', {}, h('small', { text: tr('Achievement unlocked') }), h('b', { text: tr(name) }), h('div', { text: tr(text) })));
     this.root.append(el);
     window.setTimeout(() => el.remove(), 4500);
   }
@@ -500,7 +502,12 @@ export class Hud {
 
   setDialog(html: string | null): void {
     this.dialogEl.classList.toggle('hidden', !html);
-    if (html && this.dialogEl.innerHTML !== html) this.dialogEl.innerHTML = html;
+    if (html && this.dialogHtml !== html) {
+      this.dialogHtml = html;
+      this.dialogEl.innerHTML = html;
+      translateTree(this.dialogEl);
+    }
+    if (!html) this.dialogHtml = '';
   }
 
   /** Power slots with radial cooldowns (README §17.1). */

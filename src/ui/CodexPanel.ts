@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { t, translateTree } from '../i18n';
 import { ACHIEVEMENTS } from '../../shared/achievements';
 import { CODEX, CODEX_CATEGORIES, type CodexCategory } from '../../shared/codex';
 import type { Profile } from '../game/Profile';
@@ -11,11 +12,11 @@ export function buildCodexPanel(p: Profile, act: { close(): void; click(): void 
     root.innerHTML = '';
     const got = ACHIEVEMENTS.filter((a) => p.unlocked.has(a.id)).length;
     const tabs = h('div', { class: 'chips inv-tabs' },
-      h('button', { class: `btn chip${tab === 'achievements' ? ' on' : ''}`, onclick: () => { act.click(); tab = 'achievements'; render(); } }, `Achievements ${got}/${ACHIEVEMENTS.length}`),
+      h('button', { class: `btn chip${tab === 'achievements' ? ' on' : ''}`, onclick: () => { act.click(); tab = 'achievements'; render(); } }, `${t('Achievements')} ${got}/${ACHIEVEMENTS.length}`),
       ...CODEX_CATEGORIES.map(([id, name]) => {
         const all = CODEX.filter((c) => c.cat === id);
         const n = all.filter((c) => p.codex.has(c.id)).length;
-        return h('button', { class: `btn chip${tab === id ? ' on' : ''}`, onclick: () => { act.click(); tab = id; render(); } }, `${name} ${n}/${all.length}`);
+        return h('button', { class: `btn chip${tab === id ? ' on' : ''}`, onclick: () => { act.click(); tab = id; render(); } }, `${t(name)} ${n}/${all.length}`);
       }));
     let body: HTMLElement;
     if (tab === 'achievements') {
@@ -35,9 +36,11 @@ export function buildCodexPanel(p: Profile, act: { close(): void; click(): void 
       }));
     }
     root.append(
-      h('div', { class: 'inv-head' }, h('h2', { text: 'Achievements & Lore Codex' }), h('div', { class: 'shards', text: `Codex ${p.codexPercent}%` })),
+      h('div', { class: 'inv-head' }, h('h2', { text: 'Achievements & Lore Codex' }), h('div', { class: 'shards', text: `${t('Codex')} ${p.codexPercent}%` })),
       tabs, body,
       h('div', { class: 'stack row-end' }, h('button', { class: 'btn primary', onclick: () => { act.click(); act.close(); } }, 'Done')));
+    // Tabs rebuild the panel, so it translates itself (achievement and codex text are whole text nodes).
+    translateTree(root);
   };
   render();
   return root;

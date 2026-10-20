@@ -12,6 +12,7 @@ import type { GameContext } from './context';
 import type { Player } from '../player/Player';
 import type { Inventory } from './Inventory';
 import type { JournalEntry } from '../ui/JournalPanel';
+import { t } from '../i18n';
 import { dampAngle, TAU } from '../core/math';
 import { EMOTES, POSE } from '../../shared/emotes';
 
@@ -212,7 +213,7 @@ export class Missions {
     }
     if (pressed) {
       this.talkingTo = near;
-      const text = run.status === 'done' ? run.def.done : run.status === 'active' ? `${run.def.objective}. You can do it!` : run.def.pitch;
+      const text = run.status === 'done' ? run.def.done : run.status === 'active' ? `${t(run.def.objective)}. ${t('You can do it!')}` : run.def.pitch;
       const reward = ITEMS[run.def.reward.item ?? ''];
       this.host.dialog(`<div class="dlg-name">${near.def.name}<span>${near.def.role}</span></div><p>${text}</p>` +
         (outOfSeason ? `<div class="dlg-reward">This festival comes in ${['spring', 'summer', 'autumn', 'winter'][due!]}. Come back then — or pin the season in Settings.</div>` : '') +
@@ -231,7 +232,7 @@ export class Missions {
     if (run.escort) this.dropEscort(run);
     run.timer = d.timeLimit ?? 0;
     this.activeId = d.id;
-    this.host.banner(d.title.toUpperCase(), d.objective);
+    this.host.banner(t(d.title).toUpperCase(), t(d.objective));
     this.host.ctx.audio.horn();
     switch (d.type) {
       case 'hunt': {
@@ -466,7 +467,7 @@ export class Missions {
     this.host.inventory.addShards(shards);
     if (r.item) this.host.inventory.add(r.item, 1);
     const item = r.item ? ITEMS[r.item] : undefined;
-    this.host.banner('MISSION COMPLETE', `${run.def.title}${cargo < 1 ? ` · ${Math.round(cargo * 100)}% of the cargo` : ''} · +${shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}`);
+    this.host.banner('MISSION COMPLETE', `${t(run.def.title)}${cargo < 1 ? ` · ${Math.round(cargo * 100)}% of the cargo` : ''} · +${shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}`);
     this.host.ctx.audio.victory();
     this.host.completed?.(run.def.id);
     this.host.ctx.effects.confettiBurst(this.host.player.pos.clone().setY(this.host.player.pos.y + 2), 60, [0xf2c22e, 0x8f6bff, 0xe0102f], 9);
@@ -760,34 +761,34 @@ export class Missions {
         return this.host.festival.objective();
       case 'relics': {
         const nearest = run.relics[0];
-        return { text: `${d.objective} (${run.progress}/${d.count ?? 5})`, target: nearest ? [nearest.position.x, nearest.position.z] : null };
+        return { text: `${t(d.objective)} (${run.progress}/${d.count ?? 5})`, target: nearest ? [nearest.position.x, nearest.position.z] : null };
       }
       case 'race': {
         const ring = run.objects[run.progress];
-        return { text: `${d.objective} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
+        return { text: `${t(d.objective)} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
       }
       case 'delivery':
-        return { text: `${run.started ? d.objective : 'Get into a vehicle'}${timer}`, target: run.started ? d.points[1] : d.points[0] };
+        return { text: `${run.started ? t(d.objective) : 'Get into a vehicle'}${timer}`, target: run.started ? d.points[1] : d.points[0] };
       case 'courier':
-        return { text: `${d.objective}${timer}`, target: d.points[1] };
+        return { text: `${t(d.objective)}${timer}`, target: d.points[1] };
       case 'rooftop': {
         const ring = run.objects[run.progress];
-        return { text: `${d.objective} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
+        return { text: `${t(d.objective)} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
       }
       case 'escort':
-        return { text: `${d.objective}${timer}`, target: d.points[1] };
+        return { text: `${t(d.objective)}${timer}`, target: d.points[1] };
       case 'photo': {
         const i = run.shots?.findIndex((x) => !x) ?? -1;
         const s = i >= 0 ? d.shots![i] : null;
         const when = s?.when === 'night' ? ' (at night)' : s?.when === 'snow' ? ' (in snow)' : '';
-        return { text: `${d.objective} · ${run.shots?.filter(Boolean).length ?? 0}/${d.shots?.length ?? 0}${s ? ` · next: ${s.name}${when}` : ''}`, target: s?.at && Math.hypot(s.at[0], s.at[1]) < 500 ? s.at : null };
+        return { text: `${t(d.objective)} · ${run.shots?.filter(Boolean).length ?? 0}/${d.shots?.length ?? 0}${s ? ` · next: ${t(s.name)}${when}` : ''}`, target: s?.at && Math.hypot(s.at[0], s.at[1]) < 500 ? s.at : null };
       }
       case 'investigate': {
         const cs = run.case;
-        if (!cs) return { text: d.objective, target: null };
+        if (!cs) return { text: t(d.objective), target: null };
         if (!cs.suspects.length) {
           const next = cs.clues.find((c) => !c.found);
-          return { text: `${d.objective} · clues ${cs.clues.filter((c) => c.found).length}/${cs.clues.length}`, target: next ? [next.mesh.position.x, next.mesh.position.z] : null };
+          return { text: `${t(d.objective)} · clues ${cs.clues.filter((c) => c.found).length}/${cs.clues.length}`, target: next ? [next.mesh.position.x, next.mesh.position.z] : null };
         }
         const pp = this.host.player.pos;
         const near = [...cs.suspects].sort((a, b) => a.pos.distanceTo(pp) - b.pos.distanceTo(pp))[0];
@@ -795,10 +796,10 @@ export class Missions {
       }
       case 'regatta': {
         const ring = run.objects[run.progress];
-        return { text: `${run.started ? d.objective : 'Take a boat'} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
+        return { text: `${run.started ? t(d.objective) : 'Take a boat'} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
       }
       default:
-        return { text: d.objective, target: d.points[0] };
+        return { text: t(d.objective), target: d.points[0] };
     }
   }
 
@@ -844,7 +845,7 @@ export class Missions {
       const giver = this.npcs.find((n) => n.def.mission === r.def.id)?.def.name ?? '';
       return {
         title: r.def.title,
-        detail: r.status === 'done' ? r.def.done : r.status === 'active' ? r.def.objective : `${giver}: “${r.def.pitch}”`,
+        detail: r.status === 'done' ? t(r.def.done) : r.status === 'active' ? t(r.def.objective) : `${giver}: “${t(r.def.pitch)}”`,
         state: r.status === 'done' ? 'done' : r.status === 'active' ? 'active' : 'open',
         kind: r.def.type,
         reward: `${r.def.reward.shards} ◆${item ? ` + ${item.name}` : ''}`,
