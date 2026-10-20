@@ -131,6 +131,7 @@ import { SideStories } from './SideStories';
 import { LorePages } from './LorePages';
 import { Home } from './Home';
 import { Economy } from './Economy';
+import { dayPhase } from '../../shared/routines';
 import { WorldEvents } from './WorldEvents';
 import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
@@ -669,6 +670,7 @@ export class Game implements GameContext {
       playerPos: () => self.player.pos,
       bark: (key, pos, voice, speaker, priority, cooldown) => self.bark(key, pos, voice, speaker, priority, cooldown),
       threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
+      dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
     });
     this.scene.add(this.villagers.group);
     this.civilians = new Civilians({
