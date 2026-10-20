@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
-import { toonUnique } from '../render/Materials';
+import { Figures, lowerShape } from './Figures';
 import { CROWD, stepAside, stepWalker, type Walker } from '../../shared/crowd';
 import { FLEE_RADIUS, MARKET, RUN_SPEED, ROUTINE, civilianLook, dayIndex, isGrandMarket, isMarketDay, outFraction, queueSpot, rng } from '../../shared/civilians';
 import { POSE } from '../../shared/emotes';
@@ -51,30 +51,6 @@ interface Borrowed {
   walker: number;
 }
 
-/** The parts of a crowd figure, each one InstancedMesh for the whole crowd. */
-const PARTS = ['torso', 'lower', 'legL', 'legR', 'armL', 'armR', 'head', 'hair'] as const;
-type Part = (typeof PARTS)[number];
-
-function partGeometry(p: Part): THREE.BufferGeometry {
-  switch (p) {
-    case 'torso': return new THREE.CylinderGeometry(0.2, 0.16, 0.58, 8).translate(0, 1.15, 0);
-    case 'lower': return new THREE.CylinderGeometry(0.19, 0.29, 0.5, 8).translate(0, -0.25, 0);
-    case 'legL': case 'legR': return new THREE.CylinderGeometry(0.068, 0.055, 0.84, 6).translate(0, -0.42, 0);
-    case 'armL': case 'armR': return new THREE.CylinderGeometry(0.05, 0.042, 0.6, 6).translate(0, -0.3, 0);
-    case 'head': return new THREE.SphereGeometry(0.115, 10, 8).translate(0, 1.6, 0);
-    case 'hair': return new THREE.SphereGeometry(0.125, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 0.95, 1.06).translate(0, 1.63, -0.015);
-  }
-}
-
-const _m = new THREE.Matrix4();
-const _base = new THREE.Matrix4();
-const _local = new THREE.Matrix4();
-const _rot = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _e = new THREE.Euler();
-const _s = new THREE.Vector3();
-const _p = new THREE.Vector3();
-const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 const _dir = new THREE.Vector3();
 
 /**
@@ -90,7 +66,7 @@ export class Crowd {
   private city: CityInfo | null = null;
   private adj: number[][] = [];
   private rand = rng(1);
-  private meshes: Record<Part, THREE.InstancedMesh> | null = null;
+  private figs: Figures | null = null;
   private pool: Borrowed[] = [];
   private frame = 0;
   private threatT = 0;
@@ -142,18 +118,8 @@ export class Crowd {
       this.adj[a].push(b);
       this.adj[b].push(a);
     }
-    const meshes = {} as Record<Part, THREE.InstancedMesh>;
-    for (const p of PARTS) {
-      const mesh = new THREE.InstancedMesh(partGeometry(p), toonUnique(0xffffff), count);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.frustumCulled = false;
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      meshes[p] = mesh;
-      this.group.add(mesh);
-    }
-    this.meshes = meshes;
-    const c = new THREE.Color();
+    const figs = new Figures(this.group, count);
+    this.figs = figs;
     // Gathering places: groups of three to six stand around each one.
     // Groups gather round plazas, benches and doors; the stalls are kept clear for the market queues.
     const open = city.spots.filter((sp) => sp.kind !== 'stall');
@@ -171,7 +137,7 @@ export class Crowd {
         x: ax + (bx - ax) * t, z: az + (bz - az) * t, yaw: Math.atan2(bx - ax, bz - az), from, to,
         lane: (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.8), walk: 1.05 + this.rand() * 0.6, speed: 0,
         pause: this.rand() < 0.2 ? this.rand() * 5 : 0, phase: this.rand() * 6.28,
-        look, scale: look.height, lower: look.outfit === 'robe' ? 1 : look.outfit === 'pants' ? 2 : 0, flee: 0, full: -1, home: false, stand: false, shop: -1, slot: 0,
+        look, scale: look.height, lower: lowerShape(look), flee: 0, full: -1, home: false, stand: false, shop: -1, slot: 0,
       };
       if (i < standers) {
         // A ring of people facing the middle of their group.
@@ -186,29 +152,14 @@ export class Crowd {
         w.from = w.to = city.nodes.reduce((best, n, k) => (Math.hypot(n[0] - w.x, n[1] - w.z) < Math.hypot(city.nodes[best][0] - w.x, city.nodes[best][1] - w.z) ? k : best), 0);
       }
       this.walkers.push(w);
-      meshes.torso.setColorAt(i, c.set(look.top));
-      meshes.armL.setColorAt(i, c.set(look.top));
-      meshes.armR.setColorAt(i, c.set(look.top));
-      meshes.lower.setColorAt(i, c.set(look.skirt));
-      meshes.legL.setColorAt(i, c.set(look.legs));
-      meshes.legR.setColorAt(i, c.set(look.legs));
-      meshes.head.setColorAt(i, c.set(look.skin));
-      meshes.hair.setColorAt(i, c.set(look.hair));
+      figs.setLook(i, look);
     }
-    for (const p of PARTS) if (meshes[p].instanceColor) meshes[p].instanceColor!.needsUpdate = true;
+    figs.commitColors();
   }
 
   clear(): void {
-    if (this.meshes) {
-      for (const p of PARTS) {
-        const m = this.meshes[p];
-        this.group.remove(m);
-        m.geometry.dispose();
-        (m.material as THREE.Material).dispose();
-        m.dispose();
-      }
-    }
-    this.meshes = null;
+    this.figs?.dispose();
+    this.figs = null;
     for (const b of this.pool) {
       b.model.removeFrom(this.group);
       b.model.dispose();
@@ -228,8 +179,8 @@ export class Crowd {
   }
 
   update(dt: number, camera: THREE.Vector3): void {
-    const city = this.city, meshes = this.meshes;
-    if (!city || !meshes) return;
+    const city = this.city, figs = this.figs;
+    if (!city || !figs) return;
     this.frame++;
     const cam = Math.hypot(camera.x - city.def.x, camera.z - city.def.z);
     const visible = cam < city.def.r + CROWD.draw;
@@ -304,7 +255,7 @@ export class Crowd {
       if (far && (this.frame + i) % 3 !== 0) continue;
       this.pose(i, w, far ? 0 : Math.sin(w.phase) * Math.min(1, w.speed / 1.2) * (w.flee > 0 ? 0.9 : 0.5), !far && w.shop >= 0 && w.slot === 0 && w.speed < 0.2);
     }
-    for (const part of PARTS) meshes[part].instanceMatrix.needsUpdate = true;
+    figs.commit();
   }
 
   /** Head for the neighbour node that leads away from a threat. */
@@ -400,33 +351,11 @@ export class Crowd {
   }
 
   private hide(i: number): void {
-    const m = this.meshes!;
-    for (const part of PARTS) m[part].setMatrixAt(i, _zero);
+    this.figs!.hide(i);
   }
 
-  /** Write one walker's eight part matrices. */
   private pose(i: number, w: CrowdWalker, swing: number, haggle = false): void {
-    const m = this.meshes!;
-    const y = this.host.groundAt(w.x, w.z);
-    _q.setFromEuler(_e.set(0, w.yaw, 0));
-    _base.compose(_p.set(w.x, y, w.z), _q, _s.set(w.scale, w.scale, w.scale));
-    m.torso.setMatrixAt(i, _base);
-    m.head.setMatrixAt(i, _base);
-    m.hair.setMatrixAt(i, _base);
-    // Lower body: a short skirt, a long robe, or just the hips over trousers.
-    const ly = w.lower === 1 ? 0.92 : 0.9, ls = w.lower === 1 ? 1.75 : w.lower === 2 ? 0.34 : 1;
-    _local.makeScale(1, ls, 1).setPosition(0, ly, 0);
-    m.lower.setMatrixAt(i, _m.multiplyMatrices(_base, _local));
-    const limb = (part: Part, x: number, yy: number, angle: number): void => {
-      _rot.makeRotationX(angle);
-      _local.makeTranslation(x, yy, 0).multiply(_rot);
-      m[part].setMatrixAt(i, _m.multiplyMatrices(_base, _local));
-    };
-    limb('legL', 0.095, 0.86, swing);
-    limb('legR', -0.095, 0.86, -swing);
-    limb('armL', 0.235, 1.4, -swing * 0.8);
-    // Haggling at the counter: one hand up and waving the price away.
-    limb('armR', -0.235, 1.4, haggle ? -1.5 + Math.sin(this.frame * 0.12 + i) * 0.35 : swing * 0.8);
+    this.figs!.pose(i, { x: w.x, y: this.host.groundAt(w.x, w.z), z: w.z, yaw: w.yaw, scale: w.scale, lower: w.lower, swing, wave: haggle, t: this.frame / 60 });
   }
 
   /** Lend full characters to the walkers nearest the camera; take them back as they drift off. */

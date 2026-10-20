@@ -11,7 +11,7 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, setTerrainZone, terrainNormal, ZoneId } from '../../shared/terrain';
+import { CITIES, ROADS, setTerrainZone, terrainNormal, ZoneId } from '../../shared/terrain';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
 import { Loot } from '../combat/Loot';
@@ -61,6 +61,8 @@ import { Wanted } from './Wanted';
 import { Duel } from './Duel';
 import { Crowd } from './Crowd';
 import { crowdSize } from '../../shared/crowd';
+import { trafficCount } from '../../shared/traffic';
+import { Traffic } from './Traffic';
 import { DEMO } from '../platform/edition';
 import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
 import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
@@ -296,6 +298,8 @@ export class Game implements GameContext {
   civilians!: Civilians;
   /** Background crowd of the zone's secret city (G1). */
   crowd!: Crowd;
+  /** Travellers, carts, riders and caravans on the zone's roads (G3). */
+  traffic!: Traffic;
   /** Villagers in the zone's villages (README §12.8). */
   villagers!: Villagers;
   stealth!: Stealth;
@@ -769,6 +773,18 @@ export class Game implements GameContext {
       clock: () => self.time,
     });
     this.scene.add(this.crowd.group);
+    this.traffic = new Traffic({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      playerPos: () => self.player.pos,
+      threats: (x, z, r) => {
+        const out: THREE.Vector3[] = [];
+        for (const e of self.enemies.enemies.values()) if (e.alive && Math.abs(e.pos.x - x) < r && Math.abs(e.pos.z - z) < r) out.push(e.pos);
+        return out;
+      },
+      night: () => self.palette.night,
+      rain: () => self.weather.mix.rain,
+    });
+    this.scene.add(this.traffic.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
     this.loadCrowd();
     this.villagers?.load(this.world.villages);
@@ -810,7 +826,7 @@ export class Game implements GameContext {
       enemies: () => self.enemies.enemies.values(),
       city: () => self.world.city,
       cityFound: () => self.cityFound,
-      crowd: (x, z, r) => self.civilians.crowdNear(x, z, r) + self.crowd.near(x, z, r),
+      crowd: (x, z, r) => self.civilians.crowdNear(x, z, r) + self.crowd.near(x, z, r) + self.traffic.near(x, z, r),
       kill: (e, dir) => self.damageEnemy(e.id, 99999, 9, false, dir),
       reward: (xp, shards) => {
         if (xp) self.gainXp(xp);
@@ -2944,7 +2960,7 @@ export class Game implements GameContext {
     this.input.touchMode = s.touchControls === 'on' || (s.touchControls === 'auto' && TouchControls.detect());
     this.input.touchSensitivity = s.touchSensitivity;
     EnemyManager.stealthLeniency = s.stealthLeniency;
-    if (this.crowd && this.world && this.crowdKey !== `${this.zone.id}|${crowdSize(s.crowdDensity, s.quality)}`) this.loadCrowd();
+    if (this.crowd && this.world && this.crowdKey !== `${this.zone.id}|${crowdSize(s.crowdDensity, s.quality)}|${trafficCount(ROADS[this.zone.id], s.crowdDensity, s.quality)}`) this.loadCrowd();
     if (this.player) this.refreshStats();
     this.touch.configure({ scale: s.touchScale, lefty: s.touchLefty, opacity: s.touchOpacity });
     if (this.input.touchMode) this.input.exitPointerLock();
@@ -3739,7 +3755,9 @@ export class Game implements GameContext {
   private loadCrowd(): void {
     const n = crowdSize(this.settings.crowdDensity, this.settings.quality);
     this.crowd.load(this.world.city, this.zone.id * 211 + 5, n);
-    this.crowdKey = `${this.zone.id}|${n}`;
+    const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
+    this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
+    this.crowdKey = `${this.zone.id}|${n}|${t}`;
   }
 
   private crowdKey = '';
@@ -4684,6 +4702,7 @@ export class Game implements GameContext {
     }
     if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
     if (this.state !== 'title') this.crowd.update(dt, this.cam.camera.position);
+    if (this.state !== 'title') this.traffic.update(dt, this.cam.camera.position);
     if (this.state !== 'title') this.villagers.update(dt, this.cam.camera.position);
     if (playing) {
       this.stealth.update(dt);

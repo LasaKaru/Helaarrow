@@ -42,6 +42,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
   storeassets.ts        Steam store/library art: sizes, shots and logo placement (F50)
   crowd.ts              Background crowd sizes, street-graph walking, stepping aside (G1)
+  traffic.ts            Road traffic: counts per zone, road links, keep-left placement, stepping along roads (G3)
   demo.ts               The Steam demo: its lands and last chapter (F50)
   contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser
@@ -187,6 +188,7 @@ src/
     CrowModel.ts        Crow familiar with procedural flapping
     ElephantModel.ts    Perahera elephants (and the elephant-calf pet), howdah canopy for rides
     HorseModel.ts       Procedural horse with walk / trot / gallop gait (mounts, carriages)
+    OxModel.ts          Procedural humped zebu ox that pulls the bullock carts on the roads (G3)
     PetModel.ts         Pets: small quadruped rig (dog, cat, mongoose), peacock, calf
     WeaponModels.ts     Procedural Kastane, Vel, Gada and Chakram
     Cape.ts             Verlet cloth with body-sphere and ground collision
@@ -230,6 +232,8 @@ src/
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Crowd.ts            Background crowd (G1): ~140 batched walkers per city, full bodies lent up close
+    Figures.ts          Batched low-poly people in eight instanced meshes, shared by Crowd and Traffic
+    Traffic.ts          Road traffic (G3): walkers, pilgrim bands, bullock carts, riders and pack-horse caravans
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
     Allies.ts           Recruited city allies following and fighting beside you (solo): bonds, abilities, revives, focus, the chosen companion
