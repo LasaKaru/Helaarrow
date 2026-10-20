@@ -41,6 +41,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
   storeassets.ts        Steam store/library art: sizes, shots and logo placement (F50)
+  crowd.ts              Background crowd sizes, street-graph walking, stepping aside (G1)
   demo.ts               The Steam demo: its lands and last chapter (F50)
   contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser
@@ -228,6 +229,7 @@ src/
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
+    Crowd.ts            Background crowd (G1): ~140 batched walkers per city, full bodies lent up close
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
     Allies.ts           Recruited city allies following and fighting beside you (solo): bonds, abilities, revives, focus, the chosen companion

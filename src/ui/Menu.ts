@@ -640,6 +640,7 @@ export class Menu {
           slider('Paper grain', 'grain', 0, 2, 0.05),
           toggle('Speed lines', 'speedLines'),
           toggle('Dynamic weather', 'weather'),
+          slider('Crowd density (cities)', 'crowdDensity', 0, 2, 0.1),
           h('label', { class: 'row' }, h('span', { text: 'Seasons' }), season),
           toggle('Kill-cam replays (solo)', 'killCam'),
           toggle('Day / night cycle', 'dayCycle'),

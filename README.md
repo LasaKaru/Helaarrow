@@ -208,6 +208,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 - **Co-op contracts:** a contract board on each city square: *Twin Marks* (two lieutenants who must fall within 12 seconds of each other) and *Silent Hand* (no alarm allowed). The guard grows with the party and the reward is shared.
 - **Galle harbour:** ring the harbour bell to start a smuggler raid, then sail the sloop and sink three waves of Red Quill boats with its bow cannon.
 - **Secret cities and townsfolk:** twenty townsfolk per city in period dress walk the streets, browse stalls, sit on benches, chat, greet you and panic or cower when Yakshas come near; merchants call out their wares. Some buildings can be entered. A bell rings the hour.
+- **Crowded streets:** beside those twenty, each secret city fills up with about 140 more people (Settings → Graphics → Crowd density, 0 to 2×, scaled by the quality preset). About a third stand chatting in groups round plazas, stalls, benches and doorways. The rest walk the streets in their own lanes, drift toward the busy centre, stop at corners, hurry in the rain and mostly go home at night. They scatter when Yakshas come, and they count when you blend into a crowd. The whole crowd is drawn in eight batched meshes: up close the nearest walkers borrow fully animated bodies, nearer people swing their arms and legs, and distant ones glide, so a packed city costs well under a millisecond a frame.
 - **Rescue raids:** every few minutes inside a discovered city, Yakshas lock townsfolk in three iron cages around the ring street. Hold interact at each cage before the four-minute timer runs out. Freed townsfolk thank you and run indoors.
 - **Checkpoints:** entering a city, synchronising a viewpoint, a rescue raid, a freed camp and each story step set a checkpoint; you respawn there when it is closer than the nearest banner.
 - **A bigger world:** every zone now reaches 480 m (was 300 m). The old horizon ruins and great stupas are reachable landmarks. The outer ring holds 4 Yaksha camps per zone (clear the garrison to free it for good) and 10 ink shrines per zone (find them all for a reward). Fast travel from the world map to the zone start, reclaimed banners and freed camps.
@@ -326,6 +327,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Optional WebGPU renderer (experimental): node materials and a TSL ink pass, WebGL2 stays the default | ✅ |
 | Per-system assists (aim, stealth, damage, timers, perfect draw) and one-handed control layouts | ✅ |
 | Steam release kit: store and library art, achievement icons, Trailer v2 reel, demo build (see desktop/README.md) | ✅ |
+| Crowded cities: ~140 extra townsfolk per city in batched meshes with three levels of detail and a density slider | ✅ |
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |

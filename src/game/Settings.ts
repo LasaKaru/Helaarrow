@@ -103,6 +103,8 @@ export interface Settings {
   perfectWindowScale: number;
   /** Control layout preset last applied (one-handed schemes). */
   layout: string;
+  /** Background crowd in the cities (G1): 0 empty … 1 normal … 2 packed. */
+  crowdDensity: number;
 }
 
 export type RendererSetting = 'webgl' | 'webgpu';
@@ -174,6 +176,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timerLeniency: 1,
   perfectWindowScale: 1,
   layout: 'standard',
+  crowdDensity: 1,
 };
 
 const KEY = 'helarrow.settings.v1';
@@ -213,6 +216,7 @@ export function loadSettings(): Settings {
     s.damageScale = clampN(s.damageScale, 0.25, 1.5, 1);
     s.timerLeniency = clampN(s.timerLeniency, 1, 2, 1);
     s.perfectWindowScale = clampN(s.perfectWindowScale, 1, 3, 1);
+    s.crowdDensity = clampN(s.crowdDensity, 0, 2, 1);
     s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
     s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
     s.touchSensitivity = Math.min(3, Math.max(0.2, Number(s.touchSensitivity) || 1));

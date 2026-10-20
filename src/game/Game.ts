@@ -59,6 +59,8 @@ import { PETS, PET_GO } from '../../shared/pets';
 import { nearestNode, civilianLook } from '../../shared/civilians';
 import { Wanted } from './Wanted';
 import { Duel } from './Duel';
+import { Crowd } from './Crowd';
+import { crowdSize } from '../../shared/crowd';
 import { DEMO } from '../platform/edition';
 import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
 import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
@@ -292,6 +294,8 @@ export class Game implements GameContext {
   trial!: TrialRunner;
   outposts!: Outposts;
   civilians!: Civilians;
+  /** Background crowd of the zone's secret city (G1). */
+  crowd!: Crowd;
   /** Villagers in the zone's villages (README §12.8). */
   villagers!: Villagers;
   stealth!: Stealth;
@@ -752,7 +756,20 @@ export class Game implements GameContext {
       clock: () => self.time,
     });
     this.scene.add(this.civilians.group);
+    this.crowd = new Crowd({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      playerPos: () => self.player.pos,
+      threats: (x, z, r) => {
+        const out: THREE.Vector3[] = [];
+        for (const e of self.enemies.enemies.values()) if (e.alive && Math.abs(e.pos.x - x) < r && Math.abs(e.pos.z - z) < r) out.push(e.pos);
+        return out;
+      },
+      night: () => self.palette.night,
+      rain: () => self.weather.mix.rain,
+    });
+    this.scene.add(this.crowd.group);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.loadCrowd();
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.archery?.load(this.zone.id);
@@ -792,7 +809,7 @@ export class Game implements GameContext {
       enemies: () => self.enemies.enemies.values(),
       city: () => self.world.city,
       cityFound: () => self.cityFound,
-      crowd: (x, z, r) => self.civilians.crowdNear(x, z, r),
+      crowd: (x, z, r) => self.civilians.crowdNear(x, z, r) + self.crowd.near(x, z, r),
       kill: (e, dir) => self.damageEnemy(e.id, 99999, 9, false, dir),
       reward: (xp, shards) => {
         if (xp) self.gainXp(xp);
@@ -2067,6 +2084,7 @@ export class Game implements GameContext {
     this.enemies.maskChance = this.zone.id === ZoneId.Lanka ? 0.35 : 0.22;
     this.missions.load(this.zone.id);
     this.civilians.load(this.world.city, this.zone.id * 97 + 13);
+    this.loadCrowd();
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.archery?.load(this.zone.id);
@@ -2925,6 +2943,7 @@ export class Game implements GameContext {
     this.input.touchMode = s.touchControls === 'on' || (s.touchControls === 'auto' && TouchControls.detect());
     this.input.touchSensitivity = s.touchSensitivity;
     EnemyManager.stealthLeniency = s.stealthLeniency;
+    if (this.crowd && this.world && this.crowdKey !== `${this.zone.id}|${crowdSize(s.crowdDensity, s.quality)}`) this.loadCrowd();
     if (this.player) this.refreshStats();
     this.touch.configure({ scale: s.touchScale, lefty: s.touchLefty, opacity: s.touchOpacity });
     if (this.input.touchMode) this.input.exitPointerLock();
@@ -3714,6 +3733,15 @@ export class Game implements GameContext {
       }, 4500);
     }
   }
+
+  /** Fill the zone's secret city with its background crowd (G1), sized by the density setting and quality. */
+  private loadCrowd(): void {
+    const n = crowdSize(this.settings.crowdDensity, this.settings.quality);
+    this.crowd.load(this.world.city, this.zone.id * 211 + 5, n);
+    this.crowdKey = `${this.zone.id}|${n}`;
+  }
+
+  private crowdKey = '';
 
   // --- The Steam demo (F50) --------------------------------------------------------------------
   /** A land outside the demo. */
@@ -4654,6 +4682,7 @@ export class Game implements GameContext {
       this.checkCity(dt);
     }
     if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
+    if (this.state !== 'title') this.crowd.update(dt, this.cam.camera.position);
     if (this.state !== 'title') this.villagers.update(dt, this.cam.camera.position);
     if (playing) {
       this.stealth.update(dt);
@@ -5037,7 +5066,7 @@ export class Game implements GameContext {
         }
       }
     }
-    if (!prompt && this.siege.mode !== 'wanted' && !p.vehicle && !p.isCrow && p.speed < 1 && this.cityFound && this.notoriety.inCity() && this.civilians.escorts === 0 && this.civilians.crowdNear(p.pos.x, p.pos.z, 2.6) >= 2) {
+    if (!prompt && this.siege.mode !== 'wanted' && !p.vehicle && !p.isCrow && p.speed < 1 && this.cityFound && this.notoriety.inCity() && this.civilians.escorts === 0 && this.civilians.crowdNear(p.pos.x, p.pos.z, 2.6) + this.crowd.near(p.pos.x, p.pos.z, 2.6) >= 2) {
       prompt = `<b>[${this.keyFor('interact')}]</b> Pay these townsfolk to walk with you (${NOTORIETY.hireCost} ◆)`;
       if (this.input.pressed('interact')) this.notoriety.hire();
     }
