@@ -136,6 +136,7 @@ import { WorldEvents } from './WorldEvents';
 import { Reputation } from './Reputation';
 import { BossRaid } from './BossRaid';
 import { Clans } from './Clans';
+import { SeasonPass } from './SeasonPass';
 import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
@@ -300,6 +301,7 @@ export class Game implements GameContext {
   reputation!: Reputation;
   bossRaid!: BossRaid;
   clans!: Clans;
+  readonly seasonPass = new SeasonPass();
   /** Rested after a night in your own bed (F36): seconds of bonus XP left. */
   private restedT = 0;
   hints!: Hints;
@@ -1161,6 +1163,7 @@ export class Game implements GameContext {
     this.scene.add(this.bossRaid.group);
     this.bossRaid.load(this.zone.id);
     this.clans = new Clans(() => self.player.name || 'Archer');
+    this.seasonPass.onUnlock = (c, tier) => self.hud.showBanner(`SEASON PASS · TIER ${tier}`, `Unlocked: ${c.kind === 'title' ? `the title “${c.value}”` : c.name} — wear it from the Challenges screen`, 4);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
@@ -3928,6 +3931,16 @@ export class Game implements GameContext {
       bestFor: (board) => ARCHERY.find((r) => r.board === board) ? this.archery.bestFor(ARCHERY.find((r) => r.board === board)!.id) : null,
       scrolls: SCROLLS.map((s) => ({ name: s.name, zone: ZONES[s.zone].name, rule: RULE_TEXT[s.rule], stars: this.scrolls.stars(s.id) })),
       clans: this.clans,
+      pass: {
+        pass: this.seasonPass,
+        wear: (c) => {
+          if (c.kind === 'title') this.seasonPass.wearTitle(this.seasonPass.title === c.value ? null : c.value);
+          else {
+            this.settings.look = { ...this.settings.look, [c.kind === 'cape' ? 'cape' : 'bow']: c.value };
+            this.applyLook(this.settings.look);
+          }
+        },
+      },
     }));
   }
 
@@ -3984,6 +3997,7 @@ export class Game implements GameContext {
     };
     this.challenges.onComplete = (c, weekly) => {
       this.profile.add('challenge');
+      this.seasonPass.challenge(weekly);
       this.inventory.addShards(c.reward.shards);
       if (c.reward.mat) this.inventory.add(c.reward.mat[0], c.reward.mat[1]);
       this.hud.showBanner(weekly ? 'WEEKLY CHALLENGE' : 'DAILY CHALLENGE', `${c.text} · +${c.reward.shards} ◆`, 3.5);
@@ -4028,7 +4042,7 @@ export class Game implements GameContext {
         roster: this.allies.roster().map((r) => ({ ...r, told: this.sides.told(r.id) })),
         chosen: this.allies.favourite,
         choose: (id) => { this.allies.choose(id); render(); },
-      }, this.reputation.all()));
+      }, this.reputation.all(), this.seasonPass.title));
     };
     render();
   }
@@ -4044,6 +4058,7 @@ export class Game implements GameContext {
   gainXp(amount: number): void {
     if (amount <= 0 || this.state === 'title' || this.tutorial.active) return;
     if (this.restedT > 0) amount = Math.round(amount * HOME.restedXp);
+    this.seasonPass.add(amount);
     const hero = this.settings.hero;
     const gained = this.progression.addXp(hero, amount);
     this.challenges.bump('xp', amount);

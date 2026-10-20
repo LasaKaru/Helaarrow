@@ -13,7 +13,7 @@ const TREES: [SkillTree, string, string][] = [
 ];
 
 /** Hero skill trees (README §5.7): level, XP bar, points and three trees plus a signature. */
-export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}, companions?: CompanionsInfo, standing?: { name: string; points: number }[]): HTMLElement {
+export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}, companions?: CompanionsInfo, standing?: { name: string; points: number }[], wornTitle?: string | null): HTMLElement {
   const def = heroById(hero);
   const p = prog.get(hero);
   const level = levelForXp(p.xp);
@@ -41,7 +41,7 @@ export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id
   return h('div', { class: 'panel wide skills-panel' },
     h('div', { class: 'skills-head' },
       h('div', {},
-        h('h2', { text: `${def.name} — ${def.title}${prog.stars(hero) ? ` ${'★'.repeat(prog.stars(hero))}` : ''}` }),
+        h('h2', { text: `${def.name} — ${wornTitle ?? def.title}${prog.stars(hero) ? ` ${'★'.repeat(prog.stars(hero))}` : ''}` }),
         h('p', { class: 'lead small', text: `Level ${level}${next ? ` · ${p.xp} / ${next} XP` : ' · mastered'} · ${free} skill point${free === 1 ? '' : 's'}` }),
         h('div', { class: 'xpbar' }, h('div', { class: 'xpfill', style: `width:${Math.round(prog.levelFraction(hero) * 100)}%` }))),
       h('div', { class: 'skills-roster' }, ...HEROES.map((x) => h('span', { class: x.id === hero ? 'me' : '', text: `${x.name} ${prog.level(x.id)}` })))),

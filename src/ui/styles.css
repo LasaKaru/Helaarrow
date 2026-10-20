@@ -737,3 +737,9 @@ html[data-lang='zh-cn'] .banner-text, html[data-lang='zh-tw'] .banner-text, html
 .clan-colors { display: inline-flex; gap: 4px; align-items: center; }
 .clan-swatch { width: 18px; height: 18px; border: 2px solid var(--ink); cursor: pointer; padding: 0; }
 .clan-swatch.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Seasonal pass (F43). */
+.pass-track { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0; }
+.pass-tier { width: 14px; height: 14px; border: 1.5px solid var(--ink); background: var(--paper); font-size: 9px; line-height: 11px; text-align: center; opacity: 0.45; }
+.pass-tier.on { opacity: 1; background: var(--c, #f2c22e); }
+.pass-dot { display: inline-block; width: 10px; height: 10px; border: 1.5px solid var(--ink); vertical-align: -1px; }

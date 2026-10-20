@@ -1,3 +1,5 @@
+import type { SeasonPass } from '../game/SeasonPass';
+import { PASS_TIERS, PASS_XP, type Cosmetic } from '../../shared/seasonpass';
 import { CLAN_COLORS, CLAN_POINTS } from '../../shared/clans';
 import type { Clans } from '../game/Clans';
 import { h } from './dom';
@@ -21,6 +23,8 @@ export interface ChallengeExtras {
   scrolls?: { name: string; zone: string; rule: string; stars: number }[];
   /** Clans (F42). */
   clans?: Clans;
+  /** The cosmetic seasonal pass (F43) and how to wear what it unlocks. */
+  pass?: { pass: SeasonPass; wear(c: Cosmetic): void };
 }
 
 export function buildChallengesPanel(ch: Challenges, me: string, act: { close(): void; click(): void }, extras: ChallengeExtras = {}): HTMLElement {
@@ -105,6 +109,7 @@ export function buildChallengesPanel(ch: Challenges, me: string, act: { close():
           ...(extras.scrolls ?? []).map((s) => h('div', { class: `chal${s.stars ? ' done' : ''}` },
             h('div', { class: 'chal-text' }, h('b', { text: `${'★'.repeat(s.stars)}${'☆'.repeat(3 - s.stars)} ${s.name}` }), h('small', { text: `${s.zone} · ${s.rule}` }))))),
         h('div', {},
+          extras.pass ? passBox(extras.pass, act.click) : null,
           extras.clans ? clanBox : null,
           h('div', { class: 'chips inv-tabs' }, ...BOARD_IDS.map((id) => h('button', { class: `btn chip${board === id ? ' on' : ''}`, onclick: () => { act.click(); board = id; render(); } }, BOARDS[id].name))),
           boardBox)),
@@ -113,4 +118,30 @@ export function buildChallengesPanel(ch: Challenges, me: string, act: { close():
   };
   render();
   return root;
+}
+
+/** The seasonal pass (F43): theme, tier, the track, and cosmetics to wear. */
+function passBox(px: { pass: SeasonPass; wear(c: Cosmetic): void }, click: () => void): HTMLElement {
+  const p = px.pass;
+  const box = h('div', { class: 'clan-box pass-box' });
+  const draw = (): void => {
+    box.innerHTML = '';
+    const tier = p.tier;
+    const track = p.track();
+    const next = track.find((x) => !x.unlocked);
+    box.append(
+      h('h3', { text: `${p.themeName()} · tier ${tier} / ${PASS_TIERS}` }),
+      h('p', { class: 'small', text: `Free and cosmetic only. Hero XP and challenges earn season XP; every ${PASS_XP} unlocks a cape dye, a bow tint or a title, yours for good. ${p.endsInDays()} days left this season.${next ? ` Next: ${next.reward.name}.` : ' Every tier unlocked!'}` }),
+      h('div', { class: 'xpbar' }, h('div', { class: 'xpfill', style: `width:${Math.round(((p.xp % PASS_XP) / PASS_XP) * 100)}%` })),
+      h('div', { class: 'pass-track' }, ...track.map((x) => h('span', { class: `pass-tier${x.unlocked ? ' on' : ''}`, title: `Tier ${x.tier}: ${x.reward.name}`, style: x.reward.kind === 'title' ? '' : `--c:${x.reward.value}`, text: x.reward.kind === 'title' ? '✦' : '' }))));
+    const owned = p.owned;
+    if (owned.length) {
+      box.append(h('small', { text: 'Wear:' }), h('div', { class: 'chips' }, ...owned.slice(-12).map((c) => h('button', {
+        class: `btn chip${c.kind === 'title' && p.title === c.value ? ' on' : ''}`, title: c.name,
+        onclick: () => { click(); px.wear(c); draw(); },
+      }, c.kind === 'title' ? `“${c.value}”` : h('span', {}, h('i', { class: 'pass-dot', style: `background:${c.value}` }), ` ${c.name}`)))));
+    }
+  };
+  draw();
+  return box;
 }

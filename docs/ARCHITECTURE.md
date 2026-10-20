@@ -39,6 +39,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   reputation.ts         regional reputation: tiers, gains per deed, price effects
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top)
+  seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -244,6 +245,7 @@ src/
     Reputation.ts       Points per zone from deeds; tier-ups, the Hero gift; prices follow the tier
     BossRaid.ts         Raid gong and fight (authority-run; 'bossraid' ask/start/end events for co-op)
     Clans.ts            My clan, clan API calls, batched point reports
+    SeasonPass.ts       Season XP (restarts each season), owned cosmetics kept for good, worn title
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
