@@ -64,3 +64,22 @@ blocked and external links open in the system browser.
    (Xbox / Steam Deck letters, PlayStation shapes, Nintendo letters) or the
    choice in Controls › Button prompts. Hold LB for powers and items, hold
    View for the stealth tools (whistle, stone, pet); a tap on View opens the map.
+7. Achievement icons: `npm run steam:assets icons` renders `steam/achievements/icons/<API_NAME>.jpg`
+   and `<API_NAME>_locked.jpg` (256 × 256) for every achievement. Upload the pair for each
+   achievement next to its row from step 2.
+8. Store and library art: `npm run steam:assets store` renders every image the store page and
+   the library ask for, at Steam's sizes, from the game itself into `steam/store/`: header
+   capsule 920×430, small capsule 462×174, main capsule 1232×706, vertical capsule 748×896,
+   page background 1438×810, library capsule 600×900, library header 920×430, library hero
+   3840×1240 (no logo; Steam overlays the library logo) and the transparent library logo
+   1280×720. The shots are listed in `shared/storeassets.ts`. Run `npm run steam:assets` to
+   make both sets at once. Store screenshots (1280×720 and up) are in `docs/screenshots/`.
+9. Trailer: in photo mode, open the trailer camera and press **Record reel** (Trailer v2). It
+   films one sweeping shot in each land from Bone Meadows to the Margin, captions each one with
+   the land's name, ends on the title card and saves a WebM. Use the 2.39:1 letterbox for the
+   store trailer, or turn it off for a 16:9 cut.
+10. Demo: `npm run desktop:prepare:demo` builds the demo (`npm run build:demo`, Vite mode `demo`,
+    `VITE_DEMO=1`) and bundles it into `desktop/`. The demo covers Bone Meadows and the Lanka
+    Highlands and the story through the end of Act II, then shows an end-of-demo card that
+    points at the full game. Its saves carry over to the full game. Create it as a separate
+    demo app in Steamworks with its own `steam_appid.txt`.

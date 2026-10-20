@@ -3,6 +3,8 @@ import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
 import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
+import { DEMO } from '../platform/edition';
+import { demoAllows } from '../../shared/demo';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
@@ -193,6 +195,7 @@ export class Menu {
     return h('div', { class: 'title-screen' },
       h('div', { class: 'brand' },
         h('h1', { class: 'logo', text: 'HELARROW' }),
+        DEMO ? h('div', { class: 'demo-tag', text: 'Demo' }) : null,
         h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' })),
       h('div', { class: 'stack' },
         ...(() => {
@@ -239,12 +242,19 @@ export class Menu {
   selectedZone: ZoneId = ZoneId.Meadows;
 
   private zoneCard(z: ZoneDef, onPick: () => void): HTMLElement {
-    const card = h('button', { class: `zone-card zone-${z.key}${z.id === this.selectedZone ? ' selected' : ''}` },
+    const locked = DEMO && !demoAllows(z.id);
+    const card = h('button', { class: `zone-card zone-${z.key}${z.id === this.selectedZone ? ' selected' : ''}${locked ? ' locked' : ''}` },
+      locked ? h('span', { class: 'zone-lock', text: 'Full game' }) : null,
       h('span', { class: 'zone-name', text: z.name }),
       h('span', { class: 'zone-blurb', text: z.blurb }),
       h('span', { class: 'zone-boss', text: `Warden: ${z.bossName.split(',')[0]}` }));
     card.addEventListener('click', () => {
       this.actions.click();
+      if (locked) {
+        card.classList.add('shake');
+        window.setTimeout(() => card.classList.remove('shake'), 400);
+        return;
+      }
       this.selectedZone = z.id;
       onPick();
     });
@@ -337,7 +347,7 @@ export class Menu {
       h('option', { value: 'wanted', text: 'Wanted (PvP, hide and hunt)' }),
       h('option', { value: 'duel', text: 'Archery Duel (PvP, ranked 1v1)' }),
       h('option', { value: 'race', text: 'Yabusame Race (PvP, ranked, Yamato)' })) as HTMLSelectElement;
-    const zone = h('select', { class: 'field' }, ...Object.values(ZONES).map((z) =>
+    const zone = h('select', { class: 'field' }, ...Object.values(ZONES).filter((z) => !DEMO || demoAllows(z.id)).map((z) =>
       h('option', { value: String(z.id), text: z.name, selected: z.id === this.selectedZone }))) as HTMLSelectElement;
     const saveName = (): void => {
       this.settings.name = sanitizeName(name.value);

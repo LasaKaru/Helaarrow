@@ -325,6 +325,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Mobile and touch controls: floating stick, drag to look, thumb cluster, left-handed layout | ✅ |
 | Optional WebGPU renderer (experimental): node materials and a TSL ink pass, WebGL2 stays the default | ✅ |
 | Per-system assists (aim, stealth, damage, timers, perfect draw) and one-handed control layouts | ✅ |
+| Steam release kit: store and library art, achievement icons, Trailer v2 reel, demo build (see desktop/README.md) | ✅ |
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |

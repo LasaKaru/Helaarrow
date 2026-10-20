@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { h } from '../ui/dom';
 import { t } from '../i18n';
 import {
-  MAX_KEYS, PRESETS, decodePath, duration, encodePath, preset, sample,
+  MAX_KEYS, PRESETS, REEL_V2, decodePath, duration, encodePath, preset, sample,
   type CamKey, type Ease, type PresetId, type PresetInput, type Vec3,
 } from '../../shared/camerapath';
 
@@ -18,6 +18,9 @@ export interface TrailerHost {
   showHero(on: boolean): void;
   /** Leave trailer mode back to photo mode. */
   exit(): void;
+  /** Trailer v2: travel to a zone (resolves once it is loaded) and its name. */
+  goZone(zone: number): Promise<void>;
+  zoneName(): string;
   click(): void;
   toast(text: string): void;
 }
@@ -45,6 +48,11 @@ export class Trailer {
   private readonly card: HTMLDivElement;
   private readonly comp = document.createElement('canvas');
   private recorder: MediaRecorder | null = null;
+  /** Trailer v2 reel in progress, its current caption, and the shot-done callback. */
+  private reel = false;
+  private caption = '';
+  private shotDone: (() => void) | null = null;
+  private readonly captionEl: HTMLDivElement;
   private chunks: Blob[] = [];
   private presetId: PresetId = 'orbit';
 
@@ -52,7 +60,8 @@ export class Trailer {
     this.panel = h('div', { class: 'photo-panel trailer-panel hidden' });
     this.bars = h('div', { class: 'trailer-bars hidden' }, h('i'), h('i'));
     this.card = h('div', { class: 'trailer-card hidden' }, h('b', { text: 'HELARROW' }), h('span', { text: 'Draw the line. Loose the arrow.' }));
-    parent.append(this.bars, this.card, this.panel);
+    this.captionEl = h('div', { class: 'trailer-caption hidden' }) as HTMLDivElement;
+    parent.append(this.bars, this.card, this.captionEl, this.panel);
   }
 
   enter(): void {
@@ -131,6 +140,11 @@ export class Trailer {
         btn('‹ Back', () => this.host.exit(), 'ghost'),
         btn('▶ Preview', () => this.play(false)),
         btn('● Record', () => this.play(true), 'primary')),
+      h('h3', { text: t('Trailer v2') }),
+      h('p', { class: 'small', text: t('One sweeping shot in each land, captioned, ending on the title card. Loads each zone in turn.') }),
+      h('div', { class: 'row' },
+        btn('▶ Preview reel', () => void this.playReel(false)),
+        btn('● Record reel', () => void this.playReel(true), 'primary')),
     );
   }
 
@@ -151,10 +165,56 @@ export class Trailer {
     if (record) this.startRecording();
   }
 
-  /** Stop playback (and finish a recording). */
+  /** Trailer v2: every shot of the reel in turn, one recording for the whole thing. */
+  async playReel(record: boolean): Promise<void> {
+    if (this.reel || this.playing) return;
+    this.reel = true;
+    this.panel.classList.add('hidden');
+    const keepCard = this.titleCard;
+    if (record) this.startRecording();
+    for (let i = 0; i < REEL_V2.length && this.reel; i++) {
+      const shot = REEL_V2[i];
+      if (this.recorder?.state === 'recording') this.recorder.pause();
+      await this.host.goZone(shot.zone);
+      if (this.recorder?.state === 'paused') this.recorder.resume();
+      if (!this.reel) break;
+      this.keys = preset(shot.preset, this.host.zone(), this.host.focus());
+      this.titleCard = keepCard && i === REEL_V2.length - 1;
+      this.caption = this.host.zoneName();
+      await new Promise<void>((done) => {
+        this.shotDone = done;
+        this.startedAt = performance.now();
+        this.playing = true;
+        this.bars.classList.toggle('hidden', !this.letterbox);
+      });
+    }
+    this.reel = false;
+    this.caption = '';
+    this.captionEl.classList.add('hidden');
+    this.titleCard = keepCard;
+    if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop();
+    if (this.active) {
+      this.build();
+      this.panel.classList.remove('hidden');
+    }
+  }
+
+  /** Stop playback (and finish a recording). Esc during a reel ends the whole reel. */
   stop(): void {
-    if (!this.playing) return;
+    if (!this.playing) {
+      this.reel = false;
+      return;
+    }
     this.playing = false;
+    if (this.shotDone) {
+      // Between reel shots: keep the recording and the bars, move on to the next shot.
+      const done = this.shotDone;
+      this.shotDone = null;
+      this.card.classList.add('hidden');
+      this.card.style.opacity = '0';
+      done();
+      return;
+    }
     this.bars.classList.add('hidden');
     this.card.classList.add('hidden');
     this.card.style.opacity = '0';
@@ -188,10 +248,17 @@ export class Trailer {
     this.card.classList.toggle('hidden', cardK <= 0);
     this.card.style.opacity = String(cardK);
     this.cardK = cardK;
+    // Reel caption: the land's name, in for the middle of the shot.
+    const capK = this.caption ? Math.max(0, Math.min(1, this.time / 0.8, (total - 0.6 - this.time) / 0.8)) : 0;
+    this.captionK = capK;
+    this.captionEl.textContent = this.caption;
+    this.captionEl.classList.toggle('hidden', capK <= 0);
+    this.captionEl.style.opacity = String(capK);
     if (this.time >= total + tail) this.stop();
   }
 
   private cardK = 0;
+  private captionK = 0;
 
   private apply(pos: Vec3, target: Vec3, fov: number, roll: number): void {
     const c = this.host.camera;
@@ -252,6 +319,19 @@ export class Trailer {
       g.fillStyle = '#000';
       g.fillRect(0, 0, c.width, bar);
       g.fillRect(0, c.height - bar, c.width, bar);
+    }
+    if (this.captionK > 0 && this.caption) {
+      g.save();
+      g.globalAlpha = this.captionK;
+      const size = Math.round(c.height * 0.05);
+      g.font = `${size}px Bangers, Impact, sans-serif`;
+      g.textAlign = 'left';
+      const x = Math.round(c.width * 0.06), y = Math.round(c.height * 0.8);
+      g.fillStyle = '#e0102f';
+      g.fillText(this.caption.toUpperCase(), x + size * 0.06, y + size * 0.06);
+      g.fillStyle = '#111';
+      g.fillText(this.caption.toUpperCase(), x, y);
+      g.restore();
     }
     if (this.cardK > 0) {
       g.save();

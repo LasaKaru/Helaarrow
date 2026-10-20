@@ -40,6 +40,9 @@ shared/                 Pure data + logic, shared by client, server and tests
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
+  storeassets.ts        Steam store/library art: sizes, shots and logo placement (F50)
+  demo.ts               The Steam demo: its lands and last chapter (F50)
+  contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -96,7 +99,8 @@ server/
   telemetry.ts          /api/telemetry sink + summary
 
 desktop/                Electron shell (main/preload), embedded server, optional Steamworks
-scripts/build-desktop.mjs   Bundles the server and copies dist/ into desktop/
+scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
+scripts/steam-assets.mjs    Renders the Steam store/library art and achievement icons from the game (F50)
 
 src/
   main.ts               Boot (WebGL2 check, language, error capture) → new Game()
@@ -293,6 +297,7 @@ src/
                         string list is shared/contentstrings.ts, checked by tests/content-i18n)
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
+    edition.ts          DEMO flag (VITE_DEMO=1, `npm run build:demo`)
     CloudSaves.ts       Steam Cloud save sync (push after save, pull newer at boot, tombstones)
     Telemetry.ts        Local error log + opt-in crash reports and analytics
   ui/
@@ -386,4 +391,6 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - `npm run test:browser`: headless Chromium (SwiftShader) run. It checks CPU↔GLSL terrain parity in every zone, starts a siege in each zone, and fails on page errors.
 - `npm run test:story`: headless playthrough of Acts V and VI. Every story step is completed through the game's own systems (travel, talking, viewpoints, missions, banners, trials, assassinations and bosses), and the run fails if chapters stop advancing, a cutscene never ends or the page throws.
 - `npm run steam:achievements`: regenerates the Steamworks achievement list in `desktop/steam/` (a unit test fails when it is stale).
+- `npm run steam:assets [icons|store]`: re-renders the achievement icons and the store and library art (after achievements or the look change).
+- `npm run build:demo` / `npm run desktop:prepare:demo`: the Steam demo build (first two lands, Acts I–II).
 - Manual or automated browser runs: `window.helarrow` exposes the running `Game` for debugging and smoke tests. Example: `helarrow.debugCamera = { pos, target }` sets a free camera.

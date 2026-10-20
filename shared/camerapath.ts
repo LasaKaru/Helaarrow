@@ -139,6 +139,23 @@ export const PRESETS: { id: PresetId; name: string }[] = [
   { id: 'city', name: 'Secret city sweep' },
 ];
 
+/**
+ * Trailer v2 (F50): one sweeping shot in each land, east from the Meadows to
+ * the Margin, captioned with the land's name, then the title card.
+ */
+export const REEL_V2: readonly { zone: number; preset: PresetId }[] = [
+  { zone: 0, preset: 'flyover' },
+  { zone: 1, preset: 'tour' },
+  { zone: 3, preset: 'city' },
+  { zone: 4, preset: 'tour' },
+  { zone: 5, preset: 'city' },
+  { zone: 6, preset: 'tour' },
+  { zone: 7, preset: 'city' },
+  { zone: 8, preset: 'tour' },
+  { zone: 9, preset: 'crane' },
+  { zone: 10, preset: 'city' },
+];
+
 function key(pos: Vec3, target: Vec3, dur: number, fov = 50, e: Ease = 'smooth', roll = 0): CamKey {
   return { pos, target, fov, roll, dur, ease: e };
 }

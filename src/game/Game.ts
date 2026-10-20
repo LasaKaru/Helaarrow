@@ -59,6 +59,8 @@ import { PETS, PET_GO } from '../../shared/pets';
 import { nearestNode, civilianLook } from '../../shared/civilians';
 import { Wanted } from './Wanted';
 import { Duel } from './Duel';
+import { DEMO } from '../platform/edition';
+import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
 import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
 import { duelMarks, rankFor } from '../../shared/duel';
 import { Bounties } from './Bounties';
@@ -629,6 +631,7 @@ export class Game implements GameContext {
       },
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
+      chapterDone: (id) => { if (DEMO && id === DEMO_LAST_CHAPTER) window.setTimeout(() => self.demoEnd(), 6000); },
       reward: (shards, item, weapon) => {
         self.reputation?.earn('chapter');
         if (weapon) self.grantWeapon(weapon as WeaponId);
@@ -1474,6 +1477,12 @@ export class Game implements GameContext {
         game.player.model.cape.mesh.visible = on;
       },
       exit: () => game.exitTrailer(),
+      goZone: async (z) => {
+        if (game.zone.id !== z) await game.loadZoneAsync(z as ZoneId);
+        game.player.spawn(game.zone.spawn[0], game.zone.spawn[1], game.zone.spawnYaw);
+        game.hud.show(false);
+      },
+      zoneName: () => t(game.zone.name),
       click: () => game.audio.ui(),
       toast: (text) => game.hud.toast(text),
     });
@@ -1867,6 +1876,7 @@ export class Game implements GameContext {
   /** Swap the whole world to another zone (terrain, landmarks, palette accents). */
   loadZone(id: ZoneId): void {
     if (id === this.zone.id && this.world) return;
+    if (DEMO && !demoAllows(id)) return this.demoLocked();
     const world = this.beginZone(id);
     for (const _ of world.stages()) { /* build synchronously */ }
     this.finishZone(world);
@@ -1880,6 +1890,7 @@ export class Game implements GameContext {
   /** Zone switch behind the ink loading screen: builds one stage per frame. */
   async loadZoneAsync(id: ZoneId): Promise<void> {
     if (this.loading) return;
+    if (DEMO && !demoAllows(id)) return this.demoLocked();
     this.loading = true;
     this.menu.show('none');
     this.hud.show(false);
@@ -2083,6 +2094,7 @@ export class Game implements GameContext {
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null, after?: () => void): void {
     // Yabusame races run on the Yamato track.
     if (mode === 'race') zone = ZoneId.Yamato;
+    if (DEMO && !demoAllows(zone)) zone = ZoneId.Meadows;
     this.audio.init();
     this.profile.discover(`hero-${this.settings.hero}`);
     this.runBoons = [];
@@ -3701,6 +3713,31 @@ export class Game implements GameContext {
         this.menu.showEnd(title, lines, null);
       }, 4500);
     }
+  }
+
+  // --- The Steam demo (F50) --------------------------------------------------------------------
+  /** A land outside the demo. */
+  private demoLocked(): void {
+    this.hud.toast(t('That land is in the full game — the demo covers Bone Meadows and the Lanka Highlands'));
+  }
+
+  /** The demo's story is over: thank the player and point at the full game. */
+  private demoEnd(): void {
+    if (this.state !== 'playing') return;
+    this.state = 'ended';
+    this.input.enabled = false;
+    this.input.exitPointerLock();
+    this.menu.inGame = true;
+    this.menu.showEnd('END OF THE DEMO', [
+      'Thank you for playing the first two acts of Helarrow.',
+      'The full game goes on across nine more lands — the Silent Wonders, the Northern Highlands, Yamato, Joseon, Anuradhapura, the Silk Road, Angkor, the Himalaya and the Margin — through eight acts.',
+      'Wishlist Helarrow on Steam to follow the Scribe to the edge of the page. Your demo save carries over.',
+    ], 'Keep exploring', () => {
+      this.state = 'playing';
+      this.menu.show('none');
+      this.input.enabled = true;
+      this.input.requestPointerLock();
+    });
   }
 
   // --- Archery duels and yabusame races (F44) -----------------------------------------------

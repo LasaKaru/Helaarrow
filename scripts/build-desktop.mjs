@@ -17,5 +17,6 @@ await build({
 });
 const web = path.join(desktop, 'web');
 fs.rmSync(web, { recursive: true, force: true });
-fs.cpSync(path.join(root, 'dist'), web, { recursive: true });
+// The web build to bundle: dist (full game) or dist-demo (the Steam demo, F50).
+fs.cpSync(path.join(root, process.argv[2] ?? 'dist'), web, { recursive: true });
 console.log('desktop/ ready: cd desktop && npm install && npm start');

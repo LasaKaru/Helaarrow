@@ -770,3 +770,10 @@ body.touch-ui .hud-bc { bottom: auto; top: calc(100% - 132px); left: 34%; }
 @media (orientation: portrait) {
   body.touch-ui .touch::before { content: '⟲  Turn your phone sideways to play'; position: absolute; top: 40%; left: 50%; transform: translateX(-50%); padding: 8px 14px; background: var(--paper); border: 3px solid var(--ink); font-family: var(--brush); font-size: 18px; white-space: nowrap; pointer-events: none; z-index: 2; }
 }
+.trailer-caption { position: fixed; left: 6%; top: 75%; z-index: 33; font-family: var(--brush); font-size: 5vh; color: var(--ink); text-shadow: 0.3vh 0.3vh 0 #e0102f; text-transform: uppercase; pointer-events: none; }
+.trailer-caption.hidden { display: none; }
+.demo-tag { display: inline-block; margin: -6px auto 8px; padding: 2px 12px; background: #e0102f; color: #fff; font-family: var(--brush); font-size: 22px; letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-3deg); }
+.zone-card.locked { opacity: 0.55; filter: grayscale(0.8); position: relative; }
+.zone-lock { position: absolute; top: 8px; right: 8px; padding: 1px 8px; background: var(--ink); color: var(--paper); font-family: var(--brush); font-size: 14px; }
+.zone-card.shake { animation: demo-shake 0.35s; }
+@keyframes demo-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
