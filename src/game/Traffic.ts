@@ -41,6 +41,8 @@ interface Mover extends Traveller {
 }
 
 const PILGRIM: Partial<PlayerLook> = { top: '#f2efe6', skirt: '#f2efe6', legs: '#e8e4da' };
+/** Lands where saffron-robed monks walk the roads to the temples, and the colour of their robes. */
+export const MONK_ROBES: Partial<Record<CityStyle, string>> = { sinhala: '#e0861c', edo: '#3a3a3a', hanok: '#8a8478', khmer: '#e8a020', dzong: '#7a1f2a' };
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
@@ -78,7 +80,7 @@ export class Traffic {
 
   /** How many travellers of each kind (tests). */
   get kinds(): Record<TravellerKind, number> {
-    const out = { walker: 0, pilgrim: 0, cart: 0, rider: 0, caravan: 0 };
+    const out = { walker: 0, pilgrim: 0, monk: 0, cart: 0, rider: 0, caravan: 0 };
     for (const m of this.movers) out[m.kind]++;
     return out;
   }
@@ -99,14 +101,17 @@ export class Traffic {
     this.links = roadLinks(roads);
     this.rand = rng(seed * 31 + 17);
     const total = this.lengths.reduce((a, b) => a + b, 0);
-    const kinds = trafficKinds(n, this.rand);
+    const robe = MONK_ROBES[style];
+    const kinds = trafficKinds(n, this.rand, !!robe);
     const figs = new Figures(this.group, n * 2);
     this.figs = figs;
     let lead = -1;
     kinds.forEach((kind, i) => {
       const { look: base } = civilianLook(style, seed * 37 + 500 + i);
-      const look = kind === 'pilgrim' ? { ...base, ...PILGRIM } : base;
-      const follow = kind === 'pilgrim' && i > 0 && kinds[i - 1] === 'pilgrim' && lead >= 0 && i - lead < TRAFFIC.band;
+      // Pilgrims in white; monks in robes with shaven heads.
+      const look = kind === 'pilgrim' ? { ...base, ...PILGRIM } : kind === 'monk' ? { ...base, top: robe!, skirt: robe!, legs: base.skin, hair: base.skin, outfit: 'robe' as const } : base;
+      const band = TRAFFIC.band[kind] ?? 1;
+      const follow = band > 1 && i > 0 && kinds[i - 1] === kind && lead >= 0 && kinds[lead] === kind && i - lead < band;
       if (!follow) lead = i;
       // Spread everyone along the roads by length.
       let at = this.rand() * total, road = 0;
@@ -159,7 +164,7 @@ export class Traffic {
 
   /** The cart, horse or pack string for a traveller, if it has one. */
   private buildRig(kind: TravellerKind, i: number): Rig | null {
-    if (kind === 'walker' || kind === 'pilgrim') return null;
+    if (kind === 'walker' || kind === 'pilgrim' || kind === 'monk') return null;
     const group = new THREE.Group();
     const rig: Rig = { group, horses: [], ox: null, wheels: [], yaws: [] };
     this.group.add(group);
@@ -279,7 +284,7 @@ export class Traffic {
         m.flee = l.flee;
       } else {
         this.react(m, p);
-        const run = m.flee > 0 ? (m.kind === 'rider' ? 2.4 : m.kind === 'walker' || m.kind === 'pilgrim' ? RUN_SPEED / m.walk : 1.6) : pace;
+        const run = m.flee > 0 ? (m.kind === 'rider' ? 2.4 : m.rig ? 1.6 : RUN_SPEED / m.walk) : pace;
         stepTraveller(m, this.links, this.lengths, dt, this.rand, run);
       }
       if (m.flee > 0) m.flee -= dt;

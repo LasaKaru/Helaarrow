@@ -7,20 +7,20 @@
  */
 import type { CrowdQuality } from './crowd';
 
-export type TravellerKind = 'walker' | 'pilgrim' | 'cart' | 'rider' | 'caravan';
+export type TravellerKind = 'walker' | 'pilgrim' | 'monk' | 'cart' | 'rider' | 'caravan';
 
 export const TRAFFIC = {
   /** Metres of road per traveller at density 1 on high quality. */
   spacing: 20,
   /** Most travellers in one zone. */
   max: 110,
-  /** Mix of kinds, as weights. Pilgrims come in bands of `band`. */
-  mix: { walker: 0.5, pilgrim: 0.08, cart: 0.16, rider: 0.12, caravan: 0.1 } as Record<TravellerKind, number>,
-  band: 3,
+  /** Mix of kinds, as weights. Pilgrims and monks walk in single file in bands. Monks only travel in Buddhist lands (G4). */
+  mix: { walker: 0.5, pilgrim: 0.08, monk: 0.06, cart: 0.16, rider: 0.12, caravan: 0.1 } as Record<TravellerKind, number>,
+  band: { pilgrim: 3, monk: 4 } as Partial<Record<TravellerKind, number>>,
   /** Walking pace (m/s) per kind: [min, max]. */
-  speed: { walker: [1.1, 1.6], pilgrim: [0.8, 1.0], cart: [1.0, 1.25], rider: [2.2, 3.2], caravan: [1.1, 1.3] } as Record<TravellerKind, [number, number]>,
+  speed: { walker: [1.1, 1.6], pilgrim: [0.8, 1.0], monk: [0.85, 1.0], cart: [1.0, 1.25], rider: [2.2, 3.2], caravan: [1.1, 1.3] } as Record<TravellerKind, [number, number]>,
   /** Distance from the centre line to the travelling side (m), by kind. Carts take the middle of their half. */
-  side: { walker: 1.35, pilgrim: 1.2, cart: 0.95, rider: 1.1, caravan: 1.1 } as Record<TravellerKind, number>,
+  side: { walker: 1.35, pilgrim: 1.2, monk: 1.2, cart: 0.95, rider: 1.1, caravan: 1.1 } as Record<TravellerKind, number>,
   /** Simulated within this distance of the player; drawn within `draw`. */
   active: 220,
   draw: 140,
@@ -161,17 +161,17 @@ export function stepTraveller(t: Traveller, links: readonly [Link[], Link[]][], 
   return true;
 }
 
-/** Pick kinds for a zone's travellers, in a fixed order for a seed. */
-export function trafficKinds(n: number, rand: () => number): TravellerKind[] {
+/** Pick kinds for a zone's travellers, in a fixed order for a seed. Bands come out together, leader first. */
+export function trafficKinds(n: number, rand: () => number, monks = false): TravellerKind[] {
   const out: TravellerKind[] = [];
-  const entries = Object.entries(TRAFFIC.mix) as [TravellerKind, number][];
+  const entries = (Object.entries(TRAFFIC.mix) as [TravellerKind, number][]).filter(([k]) => monks || k !== 'monk');
   const total = entries.reduce((a, [, w]) => a + w, 0);
   while (out.length < n) {
     let r = rand() * total, kind: TravellerKind = 'walker';
     for (const [k, w] of entries) {
       if ((r -= w) <= 0) { kind = k; break; }
     }
-    const take = kind === 'pilgrim' ? Math.min(TRAFFIC.band, n - out.length) : 1;
+    const take = Math.min(TRAFFIC.band[kind] ?? 1, n - out.length);
     for (let i = 0; i < take; i++) out.push(kind);
   }
   return out;

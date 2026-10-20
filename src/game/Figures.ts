@@ -37,11 +37,17 @@ export interface FigurePose {
   seat?: boolean;
   /** Animation clock for waving. */
   t?: number;
+  /** Stoop forward from the hips (radians): planting a paddy, scrubbing laundry. */
+  bend?: number;
+  /** Arm angles (radians, forward is negative) instead of the walking swing. */
+  arms?: [number, number];
 }
 
 const _m = new THREE.Matrix4();
 const _base = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
+const _upper = new THREE.Matrix4();
+const _hip = new THREE.Matrix4();
 const _rot = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
@@ -99,31 +105,38 @@ export class Figures {
     _q.setFromEuler(_e.set(0, f.yaw, 0));
     // Seated figures sink so the hips rest on the saddle or bench they are placed at.
     _base.compose(_p.set(f.x, f.y - (f.seat ? 0.8 * f.scale : 0), f.z), _q, _s.set(f.scale, f.scale, f.scale));
-    m.torso.setMatrixAt(i, _base);
-    m.head.setMatrixAt(i, _base);
-    m.hair.setMatrixAt(i, _base);
+    // The upper body pivots at the hips when stooping.
+    const bend = f.bend ?? 0;
+    if (bend) _upper.multiplyMatrices(_base, _hip.makeTranslation(0, 0.9, 0)).multiply(_rot.makeRotationX(bend)).multiply(_hip.makeTranslation(0, -0.9, 0));
+    else _upper.copy(_base);
+    m.torso.setMatrixAt(i, _upper);
+    m.head.setMatrixAt(i, _upper);
+    m.hair.setMatrixAt(i, _upper);
     // Lower body: a short skirt, a long robe, or just the hips over trousers.
     const ly = f.lower === 1 ? 0.92 : 0.9, ls = f.seat ? 0.34 : f.lower === 1 ? 1.75 : f.lower === 2 ? 0.34 : 1;
     _local.makeScale(1, ls, 1).setPosition(0, ly, 0);
     m.lower.setMatrixAt(i, _m.multiplyMatrices(_base, _local));
-    const limb = (part: Part, x: number, yy: number, angle: number): void => {
+    const limb = (part: Part, x: number, yy: number, angle: number, from = _base): void => {
       _rot.makeRotationX(angle);
       _local.makeTranslation(x, yy, 0).multiply(_rot);
-      m[part].setMatrixAt(i, _m.multiplyMatrices(_base, _local));
+      m[part].setMatrixAt(i, _m.multiplyMatrices(from, _local));
     };
     const s = f.swing;
+    const arms = (l: number, r: number): void => {
+      // Arms hang from the stooped shoulders, so undo the bend to keep them pointing down.
+      limb('armL', 0.235, 1.4, (f.arms ? f.arms[0] : l) - bend, _upper);
+      limb('armR', -0.235, 1.4, (f.arms ? f.arms[1] : r) - bend, _upper);
+    };
     if (f.seat) {
       // Thighs forward, a little apart; hands forward on the reins.
       limb('legL', 0.13, 0.86, -1.35 + s * 0.15);
       limb('legR', -0.13, 0.86, -1.35 - s * 0.15);
-      limb('armL', 0.235, 1.4, -0.7);
-      limb('armR', -0.235, 1.4, -0.7);
+      arms(-0.7, -0.7);
       return;
     }
     limb('legL', 0.095, 0.86, s);
     limb('legR', -0.095, 0.86, -s);
-    limb('armL', 0.235, 1.4, -s * 0.8);
-    limb('armR', -0.235, 1.4, f.wave ? -1.5 + Math.sin((f.t ?? 0) * 7.2 + i) * 0.35 : s * 0.8);
+    arms(-s * 0.8, f.wave ? -1.5 + Math.sin((f.t ?? 0) * 7.2 + i) * 0.35 : s * 0.8);
   }
 
   commit(): void {

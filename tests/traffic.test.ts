@@ -77,6 +77,12 @@ describe('road traffic (G3)', () => {
     expect(kinds.filter((k) => k === 'walker').length).toBeGreaterThan(kinds.filter((k) => k === 'cart').length);
     // Pilgrims come in bands.
     const i = kinds.indexOf('pilgrim');
-    expect(kinds.slice(i, i + TRAFFIC.band).every((k) => k === 'pilgrim')).toBe(true);
+    expect(kinds.slice(i, i + TRAFFIC.band.pilgrim!).every((k) => k === 'pilgrim')).toBe(true);
+    // Monks only walk the roads of Buddhist lands, four to a band.
+    expect(kinds).not.toContain('monk');
+    const withMonks = trafficKinds(200, rng(9), true);
+    const m = withMonks.indexOf('monk');
+    expect(m).toBeGreaterThanOrEqual(0);
+    expect(withMonks.slice(m, m + TRAFFIC.band.monk!).every((k) => k === 'monk')).toBe(true);
   });
 });

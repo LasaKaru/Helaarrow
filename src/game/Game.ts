@@ -63,6 +63,7 @@ import { Crowd } from './Crowd';
 import { crowdSize } from '../../shared/crowd';
 import { trafficCount } from '../../shared/traffic';
 import { Traffic } from './Traffic';
+import { VillageLife } from './VillageLife';
 import { DEMO } from '../platform/edition';
 import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
 import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
@@ -302,6 +303,8 @@ export class Game implements GameContext {
   traffic!: Traffic;
   /** Villagers in the zone's villages (README §12.8). */
   villagers!: Villagers;
+  /** Farmers, children, washers and fishers filling out every village (G4). */
+  villageLife!: VillageLife;
   stealth!: Stealth;
   pets!: Pets;
   contracts!: Contracts;
@@ -716,6 +719,13 @@ export class Game implements GameContext {
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
     });
     this.scene.add(this.villagers.group);
+    this.villageLife = new VillageLife({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      waterAt: (x, z) => self.world.waterAt(x, z),
+      threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
+      dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
+    });
+    this.scene.add(this.villageLife.group);
     this.civilians = new Civilians({
       get authority() { return self.authority; },
       playerYaw: () => self.player.yaw,
@@ -3757,6 +3767,7 @@ export class Game implements GameContext {
     this.crowd.load(this.world.city, this.zone.id * 211 + 5, n);
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
+    this.villageLife.load(this.world.villages, this.settings.crowdDensity, this.settings.quality, this.zone.id * 71 + 9);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
   }
 
@@ -4704,6 +4715,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.crowd.update(dt, this.cam.camera.position);
     if (this.state !== 'title') this.traffic.update(dt, this.cam.camera.position);
     if (this.state !== 'title') this.villagers.update(dt, this.cam.camera.position);
+    if (this.state !== 'title') this.villageLife.update(dt, this.cam.camera.position);
     if (playing) {
       this.stealth.update(dt);
       this.updateHints(dt);

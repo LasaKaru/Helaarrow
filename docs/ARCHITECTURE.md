@@ -43,6 +43,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   storeassets.ts        Steam store/library art: sizes, shots and logo placement (F50)
   crowd.ts              Background crowd sizes, street-graph walking, stepping aside (G1)
   traffic.ts            Road traffic: counts per zone, road links, keep-left placement, stepping along roads (G3)
+  villagelife.ts        Village life: counts per village, shore finding, the children's game of tag (G4)
   demo.ts               The Steam demo: its lands and last chapter (F50)
   contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser
@@ -233,7 +234,8 @@ src/
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Crowd.ts            Background crowd (G1): ~140 batched walkers per city, full bodies lent up close
     Figures.ts          Batched low-poly people in eight instanced meshes, shared by Crowd and Traffic
-    Traffic.ts          Road traffic (G3): walkers, pilgrim bands, bullock carts, riders and pack-horse caravans
+    Traffic.ts          Road traffic (G3): walkers, pilgrim and monk bands, bullock carts, riders and pack-horse caravans
+    VillageLife.ts      Village life (G4): batched farmers, children, washers and fishers with day routines
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
     Allies.ts           Recruited city allies following and fighting beside you (solo): bonds, abilities, revives, focus, the chosen companion
