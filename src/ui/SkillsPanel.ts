@@ -78,7 +78,7 @@ function masteryBlock(counts: Readonly<Record<string, number>>): HTMLElement {
 }
 
 export interface CompanionsInfo {
-  roster: { id: string; name: string; xp: number; level: number }[];
+  roster: { id: string; name: string; xp: number; level: number; told?: number }[];
   chosen: string | null;
   choose(id: string | null): void;
 }
@@ -92,6 +92,7 @@ function companionsBlock(c: CompanionsInfo, click: () => void): HTMLElement {
       next ? `Bond ${a.level} · ${a.xp} / ${next} banished together` : `Bond ${a.level} · inseparable`,
       ab ? `${a.level >= BOND.abilityAt ? '' : `Bond ${BOND.abilityAt}: `}${ab.name} — ${ab.text}` : '',
       a.level >= BOND.reviveAt ? 'Pulls you up when you fall' : `Bond ${BOND.reviveAt}: pulls you up when you fall`,
+      a.told !== undefined ? (a.told >= 3 ? 'Their story is told: ability comes faster' : `Their story: ${a.told} of 3 chapters (talk to them while they follow you)`) : '',
     ];
     const me = c.chosen === a.id;
     return h('div', { class: `mastery${me ? ' top' : ''}` },

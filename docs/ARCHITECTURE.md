@@ -29,6 +29,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
   companions.ts         companion bond levels, stats, abilities and revive tuning
   rival.ts              the rival archer: ranks, adaptive traits, stats, lines
+  sidestories.ts        companion side stories: chapters, goals, bond gates, progress parser
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -225,6 +226,7 @@ src/
     Gauntlet.ts         Warden Gauntlet runs (EnemyManager.bossZone gives each Warden its own moves)
     Tower.ts            Ink Tower climbs (boons/curses feed applyRunMods and EnemyManager.curse via Game.activeCurses)
     Rival.ts            Akane's ambushes (EnemyManager archer/warded/wary flags fire arrows and adapt)
+    SideStories.ts      Companion side stories: talk to the follower, count kills/stats, travel and Warden goals
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty

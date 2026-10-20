@@ -127,6 +127,9 @@ import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
 import { Rival } from './Rival';
+import { SideStories } from './SideStories';
+import { SIDE_ABILITY_BONUS } from '../../shared/sidestories';
+import { ALLIES } from './Allies';
 import { RIVAL, RIVAL_LOOK, rivalStats } from '../../shared/rival';
 import { MASTERY_MAX, MASTERY_TRACKS, inkTrack, masteryEffects, type MasteryId } from '../../shared/mastery';
 import { SCROLLS, RULE_TEXT } from '../../shared/scrolls';
@@ -277,6 +280,7 @@ export class Game implements GameContext {
   gauntlet!: Gauntlet;
   tower!: Tower;
   rival!: Rival;
+  sides!: SideStories;
   hints!: Hints;
   allies!: Allies;
   tactics!: Tactics;
@@ -386,12 +390,12 @@ export class Game implements GameContext {
     this.enemies.onRemoved = (e) => this.arrows.detachFrom(e.model.root);
     this.enemies.zoneId = this.zone.id;
     this.enemies.onReaction = (r, at, by) => {
-      if (by === this.localId || by === '') this.story.onEvent('reaction');
+      if (by === this.localId || by === '') { this.story.onEvent('reaction'); this.sides?.onStat('reaction'); }
       this.playReaction(r, at, by === this.localId || by === '');
       this.send({ k: 'fx', f: 'react', p: [at.x, at.y, at.z], c: r.id });
     };
     this.enemies.onMaskBreak = (e) => {
-      if (e.pos.distanceTo(this.player.pos) < 60) this.story.onEvent('mask');
+      if (e.pos.distanceTo(this.player.pos) < 60) { this.story.onEvent('mask'); this.sides?.onStat('mask'); }
       this.hud.toast(`${MASKS[e.mask].name} unmasked! It takes +50% damage`);
       this.tutStats.masks = (this.tutStats.masks ?? 0) + 1;
       if (e.lastHitBy === this.localId || e.lastHitBy === '') {
@@ -1067,12 +1071,32 @@ export class Game implements GameContext {
       downed: () => self.player.downed,
       revive: () => self.player.revive(),
       announce: (a, b) => self.hud.showBanner(a, b, 3),
+      abilityMul: (id) => (self.sides?.finished(id) ? SIDE_ABILITY_BONUS : 1),
       setAway: (id, away) => { if (away) self.missions.away.add(id); else self.missions.away.delete(id); },
       bark: (pos, key, speaker) => self.bark(key, pos, 'ally', speaker, 1, key === 'spot' ? 14 : 8),
       level: () => self.progression.level(self.settings.hero),
       needed: (id) => self.storyOn && self.story.goalNpc() === id,
     });
     this.scene.add(this.allies.group);
+    this.sides = new SideStories({
+      companion: () => self.allies.companion,
+      companionPos: () => self.allies.companionPos,
+      bond: (id) => self.allies.bondOf(id),
+      name: (id) => ALLIES[id]?.name ?? id,
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      victory: () => self.siege.phase === 'victory',
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+      },
+    });
     this.tactics = new Tactics({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -2251,6 +2275,7 @@ export class Game implements GameContext {
     this.profile.discover(`ink-${INKS[r.ink].key}`);
     if (r.perfect) {
       this.story.onEvent('perfect');
+      this.sides.onStat('perfect');
       this.tutStats.perfect++;
       this.challenges.bump('perfect');
       this.profile.add('perfect');
@@ -2287,6 +2312,7 @@ export class Game implements GameContext {
         this.hud.hitMarker(i.head);
         if (i.head) {
           this.story.onEvent('headshot');
+          this.sides.onStat('headshot');
           this.gainXp(XP.headshot);
           this.challenges.bump('headshot');
           this.profile.add('headshot');
@@ -2545,7 +2571,7 @@ export class Game implements GameContext {
     const strike = this.lastStrike.get(e.id);
     this.lastStrike.delete(e.id);
     if (strike && (by === this.localId || by === '') && !this.tutorial.active) this.creditMastery(strike);
-    if (by === this.localId || by === '') this.allies?.onPlayerKill();
+    if (by === this.localId || by === '') { this.allies?.onPlayerKill(); this.sides?.onKill(); }
     this.effects.splat(e.pos, 1.3 * e.def.scale, e.kind === EnemyKind.Warden ? 0xb5121b : 0x111111);
     if (by === this.localId || by === '') this.hud.hitMarker(true, true);
     // Last Yaksha of a wave, or the Warden: a beat of slow motion.
@@ -3787,7 +3813,7 @@ export class Game implements GameContext {
         close: () => (fromTitle ? this.menu.show('title') : this.resume()),
         click: () => this.audio.ui(),
       }, this.profile.mastery, {
-        roster: this.allies.roster(),
+        roster: this.allies.roster().map((r) => ({ ...r, told: this.sides.told(r.id) })),
         chosen: this.allies.favourite,
         choose: (id) => { this.allies.choose(id); render(); },
       }));
@@ -4176,6 +4202,7 @@ export class Game implements GameContext {
       }
     }
     this.allies.update(dt);
+    if (this.state === 'playing') this.sides.update();
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, outfit: r.petOutfit, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
@@ -4464,6 +4491,7 @@ export class Game implements GameContext {
         ?? this.tower.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
       if (zipPrompt !== null) {
         this.hud.setPrompt(zipPrompt);
@@ -4675,6 +4703,7 @@ export class Game implements GameContext {
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
     const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.rival.objective();
+    if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';

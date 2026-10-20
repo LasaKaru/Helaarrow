@@ -42,6 +42,8 @@ export interface AllyHost {
   revive(): void;
   /** A banner line: bond level-ups, abilities, revives. */
   announce(title: string, sub: string): void;
+  /** Ability cooldown multiplier (a finished side story shortens it). */
+  abilityMul?(id: string): number;
   /** The giver stays home (hidden) while following you. */
   setAway(id: string, away: boolean): void;
   bark(pos: THREE.Vector3, key: 'cheer' | 'spot', speaker: string): void;
@@ -161,6 +163,14 @@ export class Allies {
 
   get companion(): string | null {
     return this.comp?.id ?? null;
+  }
+
+  get companionPos(): THREE.Vector3 | null {
+    return this.comp?.pos ?? null;
+  }
+
+  bondOf(id: string): number {
+    return bondLevel(this.bonds[id] ?? 0);
   }
 
   /** A side mission finished: its giver may now join you. Returns the ally's name. */
@@ -283,7 +293,7 @@ export class Allies {
   private ability(c: Companion, t: Yaksha): void {
     const ab = ABILITIES[c.id];
     if (!ab) return;
-    c.abilityT = BOND.abilityCooldown;
+    c.abilityT = BOND.abilityCooldown * (this.host.abilityMul?.(c.id) ?? 1);
     const near = (r: number): Yaksha[] => [...this.host.enemies()].filter((e) => e.alive && !e.removed && e.pos.distanceTo(t.pos) < r);
     switch (ab.kind) {
       case 'volley': {
