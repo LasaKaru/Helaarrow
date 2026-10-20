@@ -35,6 +35,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   home.ts               the player home: where it stands, its price, the rested bonus, saved state
   economy.ts            living economy: goods kinds, regional demand, daily swing, glut and recovery, prices
   worldevents.ts        dynamic world events: kinds, goals, timers, rewards, timing
+  routines.ts           villager routines: the day phase and what villagers do at each hour
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
