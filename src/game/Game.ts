@@ -131,6 +131,7 @@ import { SideStories } from './SideStories';
 import { LorePages } from './LorePages';
 import { Home } from './Home';
 import { Economy } from './Economy';
+import { WorldEvents } from './WorldEvents';
 import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
@@ -291,6 +292,7 @@ export class Game implements GameContext {
   lore!: LorePages;
   home!: Home;
   economy!: Economy;
+  events!: WorldEvents;
   /** Rested after a night in your own bed (F36): seconds of bonus XP left. */
   private restedT = 0;
   hints!: Hints;
@@ -1073,10 +1075,32 @@ export class Game implements GameContext {
     this.inventory.sellPriceOf = (id) => self.economy.sellPrice(id);
     this.inventory.buyPriceOf = (id) => self.economy.buyPrice(id);
     this.inventory.onSold = (id) => self.economy.sold(id);
+    this.events = new WorldEvents({
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active,
+      busy: () => self.rival.host.busy() || self.rival.active,
+      playerPos: () => self.player.pos,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      freeSpot: (x, z) => self.rival.host.freeSpot(x, z),
+      spawn: (kind, x, z, mask) => {
+        const e = self.enemies.spawn(kind, x, z, -1, mask ? Math.floor(Math.random() * MASKS.length) : undefined);
+        self.effects.spawnBeam(e.pos, 16, 1, 0xf2c22e);
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+        self.audio.victory();
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (t) => self.hud.toast(t),
+      fx: (at) => { self.effects.ring(at, 6, 0xf2c22e, 0.8); self.effects.dust(at, 18, 3); self.shake(0.3); },
+    });
+    this.scene.add(this.events.group);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
-      busy: () => self.missions.busy || !!self.missions.active || self.tower.active || self.gauntlet.active || !!self.archery.objective() || !!self.festivals.kind
+      busy: () => self.missions.busy || !!self.events?.active || !!self.missions.active || self.tower.active || self.gauntlet.active || !!self.archery.objective() || !!self.festivals.kind
         || self.civilians.raiding || self.notoriety.inCity() || !!self.player.vehicle || self.underground > 0,
       playerPos: () => self.player.pos,
       downed: () => self.player.downed,
@@ -4283,6 +4307,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.home.update(dt);
     this.restedT = Math.max(0, this.restedT - dt);
     this.rival.update(dt);
+    this.events.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
@@ -4825,7 +4850,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.rival.objective();
+    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.rival.objective() ?? this.events.objective();
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;

@@ -45,7 +45,7 @@ export class Rival {
   private fight: Fight | null = null;
   private pick = 0;
 
-  constructor(private readonly host: RivalHost) {
+  constructor(readonly host: RivalHost) {
     try {
       this.state = parseRival(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
     } catch {
