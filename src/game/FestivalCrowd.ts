@@ -98,6 +98,17 @@ export class FestivalCrowd {
     return out;
   }
 
+  /** Festival-goers within r of a point, and how many of them are cheering (crowd sound, G7). */
+  near(x: number, z: number, r: number): { n: number; cheering: number } {
+    let n = 0, cheering = 0;
+    for (const g of this.goers) {
+      if (Math.hypot(g.x - x, g.z - z) >= r) continue;
+      n++;
+      if (this.cheering(g)) cheering++;
+    }
+    return { n, cheering };
+  }
+
   /** Follow the festival each frame; `info` is null when none is running. */
   sync(info: FestivalInfo | null, lastDone: boolean, size: number): void {
     const kind = info?.kind ?? null;

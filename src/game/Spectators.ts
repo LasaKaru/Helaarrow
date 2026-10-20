@@ -83,6 +83,17 @@ export class Spectators {
     return this.list.map((o) => ({ group: o.group, state: o.state, react: o.react, x: o.x, z: o.z }));
   }
 
+  /** Onlookers within r of a point, and how many are cheering (crowd sound, G7). */
+  near(x: number, z: number, r: number): { n: number; cheering: number } {
+    let n = 0, cheering = 0;
+    for (const o of this.list) {
+      if (Math.hypot(o.x - x, o.z - z) >= r) continue;
+      n++;
+      if (o.react === 'cheer' && o.reactT >= 0) cheering++;
+    }
+    return { n, cheering };
+  }
+
   has(id: string): boolean {
     return this.groups.has(id);
   }

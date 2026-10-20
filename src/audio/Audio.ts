@@ -356,6 +356,89 @@ export class GameAudio {
     this.city = Math.max(0, Math.min(1, k));
   }
 
+  private murmur = 0;
+  private cheer = 0;
+  private cheerGain: GainNode | null = null;
+
+  /** Crowd sound (G7): murmur from how many people are near (0..1), and how loud the cheering is (0..1). */
+  setCrowdSound(murmur: number, cheer: number): void {
+    this.murmur = Math.max(0, Math.min(1, murmur));
+    this.cheer = Math.max(0, Math.min(1, cheer));
+  }
+
+  /** One voice through two vowel formants: `syl` syllables of [vowel, pitch, length] (crowd voices, G7). */
+  private voice(syl: [number, number, number][], base: number, gain: number, delay = 0): void {
+    const ctx = this.ctx;
+    if (!ctx || gain <= 0.001) return;
+    const FORMANTS = [[730, 1090], [530, 1840], [300, 870], [400, 2000], [570, 840]];
+    let t = ctx.currentTime + delay;
+    for (const [vowel, pitch, len] of syl) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(base * pitch, t);
+      o.frequency.linearRampToValueAtTime(base * pitch * 0.88, t + len);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.03);
+      g.gain.setValueAtTime(gain, t + len * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      for (const f of FORMANTS[vowel % FORMANTS.length]) {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = f;
+        bp.Q.value = 6;
+        o.connect(bp).connect(g);
+      }
+      g.connect(this.sfx);
+      o.start(t);
+      o.stop(t + len + 0.05);
+      t += len + 0.04;
+    }
+  }
+
+  /** A stall keeper calling their wares on market day (G7); `seed` picks the voice and the call. */
+  marketCall(near: number, seed: number): void {
+    if (near <= 0.02) return;
+    this.onCue?.('[Market calls]');
+    const base = seed < 0.5 ? 140 + seed * 80 : 210 + seed * 70;
+    const calls: [number, number, number][][] = [
+      [[0, 1.1, 0.18], [4, 1.25, 0.42]],
+      [[1, 1, 0.14], [0, 1.15, 0.14], [2, 1.3, 0.45]],
+      [[3, 1.2, 0.12], [0, 1.1, 0.12], [0, 1.25, 0.5]],
+    ];
+    this.voice(calls[Math.floor(seed * 7) % calls.length], base, 0.09 * near);
+  }
+
+  /** Children laughing at play (G7). */
+  childLaugh(near: number): void {
+    if (near <= 0.02) return;
+    this.onCue?.('[Children laughing]');
+    const n = 3 + Math.floor(Math.random() * 3);
+    const syl: [number, number, number][] = [];
+    for (let i = 0; i < n; i++) syl.push([0, 1 + i * 0.04 + Math.random() * 0.06, 0.08]);
+    this.voice(syl, 420 + Math.random() * 120, 0.07 * near);
+  }
+
+  /** A temple gong carrying across the land (G7): low beating partials with a long tail. */
+  gong(near: number): void {
+    const ctx = this.ctx;
+    if (!ctx || near <= 0.02) return;
+    this.onCue?.('[Temple gong]');
+    const t = ctx.currentTime;
+    for (const [f, a, dec] of [[98, 1, 6], [99.6, 0.7, 6], [146, 0.45, 4], [196.5, 0.3, 3], [263, 0.15, 2]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.11 * a * near, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g).connect(this.sfx);
+      o.start(t);
+      o.stop(t + dec + 0.1);
+    }
+  }
+
   /** A church / clock-tower bell: inharmonic partials with a long ring. */
   bell(count = 1, dist = 40): void {
     this.onCue?.('[Bell tolls]');
@@ -645,7 +728,32 @@ export class GameAudio {
       src.connect(f).connect(this.crowdGain).connect(this.sfx);
       src.start(0, 0.3);
     }
-    this.crowdGain.gain.setTargetAtTime(this.city * 0.045 * (0.75 + 0.25 * Math.sin(ctx.currentTime * 0.9)), ctx.currentTime, 0.8);
+    // The murmur follows the people around you (G7), with a little left of the city itself.
+    this.crowdGain.gain.setTargetAtTime((this.city * 0.012 + this.murmur * 0.07) * (0.75 + 0.25 * Math.sin(ctx.currentTime * 0.9)), ctx.currentTime, 0.8);
+    // Cheering: brighter noise with a fast flutter, swelling with the crowd's cheers.
+    if (!this.cheerGain) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      src.loop = true;
+      src.playbackRate.value = 0.9;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 1500;
+      f.Q.value = 0.9;
+      const trem = ctx.createGain();
+      trem.gain.value = 0.7;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 7;
+      const lg = ctx.createGain();
+      lg.gain.value = 0.3;
+      lfo.connect(lg).connect(trem.gain);
+      lfo.start();
+      this.cheerGain = ctx.createGain();
+      this.cheerGain.gain.value = 0;
+      src.connect(f).connect(trem).connect(this.cheerGain).connect(this.sfx);
+      src.start(0, 1.1);
+    }
+    this.cheerGain.gain.setTargetAtTime(this.cheer * 0.12, ctx.currentTime, this.cheer > 0.05 ? 0.25 : 0.9);
     // Birdsong in fair weather away from the crowds.
     this.birdT -= dt;
     if (this.birdT <= 0) {

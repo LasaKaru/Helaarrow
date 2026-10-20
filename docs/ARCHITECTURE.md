@@ -46,6 +46,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   villagelife.ts        Village life: counts per village, shore finding, the children's game of tag (G4)
   spectators.ts         Crowd reactions: ring and arc layouts for onlookers, cheer hop and bow curves (G5)
   festivalcrowd.ts      Festival crowds: sizes, route lining (clear of bends), gathering rings, fireworks timing (G6)
+  crowdaudio.ts         Crowd sound: murmur and cheer levels from head counts, spot-sound ranges and timing (G7)
   demo.ts               The Steam demo: its lands and last chapter (F50)
   contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser
@@ -298,6 +299,7 @@ src/
     Twitch.ts           Anonymous Twitch IRC (justinfan) over WebSocket
   audio/
     Audio.ts            Procedural SFX, weather beds, city ambience and bells, pet calls,
+                        crowd murmur and cheering, market calls, laughter, gongs, fireworks (G6–G7),
                         captions, recording tap
     Voice.ts            Spoken barks with speechSynthesis (throttled, distance-faded) + bubbles
     Music.ts            Adaptive score: cue changes on the bar, layered intensity, stingers

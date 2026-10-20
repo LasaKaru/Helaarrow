@@ -114,6 +114,20 @@ export class VillageLife {
     return this.games.map((g) => g.it);
   }
 
+  /** Villagers out of doors within r of a point (crowd sound, G7). */
+  near(x: number, z: number, r: number): number {
+    let n = 0;
+    for (const m of this.members) if (!m.inside && Math.hypot(m.x - x, m.z - z) < r) n++;
+    return n;
+  }
+
+  /** Distance to the nearest child out playing (Infinity if none). */
+  nearestKid(x: number, z: number): number {
+    let d = Infinity;
+    for (const m of this.members) if (m.kind === 'kid' && !m.inside && m.speed > 0.5) d = Math.min(d, Math.hypot(m.x - x, m.z - z));
+    return d;
+  }
+
   load(villages: VillageInfo[], density: number, quality: CrowdQuality, seed: number): void {
     this.clear();
     const n = lifeCounts(density, quality);

@@ -62,7 +62,8 @@ import { Duel } from './Duel';
 import { Crowd } from './Crowd';
 import { crowdSize } from '../../shared/crowd';
 import { trafficCount } from '../../shared/traffic';
-import { Traffic } from './Traffic';
+import { MONK_ROBES, Traffic } from './Traffic';
+import { CROWD_AUDIO, cheerLevel, falloff, murmurLevel, nextIn } from '../../shared/crowdaudio';
 import { VillageLife } from './VillageLife';
 import { Spectators } from './Spectators';
 import { FestivalCrowd } from './FestivalCrowd';
@@ -316,6 +317,11 @@ export class Game implements GameContext {
   private fightCalm = 0;
   private lastHealth = 0;
   private archeryEndT = 0;
+  /** Crowd sound (G7): when to next count the people around, and the next market call, laugh and gong. */
+  private crowdSoundT = 0;
+  private callT = 3;
+  private kidT = 4;
+  private gongT = 20;
   stealth!: Stealth;
   pets!: Pets;
   contracts!: Contracts;
@@ -3799,6 +3805,48 @@ export class Game implements GameContext {
     }
   }
 
+  /**
+   * Crowd sound (G7): the murmur follows how many people are near, a
+   * cheering bed swells when they cheer, and now and then a stall keeper
+   * calls, children laugh at play, or a temple gong carries across the land.
+   */
+  private updateCrowdSound(dt: number): void {
+    const p = this.player.pos;
+    this.crowdSoundT -= dt;
+    if (this.crowdSoundT <= 0) {
+      this.crowdSoundT = 0.25;
+      const r = CROWD_AUDIO.hear;
+      const sp = this.spectators.near(p.x, p.z, CROWD_AUDIO.cheerHear), fc = this.festivalCrowd.near(p.x, p.z, CROWD_AUDIO.cheerHear);
+      const people = this.crowd.near(p.x, p.z, r) + this.civilians.crowdNear(p.x, p.z, r) + this.traffic.near(p.x, p.z, r) + this.villageLife.near(p.x, p.z, r) + sp.n * 0.6 + fc.n * 0.6;
+      const cheering = sp.cheering + fc.cheering + this.crowd.cheeringNear(p.x, p.z, CROWD_AUDIO.cheerHear);
+      this.audio.setCrowdSound(this.state === 'playing' ? murmurLevel(people) : 0, this.state === 'playing' ? cheerLevel(cheering) : 0);
+    }
+    if (this.state !== 'playing') return;
+    // A stall keeper calls out on market day.
+    if ((this.callT -= dt) <= 0) {
+      this.callT = nextIn(CROWD_AUDIO.callEvery, Math.random());
+      let best = Infinity;
+      for (const st of this.crowd.busyStalls()) best = Math.min(best, Math.hypot(st.x - p.x, st.z - p.z));
+      if (best < CROWD_AUDIO.callRange) this.audio.marketCall(falloff(best, CROWD_AUDIO.callRange), Math.random());
+    }
+    // Children laughing at their game.
+    if ((this.kidT -= dt) <= 0) {
+      this.kidT = nextIn(CROWD_AUDIO.kidEvery, Math.random());
+      const d = this.villageLife.nearestKid(p.x, p.z);
+      if (d < CROWD_AUDIO.kidRange) this.audio.childLaugh(falloff(d, CROWD_AUDIO.kidRange));
+    }
+    // Temple gongs over the Buddhist lands, near a town or village.
+    if ((this.gongT -= dt) <= 0) {
+      this.gongT = nextIn(CROWD_AUDIO.gongEvery, Math.random());
+      const city = this.world.city.def;
+      if (MONK_ROBES[city.style]) {
+        let d = Math.hypot(city.x - p.x, city.z - p.z);
+        for (const v of this.world.villages) d = Math.min(d, Math.hypot(v.def.x - p.x, v.def.z - p.z));
+        if (d < CROWD_AUDIO.gongRange) this.audio.gong(0.25 + 0.75 * falloff(d, CROWD_AUDIO.gongRange));
+      }
+    }
+  }
+
   /** Onlookers line up behind the shooting line (or behind the yabusame boards) as an archery round starts (G5). */
   private gatherArchery(range: { kind: string; targets: { x: number; z: number; yaw: number }[]; line?: [number, number] }): void {
     const n = Math.round(SPECTATE.archery * Math.min(1.5, this.settings.crowdDensity));
@@ -4816,6 +4864,7 @@ export class Game implements GameContext {
       this.spectators.update(dt, this.cam.camera.position);
       this.festivalCrowd.sync(this.festivals.crowdInfo(), this.festivals.lastStatus === 'done', festivalCrowdSize(this.settings.crowdDensity, this.settings.quality));
       this.festivalCrowd.update(dt, this.cam.camera.position);
+      this.updateCrowdSound(dt);
     }
     if (playing) {
       this.stealth.update(dt);

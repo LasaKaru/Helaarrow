@@ -205,6 +205,18 @@ export class Crowd {
     return near.length;
   }
 
+  /** Walkers cheering within r of a point (crowd sound, G7). */
+  cheeringNear(x: number, z: number, r: number): number {
+    let n = 0;
+    for (const w of this.walkers) if (w.cheer >= 0 && Math.hypot(w.x - x, w.z - z) < r) n++;
+    return n;
+  }
+
+  /** Stalls with shoppers at them right now (market calls, G7). */
+  busyStalls(): { x: number; z: number }[] {
+    return this.market ? this.queues.filter((q) => q.line.length > 0).map((q) => ({ x: q.stall.x, z: q.stall.z })) : [];
+  }
+
   /** Walkers cheering or thanking right now (tests). */
   get celebrating(): { cheer: number; thank: number } {
     return { cheer: this.walkers.filter((w) => w.cheer > -1).length, thank: this.walkers.filter((w) => w.thank > 0).length };
