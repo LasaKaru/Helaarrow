@@ -128,6 +128,8 @@ import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
 import { Rival } from './Rival';
 import { SideStories } from './SideStories';
+import { ChoicePanel } from '../ui/ChoicePanel';
+import { choiceEffects, choiceFor } from '../../shared/choices';
 import { SIDE_ABILITY_BONUS } from '../../shared/sidestories';
 import { ALLIES } from './Allies';
 import { RIVAL, RIVAL_LOOK, rivalStats } from '../../shared/rival';
@@ -214,6 +216,7 @@ export class Game implements GameContext {
   /** Endless Siege boons picked this run (README §6.4). */
   private runBoons: string[] = [];
   private boons!: BoonPicker;
+  private choicePanel!: ChoicePanel;
   private cursesSeen = 0;
   /** Banner War controller while the mode is 'war' (README §14.9). */
   private war: War | null = null;
@@ -523,6 +526,7 @@ export class Game implements GameContext {
     });
     this.overlay = new CinematicOverlay(container);
     this.boons = new BoonPicker(container);
+    this.choicePanel = new ChoicePanel(container);
     this.editor = new Editor({
       get camera() { return self2.cam.camera; },
       get scene() { return self2.scene; },
@@ -590,6 +594,7 @@ export class Game implements GameContext {
         if (item) self.inventory.add(item, 1);
         self.audio.victory();
       },
+      choose: (id) => self.askChoice(id),
       save: () => {
         self.saveNow(true);
         if (self.player.grounded && !self.player.swimming && !self.player.vehicle) self.setCheckpoint(self.player.pos.x, self.player.pos.z, 'Story');
@@ -2749,6 +2754,10 @@ export class Game implements GameContext {
     for (const k of keys) p.stats[k] = (k in perks ? perks[k as keyof typeof perks] : 1) * (gear[k] ?? 1) * sk[k];
     // A rekindled smithy in this zone's city sharpens every blade and arrowhead.
     if (this.restoration?.has('smithy')) p.stats.damage *= 1.1;
+    // Story choices (F34): the Scribe's brush, kept or broken.
+    const ce = choiceEffects(this.story?.progress.choices ?? {});
+    sk.inkRegen *= ce.inkRegen;
+    sk.damage *= ce.damage;
     if (this.siege?.mode === 'endless') applyRunMods(sk, this.runBoons, this.siege.curses);
     else if (this.tower?.active) applyRunMods(sk, this.tower.boons, this.tower.curses);
     p.skills = sk;
@@ -3531,6 +3540,38 @@ export class Game implements GameContext {
     cam.lookAt(f);
   }
 
+  /** A story choice (F34): ask it once per save, then carry out what was chosen. */
+  private askChoice(chapter: string): void {
+    const c = choiceFor(chapter);
+    if (!c || this.story.progress.choices?.[chapter] || this.net) return;
+    this.input.exitPointerLock();
+    this.choicePanel.show(c, (o) => {
+      this.story.progress.choices = { ...this.story.progress.choices, [chapter]: o.key };
+      this.applyChoice(chapter, o.key);
+      this.hud.showBanner(o.label.toUpperCase(), o.line, 5);
+      this.audio.perfectWindow();
+      this.saveNow(true);
+      if (this.state === 'playing') this.input.requestPointerLock();
+    });
+  }
+
+  private applyChoice(chapter: string, key: string): void {
+    if (chapter === 'heron') {
+      if (key === 'blade') this.grantWeapon('katana');
+      else {
+        this.allies.addBondXp('tomoe', 40);
+        this.inventory.add('charm-kyo', 1);
+      }
+    } else if (chapter === 'margin-act') {
+      if (key === 'peace') {
+        this.rival.makePeace();
+        this.inventory.add('mat-ember', 1);
+        this.inventory.addShards(500);
+      } else this.rival.callDuel();
+    }
+    this.refreshStats();
+  }
+
   /** Mounted combat (F27): arrows loosed from a galloping mount hit harder. */
   private momentum(): number {
     const v = this.player.vehicle;
@@ -4029,6 +4070,10 @@ export class Game implements GameContext {
     if (this.boons.open) {
       if (!this.net) dt = 0;
       (['ink1', 'ink2', 'ink3'] as const).forEach((a, i) => { if (this.input.pressed(a)) this.boons.pick(i); });
+    }
+    if (this.choicePanel.open) {
+      if (!this.net) dt = 0;
+      (['ink1', 'ink2'] as const).forEach((a, i) => { if (this.input.pressed(a)) this.choicePanel.pick(i); });
     }
     if (this.hitStopT > 0) {
       this.hitStopT -= realDt;

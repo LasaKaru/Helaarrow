@@ -40,7 +40,9 @@ try {
     g.renderer.setAnimationLoop(null);
     // Cutscenes are skipped the way a player skips them (their end still runs the story on).
     let scenes = 0;
-    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); if (g.cutscene.active && g.cutscene.skipT < 0) { g.cutscene.skipT = 0; scenes++; } } };
+    // Story choices (F34) are answered with their first option.
+    let choices = 0;
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); if (g.cutscene.active && g.cutscene.skipT < 0) { g.cutscene.skipT = 0; scenes++; } if (g.choicePanel?.open) { g.choicePanel.pick(0); choices++; } } };
     const killAll = (except) => { for (const e of [...g.enemies.enemies.values()]) if (e.alive && e !== except) g.damageEnemy(e.id, 1e6, 9, false, new e.pos.constructor(0, 0, 1)); };
     const first = CHAPTERS.findIndex((c) => c.id === 'red-quill');
     const log = [];
@@ -119,10 +121,10 @@ try {
       if (g.story.progress.chapter !== Number(before.split(':')[0])) log.push(ch.id);
     }
     step(120);
-    return { log, scenes, complete: g.story.complete, expected: CHAPTERS.slice(first).map((c) => c.id) };
+    return { log, scenes, choices, picked: g.story.progress.choices, complete: g.story.complete, expected: CHAPTERS.slice(first).map((c) => c.id) };
   });
   if (result.error) fail(`${result.error} after ${result.log.join(' → ')}`);
-  else if (result.complete && JSON.stringify(result.log) === JSON.stringify(result.expected)) ok(`Acts V–VIII played through (${result.scenes} cutscenes): ${result.log.join(' → ')}`);
+  else if (result.complete && JSON.stringify(result.log) === JSON.stringify(result.expected)) ok(`Acts V–VIII played through (${result.scenes} cutscenes, ${result.choices} choices ${JSON.stringify(result.picked)}): ${result.log.join(' → ')}`);
   else fail(`playthrough ended early: ${JSON.stringify(result)}`);
   if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
   else ok('no page errors');

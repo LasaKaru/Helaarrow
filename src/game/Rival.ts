@@ -57,6 +57,21 @@ export class Rival {
     return this.fight !== null;
   }
 
+  /** Story choice (F34): offered a brush, Akane stops hunting you. */
+  makePeace(): void {
+    if (this.fight) this.end(null);
+    this.state = { ...this.state, done: true };
+    this.save();
+  }
+
+  /** Story choice (F34): challenged, Akane comes for the final duel soon. */
+  callDuel(): void {
+    if (this.state.done) return;
+    this.state = { ...this.state, rank: RIVAL.maxRank };
+    this.timer = 60;
+    this.save();
+  }
+
   /** Is this enemy Akane (or one of her escorts)? */
   owns(id: number): boolean {
     const f = this.fight;

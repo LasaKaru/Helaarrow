@@ -10,6 +10,7 @@
  * can use it without the renderer.
  */
 import { CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { parseChoices } from './choices';
 
 export type StoryGoal =
   | { kind: 'talk'; npc: string }
@@ -808,6 +809,8 @@ export interface StoryProgress {
   seen: boolean;
   /** Current chapter id ('done' when finished) so saves survive chapters being added. */
   id?: string;
+  /** Story choices made (F34): chapter id → option key. */
+  choices?: Record<string, string>;
 }
 
 export const STORY_VERSION = 5;
@@ -822,6 +825,13 @@ export function storyComplete(p: StoryProgress): boolean {
 
 /** Clean a saved progress record. */
 export function parseStory(raw: unknown): StoryProgress {
+  const p = parseStoryProgress(raw);
+  const choices = parseChoices((raw as { choices?: unknown } | null)?.choices);
+  if (Object.keys(choices).length) p.choices = choices;
+  return p;
+}
+
+function parseStoryProgress(raw: unknown): StoryProgress {
   if (!raw || typeof raw !== 'object') return { ...NEW_STORY };
   const r = raw as Record<string, unknown>;
   const int = (v: unknown, max: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);

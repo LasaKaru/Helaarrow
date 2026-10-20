@@ -20,6 +20,8 @@ export interface StoryHost {
   banner(title: string, sub: string): void;
   toast(text: string): void;
   reward(shards: number, item?: string, weapon?: string): void;
+  /** A chapter ended: ask its story choice, if it has one (F34). */
+  choose?(chapter: string): void;
   save(): void;
   /** Hero level (level-gate steps). */
   level(): number;
@@ -152,6 +154,7 @@ export class Story {
       const weapon = ch.reward.weapon ? WEAPONS[ch.reward.weapon as WeaponId] : undefined;
       h.banner(t('{0} COMPLETE').replace('{0}', t(ch.numeral)), `${t(ch.title)} · +${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`);
       const next = this.chapter;
+      h.choose?.(ch.id);
       if (this.complete) window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), 4200);
       else if (next && next.act !== ch.act) window.setTimeout(() => h.banner(t(ACTS[next.act]).toUpperCase(), t(next.synopsis)), 4200);
       h.save();

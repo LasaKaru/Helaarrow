@@ -131,6 +131,11 @@ export class Allies {
     return !!c && bondLevel(this.bonds[c.id] ?? 0) >= BOND.reviveAt && this.reviveCd <= 0;
   }
 
+  /** Bond XP from outside a fight (story choices). */
+  addBondXp(id: string, n: number): void {
+    if (id in ALLIES) this.addBond(id, n);
+  }
+
   private addBond(id: string, n: number): void {
     const before = bondLevel(this.bonds[id] ?? 0);
     this.bonds[id] = (this.bonds[id] ?? 0) + n;

@@ -30,6 +30,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   companions.ts         companion bond levels, stats, abilities and revive tuning
   rival.ts              the rival archer: ranks, adaptive traits, stats, lines
   sidestories.ts        companion side stories: chapters, goals, bond gates, progress parser
+  choices.ts            story choices: the three decisions, their options and lasting effects
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
