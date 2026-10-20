@@ -36,6 +36,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   economy.ts            living economy: goods kinds, regional demand, daily swing, glut and recovery, prices
   worldevents.ts        dynamic world events: kinds, goals, timers, rewards, timing
   routines.ts           villager routines: the day phase and what villagers do at each hour
+  reputation.ts         regional reputation: tiers, gains per deed, price effects
   sigils.ts             Brush Sigil gesture recogniser
   weather.ts            Weather kinds + deterministic weatherAt(zone, t) schedule (reweighted per season)
   archery.ts            Archery ranges (yabusame, gungdo, Dunu Shilpa): targets, rules, boards, face scoring
@@ -237,6 +238,7 @@ src/
     Home.ts             The cottage: walls with door gap, trophies, shelves, lore frame, bed (sleep to dawn)
     Economy.ts          Market state per zone (recent sales, decay) feeding Inventory sell/buy prices
     WorldEvents.ts      Runs one open-world event at a time (beam, foes, cart, timer, reward)
+    Reputation.ts       Points per zone from deeds; tier-ups, the Hero gift; prices follow the tier
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty

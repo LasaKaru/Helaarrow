@@ -2,6 +2,7 @@ import { h } from './dom';
 import { HEROES, heroById } from '../../shared/heroes';
 import { SKILLS, canPrestige, canRank, levelForXp, pointsFree, xpForLevel, MAX_LEVEL, MAX_PRESTIGE, PRESTIGE_BONUS, type SkillTree } from '../../shared/skills';
 import type { Progression } from '../game/Progression';
+import { repFraction, repTier, REP_TIERS } from '../../shared/reputation';
 import { ABILITIES, BOND, BOND_MAX, BOND_THRESHOLDS, bondFraction } from '../../shared/companions';
 import { MASTERY_MAX, MASTERY_THRESHOLDS, MASTERY_TRACKS, masteryFraction, masteryRank, masteryTitles } from '../../shared/mastery';
 
@@ -12,7 +13,7 @@ const TREES: [SkillTree, string, string][] = [
 ];
 
 /** Hero skill trees (README §5.7): level, XP bar, points and three trees plus a signature. */
-export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}, companions?: CompanionsInfo): HTMLElement {
+export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}, companions?: CompanionsInfo, standing?: { name: string; points: number }[]): HTMLElement {
   const def = heroById(hero);
   const p = prog.get(hero);
   const level = levelForXp(p.xp);
@@ -51,6 +52,7 @@ export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id
       sig ? h('div', { class: 'tree sig' }, h('h3', { text: 'Signature' }), h('p', { class: 'small', text: `${def.name} only` }), node(sig.id)) : null),
     masteryBlock(mastery),
     companions ? companionsBlock(companions, act.click) : null,
+    standing ? standingBlock(standing) : null,
     h('p', { class: 'small', text: 'Earn XP by banishing Yakshas, setting off ink reactions, reclaiming banners and finishing missions and chapters. Each hero levels on their own; switch heroes in Heroes & Wardrobe.' }),
     h('div', { class: 'stack row-end' },
       canPrestige(p) && act.prestige ? h('button', { class: 'btn', title: `Back to level 1 for a prestige star: +${Math.round(PRESTIGE_BONUS * 100)}% damage and health for good`, onclick: () => { act.click(); act.prestige!(); } }, `Prestige ★ (${(p.prestige ?? 0) + 1}/${MAX_PRESTIGE})`) : null,
@@ -107,4 +109,20 @@ function companionsBlock(c: CompanionsInfo, click: () => void): HTMLElement {
     h('h3', { text: 'Companions' }),
     h('p', { class: 'small', text: c.roster.length ? 'Allies grow closer as you banish Yakshas together. The one you take along follows you into every zone; otherwise each zone’s own ally joins you there.' : 'Finish a city ally’s side mission and they will fight beside you.' }),
     c.roster.length ? h('div', { class: 'mastery-grid' }, ...c.roster.map(row)) : null);
+}
+
+/** Regional reputation (F40): every land's opinion of you. */
+function standingBlock(rows: { name: string; points: number }[]): HTMLElement {
+  return h('div', { class: 'mastery-block' },
+    h('h3', { text: 'Standing' }),
+    h('p', { class: 'small', text: `Missions, banners, rescues, world events and Wardens raise a land’s opinion of you: ${REP_TIERS.map((t) => t.name).join(' → ')}. Better standing means kinder merchants there, and Hero standing earns a gift.` }),
+    h('div', { class: 'mastery-grid' }, ...rows.map((r) => {
+      const t = repTier(r.points);
+      return h('div', { class: `mastery${t.name === 'Legend' ? ' top' : ''}` },
+        h('span', { class: 'skill-icon', text: ['·', '🤝', '🛡', '⭐', '👑'][REP_TIERS.indexOf(t)] ?? '·' }),
+        h('span', { class: 'skill-body' },
+          h('b', { text: r.name }),
+          h('small', { text: `${t.name} · ${r.points} / 100` }),
+          h('span', { class: 'mbar' }, h('i', { style: `width:${Math.round(repFraction(r.points) * 100)}%` }))));
+    })));
 }

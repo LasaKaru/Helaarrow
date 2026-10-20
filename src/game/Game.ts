@@ -133,6 +133,7 @@ import { Home } from './Home';
 import { Economy } from './Economy';
 import { dayPhase } from '../../shared/routines';
 import { WorldEvents } from './WorldEvents';
+import { Reputation } from './Reputation';
 import { HOME } from '../../shared/home';
 import { ChoicePanel } from '../ui/ChoicePanel';
 import { choiceEffects, choiceFor } from '../../shared/choices';
@@ -294,6 +295,7 @@ export class Game implements GameContext {
   home!: Home;
   economy!: Economy;
   events!: WorldEvents;
+  reputation!: Reputation;
   /** Rested after a night in your own bed (F36): seconds of bonus XP left. */
   private restedT = 0;
   hints!: Hints;
@@ -513,6 +515,7 @@ export class Game implements GameContext {
       },
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
       completed: (id) => {
+        game.reputation?.earn('mission');
         const ally = game.allies?.onMission(id);
         if (ally) window.setTimeout(() => game.hud.showBanner(`${ally.toUpperCase()} JOINS YOU`, `${ally} will fight beside you here`, 4), 3000);
         game.gainXp(XP.mission);
@@ -599,6 +602,7 @@ export class Game implements GameContext {
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
       reward: (shards, item, weapon) => {
+        self.reputation?.earn('chapter');
         if (weapon) self.grantWeapon(weapon as WeaponId);
         self.gainXp(XP.chapter);
         self.profile.add('chapter', self.story.progress.chapter);
@@ -700,6 +704,7 @@ export class Game implements GameContext {
       },
       saved: (n) => {
         self.profile.add('saved', n);
+        if (self.siege.mode === 'campaign') self.reputation?.earn('saved', n);
         for (let i = 0; i < n; i++) self.story.onEvent('saved');
       },
       raidCue: (k) => {
@@ -1074,8 +1079,19 @@ export class Game implements GameContext {
     this.scene.add(this.home.group);
     this.home.load(this.zone.id);
     this.economy = new Economy(() => self.zone.id);
-    this.inventory.sellPriceOf = (id) => self.economy.sellPrice(id);
-    this.inventory.buyPriceOf = (id) => self.economy.buyPrice(id);
+    this.reputation = new Reputation({
+      zone: () => self.zone.id,
+      banner: (a, b) => self.hud.showBanner(a, b, 5),
+      toast: (t) => self.hud.toast(t),
+      gift: () => {
+        self.inventory.addShards(400);
+        self.inventory.add('mat-ember', 1);
+        window.setTimeout(() => self.hud.toast('The people send a gift: 400 ◆ and a Warden Ember'), 2500);
+      },
+    });
+    // Prices follow the market (F37) and how this land regards you (F40).
+    this.inventory.sellPriceOf = (id) => Math.max(1, Math.round(self.economy.sellPrice(id) * self.reputation.tier().sell));
+    this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy));
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active,
@@ -1093,6 +1109,7 @@ export class Game implements GameContext {
         if (shards) self.inventory.addShards(shards);
         if (item) self.inventory.add(item, 1);
         self.audio.victory();
+        self.reputation.earn('event');
       },
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
@@ -2715,6 +2732,7 @@ export class Game implements GameContext {
 
   private onSiteCaptured(): void {
     this.gainXp(XP.banner);
+    if (this.siege.mode === 'campaign') this.reputation.earn('banner');
     this.challenges.bump('banner');
     this.profile.add('banner');
     if (this.colossus.phase === 'idle' && this.siege.mode === 'campaign') this.colossusT = 70;
@@ -2737,7 +2755,10 @@ export class Game implements GameContext {
 
   private onVictory(): void {
     this.gainXp(XP.victory);
-    if (this.siege.mode === 'campaign') this.home.addTrophy(this.zone.id);
+    if (this.siege.mode === 'campaign') {
+      this.home.addTrophy(this.zone.id);
+      this.reputation.earn('warden');
+    }
     this.profile.add('warden');
     this.audio.victory();
     this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
@@ -3956,7 +3977,7 @@ export class Game implements GameContext {
         roster: this.allies.roster().map((r) => ({ ...r, told: this.sides.told(r.id) })),
         chosen: this.allies.favourite,
         choose: (id) => { this.allies.choose(id); render(); },
-      }));
+      }, this.reputation.all()));
     };
     render();
   }
