@@ -65,6 +65,8 @@ import { trafficCount } from '../../shared/traffic';
 import { Traffic } from './Traffic';
 import { VillageLife } from './VillageLife';
 import { Spectators } from './Spectators';
+import { FestivalCrowd } from './FestivalCrowd';
+import { festivalCrowdSize } from '../../shared/festivalcrowd';
 import { SPECTATE, arcSpots, ringSpots } from '../../shared/spectators';
 import { DEMO } from '../platform/edition';
 import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
@@ -309,6 +311,8 @@ export class Game implements GameContext {
   villageLife!: VillageLife;
   /** Onlookers at fights near towns and at archery rounds (G5). */
   spectators!: Spectators;
+  /** Hundreds of festival-goers, parades and fireworks (G6). */
+  festivalCrowd!: FestivalCrowd;
   private fightCalm = 0;
   private lastHealth = 0;
   private archeryEndT = 0;
@@ -742,6 +746,18 @@ export class Game implements GameContext {
       },
     });
     this.scene.add(this.spectators.group);
+    this.festivalCrowd = new FestivalCrowd({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      waterAt: (x, z) => self.world.waterAt(x, z),
+      threats: (x, z, r) => {
+        const out: THREE.Vector3[] = [];
+        for (const e of self.enemies.enemies.values()) if (e.alive && Math.abs(e.pos.x - x) < r && Math.abs(e.pos.z - z) < r) out.push(e.pos);
+        return out;
+      },
+      burst: (p, colors) => self.effects.confettiBurst(p, 46, colors, 15),
+      boom: (near) => self.audio.firework(near),
+    });
+    this.scene.add(this.festivalCrowd.group);
     this.civilians = new Civilians({
       get authority() { return self.authority; },
       playerYaw: () => self.player.yaw,
@@ -3845,6 +3861,8 @@ export class Game implements GameContext {
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
     this.villageLife.load(this.world.villages, this.settings.crowdDensity, this.settings.quality, this.zone.id * 71 + 9);
     this.spectators.setStyle(this.world.city.def.style);
+    this.festivalCrowd.clear();
+    this.festivalCrowd.setStyle(this.world.city.def.style);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
   }
 
@@ -4796,6 +4814,8 @@ export class Game implements GameContext {
     if (this.state !== 'title') {
       this.updateOnlookers(dt);
       this.spectators.update(dt, this.cam.camera.position);
+      this.festivalCrowd.sync(this.festivals.crowdInfo(), this.festivals.lastStatus === 'done', festivalCrowdSize(this.settings.crowdDensity, this.settings.quality));
+      this.festivalCrowd.update(dt, this.cam.camera.position);
     }
     if (playing) {
       this.stealth.update(dt);

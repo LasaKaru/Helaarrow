@@ -203,6 +203,7 @@ export class Festivals {
     this.lengths = [0];
     for (let i = 1; i < this.path.length; i++) this.lengths.push(this.lengths[i - 1] + this.path[i].distanceTo(this.path[i - 1]));
     this.s = 0;
+    this.pointAt(0, this.lead);
     this.hp = 100;
     this.waveT = 10;
     const add = (kind: Walker['kind'], offset: number, model: ElephantModel | HeroModel): void => {
@@ -666,6 +667,7 @@ export class Festivals {
     this.lengths = [0];
     for (let i = 1; i < this.path.length; i++) this.lengths.push(this.lengths[i - 1] + this.path[i].distanceTo(this.path[i - 1]));
     this.s = 0;
+    this.pointAt(0, this.lead);
     this.hp = 100;
     this.waveT = 10;
     const lotus = [0xe88aa0, 0xf2c22e, 0xc8321e, 0xf4f0e6, 0x2a8a4a];
@@ -714,7 +716,28 @@ export class Festivals {
     this.host.ctx.effects.inkStar(this.lead.clone().setY(this.lead.y + 2.5), 1.2, 0xe0102f);
   }
 
+  /** How the last update of the festival went (the crowd's fireworks wait for a 'done', G6). */
+  lastStatus: FestivalStatus = 'running';
+
+  /** Where the festival is, for the crowd that comes to it (G6). */
+  crowdInfo(): { kind: FestivalKind; route: [number, number][] | null; s: number; lead: THREE.Vector3; centre: THREE.Vector3; lanterns: [number, number][] } | null {
+    if (!this.kind || this.kind === 'defend' || this.kind === 'caravan') return null;
+    const procession = this.kind === 'perahera' || this.kind === 'yeondeung';
+    const centre = this.kind === 'vesak' ? new THREE.Vector3(-36, terrainHeight(-36, 26), 26) : this.centre.clone();
+    if (this.kind === 'tanabata') centre.y = terrainHeight(centre.x, centre.z);
+    const lead = this.lead.clone();
+    return {
+      kind: this.kind, route: procession ? this.path.map((p) => [p.x, p.z] as [number, number]) : null, s: this.s,
+      lead, centre, lanterns: this.kind === 'vesak' ? LANTERN_SPOTS : [],
+    };
+  }
+
   update(dt: number): FestivalStatus {
+    this.lastStatus = this.step(dt);
+    return this.lastStatus;
+  }
+
+  private step(dt: number): FestivalStatus {
     if (!this.kind) return 'running';
     this.t += dt;
     if (this.kind === 'vesak') {

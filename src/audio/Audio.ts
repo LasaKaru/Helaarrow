@@ -269,6 +269,14 @@ export class GameAudio {
     this.tone(70, 0.5, 0.45, 'sine', 35);
   }
 
+  /** A festival rocket bursting (G6): the crack and a trailing crackle, quieter with distance (0..1). */
+  firework(near = 1): void {
+    const k = Math.max(0.05, Math.min(1, near));
+    this.onCue?.('[Fireworks]');
+    this.noise(0.5, 900, 0.8, 0.35 * k, 'lowpass', 120);
+    for (let i = 0; i < 5; i++) this.tone(2400 + i * 300, 0.05, 0.03 * k, 'square', undefined, 0.5 + i * 0.07);
+  }
+
   tether(): void {
     this.tone(300, 0.35, 0.15, 'sawtooth', 1200);
   }

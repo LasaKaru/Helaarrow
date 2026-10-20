@@ -45,6 +45,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   traffic.ts            Road traffic: counts per zone, road links, keep-left placement, stepping along roads (G3)
   villagelife.ts        Village life: counts per village, shore finding, the children's game of tag (G4)
   spectators.ts         Crowd reactions: ring and arc layouts for onlookers, cheer hop and bow curves (G5)
+  festivalcrowd.ts      Festival crowds: sizes, route lining (clear of bends), gathering rings, fireworks timing (G6)
   demo.ts               The Steam demo: its lands and last chapter (F50)
   contentstrings.ts     Every mission/achievement/codex string the content packs translate (F46)
   sigils.ts             Brush Sigil gesture recogniser
@@ -238,6 +239,7 @@ src/
     Traffic.ts          Road traffic (G3): walkers, pilgrim and monk bands, bullock carts, riders and pack-horse caravans
     VillageLife.ts      Village life (G4): batched farmers, children, washers and fishers with day routines
     Spectators.ts       Onlookers (G5): gather at archery rounds and fights near towns; cheer, gasp, flee, leave
+    FestivalCrowd.ts    Festival crowds (G6): hundreds of batched festival-goers, parade dancers, fireworks
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
     Allies.ts           Recruited city allies following and fighting beside you (solo): bonds, abilities, revives, focus, the chosen companion
