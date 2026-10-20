@@ -1,7 +1,7 @@
 import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
-import { COLOR_BLIND_MODES, SEASON_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting } from '../game/Settings';
+import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
@@ -570,6 +570,13 @@ export class Menu {
       s.colorBlind = cvd.value as ColorBlind;
       changed();
     });
+    const TOUCH_NAMES: Record<TouchSetting, string> = { auto: 'On touch screens', on: 'Always', off: 'Never' };
+    const touchSel = h('select', { class: 'field' }, ...TOUCH_SETTINGS.map((m) =>
+      h('option', { value: m, text: TOUCH_NAMES[m], selected: s.touchControls === m }))) as HTMLSelectElement;
+    touchSel.addEventListener('change', () => {
+      s.touchControls = touchSel.value as TouchSetting;
+      changed();
+    });
     const lang = h('select', { class: 'field', 'data-no-i18n': '' }, ...LANGUAGES.map((l) =>
       h('option', { value: l.id, text: l.name, selected: s.language === l.id }))) as HTMLSelectElement;
     lang.addEventListener('change', () => {
@@ -591,6 +598,12 @@ export class Menu {
           toggle('Camera shake', 'cameraShake'),
           toggle('Head bob (first person)', 'headBob'),
           toggle('Aim assist (gamepad)', 'aimAssist'),
+          h('h3', { text: 'Touch controls' }),
+          h('label', { class: 'row' }, h('span', { text: 'On-screen controls' }), touchSel),
+          slider('Button size', 'touchScale', 0.6, 1.6, 0.05),
+          slider('Button opacity', 'touchOpacity', 0.2, 1, 0.05),
+          slider('Touch look speed', 'touchSensitivity', 0.2, 3, 0.05),
+          toggle('Left-handed layout (buttons on the left)', 'touchLefty'),
           h('h3', { text: 'Audio' }),
           slider('Master', 'masterVolume', 0, 1, 0.05),
           slider('Music', 'musicVolume', 0, 1, 0.05),

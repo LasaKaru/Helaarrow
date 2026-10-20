@@ -168,6 +168,8 @@ Giant colossi walk the horizon of every zone. Each zone has its own palette tint
 | Harbour sloop: sail · steer · bow cannon | W · A/D · LMB | Left stick · RT |
 | Pause | Esc / P | Start |
 
+**Phones and tablets:** on a touch screen the game shows on-screen controls (turn the device sideways). Touch and drag anywhere on the left half for a floating stick; push it to the rim to sprint. Drag anywhere else to look. The thumb cluster on the right has the red loose button (hold to draw, drag while holding to aim, lift to loose) plus jump, dodge, bow bash, aim, interact, crow, crouch, next ink and switch weapon. The four powers sit along the bottom and show their cooldowns, and the menu, map, bag, journal, herb and photo buttons run along the top left. **Settings → Touch controls** turns them on or off for any device and sets button size, opacity and look speed. It also has a left-handed layout that puts the buttons under the left thumb. While the touch controls are up, the HUD drops its own power and ink bars.
+
 Every binding can be remapped in **Controls**, and gamepad prompts follow the connected controller (Xbox / Steam Deck letters, PlayStation shapes, Nintendo letters) or the **Button prompts** setting. **Settings** covers camera, audio (with the adaptive soundtrack toggle), graphics (quality presets, dynamic resolution, ink lines, grain, weather, day/night, kill-cam), interface and language, accessibility (colour-blind filters, UI scale, sound captions, readable fonts, toggle sprint/aim, reduced motion), streaming and privacy.
 
 ### What's in the game
@@ -318,6 +320,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Save slots, achievements, codex, daily/weekly challenges + leaderboards | ✅ |
 | Endless Siege with Omens and boons; PvP Banner War; PvP Wanted (hide and hunt); co-op contracts | ✅ |
 | Ranked PvP archery duels (best of five) and yabusame races (best of three) with Elo ranks | ✅ |
+| Mobile and touch controls: floating stick, drag to look, thumb cluster, left-handed layout | ✅ |
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |

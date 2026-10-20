@@ -82,7 +82,17 @@ export interface Settings {
   pet: PetId;
   /** The pet's outfit. */
   petOutfit: PetOutfit;
+  /** On-screen touch controls (F47): on touch-first devices, always, or never. */
+  touchControls: TouchSetting;
+  touchScale: number;
+  touchOpacity: number;
+  touchSensitivity: number;
+  /** Mirror the touch layout (buttons under the left thumb). */
+  touchLefty: boolean;
 }
+
+export type TouchSetting = 'auto' | 'on' | 'off';
+export const TOUCH_SETTINGS: readonly TouchSetting[] = ['auto', 'on', 'off'];
 
 export const DEFAULT_SETTINGS: Settings = {
   name: 'Nila',
@@ -136,6 +146,11 @@ export const DEFAULT_SETTINGS: Settings = {
   bindings: structuredClone(DEFAULT_BINDINGS),
   pet: 'dog',
   petOutfit: 'none',
+  touchControls: 'auto',
+  touchScale: 1,
+  touchOpacity: 0.75,
+  touchSensitivity: 1,
+  touchLefty: false,
 };
 
 const KEY = 'helarrow.settings.v1';
@@ -167,6 +182,10 @@ export function loadSettings(): Settings {
     if (!isPetId(s.pet)) s.pet = 'dog';
     if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
+    if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
+    s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
+    s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
+    s.touchSensitivity = Math.min(3, Math.max(0.2, Number(s.touchSensitivity) || 1));
     if (r.bindings && typeof r.bindings === 'object') {
       for (const a of Object.keys(DEFAULT_BINDINGS) as Action[]) {
         const b = (r.bindings as Partial<Bindings>)[a];

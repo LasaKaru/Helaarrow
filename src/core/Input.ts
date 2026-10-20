@@ -126,6 +126,19 @@ export class Input implements InputLike {
   pointerLocked = false;
   enabled = false;
 
+  // Touch controls (F47): the on-screen stick, look drag and buttons feed these.
+  private touchDown = new Set<Action>();
+  private touchPressed = new Set<Action>();
+  private touchReleased = new Set<Action>();
+  private touchStick = { x: 0, y: 0 };
+  private touchDX = 0;
+  private touchDY = 0;
+  touchSensitivity = 1;
+  /** Touch controls are on: no pointer lock, look comes from drags. */
+  touchMode = false;
+  /** The last input came from the touch screen. */
+  usingTouch = false;
+
   constructor(private readonly element: HTMLElement, bindings?: Partial<Bindings>) {
     this.bindings = { ...DEFAULT_BINDINGS, ...(bindings ?? {}) };
     window.addEventListener('keydown', this.onKeyDown);
@@ -142,6 +155,7 @@ export class Input implements InputLike {
   }
 
   requestPointerLock(): void {
+    if (this.touchMode) return;
     if (document.pointerLockElement !== this.element) {
       const p = this.element.requestPointerLock?.() as unknown;
       if (p && typeof (p as Promise<void>).catch === 'function') (p as Promise<void>).catch(() => undefined);
@@ -167,6 +181,7 @@ export class Input implements InputLike {
     if (!this.down.has(code)) this.pressedCodes.add(code);
     this.down.add(code);
     this.usingGamepad = false;
+    this.usingTouch = false;
   }
 
   private release(code: string): void {
@@ -204,6 +219,48 @@ export class Input implements InputLike {
   clear(): void {
     for (const c of this.down) this.releasedCodes.add(c);
     this.down.clear();
+    for (const a of this.touchDown) this.touchReleased.add(a);
+    this.touchDown.clear();
+    this.touchStick.x = this.touchStick.y = 0;
+  }
+
+  /** An on-screen button went down or up. */
+  setTouch(a: Action, down: boolean): void {
+    if (down && !this.touchDown.has(a)) {
+      this.touchDown.add(a);
+      this.touchPressed.add(a);
+    } else if (!down && this.touchDown.has(a)) {
+      this.touchDown.delete(a);
+      this.touchReleased.add(a);
+    }
+    this.usingTouch = true;
+    this.usingGamepad = false;
+  }
+
+  /** A quick tap: down this frame, up the next. */
+  tapTouch(a: Action): void {
+    this.touchPressed.add(a);
+    this.touchReleased.add(a);
+    this.usingTouch = true;
+    this.usingGamepad = false;
+  }
+
+  /** The virtual stick, in [-1,1]² (x right, y forward). */
+  setTouchStick(x: number, y: number): void {
+    this.touchStick.x = x;
+    this.touchStick.y = y;
+    if (x || y) {
+      this.usingTouch = true;
+      this.usingGamepad = false;
+    }
+  }
+
+  /** A look drag, in screen pixels. */
+  addTouchLook(dx: number, dy: number): void {
+    this.touchDX += dx;
+    this.touchDY += dy;
+    this.usingTouch = true;
+    this.usingGamepad = false;
   }
 
   /** Poll gamepads; call once per frame before gameplay reads input. */
@@ -272,19 +329,21 @@ export class Input implements InputLike {
 
   isDown(a: Action): boolean {
     if (this.toggles.has(a)) return this.latched.has(a);
-    if (this.padDown.has(a)) return true;
+    if (this.padDown.has(a) || this.touchDown.has(a)) return true;
     for (const c of this.bindings[a]) if (this.down.has(c)) return true;
     return false;
   }
 
   pressed(a: Action): boolean {
     if (this.padDown.has(a) && !this.padPrev.has(a)) return true;
+    if (this.touchPressed.has(a)) return true;
     for (const c of this.bindings[a]) if (this.pressedCodes.has(c)) return true;
     return false;
   }
 
   released(a: Action): boolean {
     if (!this.padDown.has(a) && this.padPrev.has(a)) return true;
+    if (this.touchReleased.has(a)) return true;
     for (const c of this.bindings[a]) if (this.releasedCodes.has(c)) return true;
     return false;
   }
@@ -293,8 +352,8 @@ export class Input implements InputLike {
   move(): { x: number; y: number } {
     let x = (this.isDown('right') ? 1 : 0) - (this.isDown('left') ? 1 : 0);
     let y = (this.isDown('forward') ? 1 : 0) - (this.isDown('back') ? 1 : 0);
-    x += this.padMove.x;
-    y += this.padMove.y;
+    x += this.padMove.x + this.touchStick.x;
+    y += this.padMove.y + this.touchStick.y;
     const len = Math.hypot(x, y);
     if (len > 1) { x /= len; y /= len; }
     return { x, y };
@@ -304,8 +363,9 @@ export class Input implements InputLike {
   look(dt: number): { x: number; y: number } {
     const mouseScale = 0.0022 * this.mouseSensitivity;
     const padScale = 3.2 * this.padSensitivity * dt;
-    const x = this.mouseDX * mouseScale + this.padLook.x * padScale;
-    let y = this.mouseDY * mouseScale + this.padLook.y * padScale;
+    const touchScale = 0.0045 * this.touchSensitivity;
+    const x = this.mouseDX * mouseScale + this.padLook.x * padScale + this.touchDX * touchScale;
+    let y = this.mouseDY * mouseScale + this.padLook.y * padScale + this.touchDY * touchScale;
     if (this.invertY) y = -y;
     return { x, y };
   }
@@ -315,5 +375,9 @@ export class Input implements InputLike {
     this.releasedCodes.clear();
     this.mouseDX = 0;
     this.mouseDY = 0;
+    this.touchPressed.clear();
+    this.touchReleased.clear();
+    this.touchDX = 0;
+    this.touchDY = 0;
   }
 }

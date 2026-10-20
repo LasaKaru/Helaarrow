@@ -102,7 +102,7 @@ src/
   main.ts               Boot (WebGL2 check, language, error capture) → new Game()
   core/
     math.ts             Damping, springs, RNG, segment tests, two-bone IK, bone aiming
-    Input.ts            Action map, rebinding, pointer lock, gamepad (standard mapping);
+    Input.ts            Action map, rebinding, pointer lock, gamepad (standard mapping), touch source;
                         InputLike is what gameplay reads (also implemented by bots)
     padGlyphs.ts        Controller prompt styles (Xbox / Steam Deck, PlayStation, Nintendo)
   render/
@@ -290,6 +290,7 @@ src/
     CloudSaves.ts       Steam Cloud save sync (push after save, pull newer at boot, tombstones)
     Telemetry.ts        Local error log + opt-in crash reports and analytics
   ui/
+    TouchControls.ts    On-screen stick, look drag and thumb buttons feeding Input (F47)
     Hud.ts, Menu.ts     HUD (reference layout) and all menus (title, zones, co-op,
     styles.css, dom.ts  heroes & wardrobe, settings, controls rebinding, pause, end)
     InventoryPanel.ts   Inventory / merchant screen

@@ -58,6 +58,7 @@ import { PETS, PET_GO } from '../../shared/pets';
 import { nearestNode, civilianLook } from '../../shared/civilians';
 import { Wanted } from './Wanted';
 import { Duel } from './Duel';
+import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
 import { duelMarks, rankFor } from '../../shared/duel';
 import { Bounties } from './Bounties';
 import { Villagers } from './Villagers';
@@ -192,6 +193,8 @@ export class Game implements GameContext {
   private readonly grass: Grass;
   private readonly cam: CameraRig;
   private readonly input: Input;
+  /** On-screen touch controls (F47). */
+  private readonly touch: TouchControls;
   private readonly hud: Hud;
   private readonly menu: Menu;
   private readonly arrows: Arrows;
@@ -412,6 +415,7 @@ export class Game implements GameContext {
 
     this.input = new Input(this.renderer.domElement, settings.bindings);
     this.hud = new Hud(container);
+    this.touch = new TouchControls(container, this.input);
     this.social = new Social(this.hud.root, this.hud.labels);
     this.sigils = new SigilOverlay(this.hud.root);
     this.enemies = new EnemyManager(this);
@@ -2894,6 +2898,10 @@ export class Game implements GameContext {
     this.input.padSensitivity = s.padSensitivity;
     this.input.invertY = s.invertY;
     this.input.bindings = s.bindings;
+    this.input.touchMode = s.touchControls === 'on' || (s.touchControls === 'auto' && TouchControls.detect());
+    this.input.touchSensitivity = s.touchSensitivity;
+    this.touch.configure({ scale: s.touchScale, lefty: s.touchLefty, opacity: s.touchOpacity });
+    if (this.input.touchMode) this.input.exitPointerLock();
     this.cam.baseFov = s.fov;
     this.cam.shakeEnabled = s.cameraShake && !s.reducedMotion;
     this.cam.headBob = s.headBob && !s.reducedMotion;
@@ -4375,6 +4383,7 @@ export class Game implements GameContext {
   }
 
   private update(realDt: number): void {
+    this.touch.setVisible(this.input.touchMode && this.state === 'playing' && this.input.enabled && !this.photo.active && !this.cutscene.active);
     this.input.updateToggles();
     // Toggle-sprint ends when the player stops moving.
     if (this.input.toggles.has('sprint') && this.state === 'playing') {
@@ -4781,7 +4790,7 @@ export class Game implements GameContext {
       this.hud.cinematic(this.cutscene.active || this.replay.playing);
     }
     if (this.photo.active) {
-      const look = this.input.pointerLocked ? this.input.look(realDt) : { x: 0, y: 0 };
+      const look = this.input.pointerLocked || this.input.touchMode ? this.input.look(realDt) : { x: 0, y: 0 };
       const wheel = (this.input.pressed('inkNext') ? 1 : 0) - (this.input.pressed('inkPrev') ? 1 : 0);
       if (this.trailer.playing) this.trailer.update();
       else this.photo.update(realDt, this.input, look, wheel);
@@ -4980,7 +4989,7 @@ export class Game implements GameContext {
       prompt = `<b>[${this.keyFor('interact')}]</b> Pat ${PETS[this.pets.localPet].name.split(' ')[0]}`;
       if (this.input.pressed('interact')) this.pets.pat();
     }
-    if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad) prompt = '<b>Click</b> to capture the mouse';
+    if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad && !this.input.touchMode) prompt = '<b>Click</b> to capture the mouse';
     this.hud.setPrompt(prompt);
   }
 
@@ -5013,6 +5022,7 @@ export class Game implements GameContext {
   }
 
   private keyFor(action: Action): string {
+    if (this.input.touchMode && !this.input.usingGamepad) return TOUCH_GLYPHS[action] ?? '✋';
     if (this.input.usingGamepad) return PAD_GLYPHS[action] ? styleGlyph(PAD_GLYPHS[action]!, resolvePadStyle(this.settings.padGlyphs, this.input.padId)) : '—';
     return keyLabel(this.settings.bindings[action]?.[0] ?? '') || '?';
   }
@@ -5093,6 +5103,10 @@ export class Game implements GameContext {
     const inv = this.inventory;
     this.hud.setInventory(inv.shards, inv.count('herb'), inv.count('vial'), inv.count('tea'), [this.keyFor('item1'), this.keyFor('item2'), this.keyFor('item3')]);
     this.hud.setPowers(this.powers.hudState(), (['ability1', 'ability2', 'ability3', 'ultimate'] as const).map((a) => this.keyFor(a)));
+    if (this.input.touchMode) {
+      this.touch.setPowers(this.powers.hudState());
+      this.touch.setInk(INKS[p.inkId]?.hud ?? '#111');
+    }
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
     this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {
