@@ -89,7 +89,11 @@ export interface Settings {
   touchSensitivity: number;
   /** Mirror the touch layout (buttons under the left thumb). */
   touchLefty: boolean;
+  /** Renderer (F48): WebGL2 (default) or the experimental WebGPU renderer. Applies on reload. */
+  renderer: RendererSetting;
 }
+
+export type RendererSetting = 'webgl' | 'webgpu';
 
 export type TouchSetting = 'auto' | 'on' | 'off';
 export const TOUCH_SETTINGS: readonly TouchSetting[] = ['auto', 'on', 'off'];
@@ -151,6 +155,7 @@ export const DEFAULT_SETTINGS: Settings = {
   touchOpacity: 0.75,
   touchSensitivity: 1,
   touchLefty: false,
+  renderer: 'webgl',
 };
 
 const KEY = 'helarrow.settings.v1';
@@ -183,6 +188,7 @@ export function loadSettings(): Settings {
     if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
+    if (s.renderer !== 'webgl' && s.renderer !== 'webgpu') s.renderer = 'webgl';
     s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
     s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
     s.touchSensitivity = Math.min(3, Math.max(0.2, Number(s.touchSensitivity) || 1));

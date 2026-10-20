@@ -109,6 +109,8 @@ src/
     Palette.ts          Live palette + transitions + night blending + material binding
     Materials.ts        Shared toon ramp, cached toon/flat materials
     InkPost.ts          Full-screen ink pass: depth-Laplacian lines, colour edges,
+    GpuInkPost.ts       The ink pass in TSL for the optional WebGPU renderer (F48)
+    gpu.ts              Creates WebGPURenderer on demand (falls back to WebGL2 if it cannot start)
                         hatching, paper grain, speed lines, ink-wave, damage splat
     Sky.ts              Gradient dome, line-only clouds (Line2), red sun
     Grass.ts            Infinite GPU grass (camera-wrapped instances) + star petals

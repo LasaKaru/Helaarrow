@@ -40,7 +40,10 @@ async function boot(): Promise<void> {
   // Only the chosen language's text is downloaded, before the first menu is built.
   await loadLanguage(settings.language);
   setLanguage(settings.language);
-  const game = new Game(app, settings, telemetry);
+  // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.
+  const want = new URLSearchParams(location.search).get('renderer') ?? settings.renderer;
+  const gpu = want === 'webgpu' || want === 'webgpu-gl' ? await (await import('./render/gpu')).createGpu(want === 'webgpu-gl') : null;
+  const game = new Game(app, settings, telemetry, gpu);
   // Expose for debugging and automated smoke tests.
   (window as unknown as { helarrow: Game }).helarrow = game;
   bootEl?.classList.add('gone');

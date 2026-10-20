@@ -2,6 +2,7 @@
  * Browser test-suite (real Chromium + WebGL2):
  *   1. GPU/CPU terrain parity for every zone (grass vs physics agree).
  *   2. Boot + start every zone + a scripted burst of gameplay with no page errors.
+ *   3. The optional WebGPU renderer boots and plays a zone (on its WebGL2 backend).
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -104,6 +105,30 @@ try {
   }
   if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
   else ok('no page errors');
+
+  // 3. The optional WebGPU renderer (F48): its node materials and TSL ink pass, on WebGPURenderer's WebGL2 backend.
+  const gp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  gp.setDefaultTimeout(180000);
+  const gerr = [];
+  gp.on('pageerror', (e) => gerr.push(e.message));
+  gp.on('console', (m) => { if (m.type() === 'error') gerr.push(m.text()); });
+  await gp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false })); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await gp.goto('http://localhost:5199/?syncload&renderer=webgpu-gl');
+  await gp.waitForFunction(() => window.helarrow !== undefined);
+  const gres = await gp.evaluate(async () => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    g.startGame('campaign', 4);
+    g.cutscene.abort();
+    for (let i = 0; i < 60; i++) { g.update(1 / 60); g.input.endFrame(); }
+    g.render();
+    await new Promise((r) => setTimeout(r, 300));
+    g.render();
+    return { gpu: g.gpu, renderer: g.renderer.constructor.name };
+  });
+  if (gres.gpu && !gerr.length) ok(`WebGPU renderer (WebGL2 backend) plays Yamato with no errors`);
+  else fail(`WebGPU renderer: ${JSON.stringify(gres)} ${gerr.slice(0, 5).join(' | ')}`);
+  await gp.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

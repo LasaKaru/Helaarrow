@@ -1,7 +1,7 @@
 import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
-import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting } from '../game/Settings';
+import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
@@ -570,6 +570,13 @@ export class Menu {
       s.colorBlind = cvd.value as ColorBlind;
       changed();
     });
+    const rendererSel = h('select', { class: 'field' },
+      h('option', { value: 'webgl', text: 'WebGL2 (full detail)', selected: s.renderer === 'webgl' }),
+      h('option', { value: 'webgpu', text: 'WebGPU (experimental)', selected: s.renderer === 'webgpu' })) as HTMLSelectElement;
+    rendererSel.addEventListener('change', () => {
+      s.renderer = rendererSel.value as RendererSetting;
+      changed();
+    });
     const TOUCH_NAMES: Record<TouchSetting, string> = { auto: 'On touch screens', on: 'Always', off: 'Never' };
     const touchSel = h('select', { class: 'field' }, ...TOUCH_SETTINGS.map((m) =>
       h('option', { value: m, text: TOUCH_NAMES[m], selected: s.touchControls === m }))) as HTMLSelectElement;
@@ -614,6 +621,7 @@ export class Menu {
         h('div', {},
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
+          h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
           slider('Render scale', 'renderScale', 0.5, 1.5, 0.05),
           toggle('Dynamic resolution (holds 60 FPS)', 'dynamicResolution'),
           toggle('Shadows', 'shadows'),

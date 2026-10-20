@@ -321,6 +321,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Endless Siege with Omens and boons; PvP Banner War; PvP Wanted (hide and hunt); co-op contracts | ✅ |
 | Ranked PvP archery duels (best of five) and yabusame races (best of three) with Elo ranks | ✅ |
 | Mobile and touch controls: floating stick, drag to look, thumb cluster, left-handed layout | ✅ |
+| Optional WebGPU renderer (experimental): node materials and a TSL ink pass, WebGL2 stays the default | ✅ |
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |
@@ -1117,6 +1118,7 @@ flowchart LR
 ### 18.4 Renderer strategy
 - **Primary:** Three.js **WebGPURenderer**, with all materials written in **TSL**, so the same shader graph compiles to WGSL (WebGPU) and GLSL (WebGL2 fallback).
 - **Fallback:** WebGL2 automatically, for browsers without WebGPU.
+- **As built today:** WebGL2 (`WebGLRenderer`, hand-written GLSL for the ink pass, sky, grass, snow and foliage) is the default. **Settings → Graphics → Renderer → WebGPU (experimental)**, or `?renderer=webgpu` in the URL, switches to `WebGPURenderer`. That mode keeps the toon materials and shadows (converted to node materials) and runs the ink pass rewritten in TSL: ink lines, saturation, haze, grain, vignette, ink-wave ring, damage and flash. The GLSL-only sky dome, grass, snow cover and foliage sway fall back to a plain paper sky and bare ground. If WebGPU cannot start, the game uses WebGL2. `?renderer=webgpu-gl` runs the same node path on WebGPURenderer's WebGL2 backend (used by `npm run test:browser`).
 - **Steam build:** a bundled Chromium (Electron) with WebGPU enabled, so the renderer is consistent on Windows, macOS and Linux (Steam Deck).
 
 ---

@@ -1,5 +1,15 @@
 import * as THREE from 'three';
 
+/** What the game needs from its post pass, on either renderer. */
+export interface PostPass {
+  /** Where the scene renders before the pass (null: the pass renders the scene itself). */
+  readonly target: THREE.WebGLRenderTarget | null;
+  readonly material: { uniforms: Record<string, THREE.IUniform> };
+  setSize(width: number, height: number): void;
+  /** Render the scene through the pass to the screen. */
+  frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void;
+}
+
 /**
  * Single full-screen pass that turns the plain toon render into the
  * ink-on-paper look of the reference (README §18.3):
@@ -10,7 +20,7 @@ import * as THREE from 'three';
  *   - ink-wave palette transition ring
  *   - damage splat and hit flash
  */
-export class InkPost {
+export class InkPost implements PostPass {
   readonly target: THREE.WebGLRenderTarget;
   readonly material: THREE.ShaderMaterial;
   private readonly scene = new THREE.Scene();
@@ -320,7 +330,9 @@ export class InkPost {
     this.material.uniforms.uResolution.value.set(width, height);
   }
 
-  render(renderer: THREE.WebGLRenderer): void {
+  frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
+    renderer.setRenderTarget(this.target);
+    renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.camera);
   }

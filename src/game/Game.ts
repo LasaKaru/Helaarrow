@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Palette } from '../render/Palette';
-import { InkPost } from '../render/InkPost';
+import { InkPost, type PostPass } from '../render/InkPost';
+import type { GpuSetup } from '../render/gpu';
 import { Sky } from '../render/Sky';
 import { Grass } from '../render/Grass';
 import { World } from '../world/World';
@@ -188,7 +189,9 @@ export class Game implements GameContext {
   readonly effects = new Effects();
   readonly audio = new GameAudio();
   readonly renderer: THREE.WebGLRenderer;
-  private readonly post: InkPost;
+  private readonly post: PostPass;
+  /** Rendering through WebGPURenderer (F48): the opt-in renderer, with simpler sky, grass and snow. */
+  readonly gpu: boolean;
   private readonly sky: Sky;
   private readonly grass: Grass;
   private readonly cam: CameraRig;
@@ -373,9 +376,11 @@ export class Game implements GameContext {
   debugCamera: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   localId = 'local';
 
-  constructor(private readonly container: HTMLElement, readonly settings: Settings, readonly telemetry: Telemetry = new Telemetry()) {
+  constructor(private readonly container: HTMLElement, readonly settings: Settings, readonly telemetry: Telemetry = new Telemetry(), gpu: GpuSetup | null = null) {
     const q = QUALITY_PRESETS[settings.quality];
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    // WebGPURenderer shares the API the game uses (size, pixel ratio, shadows, render targets, animation loop).
+    this.renderer = gpu ? (gpu.renderer as unknown as THREE.WebGLRenderer) : new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.gpu = !!gpu;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * settings.renderScale);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -383,8 +388,8 @@ export class Game implements GameContext {
     container.append(this.renderer.domElement);
     this.renderer.domElement.className = 'game-canvas';
 
-    this.post = new InkPost(1, 1, q.msaa);
     this.cam = new CameraRig(1);
+    this.post = gpu ? gpu.post(this.scene, this.cam.camera) : new InkPost(1, 1, q.msaa);
     this.scene.add(this.cam.camera);
 
     // Lighting: a strong sun and soft ambient, quantised by toon ramps.
@@ -408,6 +413,11 @@ export class Game implements GameContext {
     this.scene.add(this.world.group);
     this.grass = new Grass(this.palette, q.grassNear, q.grassFar);
     this.scene.add(this.grass.group);
+    if (this.gpu) {
+      // The GLSL sky dome and grass have no WebGPU version yet: a plain paper sky and bare ground instead.
+      this.scene.remove(this.sky.group, this.grass.group);
+      this.scene.background = new THREE.Color(0xefede6);
+    }
     this.scene.add(this.effects.group, this.loot.group);
     this.vehicles = new VehicleManager(this.scene);
     Vehicle.waterAt = (x, z) => this.world.waterAt(x, z);
@@ -4802,6 +4812,7 @@ export class Game implements GameContext {
     this.grass.update(this.cam.camera);
     this.world.setViewer(this.cam.camera.position);
     this.sky.update(this.cam.camera, realDt, this.width, this.height);
+    if (this.gpu && this.scene.background instanceof THREE.Color) this.scene.background.copy(this.palette.current.colors.fog);
 
     // Shadows follow the action.
     const focus = this.player.pos;
@@ -5287,9 +5298,7 @@ export class Game implements GameContext {
     const cy = this.cam.yaw;
     u.uWindDir.value = Math.cos(this.weather.heading) * Math.cos(cy) - Math.sin(this.weather.heading) * Math.sin(cy);
 
-    this.renderer.setRenderTarget(this.post.target);
-    this.renderer.render(this.scene, this.cam.camera);
-    this.post.render(this.renderer);
+    this.post.frame(this.renderer, this.scene, this.cam.camera);
   }
 }
 
