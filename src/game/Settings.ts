@@ -91,6 +91,18 @@ export interface Settings {
   touchLefty: boolean;
   /** Renderer (F48): WebGL2 (default) or the experimental WebGPU renderer. Applies on reload. */
   renderer: RendererSetting;
+  /** Assists (F49), per system. Aim assist pull for pad and touch (0–1). */
+  aimAssistStrength: number;
+  /** Stealth leniency: Yakshas notice you this many times slower (0.5–2.5). */
+  stealthLeniency: number;
+  /** Damage you take from Yakshas (0.25–1.5). PvP is never scaled. */
+  damageScale: number;
+  /** Mission and event timers run this many times longer (1–2). */
+  timerLeniency: number;
+  /** Width of the perfect-draw window (1–3). */
+  perfectWindowScale: number;
+  /** Control layout preset last applied (one-handed schemes). */
+  layout: string;
 }
 
 export type RendererSetting = 'webgl' | 'webgpu';
@@ -156,6 +168,12 @@ export const DEFAULT_SETTINGS: Settings = {
   touchSensitivity: 1,
   touchLefty: false,
   renderer: 'webgl',
+  aimAssistStrength: 0.6,
+  stealthLeniency: 1,
+  damageScale: 1,
+  timerLeniency: 1,
+  perfectWindowScale: 1,
+  layout: 'standard',
 };
 
 const KEY = 'helarrow.settings.v1';
@@ -189,6 +207,12 @@ export function loadSettings(): Settings {
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
     if (s.renderer !== 'webgl' && s.renderer !== 'webgpu') s.renderer = 'webgl';
+    const clampN = (v: unknown, lo: number, hi: number, d: number): number => Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) ? Number(v) : d));
+    s.aimAssistStrength = clampN(s.aimAssistStrength, 0, 1, 0.6);
+    s.stealthLeniency = clampN(s.stealthLeniency, 0.5, 2.5, 1);
+    s.damageScale = clampN(s.damageScale, 0.25, 1.5, 1);
+    s.timerLeniency = clampN(s.timerLeniency, 1, 2, 1);
+    s.perfectWindowScale = clampN(s.perfectWindowScale, 1, 3, 1);
     s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
     s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
     s.touchSensitivity = Math.min(3, Math.max(0.2, Number(s.touchSensitivity) || 1));

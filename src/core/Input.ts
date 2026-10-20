@@ -13,7 +13,8 @@ export type Action =
   | 'camera' | 'shoulder' | 'pause'
   | 'inventory' | 'journal' | 'skills' | 'codex' | 'item1' | 'item2' | 'item3'
   | 'ability1' | 'ability2' | 'ability3' | 'ultimate' | 'chat' | 'emote' | 'map' | 'photo' | 'sigil'
-  | 'whistle' | 'throwStone' | 'petCommand';
+  | 'whistle' | 'throwStone' | 'petCommand'
+  | 'lookLeft' | 'lookRight' | 'lookUp' | 'lookDown';
 
 export const ACTION_LABELS: Record<Action, string> = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
@@ -26,6 +27,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   inventory: 'Inventory', journal: 'Mission journal', skills: 'Hero skills', codex: 'Achievements & codex', item1: 'Use Kothala herb', item2: 'Use ink vial', item3: 'Use Ceylon tea',
   ability1: 'Power 1', ability2: 'Power 2', ability3: 'Power 3', ultimate: 'Ultimate (Thunder Sigil)', chat: 'Chat', emote: 'Emote wheel', map: 'World map', photo: 'Photo mode', sigil: 'Brush Sigil (hold, draw)',
   whistle: 'Whistle (lure a sentry)', throwStone: 'Throw a stone (distraction)', petCommand: 'Pet: send (tap) / stay (hold)',
+  lookLeft: 'Look left (keys)', lookRight: 'Look right (keys)', lookUp: 'Look up (keys)', lookDown: 'Look down (keys)',
 };
 
 export type Bindings = Record<Action, string[]>;
@@ -41,6 +43,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   inventory: ['KeyI'], journal: ['KeyJ'], skills: ['KeyK'], codex: ['KeyL'], item1: ['Digit5'], item2: ['Digit6'], item3: ['Digit7'],
   ability1: ['KeyZ'], ability2: ['KeyR'], ability3: ['KeyT'], ultimate: ['KeyG'], chat: ['Enter'], emote: ['KeyB'], map: ['KeyM'], photo: ['F2'], sigil: ['Mouse1', 'KeyH'],
   whistle: ['KeyY'], throwStone: ['KeyU'], petCommand: ['KeyO'],
+  lookLeft: [], lookRight: [], lookUp: [], lookDown: [],
 };
 
 /** Standard-mapping gamepad button indices → actions (README §16.2). */
@@ -81,6 +84,7 @@ export const PAD_GLYPHS: Partial<Record<Action, string>> = {
 export function keyLabel(code: string): string {
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return `Num ${({ Enter: '↵', Decimal: '.', Add: '+', Subtract: '−', Multiply: '×', Divide: '÷' } as Record<string, string>)[code.slice(6)] ?? code.slice(6)}`;
   const map: Record<string, string> = {
     Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'Mouse4', Mouse4: 'Mouse5',
     WheelUp: 'Wheel ↑', WheelDown: 'Wheel ↓', Space: 'Space', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift',
@@ -198,11 +202,16 @@ export class Input implements InputLike {
   };
   private onKeyUp = (e: KeyboardEvent): void => this.release(e.code);
   private onMouseDown = (e: MouseEvent): void => {
+    // Side buttons (one-handed mouse layout) must not navigate the page back or forward.
+    if ((this.enabled || this.captureCb) && e.button > 2) e.preventDefault();
     if (!this.enabled && !this.captureCb) return;
     if (this.enabled && !this.pointerLocked && !this.captureCb) return;
     this.press(`Mouse${e.button}`);
   };
-  private onMouseUp = (e: MouseEvent): void => this.release(`Mouse${e.button}`);
+  private onMouseUp = (e: MouseEvent): void => {
+    if ((this.enabled || this.captureCb) && e.button > 2) e.preventDefault();
+    this.release(`Mouse${e.button}`);
+  };
   private onMouseMove = (e: MouseEvent): void => {
     if (!this.pointerLocked) return;
     this.mouseDX += e.movementX;
@@ -364,8 +373,12 @@ export class Input implements InputLike {
     const mouseScale = 0.0022 * this.mouseSensitivity;
     const padScale = 3.2 * this.padSensitivity * dt;
     const touchScale = 0.0045 * this.touchSensitivity;
-    const x = this.mouseDX * mouseScale + this.padLook.x * padScale + this.touchDX * touchScale;
-    let y = this.mouseDY * mouseScale + this.padLook.y * padScale + this.touchDY * touchScale;
+    // Look keys (one-handed layouts) turn at a steady rate.
+    const keyScale = 2.4 * this.padSensitivity * dt;
+    const kx = (this.isDown('lookRight') ? 1 : 0) - (this.isDown('lookLeft') ? 1 : 0);
+    const ky = (this.isDown('lookDown') ? 1 : 0) - (this.isDown('lookUp') ? 1 : 0);
+    const x = this.mouseDX * mouseScale + this.padLook.x * padScale + this.touchDX * touchScale + kx * keyScale;
+    let y = this.mouseDY * mouseScale + this.padLook.y * padScale + this.touchDY * touchScale + ky * keyScale;
     if (this.invertY) y = -y;
     return { x, y };
   }

@@ -18,6 +18,8 @@ import { EMOTES, POSE } from '../../shared/emotes';
 
 export interface MissionHost {
   ctx: GameContext;
+  /** Assist (F49): timed missions run this many times longer. */
+  timerScale?(): number;
   player: Player;
   inventory: Inventory;
   toast(text: string): void;
@@ -230,7 +232,7 @@ export class Missions {
     run.progress = 0;
     run.started = d.type !== 'delivery' && d.type !== 'regatta';
     if (run.escort) this.dropEscort(run);
-    run.timer = d.timeLimit ?? 0;
+    run.timer = (d.timeLimit ?? 0) * (this.host.timerScale?.() ?? 1);
     this.activeId = d.id;
     this.host.banner(t(d.title).toUpperCase(), t(d.objective));
     this.host.ctx.audio.horn();

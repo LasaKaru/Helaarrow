@@ -17,6 +17,8 @@ export interface WorldEventHost {
   banner(title: string, sub: string): void;
   toast(text: string): void;
   fx(at: THREE.Vector3): void;
+  /** Assist (F49): events last this many times longer (not the merchant, where you hold out). */
+  timerScale?(): number;
 }
 
 interface Running {
@@ -104,7 +106,7 @@ export class WorldEvents {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 60, 10, 1, true), this.beamMat);
     beam.position.y = 30;
     group.add(beam);
-    const r: Running = { kind, at, t: def.time, foes: [], leader: null, waves: 0, group };
+    const r: Running = { kind, at, t: def.time * (kind === 'merchant' ? 1 : this.host.timerScale?.() ?? 1), foes: [], leader: null, waves: 0, group };
     const ring = (n: number, rad: number, k: EnemyKind, mask = false): Yaksha[] => {
       const out: Yaksha[] = [];
       for (let i = 0; i < n; i++) {

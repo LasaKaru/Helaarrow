@@ -105,6 +105,7 @@ src/
     Input.ts            Action map, rebinding, pointer lock, gamepad (standard mapping), touch source;
                         InputLike is what gameplay reads (also implemented by bots)
     padGlyphs.ts        Controller prompt styles (Xbox / Steam Deck, PlayStation, Nintendo)
+    layouts.ts          Control layouts: standard and three one-handed schemes, conflict-free (F49)
   render/
     Palette.ts          Live palette + transitions + night blending + material binding
     Materials.ts        Shared toon ramp, cached toon/flat materials

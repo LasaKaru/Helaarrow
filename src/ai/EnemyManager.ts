@@ -68,6 +68,8 @@ export class EnemyManager {
   readonly zones: FlowerZone[] = [];
   /** Weather modifiers (README §8.4): burn decay rate and mist sight radius. */
   static weather = { burnDecay: 1, sight: Infinity, wet: false };
+  /** Assist (F49): detection builds this many times slower. */
+  static stealthLeniency = 1;
   /** Host hero skill bonuses on marks and reactions (README §5.7). */
   static skill = { markTime: 0, reactionDamage: 1 };
   /** Endless Siege curse effects (README §6.4), set by the game from the siege. */
@@ -811,7 +813,7 @@ export class EnemyManager {
       }
     }
     if (seen && gain > 0) {
-      e.alert = Math.min(1, e.alert + gain * dt);
+      e.alert = Math.min(1, e.alert + gain * dt / EnemyManager.stealthLeniency);
       e.lastSeen.copy(seen.pos);
       if (e.alert > 0.35 && !e.suspicious) {
         e.suspicious = true;

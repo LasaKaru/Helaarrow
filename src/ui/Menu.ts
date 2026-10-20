@@ -2,6 +2,7 @@ import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } f
 import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
+import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
@@ -604,7 +605,7 @@ export class Menu {
           toggle('First-person view (V)', 'firstPerson'),
           toggle('Camera shake', 'cameraShake'),
           toggle('Head bob (first person)', 'headBob'),
-          toggle('Aim assist (gamepad)', 'aimAssist'),
+          toggle('Aim assist (gamepad and touch)', 'aimAssist'),
           h('h3', { text: 'Touch controls' }),
           h('label', { class: 'row' }, h('span', { text: 'On-screen controls' }), touchSel),
           slider('Button size', 'touchScale', 0.6, 1.6, 0.05),
@@ -646,6 +647,13 @@ export class Menu {
           toggle('Toggle aim (instead of hold)', 'aimToggle'),
           toggle('Reduced motion (no shake, bob, speed lines, flashes)', 'reducedMotion'),
           toggle('Readable fonts', 'readableFont'),
+          h('h3', { text: 'Assists' }),
+          h('p', { class: 'small', text: 'Tune each part of the challenge on its own. None of these touch PvP.' }),
+          slider('Aim assist strength', 'aimAssistStrength', 0, 1, 0.05),
+          slider('Stealth leniency (slower to be noticed)', 'stealthLeniency', 0.5, 2.5, 0.1),
+          slider('Damage taken', 'damageScale', 0.25, 1.5, 0.05),
+          slider('Timer leniency (missions and events)', 'timerLeniency', 1, 2, 0.05),
+          slider('Perfect-draw window', 'perfectWindowScale', 1, 3, 0.1),
           h('h3', { text: 'Streaming' }),
           (() => {
             const ch = h('input', { class: 'field', value: this.settings.twitchChannel, maxlength: 25, placeholder: 'twitch channel' }) as HTMLInputElement;
@@ -705,6 +713,19 @@ export class Menu {
     return h('div', { class: 'panel wide' },
       h('h2', { text: 'Controls' }),
       h('p', { class: 'lead', text: 'Click a binding, then press a key or mouse button (Esc cancels).' }),
+      h('h3', { text: 'Layout' }),
+      h('div', { class: 'chips' }, ...CONTROL_LAYOUTS.map((l) => h('button', {
+        class: `btn chip${this.settings.layout === l.id ? ' on' : ''}`,
+        title: l.text,
+        onclick: () => {
+          this.settings.layout = l.id;
+          this.settings.bindings = layoutBindings(l.id);
+          this.input.bindings = this.settings.bindings;
+          this.actions.settingsChanged();
+          this.show('controls');
+        },
+      }, l.name))),
+      h('p', { class: 'small', text: CONTROL_LAYOUTS.find((l) => l.id === this.settings.layout)?.text ?? '' }),
       list,
       h('h3', { text: 'Gamepad & Steam Deck' }),
       h('p', { class: 'lead small', text: 'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.' }),
@@ -717,6 +738,7 @@ export class Menu {
       h('div', { class: 'stack row-end' },
         this.button('Reset to defaults', () => {
           this.settings.bindings = structuredClone(DEFAULT_BINDINGS);
+          this.settings.layout = 'standard';
           this.input.bindings = this.settings.bindings;
           this.actions.settingsChanged();
           this.show('controls');

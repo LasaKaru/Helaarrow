@@ -526,6 +526,7 @@ export class Game implements GameContext {
       },
     });
     this.missions = new Missions({
+      timerScale: () => this.settings.timerLeniency,
       season: () => game.season,
       get festival() { return game.festivals; },
       threatNear: (pos, r) => [...game.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
@@ -1126,6 +1127,7 @@ export class Game implements GameContext {
     this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy));
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
+      timerScale: () => self.settings.timerLeniency,
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active,
       busy: () => self.rival.host.busy() || self.rival.active,
       playerPos: () => self.player.pos,
@@ -1811,7 +1813,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
-    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? 1 + 0.25 * this.ngPlus : 1), from, this.cam.yaw);
+    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? 1 + 0.25 * this.ngPlus : 1) * this.settings.damageScale, from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
 
@@ -2910,6 +2912,8 @@ export class Game implements GameContext {
     this.input.bindings = s.bindings;
     this.input.touchMode = s.touchControls === 'on' || (s.touchControls === 'auto' && TouchControls.detect());
     this.input.touchSensitivity = s.touchSensitivity;
+    EnemyManager.stealthLeniency = s.stealthLeniency;
+    if (this.player) this.refreshStats();
     this.touch.configure({ scale: s.touchScale, lefty: s.touchLefty, opacity: s.touchOpacity });
     if (this.input.touchMode) this.input.exitPointerLock();
     this.cam.baseFov = s.fov;
@@ -2966,6 +2970,8 @@ export class Game implements GameContext {
     sk.damage *= ce.damage;
     if (this.siege?.mode === 'endless') applyRunMods(sk, this.runBoons, this.siege.curses);
     else if (this.tower?.active) applyRunMods(sk, this.tower.boons, this.tower.curses);
+    // Assist (F49): a wider perfect-draw window, never in PvP.
+    if (!['war', 'wanted', 'duel', 'race'].includes(this.siege?.mode ?? '')) sk.perfectWindow *= this.settings.perfectWindowScale;
     p.skills = sk;
     Powers.cooldownMul = sk.cooldown;
     EnemyManager.skill.markTime = sk.markTime;
@@ -4848,11 +4854,13 @@ export class Game implements GameContext {
    * Yaksha and gently pulls toward its head while drawing.
    */
   private applyAimAssist(look: { x: number; y: number }, dt: number): void {
-    if (!this.settings.aimAssist || !this.input.usingGamepad || !this.player.aiming) return;
+    // Pads and touch screens (F49: its strength is a slider).
+    const str = this.settings.aimAssistStrength;
+    if (!this.settings.aimAssist || str <= 0 || !(this.input.usingGamepad || this.input.touchMode) || !this.player.aiming) return;
     const cam = this.cam.camera;
     const fwd = cam.getWorldDirection(new THREE.Vector3());
     let best: THREE.Vector3 | null = null;
-    let bestAngle = 0.09;
+    let bestAngle = 0.05 + 0.07 * str;
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive) continue;
       const head = e.headCenter();
@@ -4866,12 +4874,12 @@ export class Game implements GameContext {
       }
     }
     if (!best) return;
-    look.x *= 0.55;
-    look.y *= 0.55;
+    look.x *= 1 - 0.75 * str;
+    look.y *= 1 - 0.75 * str;
     const to = best.sub(cam.position).normalize();
     const yaw = Math.atan2(to.x, to.z);
     const pitch = Math.asin(clamp(to.y, -1, 1));
-    const k = Math.min(1, dt * 2.5);
+    const k = Math.min(1, dt * 4.2 * str);
     const dy = Math.atan2(Math.sin(yaw - this.cam.yaw), Math.cos(yaw - this.cam.yaw));
     look.x -= dy * k;
     look.y -= (pitch - this.cam.pitch) * k;
