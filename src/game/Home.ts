@@ -76,13 +76,14 @@ export class Home {
   private build(): void {
     const [hx, hz] = HOME.half;
     const H = HOME.height;
-    // Floor slab just above the highest ground under the cottage.
+    // Floor boards at the highest ground under the cottage; you walk on the ground itself, so the
+    // door needs no step (the spot is chosen flat, so the boards never float far above it).
     let top = -Infinity;
     for (let x = -hx; x <= hx; x += 1.5) for (let z = -hz; z <= hz; z += 1.5) {
       const [wx, wz] = homePoint(x, z);
       top = Math.max(top, this.host.groundAt(wx, wz));
     }
-    this.floorY = top + 0.25;
+    this.floorY = top + 0.02;
     const root = new THREE.Group();
     root.position.set(HOME.at[0], this.floorY, HOME.at[1]);
     root.rotation.y = HOME.yaw;
@@ -107,19 +108,18 @@ export class Home {
       this.colls.push(c);
     };
     // Stone footing and floor.
-    box(stone, 0, -0.6, 0, hx * 2 + 0.6, 1.2, hz * 2 + 0.6);
-    box(wood, 0, 0.02, 0, hx * 2 - 0.2, 0.04, hz * 2 - 0.2);
-    coll(0, 0, hx + 0.3, hz + 0.3, this.floorY - 3, this.floorY);
+    box(stone, 0, -0.62, 0, hx * 2 + 0.6, 1.2, hz * 2 + 0.6);
+    box(wood, 0, -0.01, 0, hx * 2 - 0.2, 0.04, hz * 2 - 0.2);
     // Walls: back, sides, and the front with a door gap.
     const t = 0.25;
     box(plaster, 0, H / 2, -hz, hx * 2, H, t);
-    coll(0, -hz, hx, t / 2 + 0.05, this.floorY, this.floorY + H);
+    coll(0, -hz, hx, t / 2 + 0.05, this.floorY - 1, this.floorY + H);
     for (const s of [-1, 1]) {
       box(plaster, s * hx, H / 2, 0, t, H, hz * 2);
-      coll(s * hx, 0, t / 2 + 0.05, hz, this.floorY, this.floorY + H);
+      coll(s * hx, 0, t / 2 + 0.05, hz, this.floorY - 1, this.floorY + H);
       const w = (hx - 0.8) ;
       box(plaster, s * (0.8 + w / 2), H / 2, hz, w, H, t);
-      coll(s * (0.8 + w / 2), hz, w / 2, t / 2 + 0.05, this.floorY, this.floorY + H);
+      coll(s * (0.8 + w / 2), hz, w / 2, t / 2 + 0.05, this.floorY - 1, this.floorY + H);
     }
     box(plaster, 0, H - 0.35, hz, 1.6, 0.7, t);
     // Timber framing: corner posts, a beam round the top, a cross brace on each side.
@@ -136,14 +136,28 @@ export class Home {
       box(mat(0x22303a), s * (hx + 0.13), H * 0.55, -0.8, 0.04, 0.9, 1.1);
       box(timber, s * (hx + 0.15), H * 0.55, -0.8, 0.06, 1.05, 0.1);
     }
-    // Thatched roof: two slopes and a ridge.
+    // Thatched roof: two slopes meeting at the ridge, and plastered gables front and back.
+    const pitch = 0.62, run = hx + 0.6, rise = Math.tan(pitch) * run;
+    const slopeLen = run / Math.cos(pitch) + 0.3;
     for (const s of [-1, 1]) {
-      const slope = box(thatch, s * (hx / 2 + 0.2), H + 1.15, 0, hx + 1.2, 0.35, hz * 2 + 1.2);
-      slope.rotation.z = -s * 0.62;
+      const slope = box(thatch, s * run / 2, H + rise / 2 + 0.15, 0, slopeLen, 0.35, hz * 2 + 1.2);
+      slope.rotation.z = -s * pitch;
     }
-    box(timber, 0, H + 2.2, 0, 0.35, 0.3, hz * 2 + 1.2);
+    box(timber, 0, H + rise + 0.25, 0, 0.35, 0.3, hz * 2 + 1.2);
+    const gable = new THREE.Shape();
+    gable.moveTo(-hx, 0);
+    gable.lineTo(hx, 0);
+    gable.lineTo(0, rise - 0.15);
+    gable.closePath();
+    const gGeo = new THREE.ExtrudeGeometry(gable, { depth: t, bevelEnabled: false });
+    for (const z of [-hz - t / 2, hz - t / 2]) {
+      const g = new THREE.Mesh(gGeo, plaster);
+      g.position.set(0, H, z);
+      g.castShadow = true;
+      root.add(g);
+    }
     // Chimney.
-    box(stone, hx - 1, H + 1.8, -hz + 0.9, 0.8, 2.6, 0.8);
+    box(stone, hx - 1, H + 2.2, -hz + 0.9, 0.8, 3.2, 0.8);
     // Furniture: bed with a quilt, a table and a stool.
     box(wood, -hx + 1.3, 0.3, -hz + 1.1, 1.8, 0.4, 1.3);
     box(mat(0xb5121b), -hx + 1.3, 0.55, -hz + 1.25, 1.75, 0.12, 1.0);

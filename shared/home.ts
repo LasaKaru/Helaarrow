@@ -1,15 +1,15 @@
 /**
- * The player home (F36): a cottage in the Bone Meadows, a short walk from
+ * The player home (F36): a cottage in the Bone Meadows, on clear ground a short walk south of
  * where every story starts. Buy it with Ink Shards; then its walls fill with
  * Warden trophies, its shelves with your fish and pottery, and a frame of
  * lore pages. Sleep in its bed to wake at dawn, rested.
  */
-import { ZoneId } from './terrain';
+import { MEADOWS, ZoneId } from './terrain';
 
 export const HOME = {
   zone: ZoneId.Meadows,
   /** Centre of the cottage floor, and which way its door faces (yaw, door on +z after rotation). */
-  at: [-24, -94] as const,
+  at: MEADOWS.home,
   yaw: 0.35,
   /** Half extents of the floor (x, z) and wall height. */
   half: [4.5, 3.4] as const,

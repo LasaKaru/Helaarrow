@@ -69,6 +69,8 @@ function rim(x: number, z: number): number {
 /** Bone Meadows: the sunken catacombs of the bone saints (a pit roofed over by the builders). */
 export const MEADOWS = {
   catacomb: [-200, -250] as const,
+  /** The player's cottage (F36): no grass on its floor. */
+  home: [36, -158] as const,
   /** Half-sizes of the sunken vault and the floor level it is dug down to. */
   catacombHalf: [20, 15] as const,
   catacombFloor: -5,
@@ -856,6 +858,7 @@ export function grassDensity(x: number, z: number): number {
   if (zone === ZoneId.Meadows) {
     // Bare stone floor in the catacombs.
     m *= 1.0 - catacombMask(x, z);
+    m *= smoothstep(6, 8.5, Math.hypot(x - MEADOWS.home[0], z - MEADOWS.home[1]));
   }
   if (zone === ZoneId.Lanka) {
     // Tea terraces are planted with bushes, not grass.
@@ -1263,6 +1266,7 @@ float grassMask(vec2 p) {
     m *= mix(smoothstep(9.0, 14.0, rv), 1.0, smoothstep(40.0, 90.0, p.x));
   } else {
     m *= 1.0 - tCatacomb(p);
+    m *= smoothstep(6.0, 8.5, length(p - vec2(${f(MEADOWS.home[0])}, ${f(MEADOWS.home[1])})));
   }
   return m;
 }
