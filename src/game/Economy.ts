@@ -1,7 +1,7 @@
 import { ITEMS } from '../../shared/items';
 import { GOODS, GOODS_NAMES, buyPrice, goodsOf, marketReport, recover, sellPrice, type Goods } from '../../shared/economy';
 import { dayIndex } from '../../shared/challenges';
-import type { ZoneId } from '../../shared/terrain';
+import { ZoneId } from '../../shared/terrain';
 
 const KEY = 'helarrow.market.v1';
 
@@ -20,7 +20,7 @@ export class Economy {
       const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { recent?: Record<string, Record<string, number>>; t?: number } | null;
       if (raw?.recent) for (const [z, m] of Object.entries(raw.recent)) {
         const zi = Number(z);
-        if (!Number.isInteger(zi) || zi < 0 || zi > 10) continue;
+        if (!Number.isInteger(zi) || ZoneId[zi] === undefined) continue;
         for (const g of GOODS) if (typeof m[g] === 'number' && m[g] > 0) (this.recent[zi] ??= {})[g] = m[g];
       }
       if (typeof raw?.t === 'number') this.stamp = raw.t;

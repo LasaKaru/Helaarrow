@@ -6,6 +6,7 @@ describe('player home (F36)', () => {
   it('stores ownership and unique trophies', () => {
     expect(parseHome(null)).toEqual({ owned: false, trophies: [] });
     expect(parseHome({ owned: true, trophies: [0, 4, 4, 99, 'x'] })).toEqual({ owned: true, trophies: [0, 4] });
+    expect(parseHome({ owned: true, trophies: [ZoneId.Bagan] }).trophies).toEqual([ZoneId.Bagan]);
   });
 
   it('maps the cottage frame into the world', () => {

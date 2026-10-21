@@ -31,7 +31,7 @@ export function parseHome(raw: unknown): HomeState {
   if (!raw || typeof raw !== 'object') return out;
   const o = raw as Record<string, unknown>;
   out.owned = o.owned === true;
-  if (Array.isArray(o.trophies)) for (const z of o.trophies) if (typeof z === 'number' && Number.isInteger(z) && z >= 0 && z <= 10 && !out.trophies.includes(z)) out.trophies.push(z);
+  if (Array.isArray(o.trophies)) for (const z of o.trophies) if (typeof z === 'number' && Number.isInteger(z) && ZoneId[z] !== undefined && !out.trophies.includes(z)) out.trophies.push(z);
   return out;
 }
 

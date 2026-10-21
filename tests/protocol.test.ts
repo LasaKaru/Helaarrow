@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isAvatarState, isGameEvent, sanitizeLook, sanitizeName, sanitizeRoom, encodeFlags, DEFAULT_LOOK } from '../shared/protocol';
+import { isAvatarState, isGameEvent, sanitizeLook, sanitizeMeta, sanitizeName, sanitizeRoom, encodeFlags, DEFAULT_LOOK } from '../shared/protocol';
+import { ZoneId } from '../shared/terrain';
 
 describe('protocol validation', () => {
   it('accepts a well-formed avatar state and rejects junk', () => {
@@ -51,5 +52,14 @@ describe('co-op city events', () => {
     expect(isGameEvent({ k: 'contract', s: 'spawn', e: -1, n: 'x' })).toBe(false);
     expect(isGameEvent({ k: 'pet', p: 'cat' })).toBe(true);
     expect(isGameEvent({ k: 'pet', p: 'dragon' })).toBe(false);
+  });
+});
+
+describe('room meta', () => {
+  it('accepts every land, including the newest, and nothing past it', () => {
+    const last = Math.max(...(Object.values(ZoneId).filter((v) => typeof v === 'number') as number[]));
+    for (let z = 0; z <= last; z++) expect(sanitizeMeta({ mode: 'campaign', zone: z })?.zone).toBe(z);
+    expect(sanitizeMeta({ mode: 'campaign', zone: last + 1 })).toBeNull();
+    expect(sanitizeMeta({ mode: 'campaign', zone: -1 })).toBeNull();
   });
 });

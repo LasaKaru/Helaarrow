@@ -10,6 +10,7 @@ import { isPetId, isPetOutfit, type PetId, type PetOutfit } from './pets';
  */
 
 import { EMOTES, CHAT_MAX } from './emotes';
+import { ZoneId } from './terrain';
 
 export const PROTOCOL_VERSION = 1;
 export const MAX_ROOM_PLAYERS = 4;
@@ -36,7 +37,7 @@ export function sanitizeMeta(raw: unknown): RoomMeta | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war', 'wanted', 'duel', 'race'].includes(r.mode) ? r.mode : null;
-  if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || r.zone < 0 || r.zone > 10) return null;
+  if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || ZoneId[r.zone] === undefined) return null;
   return { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && (mode === 'campaign' || mode === 'endless') };
 }
 export const MAX_MESSAGE_BYTES = 16 * 1024;
