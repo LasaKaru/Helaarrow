@@ -23,6 +23,7 @@ import { CAMPS } from './outposts';
 import { VILLAGES } from './terrain';
 import { ZONES } from './zones';
 import { REGULAR_DEFS } from './regulars';
+import { FEATURES } from './onboarding';
 
 /** Labels the content screens add around that text. */
 export const CONTENT_LABELS = ['Achievements', 'Codex', 'Achievement unlocked', 'Secret achievement', 'Keep playing to reveal it.', 'You can do it!'] as const;
@@ -64,6 +65,7 @@ export function contentStrings(): { missions: string[]; achievements: string[]; 
   for (const z of Object.values(ZONES)) add(z.bossName.split(',')[0]);
   for (const c of CAMPS) add(c.name);
   for (const list of Object.values(VILLAGES)) for (const v of list) add(v.name);
+  for (const f of Object.values(FEATURES)) add(f.title, f.text);
   for (const r of Object.values(REGULAR_DEFS)) {
     add(r.title, r.gift.text);
     for (const ch of r.chapters) add(ch.text);

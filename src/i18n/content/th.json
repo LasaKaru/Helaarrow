@@ -1857,5 +1857,15 @@
 "The first copy of a song about you, from {name}": "ต้นฉบับแรกของเพลงเกี่ยวกับเจ้า จาก {name}",
 "Every song in {city} is about the old wars. Nobody has written one about now. Go and do something worth singing, and I’ll be the first to sing it.": "ทุกเพลงใน {city} ล้วนเกี่ยวกับสงครามเก่า ไม่มีใครแต่งเพลงเกี่ยวกับตอนนี้เลย ไปทำอะไรที่ควรค่าแก่การขับขาน แล้วข้าจะเป็นคนแรกที่ร้องมัน",
 "I have a verse! “The ink ran red, the arrows flew…” — no. Give me another day. Heroes are easier to fight beside than to rhyme.": "ข้าได้มาหนึ่งท่อนแล้ว! “หมึกไหลแดงฉาน ลูกศรพุ่งทะยาน…” — ไม่ใช่ ขอข้าอีกวัน วีรบุรุษน่ะ สู้เคียงข้างง่ายกว่าแต่งกลอนให้สัมผัส",
-"It’s finished. They sang it in the square last night — the whole street. Here is the first copy, inked in my own hand.": "เสร็จแล้ว เมื่อคืนพวกเขาร้องเพลงนี้กันที่ลานเมือง — ทั้งถนนเลย นี่คือต้นฉบับแรก เขียนด้วยลายมือข้าเอง"
+"It’s finished. They sang it in the square last night — the whole street. Here is the first copy, inked in my own hand.": "เสร็จแล้ว เมื่อคืนพวกเขาร้องเพลงนี้กันที่ลานเมือง — ทั้งถนนเลย นี่คือต้นฉบับแรก เขียนด้วยลายมือข้าเอง",
+"The land stirs": "ผืนดินเคลื่อนไหว",
+"Now and then something happens out in the land: a caravan under attack, a fallen messenger, a festival. Watch the top of the screen and ride to it for a reward.": "บางครั้งก็มีเหตุการณ์เกิดขึ้นในดินแดน: กองคาราวานถูกโจมตี ผู้ส่งสารล้มลง หรืองานเทศกาล คอยดูที่ด้านบนของหน้าจอ แล้วขี่ม้าไปที่นั่นเพื่อรับรางวัล",
+"Yaksha warbands": "กองรบยักษ์",
+"Land around an unfreed Yaksha camp belongs to its warband, and its patrols hunt archers. Free the camp and the land is yours — prices drop and the patrols stop — but the Yakshas will march to take it back.": "ดินแดนรอบค่ายยักษ์ที่ยังไม่ถูกปลดปล่อยเป็นของกองรบประจำค่าย และหน่วยลาดตระเวนของมันจะออกล่านักธนู ปลดปล่อยค่ายแล้วดินแดนจะเป็นของคุณ — ราคาสินค้าลดลงและการลาดตระเวนจะหยุด — แต่พวกยักษ์จะยกทัพมาชิงคืน",
+"Tracks in the grass": "รอยในทุ่งหญ้า",
+"Fresh prints appear near villages each morning. Follow the trail with the wind in your face, crouch to stay quiet, and dress your kill for meat, hides and trophies.": "ทุกเช้าจะมีรอยเท้าใหม่ปรากฏใกล้หมู่บ้าน แกะรอยไปโดยให้ลมพัดเข้าหน้า ย่อตัวเพื่อไม่ให้มีเสียง แล้วชำแหละสัตว์ที่ล่าได้เพื่อเอาเนื้อ หนังสัตว์ และถ้วยรางวัล",
+"Wild herds": "ฝูงสัตว์ป่า",
+"Wild horses and elephants roam the open land. Crouch to approach one, hold to soothe it, then climb on and lean against its bucking. Tamed mounts come when you whistle.": "ม้าป่าและช้างป่าท่องไปทั่วทุ่งกว้าง ย่อตัวเพื่อเข้าใกล้ตัวหนึ่ง กดค้างเพื่อปลอบมัน แล้วขึ้นขี่และเอนตัวต้านเมื่อมันดีด สัตว์ขี่ที่ฝึกแล้วจะมาเมื่อคุณผิวปาก",
+"When the land turns": "เมื่อแผ่นดินแปรปรวน",
+"Wildfires, earthquakes, sandstorms and avalanches strike from time to time. Dream ink puts out fires; stay off the slopes in a quake; get clear of falling snow. Ride one out for a reward.": "ไฟป่า แผ่นดินไหว พายุทราย และหิมะถล่มเกิดขึ้นเป็นครั้งคราว หมึกแห่งฝันดับไฟได้ อยู่ห่างจากเนินลาดเมื่อเกิดแผ่นดินไหว และหลบให้พ้นหิมะที่ถล่มลงมา เอาตัวรอดได้สักครั้งเพื่อรับรางวัล"
 }
