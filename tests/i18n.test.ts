@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { LANGUAGES, detectLanguage, dictionaries, loadLanguage, setLanguage, t, translateTree } from '../src/i18n';
+import { LANGUAGES, detectLanguage, dictionaries, loadLanguage, setLanguage, storyLoaded, t, translateTree } from '../src/i18n';
 import { SI } from '../src/i18n/si';
 
 describe('localisation', () => {
@@ -59,6 +59,29 @@ describe('localisation', () => {
     expect(detectLanguage(['nl-NL'])).toBe('en');
     setLanguage('ru');
     expect(t('Play')).not.toBe('Play');
+  });
+});
+
+describe('text built from parts (G23)', () => {
+  afterEach(() => setLanguage('en'));
+
+  it('translates nested phrases, icons, " · " and " + " parts, and "name: text" pairs', async () => {
+    const de = (await dictionaries()).de;
+    setLanguage('de');
+    await storyLoaded();
+    const c = (k: string): string => t(k);
+    // A placeholder holding a phrase with its own pattern: "A {0}" ← "wild {0} horse" ← "bay".
+    expect(t('A wild bay horse · crouch to approach it')).toBe(de['A {0} · crouch to approach it'].replace('{0}', de['wild {0} horse'].replace('{0}', c('bay'))));
+    expect(c('bay')).not.toBe('bay');
+    // An icon in front of a name.
+    expect(t('🔥 Wildfire')).toBe(`🔥 ${c('Wildfire')}`);
+    // An affix and what it does, and affixes joined with " + ".
+    expect(t('Enraged: Below 30% health it moves 35% faster')).toBe(`${c('Enraged')}: ${c('Below 30% health it moves 35% faster')}`);
+    expect(t('Enraged + Warded')).toBe(`${c('Enraged')} + ${c('Warded')}`);
+    // The most specific pattern wins over the older, shorter "Talk to {0}".
+    expect(t('Talk to Amara, the baker 💬')).toBe(de['Talk to {0}, {1} 💬'].replace('{0}', 'Amara').replace('{1}', c('the baker')));
+    // Objective pieces, each translated on its own.
+    expect(t('Ink Vault · wave 2 of 3 · 4 Yakshas left')).toBe([de['Ink Vault'], de['wave {0} of 3'].replace('{0}', '2'), de['{0} Yakshas left'].replace('{0}', '4')].join(' · '));
   });
 });
 

@@ -333,11 +333,17 @@ src/
     Voice.ts            Spoken barks with speechSynthesis (throttled, distance-faded) + bubbles
     Music.ts            Adaptive score: cue changes on the bar, layered intensity, stingers
   i18n/
-    index.ts            t(), translateTree(), language switching
+    index.ts            t(), translateTree(), language switching. t() tries an exact key, then the
+                        most specific {0} pattern (placeholders are translated in turn, so
+                        "A {0}" ← "wild {0} horse" ← "bay"), then splits " · " / " + " lists, a
+                        leading icon, or "name: text" and translates the pieces (G23)
     <lang>.ts           18 interface dictionaries (keys = English source strings)
     story/<lang>.json   Story text per language (loaded on demand)
-    content/<lang>.json Missions, NPC roles, achievements and the codex per language (F46; the
-                        string list is shared/contentstrings.ts, checked by tests/content-i18n)
+    content/<lang>.json Missions, NPC roles, achievements and the codex per language (F46), plus the
+                        systems' names and text: items, quarry, coats, village projects, ascension
+                        rules, raid affixes, photo themes, disasters, curses, Wardens, camps,
+                        villages and the regulars' stories (G23). The string list is
+                        shared/contentstrings.ts, checked by tests/content-i18n
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
     edition.ts          DEMO flag (VITE_DEMO=1, `npm run build:demo`)
@@ -414,7 +420,7 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - **A new power:** add it to `shared/abilities.ts` and a branch in `combat/Powers.cast` (send an `fx` event for co-op visuals).
 - **A new emote:** add it to `shared/emotes.ts` and a pose in `Humanoid.solveArms` (plus body motion in `Humanoid.update`).
 - **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names.
-- **New mission, achievement or codex text:** add its translation to every `src/i18n/content/<lang>.json` (`tests/content-i18n.test.ts` lists anything missing).
+- **New mission, achievement or codex text, or a new item or system name:** add its translation to every `src/i18n/content/<lang>.json` (`tests/content-i18n.test.ts` lists anything missing).
 - **A new music cue or stinger:** add it to `shared/music.ts` (`CUES` mix, `talaFor`, `pickCue` priority or `STINGERS`) and call `audio.stinger(kind)` where it should play.
 - **A new analytics event:** add the name to `ANALYTICS_EVENTS` in `shared/telemetry.ts` (the server drops unknown names) and call `telemetry.track()`.
 - **A new weapon:** add it to `shared/weapons.ts` (combo, heavy, unlock level) and the end of `WEAPON_ORDER` (its index is the network id), a title in `shared/mastery.ts`, a model in `characters/WeaponModels.ts`, and (if it needs a new move) a pose in `Humanoid.meleeArms`.

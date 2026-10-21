@@ -100,7 +100,10 @@ function compile(dict: Record<string, string>): void {
   patterns = [];
   for (const [k, v] of Object.entries(dict)) {
     if (/\{\d\}/.test(k)) {
-      const src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\d)\\?\}/g, '(?<p$1>.+?)');
+      // A placeholder at either end never swallows a " · " list ("{0} Yakshas left" must not
+      // take "Ink Vault · wave 2 of 3 · 4"): the line is then translated piece by piece instead.
+      const src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\d)\\?\}/g, (m: string, i: string, at: number, all: string) =>
+        at === 0 || at + m.length === all.length ? `(?<p${i}>(?:(?! · ).)+?)` : `(?<p${i}>.+?)`);
       patterns.push({ re: new RegExp(`^${src}$`), to: v, fixed: k.replace(/\{\d\}/g, '').length });
     } else exact.set(k, v);
   }

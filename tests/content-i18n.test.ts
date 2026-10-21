@@ -6,11 +6,11 @@ import { LANGUAGES } from '../src/i18n';
 describe('content translations (F46)', () => {
   const all = (() => {
     const g = contentStrings();
-    return [...new Set([...g.missions, ...g.achievements, ...g.codex])];
+    return [...new Set([...g.missions, ...g.achievements, ...g.codex, ...g.systems])];
   })();
 
-  it('covers missions, achievements and the codex', () => {
-    expect(all.length).toBeGreaterThan(1300);
+  it('covers missions, achievements, the codex and the systems’ names', () => {
+    expect(all.length).toBeGreaterThan(1700);
   });
 
   it('every interface language has a complete content pack', () => {
