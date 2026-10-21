@@ -168,6 +168,23 @@ export class Outposts {
     return out;
   }
 
+  /** Freed camp ids in this land. */
+  clearedIds(): string[] {
+    return this.camps.filter((c) => c.cleared).map((c) => c.def.id);
+  }
+
+  /** A freed camp falls back to the Yakshas (G14): red banner, fire relit, garrison back next visit. */
+  lose(id: string): boolean {
+    const c = this.camps.find((x) => x.def.id === id);
+    if (!c || !c.cleared) return false;
+    c.cleared = false;
+    c.started = false;
+    c.ids.clear();
+    c.banner.setTeam('red');
+    this.host.save();
+    return true;
+  }
+
   /** Fast-travel points unlocked by freed camps. */
   travelPoints(): { label: string; x: number; z: number }[] {
     return this.camps.filter((c) => c.cleared).map((c) => ({ label: `⛺ ${c.def.name}`, x: c.def.x + 6, z: c.def.z + 6 }));

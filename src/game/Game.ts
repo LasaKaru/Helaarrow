@@ -69,7 +69,7 @@ import { Spectators } from './Spectators';
 import { FestivalCrowd } from './FestivalCrowd';
 import { Militia } from './Militia';
 import { Regulars } from './Regulars';
-import { dayIndex } from '../../shared/civilians';
+import { dayIndex, ROUTINE } from '../../shared/civilians';
 import { militiaCount } from '../../shared/militia';
 import { festivalCrowdSize } from '../../shared/festivalcrowd';
 import { SPECTATE, arcSpots, ringSpots } from '../../shared/spectators';
@@ -145,6 +145,7 @@ import { Champions } from './Champions';
 import { Crafts } from './Crafts';
 import { Hunting } from './Hunting';
 import { Taming } from './Taming';
+import { Territory } from './Territory';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
@@ -344,6 +345,7 @@ export class Game implements GameContext {
   crafts!: Crafts;
   hunting!: Hunting;
   taming!: Taming;
+  territory!: Territory;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -741,6 +743,29 @@ export class Game implements GameContext {
       save: () => self.saveNow(true),
     });
     this.scene.add(this.outposts.group);
+    this.territory = new Territory({
+      get authority() { return self.authority; },
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.siege.phase !== 'siege',
+      playerPos: () => self.player.pos,
+      day: () => dayIndex(self.time),
+      untilDawn: () => ROUTINE.daySeconds - (self.time % ROUTINE.daySeconds),
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
+      cleared: () => self.outposts.clearedIds(),
+      lose: (id) => self.outposts.lose(id),
+      spawn: (kind, x, z, masked) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        if (masked) e.setMask(Math.floor(Math.random() * MASKS.length));
+        return e.id;
+      },
+      alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
+      banner: (a, b) => self.hud.showBanner(a, b, 3.5),
+      toast: (t) => self.hud.toast(t),
+      reward: (shards, xp) => {
+        self.inventory.addShards(shards);
+        self.gainXp(xp);
+        self.audio.victory('discovery');
+      },
+    });
     this.villagers = new Villagers({
       groundAt: (x, z) => self.world.heightAt(x, z),
       playerPos: () => self.player.pos,
@@ -1305,9 +1330,9 @@ export class Game implements GameContext {
         window.setTimeout(() => self.hud.toast('The people send a gift: 400 ◆ and a Warden Ember'), 2500);
       },
     });
-    // Prices follow the market (F37) and how this land regards you (F40).
-    this.inventory.sellPriceOf = (id) => Math.max(1, Math.round(self.economy.sellPrice(id) * self.reputation.tier().sell));
-    this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy));
+    // Prices follow the market (F37), how this land regards you (F40) and who holds the ground you stand on (G14).
+    this.inventory.sellPriceOf = (id) => Math.max(1, Math.round(self.economy.sellPrice(id) * self.reputation.tier().sell / self.territory.priceMul()));
+    this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy * self.territory.priceMul()));
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
       timerScale: () => self.settings.timerLeniency,
@@ -2338,6 +2363,7 @@ export class Game implements GameContext {
     const zp = this.slot !== null ? this.slotZones[this.zone.id] : undefined;
     if (mode === 'campaign' && !this.customMap) this.outposts.load(this.zone.id, { camps: zp?.camps ?? [], shrines: zp?.shrines ?? [] });
     else this.outposts.clear();
+    this.territory.load(this.zone.id);
     // First campaign run in Bone Meadows starts the guided tutorial.
     const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
     if (forceTutorial || firstRun) this.tutorial.start();
@@ -3230,7 +3256,11 @@ export class Game implements GameContext {
       const kind = e.kind === EnemyKind.Warden ? 'boss' : e.kind === EnemyKind.Brute ? 'brute' : 'enemy';
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
-    for (const o of this.outposts.markers()) if (o.kind !== 'shrine' || near(o.x, o.z) || this.stealth.syncedHere) out.push(o);
+    const threatened = this.territory.threatened();
+    for (const o of this.outposts.markers()) {
+      if (o.kind === 'shrine' && !near(o.x, o.z) && !this.stealth.syncedHere) continue;
+      out.push(threatened && o.label === threatened.name ? { ...o, kind: 'camp-red', label: `⚔ ${o.label} · under attack` } : o);
+    }
     out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
@@ -4981,6 +5011,7 @@ export class Game implements GameContext {
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
     if (playing) {
       this.outposts.update(dt, this.palette.uniforms.uWind.value);
+      this.territory.update(dt);
       this.checkCity(dt);
     }
     if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
@@ -5550,7 +5581,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.taming.objective() ?? this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
+    const contest = this.taming.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
