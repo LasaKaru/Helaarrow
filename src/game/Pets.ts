@@ -76,6 +76,11 @@ export class Pets {
     this.local?.model.setOutfit(outfit);
   }
 
+  /** Where your pet is, if you have one out. */
+  get localPos(): THREE.Vector3 | null {
+    return this.local ? this.local.pos : null;
+  }
+
   get localOutfit(): PetOutfit {
     return this.local?.model.outfitId ?? 'none';
   }

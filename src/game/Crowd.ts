@@ -182,6 +182,11 @@ export class Crowd {
     this.city = null;
   }
 
+  /** Where every walker out on the streets is (the photo contest). */
+  points(): { x: number; z: number }[] {
+    return this.walkers.filter((w) => !w.home).map((w) => ({ x: w.x, z: w.z }));
+  }
+
   /** Walkers within r metres of a point (crowd blending). */
   near(x: number, z: number, r: number): number {
     let n = 0;

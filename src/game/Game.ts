@@ -151,7 +151,8 @@ import { Ascension } from './Ascension';
 import { Vault } from './Vault';
 import { Trading } from './Trading';
 import { GuildHall } from './GuildHall';
-import { dayIndex as calendarDay } from '../../shared/challenges';
+import { PhotoContest } from './PhotoContest';
+import { dayIndex as calendarDay, weekIndex } from '../../shared/challenges';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
@@ -357,6 +358,7 @@ export class Game implements GameContext {
   vault!: Vault;
   trading!: Trading;
   guildHall!: GuildHall;
+  photoContest!: PhotoContest;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -1529,6 +1531,33 @@ export class Game implements GameContext {
     });
     this.scene.add(this.guildHall.group);
     this.guildHall.load(this.world.city);
+    this.photoContest = new PhotoContest({
+      week: () => weekIndex(Date.now()),
+      subjects: (kind) => {
+        const lift = (x: number, z: number, h: number): THREE.Vector3 => new THREE.Vector3(x, self.world.heightAt(x, z) + h, z);
+        const foes = [...self.enemies.enemies.values()].filter((e) => e.alive);
+        switch (kind) {
+          case 'boss': return foes.filter((e) => e.kind === EnemyKind.Warden).map((e) => e.pos.clone().setY(e.pos.y + 2.4));
+          case 'yaksha': return foes.filter((e) => e.kind !== EnemyKind.Warden).map((e) => e.pos.clone().setY(e.pos.y + 1.2));
+          case 'animal': return self.wildlife?.allPositions() ?? [];
+          case 'townsfolk': return [...self.crowd.points(), ...self.villageLife.positions().filter((v) => !v.inside)].map((p) => lift(p.x, p.z, 1.2));
+          case 'companion': return [...[...self.remotes.values()].map((r) => r.pos.clone().setY(r.pos.y + 1.2)), ...(self.pets.localPos ? [self.pets.localPos.clone().setY(self.pets.localPos.y + 0.5)] : [])];
+          case 'city': { const c = self.world.city; return [new THREE.Vector3(c.def.x, c.y + 8, c.def.z)]; }
+        }
+      },
+      clear: (eye, p) => {
+        const dist = eye.distanceTo(p);
+        const steps = Math.min(120, Math.ceil(dist / 1.5));
+        for (let k = 1; k < steps - 3; k++) {
+          const q = eye.clone().lerp(p, k / steps);
+          if (q.y < self.world.heightAt(q.x, q.z) - 0.5 || self.world.colliders.pointInside(q)) return false;
+        }
+        return true;
+      },
+      conditions: () => ({ night: Math.max(self.clockNight, self.festivals.night) > 0.45 || self.photo.look.night > 0.5, rain: self.weather.mix.rain > 0.5, snow: self.palette.snowCover > 0.5 || self.weather.mix.snow > 0.5 }),
+      submit: (score) => self.postScore('photo-weekly', score),
+      toast: (t) => self.hud.toast(t),
+    });
     this.seasonPass.onUnlock = (c, tier) => self.hud.showBanner(`SEASON PASS · TIER ${tier}`, `Unlocked: ${c.kind === 'title' ? `the title “${c.value}”` : c.name} — wear it from the Challenges screen`, 4);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
@@ -3700,6 +3729,7 @@ export class Game implements GameContext {
     this.hud.show(false);
     this.input.enabled = true;
     this.photo.enter();
+    this.photoContest.announce();
   }
 
   /** Trailer camera (README §15.2): lives inside photo mode and borrows its free camera. */
@@ -3753,6 +3783,7 @@ export class Game implements GameContext {
     out.height = src.height;
     const ctx = out.getContext('2d')!;
     ctx.drawImage(src, 0, 0);
+    this.photoContest.judge(this.cam.camera, out);
     if (watermark) {
       const size = Math.round(out.height * 0.045);
       ctx.font = `${size}px Bangers, Impact, sans-serif`;
