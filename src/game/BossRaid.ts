@@ -117,10 +117,10 @@ export class BossRaid {
     }
     const f = this.featured();
     if (f.zone === this.host.zone()) {
-      const ax = f.affixes.map((id) => AFFIXES.find((a) => a.id === id)!).map((a) => `${a.icon} ${a.name}`).join(', ');
+      const ax = f.affixes.map((id) => AFFIXES.find((a) => a.id === id)!).map((a) => `${a.icon} ${a.name}`).join(' + ');
       return `<b>[${key}]</b> Strike the gong: this week’s featured raid, ${raidName(this.host.zone())} · ${ax} · rewards ×${FEATURED.rewardMul} and an Ascendant’s Sigil${bonus}`;
     }
-    return `<b>[${key}]</b> Strike the gong: raid ${raidName(this.host.zone())} (${this.host.players()} archer${this.host.players() === 1 ? '' : 's'}${bonus})`;
+    return `<b>[${key}]</b> Strike the gong: raid ${raidName(this.host.zone())} (${this.host.players()} archer${this.host.players() === 1 ? '' : 's'})${bonus}`;
   }
 
   /** This week's featured raid. */

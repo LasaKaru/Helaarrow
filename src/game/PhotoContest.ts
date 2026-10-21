@@ -56,7 +56,7 @@ export class PhotoContest {
     }
     const { score, parts } = scorePhoto(t, seen, this.host.conditions());
     if (score <= 0) {
-      this.host.toast(`📸 ${t.name}: no score — ${t.when && seen.length ? `it needs ${t.when === 'day' ? 'daylight' : t.when}` : t.text.toLowerCase()}`);
+      this.host.toast(`📸 ${t.name}: no score — ${t.when && seen.length ? `it needs ${t.when === 'day' ? 'daylight' : t.when}` : t.text}`);
       return 0;
     }
     const prev = this.best();

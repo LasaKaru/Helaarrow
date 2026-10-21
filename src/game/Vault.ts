@@ -132,7 +132,7 @@ export class Vault {
     const curse = CURSES.find((c) => c.id === this.today?.curse);
     const tag = curse ? ` · ${curse.icon} ${curse.name}` : '';
     if (r.phase === 'enter' || r.phase === 'rest') return `Ink Vault · wave ${r.wave + 1} of 3 in ${Math.ceil(r.t)}s${tag}`;
-    if (r.phase === 'wave') return `Ink Vault · wave ${r.wave + 1} of 3 · ${r.foes.size} left${tag}`;
+    if (r.phase === 'wave') return `Ink Vault · wave ${r.wave + 1} of 3 · ${r.foes.size} Yakshas left${tag}`;
     if (r.phase === 'champion') return `Ink Vault · the champion${tag}`;
     if (r.phase === 'chest') return 'Ink Vault · open the reliquary';
     return 'Ink Vault · step into the portal to return';

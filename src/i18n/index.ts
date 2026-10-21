@@ -93,7 +93,7 @@ export function detectLanguage(prefs: readonly string[]): Lang {
 
 let lang: Lang = 'en';
 let exact = new Map<string, string>();
-let patterns: { re: RegExp; to: string }[] = [];
+let patterns: { re: RegExp; to: string; fixed: number }[] = [];
 
 function compile(dict: Record<string, string>): void {
   exact = new Map();
@@ -101,9 +101,11 @@ function compile(dict: Record<string, string>): void {
   for (const [k, v] of Object.entries(dict)) {
     if (/\{\d\}/.test(k)) {
       const src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\d)\\?\}/g, '(?<p$1>.+?)');
-      patterns.push({ re: new RegExp(`^${src}$`), to: v });
+      patterns.push({ re: new RegExp(`^${src}$`), to: v, fixed: k.replace(/\{\d\}/g, '').length });
     } else exact.set(k, v);
   }
+  // The most specific pattern wins: "Talk to {0}, {1} 💬" before "Talk to {0}".
+  patterns.sort((a, b) => b.fixed - a.fixed);
 }
 
 export function setLanguage(l: Lang): void {
@@ -145,10 +147,30 @@ export function t(s: string): string {
     const m = p.re.exec(core);
     if (!m?.groups) continue;
     const out = p.to.replace(/\{(\d)\}/g, (_, i: string) => {
-      const v = m.groups![`p${i}`] ?? '';
-      return exact.get(v) ?? v;
+      // A placeholder can hold a name or a phrase that has its own translation ("wild {0} horse").
+      return t(m.groups![`p${i}`] ?? '');
     });
     return lead + out + trail;
+  }
+  // Built from parts joined with " · " or " + " (objectives, toasts, prompts): translate each part on its own.
+  for (const sep of [' · ', ' + ']) {
+    if (!core.includes(sep)) continue;
+    const parts = core.split(sep);
+    const tr = parts.map((part) => t(part));
+    if (tr.some((x, i) => x !== parts[i])) return lead + tr.join(sep) + trail;
+  }
+  // An icon, then text: "🔥 Wildfire".
+  const icon = /^(\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D]*\s+)(.+)$/u.exec(core);
+  if (icon) {
+    const rest = t(icon[2]);
+    if (rest !== icon[2]) return lead + icon[1] + rest + trail;
+  }
+  // A name and what it does: "Enraged: Below 30% health it moves 35% faster".
+  const colon = core.indexOf(': ');
+  if (colon > 0) {
+    const a = core.slice(0, colon), b = core.slice(colon + 2);
+    const ta = t(a), tb = t(b);
+    if (ta !== a || tb !== b) return lead + ta + ': ' + tb + trail;
   }
   return s;
 }

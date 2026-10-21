@@ -6,6 +6,7 @@ import { POSE } from '../../shared/emotes';
 import { dampAngle } from '../core/math';
 import { NEW_PROGRESS, cityRegulars, fill, nextBeat, parseProgress, regularSpot, type Progress, type Regular, type SpotKind } from '../../shared/regulars';
 import type { CityInfo } from '../world/City';
+import { t } from '../i18n';
 
 const KEY = 'helarrow.regulars.v1';
 
@@ -197,14 +198,14 @@ export class Regulars {
     this.talking = near;
     let body: string, foot: string;
     if (beat.kind === 'chapter') {
-      body = fill(def.chapters[beat.index].text, reg.name, city);
+      body = fill(t(def.chapters[beat.index].text), reg.name, t(city));
       pr.heard = beat.index + 1;
       pr.day = this.host.day();
       pr.kills = 0;
       pr.rescues = 0;
       const need = def.chapters[beat.index].need;
       if (pr.heard >= def.chapters.length) {
-        foot = `🎁 ${fill(def.gift.text, reg.name, city)} · +${def.gift.shards} ◆`;
+        foot = `🎁 ${fill(t(def.gift.text), reg.name, t(city))} · +${def.gift.shards} ◆`;
         this.host.reward(def.gift.shards);
         this.host.toast(`${def.icon} ${reg.name}’s story is complete`);
       } else foot = need?.kills ? `Banish ${need.kills} Yakshas, then come back` : need?.rescues ? `Rescue ${need.rescues} townsfolk from a raid, then come back` : 'Come back tomorrow for more';

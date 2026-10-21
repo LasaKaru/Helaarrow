@@ -72,7 +72,7 @@ export class Territory {
     const p = this.host.playerPos();
     const d = Math.round(Math.hypot(p.x - t.camp.x, p.z - t.camp.z));
     return t.state === 'fighting'
-      ? `⚔ Hold ${t.camp.name} · wave ${t.wave + 1}/${TERRITORY.warParty.length} · ${t.ids.size} left`
+      ? `⚔ Hold ${t.camp.name} · wave ${t.wave + 1}/${TERRITORY.warParty.length} · ${t.ids.size} Yakshas left`
       : `⚔ The Yakshas march on ${t.camp.name} · ${d} m · ${Math.ceil(this.timeLeft() / 60)} min to defend it`;
   }
 
