@@ -10,6 +10,8 @@ export interface ClanView {
   week: number;
   memberWeek: Record<string, number>;
   points: number;
+  /** The guild hall stash (G19). */
+  stash: Record<string, number>;
 }
 
 type Post = { ok: boolean; clan?: ClanRecord | null; error?: string };
@@ -36,7 +38,7 @@ export class Clans {
   private view(c: ClanRecord | null | undefined): ClanView | null {
     if (!c) return null;
     const w = Math.max(...Object.keys(c.weeks).map(Number), -1);
-    return { tag: c.tag, name: c.name, color: c.color, members: c.members, week: c.week, memberWeek: c.memberWeek, points: c.weeks[c.week] ?? c.weeks[w] ?? 0 };
+    return { tag: c.tag, name: c.name, color: c.color, members: c.members, week: c.week, memberWeek: c.memberWeek, points: c.weeks[c.week] ?? c.weeks[w] ?? 0, stash: c.stash ?? {} };
   }
 
   private remember(c: ClanView | null): void {
@@ -67,6 +69,23 @@ export class Clans {
       /* offline: keep the cached clan */
     }
     return this.mine;
+  }
+
+  /** Guild hall stash (G19): the server confirms before anything moves. */
+  async deposit(item: string, n: number): Promise<string | null> {
+    const r = await this.post({ op: 'deposit', item, n });
+    if (!r) return 'The clan hall is closed (the clan server is offline)';
+    if (!r.ok) return r.error ?? 'The stash refused it';
+    this.remember(this.view(r.clan));
+    return null;
+  }
+
+  async withdraw(item: string, n: number): Promise<string | null> {
+    const r = await this.post({ op: 'withdraw', item, n });
+    if (!r) return 'The clan hall is closed (the clan server is offline)';
+    if (!r.ok) return r.error ?? 'The stash refused it';
+    this.remember(this.view(r.clan));
+    return null;
   }
 
   async create(tag: string, name: string, color: string): Promise<string | null> {

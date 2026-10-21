@@ -5,9 +5,13 @@
  * The store is pure, so the server and tests share it.
  */
 import { weekIndex } from './challenges';
+import { ITEMS } from './items';
+import { tradable } from './trade';
 
 export const CLAN_COLORS = ['#e0102f', '#1e3bd6', '#f2c22e', '#2e7a4a', '#8a2a5a', '#e8752a', '#1a1a1a', '#2a8a9a'] as const;
 export const CLAN_MAX_MEMBERS = 30;
+/** The clan stash in the guild hall (G19): distinct items, and how many of each. */
+export const CLAN_STASH = { lines: 40, perLine: 999, perMove: 99 } as const;
 
 /** Points for each deed. */
 export const CLAN_POINTS = { banish: 1, mission: 10, warden: 25, raid: 60 } as const;
@@ -25,6 +29,8 @@ export interface ClanRecord {
   /** Points per member this week (for the clan card). */
   memberWeek: Record<string, number>;
   week: number;
+  /** Items left in the guild hall stash (G19). */
+  stash?: Record<string, number>;
 }
 
 export function validTag(t: unknown): t is string {
@@ -112,6 +118,33 @@ export class ClanStore {
     return { ok: true, clan: c };
   }
 
+  /** Put items into your clan's stash (G19): only things that can be traded. */
+  deposit(member: unknown, item: unknown, n: unknown): ClanResult {
+    if (!validMember(member)) return { ok: false, error: 'Invalid archer name' };
+    const c = this.of(member);
+    if (!c) return { ok: false, error: 'Not in a clan' };
+    if (typeof item !== 'string' || !tradable(ITEMS[item])) return { ok: false, error: 'That cannot go in the stash' };
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > CLAN_STASH.perMove) return { ok: false, error: 'Invalid amount' };
+    const st = (c.stash ??= {});
+    if (!(item in st) && Object.keys(st).length >= CLAN_STASH.lines) return { ok: false, error: 'The stash is full' };
+    if ((st[item] ?? 0) + n > CLAN_STASH.perLine) return { ok: false, error: 'No room for that many' };
+    st[item] = (st[item] ?? 0) + n;
+    return { ok: true, clan: c };
+  }
+
+  /** Take items out of your clan's stash (G19). */
+  withdraw(member: unknown, item: unknown, n: unknown): ClanResult {
+    if (!validMember(member)) return { ok: false, error: 'Invalid archer name' };
+    const c = this.of(member);
+    if (!c) return { ok: false, error: 'Not in a clan' };
+    if (typeof item !== 'string' || typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > CLAN_STASH.perMove) return { ok: false, error: 'Invalid amount' };
+    const have = c.stash?.[item] ?? 0;
+    if (have < n) return { ok: false, error: 'Someone took it first' };
+    if (have === n) delete c.stash![item];
+    else c.stash![item] = have - n;
+    return { ok: true, clan: c };
+  }
+
   /** This week's top clans. */
   top(t: number, n = 20): { tag: string; name: string; color: string; members: number; points: number }[] {
     const w = weekIndex(t);
@@ -130,7 +163,11 @@ export class ClanStore {
       if (!c || !validTag(c.tag) || typeof c.name !== 'string' || typeof c.color !== 'string' || !Array.isArray(c.members)) continue;
       const members = c.members.filter(validMember).slice(0, CLAN_MAX_MEMBERS);
       if (!members.length) continue;
-      this.clans.set(c.tag, { tag: c.tag, name: c.name, color: c.color, members, weeks: typeof c.weeks === 'object' && c.weeks ? c.weeks : {}, memberWeek: typeof c.memberWeek === 'object' && c.memberWeek ? c.memberWeek : {}, week: typeof c.week === 'number' ? c.week : -1 });
+      const stash: Record<string, number> = {};
+      if (c.stash && typeof c.stash === 'object') {
+        for (const [id, n] of Object.entries(c.stash)) if (tradable(ITEMS[id]) && typeof n === 'number' && Number.isInteger(n) && n > 0) stash[id] = Math.min(CLAN_STASH.perLine, n);
+      }
+      this.clans.set(c.tag, { tag: c.tag, name: c.name, color: c.color, members, weeks: typeof c.weeks === 'object' && c.weeks ? c.weeks : {}, memberWeek: typeof c.memberWeek === 'object' && c.memberWeek ? c.memberWeek : {}, week: typeof c.week === 'number' ? c.week : -1, stash });
     }
   }
 

@@ -778,3 +778,9 @@ body.touch-ui .hud-bc { bottom: auto; top: calc(100% - 132px); left: 34%; }
 .zone-lock { position: absolute; top: 8px; right: 8px; padding: 1px 8px; background: var(--ink); color: var(--paper); font-family: var(--brush); font-size: 14px; }
 .zone-card.shake { animation: demo-shake 0.35s; }
 @keyframes demo-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* Trade window and clan stash rows (G19): label, then compact controls. */
+.trade-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.trade-row > span:first-child { flex: 1; }
+.trade-row .btn.small { min-width: 2.4em; padding: 2px 10px; }
+.trade-row b { min-width: 1.6em; text-align: center; }

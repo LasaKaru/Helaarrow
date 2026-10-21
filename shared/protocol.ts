@@ -11,6 +11,7 @@ import { isPetId, isPetOutfit, type PetId, type PetOutfit } from './pets';
 
 import { EMOTES, CHAT_MAX } from './emotes';
 import { ZoneId } from './terrain';
+import { sanitizeOffer, type TradeOffer } from './trade';
 
 export const PROTOCOL_VERSION = 1;
 export const MAX_ROOM_PLAYERS = 4;
@@ -171,7 +172,9 @@ export type GameEvent =
   /** Co-op boss raid (F41): a gong struck (ask), the boss up, the raid over. */
   | { k: 'bossraid'; s: 'ask' | 'start' | 'end'; e?: number; won?: boolean }
   /** Duels (F44): 'hi' carries your rating to the host, 'race' your heat score. */
-  | { k: 'duel'; s: 'hi' | 'race'; r: number };
+  | { k: 'duel'; s: 'hi' | 'race'; r: number }
+  /** Player trading (G19), addressed to one peer: invite, accept, a new offer (o, revision r), a lock against their revision r, or cancel. */
+  | { k: 'trade'; s: 'invite' | 'accept' | 'offer' | 'lock' | 'cancel'; to: string; o?: TradeOffer; r?: number };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -283,6 +286,15 @@ export function isGameEvent(e: unknown): e is GameEvent {
   if (!e || typeof e !== 'object') return false;
   const k = (e as { k?: unknown }).k;
   switch (k) {
+    case 'trade': {
+      const a = e as Record<string, unknown>;
+      if (typeof a.to !== 'string' || a.to.length < 1 || a.to.length > 40) return false;
+      if (typeof a.s !== 'string' || !['invite', 'accept', 'offer', 'lock', 'cancel'].includes(a.s)) return false;
+      if (a.r !== undefined && (typeof a.r !== 'number' || !Number.isInteger(a.r) || a.r < 0 || a.r > 1e6)) return false;
+      if (a.s === 'offer') return a.r !== undefined && sanitizeOffer(a.o) !== null;
+      if (a.s === 'lock') return a.r !== undefined;
+      return a.o === undefined;
+    }
     case 'arrow': {
       const a = e as Record<string, unknown>;
       return isVec3(a.o) && isVec3(a.v) && isNum(a.i);

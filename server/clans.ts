@@ -9,6 +9,7 @@ import { ClanStore } from '../shared/clans';
  *   GET  /api/clan?member=NAME | ?tag=TAG   → { clan } or { clan: null }
  *   POST /api/clan { op, member, tag?, name?, color?, pts? }
  *        op: create | join | leave | points  → { ok, clan? , error? }
+ *        op: deposit | withdraw { item, n }   → the guild hall stash (G19)
  * Clans live in memory and are written to CLANS_FILE (default ./data/clans.json).
  * Requests are size-capped and rate limited per address.
  */
@@ -53,6 +54,8 @@ export class ClanApi {
           : b.op === 'join' ? s.join(b.tag, b.member)
           : b.op === 'points' ? s.report(b.member, b.pts, this.now())
           : b.op === 'leave' ? (s.leave(b.member) ? { ok: true as const, clan: null } : { ok: false as const, error: 'Not in a clan' })
+          : b.op === 'deposit' ? s.deposit(b.member, b.item, b.n)
+          : b.op === 'withdraw' ? s.withdraw(b.member, b.item, b.n)
           : { ok: false as const, error: 'unknown op' };
         if (r.ok) this.dirty = true;
         this.json(res, r.ok ? 200 : 400, r);

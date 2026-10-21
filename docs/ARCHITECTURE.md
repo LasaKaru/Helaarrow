@@ -38,7 +38,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   routines.ts           villager routines: the day phase and what villagers do at each hour
   reputation.ts         regional reputation: tiers, gains per deed, price effects
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots; the weekly featured raid rotation, affixes and sigils (G18)
-  clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top)
+  clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top); the guild hall stash (G19)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
   storeassets.ts        Steam store/library art: sizes, shots and logo placement (F50)
   crowd.ts              Background crowd sizes, street-graph walking, stepping aside (G1)
@@ -66,6 +66,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   villagebuild.ts       Village rebuilding (G15): the four projects, costs and perks, site spots, shortfall, daily use, save parsing
   ascension.ts          Ascension (G16): the ten rules, the combined modifiers for a level, unlocking by Warden, save parsing
   vault.ts              Daily Ink Vaults (G17): today's landmark, curse, waves and relic per land, cursed wave sizes, rewards, the daily save
+  trade.ts              Player trading (G19): what can be traded, offer sanitising, and the two-sided lock state machine both peers run
   champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
@@ -290,6 +291,8 @@ src/
     Ascension.ts        Ascension (G16): the city stele and its panel, the level per save slot; Game.applyAscension feeds EnemyManager.asc, player stats, healing, rewards, territory and the downed penalty
     Vault.ts            Daily Ink Vaults (G17): the portal, the sky chamber (floor and wall-ring colliders added only during a run), waves, champion, chest, falling out; its curse joins Game.activeCurses
     BossRaid.ts         Co-op boss raids (F41) at each zone's gong; the week's featured raid applies its affixes (warded shield, enrage, regrowth, thralls, swift and masked adds) and pays sigils (G18)
+    Trading.ts          Player trading (G19): invites, the trade window, trade events addressed to one peer, the swap when both locks match
+    GuildHall.ts        The clan hall (G19): banner in the clan colour, member board, and the stash that deposits and withdraws through the clan API
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
     Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards
     Weather.ts          Weather director (follows shared schedule, lightning)

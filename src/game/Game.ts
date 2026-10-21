@@ -149,6 +149,8 @@ import { Territory } from './Territory';
 import { Rebuilding } from './Rebuilding';
 import { Ascension } from './Ascension';
 import { Vault } from './Vault';
+import { Trading } from './Trading';
+import { GuildHall } from './GuildHall';
 import { dayIndex as calendarDay } from '../../shared/challenges';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
@@ -353,6 +355,8 @@ export class Game implements GameContext {
   rebuilding!: Rebuilding;
   ascension!: Ascension;
   vault!: Vault;
+  trading!: Trading;
+  guildHall!: GuildHall;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -955,6 +959,7 @@ export class Game implements GameContext {
     this.harbour?.load(this.zone.id === ZoneId.Lanka);
     this.restoration?.load(this.world.city);
     this.ascension?.load(this.world.city);
+    this.guildHall?.load(this.world.city);
     this.applyAscension();
     if (this.restoration) this.refreshStats();
     this.checkpoint = null;
@@ -1488,6 +1493,42 @@ export class Game implements GameContext {
     this.scene.add(this.bossRaid.group);
     this.bossRaid.load(this.zone.id);
     this.clans = new Clans(() => self.player.name || 'Archer');
+    const openPanel = (el: HTMLElement): void => {
+      if (self.state === 'playing') self.pause();
+      self.menu.showCustom('journal', el);
+    };
+    this.trading = new Trading({
+      localId: () => self.localId,
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      peers: () => [...self.remotes.values()].map((r) => ({ id: r.id, name: r.name, pos: r.pos })),
+      bag: () => self.inventory.bag.filter((st) => st.qty > 0).map((st) => ({ id: st.id, qty: self.inventory.count(st.id) })).filter((st, i, a) => a.findIndex((x) => x.id === st.id) === i),
+      count: (id) => self.inventory.count(id),
+      shards: () => self.inventory.shards,
+      add: (id, n) => self.inventory.add(id, n),
+      remove: (id, n) => { self.inventory.remove(id, n); },
+      addShards: (n) => self.inventory.addShards(n),
+      send: (e) => self.send(e),
+      toast: (t) => self.hud.toast(t),
+      open: openPanel,
+      close: () => { if (self.state === 'paused') self.resume(); },
+      sound: () => self.audio.ui(),
+    });
+    this.guildHall = new GuildHall({
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
+      get clans() { return self.clans; },
+      bag: () => self.inventory.bag.filter((st) => st.qty > 0).map((st) => ({ id: st.id, qty: self.inventory.count(st.id) })).filter((st, i, a) => a.findIndex((x) => x.id === st.id) === i),
+      add: (id, n) => self.inventory.add(id, n),
+      remove: (id, n) => self.inventory.remove(id, n),
+      toast: (t) => self.hud.toast(t),
+      open: openPanel,
+      close: () => self.resume(),
+      sound: () => self.audio.ui(),
+    });
+    this.scene.add(this.guildHall.group);
+    this.guildHall.load(this.world.city);
     this.seasonPass.onUnlock = (c, tier) => self.hud.showBanner(`SEASON PASS · TIER ${tier}`, `Unlocked: ${c.kind === 'title' ? `the title “${c.value}”` : c.name} — wear it from the Challenges screen`, 4);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
@@ -2415,6 +2456,7 @@ export class Game implements GameContext {
     this.harbour?.load(this.zone.id === ZoneId.Lanka);
     this.restoration?.load(this.world.city);
     this.ascension?.load(this.world.city);
+    this.guildHall?.load(this.world.city);
     this.applyAscension();
     if (this.restoration) this.refreshStats();
     this.checkpoint = null;
@@ -2796,6 +2838,9 @@ export class Game implements GameContext {
         break;
       case 'bossraid':
         this.bossRaid.remote(e);
+        break;
+      case 'trade':
+        this.trading.remote(id, e);
         break;
       case 'bounty':
         if (e.s === 'ask') this.bounties.ask(e.id);
@@ -5126,6 +5171,7 @@ export class Game implements GameContext {
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.rebuilding.update(dt);
     if (this.state === 'playing') this.ascension.update(dt);
     if (this.state === 'playing') this.vault.update(dt);
+    this.trading.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
@@ -5491,6 +5537,8 @@ export class Game implements GameContext {
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.trading.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.guildHall.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
