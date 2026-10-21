@@ -369,6 +369,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Player trading with matched locks, and a clan hall with a server-backed shared stash in every city | ✅ |
 | Weekly photo contest: themed scoring of every capture, a weekly board and your best thumbnail | ✅ |
 | Natural disasters: wildfires put out with Dream ink, earthquakes with rolling boulders, sandstorms with raiders, Himalayan avalanches | ✅ |
+| WebGPU renderer finished: TSL sky, clouds, grass field, foliage sway and snow caps, matching WebGL2 | ✅ |
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |
@@ -1165,7 +1166,7 @@ flowchart LR
 ### 18.4 Renderer strategy
 - **Primary:** Three.js **WebGPURenderer**, with all materials written in **TSL**, so the same shader graph compiles to WGSL (WebGPU) and GLSL (WebGL2 fallback).
 - **Fallback:** WebGL2 automatically, for browsers without WebGPU.
-- **As built today:** WebGL2 (`WebGLRenderer`, hand-written GLSL for the ink pass, sky, grass, snow and foliage) is the default. **Settings → Graphics → Renderer → WebGPU (experimental)**, or `?renderer=webgpu` in the URL, switches to `WebGPURenderer`. That mode keeps the toon materials and shadows (converted to node materials) and runs the ink pass rewritten in TSL: ink lines, saturation, haze, grain, vignette, ink-wave ring, damage and flash. The GLSL-only sky dome, grass, snow cover and foliage sway fall back to a plain paper sky and bare ground. If WebGPU cannot start, the game uses WebGL2. `?renderer=webgpu-gl` runs the same node path on WebGPURenderer's WebGL2 backend (used by `npm run test:browser`).
+- **As built today:** WebGL2 (`WebGLRenderer`, hand-written GLSL for the ink pass, sky, grass, snow and foliage) is the default. **Settings → Graphics → Renderer → WebGPU (experimental)**, or `?renderer=webgpu` in the URL, switches to `WebGPURenderer`. That mode keeps the toon materials and shadows (converted to node materials) and runs the ink pass rewritten in TSL: ink lines, saturation, haze, grain, vignette, ink-wave ring, damage and flash. The sky dome, ink clouds and ridges, the wrapping grass field (wind, parting around the archer, the grass mask that keeps roads bare), foliage wind sway and snow caps on world props all have TSL versions too, so the WebGPU picture now matches WebGL2 closely; the grass reads its ground height and mask from a map baked on each zone load (the analytic terrain only exists in GLSL). Only the drifting petals, the screen-space weather streaks, hatching and the colour-blind filter are still WebGL2-only. If WebGPU cannot start, the game uses WebGL2. `?renderer=webgpu-gl` runs the same node path on WebGPURenderer's WebGL2 backend (used by `npm run test:browser`).
 - **Steam build:** a bundled Chromium (Electron) with WebGPU enabled, so the renderer is consistent on Windows, macOS and Linux (Steam Deck).
 
 ---

@@ -18,6 +18,8 @@ export function addSnowCaps(root: THREE.Object3D, skip: (m: THREE.Material) => b
       if (!(m instanceof THREE.MeshToonMaterial) || done.has(m) || m.transparent || skip(m)) continue;
       if (m.emissive.getHex() !== 0) continue;
       done.add(m);
+      // The WebGPU renderer reads this flag instead of the GLSL hook (G22).
+      m.userData.snow = true;
       const prev = m.onBeforeCompile;
       const prevKey = m.customProgramCacheKey.bind(m);
       m.onBeforeCompile = (shader, renderer) => {

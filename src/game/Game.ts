@@ -361,6 +361,8 @@ export class Game implements GameContext {
   guildHall!: GuildHall;
   photoContest!: PhotoContest;
   disasters!: Disasters;
+  /** WebGPU only (G22): node sky, grass, sway and snow caps. */
+  private gpuExtras: import('../render/GpuExtras').GpuExtras | null = null;
   /** Extra arrow wind from a sandstorm (G21), added on top of the weather's, and the weather a disaster forces. */
   private readonly disasterWind = new THREE.Vector3();
   private disasterWeather: WeatherKind | null = null;
@@ -476,10 +478,14 @@ export class Game implements GameContext {
     this.scene.add(this.world.group);
     this.grass = new Grass(this.palette, q.grassNear, q.grassFar);
     this.scene.add(this.grass.group);
-    if (this.gpu) {
-      // The GLSL sky dome and grass have no WebGPU version yet: a plain paper sky and bare ground instead.
-      this.scene.remove(this.sky.group, this.grass.group);
-      this.scene.background = new THREE.Color(0xefede6);
+    if (gpu) {
+      // WebGPU (G22): the sky keeps its dome and ink clouds as node materials, and the GLSL grass gives way to a TSL field.
+      this.scene.remove(this.grass.group);
+      this.gpuExtras = gpu.extras(this.palette, q.grassNear);
+      this.gpuExtras.adaptSky(this.sky);
+      this.gpuExtras.bake();
+      this.gpuExtras.adapt(this.world.group);
+      this.scene.add(this.gpuExtras.grass);
     }
     this.scene.add(this.effects.group, this.loot.group);
     this.vehicles = new VehicleManager(this.scene);
@@ -2481,6 +2487,9 @@ export class Game implements GameContext {
 
   private finishZone(world: World): void {
     this.world = world;
+    // WebGPU: bake the new land's height and grass map, and give its foliage and props their node versions before the first frame.
+    this.gpuExtras?.bake();
+    this.gpuExtras?.adapt(world.group);
     this.weather.reset();
     this.weather.snap();
     this.scene.add(this.world.group);
@@ -5475,7 +5484,6 @@ export class Game implements GameContext {
     this.grass.update(this.cam.camera);
     this.world.setViewer(this.cam.camera.position);
     this.sky.update(this.cam.camera, realDt, this.width, this.height);
-    if (this.gpu && this.scene.background instanceof THREE.Color) this.scene.background.copy(this.palette.current.colors.fog);
 
     // Shadows follow the action.
     const focus = this.player.pos;
@@ -5935,6 +5943,7 @@ export class Game implements GameContext {
   }
 
   render(): void {
+    this.gpuExtras?.update(this.cam.camera.position, this.player.pos);
     const s = this.palette.scalars;
     const u = this.post.material.uniforms;
     const p = this.player;

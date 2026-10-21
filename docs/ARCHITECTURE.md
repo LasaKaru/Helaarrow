@@ -133,6 +133,7 @@ src/
     Materials.ts        Shared toon ramp, cached toon/flat materials
     InkPost.ts          Full-screen ink pass: depth-Laplacian lines, colour edges,
     GpuInkPost.ts       The ink pass in TSL for the optional WebGPU renderer (F48)
+    GpuExtras.ts        WebGPU-only extras (G22): the sky dome and ink clouds as node materials, the TSL grass field over a baked height/mask map, foliage sway and snow-cap colour nodes
     gpu.ts              Creates WebGPURenderer on demand (falls back to WebGL2 if it cannot start)
                         hatching, paper grain, speed lines, ink-wave, damage splat
     Sky.ts              Gradient dome, line-only clouds (Line2), red sun

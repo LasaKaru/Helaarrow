@@ -184,6 +184,8 @@ function swayMaterial(color: number, uniforms: { uTime: { value: number }; uWind
         transformed.z += sw * 0.4;`);
   };
   m.customProgramCacheKey = () => `sway-${amount}-${height}`;
+  // The WebGPU renderer reads this instead of the GLSL hook (G22).
+  m.userData.sway = { amount, height };
   return m;
 }
 
