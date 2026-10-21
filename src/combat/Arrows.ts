@@ -76,6 +76,10 @@ export class Arrows {
   static pvp: ((a: { local: boolean; owner: string }, p0: THREE.Vector3, p1: THREE.Vector3) => { t: number; head: boolean; id: string } | null) | null = null;
   static onPvp: (hit: { local: boolean; owner: string; ink: number; draw: number; perfect: boolean; head: boolean; id: string; pos: THREE.Vector3; dir: THREE.Vector3 }) => void = () => undefined;
 
+  /** Hunting quarry (G12): hit test along a segment, and the hit callback, set by the game. Quarry never stops a paint shot. */
+  static prey: ((p0: THREE.Vector3, p1: THREE.Vector3) => { t: number; head: boolean; root: THREE.Object3D; id: number } | null) | null = null;
+  static onPrey: (hit: { local: boolean; id: number; head: boolean; draw: number; perfect: boolean; ink: number; pos: THREE.Vector3; dir: THREE.Vector3 }) => void = () => undefined;
+
   /** Weather wind pushing arrows in flight (m/s²). */
   static readonly wind = new THREE.Vector3();
 
@@ -176,6 +180,13 @@ export class Arrows {
     }
     // Enemies first (they stand in front of terrain).
     const hit = this.query.raycastEnemies(a.prev, a.pos, a.hitIds);
+    const prey = Arrows.prey && !a.paint ? Arrows.prey(a.prev, a.pos) : null;
+    if (prey && (!hit || prey.t < hit.t)) {
+      const p = a.prev.clone().lerp(a.pos, prey.t);
+      Arrows.onPrey({ local: a.local, id: prey.id, head: prey.head, draw: a.draw, perfect: a.perfect, ink: a.ink, pos: p, dir: dir.clone().normalize() });
+      this.stick(a, p, prey.root);
+      return;
+    }
     if (hit) {
       const p = a.prev.clone().lerp(a.pos, hit.t);
       a.hitIds.add(hit.id);

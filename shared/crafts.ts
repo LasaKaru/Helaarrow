@@ -45,7 +45,9 @@ export const DISHES: Dish[] = [
   { id: 'dish-feast', needs: { 'fish-moon': 1, 'fish-koi': 1 } },
   { id: 'dish-maeuntang', needs: { fish: 2, 'mat-resin': 1 } },
   { id: 'dish-ambul', needs: { fish: 2, 'mat-petal': 1 } },
+  { id: 'dish-venison', needs: { 'game-meat': 2, 'mat-petal': 1 } },
   { id: 'dish-grilled', needs: { fish: 1 } },
+  { id: 'dish-skewer', needs: { 'game-meat': 1 } },
 ];
 
 /** Can `have` (item → count) pay for a dish? Returns the exact items to spend, or null. */

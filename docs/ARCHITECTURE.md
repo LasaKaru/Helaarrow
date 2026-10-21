@@ -60,6 +60,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   mastery.ts            weapon/ink mastery tracks, rank thresholds, bonuses, titles
   scrolls.ts            Challenge scroll levels: waves, rule twist, par times, star rating, milestones
   crafts.ts             Fishing catch tables, dishes and their costs, kiln positions, pottery grading
+  hunting.ts            Hunting (G12): quarry, zone grounds, seeded daily trails that walk round obstacles, wind, hearing and scent, spoils
   champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
@@ -277,6 +278,7 @@ src/
     SeasonPass.ts       Season XP (restarts each season), owned cosmetics kept for good, worn title
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
+    Hunting.ts          Hunting (G12): instanced prints pulled over the grass, signs, quarry models, spooking and fleeing, boar charges, Arrows.prey hit test, dressing a kill
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
     Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards
     Weather.ts          Weather director (follows shared schedule, lightning)

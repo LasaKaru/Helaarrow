@@ -143,6 +143,7 @@ import { Archery } from './Archery';
 import { Shrines } from './Shrines';
 import { Champions } from './Champions';
 import { Crafts } from './Crafts';
+import { Hunting } from './Hunting';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
@@ -340,6 +341,7 @@ export class Game implements GameContext {
   shrines!: Shrines;
   champions!: Champions;
   crafts!: Crafts;
+  hunting!: Hunting;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -880,6 +882,7 @@ export class Game implements GameContext {
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
+    this.hunting?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -1113,6 +1116,29 @@ export class Game implements GameContext {
     });
     this.scene.add(this.crafts.group);
     this.crafts.load(this.zone.id);
+    this.hunting = new Hunting({
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed && !self.player.swimming,
+      crouched: () => self.player.isCrouching,
+      moving: () => self.player.speed > 0.5,
+      blocked: (x, z) => self.world.waterAt(x, z) !== null || self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)),
+      clock: () => self.time,
+      day: () => dayIndex(self.time),
+      wind: () => Arrows.wind,
+      arrowDamage: (draw, perfect, ink, head) => arrowDamage({ ink, draw, perfect, head, crit: false }) * self.player.stats.damage,
+      add: (id, n) => self.inventory.add(id, n),
+      toast: (t) => self.hud.toast(t),
+      hitMarker: (head) => self.hud.hitMarker(head),
+      damageNumber: (p, n, head) => self.hud.damageNumber(p, n, head),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      xp: (n) => self.gainXp(n),
+      get audio() { return self.audio; },
+      get effects() { return self.effects; },
+    });
+    this.scene.add(this.hunting.group);
+    this.hunting.load(this.zone.id);
+    Arrows.prey = (a, b) => self.hunting.raycast(a, b);
+    Arrows.onPrey = (hit) => self.hunting.onHit(hit);
     this.scrolls = new Scrolls({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -2200,6 +2226,7 @@ export class Game implements GameContext {
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
+    this.hunting?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -4909,6 +4936,7 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.shrines.update(dt);
     if (this.state === 'playing') this.crafts.update(dt);
+    if (this.state === 'playing') this.hunting.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
@@ -5265,6 +5293,7 @@ export class Game implements GameContext {
         ?? this.bossRaid.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
@@ -5487,7 +5516,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective();
+    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;

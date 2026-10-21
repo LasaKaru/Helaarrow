@@ -154,7 +154,7 @@ export class Crafts {
     const fire = this.host.cookSpots().find(([x, z]) => Math.hypot(p.x - x, p.z - z) < 2.4);
     if (fire) {
       const d = DISHES.find((x) => dishCost(x, (id) => this.host.count(id)));
-      if (!d) return FISH.some((id) => this.host.count(id) > 0) ? 'Cooking fire' : 'Cooking fire · catch some fish first';
+      if (!d) return FISH.some((id) => this.host.count(id) > 0) || this.host.count('game-meat') > 0 ? 'Cooking fire' : 'Cooking fire · catch fish or hunt game first';
       if (pressed) {
         const spend = dishCost(d, (id) => this.host.count(id))!;
         for (const [id, n] of Object.entries(spend)) this.host.remove(id, n);

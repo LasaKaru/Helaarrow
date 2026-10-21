@@ -60,6 +60,9 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'r-dunu', out: 'bow-dunu', qty: 1, cost: { shards: 60, mats: { 'mat-horn': 4, 'mat-resin': 6 } } },
   { id: 'r-well', out: 'quiver-well', qty: 1, cost: { shards: 120, mats: { 'mat-horn': 4, 'mat-mask': 2, 'mat-petal': 6 } } },
   { id: 'r-colossus', out: 'bow-colossus', qty: 1, cost: { shards: 150, mats: { 'mat-ember': 1, 'mat-horn': 6, 'mat-mask': 2 } } },
+  { id: 'r-hunter', out: 'quiver-hunter', qty: 1, cost: { shards: 40, mats: { 'game-hide': 4, 'mat-resin': 2 } } },
+  { id: 'r-antler', out: 'charm-antler', qty: 1, cost: { shards: 40, mats: { 'game-antler': 2, 'game-hide': 1 } } },
+  { id: 'r-tusk', out: 'charm-tusk', qty: 1, cost: { shards: 120, mats: { 'game-tusk': 3, 'mat-horn': 2 } } },
   { id: 'r-sun', out: 'charm-sun', qty: 1, cost: { shards: 200, mats: { 'mat-ember': 2, 'mat-mask': 3 } } },
 ];
 
