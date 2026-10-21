@@ -37,6 +37,7 @@ export const ITEMS: Record<string, ItemDef> = {
   'bow-dunu': { id: 'bow-dunu', name: 'Lanka Dunu', slot: 'bow', rarity: 'rare', icon: '🏹', description: 'Traditional Sri Lankan longbow. Heavy draw, heavy hit.', stats: { damage: 1.18, drawSpeed: 0.92 }, price: 160 },
   'bow-swift': { id: 'bow-swift', name: 'Swallow Bow', slot: 'bow', rarity: 'rare', icon: '🏹', description: 'Light and quick to draw.', stats: { drawSpeed: 1.2, damage: 0.95 }, price: 150 },
   'bow-colossus': { id: 'bow-colossus', name: 'Colossus Spine', slot: 'bow', rarity: 'epic', icon: '🏹', description: 'Carved from a fallen titan. Arrows bite deep.', stats: { damage: 1.3, drawSpeed: 1.0 }, price: 420 },
+  'bow-ascendant': { id: 'bow-ascendant', name: 'Ascendant’s Longbow', slot: 'bow', rarity: 'legendary', icon: '🏹', description: 'Strung from six Ascendants’ sigils. Hits like a falling Warden.', stats: { damage: 1.32, drawSpeed: 1.08, maxHealth: 1.08 }, price: 0 },
   'bow-scribe': { id: 'bow-scribe', name: 'First Scribe’s Quill', slot: 'bow', rarity: 'legendary', icon: '🖋️', description: 'The pen that drew the world, strung.', stats: { damage: 1.35, drawSpeed: 1.15, inkRegen: 1.2 }, price: 900 },
   // Quivers.
   'quiver-leather': { id: 'quiver-leather', name: 'Leather Quiver', slot: 'quiver', rarity: 'common', icon: '🎒', description: 'Holds ink vials close.', stats: { maxInk: 1.0 }, price: 0 },
@@ -69,6 +70,7 @@ export const ITEMS: Record<string, ItemDef> = {
   'mat-horn': { id: 'mat-horn', name: 'Yaksha Horn', slot: 'material', rarity: 'rare', icon: '🦴', description: 'Snapped from a brute. Hard as stone, light as reed.', price: 18, stack: 99 },
   'mat-mask': { id: 'mat-mask', name: 'Sanni Mask Shard', slot: 'material', rarity: 'epic', icon: '🎭', description: 'A painted shard of a broken demon mask.', price: 40, stack: 99 },
   'mat-clay': { id: 'mat-clay', name: 'Riverbank Clay', slot: 'material', rarity: 'common', icon: '🟫', description: 'Soft grey clay for the potter’s wheel.', price: 3, stack: 99 },
+  'raid-sigil': { id: 'raid-sigil', name: 'Ascendant’s Sigil', slot: 'material', rarity: 'epic', icon: '🔱', description: 'Taken from the week’s featured raid boss. Six forge the Ascendant’s Longbow.', price: 0, stack: 99 },
   'game-meat': { id: 'game-meat', name: 'Game Meat', slot: 'material', rarity: 'common', icon: '🥩', description: 'Fresh from the hunt. Cook it at any village fire.', price: 10, stack: 99 },
   'game-hide': { id: 'game-hide', name: 'Hide', slot: 'material', rarity: 'common', icon: '🟤', description: 'A cured hide for quivers and bracers.', price: 14, stack: 99 },
   'game-antler': { id: 'game-antler', name: 'Antler', slot: 'material', rarity: 'rare', icon: '🦌', description: 'A clean tine of antler or horn, only taken from a clean kill.', price: 30, stack: 99 },

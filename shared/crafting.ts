@@ -63,6 +63,7 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'r-hunter', out: 'quiver-hunter', qty: 1, cost: { shards: 40, mats: { 'game-hide': 4, 'mat-resin': 2 } } },
   { id: 'r-antler', out: 'charm-antler', qty: 1, cost: { shards: 40, mats: { 'game-antler': 2, 'game-hide': 1 } } },
   { id: 'r-tusk', out: 'charm-tusk', qty: 1, cost: { shards: 120, mats: { 'game-tusk': 3, 'mat-horn': 2 } } },
+  { id: 'r-ascendant', out: 'bow-ascendant', qty: 1, cost: { shards: 300, mats: { 'raid-sigil': 6, 'mat-ember': 2 } } },
   { id: 'r-sun', out: 'charm-sun', qty: 1, cost: { shards: 200, mats: { 'mat-ember': 2, 'mat-mask': 3 } } },
 ];
 

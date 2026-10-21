@@ -1474,6 +1474,7 @@ export class Game implements GameContext {
       send: (e) => self.send(e),
       banner: (a, b) => self.hud.showBanner(a, b, 5),
       toast: (t) => self.hud.toast(t),
+      give: (id, n) => self.inventory.add(id, n),
       reward: (shards, item) => {
         if (shards) self.inventory.addShards(shards);
         if (item) self.inventory.add(item, 1);

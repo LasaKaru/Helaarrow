@@ -45,3 +45,70 @@ export function gongAt(zone: ZoneId): [number, number] {
   const [x, z] = ZONES[zone].spawn;
   return [x + RAID.gongOffset[0], z + RAID.gongOffset[1]];
 }
+
+/**
+ * Raid rotation (G18). Each week one land's Ascendant is the featured raid:
+ * it fights with two affixes drawn for the week, pays half again as much,
+ * and drops an Ascendant's Sigil (two on the week's first clear). Six
+ * sigils and two embers forge the Ascendant's Longbow. Every player sees
+ * the same rotation, and the gong shows what is coming.
+ */
+export type AffixId = 'enraged' | 'thralls' | 'warded' | 'swift' | 'regrowth' | 'masked';
+
+export interface AffixDef {
+  id: AffixId;
+  name: string;
+  icon: string;
+  text: string;
+}
+
+export const AFFIXES: AffixDef[] = [
+  { id: 'enraged', name: 'Enraged', icon: '💢', text: 'Below 30% health it moves 35% faster' },
+  { id: 'thralls', name: 'Thralls', icon: '👥', text: 'An extra wave of adds at 90%, and every wave is bigger' },
+  { id: 'warded', name: 'Warded', icon: '🛡', text: 'While its adds live, it shrugs off every blow' },
+  { id: 'swift', name: 'Swift Thralls', icon: '💨', text: 'Its adds move 25% faster' },
+  { id: 'regrowth', name: 'Regrowth', icon: '🌱', text: 'It regains 0.4% of its health every second' },
+  { id: 'masked', name: 'Masquerade', icon: '🎭', text: 'Every add wears a Sanni mask' },
+];
+
+/** The order the lands' Ascendants take their turn (the Margin's sits it out). */
+const ROTATION: ZoneId[] = [0, 4, 6, 1, 5, 8, 2, 9, 7, 3, 11];
+
+export const FEATURED = { rewardMul: 1.5, sigil: 'raid-sigil' } as const;
+
+function weekHash(week: number, salt: number): number {
+  let h = Math.imul(week ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(salt, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x27d4eb2d);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+export interface FeaturedRaid {
+  week: number;
+  zone: ZoneId;
+  affixes: AffixId[];
+}
+
+/** This week's featured raid. */
+export function featuredRaid(week: number): FeaturedRaid {
+  const zone = ROTATION[((week % ROTATION.length) + ROTATION.length) % ROTATION.length];
+  const a = Math.floor(weekHash(week, 1) * AFFIXES.length);
+  let b = Math.floor(weekHash(week, 2) * (AFFIXES.length - 1));
+  if (b >= a) b++;
+  return { week, zone, affixes: [AFFIXES[a].id, AFFIXES[b].id] };
+}
+
+/** The next `n` weeks' featured raids, starting with this one. */
+export function raidSchedule(week: number, n: number): FeaturedRaid[] {
+  return Array.from({ length: n }, (_, i) => featuredRaid(week + i));
+}
+
+/** Health thresholds that call adds, with the Thralls affix's extra wave. */
+export function addThresholds(affixes: readonly AffixId[]): number[] {
+  return affixes.includes('thralls') ? [0.9, ...RAID.adds] : [...RAID.adds];
+}
+
+/** Sigils for a featured clear. */
+export function sigilsFor(firstThisWeek: boolean): number {
+  return firstThisWeek ? 2 : 1;
+}
