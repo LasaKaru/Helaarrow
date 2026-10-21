@@ -34,6 +34,11 @@ export class GameAudio {
   private volumes = { master: 0.8, music: 0.5, sfx: 0.9 };
   private duck = 1;
 
+  /** Where recorded voice clips play (G27): the audio context and the master bus, once audio has started. */
+  voiceOut(): { ctx: AudioContext; dest: AudioNode } | null {
+    return this.ctx ? { ctx: this.ctx, dest: this.master } : null;
+  }
+
   /** Must be called from a user gesture (browser autoplay policy). */
   init(): void {
     if (this.ctx) {

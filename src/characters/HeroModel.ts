@@ -399,9 +399,14 @@ export class HeroModel {
     // Syllable-like flaps while talking: two beats mixed so it never looks like a metronome.
     this.talkT = Math.max(0, this.talkT - dt);
     this.talkPhase += dt;
-    const open = this.talkT > 0 ? Math.abs(Math.sin(this.talkPhase * 13)) * 0.7 + Math.abs(Math.sin(this.talkPhase * 7.3)) * 0.5 : 0;
+    // A recorded take drives the mouth by its loudness (G27); otherwise two beats fake the syllables.
+    const level = this.talkT > 0 ? HeroModel.speechLevel?.() ?? null : null;
+    const open = this.talkT > 0 ? (level !== null ? Math.min(1.2, level * 1.6) : Math.abs(Math.sin(this.talkPhase * 13)) * 0.7 + Math.abs(Math.sin(this.talkPhase * 7.3)) * 0.5) : 0;
     this.mouth.scale.set(f.mw * (1 - open * 0.15), f.mh * (1 + open * 3.2), 1);
   }
+
+  /** Loudness (0..1) of a recorded voice take playing now, or null (G27). */
+  static speechLevel: (() => number | null) | null = null;
 
   /** Seconds of speech left (lip movement) and its phase. */
   private talkT = 0;

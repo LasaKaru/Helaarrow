@@ -23,6 +23,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
   balance.ts            Repeat rules (G26): repeatPay() decays with clears per day (RepeatLog); arena kills at REPEAT.arenaKill
+  voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (cutscenes + bark takes), manifests, coverage
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
@@ -336,6 +337,7 @@ src/
     Leaderboard.ts      Leaderboard API client
     Twitch.ts           Anonymous Twitch IRC (justinfan) over WebSocket
   audio/
+    VoiceClips.ts       Recorded voice takes (G27): per-language manifests, Web Audio playback, loudness for lip sync
     Audio.ts            Procedural SFX, weather beds, city ambience and bells, pet calls,
                         crowd murmur and cheering, market calls, laughter, gongs, fireworks (G6–G7),
                         captions, recording tap

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { BARK_RANGE, VOICE_OF, barkVolume, pickLine, type BarkKey, type VoiceKind } from '../../shared/barks';
+import { barkSpeaker, voiceId } from '../../shared/voicescript';
+import { VoiceClips } from './VoiceClips';
 
 export interface VoiceHost {
   /** Where the listener (camera / player) is. */
@@ -10,6 +12,8 @@ export interface VoiceHost {
   caption(text: string): void;
   /** Monster texture under Yaksha lines. */
   growl(pitch: number, gain: number): void;
+  /** Where recorded clips play (G27); null until audio has started. */
+  audioOut?(): { ctx: AudioContext; dest: AudioNode } | null;
 }
 
 /**
@@ -30,7 +34,12 @@ export class Voice {
   private priorityNow = 0;
   private busyUntil = 0;
 
+  /** Recorded takes (G27): played instead of the synthesiser whenever a line has one. */
+  readonly clips: VoiceClips;
+
   constructor(private readonly host: VoiceHost) {
+    this.clips = new VoiceClips(() => host.audioOut?.() ?? null);
+    void this.clips.load('en');
     const load = (): void => { this.voices = this.synth?.getVoices() ?? []; };
     load();
     this.synth?.addEventListener?.('voiceschanged', load);
@@ -78,6 +87,8 @@ export class Voice {
     this.host.caption(line);
     const vol = barkVolume(d) * this.volume;
     if (prof.growl > 0) this.host.growl(prof.growl, 0.5 * vol);
+    // A recorded take of this bark (G27; barks are recorded in English).
+    if (this.enabled && vol > 0.02 && this.clips.play('en', voiceId(barkSpeaker(voice), line), Math.min(1, vol))) return line;
     if (this.enabled && this.synth && vol > 0.02) {
       if (priority > 1) this.synth.cancel();
       const u = new SpeechSynthesisUtterance(line);
@@ -102,7 +113,17 @@ export class Voice {
    * Speak a cutscene line in the player's language (README §21.3). Cuts off
    * whatever was playing. Returns how long the line will take.
    */
-  line(text: string, voice: VoiceKind, lang: string): number {
+  line(text: string, voice: VoiceKind, lang: string, speaker = '', english = text): number {
+    // A recorded take in this language (G27): its real length times the subtitles and the mouth.
+    const code = langCode(lang);
+    const id = voiceId(speaker, english);
+    const take = this.clips.seconds(code, id);
+    if (this.enabled && take !== null && this.clips.play(code, id, Math.min(1, this.volume))) {
+      this.synth?.cancel();
+      this.busyUntil = performance.now() / 1000 + take;
+      this.priorityNow = 3;
+      return take;
+    }
     const dur = 0.6 + text.length * 0.06;
     this.busyUntil = performance.now() / 1000 + dur;
     this.priorityNow = 3;
@@ -125,5 +146,16 @@ export class Voice {
 
   stop(): void {
     this.synth?.cancel();
+    this.clips.stop();
   }
+
+  /** Load the recordings for the player's language (BCP 47 tag or interface id). */
+  useLanguage(lang: string): void {
+    void this.clips.load(langCode(lang));
+  }
+}
+
+/** Interface language id for a BCP 47 tag ('zh-CN' → 'zh-cn', 'pt-BR' → 'pt-br'). */
+function langCode(tag: string): string {
+  return tag.toLowerCase();
 }

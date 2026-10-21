@@ -18,7 +18,9 @@
     "desktop:prepare": "npm run build && node scripts/build-desktop.mjs",
     "desktop:prepare:demo": "npm run build:demo && node scripts/build-desktop.mjs dist-demo",
     "steam:achievements": "tsx scripts/steam-achievements.mjs",
-    "steam:assets": "tsx scripts/steam-assets.mjs"
+    "steam:assets": "tsx scripts/steam-assets.mjs",
+    "voice:script": "tsx scripts/voice.mjs script",
+    "voice:check": "tsx scripts/voice.mjs check"
   },
   "engines": {
     "node": ">=20"

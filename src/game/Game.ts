@@ -37,6 +37,7 @@ import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
 import { fontsFor } from '../ui/fonts';
+import { HeroModel } from '../characters/HeroModel';
 import { PropCull } from '../render/PropCull';
 import { LOD } from '../render/Lod';
 import { saveSettings, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
@@ -696,7 +697,7 @@ export class Game implements GameContext {
     // Cutscene dialogue is spoken in the player's language, and the speaker's mouth moves.
     this.cutscene.onLine = (speaker, text) => {
       const tag = LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
-      const dur = this.voice.line(t(text), speakerVoice(speaker), tag);
+      const dur = this.voice.line(t(text), speakerVoice(speaker), tag, speaker, text);
       this.lipSync(speaker, dur);
     };
     this.cutscene.onStop = () => this.voice.stop();
@@ -1865,7 +1866,11 @@ export class Game implements GameContext {
       bubble: (p, text, v) => self.hud.bark(p, text, v === 'yaksha' || v === 'brute' || v === 'warden'),
       caption: (t) => { if (self.settings.soundCaptions) self.hud.caption(t); },
       growl: (pitch) => self.audio.growl(pitch),
+      audioOut: () => self.audio.voiceOut(),
     });
+    this.voice.useLanguage(language());
+    // Speaking mouths follow the loudness of a recorded take when one plays (G27).
+    HeroModel.speechLevel = () => (self.voice.clips.active ? self.voice.clips.level() : null);
     this.spawnWildlife();
     this.loadingScreen = new LoadingScreen(container);
     this.colossus = new ColossusEvent({
@@ -3429,6 +3434,7 @@ export class Game implements GameContext {
     document.body.classList.toggle('readable-font', s.readableFont);
     setLanguage(s.language);
     void fontsFor(s.language);
+    this.voice?.useLanguage(s.language);
     document.body.classList.toggle('reduced-motion', s.reducedMotion);
     this.post.material.uniforms.uCvd.value = ['off', 'protanopia', 'deuteranopia', 'tritanopia'].indexOf(s.colorBlind);
     this.input.toggles.clear();
