@@ -22,6 +22,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   items.ts              Bows, quivers, charms, consumables, rarity, loot rolls
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
+  onboarding.ts         The first hour (G28): which story chapter opens events, patrols, hunting, taming and disasters; field-guide cards
   balance.ts            Repeat rules (G26): repeatPay() decays with clears per day (RepeatLog); arena kills at REPEAT.arenaKill
   voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (cutscenes + bark takes), manifests, coverage
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds

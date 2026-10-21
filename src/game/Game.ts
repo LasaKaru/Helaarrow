@@ -38,6 +38,7 @@ import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
 import { fontsFor } from '../ui/fonts';
 import { HeroModel } from '../characters/HeroModel';
+import { FEATURES, toIntroduce, unlocked as unlockedAt, type Feature } from '../../shared/onboarding';
 import { PropCull } from '../render/PropCull';
 import { LOD } from '../render/Lod';
 import { saveSettings, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
@@ -791,7 +792,7 @@ export class Game implements GameContext {
     this.scene.add(this.outposts.group);
     this.territory = new Territory({
       get authority() { return self.authority; },
-      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.siege.phase !== 'siege',
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.siege.phase !== 'siege' && self.unlocked('patrols'),
       playerPos: () => self.player.pos,
       day: () => dayIndex(self.time),
       untilDawn: () => ROUTINE.daySeconds - (self.time % ROUTINE.daySeconds),
@@ -1316,7 +1317,7 @@ export class Game implements GameContext {
     this.vault.load(this.zone.id);
     this.disasters = new Disasters({
       active: () => self.state === 'playing' && self.authority && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.siege.phase === 'explore'
-        && !self.events?.active && !self.bossRaid?.active && !self.missions.active && !self.vault?.active && !self.tower.active && !self.gauntlet.active,
+        && !self.events?.active && !self.bossRaid?.active && !self.missions.active && !self.vault?.active && !self.tower.active && !self.gauntlet.active && self.unlocked('disasters'),
       playerPos: () => self.player.pos,
       playerYaw: () => self.player.yaw,
       heightAt: (x, z) => self.world.heightAt(x, z),
@@ -1485,7 +1486,7 @@ export class Game implements GameContext {
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
       timerScale: () => self.settings.timerLeniency,
-      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active,
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.unlocked('events'),
       busy: () => self.rival.host.busy() || self.rival.active,
       playerPos: () => self.player.pos,
       groundAt: (x, z) => self.world.heightAt(x, z),
@@ -2576,6 +2577,8 @@ export class Game implements GameContext {
   }
 
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null, after?: () => void): void {
+    // A different save: what it already had open needs no introduction (G28).
+    this.featuresSeen = null;
     // Yabusame races run on the Yamato track.
     if (mode === 'race') zone = ZoneId.Yamato;
     if (DEMO && !demoAllows(zone)) zone = ZoneId.Meadows;
@@ -3466,6 +3469,35 @@ export class Game implements GameContext {
     saveSettings(s);
     this.resize();
   }
+
+  /** Is an open-world system open yet (G28)? Outside the campaign, always. */
+  unlocked(f: Feature): boolean {
+    if (this.siege?.mode !== 'campaign' || !this.story) return true;
+    return unlockedAt(f, { chapter: this.story.progress.chapter, storyDone: storyComplete(this.story.progress), ngPlus: this.ngPlus, minutes: this.playTime / 60 });
+  }
+
+  /** Field-guide cards for systems that opened during this session (G28), one every few seconds. */
+  private introduceFeatures(dt: number): void {
+    this.featureT -= dt;
+    if (this.featureT > 0) return;
+    this.featureT = 2;
+    if (this.siege.mode !== 'campaign' || this.state !== 'playing' || this.tutorial.active || this.cutscene.active || this.loading) return;
+    const p = { chapter: this.story.progress.chapter, storyDone: storyComplete(this.story.progress), ngPlus: this.ngPlus, minutes: this.playTime / 60 };
+    // What was already open when the save loaded is known; only what opens while playing gets a card.
+    if (!this.featuresSeen) {
+      this.featuresSeen = new Set(toIntroduce(p, new Set()));
+      return;
+    }
+    const next = toIntroduce(p, this.featuresSeen)[0];
+    if (!next) return;
+    this.featuresSeen.add(next);
+    this.hud.hint(t(FEATURES[next].title), t(FEATURES[next].text));
+    this.audio.ui();
+    this.featureT = 12;
+  }
+
+  private featureT = 0;
+  private featuresSeen: Set<Feature> | null = null;
 
   /** A HUD toast (boot messages such as the Steam Deck notice). */
   toast(text: string): void {
@@ -5334,8 +5366,12 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.shrines.update(dt);
     if (this.state === 'playing') this.crafts.update(dt);
-    if (this.state === 'playing') this.hunting.update(dt);
-    if (this.state === 'playing') this.taming.update(dt);
+    // Hunting and wild herds open with the story (G28); until then their prints and herds stay hidden.
+    this.hunting.group.visible = this.unlocked('hunting');
+    this.taming.group.visible = this.unlocked('taming');
+    if (this.state === 'playing' && this.hunting.group.visible) this.hunting.update(dt);
+    if (this.state === 'playing' && this.taming.group.visible) this.taming.update(dt);
+    this.introduceFeatures(realDt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.rebuilding.update(dt);
     if (this.state === 'playing') this.ascension.update(dt);
     if (this.state === 'playing') this.vault.update(dt);
@@ -5700,8 +5736,8 @@ export class Game implements GameContext {
         ?? this.bossRaid.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
-        ?? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact'))
-        ?? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt)
+        ?? (this.unlocked('hunting') ? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
+        ?? (this.unlocked('taming') ? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt) : null)
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
