@@ -22,6 +22,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   items.ts              Bows, quivers, charms, consumables, rarity, loot rolls
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
+  balance.ts            Repeat rules (G26): repeatPay() decays with clears per day (RepeatLog); arena kills at REPEAT.arenaKill
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser

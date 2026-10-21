@@ -51,6 +51,8 @@ export class Yaksha {
   hp: number;
   /** Max health (Kora masks raise it). */
   maxHp: number;
+  /** Share of the usual kill shards, XP and drops (G26): arena foes re-fought on demand are worth less. */
+  rewardScale = 1;
   /** Sanni mask id (-1 none), its remaining toughness and whether it broke. */
   mask = -1;
   maskHp = 0;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RepeatLog, repeatPay } from '../../shared/balance';
 import { disposeTree } from '../render/dispose';
 import { AFFIXES, FEATURED, RAID, addThresholds, featuredRaid, gongAt, raidHp, raidName, raidSchedule, raidWave, sigilsFor, type AffixId } from '../../shared/bossraid';
 import { ZONES } from '../../shared/zones';
@@ -74,6 +75,8 @@ export class BossRaid {
   get active(): boolean {
     return this.run !== null;
   }
+
+  private readonly repeats = new RepeatLog();
 
   load(zone: ZoneId): void {
     this.run = null;
@@ -253,9 +256,12 @@ export class BossRaid {
     } catch {
       /* private */
     }
-    const shards = Math.round((RAID.reward.shards + (first ? RAID.weeklyBonus : 0)) * (featured ? FEATURED.rewardMul : 1));
+    // The base pay decays with repeats the same day; the week's first clear keeps its bonus (G26).
+    const before = this.repeats.clear(String(zone), Date.now());
+    const shards = Math.round((repeatPay(RAID.reward.shards, before) + (first ? RAID.weeklyBonus : 0)) * (featured ? FEATURED.rewardMul : 1));
     this.host.reward(shards, RAID.reward.item);
-    const sigils = featured ? sigilsFor(first) : 0;
+    // Sigils come with the first featured clear of each day, so the Ascendant's Longbow takes a few days (G26).
+    const sigils = featured && before === 0 ? sigilsFor(first) : 0;
     if (sigils) this.host.give(FEATURED.sigil, sigils);
     this.host.banner('RAID CLEARED', `${raidName(zone)} falls · +${shards} ◆${sigils ? ` · ${sigils}× 🔱 Ascendant’s Sigil` : ''}${first ? ' (first clear this week)' : ''}`);
   }

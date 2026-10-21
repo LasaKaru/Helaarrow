@@ -3287,7 +3287,10 @@ export class Game implements GameContext {
     this.loot.drop(e.pos, Math.ceil(e.def.loot / 2));
     // Gear drops and Ink Shards (every co-op player gets their own).
     const tier = [0, 1, 0, 3][e.kind] ?? 0;
-    const drop = rollLoot(tier, Math.random);
+    // Arena foes (Gauntlet, Tower) are worth less and drop as often as their reward scale says (G26).
+    const scale = this.enemies.enemies.get(e.id)?.rewardScale ?? 1;
+    const drops = scale >= 1 || Math.random() < scale;
+    const drop = drops ? rollLoot(tier, Math.random) : null;
     if (drop) this.loot.dropItem(e.pos, drop);
     this.profile.discover(`yaksha-${['grunt', 'brute', 'thrower', 'warden'][e.kind] ?? 'grunt'}`);
     const fam = this.enemies.enemies.get(e.id)?.family;
@@ -3295,10 +3298,10 @@ export class Game implements GameContext {
     const chatName = this.stream.nameOf(e.id);
     if (chatName) this.hud.feedLine(`📺 ${chatName}'s Yaksha was banished`);
     // Crafting materials go straight into the bag (README §22.3).
-    if (!this.tutorial.active) {
+    if (!this.tutorial.active && drops) {
       for (const [m, n] of rollMaterials(e.kind, (e.mask ?? -1) >= 0, Math.random)) this.gainMaterial(m, n, e.pos);
     }
-    this.inventory.addShards(Math.round(([4, 15, 5, 150][e.kind] ?? 4) * (1 + 0.25 * (this.siege.mode === 'campaign' ? this.ngPlus : 0)) * this.ascension.mods().reward));
+    this.inventory.addShards(Math.round(([4, 15, 5, 150][e.kind] ?? 4) * (1 + 0.25 * (this.siege.mode === 'campaign' ? this.ngPlus : 0)) * this.ascension.mods().reward * scale));
     if (e.kind === EnemyKind.Warden && this.authority) this.ascension.onWarden();
     this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
     this.missions.onEnemyDeath(e.kind, e.pos);
@@ -3311,7 +3314,7 @@ export class Game implements GameContext {
         this.player.kills++;
         this.story.onBanish(this.player.weapon);
         this.trial.onBanish(e.pos);
-        this.gainXp(XP.kill[e.kind] ?? 10);
+        this.gainXp(Math.round((XP.kill[e.kind] ?? 10) * scale));
         this.challenges.bump('banish');
         this.profile.add('banish');
         if (e.kind === EnemyKind.Brute) this.challenges.bump('brute');

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { REPEAT } from '../../shared/balance';
 import { disposeTree } from '../render/dispose';
 import { terrainHeight, ZoneId } from '../../shared/terrain';
 import { TOWER, floorScore, towerBoons, towerFloor, type TowerFloor } from '../../shared/tower';
@@ -189,10 +190,13 @@ export class Tower {
     kinds.forEach((k, i) => {
       const a = away + (i / Math.max(1, kinds.length - 1) - 0.5) * Math.PI;
       const d = TOWER.radius - 4;
-      r.foes.push(this.host.spawn(k, cx + Math.cos(a) * d, cz + Math.sin(a) * d));
+      const e = this.host.spawn(k, cx + Math.cos(a) * d, cz + Math.sin(a) * d);
+      e.rewardScale = REPEAT.arenaKill;
+      r.foes.push(e);
     });
     if (f.warden !== null) {
       const w = this.host.spawnWarden(cx + Math.cos(away) * 12, cz + Math.sin(away) * 12, f.warden);
+      w.rewardScale = REPEAT.arenaKill;
       w.maxHp *= 0.5 + f.floor * 0.04;
       w.hp = w.maxHp;
       r.foes.push(w);

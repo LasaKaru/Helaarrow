@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { REPEAT, RepeatLog, repeatPay } from '../../shared/balance';
 import { disposeTree } from '../render/dispose';
 import { MARGIN, terrainHeight, ZoneId } from '../../shared/terrain';
 import { GAUNTLET, GAUNTLET_ORDER, gauntletScore } from '../../shared/gauntlet';
@@ -42,6 +43,8 @@ export class Gauntlet {
   static potAt(): [number, number] {
     return [MARGIN.field[0], MARGIN.field[1] - 44];
   }
+
+  private readonly runs = new RepeatLog();
 
   get active(): boolean {
     return this.run !== null;
@@ -96,6 +99,7 @@ export class Gauntlet {
     r.i++;
     const zone = GAUNTLET_ORDER[r.i];
     const e = this.host.spawnWarden(fx, fz + 10, zone);
+    e.rewardScale = REPEAT.arenaKill;
     e.maxHp *= GAUNTLET.hp;
     e.hp = e.maxHp;
     r.e = e;
@@ -116,7 +120,9 @@ export class Gauntlet {
       try { localStorage.setItem(KEY, String(score)); } catch { /* private */ }
     }
     if (score > 0) this.host.submit('gauntlet-weekly', score);
-    this.host.reward(beaten * 80, beaten >= GAUNTLET_ORDER.length ? 'mat-ember' : undefined);
+    // The first run of the day pays in full, repeats less (G26).
+    const before = this.runs.clear('gauntlet', Date.now());
+    this.host.reward(repeatPay(beaten * 80, before), beaten >= GAUNTLET_ORDER.length && before === 0 ? 'mat-ember' : undefined);
     this.host.banner(beaten >= GAUNTLET_ORDER.length ? 'GAUNTLET CLEARED' : `${beaten} WARDENS`, `${score} points · ${Math.round(t)}s`);
   }
 

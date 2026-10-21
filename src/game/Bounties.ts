@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RepeatLog, repeatPay } from '../../shared/balance';
 import { EnemyKind } from '../../shared/rules';
 import { BOUNTIES, BOUNTY_COOLDOWN, TWIN_WINDOW, boardPos, bountyById, guardsFor, inSync, type BountyDef } from '../../shared/bounties';
 import { GUARD_LOOKS } from '../../shared/villains';
@@ -51,6 +52,8 @@ export class Bounties {
   private boardAt = new THREE.Vector3();
   private active: Active | null = null;
   private readonly cooldown = new Map<string, number>();
+  /** Clears of each contract today: repeats pay less (G26). */
+  private readonly repeats = new RepeatLog();
   private pick = 0;
   private reading: BountyDef | null = null;
   private time = 0;
@@ -154,8 +157,10 @@ export class Bounties {
       const def = list[this.pick++ % list.length];
       this.reading = def;
       const kind = def.kind === 'twin' ? 'Twin Marks — both must fall within a few breaths of each other' : 'Silent Hand — no guard may raise the alarm';
-      const bonus = def.bonus ? ` · together: +${def.bonus.shards} ◆` : '';
-      this.host.dialog(`<div class="dlg-name">${def.title}<span>${kind}</span></div><p>${def.pitch}</p><div class="dlg-reward">Reward: ${def.reward.shards} ◆${bonus} · shared by the whole party</div>`);
+      // Taken again the same day, a contract pays less (G26).
+      const before = this.repeats.peek(def.id, Date.now());
+      const bonus = def.bonus ? ` · together: +${repeatPay(def.bonus.shards, before)} ◆` : '';
+      this.host.dialog(`<div class="dlg-name">${def.title}<span>${kind}</span></div><p>${def.pitch}</p><div class="dlg-reward">Reward: ${repeatPay(def.reward.shards, before)} ◆${bonus} · shared by the whole party</div>`);
       return null;
     }
     return `<b>[${key}]</b> Read the contract board`;
@@ -298,8 +303,9 @@ export class Bounties {
     for (const m of this.markers) m.visible = false;
     if (ok) {
       this.cooldown.set(def.id, this.time + BOUNTY_COOLDOWN);
-      const xp = def.reward.xp + (sync && def.bonus ? def.bonus.xp : 0);
-      const shards = def.reward.shards + (sync && def.bonus ? def.bonus.shards : 0);
+      const before = this.repeats.clear(def.id, Date.now());
+      const xp = repeatPay(def.reward.xp + (sync && def.bonus ? def.bonus.xp : 0), before);
+      const shards = repeatPay(def.reward.shards + (sync && def.bonus ? def.bonus.shards : 0), before);
       this.host.reward(xp, shards);
       this.host.banner('CONTRACT FULFILLED', `${def.title}${sync ? ' · together!' : ''} · +${shards} ◆`);
       this.host.sound('done');
