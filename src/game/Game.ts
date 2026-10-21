@@ -148,6 +148,8 @@ import { Taming } from './Taming';
 import { Territory } from './Territory';
 import { Rebuilding } from './Rebuilding';
 import { Ascension } from './Ascension';
+import { Vault } from './Vault';
+import { dayIndex as calendarDay } from '../../shared/challenges';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
@@ -350,6 +352,7 @@ export class Game implements GameContext {
   territory!: Territory;
   rebuilding!: Rebuilding;
   ascension!: Ascension;
+  vault!: Vault;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -926,6 +929,7 @@ export class Game implements GameContext {
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
+    this.vault?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -1240,6 +1244,44 @@ export class Game implements GameContext {
     });
     this.scene.add(this.rebuilding.group);
     this.rebuilding.load();
+    this.vault = new Vault({
+      allowed: () => self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active,
+      today: () => calendarDay(Date.now()),
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
+      teleport: (x, y, z) => {
+        self.player.pos.set(x, y, z);
+        self.player.vel.set(0, 0, 0);
+        self.effects.spawnBeam(self.player.pos.clone(), 10, 0.8, 0x8f6bff);
+        self.audio.pickup();
+      },
+      spawn: (kind, x, y, z, masked, hpMul) => {
+        const e = self.enemies.spawn(kind, x, z, -1);
+        e.pos.y = y + 0.05;
+        if (masked) e.setMask(Math.floor(Math.random() * MASKS.length));
+        if (hpMul !== 1) {
+          e.maxHp *= hpMul;
+          e.hp = e.maxHp;
+        }
+        return e.id;
+      },
+      alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
+      despawn: (id) => self.enemies.despawn(id),
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      toast: (t) => self.hud.toast(t),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      reward: (shards, items, xp) => {
+        self.inventory.addShards(shards);
+        for (const [id, n] of items) self.inventory.add(id, n);
+        self.gainXp(xp);
+        self.audio.victory('discovery');
+      },
+    });
+    this.scene.add(this.vault.group);
+    this.vault.load(this.zone.id);
     this.scrolls = new Scrolls({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -2357,6 +2399,7 @@ export class Game implements GameContext {
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
+    this.vault?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -4452,7 +4495,7 @@ export class Game implements GameContext {
 
   /** Curses in play: the Endless Siege's Omens, or the Ink Tower's floors (F24). */
   private activeCurses(): readonly string[] {
-    return this.siege.mode === 'endless' ? this.siege.curses : this.tower?.active ? this.tower.curses : [];
+    return this.siege.mode === 'endless' ? this.siege.curses : this.tower?.active ? this.tower.curses : this.vault?.active ? this.vault.curses : [];
   }
 
   /** An Omen fell (README §6.4): announce the curse, then offer three boons. */
@@ -5081,6 +5124,7 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.taming.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.rebuilding.update(dt);
     if (this.state === 'playing') this.ascension.update(dt);
+    if (this.state === 'playing') this.vault.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
@@ -5445,6 +5489,7 @@ export class Game implements GameContext {
         ?? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt)
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
@@ -5667,7 +5712,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.taming.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
+    const contest = this.taming.objective() ?? this.vault.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;

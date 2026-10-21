@@ -65,6 +65,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   territory.ts          Yaksha territory (G14): territory of a point (nearest camp, city at peace), march windows, which freed camp is attacked, warband size, price multipliers
   villagebuild.ts       Village rebuilding (G15): the four projects, costs and perks, site spots, shortfall, daily use, save parsing
   ascension.ts          Ascension (G16): the ten rules, the combined modifiers for a level, unlocking by Warden, save parsing
+  vault.ts              Daily Ink Vaults (G17): today's landmark, curse, waves and relic per land, cursed wave sizes, rewards, the daily save
   champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
@@ -287,6 +288,7 @@ src/
     Territory.ts        Yaksha territory (G14): border crossings, warbands in Yaksha land, the counterattack waves and losing a camp (Outposts.lose), the price multiplier the shop applies
     Rebuilding.ts       Village rebuilding (G15): construction sites and finished buildings with colliders, workers in a Figures batch, daily perks, the watchtower lookout markers, the feast
     Ascension.ts        Ascension (G16): the city stele and its panel, the level per save slot; Game.applyAscension feeds EnemyManager.asc, player stats, healing, rewards, territory and the downed penalty
+    Vault.ts            Daily Ink Vaults (G17): the portal, the sky chamber (floor and wall-ring colliders added only during a run), waves, champion, chest, falling out; its curse joins Game.activeCurses
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
     Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards
     Weather.ts          Weather director (follows shared schedule, lightning)
