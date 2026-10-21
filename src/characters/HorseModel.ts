@@ -4,8 +4,8 @@ import { toonUnique, flat } from '../render/Materials';
 export interface HorseLook {
   coat: number;
   mane: number;
-  /** Saddle and bridle (riding horse) or a collar and traces (carriage horse). */
-  tack: 'saddle' | 'harness';
+  /** Saddle and bridle (riding horse), a collar and traces (carriage horse), or nothing at all (wild). */
+  tack: 'saddle' | 'harness' | 'none';
   tackColor: number;
 }
 
@@ -105,14 +105,14 @@ export class HorseModel {
         mesh(new THREE.BoxGeometry(0.02, 0.5, 0.03), tack, this.body, sx * 0.34, 1.45, 0.08);
         mesh(new THREE.TorusGeometry(0.05, 0.012, 4, 8), brass, this.body, sx * 0.34, 1.18, 0.08).rotation.y = Math.PI / 2;
       }
-    } else {
+    } else if (look.tack === 'harness') {
       const collar = mesh(new THREE.TorusGeometry(0.3, 0.07, 8, 16), tack, this.neck, 0, 0.1, 0.12);
       collar.rotation.x = Math.PI / 2 - 0.62;
       mesh(new THREE.BoxGeometry(0.85, 0.12, 0.3), tack, this.body, 0, 1.72, 0.05).rotation.y = Math.PI / 2;
       for (const sx of [1, -1]) mesh(new THREE.BoxGeometry(0.03, 0.04, 1.6), tack, this.body, sx * 0.42, 1.25, -0.6);
     }
     // Bridle.
-    mesh(new THREE.TorusGeometry(0.13, 0.015, 4, 12), tack, head, 0, -0.08, 0.32).rotation.y = Math.PI / 2;
+    if (look.tack !== 'none') mesh(new THREE.TorusGeometry(0.13, 0.015, 4, 12), tack, head, 0, -0.08, 0.32).rotation.y = Math.PI / 2;
   }
 
   private mat<T extends THREE.Material>(m: T): T {

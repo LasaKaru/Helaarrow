@@ -144,6 +144,7 @@ import { Shrines } from './Shrines';
 import { Champions } from './Champions';
 import { Crafts } from './Crafts';
 import { Hunting } from './Hunting';
+import { Taming } from './Taming';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
@@ -342,6 +343,7 @@ export class Game implements GameContext {
   champions!: Champions;
   crafts!: Crafts;
   hunting!: Hunting;
+  taming!: Taming;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -883,6 +885,7 @@ export class Game implements GameContext {
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
     this.hunting?.load(this.zone.id);
+    this.taming?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -1139,6 +1142,31 @@ export class Game implements GameContext {
     this.hunting.load(this.zone.id);
     Arrows.prey = (a, b) => self.hunting.raycast(a, b);
     Arrows.onPrey = (hit) => self.hunting.onHit(hit);
+    this.taming = new Taming({
+      localId: () => self.localId,
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed && !self.player.swimming,
+      crouched: () => self.player.isCrouching,
+      moving: () => self.player.speed > 0.5,
+      lean: () => self.input.move().x,
+      blocked: (x, z) => self.world.waterAt(x, z) !== null || self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)),
+      clock: () => self.time,
+      wind: () => Arrows.wind,
+      riding: () => self.player.vehicle,
+      addMount: (id, x, z, yaw) => self.vehicles.addTamed(id, x, z, yaw),
+      removeMount: (id) => { if (self.player.vehicle?.id === id) self.player.exitVehicle(); self.vehicles.remove(id); },
+      ownMount: (id, own) => { if (own) self.vehicles.own.add(id); else self.vehicles.own.delete(id); },
+      mount: (v) => self.player.enterVehicle(v),
+      dismount: () => self.player.exitVehicle(),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      toast: (t) => self.hud.toast(t),
+      banner: (title, sub) => self.hud.showBanner(title, sub, 3.2),
+      xp: (n) => self.gainXp(n),
+      get audio() { return self.audio; },
+      get effects() { return self.effects; },
+    });
+    this.scene.add(this.taming.group);
+    this.taming.load(this.zone.id);
     this.scrolls = new Scrolls({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -2227,6 +2255,7 @@ export class Game implements GameContext {
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
     this.hunting?.load(this.zone.id);
+    this.taming?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -4937,6 +4966,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.shrines.update(dt);
     if (this.state === 'playing') this.crafts.update(dt);
     if (this.state === 'playing') this.hunting.update(dt);
+    if (this.state === 'playing') this.taming.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
@@ -4979,7 +5009,10 @@ export class Game implements GameContext {
       // The apothecary's remedies: heal slowly inside a restored city.
       if (this.restoration.has('apothecary') && this.notoriety.inCity() && !this.player.downed) this.player.health = Math.min(this.player.maxHealth, this.player.health + 2.5 * dt);
       if (!this.player.isCrow && !this.player.vehicle && !this.player.downed && !this.social.chatOpen) {
-        if (this.input.pressed('whistle')) this.tactics.whistle();
+        if (this.input.pressed('whistle')) {
+          this.tactics.whistle();
+          this.taming.call();
+        }
         if (this.input.pressed('throwStone')) this.tactics.throwStone();
         // Pet commands: tap to send it where you look, hold to make it stay (or come back).
         if (this.input.isDown('petCommand')) {
@@ -5294,6 +5327,7 @@ export class Game implements GameContext {
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt)
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
@@ -5516,7 +5550,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
+    const contest = this.taming.objective() ?? this.archery.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;

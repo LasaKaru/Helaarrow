@@ -218,7 +218,7 @@ export function windFrom(dx: number, dz: number): string {
  * `downwind` the dot of the wind direction and the direction from you to
  * it (1 = your scent blows straight at it). Returns what gave you away.
  */
-export function notices(def: QuarryDef, dist: number, crouched: boolean, downwind: number, moving: boolean): 'heard' | 'scented' | null {
+export function notices(def: Pick<QuarryDef, 'hearing' | 'scent'>, dist: number, crouched: boolean, downwind: number, moving: boolean): 'heard' | 'scented' | null {
   if (downwind > 0.55 && dist < def.scent * downwind) return 'scented';
   const ear = moving ? def.hearing / (crouched ? CROUCH_QUIET : 1) : def.hearing * 0.25;
   return dist < ear ? 'heard' : null;

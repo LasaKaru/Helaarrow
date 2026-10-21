@@ -61,6 +61,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   scrolls.ts            Challenge scroll levels: waves, rule twist, par times, star rating, milestones
   crafts.ts             Fishing catch tables, dishes and their costs, kiln positions, pottery grading
   hunting.ts            Hunting (G12): quarry, zone grounds, seeded daily trails that walk round obstacles, wind, hearing and scent, spoils
+  taming.ts             Taming (G13): wild herds and coats, soothe and ride times, the buck balance step, mount names, stable parsing, tamed vehicle ids that carry owner, kind and coat
   champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
@@ -279,6 +280,7 @@ src/
     Scrolls.ts          Challenge scroll runs: arena ring, waves, rule checks, stars and rewards
     Crafts.ts           Fishing (cast, bite window), cooking, clay and the three-press pottery wheel
     Hunting.ts          Hunting (G12): instanced prints pulled over the grass, signs, quarry models, spooking and fleeing, boar charges, Arrows.prey hit test, dressing a kill
+    Taming.ts           Taming (G13): wild horse and elephant herds, soothing, breaking in with Vehicle.buck, the saved stable, whistling a mount; VehicleManager.addTamed builds other players' mounts from their ids
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
     Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards
     Weather.ts          Weather director (follows shared schedule, lightning)

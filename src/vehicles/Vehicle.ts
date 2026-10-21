@@ -28,6 +28,8 @@ export class Vehicle {
   static waterAt: (x: number, z: number) => number | null = () => null;
   /** Balloon burner on (visual + lift). */
   burning = false;
+  /** A wild mount being broken in (G13): it stands its ground whatever the rider asks, and its body pitches and rolls by this much. */
+  buck: [number, number] | null = null;
 
   readonly spec: VehicleSpec;
   readonly rig: VehicleRig;
@@ -88,7 +90,7 @@ export class Vehicle {
       this.applyRemote(dt);
       return 0;
     }
-    const c = controls ?? { throttle: 0, steer: 0, handbrake: true, boost: false };
+    const c = controls && !this.buck ? controls : { throttle: 0, steer: 0, handbrake: true, boost: false };
     const sp = this.spec;
     if (sp.kind === 'balloon') return this.updateBalloon(dt, controls, colliders);
     let impact = 0;
@@ -285,7 +287,7 @@ export class Vehicle {
     const r = this.rig;
     r.root.position.copy(this.pos).setY(this.pos.y - this.spec.rideHeight);
     r.root.rotation.y = this.yaw;
-    r.body.rotation.set(-this.pitch, 0, this.roll);
+    r.body.rotation.set(-this.pitch - (this.buck?.[0] ?? 0), 0, this.roll + (this.buck?.[1] ?? 0));
     for (const w of r.wheels) w.rotation.x = this.wheelSpin;
     for (const a of r.animals) a.update(dt, Math.abs(this.forwardSpeed));
     const steerAngle = -this.steer * this.spec.maxSteer;
