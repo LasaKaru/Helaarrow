@@ -44,6 +44,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Dungchen drone', root: 110.0, scale: [0, 3, 5, 7, 10] },
   // The Margin: a whole-tone scale, unresolved, like a sentence left unfinished.
   { name: 'Whole-tone margin', root: 130.81, scale: [0, 2, 4, 6, 8, 10] },
+  // Bagan: the pat waing drum circle and the saung harp, a bright pentatonic over a temple-bell drone.
+  { name: 'Saung gauk', root: 138.59, scale: [0, 2, 4, 7, 9] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -66,6 +68,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   hanok: { name: 'Gayageum sanjo', root: 130.81, scale: [0, 2, 5, 7, 9] },
   // Vijithapura: a royal hewisi drum-and-horanewa procession tune.
   // Marginalia: a music box missing half its pins.
+  // Arimaddana: a hsaing waing ensemble — drum circle, gong circle and the sweet hne oboe.
+  burmese: { name: 'Hsaing waing', root: 146.83, scale: [0, 2, 4, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },
   // Dzongkhar: a dranyen lute dance.
   dzong: { name: 'Dranyen dance', root: 130.81, scale: [0, 2, 4, 7, 9] },

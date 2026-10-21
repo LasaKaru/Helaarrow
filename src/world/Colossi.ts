@@ -73,6 +73,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xe8eef2, armor: 0xc8321e, scale: 150, crown: 8 },
     { body: 0x2a3a5a, armor: 0xe8902a, scale: 125, crown: 12 },
   ],
+  [ZoneId.Bagan]: [
+    // A gilded chinthe-crowned guardian like the lions at the temple gates, and a red-lacquered ogre giant.
+    { body: 0xc8a040, armor: 0xc8321e, scale: 145, crown: 10 },
+    { body: 0x8a2a2a, armor: 0xe8c02a, scale: 125, crown: 7 },
+  ],
   [ZoneId.Margin]: [
     // A giant half-sketched in pencil, and one drawn only in red ink.
     { body: 0xd8d6d0, armor: 0x5a5a58, scale: 150, crown: 6 },

@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -58,6 +58,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'himal-1', zone: ZoneId.Himalaya, near: HIMAL.chorten, title: 'Sunwise', text: 'Walk around the chorten with the sun, and the prayers wind up tight. Walk against it, and they come undone.' },
   { id: 'himal-2', zone: ZoneId.Himalaya, near: HIMAL.dzong, title: 'The Sealed Scroll', text: 'I left a confession with the lamp-keepers and told them to give it only to the one I chose. I was a coward to the end.' },
   { id: 'himal-3', zone: ZoneId.Himalaya, near: HIMAL.crystal, title: 'Thin Air', text: 'Up here the air is too thin for arguments. I came to stop arguing with myself. It did not work.' },
+  // Bagan
+  { id: 'bagan-1', zone: ZoneId.Bagan, near: BAGAN.ananda, title: 'A Thousand Temples', text: 'A king here built a temple for every sin he wished to undo. They ran out of plain before he ran out of sins. I understood him too well.' },
+  { id: 'bagan-2', zone: ZoneId.Bagan, near: BAGAN.dhamma, title: 'The Needle', text: 'He swore no needle should pass between his bricks. I made my pages the same way — not one gap for the truth to slip through.' },
+  { id: 'bagan-3', zone: ZoneId.Bagan, near: BAGAN.popa, title: 'The Mountain of Spirits', text: 'They say the thirty-seven nats were all people once, who died badly and would not lie still. I think I would make a fine thirty-eighth.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

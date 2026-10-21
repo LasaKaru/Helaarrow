@@ -33,6 +33,7 @@ export const SI: Record<string, string> = {
   'Angkor Jungle': 'අංකෝර් වනාන්තරය',
   'The High Himalaya': 'උස් හිමාලය',
   'The Margin': 'ආන්තිකය',
+  'Bagan': 'බගාන්',
   'Entered': 'ඇතුළු වුණා:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'දුනුවායන් 4 දක්වා. සත්කාරකයා යක්ෂයන් පාලනය කරයි; ඔහු ඉවත් වුවහොත් වෙනත් ක්‍රීඩකයෙක් බාර ගනී.',

@@ -6,7 +6,7 @@ import { CODEX } from '../shared/codex';
 
 describe('eastern enemy families (F26)', () => {
   it('gives each eastern zone one family and leaves Lanka to the Sanni', () => {
-    for (const z of [ZoneId.Yamato, ZoneId.Joseon, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya]) expect(familyFor(z)).not.toBeNull();
+    for (const z of [ZoneId.Yamato, ZoneId.Joseon, ZoneId.SilkRoad, ZoneId.Angkor, ZoneId.Himalaya, ZoneId.Bagan]) expect(familyFor(z)).not.toBeNull();
     for (const z of [ZoneId.Meadows, ZoneId.Lanka, ZoneId.Anuradhapura, ZoneId.Margin]) expect(familyFor(z)).toBeNull();
     expect(new Set(FAMILIES.map((f) => f.zone)).size).toBe(FAMILIES.length);
     expect(new Set(FAMILIES.map((f) => f.trait)).size).toBe(FAMILIES.length);

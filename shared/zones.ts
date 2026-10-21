@@ -1,4 +1,4 @@
-import { ZoneId, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { ZoneId, BAGAN, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -233,6 +233,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     vehicles: [['horse', 10, -186, 0, 0xf4f2ec], ['balloon', -20, -170, 0, 0x1a1a1a], ['bike', 4, -180, 0, 0x2a2a2a], ['jeep', 18, -182, 0, 0x8a8a8a]],
     tint: {
       0: { paper: 0xf6f3ea, grassBase: 0x6a6a64, grassTip: 0x2a2a28, petalA: 0x1a1a1a, petalB: 0xb5121b, stone: 0xdedad2, fog: 0xf2efe6 },
+    },
+  },
+  [ZoneId.Bagan]: {
+    id: ZoneId.Bagan,
+    key: 'bagan',
+    name: 'Bagan',
+    subtitle: 'A thousand temples on the Irrawaddy',
+    blurb: 'A dry plain scattered with thousands of brick temples and gilded stupas: white Ananda and its golden spire, golden Shwezigon, the great brick pyramid of Dhammayangyi, Bupaya on the river bank, Mount Popa rising on the horizon — and the old royal city of Arimaddana.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-120, -110], [130, 120], [-60, 70]],
+    siteNames: ['Lacquer Kiln', 'Toddy Palm Grove', 'Ruined Stupa'],
+    boss: [BAGAN.field[0], BAGAN.field[1]],
+    bossName: 'Bilu Ma, the Ogress Warden',
+    pois: [['Ananda Temple', BAGAN.ananda[0], BAGAN.ananda[1]], ['Shwezigon Pagoda', BAGAN.shwezigon[0], BAGAN.shwezigon[1]], ['Dhammayangyi', BAGAN.dhamma[0], BAGAN.dhamma[1]], ['Thatbyinnyu', BAGAN.thatbyinnyu[0], BAGAN.thatbyinnyu[1]], ['Bupaya', BAGAN.bupaya[0], BAGAN.bupaya[1]], ['Mount Popa', BAGAN.popa[0], BAGAN.popa[1]], ['The Irrawaddy', BAGAN.riverX, 0], ['The Ogress’s Court', BAGAN.field[0], BAGAN.field[1]], ['Minnanthu', 330, 40], ['Myinkaba', -140, -210], ['Nyaung-U', -120, 320]],
+    vehicles: [['horse', 10, -186, 0, 0x8a6a4a], ['balloon', -20, -170, 0, 0xc8321e], ['balloon', 60, -150, 0, 0xe8c02a], ['bike', 4, -180, 0, 0x2a5aa8], ['sampan', -252, -72, 0, 0x6a4a2a]],
+    water: { level: BAGAN.waterLevel, x0: -310, x1: -170, z0: -480, z1: 480 },
+    tint: {
+      0: { grassBase: 0x8a8a4a, grassTip: 0x4a4a22, petalA: 0xe8a02a, petalB: 0xc8321e, stone: 0xc87a52, fog: 0xf0e2c8 },
     },
   },
 };

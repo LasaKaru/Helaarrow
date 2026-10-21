@@ -104,6 +104,8 @@ const WARDROBE: Record<CityStyle, { tops: string[]; lowers: string[]; legs: stri
   hanok: { tops: ['#f4f0e6', '#7ab8a0', '#e88aa0', '#f2c84a', '#4a6aa8', '#ffffff'], lowers: ['#c8321e', '#2a5aa8', '#f4f0e6', '#e8a0b8', '#3a7a5a'], legs: ['#f4f0e6', '#e8e0d0', '#3a3a3a'], capes: ['#c8321e', '#2a5aa8', '#f2c84a'], headgear: ['none', 'hat', 'none', 'none'] },
   // Vijithapura: white sarongs and osariya drapes, saffron, temple-flower pink and indigo; turbans for the courtiers.
   // Marginalia: half-drawn townsfolk in pencil greys and a single ink colour each.
+  // Arimaddana: longyi and htamein in checks and stripes, white eingyi jackets, gaung baung headcloths, thanaka on the cheeks.
+  burmese: { tops: ['#f4f0e6', '#e8c02a', '#2a8a5a', '#c8321e', '#8a2a5a', '#2a4a8a'], lowers: ['#2a5a3a', '#8a2a2a', '#3a3a6a', '#c8461e', '#5a3a6a', '#2a6a6a'], legs: ['#a96f45', '#8d5a3b', '#c98e62'], capes: ['#e8c02a', '#c8321e', '#f4f0e6'], headgear: ['none', 'hat', 'none', 'circlet'] },
   sketch: { tops: ['#f4f2ec', '#c8c6c0', '#8a8884', '#1a1a1a', '#b5121b', '#1e3bd6'], lowers: ['#2a2a2a', '#5a5a58', '#8a8884', '#c8c6c0', '#1a1a1a'], legs: ['#2a2a2a', '#5a5a58', '#f4f2ec'], capes: ['#1a1a1a', '#b5121b', '#8a8884'], headgear: ['none', 'hat', 'hood', 'none'] },
   // Dzongkhar: chuba robes in maroon and saffron, striped aprons, turquoise and coral, fur hats against the cold.
   dzong: { tops: ['#7a1a1a', '#e8902a', '#2a4a8a', '#f4f0e6', '#3a2a1a', '#c8321e'], lowers: ['#7a1a1a', '#3a2a1a', '#2a3a5a', '#5a4a3a', '#8a2a2a'], legs: ['#3a2a1a', '#2a2a2a', '#5a3a2a'], capes: ['#e8902a', '#2a8a9a', '#c8321e'], headgear: ['hat', 'hat', 'hood', 'none'] },

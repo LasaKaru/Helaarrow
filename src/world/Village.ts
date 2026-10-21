@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { burmeseStupa } from './zones/burmese';
 import { toonUnique } from '../render/Materials';
 import { villageHeight, type VillageDef } from '../../shared/terrain';
 import type { ZoneKit } from './zones/kit';
@@ -48,6 +49,26 @@ function aFrame(w: number, d: number, h: number): THREE.BufferGeometry {
  * and spots where villagers live their day.
  */
 export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
+  // Bagan villages (Act IX) are bamboo houses on stilts like the Khmer ones — with a nat shrine, a whitewashed stupa and toddy palms.
+  if (def.style === 'bagan') {
+    const info = buildVillage(k, { ...def, style: 'stilt' });
+    const y = villageHeight(def.key);
+    const white = k.palette.blend(toonUnique(0xf2ece0), 0xf2ece0, 'stone', 0.12);
+    const [sx, sz] = [def.x - def.r * 0.45, def.z + def.r * 0.4];
+    burmeseStupa(1.6, 2).forEach((g, i) => k.batch.add(g, i < 2 ? white : k.mats.gold, sx, y, sz));
+    k.colliders.add({ kind: 'cyl', x: sx, z: sz, r: 1.9, y0: y - 1, y1: y + 4 });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.4, d = def.r + 3 + (i % 2) * 4;
+      const px = def.x + Math.sin(a) * d, pz = def.z + Math.cos(a) * d, ph = 9 + (i % 3) * 1.5;
+      k.batch.add(new THREE.CylinderGeometry(0.18, 0.28, ph, 7), k.mats.wood, px, y + ph / 2, pz);
+      for (let f = 0; f < 7; f++) {
+        const fa = (f / 7) * Math.PI * 2;
+        k.batch.add(new THREE.ConeGeometry(0.28, 2.6, 4), k.mats.foliageDark, px + Math.sin(fa) * 1.1, y + ph + 0.1, pz + Math.cos(fa) * 1.1, Math.PI / 2 - 0.5, fa, 0);
+      }
+      k.colliders.add({ kind: 'cyl', x: px, z: pz, r: 0.3, y0: y - 1, y1: y + ph });
+    }
+    return { ...info, def };
+  }
   const y = villageHeight(def.key);
   const B = k.batch;
   const p = k.palette;

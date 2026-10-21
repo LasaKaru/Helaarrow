@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 
 export type StoryGoal =
@@ -84,7 +84,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -115,6 +115,12 @@ const GWAK = 'Minister Gwak';
 const S = 'The Scribe';
 const ANU = CITIES[ZoneId.Anuradhapura], SLK = CITIES[ZoneId.SilkRoad], KHM = CITIES[ZoneId.Angkor], HIM = CITIES[ZoneId.Himalaya];
 const [deskX, deskZ] = MARGIN.desk;
+const ARI = CITIES[ZoneId.Bagan];
+const [anandaX, anandaZ] = BAGAN.ananda;
+const [popaX, popaZ] = BAGAN.popa;
+const [courtX, courtZ] = BAGAN.field;
+const [shweX, shweZ] = BAGAN.shwezigon;
+const COPY = 'The Copyist';
 const [pageX, pageZ] = MARGIN.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
@@ -790,6 +796,61 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 2500, item: 'mat-ember' },
   },
+  // --- Act IX: the Thousand Temples ---------------------------------------------------------------------
+  {
+    id: 'thousand-temples', act: 9, numeral: 'CHAPTER', title: 'The Thousand Temples', zone: ZoneId.Bagan,
+    synopsis: 'A letter from Archivist Rhea: on the temple plain of Bagan, someone is copying the Scribe’s red ink onto the walls, and ogres in red lacquer masks have come out of the ruins.',
+    intro: { zone: ZoneId.Bagan, shots: [
+      { dur: 6, from: [anandaX + 120, 70, anandaZ - 120], to: [anandaX + 70, 40, anandaZ - 70], look: [anandaX, 14, anandaZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Scribe’s page is finished. But someone in Bagan has found his recipe, and is writing with it.' }] },
+      talk([{ speaker: 'Nanda', text: 'Every night something in a red lacquer mask walks Ananda’s corridors and scrapes the gold from the walls. It leaves red letters behind it.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to Bagan', goal: { kind: 'zone', zone: ZoneId.Bagan } },
+      { text: 'Talk to Ashin Nanda at Ananda Temple', goal: { kind: 'talk', npc: 'nanda' } },
+      { text: 'Hunt the masked ogre in Ananda’s corridors', goal: { kind: 'mission', id: 'bg-ananda' } },
+      { text: 'Find the royal city of Arimaddana', goal: { kind: 'reach', x: ARI.x, z: ARI.z, radius: 40 } },
+    ],
+    outro: { zone: ZoneId.Bagan, shots: [
+      talk([{ speaker: 'Nanda', text: 'The mask was lacquered in Myinkaba — but the red was not lacquer. It was his ink. Someone is making more masks.' }], 7),
+    ] },
+    reward: { shards: 2200, item: 'charm-lotus' },
+  },
+  {
+    id: 'red-lacquer', act: 9, numeral: 'CHAPTER', title: 'Red Lacquer', zone: ZoneId.Bagan,
+    synopsis: 'Daw Thiri of Myinkaba knows every lacquer recipe on the plain — and one that is not hers. The thirty-seven nats of Mount Popa remember every ink ever spilled, and someone wants them silenced.',
+    intro: { zone: ZoneId.Bagan, shots: [
+      talk([{ speaker: 'Daw Thiri', text: 'A stranger bought my best red and mixed something into it that smoked. He signed the bill “the Copyist”. Bring my bowls back and I will show you.' }], 7),
+    ] },
+    steps: [
+      { text: 'Talk to Daw Thiri in Myinkaba', goal: { kind: 'talk', npc: 'thiri' } },
+      { text: 'Recover the scattered lacquer bowls', goal: { kind: 'mission', id: 'bg-lacquer' } },
+      { text: 'Walk Zaw the Nat Medium to Mount Popa', goal: { kind: 'mission', id: 'bg-popa' } },
+      { text: 'Reach hero level 24', goal: { kind: 'level', level: 24 } },
+      { text: 'Hold Shwezigon as the Copyist’s ogres come for its gold', goal: { kind: 'trial', name: 'The Golden Bell', x: shweX, z: shweZ - 22, radius: 16, waves: [[10, 3, 2, 3], [10, 4, 3, 5], [8, 5, 4, 7], [6, 6, 6, 9]] } },
+    ],
+    outro: { zone: ZoneId.Bagan, shots: [
+      { dur: 6, from: [popaX + 50, 80, popaZ - 50], to: [popaX + 26, 66, popaZ - 26], look: [popaX, 54, popaZ], lines: [{ speaker: 'Zaw', text: 'The nats say the Copyist is no man at all. He is a page the Scribe tore out and threw away — a story that never got its last line.' }] },
+      talk([{ speaker: COPY, text: 'Thrown away! Every temple on this plain will be written in red, and then they will read me.' }], 6),
+    ] },
+    reward: { shards: 2300, item: 'charm-elephant' },
+  },
+  {
+    id: 'ogress-court', act: 9, numeral: 'CHAPTER', title: 'The Ogress’s Court', zone: ZoneId.Bagan,
+    synopsis: 'The Copyist has written the old ogress of the stories back to life and given her his ink. Bilu Ma holds court among the ruined stupas in the north of the plain.',
+    intro: { zone: ZoneId.Bagan, shots: [
+      { dur: 6, from: [courtX - 70, 40, courtZ - 70], to: [courtX - 40, 24, courtZ - 40], look: [courtX, 4, courtZ], lines: [{ speaker: COPY, text: 'She was a story mothers told to keep children home after dark. I gave her my ink and now she is true.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Then finish his page for him. Not in red — in black.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in Bagan', goal: { kind: 'missions', zone: ZoneId.Bagan, count: 3 } },
+      { text: 'Defeat Bilu Ma, the Ogress Warden', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Bagan, shots: [
+      { dur: 6, from: [anandaX + 60, 30, anandaZ - 50], to: [anandaX + 34, 18, anandaZ - 30], look: [anandaX, 12, anandaZ], lines: [{ speaker: COPY, text: 'You wrote the end of me. It is… not a bad ending. Quieter than I hoped.' }] },
+      talk([{ speaker: 'Nanda', text: 'The red letters are fading from the walls. By the next full moon the gilders will have the temples shining again.' }, { speaker: 'Archivist Rhea', text: 'Every torn-out page finds its way back eventually. I am glad this one found you.' }], 9),
+    ] },
+    reward: { shards: 2600, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -799,7 +860,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -813,7 +874,7 @@ export interface StoryProgress {
   choices?: Record<string, string>;
 }
 
-export const STORY_VERSION = 5;
+export const STORY_VERSION = 6;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -852,6 +913,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act VIII existed goes looking for the Scribe's past.
   if (r.v === 4 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'old-capital'), step: 0, count: 0, seen: false, id: 'old-capital' };
+  }
+  // A story finished before Act IX existed travels on to the temples of Bagan.
+  if (r.v === 5 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'thousand-temples'), step: 0, count: 0, seen: false, id: 'thousand-temples' };
   }
   const byId = typeof r.id === 'string' ? CHAPTERS.findIndex((c) => c.id === r.id) : -1;
   if (byId >= 0) chapter = byId;

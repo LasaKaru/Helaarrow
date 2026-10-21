@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -241,6 +241,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'silverOak', count: 50, canopy: 0x9aa05a, trunk: 0xd8d4c8, where: (x, z) => joseonDry(x, z) && Math.abs(x - JOSEON.riverX) < 120, scale: [0.7, 1.0] },
     { species: 'bush', count: 300, canopy: 0x8a5a2a, where: joseonDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Bagan]: [
+    // Toddy palms everywhere, tamarind and neem shade trees, and thorny scrub on the dry plain; nothing in the river.
+    { species: 'palm', count: 260, canopy: 0x3a5a2a, trunk: 0x6a5a44, where: baganDry, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'banyan', count: 50, canopy: 0x4a6a2a, trunk: 0x5a4a3a, where: baganDry, scale: [0.8, 1.2] },
+    { species: 'broadleaf', count: 90, canopy: 0x6a7a3a, trunk: 0x5a4a3a, where: baganDry, scale: [0.7, 1.1] },
+    { species: 'bush', count: 340, canopy: 0x8a7a3a, where: baganDry, scale: [0.4, 0.9] },
+  ],
   [ZoneId.Margin]: [
     // Ink trees near the middle, thinning to pencil scribbles toward the edge of the page.
     { species: 'inkTree', count: 70, canopy: 0x2a2a2a, trunk: 0x1a1a1a, where: (x, z) => Math.hypot(x, z) < 260, scale: [0.8, 1.4] },
@@ -281,6 +288,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
 function himalDry(x: number, z: number): boolean {
   const y = terrainHeight(x, z);
   return y > HIMAL.waterLevel + 3 && z < 300 && y < 60;
+}
+
+/** Bagan: dry plain off the river, clear of the great temples' courts and Mount Popa's cliffs. */
+function baganDry(x: number, z: number): boolean {
+  if (terrainHeight(x, z) < BAGAN.waterLevel + 2.5) return false;
+  for (const [cx, cz, r] of [[...BAGAN.ananda, 34], [...BAGAN.shwezigon, 30], [...BAGAN.dhamma, 38], [...BAGAN.thatbyinnyu, 28], [...BAGAN.field, 40], [...BAGAN.popa, 32]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
 }
 
 /** Angkor: dry land, off the lake and the moat. */

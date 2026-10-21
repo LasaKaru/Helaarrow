@@ -168,6 +168,9 @@ src/
     zones/margin.ts     The Margin: floating paper islands (cyl colliders on their tops), paper updrafts
                         (kit.updrafts → World.updraftAt → Player lift), the Scribe's Desk, the Blank
                         Page; kit.sketchAt → Palette.sketch fades the world to pencil toward the edge
+    zones/bagan.ts      Bagan (Act IX): Ananda, Shwezigon, Dhammayangyi, Thatbyinnyu, Bupaya, Mount Popa's
+                        monastery, the Ogress's court, ~200 seeded small temples, drifting hot-air balloons
+    zones/burmese.ts    Burmese shapes: bell stupa on terraces, tiered pyatthat roof, sikhara, chinthe lion
     Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe, stilt, stone, tent; paddies or fields, well,
                         water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules

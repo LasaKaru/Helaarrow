@@ -33,6 +33,7 @@ export const PT_BR: Record<string, string> = {
   'Angkor Jungle': 'Selva de Angkor',
   'The High Himalaya': 'O Alto Himalaia',
   'The Margin': 'A Margem',
+  'Bagan': 'Bagan',
   'Entered': 'Você entrou em',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Até 4 arqueiros. O anfitrião controla os Yakshas; se ele sair, outro jogador assume sem interrupção.',

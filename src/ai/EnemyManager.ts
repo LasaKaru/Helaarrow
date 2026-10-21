@@ -310,6 +310,8 @@ export class EnemyManager {
     }
     // A warded rival shrugs off part of every arrow (F31).
     if (e.warded && ink <= 3) dmg *= 0.7;
+    // Bilu hide, hardened on the stone they eat, turns body shots (F26, Act IX).
+    if (e.family?.trait === 'stonehide' && !head && ink <= 3) dmg *= FT.stonehide;
     // Sanni masks soak headshots until they shatter; unmasked Yakshas take extra damage.
     if (e.mask >= 0) {
       if (!e.maskBroken && head) {

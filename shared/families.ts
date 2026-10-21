@@ -9,7 +9,7 @@
 import { ZoneId } from './terrain';
 import { EnemyKind } from './rules';
 
-export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn';
+export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide';
 export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap';
 
 export interface FamilyDef {
@@ -56,6 +56,13 @@ export const FAMILIES: readonly FamilyDef[] = [
     lore: 'Serpent folk of the temple moats, hooded like cobras. Bring one low and it slips its skin and comes back.',
   },
   {
+    id: 'bilu', name: 'Bilu', zone: ZoneId.Bagan,
+    names: ['Bilu', 'Bilu Gyi', 'Bilu Spitter'],
+    looks: [[0x2a6a5a, 0xc8a040], [0x8a2a2a, 0xe8c02a], [0x3a3a7a, 0xd8b050]],
+    head: 'horns', trait: 'stonehide', traitText: 'Stone-fed hide: body shots do 25% less — aim for the head',
+    lore: 'The ogres of the old stories, with fangs, bulging eyes and gilded crowns, who eat anything — even stone. The temple guardians at every gate were set there against them.',
+  },
+  {
     id: 'migoi', name: 'Migoi', zone: ZoneId.Himalaya,
     names: ['Migoi', 'Elder Migoi', 'Snow Migoi'],
     looks: [[0xe8e4dc, 0x6a7a8a], [0xd0ccc4, 0x3a4a5a], [0xf2f0ea, 0x8a9aaa]],
@@ -86,4 +93,6 @@ export const FAMILY_TUNING = {
   shedAt: 0.3, shedTo: 0.6,
   /** Migoi: burns decay this much faster. */
   frostBurn: 2,
+  /** Bilu stonehide: share of damage body shots still do. */
+  stonehide: 0.75,
 } as const;

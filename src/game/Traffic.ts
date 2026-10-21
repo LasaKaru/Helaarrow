@@ -48,7 +48,7 @@ interface Mover extends Traveller {
 
 const PILGRIM: Partial<PlayerLook> = { top: '#f2efe6', skirt: '#f2efe6', legs: '#e8e4da' };
 /** Lands where saffron-robed monks walk the roads to the temples, and the colour of their robes. */
-export const MONK_ROBES: Partial<Record<CityStyle, string>> = { sinhala: '#e0861c', edo: '#3a3a3a', hanok: '#8a8478', khmer: '#e8a020', dzong: '#7a1f2a' };
+export const MONK_ROBES: Partial<Record<CityStyle, string>> = { sinhala: '#e0861c', edo: '#3a3a3a', hanok: '#8a8478', khmer: '#e8a020', dzong: '#7a1f2a', burmese: '#8a2a22' };
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();

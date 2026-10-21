@@ -33,6 +33,7 @@ export const JA: Record<string, string> = {
   'Angkor Jungle': 'アンコールの密林',
   'The High Himalaya': '高きヒマラヤ',
   'The Margin': '巻物の余白',
+  'Bagan': 'バガン',
   'Entered': '入った:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '最大4人の射手。ホストが夜叉を制御し、退出しても別のプレイヤーがシームレスに引き継ぎます。',

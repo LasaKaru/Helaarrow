@@ -108,6 +108,7 @@ const NAMES: Record<CityStyle, string[]> = {
   oasis: ['Gulnara', 'Timur', 'Aysha', 'Rustam', 'Zarina', 'Bakhtiyar'],
   khmer: ['Sophea', 'Vibol', 'Chantrea', 'Rithy', 'Bopha', 'Sokha'],
   dzong: ['Pema', 'Tashi', 'Dechen', 'Norbu', 'Yangchen', 'Dorji'],
+  burmese: ['Thiri', 'Aung', 'Mya', 'Kyaw', 'Hla', 'Zaw'],
   sketch: ['Ink', 'Quill', 'Smudge', 'Margin', 'Folio', 'Blot'],
 };
 

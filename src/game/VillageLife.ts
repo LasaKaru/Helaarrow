@@ -56,9 +56,9 @@ interface Game {
 }
 
 /** Villages dress like their region's city (same map as Villagers). */
-const STYLE: Record<string, CityStyle> = { gassho: 'edo', minka: 'edo', choga: 'hanok', giwa: 'hanok', gama: 'sinhala', yurt: 'oasis', adobe: 'oasis', stilt: 'khmer', stone: 'dzong', tent: 'dzong' };
+const STYLE: Record<string, CityStyle> = { gassho: 'edo', minka: 'edo', choga: 'hanok', giwa: 'hanok', gama: 'sinhala', yurt: 'oasis', adobe: 'oasis', stilt: 'khmer', stone: 'dzong', tent: 'dzong', bagan: 'burmese' };
 /** Paddy farmers wear wide straw hats here. */
-const HATS = new Set(['gassho', 'minka', 'choga', 'gama', 'stilt']);
+const HATS = new Set(['gassho', 'minka', 'choga', 'gama', 'stilt', 'bagan']);
 
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
