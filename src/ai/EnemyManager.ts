@@ -76,6 +76,8 @@ export class EnemyManager {
   static curse = curseEffects([]);
   /** New Game+ cycle of the campaign being played (F21). */
   static ngPlus = 0;
+  /** Ascension (G16): health, Warden health, speed and extra mask chance. */
+  static asc = { hp: 1, wardenHp: 1, speed: 1, mask: 0 };
   readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
@@ -114,11 +116,16 @@ export class EnemyManager {
     if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
     else if (mask !== undefined) e.setMask(mask);
     // Eastern families (F26) are their own demons: no Sanni masks unless a curse or a champion says so.
-    else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || (!e.family && Math.random() < this.maskChance))) e.setMask(Math.floor(Math.random() * MASKS.length));
+    else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || (!e.family && Math.random() < this.maskChance + EnemyManager.asc.mask))) e.setMask(Math.floor(Math.random() * MASKS.length));
     // New Game+ (F21): every cycle adds health (a little less for the Wardens, whose fights are long already).
     if (this.ctx.isAuthority && EnemyManager.ngPlus > 0) {
       e.maxHp *= 1 + (kind === EnemyKind.Warden ? 0.35 : 0.5) * EnemyManager.ngPlus;
       e.hp = e.maxHp;
+    }
+    if (this.ctx.isAuthority && (EnemyManager.asc.hp !== 1 || EnemyManager.asc.wardenHp !== 1)) {
+      e.maxHp *= kind === EnemyKind.Warden ? EnemyManager.asc.wardenHp : EnemyManager.asc.hp;
+      e.hp = e.maxHp;
+      e.speedMul *= EnemyManager.asc.speed;
     }
     if (this.ctx.isAuthority && kind !== EnemyKind.Warden && EnemyManager.curse.hp !== 1) {
       e.maxHp *= EnemyManager.curse.hp;

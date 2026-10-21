@@ -147,6 +147,7 @@ import { Hunting } from './Hunting';
 import { Taming } from './Taming';
 import { Territory } from './Territory';
 import { Rebuilding } from './Rebuilding';
+import { Ascension } from './Ascension';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
@@ -348,6 +349,7 @@ export class Game implements GameContext {
   taming!: Taming;
   territory!: Territory;
   rebuilding!: Rebuilding;
+  ascension!: Ascension;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -524,7 +526,16 @@ export class Game implements GameContext {
       onWeaponChange: (id) => this.onWeaponChange(id),
       onCrowLanding: (p) => this.onCrowLanding(p),
       onLanding: (i, p) => this.stealth?.landing(i, p) ?? false,
-      onDowned: () => this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last checkpoint…'),
+      onDowned: () => {
+        this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last checkpoint…');
+        // Ascension 10: falling with no one to revive you costs a tenth of your shards.
+        const loss = this.ascension?.mods().downedLoss ?? 0;
+        if (loss > 0 && this.remotes.size === 0 && this.inventory.shards > 0) {
+          const n = Math.ceil(this.inventory.shards * loss);
+          this.inventory.addShards(-n);
+          this.hud.toast(`The Scribe’s Test: −${n} ◆`);
+        }
+      },
       onMessage: (t) => this.hud.toast(t),
     });
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
@@ -754,6 +765,7 @@ export class Game implements GameContext {
       blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
       cleared: () => self.outposts.clearedIds(),
       lose: (id) => self.outposts.lose(id),
+      ascension: () => self.ascension.mods(),
       spawn: (kind, x, z, masked) => {
         const e = self.enemies.spawn(kind, x, z, -1);
         if (masked) e.setMask(Math.floor(Math.random() * MASKS.length));
@@ -938,6 +950,8 @@ export class Game implements GameContext {
     this.chases?.load(this.world.city);
     this.harbour?.load(this.zone.id === ZoneId.Lanka);
     this.restoration?.load(this.world.city);
+    this.ascension?.load(this.world.city);
+    this.applyAscension();
     if (this.restoration) this.refreshStats();
     this.checkpoint = null;
     this.stealth = new Stealth({
@@ -1653,6 +1667,25 @@ export class Game implements GameContext {
     });
     this.scene.add(this.restoration.group);
     this.restoration.load(this.world.city);
+    this.ascension = new Ascension({
+      playerPos: () => self.player.pos,
+      slot: () => self.slot,
+      eligible: () => storyComplete(self.story.progress) || self.ngPlus > 0,
+      campaign: () => self.siege.mode === 'campaign' && !self.customMap,
+      city: () => self.world.city,
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
+      toast: (t) => self.hud.toast(t),
+      banner: (a, b) => self.hud.showBanner(a, b, 4.5),
+      open: (el) => {
+        if (self.state === 'playing') self.pause();
+        self.menu.showCustom('journal', el);
+      },
+      close: () => self.resume(),
+      changed: () => self.applyAscension(),
+      sound: () => self.audio.ui(),
+    });
+    this.scene.add(this.ascension.group);
+    this.ascension.load(this.world.city);
     this.enemies.onAlarm = (e) => {
       this.tactics.onAlarm(e);
       this.notoriety.add('spotted');
@@ -1954,6 +1987,14 @@ export class Game implements GameContext {
   private setNgPlus(n: number): void {
     this.ngPlus = n;
     EnemyManager.ngPlus = n;
+    this.applyAscension();
+  }
+
+  /** Ascension (G16): push the rules in force into enemy scaling and the player's stats. */
+  applyAscension(): void {
+    const m = this.ascension?.mods();
+    EnemyManager.asc = m ? { hp: m.enemyHp, wardenHp: m.wardenHp, speed: m.enemySpeed, mask: m.maskChance } : { hp: 1, wardenHp: 1, speed: 1, mask: 0 };
+    if (this.player) this.refreshStats();
   }
 
   private loadSlot(slot: number): void {
@@ -2061,7 +2102,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
-    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? 1 + 0.25 * this.ngPlus : 1) * this.settings.damageScale, from, this.cam.yaw);
+    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage : 1) * this.settings.damageScale, from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
 
@@ -2329,6 +2370,8 @@ export class Game implements GameContext {
     this.chases?.load(this.world.city);
     this.harbour?.load(this.zone.id === ZoneId.Lanka);
     this.restoration?.load(this.world.city);
+    this.ascension?.load(this.world.city);
+    this.applyAscension();
     if (this.restoration) this.refreshStats();
     this.checkpoint = null;
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
@@ -3058,7 +3101,8 @@ export class Game implements GameContext {
     if (!this.tutorial.active) {
       for (const [m, n] of rollMaterials(e.kind, (e.mask ?? -1) >= 0, Math.random)) this.gainMaterial(m, n, e.pos);
     }
-    this.inventory.addShards(Math.round(([4, 15, 5, 150][e.kind] ?? 4) * (1 + 0.25 * (this.siege.mode === 'campaign' ? this.ngPlus : 0))));
+    this.inventory.addShards(Math.round(([4, 15, 5, 150][e.kind] ?? 4) * (1 + 0.25 * (this.siege.mode === 'campaign' ? this.ngPlus : 0)) * this.ascension.mods().reward));
+    if (e.kind === EnemyKind.Warden && this.authority) this.ascension.onWarden();
     this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
     this.missions.onEnemyDeath(e.kind, e.pos);
     this.champions.onDeath(e.id);
@@ -3227,7 +3271,7 @@ export class Game implements GameContext {
     if (this.restoration?.has('smithy')) p.stats.damage *= 1.1;
     // Story choices (F34): the Scribe's brush, kept or broken.
     const ce = choiceEffects(this.story?.progress.choices ?? {});
-    sk.inkRegen *= ce.inkRegen;
+    sk.inkRegen *= ce.inkRegen * (this.ascension?.mods().inkRegen ?? 1);
     sk.damage *= ce.damage;
     if (this.siege?.mode === 'endless') applyRunMods(sk, this.runBoons, this.siege.curses);
     else if (this.tower?.active) applyRunMods(sk, this.tower.boons, this.tower.curses);
@@ -4699,6 +4743,7 @@ export class Game implements GameContext {
   gainXp(amount: number): void {
     if (amount <= 0 || this.state === 'title' || this.tutorial.active) return;
     if (this.restedT > 0) amount = Math.round(amount * HOME.restedXp);
+    amount = Math.round(amount * (this.ascension?.mods().reward ?? 1));
     this.seasonPass.add(amount);
     const hero = this.settings.hero;
     const gained = this.progression.addXp(hero, amount);
@@ -4756,8 +4801,9 @@ export class Game implements GameContext {
     const eff = this.inventory.use(id);
     if (!eff) return;
     const p = this.player;
-    if (eff.heal) p.heal(eff.heal);
-    if (eff.ink) p.addInk(eff.ink);
+    const lean = this.ascension.mods().healMul;
+    if (eff.heal) p.heal(eff.heal * lean);
+    if (eff.ink) p.addInk(eff.ink * lean);
     if (eff.stamina) p.stamina = Math.min(p.maxStamina, p.stamina + eff.stamina);
     if (eff.shield) p.shield = Math.max(p.shield, eff.shield);
     this.audio.pickup();
@@ -5034,6 +5080,7 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.hunting.update(dt);
     if (this.state === 'playing') this.taming.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.rebuilding.update(dt);
+    if (this.state === 'playing') this.ascension.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
@@ -5397,6 +5444,7 @@ export class Game implements GameContext {
         ?? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt)
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
+        ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;

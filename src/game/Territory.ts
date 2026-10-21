@@ -17,6 +17,8 @@ export interface TerritoryHost {
   /** Freed camps in this land, and making one fall. */
   cleared(): string[];
   lose(id: string): boolean;
+  /** Ascension (G16): warband pace and whether every march strikes. */
+  ascension(): { warbandEvery: number; marchAlways: boolean };
   spawn(kind: EnemyKind, x: number, z: number, masked: boolean): number | null;
   alive(id: number): boolean;
   banner(title: string, sub: string): void;
@@ -86,7 +88,7 @@ export class Territory {
       }
       this.threat = null;
       // Only march on a camp you are around to hear about (not the first frame after loading a save).
-      const camp = this.march >= 0 ? threatFor(this.zone, march, this.host.cleared()) : null;
+      const camp = this.march >= 0 ? threatFor(this.zone, march, this.host.cleared(), this.host.ascension().marchAlways) : null;
       this.march = march;
       if (camp && this.host.authority) {
         this.threat = { camp, march, state: 'marching', wave: 0, ids: new Set() };
@@ -110,7 +112,7 @@ export class Territory {
     if (cur?.held && this.host.authority && this.patrol.size === 0) {
       this.patrolT -= dt;
       if (this.patrolT <= 0) {
-        this.patrolT = TERRITORY.patrolEvery;
+        this.patrolT = TERRITORY.patrolEvery * this.host.ascension().warbandEvery;
         this.sendWarband(campsFor(this.zone).length - cleared.length);
       }
     } else if (!cur?.held) this.patrolT = Math.max(this.patrolT, TERRITORY.patrolEvery * 0.5);

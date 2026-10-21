@@ -67,15 +67,16 @@ export function marchOf(day: number): number {
 /**
  * Which freed camp the Yakshas march on in march window `day` (see marchOf), if any. They strike more
  * often while they still hold land nearby, and prefer camps that border
- * their own. The same for every player in the same window.
+ * their own. The same for every player in the same window. `always`
+ * (Ascension 9) makes every window strike.
  */
-export function threatFor(zone: ZoneId, day: number, cleared: readonly string[]): CampDef | null {
+export function threatFor(zone: ZoneId, day: number, cleared: readonly string[], always = false): CampDef | null {
   const camps = campsFor(zone);
   const free = camps.filter((c) => cleared.includes(c.id));
   if (free.length === 0) return null;
   const held = camps.filter((c) => !cleared.includes(c.id));
   const chance = held.length ? Math.min(0.8, 0.35 + 0.15 * held.length) : 0.25;
-  if (hash(zone, day, 1) >= chance) return null;
+  if (!always && hash(zone, day, 1) >= chance) return null;
   // Weight free camps by how close the nearest held camp is.
   const weights = free.map((c) => {
     if (!held.length) return 1;
