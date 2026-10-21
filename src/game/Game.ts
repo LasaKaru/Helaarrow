@@ -146,6 +146,7 @@ import { Crafts } from './Crafts';
 import { Hunting } from './Hunting';
 import { Taming } from './Taming';
 import { Territory } from './Territory';
+import { Rebuilding } from './Rebuilding';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
 import { Tower } from './Tower';
@@ -346,6 +347,7 @@ export class Game implements GameContext {
   hunting!: Hunting;
   taming!: Taming;
   territory!: Territory;
+  rebuilding!: Rebuilding;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -911,6 +913,7 @@ export class Game implements GameContext {
     this.crafts?.load(this.zone.id);
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
+    this.rebuilding?.load();
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -1192,6 +1195,37 @@ export class Game implements GameContext {
     });
     this.scene.add(this.taming.group);
     this.taming.load(this.zone.id);
+    this.rebuilding = new Rebuilding({
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      villages: () => self.world.villages,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      day: () => dayIndex(self.time),
+      shards: () => self.inventory.shards,
+      spend: (n) => {
+        if (self.inventory.shards < n) return false;
+        self.inventory.addShards(-n);
+        return true;
+      },
+      addShards: (n) => self.inventory.addShards(n),
+      count: (id) => self.inventory.count(id),
+      add: (id, n) => self.inventory.add(id, n),
+      remove: (id, n) => { self.inventory.remove(id, n); },
+      heal: () => { self.player.health = self.player.maxHealth; self.player.stamina = self.player.maxStamina; },
+      refill: () => {
+        self.player.ink = self.player.maxInk;
+        for (const k of Object.keys(self.powers.cooldown) as (keyof typeof self.powers.cooldown)[]) if (k !== 'thunder') self.powers.cooldown[k] = 0;
+      },
+      toast: (t) => self.hud.toast(t),
+      banner: (a, b) => self.hud.showBanner(a, b, 3.5),
+      xp: (n) => self.gainXp(n),
+      sound: (k) => (k === 'build' ? self.audio.victory('discovery') : self.audio.pickup()),
+    });
+    this.scene.add(this.rebuilding.group);
+    this.rebuilding.load();
     this.scrolls = new Scrolls({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -2281,6 +2315,7 @@ export class Game implements GameContext {
     this.crafts?.load(this.zone.id);
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
+    this.rebuilding?.load();
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -3256,6 +3291,7 @@ export class Game implements GameContext {
       const kind = e.kind === EnemyKind.Warden ? 'boss' : e.kind === EnemyKind.Brute ? 'brute' : 'enemy';
       if (kind === 'boss' || near(e.pos.x, e.pos.z)) out.push({ kind, x: e.pos.x, z: e.pos.z });
     }
+    out.push(...this.rebuilding.lookout([...this.enemies.enemies.values()].filter((e) => e.alive && !near(e.pos.x, e.pos.z)).map((e) => ({ x: e.pos.x, z: e.pos.z }))));
     const threatened = this.territory.threatened();
     for (const o of this.outposts.markers()) {
       if (o.kind === 'shrine' && !near(o.x, o.z) && !this.stealth.syncedHere) continue;
@@ -4997,6 +5033,7 @@ export class Game implements GameContext {
     if (this.state === 'playing') this.crafts.update(dt);
     if (this.state === 'playing') this.hunting.update(dt);
     if (this.state === 'playing') this.taming.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.rebuilding.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
@@ -5359,6 +5396,7 @@ export class Game implements GameContext {
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt)
+        ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;

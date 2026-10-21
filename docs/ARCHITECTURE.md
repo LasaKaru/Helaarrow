@@ -63,6 +63,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   hunting.ts            Hunting (G12): quarry, zone grounds, seeded daily trails that walk round obstacles, wind, hearing and scent, spoils
   taming.ts             Taming (G13): wild herds and coats, soothe and ride times, the buck balance step, mount names, stable parsing, tamed vehicle ids that carry owner, kind and coat
   territory.ts          Yaksha territory (G14): territory of a point (nearest camp, city at peace), march windows, which freed camp is attacked, warband size, price multipliers
+  villagebuild.ts       Village rebuilding (G15): the four projects, costs and perks, site spots, shortfall, daily use, save parsing
   champions.ts          Bounty champions: zone, mask, gift (summoner / regen), lair, reward
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
@@ -283,6 +284,7 @@ src/
     Hunting.ts          Hunting (G12): instanced prints pulled over the grass, signs, quarry models, spooking and fleeing, boar charges, Arrows.prey hit test, dressing a kill
     Taming.ts           Taming (G13): wild horse and elephant herds, soothing, breaking in with Vehicle.buck, the saved stable, whistling a mount; VehicleManager.addTamed builds other players' mounts from their ids
     Territory.ts        Yaksha territory (G14): border crossings, warbands in Yaksha land, the counterattack waves and losing a camp (Outposts.lose), the price multiplier the shop applies
+    Rebuilding.ts       Village rebuilding (G15): construction sites and finished buildings with colliders, workers in a Figures batch, daily perks, the watchtower lookout markers, the feast
     Champions.ts        Champion spawning near its lair, summoning / regeneration, weekly bounty
     Shrines.ts          Puzzle shrines at runtime: melody playback, arrow-hit rules per kind, solved state, rewards
     Weather.ts          Weather director (follows shared schedule, lightning)
