@@ -137,6 +137,8 @@ src/
     GpuInkPost.ts       The ink pass in TSL for the optional WebGPU renderer (F48)
     Lod.ts              View LOD (G24): the camera position and frame count the game sets each frame; cloth
                         LOD for capes and banners; character shadow/detail/cull distances from the preset
+    dispose.ts          disposeTree(): free a removed subtree's geometries and materials (G25: zone changes no longer leak)
+    merge.ts            mergeStatic(): a group's static leaf meshes merged per material (G25: road carts)
     PropCull.ts         Distance culling (G24): small static props mesh by mesh, carts, animals and vehicles as
                         wholes, moved to a render layer the cameras skip (game code keeps `visible`)
     GpuExtras.ts        WebGPU-only extras (G22): the sky dome and ink clouds as node materials, the TSL grass field over a baked height/mask map, foliage sway and snow-cap colour nodes
@@ -356,6 +358,7 @@ src/
     CloudSaves.ts       Steam Cloud save sync (push after save, pull newer at boot, tombstones)
     Telemetry.ts        Local error log + opt-in crash reports and analytics
   ui/
+    fonts.ts            fontsFor()/allFonts(): the CJK font stylesheets load per language, or for the picker (G25)
     TouchControls.ts    On-screen stick, look drag and thumb buttons feeding Input (F47)
     Hud.ts, Menu.ts     HUD (reference layout) and all menus (title, zones, co-op,
     styles.css, dom.ts  heroes & wardrobe, settings, controls rebinding, pause, end)

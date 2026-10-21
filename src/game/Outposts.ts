@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { Banner } from '../world/Banner';
 import { toon } from '../render/Materials';
 import { EnemyKind } from '../../shared/rules';
@@ -72,8 +73,10 @@ export class Outposts {
   }
 
   clear(): void {
-    for (const c of this.camps) this.group.remove(c.group);
-    for (const s of this.shrines) this.group.remove(s.group);
+    for (const o of [...this.camps, ...this.shrines]) {
+      this.group.remove(o.group);
+      disposeTree(o.group);
+    }
     this.camps = [];
     this.shrines = [];
   }

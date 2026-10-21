@@ -1,3 +1,4 @@
+import { allFonts } from './fonts';
 import { DECK_PROFILE, FRAME_CAPS } from '../../shared/deck';
 import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
@@ -534,6 +535,8 @@ export class Menu {
 
   private settingsScreen(): HTMLElement {
     const s = this.settings;
+    // The language picker names every language in its own script (G25: CJK fonts load on demand).
+    void allFonts();
     const changed = (): void => this.actions.settingsChanged();
     const slider = (label: string, key: keyof Settings, min: number, max: number, step: number): HTMLElement => {
       const val = h('span', { class: 'val' });

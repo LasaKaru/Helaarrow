@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { LORE_ZONE_BONUS, loreFor, loreSpot, type LorePage } from '../../shared/lore';
 import type { ZoneId } from '../../shared/terrain';
 
@@ -40,7 +41,10 @@ export class LorePages {
   constructor(private readonly host: LoreHost) {}
 
   load(zone: ZoneId): void {
-    for (const p of this.placed) this.group.remove(p.group);
+    for (const p of this.placed) {
+      this.group.remove(p.group);
+      disposeTree(p.group);
+    }
     this.placed = [];
     this.zone = zone;
     for (const page of loreFor(zone)) {
@@ -84,6 +88,7 @@ export class LorePages {
   private pick(i: number): void {
     const pl = this.placed[i];
     this.group.remove(pl.group);
+    disposeTree(pl.group);
     this.placed.splice(i, 1);
     if (!this.host.collect(pl.page)) return;
     this.host.chime();

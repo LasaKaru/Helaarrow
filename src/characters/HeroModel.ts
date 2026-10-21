@@ -257,6 +257,7 @@ export class HeroModel {
     disposeOwnedGeometry(this.rig.root);
     this.cape.mesh.geometry.dispose();
     this.cape.material.dispose();
+    (this.string.material as THREE.Material).dispose();
     for (const m of Object.values(this.mats)) m.dispose();
   }
 

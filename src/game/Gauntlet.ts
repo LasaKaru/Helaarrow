@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { MARGIN, terrainHeight, ZoneId } from '../../shared/terrain';
 import { GAUNTLET, GAUNTLET_ORDER, gauntletScore } from '../../shared/gauntlet';
 import { ZONES } from '../../shared/zones';
@@ -48,7 +49,10 @@ export class Gauntlet {
 
   load(zone: ZoneId): void {
     this.stop(null);
-    for (const o of [...this.group.children]) this.group.remove(o);
+    for (const o of [...this.group.children]) {
+      this.group.remove(o);
+      disposeTree(o);
+    }
     if (zone !== ZoneId.Margin) return;
     const [x, z] = Gauntlet.potAt(), g = terrainHeight(x, z);
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 1.2, 14), new THREE.MeshToonMaterial({ color: 0x161616 }));

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { terrainHeight, ZoneId } from '../../shared/terrain';
 import { TOWER, floorScore, towerBoons, towerFloor, type TowerFloor } from '../../shared/tower';
 import { CURSES, curseEffects, scoreMultiplier, type BoonDef, type CurseDef } from '../../shared/modifiers';
@@ -93,7 +94,10 @@ export class Tower {
 
   load(zone: ZoneId): void {
     this.stop(null);
-    for (const o of [...this.group.children]) this.group.remove(o);
+    for (const o of [...this.group.children]) {
+      this.group.remove(o);
+      disposeTree(o);
+    }
     this.rings = [];
     if (zone !== ZoneId.Margin) return;
     const [x, z] = Tower.stoneAt(), g = terrainHeight(x, z);

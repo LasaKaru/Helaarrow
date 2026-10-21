@@ -36,6 +36,7 @@ import { Menu } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
+import { fontsFor } from '../ui/fonts';
 import { PropCull } from '../render/PropCull';
 import { LOD } from '../render/Lod';
 import { saveSettings, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
@@ -454,6 +455,8 @@ export class Game implements GameContext {
     // WebGPURenderer shares the API the game uses (size, pixel ratio, shadows, render targets, animation loop).
     this.renderer = gpu ? (gpu.renderer as unknown as THREE.WebGLRenderer) : new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.gpu = !!gpu;
+    // Checking each shader for errors makes the driver finish every compile on the spot, one by one (G25): development only.
+    if (!gpu) this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * settings.renderScale);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -2346,12 +2349,35 @@ export class Game implements GameContext {
     }
     this.finishZone(world);
     this.loadingScreen.progress(1, 'Unrolling the map');
+    await this.warmShaders();
     await nextFrame();
     this.zoneMap();
     this.loading = false;
     this.last = performance.now();
     this.loadingScreen.hide();
   }
+
+  /**
+   * Compile every shader the scene needs before it is shown (G25), in
+   * parallel where the browser supports it, so the first frames of a new
+   * land don't stall one compile at a time. Behind the boot and loading
+   * screens; the WebGPU path compiles its own pipelines.
+   */
+  async warmShaders(): Promise<void> {
+    if (this.gpu) return;
+    // No frames meanwhile: a render would compile what's missing synchronously after all.
+    this.warming = true;
+    try {
+      await this.renderer.compileAsync(this.scene, this.cam.camera);
+    } catch {
+      /* the first frame compiles whatever is left */
+    } finally {
+      this.warming = false;
+      this.last = performance.now();
+    }
+  }
+
+  private warming = false;
 
   private beginZone(id: ZoneId): World {
     if (this.wildlife) {
@@ -3399,6 +3425,7 @@ export class Game implements GameContext {
     document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
     document.body.classList.toggle('readable-font', s.readableFont);
     setLanguage(s.language);
+    void fontsFor(s.language);
     document.body.classList.toggle('reduced-motion', s.reducedMotion);
     this.post.material.uniforms.uCvd.value = ['off', 'protanopia', 'deuteranopia', 'tritanopia'].indexOf(s.colorBlind);
     this.input.toggles.clear();
@@ -5052,6 +5079,7 @@ export class Game implements GameContext {
   }
 
   private frame(): void {
+    if (this.warming) return;
     const now = performance.now();
     // Frame-rate cap (G24): skip display refreshes until the next frame is due.
     const due = paceFrame(now, this.nextFrame, this.settings.frameCap);

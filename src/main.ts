@@ -4,10 +4,6 @@ import '@fontsource/noto-sans-sinhala/400.css';
 import '@fontsource/noto-sans-tamil/400.css';
 import '@fontsource/noto-sans-devanagari/400.css';
 import '@fontsource/noto-sans/400.css';
-import '@fontsource/noto-sans-sc/400.css';
-import '@fontsource/noto-sans-tc/400.css';
-import '@fontsource/noto-sans-jp/400.css';
-import '@fontsource/noto-sans-kr/400.css';
 import '@fontsource/noto-sans-thai/400.css';
 import './ui/styles.css';
 import { Game } from './game/Game';
@@ -16,6 +12,7 @@ import { DECK_PROFILE, looksLikeDeck } from '../shared/deck';
 import { native } from './platform/Native';
 import { loadLanguage, setLanguage } from './i18n';
 import { Telemetry } from './platform/Telemetry';
+import { fontsFor } from './ui/fonts';
 
 function webgl2Available(): boolean {
   try {
@@ -55,12 +52,14 @@ async function boot(): Promise<void> {
   telemetry.analytics = settings.shareAnalytics;
   telemetry.install();
   // Only the chosen language's text is downloaded, before the first menu is built.
-  await loadLanguage(settings.language);
+  await Promise.all([loadLanguage(settings.language), fontsFor(settings.language)]);
   setLanguage(settings.language);
   // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.
   const want = new URLSearchParams(location.search).get('renderer') ?? settings.renderer;
   const gpu = want === 'webgpu' || want === 'webgpu-gl' ? await (await import('./render/gpu')).createGpu(want === 'webgpu-gl') : null;
   const game = new Game(app, settings, telemetry, gpu);
+  // Shaders compile behind the boot screen instead of stalling the first frames (G25).
+  await game.warmShaders();
   if (deck) game.toast('Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)');
   // Expose for debugging and automated smoke tests.
   (window as unknown as { helarrow: Game }).helarrow = game;

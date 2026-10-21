@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { terrainHeight, type ZoneId } from '../../shared/terrain';
 import { EnemyKind } from '../../shared/rules';
 import { RULE_TEXT, SCROLLS, SCROLL_RADIUS, STAR_REWARDS, scrollStars, type ScrollLevel } from '../../shared/scrolls';
@@ -58,7 +59,10 @@ export class Scrolls {
 
   load(zone: ZoneId): void {
     this.stop(null);
-    for (const o of [...this.group.children]) this.group.remove(o);
+    for (const o of [...this.group.children]) {
+      this.group.remove(o);
+      disposeTree(o);
+    }
     this.levels = SCROLLS.filter((s) => s.zone === zone);
     for (const lv of this.levels) {
       const [x, z] = lv.at, g = terrainHeight(x, z);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { HOME, homePoint, parseHome, type HomeState } from '../../shared/home';
 import { LORE } from '../../shared/lore';
 import { ZONES } from '../../shared/zones';
@@ -65,7 +66,10 @@ export class Home {
   load(zone: ZoneId): void {
     for (const c of this.colls) this.host.colliders().remove(c);
     this.colls = [];
-    for (const o of [...this.group.children]) this.group.remove(o);
+    for (const o of [...this.group.children]) {
+      this.group.remove(o);
+      disposeTree(o);
+    }
     this.dynamic = new THREE.Group();
     if (zone !== HOME.zone) return;
     this.build();

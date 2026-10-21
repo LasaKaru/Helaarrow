@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { toon } from '../render/Materials';
 import { EnemyKind } from '../../shared/rules';
 import { CURSES } from '../../shared/modifiers';
@@ -77,7 +78,10 @@ export class Vault {
     this.leave(false);
     this.zone = zone;
     this.loadSave();
-    if (this.portal) this.group.remove(this.portal);
+    if (this.portal) {
+      this.group.remove(this.portal);
+      disposeTree(this.portal);
+    }
     this.portal = null;
     const day = vaultFor(zone, this.host.today());
     // Step out from the landmark until the portal has clear ground around it.

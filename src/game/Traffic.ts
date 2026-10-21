@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HorseModel } from '../characters/HorseModel';
 import { OxModel } from '../characters/OxModel';
 import { toonUnique } from '../render/Materials';
+import { mergeStatic } from '../render/merge';
 import { Figures, lowerShape } from './Figures';
 import { FLEE_RADIUS, civilianLook, outFraction, rng } from '../../shared/civilians';
 import { RoadTrack, hash01 } from '../../shared/tracks';
@@ -214,6 +215,9 @@ export class Traffic {
       ox.root.position.set(0, 0, 2.55);
       group.add(ox.root);
       rig.ox = ox;
+      // The cart body and each wheel are a few meshes, not a few dozen (G25).
+      mergeStatic(group, this.geos);
+      for (const w of rig.wheels) mergeStatic(w, this.geos);
     } else if (kind === 'rider') {
       const h = new HorseModel({ coat: coats[i % coats.length], mane: 0x1a1210, tack: 'saddle', tackColor: 0x4a2a18 });
       group.add(h.root);

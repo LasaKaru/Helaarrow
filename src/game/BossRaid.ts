@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import { AFFIXES, FEATURED, RAID, addThresholds, featuredRaid, gongAt, raidHp, raidName, raidSchedule, raidWave, sigilsFor, type AffixId } from '../../shared/bossraid';
 import { ZONES } from '../../shared/zones';
 import { weekIndex } from '../../shared/challenges';
@@ -76,7 +77,10 @@ export class BossRaid {
 
   load(zone: ZoneId): void {
     this.run = null;
-    for (const o of [...this.group.children]) this.group.remove(o);
+    for (const o of [...this.group.children]) {
+      this.group.remove(o);
+      disposeTree(o);
+    }
     const [x, z] = gongAt(zone);
     const y = this.host.groundAt(x, z);
     const wood = new THREE.MeshToonMaterial({ color: 0x4a2e1e });

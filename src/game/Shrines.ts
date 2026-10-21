@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import type { ZoneId } from '../../shared/terrain';
 import { INK_COLORS, shrineCount, shrineSpot, shrineTablet, shrinesIn, type ShrineDef } from '../../shared/shrines';
 import { groundRange } from '../world/zones/plinth';
@@ -51,7 +52,10 @@ export class Shrines {
   }
 
   load(zone: ZoneId): void {
-    for (const o of [...this.group.children]) this.group.remove(o);
+    for (const o of [...this.group.children]) {
+      this.group.remove(o);
+      disposeTree(o);
+    }
     this.live = shrinesIn(zone).map((def) => {
       const { hi } = groundRange(def.at[0], def.at[1] - 3, 11, 11, 0);
       const top = hi + 0.4;

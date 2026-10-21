@@ -26,8 +26,9 @@ function cached(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeom
  */
 export function disposeOwnedGeometry(root: THREE.Object3D): void {
   root.traverse((o) => {
+    // Meshes and lines (the bowstring) own their geometry unless it comes from the shared part cache.
     const mesh = o as THREE.Mesh;
-    if (mesh.isMesh && !shared.has(mesh.geometry)) mesh.geometry.dispose();
+    if ((mesh.isMesh || (o as THREE.Line).isLine) && !shared.has(mesh.geometry)) mesh.geometry.dispose();
   });
 }
 

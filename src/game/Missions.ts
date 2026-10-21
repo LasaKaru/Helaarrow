@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeTree } from '../render/dispose';
 import type { Festivals } from './Festivals';
 import { MISSIONS, type MissionDef, type NpcDef } from '../../shared/missions';
 import { ITEMS } from '../../shared/items';
@@ -438,8 +439,10 @@ export class Missions {
 
   private cleanup(run: Runtime): void {
     if (isFestival(run.def.type) && this.host.festival.kind === run.def.type) this.host.festival.stop();
-    for (const o of run.objects) this.group.remove(o);
-    for (const r of run.relics) this.group.remove(r);
+    for (const o of [...run.objects, ...run.relics]) {
+      this.group.remove(o);
+      disposeTree(o);
+    }
     run.objects = [];
     run.relics = [];
     for (const s of run.case?.suspects ?? []) {
@@ -862,6 +865,7 @@ export class Missions {
       n.model.removeFrom(this.group);
       n.model.dispose();
       this.group.remove(n.marker);
+      disposeTree(n.marker);
     }
     this.npcs = [];
     this.activeId = null;
