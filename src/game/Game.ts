@@ -152,6 +152,7 @@ import { Vault } from './Vault';
 import { Trading } from './Trading';
 import { GuildHall } from './GuildHall';
 import { PhotoContest } from './PhotoContest';
+import { Disasters } from './Disasters';
 import { dayIndex as calendarDay, weekIndex } from '../../shared/challenges';
 import { Scrolls } from './Scrolls';
 import { Gauntlet } from './Gauntlet';
@@ -359,6 +360,10 @@ export class Game implements GameContext {
   trading!: Trading;
   guildHall!: GuildHall;
   photoContest!: PhotoContest;
+  disasters!: Disasters;
+  /** Extra arrow wind from a sandstorm (G21), added on top of the weather's, and the weather a disaster forces. */
+  private readonly disasterWind = new THREE.Vector3();
+  private disasterWeather: WeatherKind | null = null;
   scrolls!: Scrolls;
   gauntlet!: Gauntlet;
   tower!: Tower;
@@ -936,6 +941,7 @@ export class Game implements GameContext {
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
     this.vault?.load(this.zone.id);
+    this.disasters?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -1289,6 +1295,33 @@ export class Game implements GameContext {
     });
     this.scene.add(this.vault.group);
     this.vault.load(this.zone.id);
+    this.disasters = new Disasters({
+      active: () => self.state === 'playing' && self.authority && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.siege.phase === 'explore'
+        && !self.events?.active && !self.bossRaid?.active && !self.missions.active && !self.vault?.active && !self.tower.active && !self.gauntlet.active,
+      playerPos: () => self.player.pos,
+      playerYaw: () => self.player.yaw,
+      heightAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      enemiesNear: (p, r) => [...self.enemies.enemies.values()].filter((e) => e.alive && e.pos.distanceTo(p) < r).map((e) => ({ id: e.id, pos: e.pos })),
+      damageEnemy: (id, dmg, dir) => self.damageEnemy(id, dmg, 0, false, dir),
+      spawn: (kind, x, z) => self.enemies.spawn(kind, x, z, -1).id,
+      alive: (id) => self.enemies.enemies.get(id)?.alive ?? false,
+      weather: (kind) => { self.disasterWeather = kind; },
+      wind: (x, z) => self.disasterWind.set(x, 0, z),
+      shake: (a) => self.shake(a),
+      get audio() { return self.audio; },
+      get effects() { return self.effects; },
+      toast: (t) => self.hud.toast(t),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      reward: (n) => {
+        self.inventory.addShards(n);
+        self.gainXp(120);
+        self.audio.victory('discovery');
+      },
+    });
+    this.scene.add(this.disasters.group);
+    this.disasters.load(this.zone.id);
     this.scrolls = new Scrolls({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -2471,6 +2504,7 @@ export class Game implements GameContext {
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
     this.vault?.load(this.zone.id);
+    this.disasters?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
     this.gauntlet?.load(this.zone.id);
     this.tower?.load(this.zone.id);
@@ -2955,6 +2989,7 @@ export class Game implements GameContext {
     if (!i.local) return;
     this.festivals.inkImpact(i.pos, i.ink);
     this.archery.onImpact(i.pos);
+    this.disasters.onImpact(i.pos, i.ink);
     this.shrines.onImpact(i.pos, i.ink);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
@@ -5112,6 +5147,7 @@ export class Game implements GameContext {
     if (this.streamWeather && this.time > this.streamWeather.until) this.streamWeather = null;
     this.weather.override = this.photo.active ? this.photo.look.weather : this.tutorial.active ? 'clear'
       : this.streamWeather ? this.streamWeather.kind
+      : this.disasterWeather ? this.disasterWeather
       : this.activeCurses().includes('tempest') ? 'storm' : null;
     this.updateSeason(realDt, playing && !this.photo.active);
     this.weather.update(realDt, playing && !this.photo.active);
@@ -5127,6 +5163,7 @@ export class Game implements GameContext {
     this.hud.setOmens(curses.length ? `${curses.map((id) => CURSES.find((c) => c.id === id)?.icon ?? '').join(' ')} ×${scoreMultiplier(curses).toFixed(2)}` : null,
       curses.map((id) => CURSES.find((c) => c.id === id)?.name).join(', '));
     this.weather.arrowWind(Arrows.wind);
+    Arrows.wind.add(this.disasterWind);
     this.audio.setWeather(wx.rain, wx.wind);
     const wd = this.weather.def;
     this.hud.setWeather(this.weather.kind === 'clear' && wx.rain + wx.mist + wx.dust < 0.05 ? null : wd.icon, wd.name, wd.effects);
@@ -5202,6 +5239,7 @@ export class Game implements GameContext {
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.rebuilding.update(dt);
     if (this.state === 'playing') this.ascension.update(dt);
     if (this.state === 'playing') this.vault.update(dt);
+    if (this.state === 'playing') this.disasters.update(dt);
     this.trading.update(dt);
     if (this.state === 'playing') this.scrolls.update(dt);
     if (this.state === 'playing') this.gauntlet.update(dt);
@@ -5792,7 +5830,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.taming.objective() ?? this.vault.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
+    const contest = this.taming.objective() ?? this.vault.objective() ?? this.disasters.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
     if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
