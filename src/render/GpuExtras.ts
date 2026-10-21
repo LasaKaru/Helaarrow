@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Line2NodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { Line2 as GpuLine2 } from 'three/addons/lines/webgpu/Line2.js';
+import { LineSegments2 as GpuLineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { grassDensity, terrainHeight, PLAY_RADIUS } from '../../shared/terrain';
 import { rng } from '../core/math';
 import { SNOW_COVER } from './Snow';
@@ -68,11 +69,12 @@ export class GpuExtras {
     const swaps: [THREE.Object3D, THREE.Object3D][] = [];
     sky.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if ((mesh.material as THREE.ShaderMaterial)?.isShaderMaterial && !(o as { isLine2?: boolean }).isLine2) {
+      const fat = (o as { isLineSegments2?: boolean }).isLineSegments2;
+      if ((mesh.material as THREE.ShaderMaterial)?.isShaderMaterial && !fat) {
         const m = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
         m.colorNode = mix(bottom, top, smoothstep(-0.05, 0.6, normalize(positionLocal).y));
         mesh.material = m;
-      } else if ((o as { isLine2?: boolean }).isLine2) {
+      } else if (fat) {
         const old = (o as THREE.Mesh).material as THREE.Material & { color: THREE.Color; linewidth: number; opacity: number };
         let nm = lineFor.get(old);
         if (!nm) {
@@ -82,7 +84,7 @@ export class GpuExtras {
           lineFor.set(old, nm);
           this.lineMats.push(nm);
         }
-        const l = new GpuLine2((o as THREE.Mesh).geometry as never, nm);
+        const l = (o as { isLine2?: boolean }).isLine2 ? new GpuLine2((o as THREE.Mesh).geometry as never, nm) : new GpuLineSegments2((o as THREE.Mesh).geometry as never, nm);
         l.position.copy(o.position);
         l.rotation.copy(o.rotation);
         l.scale.copy(o.scale);

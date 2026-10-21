@@ -4,6 +4,7 @@ import { terrainHeight, ZoneId, PLAY_RADIUS } from '../../shared/terrain';
 import { toonUnique, flat } from '../render/Materials';
 import { rng, TAU } from '../core/math';
 import type { GameContext } from '../game/context';
+import { hypot } from '../../shared/fastmath';
 
 export type Species = 'elephant' | 'peacock' | 'monkey' | 'leopard' | 'camel' | 'deer' | 'egret' | 'eagle' | 'yak';
 
@@ -267,7 +268,7 @@ export class Wildlife {
         a.yaw += Math.atan2(Math.sin(want - a.yaw), Math.cos(want - a.yaw)) * Math.min(1, dt * 4);
         a.pos.x += Math.sin(a.yaw) * a.speed * dt;
         a.pos.z += Math.cos(a.yaw) * a.speed * dt;
-        const rr = Math.hypot(a.pos.x, a.pos.z);
+        const rr = hypot(a.pos.x, a.pos.z);
         if (rr > PLAY_RADIUS) a.pos.multiplyScalar(PLAY_RADIUS / rr);
         this.ctx.world.colliders.resolve(a.pos, a.species === 'elephant' ? 1.5 : 0.4, 2);
       }

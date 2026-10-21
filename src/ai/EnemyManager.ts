@@ -12,6 +12,7 @@ import type { GameContext, TargetInfo } from '../game/context';
 import { segmentCapsule, segmentSphere, clamp, damp } from '../core/math';
 import { ALARM_RADIUS, ALERT_DECAY, LOSE_TIME, SIGHT_RANGE, SPRINT_HEAR, detectRate, facingCos } from '../../shared/stealth';
 import { toon } from '../render/Materials';
+import { hypot } from '../../shared/fastmath';
 
 export interface DeathInfo {
   enemy: Yaksha;
@@ -205,7 +206,7 @@ export class EnemyManager {
   private lineOfSight(e: Yaksha, to: THREE.Vector3): boolean {
     const eyeY = e.pos.y + 1.7 * e.def.scale;
     const dx = to.x - e.pos.x, dy = to.y + 1.2 - eyeY, dz = to.z - e.pos.z;
-    const d = Math.hypot(dx, dz);
+    const d = hypot(dx, dz);
     const n = Math.min(30, Math.floor(d / 1.4));
     const p = new THREE.Vector3();
     for (let i = 1; i < n; i++) {
@@ -235,7 +236,7 @@ export class EnemyManager {
       // Walk the beat, pausing briefly at each waypoint.
       const wp = e.route[e.routeI % e.route.length];
       if (e.pauseT > 0) e.pauseT -= dt;
-      else if (Math.hypot(wp.x - e.pos.x, wp.z - e.pos.z) < 1.2) {
+      else if (hypot(wp.x - e.pos.x, wp.z - e.pos.z) < 1.2) {
         e.routeI++;
         e.pauseT = 0.8 + Math.random() * 1.6;
       } else {
@@ -244,7 +245,7 @@ export class EnemyManager {
       }
     } else {
       if (e.pauseT > 0) e.pauseT -= dt;
-      else if (Math.hypot(e.patrol.x - e.pos.x, e.patrol.z - e.pos.z) < 0.8) {
+      else if (hypot(e.patrol.x - e.pos.x, e.patrol.z - e.pos.z) < 0.8) {
         const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 6;
         e.patrol.set(e.home.x + Math.sin(a) * r, e.home.y, e.home.z + Math.cos(a) * r);
         e.pauseT = 2 + Math.random() * 4;
@@ -252,7 +253,7 @@ export class EnemyManager {
     }
     if (!goal) return;
     const dx = goal.x - e.pos.x, dz = goal.z - e.pos.z;
-    const dist = Math.hypot(dx, dz);
+    const dist = hypot(dx, dz);
     e.faceToward(goal.x, goal.z, dt, 3);
     if (dist > 1 && speed > 0) want.set((dx / dist) * speed, 0, (dz / dist) * speed);
   }
@@ -289,7 +290,7 @@ export class EnemyManager {
     for (const e of this.enemies.values()) {
       if (!e.alive) continue;
       const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z;
-      const d = Math.hypot(dx, dz);
+      const d = hypot(dx, dz);
       if (d > range + 0.3 * e.def.scale || d < 1e-3) continue;
       if ((dx * fwd.x + dz * fwd.z) / d < cosAngle) continue;
       out.push(e);
@@ -586,7 +587,7 @@ export class EnemyManager {
     // A fleeing target ignores everyone and runs for its exit.
     if (e.fleeTo) {
       const dx = e.fleeTo.x - e.pos.x, dz = e.fleeTo.z - e.pos.z;
-      const dd = Math.hypot(dx, dz);
+      const dd = hypot(dx, dz);
       if (dd < 2.5) e.escaped = true;
       if (e.state !== AIState.Chase) e.setState(AIState.Chase);
       e.faceToward(e.fleeTo.x, e.fleeTo.z, dt, 8);
@@ -609,7 +610,7 @@ export class EnemyManager {
       if (!t.alive) continue;
       const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
       if (t.crow && alt > 4 && e.kind !== EnemyKind.Thrower) continue;
-      const dd = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      const dd = hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
       // Mist: a Yaksha only picks up a new target it can see.
       if (dd > EnemyManager.weather.sight && e.targetId !== t.id) continue;
       if (dd < best) {
@@ -646,13 +647,13 @@ export class EnemyManager {
       e.evadeT -= dt;
       if (e.evadeT <= 0) {
         e.evadeT = 4;
-        const ax = e.pos.x - target.pos.x, az = e.pos.z - target.pos.z, al = Math.hypot(ax, az) || 1;
+        const ax = e.pos.x - target.pos.x, az = e.pos.z - target.pos.z, al = hypot(ax, az) || 1;
         this.ctx.effects.bubbleBurst(e.pos.clone().setY(e.pos.y + 1), 10, 0.5);
         e.pos.x += (ax / al) * 9;
         e.pos.z += (az / al) * 9;
         this.ctx.world.colliders.resolve(e.pos, 0.4 * d.scale, 2 * d.scale);
         e.pos.y = this.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y);
-        best = Math.hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
+        best = hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
       }
     }
     // Dokkaebi vanish and reappear closer (F26).
@@ -667,7 +668,7 @@ export class EnemyManager {
         this.ctx.world.colliders.resolve(e.pos, 0.4 * d.scale, 2 * d.scale);
         e.pos.y = this.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y);
         this.ctx.effects.ring(e.pos, 1.8 * e.def.scale, 0x6a8a3a, 0.4);
-        best = Math.hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
+        best = hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
       }
     }
     const want = new THREE.Vector3();
@@ -758,7 +759,7 @@ export class EnemyManager {
     for (const o of this.enemies.values()) {
       if (o === e || !o.alive) continue;
       const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z;
-      const dd = Math.hypot(dx, dz);
+      const dd = hypot(dx, dz);
       const min = 0.9 * (e.def.scale + o.def.scale);
       if (dd < min && dd > 1e-4) {
         const push = (min - dd) / min * 4;
@@ -783,15 +784,15 @@ export class EnemyManager {
       const t = Math.max(0, Math.min(1, ((e.pos.x - w.a.x) * abx + (e.pos.z - w.a.z) * abz) / (abx * abx + abz * abz)));
       const cx = w.a.x + abx * t, cz = w.a.z + abz * t;
       const dx = e.pos.x - cx, dz = e.pos.z - cz;
-      const dist = Math.hypot(dx, dz);
+      const dist = hypot(dx, dz);
       if (dist < r) {
         const nx = dist > 1e-4 ? dx / dist : -abz, nz = dist > 1e-4 ? dz / dist : abx;
-        const nl = Math.hypot(nx, nz) || 1;
+        const nl = hypot(nx, nz) || 1;
         e.pos.x = cx + (nx / nl) * r;
         e.pos.z = cz + (nz / nl) * r;
       }
     }
-    const r = Math.hypot(e.pos.x, e.pos.z);
+    const r = hypot(e.pos.x, e.pos.z);
     if (r > PLAY_RADIUS + 25) {
       e.pos.x *= (PLAY_RADIUS + 25) / r;
       e.pos.z *= (PLAY_RADIUS + 25) / r;
@@ -808,7 +809,7 @@ export class EnemyManager {
       if (!t.alive) continue;
       const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
       if (t.crow && alt > 4) continue;
-      const dd = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      const dd = hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
       if (dd > Math.max(SIGHT_RANGE, SPRINT_HEAR) + 2) continue;
       const fc = facingCos(e.yaw, e.pos.x, e.pos.z, t.pos.x, t.pos.z);
       if (e.losT <= 0) {
@@ -850,7 +851,7 @@ export class EnemyManager {
     for (const t of targets) {
       if (!t.alive) continue;
       const dx = t.pos.x - e.pos.x, dz = t.pos.z - e.pos.z;
-      const dist = Math.hypot(dx, dz);
+      const dist = hypot(dx, dz);
       const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
       if (alt > 2.2) continue;
       let landed = false;

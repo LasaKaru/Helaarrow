@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import type { Palette } from './Palette';
 import { rng, TAU } from '../core/math';
@@ -66,7 +68,8 @@ export class Sky {
       this.group.add(cloud);
       this.clouds.push(cloud);
     }
-    // Long flowing wind strokes across the sky.
+    // Long flowing wind strokes across the sky (one draw for all of them).
+    const wind: number[][] = [];
     for (let i = 0; i < 5; i++) {
       const pts: number[] = [];
       const az0 = r() * TAU;
@@ -77,14 +80,9 @@ export class Sky {
         const y = h + Math.sin(k * 0.35 + i) * 18 + Math.sin(k * 0.11) * 30;
         pts.push(Math.sin(a) * 950, y, Math.cos(a) * 950);
       }
-      const g = new LineGeometry();
-      g.setPositions(pts);
-      const l = new Line2(g, this.lineMaterial);
-      l.computeLineDistances();
-      l.renderOrder = -90;
-      l.frustumCulled = false;
-      this.group.add(l);
+      wind.push(pts);
     }
+    this.group.add(strokes(wind, this.lineMaterial, -90));
 
     // Two layered distant ridges give the horizon depth (aerial perspective).
     this.ridgeLine = new LineMaterial({ color: 0x111111, linewidth: 1.3, worldUnits: false, transparent: true, opacity: 0.55 });
@@ -159,22 +157,15 @@ export class Sky {
     }
     // Light hatching in the cloud's belly.
     const hatch: number[][] = [];
-    const strokes = 3 + Math.floor(r() * 5);
-    for (let i = 0; i < strokes; i++) {
+    const hatches = 3 + Math.floor(r() * 5);
+    for (let i = 0; i < hatches; i++) {
       const x = (r() - 0.5) * width * 0.6;
       const y = -height * 0.1 + r() * height * 0.15;
       hatch.push([x, y, 0, x + 8, y + 6, 0]);
     }
+    // One draw per cloud (G24): the outline, curl and hatching share a single segment list.
     const holder = new THREE.Group();
-    for (const list of [pts, g2, ...hatch]) {
-      const g = new LineGeometry();
-      g.setPositions(list);
-      const line = new Line2(g, this.lineMaterial);
-      line.computeLineDistances();
-      line.renderOrder = -90;
-      line.frustumCulled = false;
-      holder.add(line);
-    }
+    holder.add(strokes([pts, g2, ...hatch], this.lineMaterial, -90));
     return holder;
   }
 
@@ -255,4 +246,16 @@ export class Sky {
       c.rotation.y = Math.atan2(-c.position.x, -c.position.z);
     }
   }
+}
+
+/** Polylines as one fat-line segment list: a single draw call however many strokes (G24). */
+function strokes(lines: number[][], mat: LineMaterial, order: number): LineSegments2 {
+  const seg: number[] = [];
+  for (const p of lines) {
+    for (let i = 0; i + 5 < p.length; i += 3) seg.push(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
+  }
+  const l = new LineSegments2(new LineSegmentsGeometry().setPositions(seg), mat);
+  l.renderOrder = order;
+  l.frustumCulled = false;
+  return l;
 }

@@ -9,6 +9,7 @@ import { RoadTrack, hash01 } from '../../shared/tracks';
 import { TRAFFIC, placeTraveller, pointAt, roadLength, roadLinks, trafficKinds, type Link, type Traveller, type TravellerKind } from '../../shared/traffic';
 import type { CityStyle } from '../../shared/terrain';
 import type { PlayerLook } from '../../shared/protocol';
+import { hypot } from '../../shared/fastmath';
 
 export interface TrafficHost {
   groundAt(x: number, z: number): number;
@@ -258,7 +259,7 @@ export class Traffic {
   /** Travellers within r metres of a point (crowd blending on the roads). */
   near(x: number, z: number, r: number): number {
     let n = 0;
-    for (let i = 0; i < this.out; i++) if (Math.hypot(this.movers[i].x - x, this.movers[i].z - z) < r) n++;
+    for (let i = 0; i < this.out; i++) if (hypot(this.movers[i].x - x, this.movers[i].z - z) < r) n++;
     return n;
   }
 
@@ -306,7 +307,7 @@ export class Traffic {
       }
       if (m.flee > 0) m.flee -= dt;
       // Step aside for the player, then ease back to the travelling side.
-      const pd = Math.hypot(m.x - p.x, m.z - p.z);
+      const pd = hypot(m.x - p.x, m.z - p.z);
       const wantDodge = !m.rig && pd < 2.4 ? 1.4 : 0;
       m.dodge += (wantDodge - m.dodge) * Math.min(1, dt * (wantDodge ? 5 : 1));
       placeTraveller(m, this.roads[m.road], m.offset);
@@ -327,7 +328,7 @@ export class Traffic {
       if (ahead > 0 && ahead < reach && lateral < 1.6) halt = true;
     }
     for (const t of this.threats) {
-      if (Math.hypot(t.x - m.x, t.z - m.z) > FLEE_RADIUS) continue;
+      if (hypot(t.x - m.x, t.z - m.z) > FLEE_RADIUS) continue;
       m.flee = 1;
       return true;
     }
@@ -347,7 +348,7 @@ export class Traffic {
   /** Place figures and models for one traveller. */
   private draw(i: number, m: Mover, camera: THREE.Vector3, dt: number): void {
     const figs = this.figs!;
-    const d = Math.hypot(m.x - camera.x, m.z - camera.z);
+    const d = hypot(m.x - camera.x, m.z - camera.z);
     if (d > TRAFFIC.draw) {
       this.hideMover(i, m);
       return;

@@ -1,3 +1,4 @@
+import { hypot } from './fastmath';
 /**
  * Background crowds (G1). Beside the twenty townsfolk who greet you, panic
  * and get caught in raids, every secret city fills its streets with a
@@ -70,11 +71,11 @@ export function stepWalker(w: Walker, nodes: readonly [number, number][], adj: r
   const [ax, az] = nodes[w.from] ?? [w.x, w.z];
   const [bx, bz] = nodes[w.to] ?? [w.x, w.z];
   const dx = bx - ax, dz = bz - az;
-  const len = Math.hypot(dx, dz) || 1;
+  const len = hypot(dx, dz) || 1;
   // Aim at the target node, shifted sideways by the walker's lane.
   const tx = bx + (-dz / len) * w.lane, tz = bz + (dx / len) * w.lane;
   const ex = tx - w.x, ez = tz - w.z;
-  const dist = Math.hypot(ex, ez);
+  const dist = hypot(ex, ez);
   const want = w.walk * pace;
   w.speed += (want - w.speed) * Math.min(1, dt * 3);
   if (dist < 0.6) {
@@ -85,7 +86,7 @@ export function stepWalker(w: Walker, nodes: readonly [number, number][], adj: r
     if (centre && rand() < 0.5) {
       const opts = (adj[w.from] ?? []).filter((n) => n !== came);
       if (opts.length > 1) {
-        const dc = (n: number): number => Math.hypot(nodes[n][0] - centre[0], nodes[n][1] - centre[1]);
+        const dc = (n: number): number => hypot(nodes[n][0] - centre[0], nodes[n][1] - centre[1]);
         w.to = opts.reduce((a, b) => (dc(b) < dc(a) ? b : a));
       }
     }
@@ -107,7 +108,7 @@ export function stepWalker(w: Walker, nodes: readonly [number, number][], adj: r
 /** Push a walker out of a circle (the player's personal space). */
 export function stepAside(w: Walker, px: number, pz: number, r: number): void {
   const dx = w.x - px, dz = w.z - pz;
-  const d = Math.hypot(dx, dz);
+  const d = hypot(dx, dz);
   if (d >= r || d < 1e-4) return;
   w.x = px + (dx / d) * r;
   w.z = pz + (dz / d) * r;

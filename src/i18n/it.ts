@@ -754,4 +754,10 @@ export const IT: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'TERREMOTO SUPERATO',
   'SANDSTORM SURVIVED': 'TEMPESTA DI SABBIA SUPERATA',
   'AVALANCHE SURVIVED': 'VALANGA SUPERATA',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'Limite FPS',
+  'Uncapped': 'Nessun limite',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Usa il profilo Steam Deck',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Steam Deck rilevato: grafica impostata per il Deck (modificala in Impostazioni → Grafica)',
 };

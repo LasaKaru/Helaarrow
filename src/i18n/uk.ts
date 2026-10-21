@@ -754,4 +754,10 @@ export const UK: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'ЗЕМЛЕТРУС ПЕРЕЖИТО',
   'SANDSTORM SURVIVED': 'ПІЩАНУ БУРЮ ПЕРЕЖИТО',
   'AVALANCHE SURVIVED': 'ЛАВИНУ ПЕРЕЖИТО',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'Обмеження кадрів',
+  'Uncapped': 'Без обмеження',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Профіль Steam Deck',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Виявлено Steam Deck: графіку налаштовано під Deck (змінити: Налаштування → Графіка)',
 };

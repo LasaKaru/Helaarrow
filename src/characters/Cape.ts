@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { toonUnique } from '../render/Materials';
+import { LOD, clothLod } from '../render/Lod';
 
 export interface CapeCollider {
   center: THREE.Vector3;
@@ -22,6 +23,12 @@ export class Cape {
   private readonly restX: number;
   private readonly restY: number;
   private initialised = false;
+  /** Seconds of simulation owed while skipping frames far from the camera. */
+  private owed = 0;
+  /** The ground under the cape as a plane (y = h + gx·x + gz·z), sampled once per update. */
+  private gh = 0;
+  private gx = 0;
+  private gz = 0;
   readonly colliders: CapeCollider[] = [];
   readonly wind = new THREE.Vector3(1.2, 0, 0.4);
 
@@ -49,8 +56,23 @@ export class Cape {
   update(dt: number, anchors: THREE.Vector3[], back: THREE.Vector3, groundAt: (x: number, z: number) => number): void {
     const { cols, rows, pos, prev } = this;
     if (!this.initialised) this.reset(anchors, back);
-    const steps = 2;
+    // Detail by distance (G24): far capes step every third frame with fewer iterations.
+    const a0 = anchors[cols >> 1];
+    const lod = clothLod(a0.x, a0.y, a0.z);
+    this.owed += dt;
+    if (lod === 2 && LOD.frame % 3 !== 0) return;
+    dt = this.owed;
+    this.owed = 0;
+    const steps = lod === 0 ? 2 : 1;
+    const iters = lod === 0 ? 4 : lod === 1 ? 3 : 2;
     const h = Math.min(dt, 1 / 30) / steps;
+    // The cape spans about a metre: three ground samples make a plane good enough to land on.
+    const g0 = groundAt(a0.x, a0.z);
+    this.gx = groundAt(a0.x + 0.5, a0.z) - g0;
+    this.gz = groundAt(a0.x, a0.z + 0.5) - g0;
+    this.gx *= 2;
+    this.gz *= 2;
+    this.gh = g0 - this.gx * a0.x - this.gz * a0.z;
     const g = -9.8;
     const t = performance.now() * 0.001;
     for (let s = 0; s < steps; s++) {
@@ -80,7 +102,7 @@ export class Cape {
         pos[i + 2] = prev[i + 2] = anchors[c].z;
       }
       // Constraints.
-      for (let it = 0; it < 4; it++) {
+      for (let it = 0; it < iters; it++) {
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             if (c + 1 < cols) this.satisfy(r * cols + c, r * cols + c + 1, this.restX, r === 0);
@@ -88,14 +110,14 @@ export class Cape {
             if (r + 1 < rows && c + 1 < cols) this.satisfy(r * cols + c, (r + 1) * cols + c + 1, Math.hypot(this.restX, this.restY), r === 0);
           }
         }
-        this.collide(groundAt);
+        this.collide();
       }
     }
     // Upload to the mesh.
     const attr = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
     (attr.array as Float32Array).set(pos);
     attr.needsUpdate = true;
-    this.mesh.geometry.computeVertexNormals();
+    if (lod !== 1 || LOD.frame % 2 === 0) this.mesh.geometry.computeVertexNormals();
   }
 
   private satisfy(a: number, b: number, rest: number, aPinned: boolean): void {
@@ -113,8 +135,9 @@ export class Cape {
     p[ib] -= dx * diff * wb; p[ib + 1] -= dy * diff * wb; p[ib + 2] -= dz * diff * wb;
   }
 
-  private collide(groundAt: (x: number, z: number) => number): void {
+  private collide(): void {
     const p = this.pos;
+    const { gh, gx, gz } = this;
     for (let i = this.cols * 3; i < p.length; i += 3) {
       for (const c of this.colliders) {
         const dx = p[i] - c.center.x, dy = p[i + 1] - c.center.y, dz = p[i + 2] - c.center.z;
@@ -127,7 +150,7 @@ export class Cape {
           p[i + 2] = c.center.z + dz * k;
         }
       }
-      const gy = groundAt(p[i], p[i + 2]) + 0.03;
+      const gy = gh + gx * p[i] + gz * p[i + 2] + 0.03;
       if (p[i + 1] < gy) p[i + 1] = gy;
     }
   }

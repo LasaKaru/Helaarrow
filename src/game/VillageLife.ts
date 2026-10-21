@@ -9,6 +9,7 @@ import type { CityStyle } from '../../shared/terrain';
 import type { CrowdQuality } from '../../shared/crowd';
 import type { PlayerLook } from '../../shared/protocol';
 import type { VillageInfo } from '../world/Village';
+import { hypot } from '../../shared/fastmath';
 
 export interface VillageLifeHost {
   groundAt(x: number, z: number): number;
@@ -119,14 +120,14 @@ export class VillageLife {
   /** Villagers out of doors within r of a point (crowd sound, G7). */
   near(x: number, z: number, r: number): number {
     let n = 0;
-    for (const m of this.members) if (!m.inside && Math.hypot(m.x - x, m.z - z) < r) n++;
+    for (const m of this.members) if (!m.inside && hypot(m.x - x, m.z - z) < r) n++;
     return n;
   }
 
   /** Distance to the nearest child out playing (Infinity if none). */
   nearestKid(x: number, z: number): number {
     let d = Infinity;
-    for (const m of this.members) if (m.kind === 'kid' && !m.inside && m.speed > 0.5) d = Math.min(d, Math.hypot(m.x - x, m.z - z));
+    for (const m of this.members) if (m.kind === 'kid' && !m.inside && m.speed > 0.5) d = Math.min(d, hypot(m.x - x, m.z - z));
     return d;
   }
 
@@ -271,7 +272,7 @@ export class VillageLife {
       const m = this.members[i];
       const home = this.wantsHome(m, act);
       const goal = home ? m.door : m.work;
-      const gx = goal[0] - m.x, gz = goal[1] - m.z, gd = Math.hypot(gx, gz);
+      const gx = goal[0] - m.x, gz = goal[1] - m.z, gd = hypot(gx, gz);
       if (gd > 0.4) {
         // Walking to work or home (running, if Yakshas came).
         m.inside = false;
@@ -302,7 +303,7 @@ export class VillageLife {
 
   /** At their place of work (or play), not walking to or from it. */
   private atWork(m: Member): boolean {
-    return !m.inside && Math.hypot(m.work[0] - m.x, m.work[1] - m.z) < 0.5;
+    return !m.inside && hypot(m.work[0] - m.x, m.work[1] - m.z) < 0.5;
   }
 
   /** A farmer's place along their row at a clock time: back and forth at a shuffle, each starting at their own point. */
@@ -317,7 +318,7 @@ export class VillageLife {
 
   private draw(i: number, m: Member, camera: THREE.Vector3): void {
     const figs = this.figs!;
-    const d = Math.hypot(m.x - camera.x, m.z - camera.z);
+    const d = hypot(m.x - camera.x, m.z - camera.z);
     if (m.inside || d > VILLAGE_LIFE.draw) {
       figs.hide(i);
       this.hats?.setMatrixAt(i, _zero);

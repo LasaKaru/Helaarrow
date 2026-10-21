@@ -754,4 +754,10 @@ export const TH: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'รอดจากแผ่นดินไหว',
   'SANDSTORM SURVIVED': 'รอดจากพายุทราย',
   'AVALANCHE SURVIVED': 'รอดจากหิมะถล่ม',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'จำกัดเฟรมเรต',
+  'Uncapped': 'ไม่จำกัด',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'ใช้โปรไฟล์ Steam Deck',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'ตรวจพบ Steam Deck: ตั้งค่ากราฟิกสำหรับ Deck แล้ว (เปลี่ยนได้ที่ การตั้งค่า → กราฟิก)',
 };

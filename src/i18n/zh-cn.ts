@@ -754,4 +754,10 @@ export const ZH_CN: Record<string, string> = {
   'EARTHQUAKE SURVIVED': '挺过地震',
   'SANDSTORM SURVIVED': '挺过沙暴',
   'AVALANCHE SURVIVED': '挺过雪崩',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': '帧率上限',
+  'Uncapped': '不限制',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': '使用 Steam Deck 配置',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': '检测到 Steam Deck：已为 Deck 调整画面（可在 设置 → 图形 中更改）',
 };

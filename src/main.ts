@@ -11,7 +11,9 @@ import '@fontsource/noto-sans-kr/400.css';
 import '@fontsource/noto-sans-thai/400.css';
 import './ui/styles.css';
 import { Game } from './game/Game';
-import { loadSettings } from './game/Settings';
+import { loadSettings, saveSettings, type Settings } from './game/Settings';
+import { DECK_PROFILE, looksLikeDeck } from '../shared/deck';
+import { native } from './platform/Native';
 import { loadLanguage, setLanguage } from './i18n';
 import { Telemetry } from './platform/Telemetry';
 
@@ -24,6 +26,20 @@ function webgl2Available(): boolean {
   }
 }
 
+/**
+ * First launch on a Steam Deck (G24): start with the Deck's graphics profile.
+ * Runs once; after that the player's own settings always win.
+ */
+async function firstRunDeck(settings: Settings): Promise<boolean> {
+  if (settings.deckChecked) return false;
+  settings.deckChecked = true;
+  const env = (await native()?.steamDeck?.().catch(() => false)) ?? false;
+  const deck = looksLikeDeck({ steamDeckEnv: env, ua: navigator.userAgent, width: screen.width, height: screen.height, touch: navigator.maxTouchPoints > 0 });
+  if (deck) Object.assign(settings, DECK_PROFILE);
+  saveSettings(settings);
+  return deck;
+}
+
 async function boot(): Promise<void> {
   const app = document.getElementById('app')!;
   const bootEl = document.getElementById('boot');
@@ -32,6 +48,7 @@ async function boot(): Promise<void> {
     return;
   }
   const settings = loadSettings();
+  const deck = await firstRunDeck(settings);
   // Error capture starts before the game exists; nothing is sent without opt-in.
   const telemetry = new Telemetry();
   telemetry.errors = settings.shareErrors;
@@ -44,6 +61,7 @@ async function boot(): Promise<void> {
   const want = new URLSearchParams(location.search).get('renderer') ?? settings.renderer;
   const gpu = want === 'webgpu' || want === 'webgpu-gl' ? await (await import('./render/gpu')).createGpu(want === 'webgpu-gl') : null;
   const game = new Game(app, settings, telemetry, gpu);
+  if (deck) game.toast('Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)');
   // Expose for debugging and automated smoke tests.
   (window as unknown as { helarrow: Game }).helarrow = game;
   bootEl?.classList.add('gone');

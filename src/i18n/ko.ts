@@ -754,4 +754,10 @@ export const KO: Record<string, string> = {
   'EARTHQUAKE SURVIVED': '지진 생존',
   'SANDSTORM SURVIVED': '모래폭풍 생존',
   'AVALANCHE SURVIVED': '눈사태 생존',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': '프레임 제한',
+  'Uncapped': '제한 없음',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Steam Deck 프로필 사용',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Steam Deck 감지: Deck에 맞게 그래픽을 설정했습니다 (설정 → 그래픽에서 변경)',
 };

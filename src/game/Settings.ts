@@ -1,3 +1,4 @@
+import { sanitizeFrameCap } from '../../shared/deck';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
@@ -77,6 +78,10 @@ export interface Settings {
   reducedMotion: boolean;
   readableFont: boolean;
   dynamicResolution: boolean;
+  /** Frame-rate cap (0 = none; 30, 40 or 60) — the Steam Deck plays at 40 (G24). */
+  frameCap: number;
+  /** The first-run Steam Deck check has run (so a profile is offered once, never forced again). */
+  deckChecked: boolean;
   bindings: Bindings;
   /** Companion pet (README §15.4). */
   pet: PetId;
@@ -161,6 +166,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false,
   readableFont: false,
   dynamicResolution: true,
+  frameCap: 0,
+  deckChecked: false,
   bindings: structuredClone(DEFAULT_BINDINGS),
   pet: 'dog',
   petOutfit: 'none',
@@ -203,6 +210,7 @@ export function loadSettings(): Settings {
     if (!SEASON_SETTINGS.includes(s.season)) s.season = 'auto';
     if (!LANGUAGES.some((l) => l.id === s.language)) s.language = 'en';
     s.uiScale = Math.min(1.5, Math.max(0.75, Number(s.uiScale) || 1));
+    s.frameCap = sanitizeFrameCap(s.frameCap);
     if (Array.isArray(r.loadout) && r.loadout.length === 3 && r.loadout.every((x) => typeof x === 'string' && x in ABILITIES && x !== 'thunder')) s.loadout = r.loadout.slice();
     s.look = sanitizeLook(r.look);
     if (!isPetId(s.pet)) s.pet = 'dog';
@@ -239,9 +247,14 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-export const QUALITY_PRESETS: Record<Quality, { grassNear: number; grassFar: number; shadowSize: number; msaa: number; pixelRatioCap: number }> = {
-  low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1 },
-  medium: { grassNear: 30000, grassFar: 12000, shadowSize: 1024, msaa: 2, pixelRatioCap: 1.25 },
-  high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 1.5 },
-  ultra: { grassNear: 90000, grassFar: 40000, shadowSize: 4096, msaa: 4, pixelRatioCap: 2 },
+/**
+ * Per-quality budgets. `shadowBox` is the half-size (m) of the sun's shadow
+ * area around the archer and `rigShadow` how far (m) characters still cast
+ * shadows (G24): each character is dozens of small meshes in the shadow pass.
+ */
+export const QUALITY_PRESETS: Record<Quality, { grassNear: number; grassFar: number; shadowSize: number; msaa: number; pixelRatioCap: number; shadowBox: number; rigShadow: number; propPerMetre: number; propFloor: number; unitFloor: number; rigDetail: number; rigCull: number }> = {
+  low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1, shadowBox: 28, rigShadow: 12, propPerMetre: 50, propFloor: 45, unitFloor: 80, rigDetail: 22, rigCull: 70 },
+  medium: { grassNear: 30000, grassFar: 12000, shadowSize: 1024, msaa: 2, pixelRatioCap: 1.25, shadowBox: 36, rigShadow: 20, propPerMetre: 70, propFloor: 65, unitFloor: 120, rigDetail: 32, rigCull: 110 },
+  high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 1.5, shadowBox: 45, rigShadow: 32, propPerMetre: 100, propFloor: 90, unitFloor: 180, rigDetail: 45, rigCull: 170 },
+  ultra: { grassNear: 90000, grassFar: 40000, shadowSize: 4096, msaa: 4, pixelRatioCap: 2, shadowBox: 55, rigShadow: 60, propPerMetre: 150, propFloor: 140, unitFloor: 260, rigDetail: 70, rigCull: 260 },
 };

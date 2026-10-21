@@ -754,4 +754,10 @@ export const TA: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'நிலநடுக்கத்திலிருந்து தப்பினாய்',
   'SANDSTORM SURVIVED': 'மணற்புயலிலிருந்து தப்பினாய்',
   'AVALANCHE SURVIVED': 'பனிச்சரிவிலிருந்து தப்பினாய்',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'பிரேம் வீத வரம்பு',
+  'Uncapped': 'வரம்பு இல்லை',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Steam Deck சுயவிவரத்தைப் பயன்படுத்து',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Steam Deck கண்டறியப்பட்டது: கிராஃபிக்ஸ் Deck-க்கு ஏற்ப அமைக்கப்பட்டது (அமைப்புகள் → கிராஃபிக்ஸில் மாற்றலாம்)',
 };

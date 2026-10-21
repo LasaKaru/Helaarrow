@@ -754,4 +754,10 @@ export const HI: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'भूकंप से बचे',
   'SANDSTORM SURVIVED': 'रेत के तूफ़ान से बचे',
   'AVALANCHE SURVIVED': 'हिमस्खलन से बचे',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'फ़्रेम रेट सीमा',
+  'Uncapped': 'असीमित',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Steam Deck प्रोफ़ाइल इस्तेमाल करें',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Steam Deck मिला: ग्राफ़िक्स Deck के लिए सेट किए गए हैं (सेटिंग्स → ग्राफ़िक्स में बदलें)',
 };

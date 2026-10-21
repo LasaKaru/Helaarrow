@@ -6,6 +6,7 @@
  * round or takes another road at the ends, and makes way for the player.
  */
 import type { CrowdQuality } from './crowd';
+import { hypot } from './fastmath';
 
 export type TravellerKind = 'walker' | 'pilgrim' | 'monk' | 'cart' | 'rider' | 'caravan';
 
@@ -37,7 +38,7 @@ const QUALITY_MUL: Record<CrowdQuality, number> = { low: 0.45, medium: 0.7, high
 
 export function roadLength(road: readonly [number, number][]): number {
   let n = 0;
-  for (let i = 1; i < road.length; i++) n += Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
+  for (let i = 1; i < road.length; i++) n += hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
   return n;
 }
 
@@ -53,7 +54,7 @@ export function pointAt(road: readonly [number, number][], s: number): { x: numb
   let left = Math.max(0, s);
   for (let i = 1; i < road.length; i++) {
     const [ax, az] = road[i - 1], [bx, bz] = road[i];
-    const len = Math.hypot(bx - ax, bz - az);
+    const len = hypot(bx - ax, bz - az);
     if (left <= len || i === road.length - 1) {
       const t = len > 0 ? Math.min(1, left / len) : 0;
       return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, yaw: Math.atan2(bx - ax, bz - az) };
@@ -67,7 +68,7 @@ export function pointAt(road: readonly [number, number][], s: number): { x: numb
 /** Distance along a road to its vertex `k`. */
 function vertexS(road: readonly [number, number][], k: number): number {
   let n = 0;
-  for (let i = 1; i <= k; i++) n += Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
+  for (let i = 1; i <= k; i++) n += hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
   return n;
 }
 
@@ -88,7 +89,7 @@ export function roadLinks(roads: readonly (readonly [number, number][])[]): [Lin
       roads.forEach((other, oi) => {
         if (oi === ri) return;
         other.forEach(([x, z], k) => {
-          if (Math.hypot(x - end[0], z - end[1]) < 2) ends[e].push({ road: oi, s: vertexS(other, k) });
+          if (hypot(x - end[0], z - end[1]) < 2) ends[e].push({ road: oi, s: vertexS(other, k) });
         });
       });
     });

@@ -1,3 +1,4 @@
+import { hypot, hypot3 } from './fastmath';
 /**
  * Analytic, zone-dependent height field shared by gameplay (CPU), the server
  * and the GPU grass shader. Keeping it analytic means every system
@@ -58,12 +59,12 @@ function fract(x: number): number {
 
 /** Blend `h` toward `target` inside r0, back to `h` beyond r1. */
 function flatten(h: number, x: number, z: number, cx: number, cz: number, r0: number, r1: number, target: number): number {
-  const d = Math.hypot(x - cx, z - cz);
+  const d = hypot(x - cx, z - cz);
   return mix(target, h, smoothstep(r0, r1, d));
 }
 
 function rim(x: number, z: number): number {
-  return smoothstep(RIM_START, RIM_END, Math.hypot(x, z)) * RIM_HEIGHT;
+  return smoothstep(RIM_START, RIM_END, hypot(x, z)) * RIM_HEIGHT;
 }
 
 // --- Zone features (shared constants, also used by world builders) -----------------------
@@ -513,14 +514,14 @@ function highlandsBase(x: number, z: number): number {
 /** Keyhole tomb (kofun): a round mound with a squared front facing south, stepped in three tiers, inside a moat. */
 function kofun(h: number, x: number, z: number): number {
   const kx = YAMATO.kofun[0], kz = YAMATO.kofun[1];
-  const dc = Math.hypot(x - kx, z - kz);
+  const dc = hypot(x - kx, z - kz);
   const round = 1.0 - smoothstep(14, 22, dc);
   const v = kz - z;
   const w = 10.0 + Math.max(v, 0.0) * 0.35;
   const front = (1.0 - smoothstep(w - 6.0, w, Math.abs(x - kx))) * (1.0 - smoothstep(26, 34, v)) * smoothstep(-2, 0, v);
   const m = Math.max(round, front);
   const tiers = Math.floor(m * 3.0) / 3.0;
-  const ek = Math.hypot((x - kx) / 31, (z - (kz - 13)) / 47);
+  const ek = hypot((x - kx) / 31, (z - (kz - 13)) / 47);
   const moat = smoothstep(0.86, 0.95, ek) - smoothstep(1.02, 1.1, ek);
   return h - moat * 9.0 + mix(m, tiers, 0.6) * 8.0;
 }
@@ -538,15 +539,15 @@ function yamatoBase(x: number, z: number): number {
   const terr = Math.floor(h / step) * step + smoothstep(0.8, 1.0, fract(h / step)) * step;
   h = mix(h, terr, tw);
   // The lake, with the golden pavilion's island.
-  const e = Math.hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB);
+  const e = hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB);
   h -= (1.0 - smoothstep(0.55, 1.15, e)) * 12.0;
   h = flatten(h, x, z, YAMATO.pavilion[0], YAMATO.pavilion[1], 7, 13, -1.0);
   h = kofun(h, x, z);
   // The castle hill with its levelled top.
-  const dcs = Math.hypot(x - YAMATO.castle[0], z - YAMATO.castle[1]);
+  const dcs = hypot(x - YAMATO.castle[0], z - YAMATO.castle[1]);
   h = flatten(h + (1.0 - smoothstep(22, 70, dcs)) * 12.0, x, z, YAMATO.castle[0], YAMATO.castle[1], 20, 30, YAMATO.castleTop);
   // Inari's hill, wound with torii.
-  const di = Math.hypot(x - YAMATO.inari[0], z - YAMATO.inari[1]);
+  const di = hypot(x - YAMATO.inari[0], z - YAMATO.inari[1]);
   h += (1.0 - smoothstep(8, 75, di)) * 18.0;
   // Temple precincts and the old battlefield.
   h = flatten(h, x, z, YAMATO.pagoda[0], YAMATO.pagoda[1], 24, 40, 3.0);
@@ -566,7 +567,7 @@ function joseonBase(x: number, z: number): number {
   h -= Math.exp(-(rd / 26) * (rd / 26)) * 13.0;
   // The palace grounds, the temple's hill, the observatory and the dolmen field.
   h = flatten(h, x, z, JOSEON.palace[0], JOSEON.palace[1], 62, 92, 4.0);
-  const dt = Math.hypot(x - JOSEON.temple[0], z - JOSEON.temple[1]);
+  const dt = hypot(x - JOSEON.temple[0], z - JOSEON.temple[1]);
   h = flatten(h + (1.0 - smoothstep(20, 85, dt)) * 10.0, x, z, JOSEON.temple[0], JOSEON.temple[1], 30, 44, JOSEON.templeTop);
   h = flatten(h, x, z, JOSEON.fortress[0], JOSEON.fortress[1], 56, 80, 6.0);
   h = flatten(h, x, z, JOSEON.observatory[0], JOSEON.observatory[1], 12, 24, 3.0);
@@ -589,7 +590,7 @@ function anuradhaBase(x: number, z: number): number {
   // Rock outcrops rising north-east toward Mihintale.
   h += smoothstep(220, 430, x) * smoothstep(-100, 200, z) * 12.0;
   // The tank, held back by its earth bund on the east side.
-  const e = Math.hypot((x - A.tank[0]) / A.tankA, (z - A.tank[1]) / A.tankB);
+  const e = hypot((x - A.tank[0]) / A.tankA, (z - A.tank[1]) / A.tankB);
   h -= (1.0 - smoothstep(0.6, 1.15, e)) * 11.0;
   h += (smoothstep(1.08, 1.18, e) - smoothstep(1.22, 1.34, e)) * smoothstep(-20, 40, x - A.tank[0]) * 3.5;
   // Monastery grounds.
@@ -603,7 +604,7 @@ function anuradhaBase(x: number, z: number): number {
   h = pokuna(h, x, z, A.ponds[0], A.ponds[1] - 9, 6, 15, 4.0);
   // Isurumuniya: the rock temple and its pool.
   h = flatten(h, x, z, A.isurumuniya[0], A.isurumuniya[1], 20, 34, 2.0);
-  const ip = Math.hypot((x - A.isurumuniya[0]) / 10, (z - (A.isurumuniya[1] - 10)) / 6);
+  const ip = hypot((x - A.isurumuniya[0]) / 10, (z - (A.isurumuniya[1] - 10)) / 6);
   h -= (1.0 - smoothstep(0.6, 1.0, ip)) * 3.0;
   h = flatten(h, x, z, A.samadhi[0], A.samadhi[1], 10, 20, 2.5);
   h = flatten(h, x, z, A.brazen[0], A.brazen[1], 26, 42, 3.0);
@@ -630,7 +631,7 @@ function baganBase(x: number, z: number): number {
   h = mix(h, G.riverBed, Math.exp(-(rd / 26) * (rd / 26)));
   h = flatten(h, x, z, G.bupaya[0], G.bupaya[1], 10, 18, 6.0);
   // Mount Popa: a steep volcanic plug on a broad cone, flat on top for the monastery.
-  const dp = Math.hypot(x - G.popa[0], z - G.popa[1]);
+  const dp = hypot(x - G.popa[0], z - G.popa[1]);
   h += (1.0 - smoothstep(30, 110, dp)) * 16.0 + (1.0 - smoothstep(16, 30, dp)) * 38.0;
   h = flatten(h, x, z, G.popa[0], G.popa[1], 11, 15, G.popaTop);
   // Temple courts.
@@ -649,14 +650,14 @@ function himalBase(x: number, z: number): number {
     + Math.sin((x - z) * 0.05) * 0.8 + 11.0;
   // The great range rising to the north, and the crag of the Tiger's Nest.
   h += smoothstep(200, 420, z) * (30.0 + 10.0 * Math.sin(x * 0.011));
-  const dc = Math.hypot(x - H.crag[0], z - H.crag[1]);
+  const dc = hypot(x - H.crag[0], z - H.crag[1]);
   h += (1.0 - smoothstep(25, 110, dc)) * 50.0;
   h = flatten(h, x, z, H.ledge[0], H.ledge[1], 20, 30, H.ledgeTop);
   // The gorge: its bed carved down to a fixed level below the water.
   const rd = Math.abs(z - (H.riverZ + H.riverAmp * Math.sin(x * H.riverFreq)));
   h = mix(h, H.riverBed, Math.exp(-(rd / 12) * (rd / 12)));
   // The turquoise lake.
-  const e = Math.hypot((x - H.lake[0]) / H.lakeA, (z - H.lake[1]) / H.lakeB);
+  const e = hypot((x - H.lake[0]) / H.lakeA, (z - H.lake[1]) / H.lakeB);
   h = mix(h, -8.0, 1.0 - smoothstep(0.6, 1.1, e));
   h = flatten(h, x, z, H.dzong[0], H.dzong[1], 36, 56, 12.0);
   h = flatten(h, x, z, H.chorten[0], H.chorten[1], 26, 40, 9.0);
@@ -684,7 +685,7 @@ function angkorBase(x: number, z: number): number {
   // The Kulen hills to the north.
   h += smoothstep(250, 430, z) * (14.0 + 6.0 * Math.sin(x * 0.013));
   // The great lake.
-  const e = Math.hypot((x - A.lake[0]) / A.lakeA, (z - A.lake[1]) / A.lakeB);
+  const e = hypot((x - A.lake[0]) / A.lakeA, (z - A.lake[1]) / A.lakeB);
   h -= (1.0 - smoothstep(0.55, 1.15, e)) * 10.0;
   // The temple-mountain on its island inside the moat.
   h = flatten(h, x, z, A.wat[0], A.wat[1], 72, 92, 3.0);
@@ -693,7 +694,7 @@ function angkorBase(x: number, z: number): number {
   h = flatten(h, x, z, A.taprohm[0], A.taprohm[1], 32, 50, 4.5);
   h = flatten(h, x, z, A.elephants[0], A.elephants[1], 26, 40, 4.0);
   // Bakheng's hill with its levelled crown.
-  const db = Math.hypot(x - A.bakheng[0], z - A.bakheng[1]);
+  const db = hypot(x - A.bakheng[0], z - A.bakheng[1]);
   h = flatten(h + (1.0 - smoothstep(20, 75, db)) * 12.0, x, z, A.bakheng[0], A.bakheng[1], 20, 30, A.bakhengTop);
   h = flatten(h, x, z, A.field[0], A.field[1], 34, 56, 5.0);
   return h;
@@ -711,10 +712,10 @@ function silkBase(x: number, z: number): number {
   // The Heavenly Mountains rising to the north.
   h += smoothstep(250, 430, z) * (12.0 + 6.0 * Math.sin(x * 0.012));
   // The oasis basin.
-  const e = Math.hypot((x - S.oasis[0]) / S.oasisA, (z - S.oasis[1]) / S.oasisB);
+  const e = hypot((x - S.oasis[0]) / S.oasisA, (z - S.oasis[1]) / S.oasisB);
   h -= (1.0 - smoothstep(0.5, 1.2, e)) * 7.0;
   // The citadel's hill, levelled on top.
-  const dc = Math.hypot(x - S.citadel[0], z - S.citadel[1]);
+  const dc = hypot(x - S.citadel[0], z - S.citadel[1]);
   h = flatten(h + (1.0 - smoothstep(24, 80, dc)) * 12.0, x, z, S.citadel[0], S.citadel[1], 26, 36, S.citadelTop);
   h = flatten(h, x, z, S.caravanserai[0], S.caravanserai[1], 30, 46, 2.5);
   h = flatten(h, x, z, S.buried[0], S.buried[1], 26, 42, 1.5);
@@ -773,7 +774,7 @@ export function terrainNormal(x: number, z: number, out: [number, number, number
   const nx = hl - hr;
   const ny = 2 * e;
   const nz = hd - hu;
-  const len = Math.hypot(nx, ny, nz);
+  const len = hypot3(nx, ny, nz);
   out[0] = nx / len;
   out[1] = ny / len;
   out[2] = nz / len;
@@ -909,7 +910,7 @@ export const ROAD_HALF_WIDTH = 2.2;
 function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
   const vx = bx - ax, vz = bz - az;
   const t = Math.min(1, Math.max(0, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz)));
-  return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
+  return hypot(px - (ax + vx * t), pz - (az + vz * t));
 }
 
 /** Distance from (x, z) to the nearest road centre line in the active zone. */
@@ -929,13 +930,13 @@ export function grassDensity(x: number, z: number): number {
   m *= 1 - smoothstep(RIM_END - 40, RIM_END + 40, r);
   m *= smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 1.2, roadDistance(x, z));
   const cty = CITIES[zone];
-  m *= smoothstep(cty.r - 4, cty.r + 8, Math.hypot(x - cty.x, z - cty.z));
+  m *= smoothstep(cty.r - 4, cty.r + 8, hypot(x - cty.x, z - cty.z));
   // Packed earth in the middle of each village.
-  for (const v of VILLAGES[zone]) m *= smoothstep(v.r * 0.55, v.r * 0.55 + 6, Math.hypot(x - v.x, z - v.z));
+  for (const v of VILLAGES[zone]) m *= smoothstep(v.r * 0.55, v.r * 0.55 + 6, hypot(x - v.x, z - v.z));
   if (zone === ZoneId.Meadows) {
     // Bare stone floor in the catacombs.
     m *= 1.0 - catacombMask(x, z);
-    m *= smoothstep(6, 8.5, Math.hypot(x - MEADOWS.home[0], z - MEADOWS.home[1]));
+    m *= smoothstep(6, 8.5, hypot(x - MEADOWS.home[0], z - MEADOWS.home[1]));
   }
   if (zone === ZoneId.Lanka) {
     // Tea terraces are planted with bushes, not grass.
@@ -945,14 +946,14 @@ export function grassDensity(x: number, z: number): number {
     m *= mix(smoothstep(9, 14, vd), 1, smoothstep(40, 90, x));
   } else if (zone === ZoneId.Highlands) {
     // Bare stone inside the circle; no grass on the loch bed.
-    m *= smoothstep(16, 20, Math.hypot(x - HIGHLANDS.stones[0], z - HIGHLANDS.stones[1]));
+    m *= smoothstep(16, 20, hypot(x - HIGHLANDS.stones[0], z - HIGHLANDS.stones[1]));
     const ld = Math.abs(z - (HIGHLANDS.lochZ + HIGHLANDS.lochAmp * Math.sin(x * HIGHLANDS.lochFreq)));
     m *= mix(smoothstep(24, 32, ld), 1, smoothstep(170, 260, x));
   } else if (zone === ZoneId.Yamato) {
     // Water in the lake, raked gravel in the temple precincts.
-    m *= smoothstep(0.9, 1.05, Math.hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB));
-    m *= smoothstep(18, 24, Math.hypot(x - YAMATO.pagoda[0], z - YAMATO.pagoda[1]));
-    m *= smoothstep(30, 36, Math.hypot(x - YAMATO.todaiji[0], z - YAMATO.todaiji[1]));
+    m *= smoothstep(0.9, 1.05, hypot((x - YAMATO.lake[0]) / YAMATO.lakeA, (z - YAMATO.lake[1]) / YAMATO.lakeB));
+    m *= smoothstep(18, 24, hypot(x - YAMATO.pagoda[0], z - YAMATO.pagoda[1]));
+    m *= smoothstep(30, 36, hypot(x - YAMATO.todaiji[0], z - YAMATO.todaiji[1]));
   } else if (zone === ZoneId.Joseon) {
     // The river bed and the palace's paved courtyards.
     const rd = Math.abs(x - (JOSEON.riverX + JOSEON.riverAmp * Math.sin(z * JOSEON.riverFreq)));
@@ -961,46 +962,46 @@ export function grassDensity(x: number, z: number): number {
   } else if (zone === ZoneId.Anuradhapura) {
     // Water in the tank; sand and stone round the stupa, the Bo tree, the vatadage and the ponds.
     const A = ANURADHA;
-    m *= smoothstep(0.95, 1.08, Math.hypot((x - A.tank[0]) / A.tankA, (z - A.tank[1]) / A.tankB));
+    m *= smoothstep(0.95, 1.08, hypot((x - A.tank[0]) / A.tankA, (z - A.tank[1]) / A.tankB));
     m *= Math.max(smoothstep(38, 42, Math.abs(x - A.ruwanweli[0])), smoothstep(38, 42, Math.abs(z - A.ruwanweli[1])));
-    m *= smoothstep(22, 28, Math.hypot(x - A.ponds[0], z - A.ponds[1]));
-    m *= smoothstep(14, 18, Math.hypot(x - A.bodhi[0], z - A.bodhi[1]));
-    m *= smoothstep(14, 18, Math.hypot(x - A.thuparama[0], z - A.thuparama[1]));
+    m *= smoothstep(22, 28, hypot(x - A.ponds[0], z - A.ponds[1]));
+    m *= smoothstep(14, 18, hypot(x - A.bodhi[0], z - A.bodhi[1]));
+    m *= smoothstep(14, 18, hypot(x - A.thuparama[0], z - A.thuparama[1]));
     m *= Math.max(smoothstep(19, 21, Math.abs(x - A.dambulla[0])), smoothstep(8, 10, Math.abs(z - A.dambulla[1] - 6)));
   } else if (zone === ZoneId.Margin) {
     // The margin: grass only near the inked middle, fading out to bare paper.
     m *= 1.0 - smoothstep(120, 360, Math.sqrt(x * x + z * z)) * 0.85;
-    m *= smoothstep(26, 32, Math.hypot(x - MARGIN.desk[0], z - MARGIN.desk[1]));
-    m *= smoothstep(38, 44, Math.hypot(x - MARGIN.field[0], z - MARGIN.field[1]));
+    m *= smoothstep(26, 32, hypot(x - MARGIN.desk[0], z - MARGIN.desk[1]));
+    m *= smoothstep(38, 44, hypot(x - MARGIN.field[0], z - MARGIN.field[1]));
   } else if (zone === ZoneId.Bagan) {
     // Dry scrub on the plain: none in the river, swept sand round the great temples.
     const G = BAGAN;
     m *= 0.65 * smoothstep(24, 34, Math.abs(x - (G.riverX + G.riverAmp * Math.sin(z * G.riverFreq))));
-    m *= smoothstep(24, 30, Math.hypot(x - G.ananda[0], z - G.ananda[1]));
-    m *= smoothstep(20, 26, Math.hypot(x - G.shwezigon[0], z - G.shwezigon[1]));
-    m *= smoothstep(28, 34, Math.hypot(x - G.dhamma[0], z - G.dhamma[1]));
-    m *= smoothstep(18, 24, Math.hypot(x - G.thatbyinnyu[0], z - G.thatbyinnyu[1]));
-    m *= smoothstep(30, 36, Math.hypot(x - G.field[0], z - G.field[1]));
+    m *= smoothstep(24, 30, hypot(x - G.ananda[0], z - G.ananda[1]));
+    m *= smoothstep(20, 26, hypot(x - G.shwezigon[0], z - G.shwezigon[1]));
+    m *= smoothstep(28, 34, hypot(x - G.dhamma[0], z - G.dhamma[1]));
+    m *= smoothstep(18, 24, hypot(x - G.thatbyinnyu[0], z - G.thatbyinnyu[1]));
+    m *= smoothstep(30, 36, hypot(x - G.field[0], z - G.field[1]));
   } else if (zone === ZoneId.Himalaya) {
     // Thin alpine turf: none in the gorge or the lake, none on the snowfields to the north.
     const H = HIMAL;
     const rd = Math.abs(z - (H.riverZ + H.riverAmp * Math.sin(x * H.riverFreq)));
     m *= 0.55 * smoothstep(14, 22, rd) * (1.0 - smoothstep(230, 300, z));
-    m *= smoothstep(1.0, 1.15, Math.hypot((x - H.lake[0]) / H.lakeA, (z - H.lake[1]) / H.lakeB));
-    m *= smoothstep(18, 21, Math.hypot(x - H.crystal[0], z - H.crystal[1]));
+    m *= smoothstep(1.0, 1.15, hypot((x - H.lake[0]) / H.lakeA, (z - H.lake[1]) / H.lakeB));
+    m *= smoothstep(18, 21, hypot(x - H.crystal[0], z - H.crystal[1]));
   } else if (zone === ZoneId.Angkor) {
     // The lake and the moat; paved courts on the temple island and round Bayon.
     const A = ANGKOR;
-    m *= smoothstep(0.95, 1.08, Math.hypot((x - A.lake[0]) / A.lakeA, (z - A.lake[1]) / A.lakeB));
+    m *= smoothstep(0.95, 1.08, hypot((x - A.lake[0]) / A.lakeA, (z - A.lake[1]) / A.lakeB));
     m *= 1.0 - angkorMoat(x, z);
     m *= Math.max(smoothstep(30, 34, Math.abs(x - A.wat[0])), smoothstep(26, 30, Math.abs(z - A.wat[1])));
-    m *= smoothstep(18, 24, Math.hypot(x - A.bayon[0], z - A.bayon[1]));
+    m *= smoothstep(18, 24, hypot(x - A.bayon[0], z - A.bayon[1]));
   } else if (zone === ZoneId.SilkRoad) {
     // Sand almost everywhere: grass only round the oasis and in the northern foothills; none in the water.
-    const e = Math.hypot((x - SILK.oasis[0]) / SILK.oasisA, (z - SILK.oasis[1]) / SILK.oasisB);
+    const e = hypot((x - SILK.oasis[0]) / SILK.oasisA, (z - SILK.oasis[1]) / SILK.oasisB);
     m *= smoothstep(0.85, 1.0, e) * Math.max(1.0 - smoothstep(1.3, 2.8, e), Math.max(0.12, smoothstep(230, 330, z)));
   } else if (zone === ZoneId.Wonders) {
-    const dc = Math.hypot((x - WONDERS.colosseum[0]) / 1.2, z - WONDERS.colosseum[1]);
+    const dc = hypot((x - WONDERS.colosseum[0]) / 1.2, z - WONDERS.colosseum[1]);
     m *= smoothstep(30, 34, dc);
     const dp = Math.max(Math.abs(x - WONDERS.pyramid[0]), Math.abs(z - WONDERS.pyramid[1]));
     m *= smoothstep(WONDERS.pyramidHalf, WONDERS.pyramidHalf + 3, dp);

@@ -18,6 +18,7 @@ import {
 import { encodeFlags, type AvatarState, type PlayerLook } from '../../shared/protocol';
 import { EMOTES } from '../../shared/emotes';
 import { BASE_EFFECTS, type SkillEffects } from '../../shared/skills';
+import { hypot } from '../../shared/fastmath';
 
 /** Combined multipliers from hero perks and equipped gear. */
 export interface PlayerStats {
@@ -285,7 +286,7 @@ export class Player {
   }
 
   get speed(): number {
-    return Math.hypot(this.vel.x, this.vel.z);
+    return hypot(this.vel.x, this.vel.z);
   }
 
   /** Point the camera orbits around. */
@@ -654,7 +655,7 @@ export class Player {
       this.pos.y = water - 1.0;
       this.vel.y = Math.max(0, this.vel.y);
       this.grounded = true;
-      const hs = Math.hypot(this.vel.x, this.vel.z);
+      const hs = hypot(this.vel.x, this.vel.z);
       if (hs > 3) {
         this.vel.x *= 3 / hs;
         this.vel.z *= 3 / hs;
@@ -664,7 +665,7 @@ export class Player {
 
     // Props and world bounds.
     this.ctx.world.colliders.resolve(this.pos, 0.36, 1.7);
-    const r = Math.hypot(this.pos.x, this.pos.z);
+    const r = hypot(this.pos.x, this.pos.z);
     if (r > PLAY_RADIUS + 30) {
       const k = (PLAY_RADIUS + 30) / r;
       this.pos.x *= k;
@@ -721,7 +722,7 @@ export class Player {
       }
       this.wallN.set(w.nx, w.nz);
       if (input.pressed('jump')) return this.wallJump(0.85);
-      const sp = Math.max(9, Math.hypot(this.vel.x, this.vel.z));
+      const sp = Math.max(9, hypot(this.vel.x, this.vel.z));
       this.vel.x = this.wallT.x * sp - w.nx * 0.8;
       this.vel.z = this.wallT.y * sp - w.nz * 0.8;
       this.stamina = Math.max(0, this.stamina - 10 * dt);
@@ -740,7 +741,7 @@ export class Player {
       if (this.tryMantle(w, false)) return;
     }
     // Wall-run: sprinting jump along a tall wall.
-    const hs = Math.hypot(this.vel.x, this.vel.z);
+    const hs = hypot(this.vel.x, this.vel.z);
     if (!this.grounded && this.wallCool <= 0 && input.isDown('sprint') && hs > 6 && h > 1.9 && this.stamina > 10) {
       const along = Math.abs((this.vel.x * w.nx + this.vel.z * w.nz) / hs);
       if (along < 0.5) {
@@ -800,7 +801,7 @@ export class Player {
     this.pkFrom.copy(this.pos);
     this.pkTo.set(tx, ty, tz);
     const f = new THREE.Vector3(-w.nx, 0, -w.nz);
-    this.pkExit.copy(f).multiplyScalar(vault ? Math.max(6, Math.hypot(this.vel.x, this.vel.z)) : 1.5);
+    this.pkExit.copy(f).multiplyScalar(vault ? Math.max(6, hypot(this.vel.x, this.vel.z)) : 1.5);
     this.yaw = Math.atan2(f.x, f.z);
     this.vel.set(0, 0, 0);
     this.gliding = false;
@@ -842,7 +843,7 @@ export class Player {
   /** Kick off the wall: away, up and (from a wall-run) onward. */
   private wallJump(keep: number): void {
     const n = this.wallN;
-    const hs = Math.hypot(this.vel.x, this.vel.z);
+    const hs = hypot(this.vel.x, this.vel.z);
     this.vel.set(n.x * 6.5 + this.wallT.x * hs * keep * (this.parkour === 'wallrun' ? 1 : 0), 8.2, n.y * 6.5 + this.wallT.y * hs * keep * (this.parkour === 'wallrun' ? 1 : 0));
     this.parkour = 'none';
     this.wallCool = 0.3;
@@ -1025,7 +1026,7 @@ export class Player {
       // Diving into the ground lands you.
       if (this.crowPitch < -0.35) this.setCrow(false);
     }
-    const r = Math.hypot(this.pos.x, this.pos.z);
+    const r = hypot(this.pos.x, this.pos.z);
     if (r > 620) {
       this.pos.x *= 620 / r;
       this.pos.z *= 620 / r;

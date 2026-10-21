@@ -754,4 +754,10 @@ export const TR: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'DEPREM ATLATILDI',
   'SANDSTORM SURVIVED': 'KUM FIRTINASI ATLATILDI',
   'AVALANCHE SURVIVED': 'ÇIĞ ATLATILDI',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'Kare hızı sınırı',
+  'Uncapped': 'Sınırsız',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Steam Deck profilini kullan',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Steam Deck algılandı: grafikler Deck için ayarlandı (Ayarlar → Grafik bölümünden değiştirebilirsin)',
 };

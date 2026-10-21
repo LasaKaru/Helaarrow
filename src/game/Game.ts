@@ -35,6 +35,9 @@ import { Hud } from '../ui/Hud';
 import { Menu } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
+import { paceFrame, resolutionThresholds } from '../../shared/deck';
+import { PropCull } from '../render/PropCull';
+import { LOD } from '../render/Lod';
 import { saveSettings, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
 import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
@@ -311,6 +314,10 @@ export class Game implements GameContext {
   private sigils!: SigilOverlay;
   private stillT = 0;
   /** Dynamic resolution: render-scale multiplier chosen from measured frame time. */
+  private readonly propCull = new PropCull();
+  private propsShown = false;
+  private culledWorld: World | null = null;
+  private culledWildlife: Wildlife | null = null;
   private dynScale = 1;
   trailer!: Trailer;
   thrown!: Thrown;
@@ -433,6 +440,7 @@ export class Game implements GameContext {
   private reviveT = 0;
   private titleAngle = 0;
   private last = performance.now();
+  private nextFrame = 0;
   private width = 1;
   private height = 1;
   private lastBossHp = 1;
@@ -462,8 +470,9 @@ export class Game implements GameContext {
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
     this.sun.castShadow = settings.shadows;
     this.sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
-    const sc = this.sun.shadow.camera;
-    sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 300;
+    this.applyShadowBudget(q);
+    this.sun.shadow.camera.near = 1;
+    this.sun.shadow.camera.far = 300;
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.ambient, this.sun, this.sun.target);
@@ -3412,6 +3421,7 @@ export class Game implements GameContext {
     if (this.powers) this.powers.loadout = [...s.loadout.slice(0, 3), 'thunder'] as AbilityId[];
     const q = QUALITY_PRESETS[s.quality];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale * this.dynScale);
+    this.applyShadowBudget(q);
     this.resize();
     if (this.player) {
       this.player.name = s.name;
@@ -3419,6 +3429,25 @@ export class Game implements GameContext {
     }
     saveSettings(s);
     this.resize();
+  }
+
+  /** A HUD toast (boot messages such as the Steam Deck notice). */
+  toast(text: string): void {
+    this.hud.toast(text);
+  }
+
+  /** The sun's shadow area and how far characters cast shadows, from the quality preset (G24). */
+  private applyShadowBudget(q: (typeof QUALITY_PRESETS)[keyof typeof QUALITY_PRESETS]): void {
+    const sc = this.sun.shadow.camera;
+    if (sc.right !== q.shadowBox) {
+      sc.left = sc.bottom = -q.shadowBox;
+      sc.right = sc.top = q.shadowBox;
+      sc.updateProjectionMatrix();
+    }
+    LOD.rigShadow = q.rigShadow;
+    LOD.rigDetail = q.rigDetail;
+    LOD.rigCull = q.rigCull;
+    this.propCull.setBudget(q.propPerMetre, q.propFloor, q.unitFloor);
   }
 
   /** Recompute player stat multipliers from the hero's perks (and gear). */
@@ -4993,7 +5022,7 @@ export class Game implements GameContext {
   }
 
   // --- Frame ----------------------------------------------------------------------------------
-  /** Keep ~60 FPS by trading resolution (README §26). Adjusts at most every 2 s. */
+  /** Keep the frame rate (60 FPS, or the cap) by trading resolution (README §26). Adjusts at most every 2 s. */
   private adaptResolution(frameDt: number): void {
     // Opt-in perf sample once a minute of play (README §22).
     if (this.state === 'playing') {
@@ -5010,8 +5039,10 @@ export class Game implements GameContext {
     this.dynT += frameDt;
     if (this.dynT < 2) return;
     let next = this.dynScale;
-    if (this.frameAvg > 1 / 50) next = Math.max(0.6, this.dynScale - 0.1);
-    else if (this.frameAvg < 1 / 58 && this.dynScale < 1) next = Math.min(1, this.dynScale + 0.05);
+    // Hold the frame-rate cap when there is one, else 60 FPS (G24).
+    const th = resolutionThresholds(this.settings.frameCap);
+    if (this.frameAvg > th.lower) next = Math.max(0.6, this.dynScale - 0.1);
+    else if (this.frameAvg < th.raise && this.dynScale < 1) next = Math.min(1, this.dynScale + 0.05);
     this.dynT = 0;
     if (Math.abs(next - this.dynScale) < 1e-3) return;
     this.dynScale = next;
@@ -5022,6 +5053,10 @@ export class Game implements GameContext {
 
   private frame(): void {
     const now = performance.now();
+    // Frame-rate cap (G24): skip display refreshes until the next frame is due.
+    const due = paceFrame(now, this.nextFrame, this.settings.frameCap);
+    if (due === null) return;
+    this.nextFrame = due;
     this.adaptResolution(Math.min(0.25, (now - this.last) / 1000));
     const realDt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
@@ -5040,6 +5075,25 @@ export class Game implements GameContext {
   }
 
   private update(realDt: number): void {
+    // Level of detail follows the camera (G24).
+    LOD.cam.copy(this.cam.camera.position);
+    LOD.frame++;
+    // Far small props stop drawing, except in photo and trailer shots (G24).
+    if (this.photo.active || this.trailer.playing) {
+      if (!this.propsShown) this.propCull.showAll();
+      this.propsShown = true;
+    } else {
+      this.propsShown = false;
+      if (this.culledWorld !== this.world || this.culledWildlife !== this.wildlife) {
+        // A new land: the ground's props, camps and village sites cull mesh by mesh; carts, animals and vehicles as wholes.
+        this.culledWorld = this.world;
+        this.culledWildlife = this.wildlife;
+        this.propCull.watch([this.world.group, this.outposts.group, this.rebuilding.group],
+          [this.traffic.group, this.taming.group, this.hunting.group, ...(this.wildlife ? [this.wildlife.group] : [])],
+          () => this.vehicles.vehicles.map((v) => v.rig.root));
+      }
+      this.propCull.update(this.cam.camera.position);
+    }
     this.touch.setVisible(this.input.touchMode && this.state === 'playing' && this.input.enabled && !this.photo.active && !this.cutscene.active);
     this.input.updateToggles();
     // Toggle-sprint ends when the player stops moving.

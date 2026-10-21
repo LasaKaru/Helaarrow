@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CULLED_LAYER } from '../render/PropCull';
 import { Humanoid, HERO_DIMS, type AnimInput } from './Humanoid';
 import { Cape } from './Cape';
 import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
@@ -418,6 +419,8 @@ export class HeroModel {
   update(input: AnimInput, aimDir: THREE.Vector3, showNocked: boolean): void {
     const r = this.rig;
     r.update(input);
+    this.cape.mesh.layers.set(r.lodLevel === 2 ? CULLED_LAYER : 0);
+    if (r.lodLevel === 2) return;
     this.updateFace(input);
     // --- Bow socket -------------------------------------------------------------------------
     const aiming = input.upper === 'bow';
@@ -462,7 +465,7 @@ export class HeroModel {
     }
 
     // --- Cape ---------------------------------------------------------------------------------
-    r.root.updateMatrixWorld(true);
+    r.updateBones();
     this.updateSway(input.dt);
     const cols = this.anchors.length;
     const scarf = this.capeStyle === 'scarf';
@@ -482,6 +485,7 @@ export class HeroModel {
     c[3].center.set(0, -0.2, 0); r.thighR.localToWorld(c[3].center);
     c[4].center.set(0, -0.15, 0); r.shinL.localToWorld(c[4].center);
     c[5].center.set(0, -0.15, 0); r.shinR.localToWorld(c[5].center);
+    this.cape.mesh.castShadow = r.castsShadows;
     if (this.cape.mesh.visible) this.cape.update(input.dt, this.anchors, this.back, input.groundAt);
   }
 

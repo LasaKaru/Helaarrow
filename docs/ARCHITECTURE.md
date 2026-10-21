@@ -22,6 +22,8 @@ shared/                 Pure data + logic, shared by client, server and tests
   items.ts              Bows, quivers, charms, consumables, rarity, loot rolls
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
+  deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
+  fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
   protocol.ts           Wire messages, validators, sanitisers, room meta
   masks.ts              Sanni-mask Yaksha variants and traits
@@ -133,6 +135,10 @@ src/
     Materials.ts        Shared toon ramp, cached toon/flat materials
     InkPost.ts          Full-screen ink pass: depth-Laplacian lines, colour edges,
     GpuInkPost.ts       The ink pass in TSL for the optional WebGPU renderer (F48)
+    Lod.ts              View LOD (G24): the camera position and frame count the game sets each frame; cloth
+                        LOD for capes and banners; character shadow/detail/cull distances from the preset
+    PropCull.ts         Distance culling (G24): small static props mesh by mesh, carts, animals and vehicles as
+                        wholes, moved to a render layer the cameras skip (game code keeps `visible`)
     GpuExtras.ts        WebGPU-only extras (G22): the sky dome and ink clouds as node materials, the TSL grass field over a baked height/mask map, foliage sway and snow-cap colour nodes
     gpu.ts              Creates WebGPURenderer on demand (falls back to WebGL2 if it cannot start)
                         hatching, paper grain, speed lines, ink-wave, damage splat

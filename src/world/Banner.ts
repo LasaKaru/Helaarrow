@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { toon } from '../render/Materials';
+import { LOD, clothLod } from '../render/Lod';
 
 export type BannerTeam = 'red' | 'blue' | 'neutral';
 
@@ -48,6 +49,8 @@ export class Banner {
   private readonly base: Float32Array;
   private readonly clothMat: THREE.MeshToonMaterial;
   private readonly phase = Math.random() * 10;
+  /** Which frame of the LOD cycle this banner updates on, so far banners don't all update together. */
+  private readonly slot = Math.floor(Math.random() * 4);
   team: BannerTeam;
 
   constructor(opts: { poleHeight: number; width: number; height: number; team: BannerTeam; pennant?: boolean }) {
@@ -96,6 +99,10 @@ export class Banner {
   }
 
   update(time: number, wind: number): void {
+    // Far banners wave every second or fourth frame (G24); the motion is a function of time, so nothing drifts.
+    const m = this.cloth.matrixWorld.elements;
+    const lod = clothLod(m[12], m[13], m[14]);
+    if ((lod === 1 && (LOD.frame + this.slot) % 2 !== 0) || (lod === 2 && (LOD.frame + this.slot) % 4 !== 0)) return;
     const pos = this.cloth.geometry.attributes.position as THREE.BufferAttribute;
     const arr = pos.array as Float32Array;
     const t = time + this.phase;

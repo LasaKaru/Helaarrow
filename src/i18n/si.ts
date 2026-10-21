@@ -754,4 +754,10 @@ export const SI: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'භූමිකම්පාවෙන් බේරුණා',
   'SANDSTORM SURVIVED': 'වැලි කුණාටුවෙන් බේරුණා',
   'AVALANCHE SURVIVED': 'හිම කඩාවැටීමෙන් බේරුණා',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'රාමු අනුපාත සීමාව',
+  'Uncapped': 'සීමාවක් නැත',
+  '{0} FPS': 'FPS {0}',
+  'Use the Steam Deck profile': 'Steam Deck පැතිකඩ භාවිත කරන්න',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Steam Deck හඳුනා ගත්තා: ග්‍රැෆික්ස් Deck සඳහා සකසා ඇත (සැකසුම් → ග්‍රැෆික්ස් තුළින් වෙනස් කරන්න)',
 };

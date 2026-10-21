@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { LOD, camDist2 } from '../render/Lod';
+import { CULLED_LAYER } from '../render/PropCull';
 import { aimBoneWorld, solveTwoBone, clamp, damp, lerp, smoothstep } from '../core/math';
 
 /**
@@ -185,6 +187,75 @@ export class Humanoid {
     this.root.add(this.socketL);
     this.root.add(this.socketR);
     this.root.scale.setScalar(d.scale);
+    this.root.userData.humanoid = this;
+    // The skeleton in parent-first order (G24).
+    const bones = new Set<THREE.Object3D>([this.fallRoot, this.rollRoot, this.hips, this.spine, this.chest, this.neck, this.head,
+      this.upperArmL, this.foreArmL, this.handL, this.upperArmR, this.foreArmR, this.handR,
+      this.thighL, this.shinL, this.footL, this.thighR, this.shinR, this.footR, this.socketL, this.socketR]);
+    this.root.traverse((o) => { if (bones.has(o)) this.bones.push(o); });
+  }
+
+  private readonly bones: THREE.Object3D[] = [];
+  /** Meshes whose shadows were switched off while far from the camera (G24). */
+  private shadowless: THREE.Object3D[] | null = null;
+
+  /** Does this character cast shadows right now (false when far from the camera)? */
+  get castsShadows(): boolean {
+    return this.shadowless === null;
+  }
+
+  /** May vanish entirely far from the camera (townsfolk; never enemies, allies or players). */
+  cullable = false;
+  /** 0 full, 1 without small details (eyes, brows, buckles), 2 not drawn at all (G24). */
+  lodLevel: 0 | 1 | 2 = 0;
+
+  /** Level of detail from the camera distance; returns false when the character isn't drawn (skip posing it). */
+  private viewLod(): boolean {
+    this.root.updateWorldMatrix(true, false);
+    const e = this.root.matrixWorld.elements;
+    const d2 = camDist2(e[12], e[13], e[14]);
+    const s2 = this.dims.scale * this.dims.scale;
+    const level = this.cullable && d2 > LOD.rigCull * LOD.rigCull * s2 ? 2 : d2 > LOD.rigDetail * LOD.rigDetail * s2 ? 1 : 0;
+    if (level !== this.lodLevel) {
+      this.lodLevel = level;
+      this.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        if (m.userData.detail === undefined) {
+          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+          m.userData.detail = m.geometry.boundingSphere!.radius * Math.max(m.scale.x, m.scale.y, m.scale.z) < 0.07;
+        }
+        m.layers.set(level === 2 || (level === 1 && m.userData.detail) ? CULLED_LAYER : 0);
+      });
+    }
+    this.shadowLod(d2);
+    return level < 2;
+  }
+
+  /** A character is dozens of small meshes in the shadow pass: far away, drop them (G24). */
+  private shadowLod(d2: number): void {
+    const far = d2 > LOD.rigShadow * LOD.rigShadow;
+    if (far && !this.shadowless) {
+      const off: THREE.Object3D[] = [];
+      this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.castShadow) { o.castShadow = false; off.push(o); } });
+      this.shadowless = off;
+    } else if (!far && this.shadowless) {
+      for (const o of this.shadowless) o.castShadow = true;
+      this.shadowless = null;
+    }
+  }
+
+  /**
+   * Refresh the skeleton's world matrices only (G24). IK in the middle of a
+   * frame needs the bones, not the dozens of meshes riding on them; the
+   * renderer brings those up to date once, when it draws.
+   */
+  updateBones(): void {
+    this.root.updateWorldMatrix(true, false);
+    for (const b of this.bones) {
+      if (b.matrixAutoUpdate) b.updateMatrix();
+      b.matrixWorld.multiplyMatrices(b.parent!.matrixWorld, b.matrix);
+    }
   }
 
   /** Uniformly rescale the character (height slider, giants). */
@@ -203,13 +274,15 @@ export class Humanoid {
     _m.makeBasis(_c, _a, _b);
     _q.setFromRotationMatrix(_m);
     const parent = socket.parent!;
-    parent.updateMatrixWorld(true);
+    parent.updateWorldMatrix(true, false);
     socket.position.copy(parent.worldToLocal(_d.copy(pos)));
     parent.getWorldQuaternion(socket.quaternion).invert().multiply(_q);
     socket.updateMatrixWorld(true);
   }
 
   update(inp: AnimInput): void {
+    // Far townsfolk aren't drawn, so they aren't posed either (G24).
+    if (!this.viewLod()) return;
     const d = this.dims;
     const dt = inp.dt;
     this.time += dt;
@@ -255,7 +328,7 @@ export class Humanoid {
     let hipY = d.hipHeight - this.rollPivot - bob + breathe - this.smoothCrouch * 0.32 - rollTuck;
 
     // Lower the hips when a foot needs to reach lower ground (slopes).
-    this.root.updateMatrixWorld(true);
+    this.root.updateWorldMatrix(true, false);
     const rootPos = this.root.getWorldPosition(_e);
     const rootGround = rootPos.y;
     let minFoot = 0;
@@ -327,7 +400,7 @@ export class Humanoid {
     this.chest.rotation.set(this.lean * 0.5 - pitch * 0.55 + bow * 0.5 * eb, -this.hips.rotation.y * 0.5 + inp.lookYaw * 0.25 + chestYaw * eb, 0);
     this.neck.rotation.set(-pitch * 0.1 - this.lean * 0.4, inp.lookYaw * 0.35, 0);
     this.head.rotation.set(-inp.aimPitch * (1 - this.bowBlend) * 0.4 + inp.flinch * 0.2 + headPitch * eb, inp.lookYaw * 0.4, headRoll * eb);
-    this.root.updateMatrixWorld(true);
+    this.updateBones();
 
     // --- Legs ---------------------------------------------------------------------------------
     if (inp.seated) this.solveSeatedLegs();

@@ -147,6 +147,7 @@ export class Harbour {
       this.group.add(rig.root);
       const g = GUARD_LOOKS.cultist;
       const crew = new HeroModel(g.look);
+      crew.rig.cullable = true;
       crew.freeze();
       crew.rig.socketL.visible = false;
       crew.root.position.set(0, 0.35, 0.4);

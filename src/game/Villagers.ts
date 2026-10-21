@@ -70,6 +70,7 @@ export class Villagers {
         if (s.kind === 'door' && i % 2 === 1) return;
         const { look, voice } = civilianLook(style, 5000 + vIdx * 97 + i * 13);
         const model = new HeroModel(look);
+        model.rig.cullable = true;
         model.freeze();
         model.rig.socketL.visible = false;
         model.addTo(this.group);

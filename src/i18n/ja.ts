@@ -754,4 +754,10 @@ export const JA: Record<string, string> = {
   'EARTHQUAKE SURVIVED': '地震を生き延びた',
   'SANDSTORM SURVIVED': '砂嵐を生き延びた',
   'AVALANCHE SURVIVED': '雪崩を生き延びた',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'フレームレート上限',
+  'Uncapped': '上限なし',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Steam Deck 用の設定を使う',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Steam Deck を検出：Deck 向けのグラフィック設定にしました（設定 → グラフィックで変更できます）',
 };

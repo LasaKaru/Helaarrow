@@ -754,4 +754,10 @@ export const VI: Record<string, string> = {
   'EARTHQUAKE SURVIVED': 'SỐNG SÓT QUA ĐỘNG ĐẤT',
   'SANDSTORM SURVIVED': 'SỐNG SÓT QUA BÃO CÁT',
   'AVALANCHE SURVIVED': 'SỐNG SÓT QUA TUYẾT LỞ',
+  // G24: frame-rate cap and the Steam Deck profile
+  'Frame rate cap': 'Giới hạn khung hình',
+  'Uncapped': 'Không giới hạn',
+  '{0} FPS': '{0} FPS',
+  'Use the Steam Deck profile': 'Dùng cấu hình Steam Deck',
+  'Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)': 'Đã phát hiện Steam Deck: đồ họa đã được chỉnh cho Deck (đổi trong Cài đặt → Đồ họa)',
 };

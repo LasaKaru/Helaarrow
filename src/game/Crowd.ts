@@ -9,6 +9,7 @@ import { SPECTATE, bowPose, cheerPose } from '../../shared/spectators';
 import { GraphTrack, hash01, queueAt, type TrackPose } from '../../shared/tracks';
 import type { CityInfo } from '../world/City';
 import type { PlayerLook } from '../../shared/protocol';
+import { hypot } from '../../shared/fastmath';
 
 export interface CrowdHost {
   groundAt(x: number, z: number): number;
@@ -190,7 +191,7 @@ export class Crowd {
   /** Walkers within r metres of a point (crowd blending). */
   near(x: number, z: number, r: number): number {
     let n = 0;
-    for (const w of this.walkers) if (!w.home && Math.hypot(w.x - x, w.z - z) < r) n++;
+    for (const w of this.walkers) if (!w.home && hypot(w.x - x, w.z - z) < r) n++;
     return n;
   }
 
@@ -201,13 +202,13 @@ export class Crowd {
   celebrate(x: number, z: number, r: number = SPECTATE.celebrate): number {
     const near: number[] = [];
     this.walkers.forEach((w, i) => {
-      if (w.home || Math.hypot(w.x - x, w.z - z) > r) return;
+      if (w.home || hypot(w.x - x, w.z - z) > r) return;
       w.stand = false;
       w.flee = 0;
       w.cheer = -this.rand() * 0.6;
       near.push(i);
     });
-    near.sort((a, b) => Math.hypot(this.walkers[a].x - x, this.walkers[a].z - z) - Math.hypot(this.walkers[b].x - x, this.walkers[b].z - z));
+    near.sort((a, b) => hypot(this.walkers[a].x - x, this.walkers[a].z - z) - hypot(this.walkers[b].x - x, this.walkers[b].z - z));
     for (const i of near.slice(0, SPECTATE.thankers)) {
       this.walkers[i].thank = 1;
       this.walkers[i].cheer = -1;
@@ -218,7 +219,7 @@ export class Crowd {
   /** Walkers cheering within r of a point (crowd sound, G7). */
   cheeringNear(x: number, z: number, r: number): number {
     let n = 0;
-    for (const w of this.walkers) if (w.cheer >= 0 && Math.hypot(w.x - x, w.z - z) < r) n++;
+    for (const w of this.walkers) if (w.cheer >= 0 && hypot(w.x - x, w.z - z) < r) n++;
     return n;
   }
 
@@ -236,7 +237,7 @@ export class Crowd {
     const city = this.city, figs = this.figs;
     if (!city || !figs) return;
     this.frame++;
-    const cam = Math.hypot(camera.x - city.def.x, camera.z - city.def.z);
+    const cam = hypot(camera.x - city.def.x, camera.z - city.def.z);
     const visible = cam < city.def.r + CROWD.draw;
     this.group.visible = visible;
     if (!visible) return;
@@ -267,7 +268,7 @@ export class Crowd {
       }
       // Scatter from Yakshas: run on, away from the nearest one (a detour off the shared route).
       for (const t of this.threats) {
-        if (Math.hypot(t.x - w.x, t.z - w.z) < FLEE_RADIUS) {
+        if (hypot(t.x - w.x, t.z - w.z) < FLEE_RADIUS) {
           if (w.flee <= 0) this.turnAway(w, t);
           w.flee = 4;
           w.pause = 0;
@@ -278,7 +279,7 @@ export class Crowd {
       if (w.flee > 0) w.flee -= dt;
       if (w.cheer > -1 || w.thank > 0) {
         // Cheering, or coming up to say thank you, after the city is saved.
-        const dx = p.x - w.x, dz = p.z - w.z, dp = Math.hypot(dx, dz);
+        const dx = p.x - w.x, dz = p.z - w.z, dp = hypot(dx, dz);
         const face = Math.atan2(dx, dz);
         if (w.thank === 1 && dp > SPECTATE.thankAt + 0.05) {
           w.speed = w.walk;
@@ -320,7 +321,7 @@ export class Crowd {
         }
       }
       stepAside(w, p.x, p.z, CROWD.personal);
-      const d = Math.hypot(w.x - camera.x, w.z - camera.z);
+      const d = hypot(w.x - camera.x, w.z - camera.z);
       if (w.full >= 0) {
         this.hide(i);
         this.driveFull(this.pool[w.full], w, dt);
@@ -346,12 +347,12 @@ export class Crowd {
   /** Head for the neighbour node that leads away from a threat. */
   private turnAway(w: CrowdWalker, t: THREE.Vector3): void {
     const nodes = this.city!.nodes;
-    const dn = (n: number): number => Math.hypot(nodes[n][0] - w.x, nodes[n][1] - w.z);
+    const dn = (n: number): number => hypot(nodes[n][0] - w.x, nodes[n][1] - w.z);
     // Off its route now, so start from whichever corner is nearest.
     const at = nodes.reduce((b, _n, k) => (dn(k) < dn(b) ? k : b), 0);
     let best = at, bd = -1;
     for (const n of this.adj[at] ?? []) {
-      const d = Math.hypot(nodes[n][0] - t.x, nodes[n][1] - t.z);
+      const d = hypot(nodes[n][0] - t.x, nodes[n][1] - t.z);
       if (d > bd) { bd = d; best = n; }
     }
     w.from = at;
@@ -392,7 +393,7 @@ export class Crowd {
 
   /** Walk straight toward a point; true on arrival. */
   private walkTo(w: CrowdWalker, x: number, z: number, pace: number, dt: number): boolean {
-    const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
+    const dx = x - w.x, dz = z - w.z, d = hypot(dx, dz);
     if (d < 0.4) return true;
     w.speed = pace;
     const step = Math.min(d, pace * dt);
@@ -408,7 +409,7 @@ export class Crowd {
     const q = this.queues[w.shop];
     const spot = queueSpot(q.stall, w.slot);
     const dx = spot.x - w.x, dz = spot.z - w.z;
-    const d = Math.hypot(dx, dz);
+    const d = hypot(dx, dz);
     if (d > 0.25) {
       w.speed += (w.walk - w.speed) * Math.min(1, dt * 3);
       const step = Math.min(d, w.speed * dt);
@@ -435,7 +436,7 @@ export class Crowd {
     for (const b of this.pool) {
       if (b.walker < 0) continue;
       const w = this.walkers[b.walker];
-      if (!w || w.home || b.walker >= outN || Math.hypot(w.x - camera.x, w.z - camera.z) > CROWD.release) {
+      if (!w || w.home || b.walker >= outN || hypot(w.x - camera.x, w.z - camera.z) > CROWD.release) {
         if (w) w.full = -1;
         b.walker = -1;
         b.model.setVisible(false);
@@ -445,7 +446,7 @@ export class Crowd {
     if (this.frame % 6 !== 0) return;
     for (let i = 0; i < outN; i++) {
       const w = this.walkers[i];
-      if (w.full >= 0 || Math.hypot(w.x - camera.x, w.z - camera.z) > CROWD.promote) continue;
+      if (w.full >= 0 || hypot(w.x - camera.x, w.z - camera.z) > CROWD.promote) continue;
       let slot = this.pool.findIndex((b) => b.walker < 0);
       if (slot < 0 && this.pool.length < CROWD.pool) {
         const model = new HeroModel(w.look);

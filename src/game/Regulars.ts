@@ -125,6 +125,7 @@ export class Regulars {
     regs.forEach((reg, k) => {
       const { look } = civilianLook(city.def.style, seed * 3 + 4000 + k * 101);
       const model = new HeroModel(look);
+      model.rig.cullable = true;
       model.freeze();
       model.rig.socketL.visible = false;
       model.addTo(this.group);

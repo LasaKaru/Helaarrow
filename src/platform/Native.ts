@@ -15,6 +15,8 @@ export interface NativeBridge {
   cloudEnabled?(): Promise<boolean>;
   cloudRead?(file: string): Promise<string | null>;
   cloudWrite?(file: string, text: string): Promise<boolean>;
+  /** True when Steam launched the game on a Steam Deck (G24). */
+  steamDeck?(): Promise<boolean>;
   toggleFullscreen(): Promise<void>;
   quit(): Promise<void>;
 }

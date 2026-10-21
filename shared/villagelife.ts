@@ -6,6 +6,7 @@
  * walking the roads to the temples travel with the road traffic.)
  */
 import type { CrowdQuality } from './crowd';
+import { hypot } from './fastmath';
 
 export const VILLAGE_LIFE = {
   /** At density 1 on high quality, per village: */
@@ -66,7 +67,7 @@ export function findShores(cx: number, cz: number, r: number, waterAt: (x: numbe
         dry = [x, z];
         continue;
       }
-      if (dry && !out.some((s) => Math.hypot(s.x - dry![0], s.z - dry![1]) < 25)) out.push({ x: dry[0], z: dry[1], yaw: a });
+      if (dry && !out.some((s) => hypot(s.x - dry![0], s.z - dry![1]) < 25)) out.push({ x: dry[0], z: dry[1], yaw: a });
       break;
     }
   }
@@ -93,7 +94,7 @@ export function tagStep(kids: Kid[], it: number, hub: [number, number], dt: numb
   let prey = -1, pd = Infinity;
   kids.forEach((k, i) => {
     if (i === it) return;
-    const d = Math.hypot(k.x - chaser.x, k.z - chaser.z);
+    const d = hypot(k.x - chaser.x, k.z - chaser.z);
     if (d < pd) { pd = d; prey = i; }
   });
   kids.forEach((k, i) => {
@@ -102,15 +103,15 @@ export function tagStep(kids: Kid[], it: number, hub: [number, number], dt: numb
       if (k.wait > 0) k.wait -= dt;
       else if (prey >= 0) { vx = kids[prey].x - k.x; vz = kids[prey].z - k.z; }
     } else {
-      const dx = k.x - chaser.x, dz = k.z - chaser.z, d = Math.hypot(dx, dz);
+      const dx = k.x - chaser.x, dz = k.z - chaser.z, d = hypot(dx, dz);
       if (d < 4) { vx = dx / (d || 1); vz = dz / (d || 1); }
       else { vx = Math.sin(k.yaw + (rand() - 0.5)); vz = Math.cos(k.yaw + (rand() - 0.5)); }
     }
     // Stay in the play area: turn back toward the hub near its edge.
-    const hx = hub[0] - k.x, hz = hub[1] - k.z, hd = Math.hypot(hx, hz);
+    const hx = hub[0] - k.x, hz = hub[1] - k.z, hd = hypot(hx, hz);
     if (hd > VILLAGE_LIFE.play * 0.7) { const w = (hd - VILLAGE_LIFE.play * 0.7) / 1.5; vx += (hx / hd) * w; vz += (hz / hd) * w; }
-    const len = Math.hypot(vx, vz);
-    const chasing = i === it ? k.wait <= 0 : Math.hypot(k.x - chaser.x, k.z - chaser.z) < 4;
+    const len = hypot(vx, vz);
+    const chasing = i === it ? k.wait <= 0 : hypot(k.x - chaser.x, k.z - chaser.z) < 4;
     const want = len < 1e-3 ? 0 : VILLAGE_LIFE.run * (chasing ? 1 : 0.45);
     k.speed += (want - k.speed) * Math.min(1, dt * 4);
     if (len > 1e-3) {
@@ -122,10 +123,10 @@ export function tagStep(kids: Kid[], it: number, hub: [number, number], dt: numb
     k.x += Math.sin(k.yaw) * k.speed * dt;
     k.z += Math.cos(k.yaw) * k.speed * dt;
     // Never leave the play area outright.
-    const ox = k.x - hub[0], oz = k.z - hub[1], od = Math.hypot(ox, oz);
+    const ox = k.x - hub[0], oz = k.z - hub[1], od = hypot(ox, oz);
     if (od > VILLAGE_LIFE.play) { k.x = hub[0] + (ox / od) * VILLAGE_LIFE.play; k.z = hub[1] + (oz / od) * VILLAGE_LIFE.play; }
   });
-  if (prey >= 0 && chaser.wait <= 0 && Math.hypot(kids[prey].x - chaser.x, kids[prey].z - chaser.z) < VILLAGE_LIFE.tag) {
+  if (prey >= 0 && chaser.wait <= 0 && hypot(kids[prey].x - chaser.x, kids[prey].z - chaser.z) < VILLAGE_LIFE.tag) {
     kids[prey].wait = 1.2;
     kids[prey].speed = 0;
     return prey;

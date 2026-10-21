@@ -13,6 +13,7 @@ import type { GameEvent, PlayerLook } from '../../shared/protocol';
 import type { MapMarker } from '../ui/MapView';
 import { dampAngle } from '../core/math';
 import { EMOTES, POSE } from '../../shared/emotes';
+import { hypot } from '../../shared/fastmath';
 
 export interface CivilianHost {
   readonly authority: boolean;
@@ -172,6 +173,7 @@ export class Civilians {
     for (let i = 0; i < CIVILIANS_PER_CITY; i++) {
       const { look, voice } = civilianLook(city.def.style, seed * 31 + i);
       const model = new HeroModel(look);
+      model.rig.cullable = true;
       model.freeze();
       model.rig.socketL.visible = false; // townsfolk carry no bow
       model.addTo(this.group);
@@ -344,7 +346,7 @@ export class Civilians {
     if (this.night < ROUTINE.lampOut) this.lit.fill(false);
     else if (this.night > ROUTINE.lampLit && Math.random() < dt * 0.5) {
       const p = this.host.playerPos();
-      const i = city.lamps.findIndex(([x, z], k) => !this.lit[k] && Math.hypot(x - p.x, z - p.z) > 60);
+      const i = city.lamps.findIndex(([x, z], k) => !this.lit[k] && hypot(x - p.x, z - p.z) > 60);
       if (i >= 0) this.lit[i] = true;
     }
     const flicker = 1 + Math.sin(this.time * 9) * 0.04;
@@ -371,7 +373,7 @@ export class Civilians {
   celebrate(x: number, z: number, r: number): number {
     let n = 0;
     for (const c of this.civs) {
-      if ((c.state !== 'walk' && c.state !== 'idle') || Math.hypot(c.x - x, c.z - z) > r) continue;
+      if ((c.state !== 'walk' && c.state !== 'idle') || hypot(c.x - x, c.z - z) > r) continue;
       c.state = 'idle';
       c.spot = null;
       c.yaw = Math.atan2(x - c.x, z - c.z);
@@ -385,7 +387,7 @@ export class Civilians {
   /** Townsfolk walking or standing within r metres (crowd blending, README §8.6). */
   crowdNear(x: number, z: number, r: number): number {
     let n = 0;
-    for (const c of this.civs) if ((c.state === 'walk' || c.state === 'idle' || c.state === 'merchant' || c.state === 'escort' || c.state === 'home' || c.state === 'lamp') && Math.hypot(c.x - x, c.z - z) < r) n++;
+    for (const c of this.civs) if ((c.state === 'walk' || c.state === 'idle' || c.state === 'merchant' || c.state === 'escort' || c.state === 'home' || c.state === 'lamp') && hypot(c.x - x, c.z - z) < r) n++;
     return n;
   }
 
@@ -408,7 +410,7 @@ export class Civilians {
     if (!city) return;
     this.time += dt;
     const p = this.host.playerPos();
-    const dCity = Math.hypot(p.x - city.def.x, p.z - city.def.z);
+    const dCity = hypot(p.x - city.def.x, p.z - city.def.z);
     const inside = dCity < city.def.r - 6;
     // Raids find you while you are inside a discovered city, every few minutes.
     if (!this.raiding && this.host.cityFound() && this.host.active()) {
@@ -421,7 +423,7 @@ export class Civilians {
     const near = dCity < city.def.r + CROWD_DRAW;
     this.frame++;
     for (const c of this.civs) {
-      const dCam = Math.hypot(c.x - camera.x, c.z - camera.z);
+      const dCam = hypot(c.x - camera.x, c.z - camera.z);
       const show = near && c.state !== 'hide' && dCam < CROWD_DRAW;
       if (c.model.rig.root.visible !== show) c.model.setVisible(show);
       if (!near) continue;
@@ -465,7 +467,7 @@ export class Civilians {
     const goHome = !this.raiding && !c.lamplighter && c.homebody > outFraction(this.night);
     if (c.state === 'caged') {
       c.speed = 0;
-      if (c.cage && Math.hypot(p.x - c.x, p.z - c.z) < 14 && this.rand() < dt * 0.25) this.say(c, 'rescue', 2, 9);
+      if (c.cage && hypot(p.x - c.x, p.z - c.z) < 14 && this.rand() < dt * 0.25) this.say(c, 'rescue', 2, 9);
       return;
     }
     if (c.state === 'hide') {
@@ -476,7 +478,7 @@ export class Civilians {
     const threats = this.host.threats(c.x, c.z, FLEE_RADIUS);
     let tx = 0, tz = 0, td = Infinity;
     for (const t of threats) {
-      const d = Math.hypot(t.x - c.x, t.z - c.z);
+      const d = hypot(t.x - c.x, t.z - c.z);
       if (d < td) {
         td = d;
         tx = t.x;
@@ -495,7 +497,7 @@ export class Civilians {
         const pp = this.host.playerPos();
         const a = this.host.playerYaw() + Math.PI + (slot - 1) * 0.9;
         const gx = pp.x + Math.sin(a) * 1.5, gz = pp.z + Math.cos(a) * 1.5;
-        const d = Math.hypot(gx - c.x, gz - c.z);
+        const d = hypot(gx - c.x, gz - c.z);
         if (d > 0.5) this.moveTo(c, gx, gz, Math.min(RUN_SPEED, Math.max(c.walk, d * 1.6)), dt);
         else {
           c.speed = 0;
@@ -547,7 +549,7 @@ export class Civilians {
         if (c.lamp < 0 || this.lit[c.lamp]) {
           let bd = Infinity;
           city.lamps.forEach(([x, z], i) => {
-            const d = Math.hypot(x - c.x, z - c.z);
+            const d = hypot(x - c.x, z - c.z);
             if (!this.lit[i] && d < bd && !this.civs.some((o) => o !== c && o.lamplighter && o.lamp === i)) {
               bd = d;
               c.lamp = i;
@@ -601,7 +603,7 @@ export class Civilians {
       }
       case 'merchant': {
         c.speed = 0;
-        const d = Math.hypot(p.x - c.x, p.z - c.z);
+        const d = hypot(p.x - c.x, p.z - c.z);
         if (d < 12 && c.t <= 0) {
           c.t = 10 + this.rand() * 8;
           this.say(c, 'merchant', 1, 14);
@@ -626,7 +628,7 @@ export class Civilians {
         this.maybeGreet(c, p, dt);
         if (c.spot) {
           if (this.moveTo(c, c.spot.x, c.spot.z, c.walk * pace, dt)) {
-            if (c.home && Math.hypot(c.home.x - c.x, c.home.z - c.z) < 1) {
+            if (c.home && hypot(c.home.x - c.x, c.home.z - c.z) < 1) {
               // Opening a market-day stall.
               c.state = 'merchant';
               c.spot = null;
@@ -652,7 +654,7 @@ export class Civilians {
           const r = this.rand();
           if (r < (this.market ? 0.3 : 0.18)) {
             // Wander over to a bench, stall or doorstep close by (stalls draw crowds on market day; nobody sits in the rain).
-            const near = city.spots.filter((s) => Math.hypot(s.x - c.x, s.z - c.z) < (this.market && s.kind === 'stall' ? 40 : 16) && !(wet && s.kind === 'bench'));
+            const near = city.spots.filter((s) => hypot(s.x - c.x, s.z - c.z) < (this.market && s.kind === 'stall' ? 40 : 16) && !(wet && s.kind === 'bench'));
             if (near.length) {
               const s = near[Math.floor(this.rand() * near.length)];
               c.spot = { x: s.x, z: s.z, yaw: s.kind === 'bench' ? s.yaw : s.yaw + Math.PI, bench: s.kind === 'bench' };
@@ -677,7 +679,7 @@ export class Civilians {
     for (const o of this.civs) {
       if (o === c || o.state === 'hide' || o.state === 'caged') continue;
       const dx = c.x - o.x, dz = c.z - o.z;
-      const d = Math.hypot(dx, dz);
+      const d = hypot(dx, dz);
       if (d > 0.01 && d < 0.75) {
         const k = (0.75 - d) * 0.5;
         c.x += (dx / d) * k;
@@ -685,7 +687,7 @@ export class Civilians {
       }
     }
     const dx = c.x - p.x, dz = c.z - p.z;
-    const d = Math.hypot(dx, dz);
+    const d = hypot(dx, dz);
     if (d > 0.01 && d < 0.8) {
       c.x += (dx / d) * (0.8 - d);
       c.z += (dz / d) * (0.8 - d);
@@ -695,13 +697,13 @@ export class Civilians {
   /** Step towards (x, z); true when there. */
   private moveTo(c: Civ, x: number, z: number, speed: number, dt: number, lane = 0): boolean {
     let dx = x - c.x, dz = z - c.z;
-    let d = Math.hypot(dx, dz);
+    let d = hypot(dx, dz);
     if (lane && d > 2) {
       // Keep to the left of the street centre line, as in England, so two-way traffic passes.
       const ox = (dz / d) * lane, oz = (-dx / d) * lane;
       dx += ox * Math.min(1, (d - 2) / 4);
       dz += oz * Math.min(1, (d - 2) / 4);
-      d = Math.hypot(dx, dz);
+      d = hypot(dx, dz);
     }
     if (d < (lane ? 0.9 : 0.4)) {
       c.speed = 0;
@@ -716,7 +718,7 @@ export class Civilians {
   }
 
   private maybeGreet(c: Civ, p: THREE.Vector3, dt: number): void {
-    const d = Math.hypot(p.x - c.x, p.z - c.z);
+    const d = hypot(p.x - c.x, p.z - c.z);
     if (d < 6) c.yaw = dampAngle(c.yaw, Math.atan2(p.x - c.x, p.z - c.z), 2, dt);
     if (d < 3.6 && this.time - c.greetAt > 45) {
       c.greetAt = this.time;
@@ -736,7 +738,7 @@ export class Civilians {
     if (!doors.length) return;
     let best = doors[0], bd = Infinity;
     for (const d of doors) {
-      const dd = Math.hypot(d.x - c.x, d.z - c.z);
+      const dd = hypot(d.x - c.x, d.z - c.z);
       if (dd < bd) {
         bd = dd;
         best = d;
@@ -753,7 +755,7 @@ export class Civilians {
     if (!doors.length) return;
     let best = doors[0], bd = Infinity;
     for (const d of doors) {
-      const dd = Math.hypot(d.x - c.x, d.z - c.z);
+      const dd = hypot(d.x - c.x, d.z - c.z);
       if (dd < bd) {
         bd = dd;
         best = d;
@@ -797,7 +799,7 @@ export class Civilians {
   /** Hire `n` townsfolk near the player to walk with them for `seconds` (crowd blending anywhere). Returns how many came. */
   hire(n: number, seconds: number): number {
     const p = this.host.playerPos();
-    const pool = this.civs.filter((c) => !c.home && (c.state === 'walk' || c.state === 'idle')).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, n);
+    const pool = this.civs.filter((c) => !c.home && (c.state === 'walk' || c.state === 'idle')).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z)).slice(0, n);
     for (const c of pool) {
       c.state = 'escort';
       c.t = seconds;
@@ -904,7 +906,7 @@ export class Civilians {
     this.raidT -= dt;
     for (const cage of this.cages) {
       cage.beam.visible = !cage.freed;
-      if (!cage.freed && Math.hypot(p.x - cage.x, p.z - cage.z) > RAID.reach + 0.5) cage.hold = Math.max(0, cage.hold - dt * 2);
+      if (!cage.freed && hypot(p.x - cage.x, p.z - cage.z) > RAID.reach + 0.5) cage.hold = Math.max(0, cage.hold - dt * 2);
     }
     if (this.cagesLeft === 0) this.endRaid(true);
     // Partners wait for the host's verdict (with a little grace if it never comes).
@@ -915,7 +917,7 @@ export class Civilians {
   interact(dt: number, holding: boolean, key: string): string | null {
     if (!this.raiding) return null;
     const p = this.host.playerPos();
-    const cage = this.cages.find((c) => !c.freed && Math.hypot(p.x - c.x, p.z - c.z) < RAID.reach);
+    const cage = this.cages.find((c) => !c.freed && hypot(p.x - c.x, p.z - c.z) < RAID.reach);
     if (!cage) return null;
     if (holding) cage.hold += dt;
     else cage.hold = Math.max(0, cage.hold - dt * 2);
@@ -997,7 +999,7 @@ export class Civilians {
     let best: Cage | null = null, bd = Infinity;
     for (const c of this.cages) {
       if (c.freed) continue;
-      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      const d = hypot(c.x - p.x, c.z - p.z);
       if (d < bd) {
         bd = d;
         best = c;

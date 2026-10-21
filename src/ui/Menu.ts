@@ -1,3 +1,4 @@
+import { DECK_PROFILE, FRAME_CAPS } from '../../shared/deck';
 import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
@@ -561,6 +562,19 @@ export class Menu {
       s.quality = quality.value as Quality;
       changed();
     });
+    // Frame-rate cap and the Steam Deck profile (G24).
+    const frameCap = h('select', { class: 'field' }, ...FRAME_CAPS.map((c) =>
+      h('option', { value: String(c), text: c ? `${c} FPS` : 'Uncapped', selected: s.frameCap === c }))) as HTMLSelectElement;
+    frameCap.addEventListener('change', () => {
+      s.frameCap = Number(frameCap.value);
+      changed();
+    });
+    const deckBtn = h('button', { class: 'btn small ghost' }, 'Use the Steam Deck profile') as HTMLButtonElement;
+    deckBtn.addEventListener('click', () => {
+      Object.assign(s, DECK_PROFILE);
+      changed();
+      this.show('settings');
+    });
     const label = h('select', { class: 'field' },
       h('option', { value: 'yakshas', text: 'Yakshas', selected: s.enemyLabel === 'yakshas' }),
       h('option', { value: 'ogres', text: 'Ogres', selected: s.enemyLabel === 'ogres' })) as HTMLSelectElement;
@@ -635,6 +649,8 @@ export class Menu {
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
           slider('Render scale', 'renderScale', 0.5, 1.5, 0.05),
           toggle('Dynamic resolution (holds 60 FPS)', 'dynamicResolution'),
+          h('label', { class: 'row' }, h('span', { text: 'Frame rate cap' }), frameCap),
+          h('div', { class: 'stack row-end' }, deckBtn),
           toggle('Shadows', 'shadows'),
           slider('Ink outlines', 'outlines', 0, 1.5, 0.05),
           slider('Paper grain', 'grain', 0, 2, 0.05),
