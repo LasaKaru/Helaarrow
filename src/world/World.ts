@@ -34,6 +34,7 @@ import { buildArcheryRanges } from './zones/archery';
 import { buildShrines } from './zones/shrines';
 import { buildCrafts } from './zones/crafts';
 import { climateOf, freezes, type Season } from '../../shared/seasons';
+import { buildCountryside, type Countryside } from './Countryside';
 
 /**
  * The playable world for one zone: terrain, landmarks, field props,
@@ -51,6 +52,8 @@ export class World {
   /** The zone's secret city: hay carts, viewpoints, street graph, doors. */
   city!: CityInfo;
   villages: VillageInfo[] = [];
+  /** The countryside between the landmarks (H7). */
+  countryside: Countryside | null = null;
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
@@ -101,6 +104,9 @@ export class World {
     this.villages = VILLAGES[zone.id].map((v) => buildVillage(this.kit, v));
     // Cooking fires and the potter's wheel (F19), placed once the houses stand.
     this.cookSpots = buildCrafts(this.kit, zone.id);
+    // The open land between them (H7): groves, fields, farmsteads, ruins, camps, shrines…
+    this.countryside = buildCountryside(this.kit, zone.id, (x, z) => this.waterAt(x, z) === null);
+    this.group.add(this.countryside.group);
     yield 'Raising the landmarks';
     const near = this.kit.batch.build(true, true);
     near.name = 'landmarks';
@@ -117,7 +123,7 @@ export class World {
       return lv !== null && y > lv - 1.6 ? { top: lv, vel: ICE_STILL, id: -1 } : null;
     });
     yield 'Drawing the roads';
-    this.foliage = new Foliage(zone.id, this.palette, this.colliders, this.kit.avoid);
+    this.foliage = new Foliage(zone.id, this.palette, this.colliders, this.kit.avoid, this.countryside?.plants ?? []);
     this.foliage.group.name = 'foliage';
     this.group.add(this.foliage.group);
     yield 'Planting the trees';

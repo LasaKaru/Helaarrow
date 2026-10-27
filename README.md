@@ -344,6 +344,11 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - **Get unstuck:** in the pause menu and in Settings › Troubleshooting, with an 8-second cooldown. It also leaves any vehicle or crow form.
   - **Restart current mission:** drops a side mission that has jammed (an escort that got lost, a target that never spawned) so its giver offers it fresh.
   - **Cutscenes** that somehow never finish end by themselves after three minutes.
+- **A full countryside (H7):** the open land between landmarks, cities and villages is no longer bare grass and earth.
+  - **How it works:** a seeded planner lays a jittered 46 m grid over each land and gives every free cell one feature in the land's style: forest groves, orchards, flower meadows, fenced farm fields (with tea in Lanka, rice in the east, wheat in the west), farmsteads with a cottage and haystacks, ruins, rock outcrops you can climb, traveller camps with tents and a fire, standing stones (cairns and prayer flags in the Himalaya), wayside shrines (dagobas, stupas, torii and lanterns, a prang, a mud dome, ink obelisks), wells and fallen logs.
+  - **What it keeps clear of:** water, roads, steep ground, landmarks, cities and villages, banner sites, camps, shrines, mission givers and spots, lore pages, story goals, bounties, archery ranges, the scroll challenges, the harbour and the player's home.
+  - **Result:** each land gains about 180–270 features and 900–3,000 trees and bushes. The share of open ground with nothing within 30 m fell from 56–86 % to 0–6 % (Bagan from 14 % to 0 %).
+  - **Cost:** the geometry is merged per 160 m cell, so it costs about 50–100 draw calls per view on Low.
 - **Bigger cities (H6):** every secret city grew as far as its land allows:
   - **Sizes:** Ravensmoor's radius went from 62 m to 100 m (2.6× the area); Dunmarrow, Yasodharapura and Arimaddana reach 84 m; Hanyang, Vijithapura, Marakanda and Dzongkhar 76 m; Kyōhana and Marginalia 70 m.
   - **Limits:** a city stops short of the world's rim, so its floor stays flat, and of anything already built nearby. Galle Fort keeps its size so the harbour river and jetty stay water.

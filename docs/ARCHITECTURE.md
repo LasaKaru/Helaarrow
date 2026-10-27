@@ -46,6 +46,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots; the weekly featured raid rotation, affixes and sigils (G18)
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top); the guild hall stash (G19)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
+  countryside.ts        Countryside planner (H7): themed features on a jittered grid, clear of everything reserved; emptiness measure
   levels.ts             Level plan (H8): chapters as numbered levels, checkpoints, par times, stars, milestones (docs/LEVELS.md)
   stuck.ts              Stuck guard (H4): safe-ground trail, fall/wedge watch, spiral search for free ground
   lagguard.ts           Lag guard (H3): the lighter-settings ladder, sustained-lag watch, Fix lag step count
@@ -205,6 +206,7 @@ src/
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
     City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala / oasis / Khmer / dzong): streets, wall and Bigger cities (H6): an outer ring street with more rows of houses from 72 m, and an outer town of plinthed houses, stalls and carts along the road out of the gate facing the land’s middle.
+    Countryside.ts      Countryside builder (H7): per-land feature builders merged per 160 m cell; groves, orchards and meadows go to Foliage as fixed spots
                         gatehouses, landmarks with viewpoint summits and hay carts, houses
                         (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material

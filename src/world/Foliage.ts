@@ -199,6 +199,8 @@ export interface FoliageRule {
   trunk?: number;
   /** Extra radius (beyond the play area) for backdrop trees. */
   maxRadius?: number;
+  /** Fixed spots (x, z, scale) instead of a random scatter: countryside groves, orchards and meadows (H7). */
+  at?: [number, number, number][];
 }
 
 const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
@@ -343,17 +345,22 @@ export class Foliage {
   private seasonKey = -1;
   private blendFrom = new THREE.Color();
 
-  constructor(zone: ZoneId, palette: Palette, colliders: ColliderGrid, avoid: [number, number, number][]) {
+  constructor(zone: ZoneId, palette: Palette, colliders: ColliderGrid, avoid: [number, number, number][], extra: FoliageRule[] = []) {
     const lib = species();
     const r = rng(9000 + zone * 31);
     const blocked = (x: number, z: number, pad: number): boolean =>
       avoid.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar + pad) || roadDistance(x, z) < ROAD_HALF_WIDTH + pad + 1.5;
-    for (const rule of ZONE_RULES[zone]) {
+    for (const rule of [...ZONE_RULES[zone], ...extra]) {
       const def = lib[rule.species];
       const mats: THREE.Matrix4[] = [];
       const maxR = rule.maxRadius ?? PLAY_RADIUS + 20;
       let tries = 0;
-      const want = Math.round(rule.count * WORLD_DENSITY);
+      const want = rule.at ? 0 : Math.round(rule.count * WORLD_DENSITY);
+      for (const [x, z, s] of rule.at ?? []) {
+        if (roadDistance(x, z) < ROAD_HALF_WIDTH + 1) continue;
+        this.place(mats, x, z, s, r);
+        if (def.trunkRadius > 0.1) colliders.add({ kind: 'cyl', x, z, r: def.trunkRadius * s, y0: -5, y1: terrainHeight(x, z) + def.height * s });
+      }
       while (mats.length < want && tries++ < want * 30) {
         const a = r() * TAU, d = Math.sqrt(r()) * maxR;
         const x = Math.sin(a) * d, z = Math.cos(a) * d;
