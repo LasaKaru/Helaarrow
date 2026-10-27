@@ -362,6 +362,8 @@ src/
                         "A {0}" ← "wild {0} horse" ← "bay"), then splits " · " / " + " lists, a
                         leading icon, or "name: text" and translates the pieces (G23)
     <lang>.ts           18 interface dictionaries (keys = English source strings)
+                        (H11 adds the studio, credits, recovery, Safe Mode, Troubleshooting,
+                        unstuck, level flow, milestones, seals and streak text)
     story/<lang>.json   Story text per language (loaded on demand)
     content/<lang>.json Missions, NPC roles, achievements and the codex per language (F46), plus the
                         systems' names and text: items, quarry, coats, village projects, ascension
