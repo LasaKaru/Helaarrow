@@ -27,6 +27,46 @@ Environment switches:
 | `HELARROW_PORT=8787` | Fixed port (default: a free one) |
 | `STEAM_APP_ID=…` | Steam app id (otherwise `steam_appid.txt`, which ships as 480 = Spacewar for testing) |
 | `HELARROW_NO_STEAM=1` | Skip Steam even when it is available |
+| `HELARROW_USER_DATA=<folder>` | Keep saves, logs and settings in this folder (portable installs, automated tests) |
+| `--safe-mode` (command line or Steam launch option) | Start in Safe Mode: light graphics for the session |
+
+## Stability (H5)
+
+- **Same address every launch.** The built-in server reuses the port it had last time (kept in `launch.json`), because the page's saves and settings belong to its address, port included. If that port is taken, it picks another, and the page restores everything from the shell's copy (below).
+- **A copy of the page's data.** Every `helarrow.*` key (saves, settings, progress) is mirrored to `storage.json` in the user-data folder: after each save, every 10 s when something changed, and as the page closes. A fresh storage is refilled from it, with a toast.
+- **Crashes.** A crashed page is reloaded, and the game offers Safe Mode. After three crashes in two minutes, a dialog offers *Restart in Safe Mode*, *Open log folder* or *Quit*. If the page stops responding for 12 s, the shell asks whether to wait, reload, reload in Safe Mode or quit. After three GPU process crashes, the next launch starts in Safe Mode. WebGL is never blocked for the page after a GPU reset.
+- **Windows details.**
+  - Only one copy runs: a second launch focuses the first.
+  - The window reopens where it was, but never off-screen after a monitor is unplugged.
+  - Alt+Enter and F11 toggle fullscreen.
+  - The window shows only once painted, so there is no white flash.
+  - The fast GPU is requested on dual-GPU laptops.
+  - The display does not sleep while the game has focus. Windows does not count controller input as activity.
+  - Files are written via a temporary file and swapped in, falling back to a copy when antivirus holds the old file.
+- **Log file:** `main.log` in the `logs` folder of the user-data folder (`%APPDATA%\helarrow-desktop\logs` on Windows), rotated at 1 MB. It records start-up, crashes, hangs, GPU process exits and page errors. *Settings › Troubleshooting › Open log folder* opens it.
+
+## Testing the desktop build
+
+```bash
+npm run desktop:prepare && (cd desktop && npm install)
+npm run test:desktop            # Windows / macOS (Linux without a display: xvfb-run -a npm run test:desktop)
+npm run qa:windows              # Windows path and code checks over the repository and the built game
+```
+
+`test:desktop` drives the real app with Playwright. It checks:
+
+- the window and the bridge
+- starting and saving a game
+- Alt+Enter
+- a second copy handing over
+- recovery from a crashed page, with the Safe Mode offer
+- the log and launch state
+- saves kept across a restart
+- saves restored when the port changes
+
+See `docs/QA-WINDOWS.md` for the full Windows QA report and the hands-on checklist.
+
+**Building the Windows installer** needs Windows (or Wine on Linux): electron-builder uses Windows tools to put the icon and version info into `HELARROW.exe` and to build the NSIS installer. On Linux, `npx electron-builder --win dir -c.win.signAndEditExecutable=false` still produces a runnable `dist/win-unpacked`, but with Electron's default icon.
 
 Saves, settings and progress live in the page's local storage; leaderboards
 and Workshop maps for the built-in server are written to the app's user-data

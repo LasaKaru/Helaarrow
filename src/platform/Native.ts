@@ -19,6 +19,13 @@ export interface NativeBridge {
   steamDeck?(): Promise<boolean>;
   toggleFullscreen(): Promise<void>;
   quit(): Promise<void>;
+  /** The shell's copy of the page's saved data (H5), and sending it a fresh copy. */
+  storeRead?(): Promise<Record<string, string> | null>;
+  storeWrite?(data: Record<string, string>): void;
+  /** Open the desktop shell's log folder (H5). */
+  openLogs?(): Promise<string>;
+  /** Shell version, OS, GPU feature status and Safe Mode, for diagnostics (H5). */
+  info?(): Promise<Record<string, unknown>>;
 }
 
 export function native(): NativeBridge | null {

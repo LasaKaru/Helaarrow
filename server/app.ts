@@ -32,6 +32,16 @@ const MIME: Record<string, string> = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.wasm': 'application/wasm',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json',
 };
 
 /**
@@ -69,7 +79,14 @@ export function startServer(opts: ServerOptions): Promise<{ port: number; close:
       return;
     }
     // Resolve inside dist only (no path traversal).
-    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+    let rel: string;
+    try {
+      rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+    } catch {
+      // A malformed %-escape must answer 400, not throw out of the request handler (H5).
+      res.writeHead(400).end();
+      return;
+    }
     const file = path.resolve(root, rel);
     if (!file.startsWith(root + path.sep) && file !== root) {
       res.writeHead(403).end();
@@ -120,7 +137,13 @@ export function startServer(opts: ServerOptions): Promise<{ port: number; close:
     ws.on('error', () => rooms.disconnect(member));
   });
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    // A port already in use must reject (the desktop shell then picks another), not throw an unhandled 'error' (H5).
+    server.once('error', (e) => {
+      clearInterval(tick);
+      wss.close();
+      reject(e);
+    });
     server.listen(opts.port, opts.host, () => {
       const addr = server.address();
       const port = typeof addr === 'object' && addr ? addr.port : opts.port;

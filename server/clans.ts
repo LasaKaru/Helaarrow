@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type http from 'node:http';
 import { ClanStore } from '../shared/clans';
+import { writeFileAtomic } from './fsutil';
 
 /**
  * Clan HTTP API (F42):
@@ -81,7 +82,7 @@ export class ClanApi {
     this.dirty = false;
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      fs.writeFileSync(this.file, JSON.stringify(this.store.save()));
+      writeFileAtomic(this.file, JSON.stringify(this.store.save()));
     } catch {
       // Disk unavailable: clans stay in memory.
     }

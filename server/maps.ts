@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type http from 'node:http';
 import { decodeMap, encodeMap, mapId } from '../shared/maps';
+import { writeFileAtomic } from './fsutil';
 
 interface StoredMap {
   id: string;
@@ -123,7 +124,7 @@ export class MapStore {
     this.dirty = false;
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      fs.writeFileSync(this.file, JSON.stringify([...this.maps.values()]));
+      writeFileAtomic(this.file, JSON.stringify([...this.maps.values()]));
     } catch (e) {
       console.warn('map store save failed', e);
     }

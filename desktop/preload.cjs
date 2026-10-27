@@ -15,4 +15,9 @@ contextBridge.exposeInMainWorld('helarrowNative', {
   steamDeck: () => ipcRenderer.invoke('app:deck'),
   toggleFullscreen: () => ipcRenderer.invoke('app:fullscreen'),
   quit: () => ipcRenderer.invoke('app:quit'),
+  openLogs: () => ipcRenderer.invoke('app:open-logs'),
+  storeRead: () => ipcRenderer.invoke('store:read'),
+  // Fire-and-forget so it still reaches the shell while the page is closing.
+  storeWrite: (data) => ipcRenderer.send('store:write', data),
+  info: () => ipcRenderer.invoke('app:info'),
 });

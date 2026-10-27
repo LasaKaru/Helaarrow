@@ -123,6 +123,8 @@ export interface TroubleActions {
   checkSaves(): string;
   /** Build, device, frame rate and recent errors, for a bug report. */
   diagnostics(): string;
+  /** Desktop only: open the folder with the shell's log file. */
+  openLogs: (() => void) | null;
 }
 
 type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'end' | 'none';
@@ -839,7 +841,8 @@ export class Menu {
           : this.button('Restart in Safe Mode', () => tr.restart(true), 'ghost'),
         tr.safeMode() ? this.button('Keep these settings', () => { tr.keepSafe(); say('Safe Mode settings are now your own'); }, 'ghost') : null,
         this.button('Check saves', () => { say(tr.checkSaves()); }, 'ghost'),
-        diag),
+        diag,
+        tr.openLogs ? this.button('Open log folder', () => tr.openLogs!(), 'ghost') : null),
       status);
   }
 

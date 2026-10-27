@@ -13,6 +13,7 @@ import { native } from './platform/Native';
 import { loadLanguage, setLanguage } from './i18n';
 import { BUILD, Telemetry } from './platform/Telemetry';
 import { CrashGuard } from './platform/CrashGuard';
+import { restoreMirror, startMirror } from './platform/StorageMirror';
 import { fontsFor } from './ui/fonts';
 
 function webgl2Available(): boolean {
@@ -45,6 +46,8 @@ async function boot(): Promise<void> {
     if (bootEl) bootEl.querySelector('.boot-sub')!.textContent = 'This browser does not support WebGL2. Try a recent Chrome, Edge, Firefox or Safari.';
     return;
   }
+  // Desktop: a fresh storage gets the saves and settings the shell kept (H5).
+  const restored = await restoreMirror();
   // Crash guard first (H2): it decides whether this session starts in Safe Mode.
   const guard = new CrashGuard(BUILD);
   const settings = loadSettings();
@@ -66,6 +69,8 @@ async function boot(): Promise<void> {
   await game.warmShaders();
   if (deck) game.toast('Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)');
   guard.bootNotice();
+  if (restored) game.toast('Restored your saves and settings from the desktop backup');
+  startMirror();
   // Expose for debugging and automated smoke tests.
   (window as unknown as { helarrow: Game }).helarrow = game;
   bootEl?.classList.add('gone');

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type http from 'node:http';
 import { BOARD_IDS, Leaderboards, parseSubmit, periodKey, type BoardId, type ScoreEntry } from '../shared/challenges';
+import { writeFileAtomic } from './fsutil';
 
 /**
  * Leaderboard HTTP API (README §16.2):
@@ -91,7 +92,7 @@ export class LeaderboardApi {
     this.dirty = false;
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      fs.writeFileSync(this.file, JSON.stringify(Object.fromEntries(this.boards.boards)));
+      writeFileAtomic(this.file, JSON.stringify(Object.fromEntries(this.boards.boards)));
     } catch (e) {
       console.warn('leaderboard save failed', e);
     }

@@ -48,6 +48,7 @@ import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { CrashGuard } from '../platform/CrashGuard';
+import { mirrorNow } from '../platform/StorageMirror';
 import { SYSTEM_NAMES } from '../../shared/crashguard';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
@@ -336,6 +337,8 @@ export class Game implements GameContext {
   private trailT = 0;
   private unstuckAt = -99;
   private cutsceneT = 0;
+  /** What the desktop shell reports about itself (H5 diagnostics). */
+  private nativeInfo: Record<string, unknown> | null = null;
   trailer!: Trailer;
   thrown!: Thrown;
   trial!: TrialRunner;
@@ -2060,6 +2063,7 @@ export class Game implements GameContext {
     this.applySettings();
     this.setupTelemetry();
     this.setupGuard();
+    void native()?.info?.().then((i) => { this.nativeInfo = i; }).catch(() => undefined);
     this.palette.setInk(0, true);
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -2259,7 +2263,10 @@ export class Game implements GameContext {
       waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress, ngPlus: this.ngPlus,
     });
     this.saveT = 60;
-    if (ok) void this.cloud.push(this.slot);
+    if (ok) {
+      void this.cloud.push(this.slot);
+      mirrorNow();
+    }
     if (ok && !silent) this.hud.saving();
   }
 
@@ -5336,6 +5343,7 @@ export class Game implements GameContext {
         return checkSlots().map((h, i) => `${t('Slot')} ${i + 1}: ${t(say[h])}`).join(' · ');
       },
       diagnostics: () => game.diagnostics(),
+      openLogs: native()?.openLogs ? () => void native()!.openLogs!() : null,
     };
   }
 
@@ -5357,6 +5365,7 @@ export class Game implements GameContext {
       `Safe Mode: ${this.guard.safeMode ? 'on' : 'off'} · paused systems: ${[...this.guard.disabled].join(', ') || 'none'}`,
       `Zone: ${this.zone.key} · state ${this.state} · mode ${this.siege.mode}`,
       `Last session: ${this.guard.previous ? `${this.guard.previous.clean ? 'clean' : 'unclean'} (${this.guard.previous.phase})` : 'none'}`,
+      this.nativeInfo ? `Desktop: ${JSON.stringify(this.nativeInfo)}` : 'Desktop: no (browser)',
       '',
       this.telemetry.report(),
     ].join('\n');

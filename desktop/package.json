@@ -20,12 +20,23 @@
     "appId": "com.helarrow.game",
     "productName": "HELARROW",
     "copyright": "Copyright © 2026 HelaO2",
-    "files": ["main.cjs", "preload.cjs", "steam.cjs", "app-server.cjs", "web/**/*"],
+    "files": ["main.cjs", "preload.cjs", "steam.cjs", "app-server.cjs", "web/**/*", "build/icon.ico", "build/icon.png"],
     "extraFiles": [{ "from": "steam_appid.txt", "to": "steam_appid.txt" }],
     "asarUnpack": ["node_modules/steamworks.js/**"],
     "directories": { "output": "dist" },
-    "win": { "target": ["nsis", "dir"], "legalTrademarks": "HELARROW is a trademark of HelaO2" },
+    "win": { "target": ["nsis", "dir"], "icon": "build/icon.ico", "legalTrademarks": "HELARROW is a trademark of HelaO2", "requestedExecutionLevel": "asInvoker" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HELARROW",
+      "uninstallDisplayName": "HELARROW",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "HELARROW-Setup-${version}.${ext}"
+    },
     "mac": { "target": ["dmg"], "category": "public.app-category.games" },
-    "linux": { "target": ["AppImage", "dir"], "category": "Game" }
+    "linux": { "target": ["AppImage", "dir"], "category": "Game", "icon": "build/icon.png" }
   }
 }
