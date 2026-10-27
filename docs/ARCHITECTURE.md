@@ -46,7 +46,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots; the weekly featured raid rotation, affixes and sigils (G18)
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top); the guild hall stash (G19)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
-  storeassets.ts        Steam store/library art: sizes, shots and logo placement (F50)
+  storeassets.ts        Steam store/library art: sizes, shots, logo placement (F50); key-art hero framing, heroCamera (G30)
   crowd.ts              Background crowd sizes, street-graph walking, stepping aside (G1)
   traffic.ts            Road traffic: counts per zone, road links, keep-left placement, stepping along roads (G3)
   villagelife.ts        Village life: counts per village, shore finding, the children's game of tag (G4)
@@ -124,7 +124,7 @@ server/
 
 desktop/                Electron shell (main/preload), embedded server, optional Steamworks
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
-scripts/steam-assets.mjs    Renders the Steam store/library art and achievement icons from the game (F50)
+scripts/steam-assets.mjs    Renders the Steam store/library art and achievement icons from the game (F50); poses the archer and paints the finish: grade, vignette, sun, title, seal, tagline (G30)
 
 src/
   main.ts               Boot (WebGL2 check, language, error capture) → new Game()

@@ -319,6 +319,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 
   Until a system opens, its patrols, prints and herds stay out of the world. Each one introduces itself with a field-guide card when it opens during play. Players already past that point, those with a finished story, New Game+ or 90 minutes on the save don't see cards for things they already have. In a simulated first ten minutes of the prologue, a new player now keeps the story objective with no banners. Before, a Yaksha warband hunted them and a caravan event they didn't know about came and failed.
 - **Save conflict screen (G29):** each slot remembers the copy it last agreed on with Steam Cloud. If only this device or only the cloud has changed since, that copy wins quietly, as before. If both have (played offline on two machines), nothing is overwritten. A screen shows the two copies side by side: land, hero, story chapter, completion, play time, when each was saved, and which is newer or played longer. The player keeps this device's copy, uses the Steam Cloud copy, or keeps both, with the cloud copy moving to an empty slot. Before, the most recently saved copy always won, so a longer offline session could be lost to a short one.
+- **Hand-finished store art (G30):** the header, main, vertical and library capsules and the library hero are now key art, not plain landmark shots. The archer stands in the foreground at full draw, seen over the shoulder, aiming at Sigiriya, the Kyohana castle or Ruwanweli. Each frame is then finished like a painted poster: a warm paper grade, a brushed vignette and dry-brush edges, paper grain, a ragged red sun, the title outlined in ink with a red offset and the red හෙළ seal, and a torn-paper tagline strip ("Draw the line. Loose the arrow.") on the larger capsules. `npx tsx scripts/steam-assets.mjs store [ids]` re-renders all of it, or only the listed assets.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.
 - **Saves:** three slots with autosave, Steam Cloud sync on desktop, and export / import of save files in the browser.
@@ -1519,6 +1520,7 @@ Timeline estimates assume the core team in section 31. These estimates are reali
   - Vertical capsule **748×896**
   - Page background **1438×810** (optional)
   - **Library assets:** capsule **600×900**, hero **3840×1240**, logo (transparent PNG, up to 1280×720), header **920×430**
+  - All of these are rendered from the game as finished key art by `scripts/steam-assets.mjs` (G30) and kept in `desktop/steam/store/`
   - Community icon **184×184**, client icon (ICO/PNG)
 - [ ] **Screenshots:** at least 5 at **1920×1080**, each showing a different ink or mode. Never use UI mock-ups.
 - [ ] **Trailer:** 60–90 s. The first 5 seconds must show the ink look and an arrow hit. End on the logo and "Wishlist now".
