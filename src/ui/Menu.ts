@@ -29,6 +29,27 @@ export interface SlotSummary {
   ngPlus?: number;
 }
 
+/** One copy of a save on the conflict screen (G29). */
+export interface SaveCopyView {
+  hero: string;
+  zone: ZoneId;
+  chapter: string;
+  percent: number;
+  playTime: string;
+  seconds: number;
+  updated: number;
+  ngPlus: number;
+}
+
+/** A slot played both here and on another machine since they last synced. */
+export interface SaveConflictView {
+  slot: number;
+  here: SaveCopyView;
+  cloud: SaveCopyView;
+  /** The empty slot "keep both" would use, or null when every slot is taken. */
+  spare: number | null;
+}
+
 export interface MenuActions {
   play(mode: GameMode, zone: ZoneId): void;
   host(mode: GameMode, zone: ZoneId, pub: boolean, dedicated?: boolean): void;
@@ -53,6 +74,8 @@ export interface MenuActions {
   intro(): void;
   tutorial(): void;
   slots(): (SlotSummary | null)[];
+  /** Settle a save conflict (G29); resolves false if it could not be applied. */
+  resolveConflict?(slot: number, choice: 'local' | 'cloud' | 'both'): Promise<boolean>;
   newGame(slot: number, zone: ZoneId): void;
   loadSlot(slot: number): void;
   newGamePlus?(slot: number): void;
@@ -75,7 +98,7 @@ export interface MenuActions {
   click(): void;
 }
 
-type Screen = 'title' | 'slots' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -114,6 +137,7 @@ export class Menu {
       title: () => this.title(),
       zones: () => this.zones(),
       slots: () => this.slotsScreen(),
+      conflict: () => this.conflictScreen(),
       coop: () => this.coop(),
       wardrobe: () => this.wardrobe(),
       settings: () => this.settingsScreen(),
@@ -300,6 +324,47 @@ export class Menu {
       h('div', { class: 'slot-grid' }, ...cards),
       h('div', { class: 'stack row-end' }, this.saveFileButtons(), this.back('title')),
     );
+  }
+
+  /** Save conflicts waiting for the player (G29), set by the game after the Steam Cloud check. */
+  conflicts: SaveConflictView[] = [];
+
+  /** Two copies of one save: show both and let the player choose (G29). */
+  private conflictScreen(): HTMLElement {
+    const c = this.conflicts[0];
+    if (!c) return this.title();
+    const card = (label: string, v: SaveCopyView, other: SaveCopyView): HTMLElement =>
+      h('div', { class: 'slot-card conflict-card' },
+        h('span', { class: 'slot-num', text: label }),
+        h('span', { class: 'slot-zone', text: ZONES[v.zone].name }),
+        h('span', { class: 'slot-meta', text: `${v.hero}${v.ngPlus ? ` · NG+${v.ngPlus}` : ''} · ${v.chapter}` }),
+        h('span', { class: 'slot-meta', text: `${v.percent}% complete · ${v.playTime}` }),
+        h('span', { class: 'slot-meta', text: `Saved ${new Date(v.updated).toLocaleString()}` }),
+        h('span', { class: 'slot-bar' }, h('span', { style: `width:${v.percent}%` })),
+        h('div', { class: 'conflict-tags' },
+          v.updated > other.updated ? h('span', { class: 'tag', text: 'Newer' }) : null,
+          v.seconds > other.seconds ? h('span', { class: 'tag', text: 'Played longer' }) : null));
+    const status = h('p', { class: 'small' });
+    const choose = (choice: 'local' | 'cloud' | 'both'): void => {
+      this.actions.click();
+      void this.actions.resolveConflict?.(c.slot, choice).then((ok) => {
+        if (!ok) {
+          status.textContent = 'That did not work. Try another choice.';
+          return;
+        }
+        this.conflicts.shift();
+        this.show(this.conflicts.length ? 'conflict' : 'slots');
+      });
+    };
+    return h('div', { class: 'panel wide' },
+      h('h2', { text: 'Two copies of a save' }),
+      h('p', { class: 'lead', text: `Slot ${c.slot + 1} was played on this device and on another since they last synced. Choose which copy to keep.` }),
+      h('div', { class: 'slot-grid' }, card('This device', c.here, c.cloud), card('Steam Cloud', c.cloud, c.here)),
+      status,
+      h('div', { class: 'stack row-end' },
+        this.button('Keep this device', () => choose('local')),
+        this.button('Use Steam Cloud', () => choose('cloud')),
+        c.spare !== null ? this.button(`Keep both (the cloud copy goes to slot ${c.spare + 1})`, () => choose('both'), 'ghost') : null));
   }
 
   /** Export every slot to a file, or bring one back (newer slots win). */

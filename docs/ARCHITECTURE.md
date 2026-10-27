@@ -22,6 +22,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   items.ts              Bows, quivers, charms, consumables, rarity, loot rolls
   abilities.ts          Powers (cooldown, ink cost) + ultimate, default loadout
   missions.ts           Per-zone mission givers and missions (hunt/relics/race/delivery)
+  savesync.ts           Steam Cloud sync decisions (G29): local/cloud/same/conflict from the last agreed stamp
   onboarding.ts         The first hour (G28): which story chapter opens events, patrols, hunting, taming and disasters; field-guide cards
   balance.ts            Repeat rules (G26): repeatPay() decays with clears per day (RepeatLog); arena kills at REPEAT.arenaKill
   voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (cutscenes + bark takes), manifests, coverage
@@ -359,7 +360,7 @@ src/
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
     edition.ts          DEMO flag (VITE_DEMO=1, `npm run build:demo`)
-    CloudSaves.ts       Steam Cloud save sync (push after save, pull newer at boot, tombstones)
+    CloudSaves.ts       Steam Cloud save sync (push after save; at boot, the side that changed wins and conflicts go to the conflict screen, G29; tombstones)
     Telemetry.ts        Local error log + opt-in crash reports and analytics
   ui/
     fonts.ts            fontsFor()/allFonts(): the CJK font stylesheets load per language, or for the picker (G25)

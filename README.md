@@ -318,6 +318,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - natural disasters from Act II
 
   Until a system opens, its patrols, prints and herds stay out of the world. Each one introduces itself with a field-guide card when it opens during play. Players already past that point, those with a finished story, New Game+ or 90 minutes on the save don't see cards for things they already have. In a simulated first ten minutes of the prologue, a new player now keeps the story objective with no banners. Before, a Yaksha warband hunted them and a caravan event they didn't know about came and failed.
+- **Save conflict screen (G29):** each slot remembers the copy it last agreed on with Steam Cloud. If only this device or only the cloud has changed since, that copy wins quietly, as before. If both have (played offline on two machines), nothing is overwritten. A screen shows the two copies side by side: land, hero, story chapter, completion, play time, when each was saved, and which is newer or played longer. The player keeps this device's copy, uses the Steam Cloud copy, or keeps both, with the cloud copy moving to an empty slot. Before, the most recently saved copy always won, so a longer offline session could be lost to a short one.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.
 - **Saves:** three slots with autosave, Steam Cloud sync on desktop, and export / import of save files in the browser.
@@ -386,6 +387,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Balance pass: repeats pay less each day, arena foes are worth a fraction, sigils once a day | ✅ |
 | Voice acting pipeline: line ids, per-language and per-actor scripts, take checks, recorded clips with synth fallback | ✅ |
 | Better first hour: open-world systems open with the story, each with a field-guide card | ✅ |
+| Save conflict screen: both copies side by side when a slot changed on two machines; keep either or both | ✅ |
 | Co-op rooms with migration, reconnect, matchmaking, browser, invites; dedicated server sim; spectators; kill-cam | ✅ |
 | Map editor + Workshop; photo mode; trailer camera; Twitch stream mode | ✅ |
 | Adaptive procedural soundtrack + procedural SFX + sound captions | ✅ |

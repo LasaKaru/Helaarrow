@@ -32,7 +32,7 @@ import { Input, keyLabel, PAD_GLYPHS, type Action } from '../core/Input';
 import { resolvePadStyle, styleGlyph } from '../core/padGlyphs';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
-import { Menu } from '../ui/Menu';
+import { Menu, type SaveConflictView, type SaveCopyView } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
@@ -118,7 +118,8 @@ import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
 import { native } from '../platform/Native';
-import { CloudSaves } from '../platform/CloudSaves';
+import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
+import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
 import { cleanChannel, type StreamEffect } from '../../shared/twitch';
 import type { WeatherKind } from '../../shared/weather';
@@ -130,7 +131,7 @@ import { submitScore } from '../net/Leaderboard';
 import type { BoardId } from '../../shared/challenges';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
-import { NEW_STORY, storyComplete, type Chapter } from '../../shared/story';
+import { CHAPTERS, NEW_STORY, storyComplete, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -1991,6 +1992,16 @@ export class Game implements GameContext {
         percent: Math.round(completion(s, (z) => MISSIONS[z].missions.length) * 100), hero: HEROES.find((x) => x.id === s.hero)?.name ?? '',
         finished: !!s.story && storyComplete(s.story), ngPlus: s.ngPlus ?? 0,
       }),
+      resolveConflict: async (slot, choice) => {
+        const c = this.saveConflicts.find((x) => x.slot === slot);
+        if (!c) return false;
+        const ok = await this.cloud.resolve(c, choice);
+        if (ok) {
+          this.saveConflicts = this.saveConflicts.filter((x) => x !== c);
+          this.hud.toast(choice === 'cloud' ? '☁ Using the Steam Cloud copy' : choice === 'both' ? '☁ Both copies kept' : '☁ Keeping this device’s copy');
+        }
+        return ok;
+      },
       newGamePlus: (slot) => this.newGamePlus(slot),
       newGame: (slot, zone) => this.newGame(slot, zone),
       loadSlot: (slot) => this.loadSlot(slot),
@@ -2021,10 +2032,14 @@ export class Game implements GameContext {
     // A language picked mid-session arrives a moment later: re-translate the open menu.
     onLanguageLoaded(() => { if (this.state !== 'playing') this.menu.show(this.menu.current); });
     // Steam Cloud: newer saves from another machine replace the local ones before you pick a slot.
-    void this.cloud.pull().then((changed) => {
-      if (!changed.length) return;
-      this.hud.toast(`☁ ${changed.length === 1 ? 'A save' : `${changed.length} saves`} restored from Steam Cloud`);
-      if (this.state === 'title') this.menu.show(this.menu.current);
+    void this.cloud.pull().then(({ changed, conflicts }) => {
+      if (changed.length) this.hud.toast(`☁ ${changed.length === 1 ? 'A save' : `${changed.length} saves`} restored from Steam Cloud`);
+      // Played offline on two machines: the player settles each slot on the conflict screen (G29).
+      if (conflicts.length) {
+        this.saveConflicts = conflicts;
+        this.menu.conflicts = conflicts.map((c) => this.conflictView(c));
+        if (this.state === 'title') this.menu.show('conflict');
+      } else if (changed.length && this.state === 'title') this.menu.show(this.menu.current);
     });
 
     this.inventory.onChange = () => this.refreshStats();
@@ -3498,6 +3513,24 @@ export class Game implements GameContext {
 
   private featureT = 0;
   private featuresSeen: Set<Feature> | null = null;
+
+  private saveConflicts: SaveConflict[] = [];
+
+  /** What the conflict screen shows of each copy (G29). */
+  private conflictView(c: SaveConflict): SaveConflictView {
+    const copy = (s: SaveData): SaveCopyView => ({
+      hero: HEROES.find((x) => x.id === s.hero)?.name ?? '',
+      zone: s.zone,
+      chapter: s.story ? (storyComplete(s.story) ? 'Story complete' : CHAPTERS[s.story.chapter]?.title ?? '') : '',
+      percent: Math.round(completion(s, (z) => MISSIONS[z].missions.length) * 100),
+      playTime: formatPlayTime(s.playTime),
+      seconds: s.playTime,
+      updated: s.updated,
+      ngPlus: s.ngPlus ?? 0,
+    });
+    const taken = allSlots().map((s, i) => i === c.slot || s !== null);
+    return { slot: c.slot, here: copy(c.local), cloud: copy(c.cloud), spare: freeSlot(taken) };
+  }
 
   /** A HUD toast (boot messages such as the Steam Deck notice). */
   toast(text: string): void {
