@@ -36,6 +36,9 @@ export class CutscenePlayer {
 
   constructor(private readonly overlay: CinematicOverlay, private readonly camera: THREE.PerspectiveCamera, private readonly playerPos: () => THREE.Vector3) {}
 
+  /** What the current shot looks at: the depth of field keeps it sharp (I9). */
+  readonly focusPoint = new THREE.Vector3();
+
   get active(): boolean {
     return this.scene !== null;
   }
@@ -119,6 +122,7 @@ export class CutscenePlayer {
     this.camera.position.y = Math.max(pos.y, terrainHeight(pos.x, pos.z) + 0.4);
     const look = this.point(shot.look, rel, this._a).lerp(this.point(shot.lookTo ?? shot.look, rel, this._b), k);
     this.camera.lookAt(look);
+    this.focusPoint.copy(look);
     const fov = shot.fov ?? 46;
     if (Math.abs(this.camera.fov - fov) > 0.01) {
       this.camera.fov = fov;

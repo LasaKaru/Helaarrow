@@ -15,3 +15,12 @@ export function disposeTree(root: THREE.Object3D): void {
     for (const mat of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) mat.dispose();
   });
 }
+
+/**
+ * Free only the geometries under `root` (I4), for systems that clear their
+ * props during play and keep sharing their materials (disposing a material
+ * would recompile its shader the next time it is drawn).
+ */
+export function disposeGeometries(root: THREE.Object3D): void {
+  root.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+}

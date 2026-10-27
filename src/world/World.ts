@@ -256,6 +256,13 @@ export class World {
     this.waterMesh = mesh;
   }
 
+  /** The open water for reflections (I9): level and extent, or null (no water, or frozen over). */
+  waterSurface(): { level: number; x0: number; x1: number; z0: number; z1: number } | null {
+    const w = this.zone.water;
+    if (!w || this.frozen || !this.waterMesh) return null;
+    return { level: this.waterMesh.position.y, x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1 };
+  }
+
   private waterMesh: THREE.Mesh | null = null;
   private waterMat: THREE.MeshToonMaterial | null = null;
   /** Where the cooking fires are (F19). */

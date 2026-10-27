@@ -5,6 +5,7 @@ import { ITEMS } from '../../shared/items';
 import { tradable } from '../../shared/trade';
 import type { CityInfo } from '../world/City';
 import type { Clans } from './Clans';
+import { disposeTree } from '../render/dispose';
 
 export interface HallHost {
   playerPos(): THREE.Vector3;
@@ -36,6 +37,7 @@ export class GuildHall {
   constructor(private readonly host: HallHost) {}
 
   load(city: CityInfo): void {
+    disposeTree(this.group);
     this.group.clear();
     const c = city.def;
     // Opposite side of the plaza from the ledger, on clear ground.

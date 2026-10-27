@@ -4,6 +4,7 @@ import { EnemyKind } from '../../shared/rules';
 import { DISASTER, DISASTERS, douse, downhill, inAvalanche, pickDisaster, spreadFire, type DisasterKind } from '../../shared/disasters';
 import type { ZoneId } from '../../shared/terrain';
 import type { WeatherKind } from '../../shared/weather';
+import { disposeGeometries } from '../render/dispose';
 
 export interface DisasterHost {
   /** Solo or host campaign, out in the world, nothing else going on. */
@@ -319,6 +320,7 @@ export class Disasters {
       this.host.wind(0, 0);
     }
     this.run = null;
+    disposeGeometries(this.group);
     this.group.clear();
   }
 

@@ -129,6 +129,8 @@ import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
 import { native } from '../platform/Native';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
+import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
+import { GROUND_DETAIL } from '../../shared/ground';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -546,7 +548,7 @@ export class Game implements GameContext {
     this.palette.setZone(this.zone);
     this.world = new World(this.palette, this.zone, this.zoneMats);
     this.scene.add(this.world.group);
-    this.grass = new Grass(this.palette, q.grassNear, q.grassFar);
+    this.grass = new Grass(this.palette, q.grassNear, q.grassFar, GROUND_DETAIL[settings.quality]);
     this.scene.add(this.grass.group);
     if (gpu) {
       // WebGPU (G22): the sky keeps its dome and ink clouds as node materials, and the GLSL grass gives way to a TSL field.
@@ -2676,6 +2678,7 @@ export class Game implements GameContext {
 
   private finishZone(world: World): void {
     this.world = world;
+    this.grass.clearWear();
     // WebGPU: bake the new land's height and grass map, and give its foliage and props their node versions before the first frame.
     this.gpuExtras?.bake();
     this.gpuExtras?.adapt(world.group);
@@ -6078,6 +6081,8 @@ export class Game implements GameContext {
       .slice(0, 8 - pushers.length);
     for (const e of near) pushers.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, r: 1.2 * e.def.scale });
     this.grass.setPushers(pushers);
+    this.stampFootsteps(near);
+    this.grass.tickWear(dt);
 
     // Camera.
     if (this.state === 'title') {
@@ -6617,7 +6622,81 @@ export class Game implements GameContext {
     const cy = this.cam.yaw;
     u.uWindDir.value = Math.cos(this.weather.heading) * Math.cos(cy) - Math.sin(this.weather.heading) * Math.sin(cy);
 
+    this.applyLightFx(u, wx);
+
     this.post.frame(this.renderer, this.scene, this.cam.camera);
+  }
+
+  /** Where each walker last left a footprint in the grass (I10). */
+  private readonly lastStep = new Map<string, { x: number; z: number }>();
+
+  /** Footsteps press the grass flat and, walked often, wear paths (I10). */
+  private stampFootsteps(enemies: { id: number; pos: THREE.Vector3; def: { scale: number } }[]): void {
+    const stamp = (key: string, x: number, z: number, radius: number, strength: number): void => {
+      const last = this.lastStep.get(key);
+      if (last && Math.hypot(x - last.x, z - last.z) < 0.7) return;
+      this.lastStep.set(key, { x, z });
+      this.grass.step(x, z, radius, strength);
+    };
+    const p = this.player;
+    if (this.state === 'playing' && !p.isCrow && (p.grounded || p.vehicle)) {
+      stamp('p', p.pos.x, p.pos.z, p.vehicle ? 1.3 : 0.6, p.vehicle ? 1.6 : 1);
+    }
+    for (const [id, r] of this.remotes) if (!r.isCrow) stamp(`r${id}`, r.pos.x, r.pos.z, 0.6, 1);
+    for (const e of enemies) stamp(`e${e.id}`, e.pos.x, e.pos.z, 0.6 * e.def.scale, 0.8);
+    if (this.lastStep.size > 200) this.lastStep.clear();
+  }
+
+  private readonly fxSun = new THREE.Vector3();
+  private readonly fxGold = new THREE.Color(0xffe0a3);
+  private readonly fxFwd = new THREE.Vector3();
+
+  /** Sun shafts, soft shadows, water reflections and cutscene depth of field (I9). */
+  private applyLightFx(u: Record<string, THREE.IUniform>, wx: { rain: number; mist: number; dust: number; snow: number }): void {
+    if (!u.uShafts) return; // the WebGPU pass does not have them yet
+    const fx = lightFx(this.settings.quality, this.settings.lightFx);
+    const cam = this.cam.camera;
+    // Cutscenes, photo mode and the debug camera place the camera late in the frame: use its final pose.
+    cam.updateMatrixWorld();
+    const colors = this.palette.current.colors;
+    u.uInvProj.value.copy(cam.projectionMatrixInverse);
+    u.uCamWorld.value.copy(cam.matrixWorld);
+    u.uViewProj.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    u.uCamPos.value.setFromMatrixPosition(cam.matrixWorld);
+    const sunDir = this.sky.sunDirection;
+    u.uSunDir.value.copy(sunDir);
+    // Light is warm gold, not the red of the painted sun disc (just a hint of it).
+    u.uSunColor.value.copy(this.fxGold).lerp(colors.sun, 0.12);
+    u.uSkyTop.value.copy(colors.skyTop);
+    u.uSkyBottom.value.copy(colors.skyBottom);
+    // Sun shafts: where the sun sits on screen, and how clear the sky is.
+    this.fxSun.copy(u.uCamPos.value).addScaledVector(sunDir, 1000).project(cam);
+    cam.getWorldDirection(this.fxFwd);
+    const inside = !!this.world.caveAt(this.player.pos.x, this.player.pos.y, this.player.pos.z);
+    const murk = clamp(this.palette.night * 1.2 + wx.rain * 0.8 + wx.mist * 0.9 + wx.dust * 0.6 + wx.snow * 0.4 + (inside ? 1 : 0), 0, 1);
+    const sunUv = { x: this.fxSun.x * 0.5 + 0.5, y: this.fxSun.y * 0.5 + 0.5 };
+    u.uSunUv.value.set(sunUv.x, sunUv.y);
+    u.uShafts.value = fx.shafts * shaftStrength(sunUv, this.fxFwd.dot(sunDir) > 0, sunDir.y, murk);
+    u.uShaftSamples.value = fx.shaftSamples;
+    u.uAO.value = fx.ao;
+    u.uAOSamples.value = fx.aoSamples;
+    // Water: this land's open water, unless frozen.
+    const water = this.world.waterSurface();
+    u.uWaterOn.value = water ? 1 : 0;
+    if (water) {
+      u.uWaterLevel.value = water.level;
+      u.uWaterRect.value.set(water.x0, water.x1, water.z0, water.z1);
+    }
+    u.uReflect.value = fx.reflect;
+    u.uReflectSteps.value = fx.reflectSteps;
+    // Depth of field: cutscenes only, focused on what the shot looks at.
+    const dofOn = fx.dof && this.cutscene.active ? 1 : 0;
+    u.uDof.value = damp(u.uDof.value, dofOn, 4, 1 / 60);
+    if (this.cutscene.active) {
+      const f = dofFocus(cam.position.distanceTo(this.cutscene.focusPoint));
+      u.uFocus.value = f.focus;
+      u.uFocusRange.value = f.range;
+    }
   }
 }
 

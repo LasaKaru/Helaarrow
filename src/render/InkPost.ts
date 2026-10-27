@@ -19,6 +19,7 @@ export interface PostPass {
  *   - manga speed lines
  *   - ink-wave palette transition ring
  *   - damage splat and hit flash
+ *   - sun shafts, soft ambient shadows, water reflections and cutscene depth of field (I9)
  */
 export class InkPost implements PostPass {
   readonly target: THREE.WebGLRenderTarget;
@@ -67,6 +68,28 @@ export class InkPost implements PostPass {
         uHaze: { value: 0 },
         uHazeFar: { value: 200 },
         uHazeColor: { value: new THREE.Color(0xe4e7e6) },
+        // Lighting and water (I9): camera matrices to rebuild world positions from depth.
+        uInvProj: { value: new THREE.Matrix4() },
+        uCamWorld: { value: new THREE.Matrix4() },
+        uViewProj: { value: new THREE.Matrix4() },
+        uCamPos: { value: new THREE.Vector3() },
+        uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+        uSunUv: { value: new THREE.Vector2(0.5, 0.5) },
+        uSunColor: { value: new THREE.Color(0xffe2a8) },
+        uSkyTop: { value: new THREE.Color(0xdfe6ea) },
+        uSkyBottom: { value: new THREE.Color(0xf2efe6) },
+        uShafts: { value: 0 },
+        uShaftSamples: { value: 0 },
+        uAO: { value: 0 },
+        uAOSamples: { value: 0 },
+        uWaterOn: { value: 0 },
+        uWaterLevel: { value: 0 },
+        uWaterRect: { value: new THREE.Vector4() },
+        uReflect: { value: 0 },
+        uReflectSteps: { value: 0 },
+        uDof: { value: 0 },
+        uFocus: { value: 10 },
+        uFocusRange: { value: 6 },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -88,6 +111,13 @@ export class InkPost implements PostPass {
         uniform float uCvd;
         uniform float uRain, uDust, uWindDir, uHaze, uHazeFar, uSnow, uDrift;
         uniform vec3 uHazeColor, uDriftColor;
+        uniform mat4 uInvProj, uCamWorld, uViewProj;
+        uniform vec3 uCamPos, uSunDir, uSunColor, uSkyTop, uSkyBottom;
+        uniform vec2 uSunUv;
+        uniform float uShafts, uShaftSamples, uAO, uAOSamples;
+        uniform float uWaterOn, uWaterLevel, uReflect, uReflectSteps;
+        uniform vec4 uWaterRect;
+        uniform float uDof, uFocus, uFocusRange;
 
         // Daltonize (Fidaner et al.): simulate the colour-vision deficiency in LMS space and
         // shift the lost contrast into channels the viewer can see.
@@ -114,6 +144,12 @@ export class InkPost implements PostPass {
           float ndc = z * 2.0 - 1.0;
           return (2.0 * uNear * uFar) / (uFar + uNear - ndc * (uFar - uNear));
         }
+        /** World-space direction of the view ray through a screen point. */
+        vec3 viewDir(vec2 p) {
+          vec4 v = uInvProj * vec4(p * 2.0 - 1.0, 1.0, 1.0);
+          return normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
+        }
+        vec3 camForward() { return normalize((uCamWorld * vec4(0.0, 0.0, -1.0, 0.0)).xyz); }
         float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float noise(vec2 p) {
@@ -131,6 +167,87 @@ export class InkPost implements PostPass {
 
           vec3 col = texture2D(tColor, uv).rgb;
           float d = linearDepth(uv);
+          float farPx = step(uFar * 0.95, d);
+
+          // Depth of field in cutscenes (I9): what the shot looks at stays sharp.
+          float coc = 0.0;
+          if (uDof > 0.001) {
+            coc = clamp(abs(d - uFocus) / uFocusRange - 0.15, 0.0, 1.0) * uDof;
+            if (coc > 0.02) {
+              vec3 acc = col;
+              float wsum = 1.0;
+              for (int i = 0; i < 12; i++) {
+                float a = float(i) * 2.39996;
+                vec2 su = uv + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 12.0) * coc * 6.0 * texel;
+                float sd = linearDepth(su);
+                // Keep the sharp subject from smearing into the blur behind it.
+                float wt = (sd < d - 1.0 && abs(sd - uFocus) < uFocusRange * 0.3) ? 0.15 : 1.0;
+                acc += texture2D(tColor, su).rgb * wt;
+                wsum += wt;
+              }
+              col = acc / wsum;
+            }
+          }
+
+          // Water (I9): lakes, rivers and the sea mirror the sky and the land, with ripples and Fresnel.
+          // The view ray meets the water plane in front of whatever the depth buffer saw there.
+          float water = 0.0;
+          if (uWaterOn > 0.5 && uCamPos.y > uWaterLevel) {
+            vec3 dir = viewDir(uv);
+            float tw = dir.y < -0.0005 ? (uWaterLevel - uCamPos.y) / dir.y : -1.0;
+            vec3 wp = uCamPos + dir * tw;
+            float ts = d / max(dot(dir, camForward()), 0.05);
+            if (tw > 0.0 && tw < ts + 0.6 && wp.x > uWaterRect.x && wp.x < uWaterRect.y && wp.z > uWaterRect.z && wp.z < uWaterRect.w) {
+              water = 1.0;
+              vec3 V = normalize(wp - uCamPos);
+              vec2 rp = wp.xz * 0.18;
+              float n1 = noise(rp + uTime * vec2(0.35, 0.22));
+              float n2 = noise(rp * 2.3 - uTime * vec2(0.18, 0.41));
+              vec3 nrm = normalize(vec3((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.08, 1.0, (n2 - 0.5) * 0.16 + (n1 - 0.5) * 0.08));
+              vec3 R = reflect(V, nrm);
+              float fres = mix(0.12, 0.85, pow(1.0 - clamp(-V.y, 0.0, 1.0), 3.0));
+              vec3 refl = mix(uSkyBottom, uSkyTop, smoothstep(0.0, 0.6, R.y));
+              refl += uSunColor * pow(max(dot(R, uSunDir), 0.0), 240.0) * 1.6;
+              if (uReflectSteps > 0.5) {
+                float t = 1.5;
+                for (int i = 0; i < 24; i++) {
+                  if (float(i) >= uReflectSteps) break;
+                  vec3 q = wp + R * t;
+                  vec4 clip = uViewProj * vec4(q, 1.0);
+                  if (clip.w <= 0.1) break;
+                  vec2 su = clip.xy / clip.w * 0.5 + 0.5;
+                  if (su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0) break;
+                  float sd = linearDepth(su);
+                  if (sd < uFar * 0.95 && clip.w > sd + 0.3 && clip.w - sd < t * 0.5 + 3.0) {
+                    refl = texture2D(tColor, su).rgb;
+                    break;
+                  }
+                  t *= 1.5;
+                }
+              }
+              // A wash, not a mirror: a little greyer and darker than the world above.
+              refl = mix(vec3(luma(refl)), refl, 0.8) * 0.92;
+              col = mix(col, refl, fres * uReflect);
+              // Pale ripple strokes drifting on the near water.
+              float dash = step(0.8, noise(vec2(wp.x * 0.9 + uTime * 0.6, wp.z * 3.5))) * (1.0 - smoothstep(30.0, 120.0, d));
+              col = mix(col, uPaper, dash * 0.3 * uReflect);
+            }
+          }
+
+          // Soft ambient shadows (I9): a light ink wash where surfaces meet.
+          if (uAO > 0.001 && farPx < 0.5 && water < 0.5) {
+            float rad = clamp(22.0 / d, 1.5, 12.0);
+            float occ = 0.0;
+            float spin = hash(gl_FragCoord.xy) * 6.2831853;
+            for (int i = 0; i < 12; i++) {
+              if (float(i) >= uAOSamples) break;
+              float a = float(i) * 2.39996 + spin;
+              vec2 su = uv + vec2(cos(a), sin(a)) * ((float(i) + 0.5) / uAOSamples) * rad * 3.0 * texel;
+              float diff = d - linearDepth(su);
+              occ += smoothstep(0.06, 0.5, diff) * (1.0 - smoothstep(1.2, 3.5, diff));
+            }
+            col *= 1.0 - occ / max(uAOSamples, 1.0) * uAO * 0.85;
+          }
 
           // Line width grows slightly for near objects.
           float w = mix(1.25, 0.8, smoothstep(5.0, 120.0, d));
@@ -171,8 +288,9 @@ export class InkPost implements PostPass {
             float drip = smoothstep(0.25, 0.6, max(rl, 0.0) / max(rd, 0.001) * 2.0);
             edge = max(edge, drip * 0.55 * uRain * (1.0 - smoothstep(0.0, 1.0, run / 11.0) * 0.5));
           }
-          // Fade lines into the distance like an unfinished sketch.
+          // Fade lines into the distance like an unfinished sketch (and out of focus in cutscenes).
           edge *= 1.0 - smoothstep(350.0, 900.0, d) * 0.85;
+          edge *= 1.0 - coc * 0.8;
           edge *= uLineStrength;
 
           // Saturation control (Azure ink is near-greyscale).
@@ -195,6 +313,28 @@ export class InkPost implements PostPass {
           if (uHaze > 0.001) {
             float hz = smoothstep(6.0, uHazeFar, d) * (0.85 + 0.15 * noise(vUv * 6.0 + uTime * 0.05));
             col = mix(col, uHazeColor, clamp(hz, 0.0, 1.0) * uHaze);
+          }
+
+          // Sun shafts (I9): rays through the gaps in the skyline, as a pale gold wash.
+          if (uShafts > 0.001) {
+            vec2 toSun = uSunUv - vUv;
+            vec2 stepv = toSun / max(uShaftSamples, 1.0);
+            vec2 sp = vUv + stepv * hash(gl_FragCoord.xy + uTime);
+            float rays = 0.0, decay = 1.0;
+            for (int i = 0; i < 24; i++) {
+              if (float(i) >= uShaftSamples) break;
+              sp += stepv;
+              rays += step(uFar * 0.95, linearDepth(clamp(sp, vec2(0.001), vec2(0.999)))) * decay;
+              decay *= 0.93;
+            }
+            rays /= max(uShaftSamples, 1.0) * 0.45;
+            vec2 rel = (vUv - uSunUv) * vec2(uResolution.x / uResolution.y, 1.0);
+            float fall = 1.0 - smoothstep(0.0, 0.95, length(rel));
+            float streak = 0.7 + 0.3 * noise(vec2(atan(rel.y, rel.x) * 24.0, 0.5));
+            // The painted red sun keeps its colour under the glow.
+            float disc = smoothstep(0.2, 0.45, col.r - max(col.g, col.b));
+            float shaft = clamp(rays * fall * streak, 0.0, 1.0) * uShafts * (1.0 - disc * 0.85);
+            col = 1.0 - (1.0 - col) * (1.0 - uSunColor * shaft * 0.75);
           }
 
           // Paper: grain + long fibres.

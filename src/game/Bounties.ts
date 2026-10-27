@@ -7,6 +7,7 @@ import { terrainHeight, type ZoneId } from '../../shared/terrain';
 import type { GameEvent, PlayerLook } from '../../shared/protocol';
 import type { Yaksha } from '../ai/Yaksha';
 import type { MapMarker } from '../ui/MapView';
+import { disposeTree } from '../render/dispose';
 
 export interface BountyHost {
   readonly authority: boolean;
@@ -110,7 +111,10 @@ export class Bounties {
   clear(): void {
     if (this.active && this.host.authority) this.finish(false, false, 'The contract was abandoned');
     this.active = null;
-    if (this.board) this.group.remove(this.board);
+    if (this.board) {
+      this.group.remove(this.board);
+      disposeTree(this.board);
+    }
     this.board = null;
     this.zone = null;
     for (const m of this.markers) m.visible = false;

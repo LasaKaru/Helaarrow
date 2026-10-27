@@ -3,6 +3,7 @@ import { toon } from '../render/Materials';
 import { h } from '../ui/dom';
 import { ASCENSION_MAX, NO_ASCENSION, RULES, afterWarden, choose, mods, parseAscension, type AscensionMods, type AscensionState } from '../../shared/ascension';
 import type { CityInfo } from '../world/City';
+import { disposeGeometries } from '../render/dispose';
 
 const KEY = 'helarrow.ascension.v1';
 
@@ -67,6 +68,8 @@ export class Ascension {
   }
 
   load(city: CityInfo): void {
+    // The last city's monument: freed, not just dropped (I4).
+    disposeGeometries(this.group);
     this.group.clear();
     const c = city.def;
     // Somewhere open at the plaza's edge, clear of stalls, poles and the ledger.

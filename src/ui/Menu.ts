@@ -799,6 +799,7 @@ export class Menu {
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
           slider('Render scale', 'renderScale', 0.5, 1.5, 0.05),
           toggle('Dynamic resolution (holds 60 FPS)', 'dynamicResolution'),
+          toggle('Light effects (sun shafts, soft shadows, water reflections)', 'lightFx'),
           h('label', { class: 'row' }, h('span', { text: 'Frame rate cap' }), frameCap),
           h('div', { class: 'stack row-end' }, deckBtn),
           toggle('Shadows', 'shadows'),

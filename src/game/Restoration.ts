@@ -4,6 +4,7 @@ import { h } from '../ui/dom';
 import { PROJECTS, cofferIncome, parseRestore, type CityRestore, type ProjectId } from '../../shared/restoration';
 import { GEAR_SETS, ITEMS } from '../../shared/items';
 import type { CityInfo } from '../world/City';
+import { disposeTree } from '../render/dispose';
 
 const KEY = 'helarrow.restore.v1';
 
@@ -84,6 +85,8 @@ export class Restoration {
   }
 
   load(city: CityInfo): void {
+    // The last city's banners and book: freed, not just dropped (I4).
+    disposeTree(this.group);
     this.group.clear();
     this.poles = [];
     const c = city.def;

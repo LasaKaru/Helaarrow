@@ -134,6 +134,7 @@ export const SAFE_MODE = {
   frameCap: 60,
   crowdDensity: 0.4,
   weather: false,
+  lightFx: false,
   grain: 0,
   speedLines: false,
 } as const;

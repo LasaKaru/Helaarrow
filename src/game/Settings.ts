@@ -112,6 +112,8 @@ export interface Settings {
   crowdDensity: number;
   /** Lag guard (H3): step graphics down by themselves when the game keeps running slowly. */
   autoTune: boolean;
+  /** Sun shafts, soft shadows, water reflections and cutscene depth of field (I9), by quality. */
+  lightFx: boolean;
 }
 
 export type RendererSetting = 'webgl' | 'webgpu';
@@ -187,6 +189,7 @@ export const DEFAULT_SETTINGS: Settings = {
   layout: 'standard',
   crowdDensity: 1,
   autoTune: true,
+  lightFx: true,
 };
 
 const KEY = 'helarrow.settings.v1';

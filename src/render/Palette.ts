@@ -97,6 +97,8 @@ export class Palette {
     uGrassTip: { value: new THREE.Color() },
     uPetalA: { value: new THREE.Color() },
     uPetalB: { value: new THREE.Color() },
+    /** Pebbles and loose stones (I10). */
+    uStone: { value: new THREE.Color() },
     uFog: { value: new THREE.Color() },
     uFogNear: { value: 100 },
     uFogFar: { value: 600 },
@@ -268,6 +270,7 @@ export class Palette {
     u.uGrassTip.value.copy(c.grassTip);
     u.uPetalA.value.copy(c.petalA);
     u.uPetalB.value.copy(c.petalB);
+    u.uStone.value.copy(c.stone);
     u.uFog.value.copy(c.fog);
     u.uFogNear.value = this.current.scalars.fogNear;
     u.uFogFar.value = this.current.scalars.fogFar;

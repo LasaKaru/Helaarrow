@@ -7,6 +7,7 @@ import { HARBOUR, boatHp, waterHeading, waveSize } from '../../shared/harbour';
 import { GUARD_LOOKS } from '../../shared/villains';
 import type { Vehicle } from '../vehicles/Vehicle';
 import type { MapMarker } from '../ui/MapView';
+import { disposeGeometries } from '../render/dispose';
 
 export interface HarbourHost {
   /** Battles run in the Lanka solo / host campaign only. */
@@ -111,6 +112,7 @@ export class Harbour {
 
   clear(): void {
     this.endBattle(null);
+    disposeGeometries(this.group);
     this.group.clear();
     this.built = false;
     this.bellMesh = null;

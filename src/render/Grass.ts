@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TERRAIN_GLSL } from '../../shared/terrain';
 import type { Palette } from './Palette';
 import { rng } from '../core/math';
+import { GROUND_DETAIL, WEAR_CELL, WEAR_SIZE, WearMap, type GroundDetail } from '../../shared/ground';
 
 export const MAX_PUSHERS = 8;
 
@@ -23,6 +24,10 @@ uniform float uInner;
 uniform float uTime;
 uniform float uWind;
 uniform vec4 uPushers[${MAX_PUSHERS}];
+uniform sampler2D uWear;
+uniform float uWearSpan;
+/** Trample (r) and path wear (g) under a point (I10). */
+vec2 wearAt(vec2 wp) { return texture2D(uWear, wp / uWearSpan + 0.5).rg; }
 vec2 wrapToCamera(vec2 offset) {
   vec2 rel = mod(offset - uCam.xz + uTile * 0.5, uTile) - uTile * 0.5;
   return uCam.xz + rel;
@@ -34,17 +39,52 @@ vec2 wrapToCamera(vec2 offset) {
  * that wraps around the camera in the vertex shader, so the field never
  * needs CPU updates. Blades sit on the analytic terrain, sway with wind,
  * bend away from characters and fade at the tile edge (README §18.3).
+ *
+ * I10: footsteps press the grass flat for a while and wear paths where
+ * people walk often (a wear map sampled by every layer), and two more
+ * layers dress the ground: pebbles (more where grass is thin or worn) and
+ * clumps of wildflowers in the land's colours.
  */
 export class Grass {
   readonly group = new THREE.Group();
   readonly pushers: THREE.Vector4[] = Array.from({ length: MAX_PUSHERS }, () => new THREE.Vector4(0, -9999, 0, 0));
+  /** Trampled grass and worn paths (I10). */
+  readonly wear = new WearMap();
+  private readonly wearTex: THREE.DataTexture;
+  private wearUpload = 0;
+  private wearDecay = 0;
   private readonly materials: THREE.ShaderMaterial[] = [];
   private readonly cam = new THREE.Vector3();
 
-  constructor(private readonly palette: Palette, nearCount: number, farCount: number) {
+  constructor(private readonly palette: Palette, nearCount: number, farCount: number, private readonly detail: GroundDetail = GROUND_DETAIL.medium) {
+    this.wearTex = new THREE.DataTexture(this.wear.data, WEAR_SIZE, WEAR_SIZE, THREE.RGFormat, THREE.UnsignedByteType);
+    this.wearTex.magFilter = THREE.LinearFilter;
+    this.wearTex.minFilter = THREE.LinearFilter;
+    this.wearTex.needsUpdate = true;
     this.group.add(this.makeLayer({ count: nearCount, tile: 96, inner: 0, bladeHeight: 0.78, bladeWidth: 0.05, segments: 4, seed: 11 }));
     this.group.add(this.makeLayer({ count: farCount, tile: 300, inner: 38, bladeHeight: 0.85, bladeWidth: 0.11, segments: 2, seed: 23 }));
     this.group.add(this.makePetals(1600, 80, 37));
+    if (detail.pebbles > 0) this.group.add(this.makePebbles(detail.pebbles, 56, 41));
+    if (detail.flowers > 0) this.group.add(this.makeFlowers(detail.flowers, 72, 53));
+  }
+
+  /** Uniforms every ground layer shares: the camera, wind, pushers and the wear map. */
+  private shared(tile: number, inner = 0): Record<string, THREE.IUniform> {
+    const u = this.palette.uniforms;
+    return {
+      uCam: { value: this.cam },
+      uTile: { value: tile },
+      uInner: { value: inner },
+      uTime: u.uTime,
+      uWind: u.uWind,
+      uZone: u.uZone,
+      uPushers: { value: this.pushers },
+      uWear: { value: this.wearTex },
+      uWearSpan: { value: WEAR_CELL * WEAR_SIZE },
+      uFog: u.uFog,
+      uFogNear: u.uFogNear,
+      uFogFar: u.uFogFar,
+    };
   }
 
   private bladeGeometry(segments: number): THREE.BufferGeometry {
@@ -95,20 +135,11 @@ export class Grass {
     const u = this.palette.uniforms;
     const mat = new THREE.ShaderMaterial({
       uniforms: {
-        uCam: { value: this.cam },
-        uTile: { value: o.tile },
-        uInner: { value: o.inner },
-        uTime: u.uTime,
-        uWind: u.uWind,
-        uZone: u.uZone,
-        uPushers: { value: this.pushers },
+        ...this.shared(o.tile, o.inner),
         uBladeH: { value: o.bladeHeight },
         uBladeW: { value: o.bladeWidth },
         uGrassBase: u.uGrassBase,
         uGrassTip: u.uGrassTip,
-        uFog: u.uFog,
-        uFogNear: u.uFogNear,
-        uFogFar: u.uFogFar,
       },
       vertexShader: /* glsl */ `
         ${COMMON_GLSL}
@@ -125,7 +156,10 @@ export class Grass {
           float edgeFade = 1.0 - smoothstep(uTile * 0.3, uTile * 0.48, dist);
           float innerFade = uInner > 0.0 ? smoothstep(uInner * 0.75, uInner, dist) : 1.0;
           float keep = step(aRand.w, grassMask(wp));
-          float h = uBladeH * (0.55 + aRand.x * 0.9) * edgeFade * innerFade * keep;
+          // Worn paths (I10): most blades gone, the rest shorter.
+          vec2 wr = wearAt(wp);
+          keep *= step(wr.g * 0.92, fract(aRand.w * 13.7));
+          float h = uBladeH * (0.55 + aRand.x * 0.9) * edgeFade * innerFade * keep * (1.0 - wr.g * 0.45);
 
           float ground = terrainHeight(wp);
           float rot = aRand.y * 6.2831853;
@@ -151,6 +185,9 @@ export class Grass {
             float f = (1.0 - smoothstep(pu.w * 0.3, pu.w, dl)) * step(abs(ground - pu.y), 3.0);
             b += (d / max(dl, 0.001)) * f * 1.4;
           }
+          // Trampled (I10): pressed flat in a random lean until it springs back.
+          float lean = aRand.y * 9.0;
+          b += vec2(cos(lean), sin(lean)) * wr.r * 1.6;
           float tt = t * t;
           p.xz += b * tt * h;
           p.y -= min(length(b), 1.2) * tt * h * 0.45;
@@ -213,18 +250,9 @@ export class Grass {
     const u = this.palette.uniforms;
     const mat = new THREE.ShaderMaterial({
       uniforms: {
-        uCam: { value: this.cam },
-        uTile: { value: tile },
-        uInner: { value: 0 },
-        uTime: u.uTime,
-        uWind: u.uWind,
-        uZone: u.uZone,
-        uPushers: { value: this.pushers },
+        ...this.shared(tile),
         uPetalA: u.uPetalA,
         uPetalB: u.uPetalB,
-        uFog: u.uFog,
-        uFogNear: u.uFogNear,
-        uFogFar: u.uFogFar,
       },
       vertexShader: /* glsl */ `
         ${COMMON_GLSL}
@@ -235,7 +263,8 @@ export class Grass {
         void main() {
           vec2 wp = wrapToCamera(aOffset);
           float dist = length(wp - uCam.xz);
-          float s = (1.0 - smoothstep(uTile * 0.3, uTile * 0.48, dist)) * (0.7 + aRand.x * 0.8);
+          vec2 wr = wearAt(wp);
+          float s = (1.0 - smoothstep(uTile * 0.3, uTile * 0.48, dist)) * (0.7 + aRand.x * 0.8) * (1.0 - smoothstep(0.2, 0.6, max(wr.r, wr.g)));
           float ground = terrainHeight(wp);
           float yaw = aRand.y * 6.2831853 + uTime * 0.3 * (aRand.z - 0.5);
           float tilt = 1.1 + aRand.z * 0.4;
@@ -269,6 +298,194 @@ export class Grass {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
     return mesh;
+  }
+
+  /** Pebbles and loose stones (I10): squat rocks, more where grass is thin or worn. */
+  private makePebbles(count: number, tile: number, seed: number): THREE.Mesh {
+    const base = new THREE.IcosahedronGeometry(1, 0);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('position', base.getAttribute('position'));
+    geo.setAttribute('normal', base.getAttribute('normal'));
+    const r = rng(seed);
+    const offsets = new Float32Array(count * 2);
+    const rands = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      offsets[i * 2] = r() * tile;
+      offsets[i * 2 + 1] = r() * tile;
+      for (let k = 0; k < 4; k++) rands[i * 4 + k] = r();
+    }
+    geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 2));
+    geo.setAttribute('aRand', new THREE.InstancedBufferAttribute(rands, 4));
+    geo.instanceCount = count;
+    base.dispose();
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...this.shared(tile), uStone: this.palette.uniforms.uStone },
+      vertexShader: /* glsl */ `
+        ${COMMON_GLSL}
+        attribute vec2 aOffset;
+        attribute vec4 aRand;
+        varying float vLight;
+        varying float vFogDepth;
+        void main() {
+          vec2 wp = wrapToCamera(aOffset);
+          float dist = length(wp - uCam.xz);
+          vec2 wr = wearAt(wp);
+          // Mostly where the grass is thin (paths, dry ground) or worn.
+          float keep = step(aRand.w, 0.18 + (1.0 - grassMask(wp)) * 0.55 + wr.g * 0.5);
+          float s = (0.05 + aRand.x * aRand.x * 0.2) * keep * (1.0 - smoothstep(uTile * 0.32, uTile * 0.48, dist));
+          float yaw = aRand.y * 6.2831853;
+          vec3 lp = position * vec3(s * (0.8 + aRand.z * 0.6), s * 0.45, s);
+          vec3 p = vec3(lp.x * cos(yaw) - lp.z * sin(yaw), lp.y, lp.x * sin(yaw) + lp.z * cos(yaw));
+          vec3 n = normal;
+          vLight = 0.62 + 0.38 * clamp(n.y * 0.8 + (n.x * cos(yaw) - n.z * sin(yaw)) * 0.2 + 0.2, 0.0, 1.0);
+          p += vec3(wp.x, terrainHeight(wp) - s * 0.12, wp.y);
+          vec4 mv = viewMatrix * vec4(p, 1.0);
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uStone, uFog;
+        uniform float uFogNear, uFogFar;
+        varying float vLight;
+        varying float vFogDepth;
+        void main() {
+          float sketch = smoothstep(14.0, 60.0, vFogDepth) * 0.6;
+          float fog = max(smoothstep(uFogNear, uFogFar, vFogDepth), sketch);
+          gl_FragColor = vec4(mix(uStone * vLight, uFog, fog), 1.0);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    this.materials.push(mat);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+
+  /** Wildflower clumps (I10): stems with five-petal heads in the land's petal colours and white. */
+  private makeFlowers(count: number, tile: number, seed: number): THREE.Mesh {
+    // One flower: a thin stem (part 0) and a head of five petals around a centre (part 1).
+    const pos: number[] = [], part: number[] = [];
+    const quad = (ax: number, ay: number, bx: number, by: number, w: number, pt: number): void => {
+      pos.push(ax - w, ay, 0, ax + w, ay, 0, bx + w, by, 0, ax - w, ay, 0, bx + w, by, 0, bx - w, by, 0);
+      for (let i = 0; i < 6; i++) part.push(pt);
+    };
+    quad(0, 0, 0, 1, 0.012, 0);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      const cx = Math.cos(a), cz = Math.sin(a);
+      // Petals lie in the head's plane (x, z), radiating out.
+      pos.push(0, 1, 0, cx * 0.07 - cz * 0.03, 1, cz * 0.07 + cx * 0.03, cx * 0.07 + cz * 0.03, 1, cz * 0.07 - cx * 0.03);
+      part.push(1, 1, 1);
+    }
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
+    const r = rng(seed);
+    const offsets = new Float32Array(count * 2);
+    const rands = new Float32Array(count * 4);
+    // Clumps of about eight around a centre.
+    let cx = 0, cz = 0, colour = 0;
+    for (let i = 0; i < count; i++) {
+      if (i % 8 === 0) { cx = r() * tile; cz = r() * tile; colour = r(); }
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 1.1;
+      offsets[i * 2] = cx + Math.cos(a) * d;
+      offsets[i * 2 + 1] = cz + Math.sin(a) * d;
+      rands[i * 4] = r();
+      rands[i * 4 + 1] = r();
+      rands[i * 4 + 2] = colour;
+      rands[i * 4 + 3] = r();
+    }
+    geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 2));
+    geo.setAttribute('aRand', new THREE.InstancedBufferAttribute(rands, 4));
+    geo.instanceCount = count;
+    const u = this.palette.uniforms;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...this.shared(tile), uPetalA: u.uPetalA, uPetalB: u.uPetalB, uPaper: u.uPaper, uGrassBase: u.uGrassBase },
+      vertexShader: /* glsl */ `
+        ${COMMON_GLSL}
+        attribute vec2 aOffset;
+        attribute vec4 aRand;
+        attribute float aPart;
+        varying float vPart;
+        varying float vPick;
+        varying float vFogDepth;
+        void main() {
+          vec2 wp = wrapToCamera(aOffset);
+          float dist = length(wp - uCam.xz);
+          vec2 wr = wearAt(wp);
+          float keep = step(aRand.w * 0.9, grassMask(wp)) * (1.0 - step(0.35, max(wr.r, wr.g)));
+          float h = (0.22 + aRand.x * 0.32) * keep * (1.0 - smoothstep(uTile * 0.3, uTile * 0.48, dist));
+          float yaw = aRand.y * 6.2831853;
+          vec3 lp = position * vec3(1.0, h, 1.0);
+          if (aPart > 0.5) lp.xz *= 0.8 + aRand.x * 0.6;
+          vec3 p = vec3(lp.x * cos(yaw) - lp.z * sin(yaw), lp.y, lp.x * sin(yaw) + lp.z * cos(yaw));
+          // Sway from the stem's top, and lean away from feet.
+          float k = position.y;
+          vec2 b = vec2(sin(uTime * 1.7 + wp.x * 0.3 + aRand.w * 6.0), cos(uTime * 1.3 + wp.y * 0.3)) * 0.05 * uWind;
+          for (int i = 0; i < ${MAX_PUSHERS}; i++) {
+            vec2 d = wp - uPushers[i].xz;
+            float dl = length(d);
+            b += (d / max(dl, 0.001)) * (1.0 - smoothstep(uPushers[i].w * 0.3, uPushers[i].w, dl)) * 0.35;
+          }
+          p.xz += b * k * h;
+          p += vec3(wp.x, terrainHeight(wp), wp.y);
+          vPart = aPart;
+          vPick = aRand.z;
+          vec4 mv = viewMatrix * vec4(p, 1.0);
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uPetalA, uPetalB, uPaper, uGrassBase, uFog;
+        uniform float uFogNear, uFogFar;
+        varying float vPart;
+        varying float vPick;
+        varying float vFogDepth;
+        void main() {
+          vec3 head = vPick < 0.4 ? uPetalA : vPick < 0.75 ? uPetalB : uPaper * 1.04;
+          vec3 c = vPart > 0.5 ? head : uGrassBase * 0.8;
+          float sketch = smoothstep(16.0, 70.0, vFogDepth) * 0.65;
+          float fog = max(smoothstep(uFogNear, uFogFar, vFogDepth), sketch);
+          gl_FragColor = vec4(mix(c, uFog, fog), 1.0);
+          #include <colorspace_fragment>
+        }
+      `,
+      side: THREE.DoubleSide,
+    });
+    this.materials.push(mat);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+
+  /** A footstep, hoof or wheel at (x, z) (I10). */
+  step(x: number, z: number, radius = 0.6, strength = 1): void {
+    if (this.detail.wear) this.wear.step(x, z, radius, strength);
+  }
+
+  /** Let trampled grass spring back, and send the wear map to the GPU now and then. */
+  tickWear(dt: number): void {
+    this.wearDecay += dt;
+    this.wearUpload += dt;
+    if (this.wearDecay >= 0.5) {
+      this.wear.decay(this.wearDecay);
+      this.wearDecay = 0;
+    }
+    if (this.wear.dirty && this.wearUpload >= 0.25) {
+      this.wearTex.needsUpdate = true;
+      this.wear.dirty = false;
+      this.wearUpload = 0;
+    }
+  }
+
+  /** A new land: no footprints yet. */
+  clearWear(): void {
+    this.wear.clear();
+    this.wearTex.needsUpdate = true;
+    this.wear.dirty = false;
   }
 
   /** Feed character positions (x, y, z, radius) that should part the grass. */

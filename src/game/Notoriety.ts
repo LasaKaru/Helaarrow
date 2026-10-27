@@ -10,6 +10,7 @@ import type { BarkKey } from '../../shared/barks';
 import { GUARD_LOOKS } from '../../shared/villains';
 import { EnemyKind } from '../../shared/rules';
 import type { Yaksha } from '../ai/Yaksha';
+import { disposeTree } from '../render/dispose';
 
 const KEY = 'helarrow.notoriety.v1';
 
@@ -160,7 +161,11 @@ export class Notoriety {
   }
 
   clear(): void {
-    for (const b of this.boards) this.group.remove(b.group);
+    // Free the posters' GPU buffers too (I4: they were left behind on every change of land).
+    for (const b of this.boards) {
+      this.group.remove(b.group);
+      disposeTree(b.group);
+    }
     this.boards = [];
     if (this.herald) {
       this.herald.model.removeFrom(this.group);

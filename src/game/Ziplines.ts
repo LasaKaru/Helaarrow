@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { toon } from '../render/Materials';
 import type { CityInfo } from '../world/City';
 import type { Player } from '../player/Player';
+import { disposeTree } from '../render/dispose';
 
 /** Zipline speed (m/s) and how far below the rope the hero hangs. */
 export const ZIP_SPEED = 13;
@@ -74,10 +75,10 @@ export class Ziplines {
   }
 
   clear(): void {
-    for (const r of this.ropes) {
-      this.group.remove(r.mesh);
-      r.mesh.geometry.dispose();
-    }
+    for (const r of this.ropes) this.group.remove(r.mesh);
+    // Ropes and the posts that hold them (I4: the posts were left behind).
+    disposeTree(this.group);
+    for (const r of this.ropes) r.mesh.geometry.dispose();
     this.group.clear();
     this.ropes = [];
     this.ride = null;

@@ -5,6 +5,7 @@ import { toon } from '../render/Materials';
 import type { Yaksha } from '../ai/Yaksha';
 import type { CityInfo } from '../world/City';
 import type { HintId } from '../../shared/hints';
+import { disposeTree } from '../render/dispose';
 
 /** Whistles reach this far; a thrown stone is heard this far from where it lands. */
 export const WHISTLE_RADIUS = 14;
@@ -109,7 +110,10 @@ export class Tactics {
 
   clear(): void {
     for (const s of this.stains) this.group.remove(s.mesh);
-    for (const b of this.bells) this.group.remove(b.group);
+    for (const b of this.bells) {
+      this.group.remove(b.group);
+      disposeTree(b.group); // each bell has its own meshes (I4); stains and stones share theirs
+    }
     for (const s of this.stones) this.group.remove(s.mesh);
     this.stains = [];
     this.bells = [];

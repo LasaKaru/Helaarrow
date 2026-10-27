@@ -135,6 +135,8 @@ scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:window
 desktop/updater.cjs         Auto-updater (I2): electron-updater over GitHub Releases, off in dev, under Steam and in
                             portable/unpacked builds; status to the page over IPC (updates:*), install on restart
 shared/changelog.ts         What's new notes per version, compareVersions, newSince (I2)
+shared/ground.ts            Ground detail per quality (pebbles, wildflowers) and the WearMap (trample + path wear, 2 m cells) (I10)
+shared/lighting.ts          Light effects per quality (sun shafts, AO, water reflections, cutscene DoF), shaftStrength, dofFocus (I9)
 build-windows.bat           Builds the signed Windows installer on a PC (I3): npm ci, desktop:prepare, desktop/build/dist.cjs
 desktop/build/sign.cjs      Code-signing hook for electron-builder (win.signtoolOptions.sign) and CLI: off | azure | store |
                             pfx | command, from the environment or desktop/signing.env (I3) — docs/SIGNING.md
@@ -159,6 +161,8 @@ src/
     Palette.ts          Live palette + transitions + night blending + material binding
     Materials.ts        Shared toon ramp, cached toon/flat materials
     InkPost.ts          Full-screen ink pass: depth-Laplacian lines, colour edges,
+                        + sun shafts, soft ambient shadows, screen-space water reflections (view ray ∩ water
+                        plane, rippled, Fresnel) and cutscene depth of field, in the same pass (I9)
     GpuInkPost.ts       The ink pass in TSL for the optional WebGPU renderer (F48)
     Lod.ts              View LOD (G24): the camera position and frame count the game sets each frame; cloth
                         LOD for capes and banners; character shadow/detail/cull distances from the preset
@@ -170,7 +174,8 @@ src/
     gpu.ts              Creates WebGPURenderer on demand (falls back to WebGL2 if it cannot start)
                         hatching, paper grain, speed lines, ink-wave, damage splat
     Sky.ts              Gradient dome, line-only clouds (Line2), red sun
-    Grass.ts            Infinite GPU grass (camera-wrapped instances) + star petals
+    Grass.ts            Infinite GPU grass (camera-wrapped instances) + star petals, pebbles and wildflower
+                        clumps; every layer samples the wear texture (trampled and worn grass, I10)
     Atmosphere.ts       Hero lantern, lamp point lights, ground mist, rain puddles with ripples
                         (InkPost also draws the weather washes: rain, drips, haze, dust)
   world/
