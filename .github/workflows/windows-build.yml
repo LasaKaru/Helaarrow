@@ -14,6 +14,10 @@ on:
         description: Upload the installer to a draft GitHub Release
         type: boolean
         default: false
+      sign:
+        description: Code-sign the build (I3), when the repository's HELARROW_SIGN variable picks a mode
+        type: boolean
+        default: false
 
 jobs:
   windows:
@@ -56,11 +60,25 @@ jobs:
       - name: Desktop smoke test (real Electron)
         run: npm run test:desktop
 
+      # Signing (I3, docs/SIGNING.md): the mode is the repository variable HELARROW_SIGN
+      # (azure, pfx or command); keys and passwords are repository secrets. Pushes build
+      # unsigned; releases sign. build/dist.cjs verifies the signatures afterwards.
       - name: Build the installer
         working-directory: desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx electron-builder --win nsis --x64 --publish ${{ inputs.publish && 'always' || 'never' }}
+          HELARROW_SIGN: ${{ inputs.sign && vars.HELARROW_SIGN || 'off' }}
+          HELARROW_PUBLISHER: ${{ vars.HELARROW_PUBLISHER }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ vars.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+          AZURE_TRUSTED_SIGNING_PROFILE: ${{ vars.AZURE_TRUSTED_SIGNING_PROFILE }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          HELARROW_SIGN_PFX: ${{ secrets.HELARROW_SIGN_PFX }}
+          HELARROW_SIGN_PASSWORD: ${{ secrets.HELARROW_SIGN_PASSWORD }}
+          HELARROW_SIGN_COMMAND: ${{ secrets.HELARROW_SIGN_COMMAND }}
+        run: node build/dist.cjs --publish ${{ inputs.publish && 'always' || 'never' }}
 
       - name: Upload the installer
         uses: actions/upload-artifact@v4

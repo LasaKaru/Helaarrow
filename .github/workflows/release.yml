@@ -42,3 +42,4 @@ jobs:
     with:
       version: ${{ inputs.version || github.ref_name }}
       publish: true
+      sign: true

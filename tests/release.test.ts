@@ -26,7 +26,7 @@ describe('Release pipeline (I1)', () => {
     const rel = fs.readFileSync('.github/workflows/release.yml', 'utf8');
     expect(ci).toMatch(/uses: \.\/\.github\/workflows\/windows-build\.yml/);
     expect(win).toMatch(/runs-on: windows-latest/);
-    for (const step of ['npm run qa:windows', 'npm run test:desktop', 'electron-builder --win nsis']) expect(win).toContain(step);
+    for (const step of ['npm run qa:windows', 'npm run test:desktop', 'node build/dist.cjs --publish']) expect(win).toContain(step);
     expect(rel).toMatch(/tags: \['v\*\.\*\.\*'\]/);
     expect(rel).toMatch(/publish: true/);
     const pub = JSON.parse(fs.readFileSync('desktop/package.json', 'utf8')).build.publish[0];

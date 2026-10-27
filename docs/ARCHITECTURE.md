@@ -132,6 +132,10 @@ desktop/                Electron shell (main/preload), embedded server, optional
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+build-windows.bat           Builds the signed Windows installer on a PC (I3): npm ci, desktop:prepare, desktop/build/dist.cjs
+desktop/build/sign.cjs      Code-signing hook for electron-builder (win.signtoolOptions.sign) and CLI: off | azure | store |
+                            pfx | command, from the environment or desktop/signing.env (I3) — docs/SIGNING.md
+desktop/build/dist.cjs      Runs electron-builder --win nsis, pins the update publisher when signed, verifies signatures (I3)
 scripts/set-version.mjs     Stamps a release tag's version into package.json and desktop/package.json (I1)
 .github/workflows/          CI (every push: tests, browser suite, Windows build), Release (v* tags → draft
                             GitHub Release), windows-build (the shared Windows job) — docs/RELEASING.md (I1)

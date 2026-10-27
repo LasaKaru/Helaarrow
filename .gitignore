@@ -15,3 +15,8 @@ desktop/web/
 desktop/app-server.cjs
 desktop/node_modules/
 desktop/dist/
+
+# Code signing secrets (I3): never commit these
+desktop/signing.env
+*.pfx
+*.p12

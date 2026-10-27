@@ -26,12 +26,18 @@ GitHub Actions builds and tests the game on every push. No Windows PC is needed.
 
 The version comes from the tag (`scripts/set-version.mjs` stamps `package.json` and `desktop/package.json` during the build), so there is no need to bump versions by hand. Pre-release tags such as `v1.3.0-beta.1` work too.
 
+## Signing
+
+Releases are code-signed automatically once signing is set up (see [SIGNING.md](SIGNING.md)). Pushes build unsigned.
+
 ## Building by hand
+
+On a Windows PC, double-click `build-windows.bat`. It builds the installer, signed if `desktop\signing.env` is filled in, into `desktop\dist`. The same steps by hand:
 
 ```bash
 npm ci && npm run desktop:prepare
 cd desktop && npm ci
-npx electron-builder --win nsis --x64 --publish never   # on Windows: desktop/dist/HELARROW-Setup-<version>.exe
+node build/dist.cjs            # desktop/dist/HELARROW-Setup-<version>.exe (signed when HELARROW_SIGN is set)
 ```
 
 On Linux or macOS without Wine, `npx electron-builder --win dir --x64 -c.win.signAndEditExecutable=false` builds a runnable `win-unpacked` folder (with Electron's default .exe icon).
