@@ -47,6 +47,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top); the guild hall stash (G19)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
   countryside.ts        Countryside planner (H7): themed features on a jittered grid, clear of everything reserved; emptiness measure
+  daily.ts              Daily streak ladder and the seal spot picker (H10)
   levels.ts             Level plan (H8): chapters as numbered levels, checkpoints, par times, stars, milestones (docs/LEVELS.md)
   stuck.ts              Stuck guard (H4): safe-ground trail, fall/wedge watch, spiral search for free ground
   lagguard.ts           Lag guard (H3): the lighter-settings ladder, sustained-lag watch, Fix lag step count
@@ -268,6 +269,7 @@ src/
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
     Story.ts, Cutscene.ts   Six-act campaign director, in-engine cutscenes, chapter replay
+    Seals.ts            Hidden ink seals, one per opened level, on countryside features (H10)
     LevelFlow.ts        Level flow (H9): timed level runs, checkpoint banners and respawns, banish count, stars, milestones, star chests, HUD strip, level map rows
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
     Bounties.ts         City contract board; host-run co-op contracts shared with the party

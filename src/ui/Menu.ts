@@ -28,6 +28,8 @@ export interface SlotSummary {
   /** The story is finished: offer New Game+. */
   finished?: boolean;
   ngPlus?: number;
+  /** The level being played (H9), while the story runs. */
+  level?: number;
 }
 
 /** One copy of a save on the conflict screen (G29). */
@@ -101,6 +103,8 @@ export interface MenuActions {
   trouble?: TroubleActions;
   /** The level map (H9). */
   levelMap?(): LevelMapView;
+  /** The daily streak line for the title screen (H10). */
+  streak?(): string | null;
 }
 
 /** One row of the level map, and the map's totals (H9). */
@@ -109,6 +113,8 @@ export interface LevelMapView {
   stars: number;
   max: number;
   chests: number;
+  /** Ink seals found (H10). */
+  seals: number;
   training: boolean;
 }
 
@@ -270,11 +276,12 @@ export class Menu {
         studioPresents('title-studio'),
         h('h1', { class: 'logo', text: 'HELARROW' }),
         DEMO ? h('div', { class: 'demo-tag', text: 'Demo' }) : null,
-        h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' })),
+        h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' }),
+        (() => { const s = this.actions.streak?.(); return s ? h('p', { class: 'streak-line', text: s }) : null; })()),
       h('div', { class: 'stack' },
         ...(() => {
           const latest = this.actions.slots().filter((s): s is SlotSummary => !!s).sort((a, b) => b.updated - a.updated)[0];
-          return latest ? [this.button(`Continue · ${ZONES[latest.zone].name}`, () => this.actions.loadSlot(latest.slot), 'primary')] : [];
+          return latest ? [this.button(`Continue · ${latest.level ? `${t('Level')} ${latest.level} · ` : ''}${ZONES[latest.zone].name}`, () => this.actions.loadSlot(latest.slot), 'primary')] : [];
         })(),
         this.button('Play', () => this.show('slots'), this.actions.slots().some((s) => s) ? '' : 'primary'),
         this.actions.levelMap && this.actions.slots().some((s) => s) ? this.button('Level map', () => { this.returnTo = 'title'; this.show('levels'); }) : null,
@@ -980,17 +987,17 @@ export class Menu {
     const card = (r: LevelMapView['rows'][number]): HTMLElement => h('div', { class: `lvl-card ${r.state}${r.boss ? ' lvl-boss' : ''}`, title: `${r.zone} · ${r.steps} checkpoints · par ${r.par} min` },
       h('span', { class: 'lvl-n', text: String(r.n) }),
       h('span', { class: 'lvl-title', text: r.state === 'locked' ? '🔒' : r.title }),
-      h('span', { class: 'lvl-stars', text: r.state === 'locked' ? '' : stars(r.stars) }),
+      h('span', { class: 'lvl-stars', text: r.state === 'locked' ? '' : `${stars(r.stars)}${r.seal ? ' ✦' : ''}` }),
       h('span', { class: 'lvl-best', text: r.state === 'current' ? 'Now playing' : r.best ? clock(r.best) : '' }));
     return h('div', { class: 'panel wide levels' },
       h('h2', { text: 'Level map' }),
-      h('p', { class: 'lead', text: `${v.stars} / ${v.max} ★ · ${v.chests} star chests opened · ${15 - (v.stars % 15)} ★ to the next chest` }),
+      h('p', { class: 'lead', text: `${v.stars} / ${v.max} ★ · ${v.seals} / ${v.rows.length} ✦ ink seals · ${v.chests} star chests opened · ${15 - (v.stars % 15)} ★ to the next chest` }),
       h('div', { class: 'lvl-act' }, h('h3', { text: 'Training' }), h('div', { class: 'lvl-row' },
         h('div', { class: `lvl-card ${v.training ? 'done' : 'current'}` }, h('span', { class: 'lvl-n', text: '0' }), h('span', { class: 'lvl-title', text: 'Training' }), h('span', { class: 'lvl-stars', text: v.training ? '✓' : '' })))),
       ...acts.map((a) => h('div', { class: 'lvl-act' },
         h('h3', { text: `Act ${a}` }),
         h('div', { class: 'lvl-row' }, ...v.rows.filter((r) => r.act === a).map(card)))),
-      h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best.' }),
+      h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best. ✦ Each level also hides an ink seal somewhere in its land — some sit on rock tops.' }),
       h('div', { class: 'stack row-end' }, back));
   }
 

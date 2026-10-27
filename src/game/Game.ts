@@ -51,6 +51,8 @@ import { CrashGuard } from '../platform/CrashGuard';
 import { mirrorNow } from '../platform/StorageMirror';
 import { LevelFlow } from './LevelFlow';
 import { LevelCard } from '../ui/LevelCard';
+import { Seals } from './Seals';
+import { claimDaily, localDay, parseDaily } from '../../shared/daily';
 import { CHAPTERS as STORY_CHAPTERS } from '../../shared/story';
 import { SYSTEM_NAMES } from '../../shared/crashguard';
 import { Trailer } from './Trailer';
@@ -356,6 +358,21 @@ export class Game implements GameContext {
     save: () => this.saveNow(true),
   });
   private levelCard!: LevelCard;
+  /** Hidden ink seals, one per opened level (H10). */
+  readonly seals: Seals = ((): Seals => { const levelsOf = (): LevelFlow => this.levels; return new Seals({
+    zone: () => this.zone.id,
+    features: () => this.world.countryside?.features ?? [],
+    height: (x, z) => this.world.heightAt(x, z),
+    playerPos: () => this.player.pos,
+    opened: () => this.story.progress.chapter,
+    get levels() { return levelsOf(); },
+    toast: (text) => this.hud.toast(text),
+    banner: (a, b) => this.hud.showBanner(a, b, 3.5),
+    pay: (n) => this.inventory.addShards(n),
+    chime: () => this.audio.perfectWindow(),
+    save: () => this.saveNow(true),
+  }); })();
+  private sealsKey = '';
   /** Story work waiting for the Level Complete card to close (choices, the next act's banner). */
   private afterLevelCard: (() => void) | null = null;
   /** What the desktop shell reports about itself (H5 diagnostics). */
@@ -702,6 +719,7 @@ export class Game implements GameContext {
     this.boons = new BoonPicker(container);
     this.choicePanel = new ChoicePanel(container);
     this.levelCard = new LevelCard(container);
+    this.scene.add(this.seals.group);
     this.editor = new Editor({
       get camera() { return self2.cam.camera; },
       get scene() { return self2.scene; },
@@ -2038,7 +2056,9 @@ export class Game implements GameContext {
         slot: s.slot, zone: s.zone, updated: s.updated, playTime: formatPlayTime(s.playTime),
         percent: Math.round(completion(s, (z) => MISSIONS[z].missions.length) * 100), hero: HEROES.find((x) => x.id === s.hero)?.name ?? '',
         finished: !!s.story && storyComplete(s.story), ngPlus: s.ngPlus ?? 0,
+        level: s.story && !storyComplete(s.story) ? s.story.chapter + 1 : undefined,
       }),
+      streak: () => this.streakLine(),
       resolveConflict: async (slot, choice) => {
         const c = this.saveConflicts.find((x) => x.slot === slot);
         if (!c) return false;
@@ -2722,6 +2742,7 @@ export class Game implements GameContext {
     this.time = 0;
     if (mode === 'campaign') {
       this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
+      if (slot !== null) this.claimDaily();
     } else if (mode === 'wanted') {
       this.hud.showBanner('WANTED', 'Blend into the crowd · find your target · trust no one', 4.5);
     } else if (mode === 'war') {
@@ -5313,6 +5334,41 @@ export class Game implements GameContext {
     return msg;
   }
 
+  /** Daily streak (H10): the first campaign session of the day pays today's step of the ladder. */
+  private claimDaily(): void {
+    const key = 'helarrow.daily.v1';
+    let prev = null;
+    try {
+      prev = parseDaily(JSON.parse(localStorage.getItem(key) ?? 'null'));
+    } catch {
+      prev = null;
+    }
+    const { state, reward, day } = claimDaily(prev, localDay(Date.now()));
+    if (!reward) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+    } catch {
+      return;
+    }
+    this.inventory.addShards(reward.shards);
+    if (reward.item) this.inventory.add(reward.item, reward.count ?? 1);
+    const item = reward.item ? ITEMS[reward.item] : undefined;
+    window.setTimeout(() => this.hud.showBanner(`🔥 ${t('DAY')} ${day} ${t('STREAK')}`, `+${reward.shards} ◆${item ? ` · ${item.icon} ${t(item.name)} ×${reward.count ?? 1}` : ''} — ${t('come back tomorrow for more')}`, 4), 4500);
+  }
+
+  /** The streak line on the title screen (H10). */
+  private streakLine(): string | null {
+    try {
+      const s = parseDaily(JSON.parse(localStorage.getItem('helarrow.daily.v1') ?? 'null'));
+      if (!s) return null;
+      const today = localDay(Date.now());
+      if (s.last < today - 1) return null;
+      return s.last === today ? `🔥 ${s.streak}-day streak · come back tomorrow for the next reward` : `🔥 ${s.streak}-day streak · play today to keep it`;
+    } catch {
+      return null;
+    }
+  }
+
   /** Level Complete (H9): pause under the card; Next level travels to the next chapter's land. */
   private showLevelCard(card: import('./LevelFlow').LevelCardData): void {
     const wasPlaying = this.state === 'playing';
@@ -5358,6 +5414,7 @@ export class Game implements GameContext {
     }
     const rows = flow.map(current);
     return {
+      seals: rows.filter((r) => r.seal).length,
       rows: rows.map((r) => ({ n: r.level.n, title: r.level.title, act: r.level.act, zone: ZONES[r.level.zone].name, steps: r.level.steps.length, par: r.level.par, boss: r.level.boss, stars: r.stars, best: r.best, seal: r.seal, state: r.state })),
       stars: rows.reduce((s, r) => s + r.stars, 0),
       max: STORY_CHAPTERS.length * 3,
@@ -5759,6 +5816,14 @@ export class Game implements GameContext {
     if (titleBot) this.attract.think(dt);
     if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating && !this.stealth.syncing) || titleBot);
     if (playing) this.guardStuck(dt);
+    // Hidden ink seals (H10): placed for this land's opened levels, in the solo campaign.
+    const sealKey = this.storyOn && this.slot !== null ? `${this.zone.id}|${this.slot}|${this.story.progress.chapter}` : '';
+    if (sealKey !== this.sealsKey) {
+      this.sealsKey = sealKey;
+      if (sealKey) this.seals.load();
+      else this.seals.clear();
+    }
+    if (playing && sealKey) this.seals.update(dt);
     if (playing && !this.replay.playing) this.ziplines.update(dt, this.player, this.input.pressed('jump'));
     this.attract.input.endFrame();
     if (titleBot) {
