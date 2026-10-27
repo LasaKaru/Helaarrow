@@ -37,6 +37,9 @@ export class Hud {
   private readonly team: HTMLDivElement;
   private readonly teamFill: HTMLDivElement;
   private readonly objective: HTMLDivElement;
+  /** Level strip (H9): "LEVEL 7 · STEP 2/3", checkpoint dots and the clock against par. */
+  private readonly levelStrip: HTMLDivElement;
+  private stripKey = '';
   private readonly netInfo: HTMLDivElement;
   private readonly slots: HTMLDivElement[] = [];
   private readonly weaponBar = h('div', { class: 'weapon-bar' });
@@ -110,8 +113,9 @@ export class Hud {
     this.teamFill = h('div', { class: 'team-fill' });
     this.team = h('div', { class: 'team' }, h('span', { class: 'team-dot' }), h('span', { class: 'team-icon' }), h('div', { class: 'team-bar' }, this.teamFill));
     this.objective = h('div', { class: 'objective' });
+    this.levelStrip = h('div', { class: 'level-strip hidden' });
     this.netInfo = h('div', { class: 'netinfo' });
-    this.root.append(h('div', { class: 'hud-tr' }, this.kills, this.team, this.objective, this.netInfo));
+    this.root.append(h('div', { class: 'hud-tr' }, this.kills, this.team, this.levelStrip, this.objective, this.netInfo));
     // Boss bar.
     this.bossName = h('div', { class: 'boss-name' });
     this.bossFill = h('div', { class: 'boss-fill' });
@@ -201,6 +205,19 @@ export class Hud {
   setObjective(text: string): void {
     text = tr(text);
     if (this.objective.textContent !== text) this.objective.textContent = text;
+  }
+
+  /** The level strip (H9); null hides it. */
+  setLevelStrip(l: { label: string; done: number; total: number; clock: string; over: boolean } | null): void {
+    const key = l ? `${l.label}|${l.done}|${l.clock}|${l.over}` : '';
+    if (key === this.stripKey) return;
+    this.stripKey = key;
+    this.levelStrip.classList.toggle('hidden', !l);
+    if (!l) return;
+    this.levelStrip.replaceChildren(
+      h('b', { text: l.label }),
+      h('span', { class: 'ls-dots' }, ...Array.from({ length: l.total }, (_, i) => h('i', { class: i < l.done ? 'on' : i === l.done ? 'now' : '' }))),
+      h('span', { class: `ls-clock${l.over ? ' over' : ''}`, text: l.clock }));
   }
 
   setNetInfo(text: string): void {

@@ -344,6 +344,12 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - **Get unstuck:** in the pause menu and in Settings › Troubleshooting, with an 8-second cooldown. It also leaves any vehicle or crow form.
   - **Restart current mission:** drops a side mission that has jammed (an escort that got lost, a target that never spawned) so its giver offers it fresh.
   - **Cutscenes** that somehow never finish end by themselves after three minutes.
+- **Levels with a clear flow (H9):** the campaign plays as **45 numbered levels** plus Training (see [`docs/LEVELS.md`](docs/LEVELS.md)).
+  - **Level start:** after a chapter's intro, a title card shows *LEVEL 7 · Fire on the Nine Arches*, the number of checkpoints, the par time and Step 1.
+  - **HUD strip:** a strip in the HUD always shows *LEVEL 7 · STEP 2/3* with one dot per checkpoint and the clock against par.
+  - **Checkpoints:** each finished step shows *CHECKPOINT 1/3 COMPLETE ✓* and *Next: …*, saves the game, and makes the spot the respawn point.
+  - **Level Complete card:** a finished level pauses under this card. It inks in the stars (finish · beat the par · never banished) and shows time against par, banishes and rewards, the milestone reward on every fifth level, and how far the next reward and star chest are. Then: **Next level ▸** (travelling to the next land when needed), **Level map** or **Keep exploring**.
+  - **Level map:** from the title and pause menus, it shows every level by act, with stars, best times, boss levels, the one being played, and locks. Records only ever improve, so New Game+ replays levels for missing stars.
 - **Windows desktop hardening and QA (H5):** the desktop shell gained several protections:
   - one instance only (a second launch focuses the first)
   - a log file

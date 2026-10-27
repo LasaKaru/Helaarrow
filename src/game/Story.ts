@@ -39,6 +39,10 @@ export interface StoryHost {
   contractDone(key: string): boolean;
   /** Where the live contract target is (null before it appears). */
   contractPos(key: string): [number, number] | null;
+  /** Level flow (H9): the chapter's intro is over, a step is done, the chapter is done (call `after` when the card closes). */
+  levelStart?(ch: Chapter): void;
+  stepDone?(ch: Chapter, step: number): void;
+  levelDone?(ch: Chapter, reward: string, after: () => void): void;
 }
 
 /** A trial step the game should run right now. */
@@ -130,7 +134,9 @@ export class Story {
       this.busy = true;
       h.play(ch.intro, () => {
         this.busy = false;
-        h.banner(`${t(ch.numeral)} · ${t(ch.title).toUpperCase()}`, t(ch.steps[p.step]?.text ?? ''));
+        // The level flow (H9) announces the level instead of the chapter banner.
+        if (h.levelStart) h.levelStart(ch);
+        else h.banner(`${t(ch.numeral)} · ${t(ch.title).toUpperCase()}`, t(ch.steps[p.step]?.text ?? ''));
         h.save();
       });
       return;
@@ -144,8 +150,10 @@ export class Story {
     const step = ch.steps[p.step];
     if (!step || !this.met(step.goal)) return;
     h.toast(`✓ ${t(step.text)}`);
+    const stepIndex = p.step;
     const finished = advance(p);
     if (!finished) {
+      h.stepDone?.(ch, stepIndex);
       h.save();
       return;
     }
@@ -154,13 +162,21 @@ export class Story {
       h.reward(ch.reward.shards, ch.reward.item, ch.reward.weapon);
       const item = ch.reward.item ? ITEMS[ch.reward.item] : undefined;
       const weapon = ch.reward.weapon ? WEAPONS[ch.reward.weapon as WeaponId] : undefined;
-      h.banner(t('{0} COMPLETE').replace('{0}', t(ch.numeral)), `${t(ch.title)} · +${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`);
+      const reward = `+${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`;
       const next = this.chapter;
-      h.choose?.(ch.id);
-      h.chapterDone?.(ch.id);
-      if (this.complete) window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), 4200);
-      else if (next && next.act !== ch.act) window.setTimeout(() => h.banner(t(ACTS[next.act]).toUpperCase(), t(next.synopsis)), 4200);
-      h.save();
+      const after = (): void => {
+        h.choose?.(ch.id);
+        h.chapterDone?.(ch.id);
+        if (this.complete) window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), h.levelDone ? 600 : 4200);
+        else if (next && next.act !== ch.act) window.setTimeout(() => h.banner(t(ACTS[next.act]).toUpperCase(), t(next.synopsis)), h.levelDone ? 600 : 4200);
+        h.save();
+      };
+      // The level flow (H9) shows the Level Complete card; choices and the next act wait until it closes.
+      if (h.levelDone) h.levelDone(ch, reward, after);
+      else {
+        h.banner(t('{0} COMPLETE').replace('{0}', t(ch.numeral)), `${t(ch.title)} · ${reward}`);
+        after();
+      }
     };
     if (ch.outro && h.zoneId() === ch.outro.zone) {
       this.busy = true;

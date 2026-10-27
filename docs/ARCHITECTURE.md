@@ -264,6 +264,7 @@ src/
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
     Story.ts, Cutscene.ts   Six-act campaign director, in-engine cutscenes, chapter replay
+    LevelFlow.ts        Level flow (H9): timed level runs, checkpoint banners and respawns, banish count, stars, milestones, star chests, HUD strip, level map rows
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
@@ -378,6 +379,7 @@ src/
     SkillsPanel.ts, ChallengesPanel.ts, CodexPanel.ts, BoonPicker.ts
     MapView.ts          Minimap, compass, full world map
     LoadingScreen.ts    Ink progress + tips
+    LevelCard.ts        Level Complete card (H9): stars, time vs par, rewards, Next level / Level map / Keep exploring
     brand.ts            HelaO2 studio logo, "presents" card and corner mark (H1); files in public/brand/
     SigilOverlay.ts     Brush Sigil drawing overlay
     Social.ts           Chat log + input, emote/ping wheel, world-space ping markers

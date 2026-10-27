@@ -99,6 +99,17 @@ export interface MenuActions {
   click(): void;
   /** Settings › Troubleshooting (H2–H4). */
   trouble?: TroubleActions;
+  /** The level map (H9). */
+  levelMap?(): LevelMapView;
+}
+
+/** One row of the level map, and the map's totals (H9). */
+export interface LevelMapView {
+  rows: { n: number; title: string; act: number; zone: string; steps: number; par: number; boss: boolean; stars: number; best: number; seal: boolean; state: 'done' | 'current' | 'locked' }[];
+  stars: number;
+  max: number;
+  chests: number;
+  training: boolean;
 }
 
 /** Fixes the player can reach from Settings › Troubleshooting. */
@@ -127,7 +138,7 @@ export interface TroubleActions {
   openLogs: (() => void) | null;
 }
 
-type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'end' | 'none';
+type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'levels' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -173,6 +184,7 @@ export class Menu {
       controls: () => this.controls(),
       pause: () => this.pause(),
       credits: () => this.credits(),
+      levels: () => this.levelsScreen(),
       end: () => h('div'),
       inventory: () => h('div'),
       journal: () => h('div'),
@@ -187,7 +199,7 @@ export class Menu {
 
   /** Gamepad / keyboard menu navigation: move focus between buttons. */
   navigate(delta: number): void {
-    const items = [...this.root.querySelectorAll<HTMLElement>('button, input, select')].filter((el) => el.offsetParent !== null);
+    const items = [...this.scope().querySelectorAll<HTMLElement>('button, input, select')].filter((el) => el.offsetParent !== null);
     if (items.length === 0) return;
     const i = items.indexOf(document.activeElement as HTMLElement);
     const next = items[(i + delta + items.length) % items.length] ?? items[0];
@@ -196,8 +208,13 @@ export class Menu {
 
   activate(): void {
     const el = document.activeElement as HTMLElement | null;
-    if (el && this.root.contains(el)) el.click();
+    if (el && this.scope().contains(el)) el.click();
     else this.navigate(1);
+  }
+
+  /** Cards over the menu (the recovery screen, Level Complete) take the pad's focus first. */
+  private scope(): HTMLElement {
+    return document.querySelector<HTMLElement>('.recovery, .level-card') ?? this.root;
   }
 
   /** Show an externally built screen (inventory, journal). */
@@ -260,6 +277,7 @@ export class Menu {
           return latest ? [this.button(`Continue · ${ZONES[latest.zone].name}`, () => this.actions.loadSlot(latest.slot), 'primary')] : [];
         })(),
         this.button('Play', () => this.show('slots'), this.actions.slots().some((s) => s) ? '' : 'primary'),
+        this.actions.levelMap && this.actions.slots().some((s) => s) ? this.button('Level map', () => { this.returnTo = 'title'; this.show('levels'); }) : null,
         this.button('Tutorial', () => this.actions.tutorial()),
         this.button('Endless Siege', () => this.actions.play('endless', this.selectedZone)),
         this.button('Co-op Online', () => this.show('coop')),
@@ -931,6 +949,7 @@ export class Menu {
         this.button('Resume', () => this.actions.resume(), 'primary'),
         this.button('Inventory', () => this.actions.inventory()),
         this.button('Journal', () => this.actions.journal()),
+        this.actions.levelMap ? this.button('Level map', () => { this.returnTo = 'pause'; this.show('levels'); }) : null,
         this.button('Hero Skills', () => this.actions.skills()),
         this.button('Challenges', () => this.actions.challenges()),
         this.button('Achievements & Codex', () => this.actions.codex()),
@@ -948,6 +967,31 @@ export class Menu {
         }) : null,
         this.button('Leave to title', () => this.actions.quit(), 'ghost'))),
       studioMark('pause-mark'));
+  }
+
+  /** The level map (H9): every level by act, with stars, best time and what is next. */
+  private levelsScreen(): HTMLElement {
+    const v = this.actions.levelMap?.();
+    const back = this.back(this.inGame ? 'pause' : 'title');
+    if (!v) return h('div', { class: 'panel' }, back);
+    const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(3 - n);
+    const acts = [...new Set(v.rows.map((r) => r.act))];
+    const card = (r: LevelMapView['rows'][number]): HTMLElement => h('div', { class: `lvl-card ${r.state}${r.boss ? ' lvl-boss' : ''}`, title: `${r.zone} · ${r.steps} checkpoints · par ${r.par} min` },
+      h('span', { class: 'lvl-n', text: String(r.n) }),
+      h('span', { class: 'lvl-title', text: r.state === 'locked' ? '🔒' : r.title }),
+      h('span', { class: 'lvl-stars', text: r.state === 'locked' ? '' : stars(r.stars) }),
+      h('span', { class: 'lvl-best', text: r.state === 'current' ? 'Now playing' : r.best ? clock(r.best) : '' }));
+    return h('div', { class: 'panel wide levels' },
+      h('h2', { text: 'Level map' }),
+      h('p', { class: 'lead', text: `${v.stars} / ${v.max} ★ · ${v.chests} star chests opened · ${15 - (v.stars % 15)} ★ to the next chest` }),
+      h('div', { class: 'lvl-act' }, h('h3', { text: 'Training' }), h('div', { class: 'lvl-row' },
+        h('div', { class: `lvl-card ${v.training ? 'done' : 'current'}` }, h('span', { class: 'lvl-n', text: '0' }), h('span', { class: 'lvl-title', text: 'Training' }), h('span', { class: 'lvl-stars', text: v.training ? '✓' : '' })))),
+      ...acts.map((a) => h('div', { class: 'lvl-act' },
+        h('h3', { text: `Act ${a}` }),
+        h('div', { class: 'lvl-row' }, ...v.rows.filter((r) => r.act === a).map(card)))),
+      h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best.' }),
+      h('div', { class: 'stack row-end' }, back));
   }
 
   /** Who made the game (H1). */

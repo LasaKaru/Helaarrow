@@ -38,6 +38,8 @@ export interface SaveData {
   /** New Game+ cycle (0 = first playthrough). */
   ngPlus?: number;
   inventory: unknown;
+  /** Level records, the run in progress and star chests (H9); validated by LevelFlow.load. */
+  levels?: unknown;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -88,6 +90,7 @@ export function parseSave(raw: unknown, slot: number): SaveData | null {
     inventory: r.inventory ?? null,
     story: parseStory(r.story),
     ngPlus: isNum(r.ngPlus) ? Math.max(0, Math.min(9, Math.floor(r.ngPlus))) : 0,
+    levels: r.levels && typeof r.levels === 'object' ? r.levels : undefined,
   };
 }
 

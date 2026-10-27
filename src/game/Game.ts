@@ -49,6 +49,9 @@ import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { CrashGuard } from '../platform/CrashGuard';
 import { mirrorNow } from '../platform/StorageMirror';
+import { LevelFlow } from './LevelFlow';
+import { LevelCard } from '../ui/LevelCard';
+import { CHAPTERS as STORY_CHAPTERS } from '../../shared/story';
 import { SYSTEM_NAMES } from '../../shared/crashguard';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
@@ -337,6 +340,24 @@ export class Game implements GameContext {
   private trailT = 0;
   private unstuckAt = -99;
   private cutsceneT = 0;
+  /** Level flow (H9): level runs, checkpoints, stars and the Level Complete card. */
+  readonly levels: LevelFlow = new LevelFlow({
+    playTime: () => this.playTime,
+    banner: (a, b) => this.hud.showBanner(a, b, 4),
+    checkpoint: (label) => {
+      const p = this.player;
+      if (p.grounded && !p.swimming && !p.vehicle) this.setCheckpoint(p.pos.x, p.pos.z, label);
+    },
+    pay: (shards, item) => {
+      this.inventory.addShards(shards);
+      if (item) this.inventory.add(item, 1);
+    },
+    showCard: (card) => this.showLevelCard(card),
+    save: () => this.saveNow(true),
+  });
+  private levelCard!: LevelCard;
+  /** Story work waiting for the Level Complete card to close (choices, the next act's banner). */
+  private afterLevelCard: (() => void) | null = null;
   /** What the desktop shell reports about itself (H5 diagnostics). */
   private nativeInfo: Record<string, unknown> | null = null;
   trailer!: Trailer;
@@ -578,6 +599,7 @@ export class Game implements GameContext {
       onCrowLanding: (p) => this.onCrowLanding(p),
       onLanding: (i, p) => this.stealth?.landing(i, p) ?? false,
       onDowned: () => {
+        if (this.storyOn && this.remotes.size === 0) this.levels.onBanished(this.story.chapter);
         this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last checkpoint…');
         // Ascension 10: falling with no one to revive you costs a tenth of your shards.
         const loss = this.ascension?.mods().downedLoss ?? 0;
@@ -679,6 +701,7 @@ export class Game implements GameContext {
     this.overlay = new CinematicOverlay(container);
     this.boons = new BoonPicker(container);
     this.choicePanel = new ChoicePanel(container);
+    this.levelCard = new LevelCard(container);
     this.editor = new Editor({
       get camera() { return self2.cam.camera; },
       get scene() { return self2.scene; },
@@ -751,7 +774,7 @@ export class Game implements GameContext {
       choose: (id) => self.askChoice(id),
       save: () => {
         self.saveNow(true);
-        if (self.player.grounded && !self.player.swimming && !self.player.vehicle) self.setCheckpoint(self.player.pos.x, self.player.pos.z, 'Story');
+        if (self.player.grounded && !self.player.swimming && !self.player.vehicle) self.setCheckpoint(self.player.pos.x, self.player.pos.z, self.levels.checkpointLabel(self.story.chapter, self.story.progress.step));
       },
       level: () => self.progression.level(self.settings.hero),
       missionsDone: (zone) => MISSIONS[zone].missions.filter((m) => Object.values(self.slotZones).some((z) => z?.missions.includes(m.id)) || self.missions.doneIds().includes(m.id)).length,
@@ -760,6 +783,12 @@ export class Game implements GameContext {
       synced: (name) => self.stealth.isSynced(name),
       contractDone: (key) => self.contracts.isDone(key),
       contractPos: (key) => self.contracts.pos(key),
+      levelStart: (ch) => self.levels.started(ch),
+      stepDone: (ch, step) => self.levels.stepDone(ch, step),
+      levelDone: (ch, reward, after) => {
+        self.afterLevelCard = after;
+        self.levels.done(ch, reward);
+      },
     });
     this.trial = new TrialRunner({
       get authority() { return self.authority; },
@@ -1989,6 +2018,7 @@ export class Game implements GameContext {
       quitApp: native() ? () => void native()!.quit() : null,
       errorReport: () => this.telemetry.report(),
       trouble: this.troubleActions(),
+      levelMap: () => this.levelMap(),
       resetTelemetryId: () => this.telemetry.resetId(),
       stream: (channel) => {
         if (channel === null) {
@@ -2165,6 +2195,7 @@ export class Game implements GameContext {
     this.ultCharge = 0;
     this.inventory.fromJSON(null);
     this.story.load(NEW_STORY);
+    this.levels.load(null);
     this.startGame('campaign', zone, false, slot, () => this.saveNow(true));
   }
 
@@ -2215,6 +2246,7 @@ export class Game implements GameContext {
     this.playTime = data.playTime;
     this.inventory.fromJSON(data.inventory);
     this.story.load(data.story ?? NEW_STORY);
+    this.levels.load(data.levels as Parameters<LevelFlow['load']>[0]);
     this.settings.look = data.look;
     this.settings.hero = data.hero;
     if (data.loadout.length) this.settings.loadout = data.loadout;
@@ -2260,7 +2292,7 @@ export class Game implements GameContext {
       v: 1, slot: this.slot, created: this.slotCreated || Date.now(), updated: Date.now(), playTime: this.playTime,
       zone: this.zone.id, pos: [p.pos.x, p.yaw, p.pos.z], kills: p.kills, ult: this.ultCharge,
       look: this.settings.look, hero: this.settings.hero, loadout: this.settings.loadout as SaveData['loadout'],
-      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress, ngPlus: this.ngPlus,
+      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress, ngPlus: this.ngPlus, levels: this.levels.toJSON(),
     });
     this.saveT = 60;
     if (ok) {
@@ -5281,6 +5313,59 @@ export class Game implements GameContext {
     return msg;
   }
 
+  /** Level Complete (H9): pause under the card; Next level travels to the next chapter's land. */
+  private showLevelCard(card: import('./LevelFlow').LevelCardData): void {
+    const wasPlaying = this.state === 'playing';
+    if (wasPlaying) {
+      this.pause();
+      this.menu.show('none');
+    }
+    this.audio.victory();
+    const after = (): void => {
+      const fn = this.afterLevelCard;
+      this.afterLevelCard = null;
+      fn?.();
+    };
+    this.levelCard.show(card, {
+      next: () => {
+        this.resume();
+        after();
+        const next = this.story.chapter;
+        if (next && next.zone !== this.zone.id && this.slot !== null) {
+          this.saveNow(true);
+          this.startGame('campaign', next.zone, false, this.slot);
+        }
+      },
+      map: () => {
+        after();
+        this.menu.show('levels');
+      },
+      close: () => {
+        this.resume();
+        after();
+      },
+    });
+  }
+
+  /** The level map's rows (H9): this game's, or the latest save's from the title screen. */
+  private levelMap(): import('../ui/Menu').LevelMapView {
+    let flow = this.levels, current = this.story.progress.chapter;
+    if (this.slot === null) {
+      const latest = allSlots().filter((s): s is SaveData => !!s).sort((a, b) => b.updated - a.updated)[0];
+      flow = new LevelFlow({ playTime: () => 0, banner: () => undefined, checkpoint: () => undefined, pay: () => undefined, showCard: () => undefined, save: () => undefined });
+      flow.load(latest?.levels as Parameters<LevelFlow['load']>[0]);
+      current = latest?.story?.chapter ?? 0;
+    }
+    const rows = flow.map(current);
+    return {
+      rows: rows.map((r) => ({ n: r.level.n, title: r.level.title, act: r.level.act, zone: ZONES[r.level.zone].name, steps: r.level.steps.length, par: r.level.par, boss: r.level.boss, stars: r.stars, best: r.best, seal: r.seal, state: r.state })),
+      stars: rows.reduce((s, r) => s + r.stars, 0),
+      max: STORY_CHAPTERS.length * 3,
+      chests: flow.chests,
+      training: Tutorial.done(),
+    };
+  }
+
   /** Step graphics down up to `steps` notches (H3); returns what changed, or '' when nothing could. */
   private lighten(steps: number): string {
     const done: string[] = [];
@@ -5388,6 +5473,12 @@ export class Game implements GameContext {
     }
     // Crash guard (H2): a failing frame is logged and the next one tried; a loop that keeps failing stops for the recovery screen.
     if (this.guard.halted) {
+      // The recovery screen still answers the pad: up/down to choose, A to press.
+      if (this.input.usingGamepad) {
+        if (this.input.pressed('ink1') || this.input.pressed('ink4')) this.menu.navigate(-1);
+        if (this.input.pressed('ink3') || this.input.pressed('ink2')) this.menu.navigate(1);
+        if (this.input.pressed('jump')) this.menu.activate();
+      }
       this.input.endFrame();
       return;
     }
@@ -5527,7 +5618,7 @@ export class Game implements GameContext {
       if (this.input.pressed('ultimate')) this.powers.cast(3);
     }
     const playing = this.state === 'playing';
-    if (!playing && this.menu.visible && this.input.usingGamepad) {
+    if (!playing && (this.menu.visible || this.levelCard.open || this.guard.halted) && this.input.usingGamepad) {
       if (this.menu.current === 'map' && this.mapView) {
         // Map: left stick pans, triggers zoom, A drops a waypoint, B closes.
         const mv = this.input.move();
@@ -6289,6 +6380,8 @@ export class Game implements GameContext {
     if (this.duel) obj = this.duelObjective();
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
     this.hud.setObjective(obj);
+    // Level strip (H9): which level and step, the checkpoints and the clock against par.
+    this.hud.setLevelStrip(this.storyOn && this.slot !== null && !this.story.complete && !this.cutscene.active ? this.levels.hud(this.story.chapter, this.story.progress.step) : null);
     this.hud.alerts(this.stealth.alerts(), this.cam.camera, this.width, this.height);
     this.hud.setStealth(this.state === 'playing' ? this.stealth.tag ?? (this.notoriety.disguised ? 'DISGUISED' : null) : null);
     this.hud.setWanted(this.state === 'playing' && this.notoriety.inCity() && this.cityFound ? this.notoriety.level : -1, this.notoriety.value / 100);
