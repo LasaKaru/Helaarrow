@@ -7,11 +7,12 @@ import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans-thai/400.css';
 import './ui/styles.css';
 import { Game } from './game/Game';
-import { loadSettings, saveSettings, type Settings } from './game/Settings';
+import { holdSettings, loadSettings, saveSettings, type Settings } from './game/Settings';
 import { DECK_PROFILE, looksLikeDeck } from '../shared/deck';
 import { native } from './platform/Native';
 import { loadLanguage, setLanguage } from './i18n';
-import { Telemetry } from './platform/Telemetry';
+import { BUILD, Telemetry } from './platform/Telemetry';
+import { CrashGuard } from './platform/CrashGuard';
 import { fontsFor } from './ui/fonts';
 
 function webgl2Available(): boolean {
@@ -44,8 +45,11 @@ async function boot(): Promise<void> {
     if (bootEl) bootEl.querySelector('.boot-sub')!.textContent = 'This browser does not support WebGL2. Try a recent Chrome, Edge, Firefox or Safari.';
     return;
   }
+  // Crash guard first (H2): it decides whether this session starts in Safe Mode.
+  const guard = new CrashGuard(BUILD);
   const settings = loadSettings();
   const deck = await firstRunDeck(settings);
+  if (guard.safeMode) holdSettings(guard.applySafeMode(settings));
   // Error capture starts before the game exists; nothing is sent without opt-in.
   const telemetry = new Telemetry();
   telemetry.errors = settings.shareErrors;
@@ -57,10 +61,11 @@ async function boot(): Promise<void> {
   // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.
   const want = new URLSearchParams(location.search).get('renderer') ?? settings.renderer;
   const gpu = want === 'webgpu' || want === 'webgpu-gl' ? await (await import('./render/gpu')).createGpu(want === 'webgpu-gl') : null;
-  const game = new Game(app, settings, telemetry, gpu);
+  const game = new Game(app, settings, telemetry, gpu, guard);
   // Shaders compile behind the boot screen instead of stalling the first frames (G25).
   await game.warmShaders();
   if (deck) game.toast('Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)');
+  guard.bootNotice();
   // Expose for debugging and automated smoke tests.
   (window as unknown as { helarrow: Game }).helarrow = game;
   bootEl?.classList.add('gone');

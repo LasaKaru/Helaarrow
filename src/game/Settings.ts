@@ -110,6 +110,8 @@ export interface Settings {
   layout: string;
   /** Background crowd in the cities (G1): 0 empty … 1 normal … 2 packed. */
   crowdDensity: number;
+  /** Lag guard (H3): step graphics down by themselves when the game keeps running slowly. */
+  autoTune: boolean;
 }
 
 export type RendererSetting = 'webgl' | 'webgpu';
@@ -184,6 +186,7 @@ export const DEFAULT_SETTINGS: Settings = {
   perfectWindowScale: 1,
   layout: 'standard',
   crowdDensity: 1,
+  autoTune: true,
 };
 
 const KEY = 'helarrow.settings.v1';
@@ -239,9 +242,22 @@ export function loadSettings(): Settings {
   return s;
 }
 
+/** The player's own values for settings Safe Mode overrides (H2); these are what gets saved. */
+let held: Partial<Settings> | null = null;
+
+/** While Safe Mode is on, save the player's own values for its settings, not Safe Mode's. */
+export function holdSettings(original: Partial<Settings> | null): void {
+  held = original;
+}
+
+/** Safe Mode is overriding settings this session. */
+export function settingsHeld(): boolean {
+  return held !== null;
+}
+
 export function saveSettings(s: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify(held ? { ...s, ...held } : s));
   } catch {
     // Storage unavailable (private mode) — settings stay for this session only.
   }

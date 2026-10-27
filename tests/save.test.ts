@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSave, completion, formatPlayTime, exportSaves, importSaves, readSlot, writeSlot } from '../src/game/SaveGame';
+import { parseSave, completion, formatPlayTime, exportSaves, importSaves, readSlot, writeSlot, restoredSlots, deleteSlot } from '../src/game/SaveGame';
 import { ZoneId } from '../shared/terrain';
 import { MISSIONS } from '../shared/missions';
 
@@ -66,6 +66,24 @@ describe('save export / import', () => {
     expect(readSlot(0)!.kills).toBe(7);
     expect(importSaves(file, true)).toBe(1);
     expect(readSlot(0)!.kills).toBe(42);
+  });
+
+  it('falls back to the previous save when a slot is damaged (H2)', () => {
+    store.clear();
+    restoredSlots.clear();
+    writeSlot(parseSave({ ...valid, kills: 1 }, 1)!);
+    writeSlot(parseSave({ ...valid, kills: 2 }, 1)!);
+    // A crash mid-write leaves half a file.
+    store.set('helarrow.save.v1.slot1', '{"v":1,"zone":');
+    expect(readSlot(1)!.kills).toBe(1);
+    expect(restoredSlots.has(1)).toBe(true);
+    // Saving over the damaged slot keeps the good backup.
+    writeSlot(parseSave({ ...valid, kills: 3 }, 1)!);
+    expect(JSON.parse(store.get('helarrow.save.v1.slot1.bak')!).kills).toBe(1);
+    expect(readSlot(1)!.kills).toBe(3);
+    deleteSlot(1);
+    expect(readSlot(1)).toBeNull();
+    expect(store.has('helarrow.save.v1.slot1.bak')).toBe(false);
   });
 });
 

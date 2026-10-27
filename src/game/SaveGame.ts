@@ -91,17 +91,56 @@ export function parseSave(raw: unknown, slot: number): SaveData | null {
   };
 }
 
-export function readSlot(slot: number): SaveData | null {
+/** The copy kept from the save before (H2): a damaged slot falls back to it. */
+const BACKUP = (slot: number): string => `${KEY(slot)}.bak`;
+
+/** Slots that were damaged and read from their backup this session. */
+export const restoredSlots = new Set<number>();
+
+function parseStored(text: string | null, slot: number): SaveData | null {
+  if (!text) return null;
   try {
-    return parseSave(JSON.parse(localStorage.getItem(KEY(slot)) ?? 'null'), slot);
+    return parseSave(JSON.parse(text), slot);
   } catch {
     return null;
   }
 }
 
-export function writeSlot(data: SaveData): boolean {
+export function readSlot(slot: number): SaveData | null {
+  let main: string | null = null;
   try {
-    localStorage.setItem(KEY(data.slot), JSON.stringify(data));
+    main = localStorage.getItem(KEY(slot));
+  } catch {
+    return null;
+  }
+  const data = parseStored(main, slot);
+  if (data || !main) return data;
+  // The slot is there but damaged (a crash mid-write, a full disk): use the previous save.
+  let backup: string | null = null;
+  try {
+    backup = localStorage.getItem(BACKUP(slot));
+  } catch {
+    return null;
+  }
+  const old = parseStored(backup, slot);
+  if (old) restoredSlots.add(slot);
+  return old;
+}
+
+export function writeSlot(data: SaveData): boolean {
+  const text = JSON.stringify(data);
+  try {
+    // Keep the last good save as the backup; never let a damaged one replace it.
+    const prev = localStorage.getItem(KEY(data.slot));
+    if (prev && parseStored(prev, data.slot)) {
+      try {
+        localStorage.setItem(BACKUP(data.slot), prev);
+      } catch {
+        // Not enough room for two copies: drop the backup rather than the save.
+        localStorage.removeItem(BACKUP(data.slot));
+      }
+    }
+    localStorage.setItem(KEY(data.slot), text);
     return true;
   } catch {
     return false;
@@ -111,6 +150,7 @@ export function writeSlot(data: SaveData): boolean {
 export function deleteSlot(slot: number): void {
   try {
     localStorage.removeItem(KEY(slot));
+    localStorage.removeItem(BACKUP(slot));
   } catch {
     // Storage unavailable.
   }

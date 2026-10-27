@@ -46,6 +46,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots; the weekly featured raid rotation, affixes and sigils (G18)
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top); the guild hall stash (G19)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
+  crashguard.ts         Crash guard decisions (H2): error windows, background systems, last-session marks, Safe Mode
   storeassets.ts        Steam store/library art: sizes, shots, logo placement (F50); key-art hero framing, heroCamera (G30)
   crowd.ts              Background crowd sizes, street-graph walking, stepping aside (G1)
   traffic.ts            Road traffic: counts per zone, road links, keep-left placement, stepping along roads (G3)
@@ -360,6 +361,8 @@ src/
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
     edition.ts          DEMO flag (VITE_DEMO=1, `npm run build:demo`)
+    CrashGuard.ts       Crash guard (H2): guarded background systems, frame-loop recovery screen, WebGL context loss,
+                        unclean-exit detection and Safe Mode (session flag, settings held back from saving)
     CloudSaves.ts       Steam Cloud save sync (push after save; at boot, the side that changed wins and conflicts go to the conflict screen, G29; tombstones)
     Telemetry.ts        Local error log + opt-in crash reports and analytics
   ui/

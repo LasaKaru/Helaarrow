@@ -45,6 +45,7 @@ import { saveSettings, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from '.
 import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
+import { CrashGuard } from '../platform/CrashGuard';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
 import { Outposts } from './Outposts';
@@ -189,7 +190,7 @@ import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
 import { Tutorial, type TutorialStats } from './Tutorial';
-import { readSlot, writeSlot, deleteSlot, exportSaves, importSaves, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
+import { readSlot, writeSlot, deleteSlot, restoredSlots, exportSaves, importSaves, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
 import { MISSIONS } from '../../shared/missions';
@@ -453,7 +454,7 @@ export class Game implements GameContext {
   debugCamera: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   localId = 'local';
 
-  constructor(private readonly container: HTMLElement, readonly settings: Settings, readonly telemetry: Telemetry = new Telemetry(), gpu: GpuSetup | null = null) {
+  constructor(private readonly container: HTMLElement, readonly settings: Settings, readonly telemetry: Telemetry = new Telemetry(), gpu: GpuSetup | null = null, readonly guard: CrashGuard = new CrashGuard('dev')) {
     const q = QUALITY_PRESETS[settings.quality];
     // WebGPURenderer shares the API the game uses (size, pixel ratio, shadows, render targets, animation loop).
     this.renderer = gpu ? (gpu.renderer as unknown as THREE.WebGLRenderer) : new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -2045,6 +2046,7 @@ export class Game implements GameContext {
     this.inventory.onChange = () => this.refreshStats();
     this.applySettings();
     this.setupTelemetry();
+    this.setupGuard();
     this.palette.setInk(0, true);
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -2065,7 +2067,12 @@ export class Game implements GameContext {
     const mapLink = new URLSearchParams(location.search).get('map');
     if (mapLink && /^[a-z0-9]{1,12}$/.test(mapLink)) window.setTimeout(() => void this.editor.fetchMap(mapLink, true), 300);
     const invite = new URLSearchParams(location.search).get('join');
-    if (invite && /^[A-Za-z0-9]{4,6}$/.test(invite)) {
+    const resume = CrashGuard.takeResume();
+    if (resume !== null && readSlot(resume)) {
+      // Back from a recovery restart (H2): straight into the saved game.
+      this.attract.start();
+      window.setTimeout(() => this.loadSlot(resume), 300);
+    } else if (invite && /^[A-Za-z0-9]{4,6}$/.test(invite)) {
       // Invite link: skip the intro and join the party's room.
       this.attract.start();
       window.setTimeout(() => this.connect(invite.toUpperCase(), 'campaign', this.zone.id), 300);
@@ -2206,7 +2213,9 @@ export class Game implements GameContext {
       this.player.kills = data.kills;
       this.ultCharge = data.ult;
       this.waypoint = data.waypoint;
-      this.hud.toast(`Loaded slot ${slot + 1} · ${formatPlayTime(data.playTime)} played`);
+      this.hud.toast(restoredSlots.has(slot)
+        ? `Slot ${slot + 1} was damaged — loaded its backup from the save before`
+        : `Loaded slot ${slot + 1} · ${formatPlayTime(data.playTime)} played`);
     });
   }
 
@@ -2342,6 +2351,7 @@ export class Game implements GameContext {
   loadZone(id: ZoneId): void {
     if (id === this.zone.id && this.world) return;
     if (DEMO && !demoAllows(id)) return this.demoLocked();
+    this.guard.phase(`loading ${zoneById(id).name}`);
     const world = this.beginZone(id);
     for (const _ of world.stages()) { /* build synchronously */ }
     this.finishZone(world);
@@ -2362,13 +2372,31 @@ export class Game implements GameContext {
     this.loadingScreen.show(zoneById(id));
     const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => window.setTimeout(r, 0)));
     await nextFrame();
-    const world = this.beginZone(id);
-    let i = 0;
-    for (const label of world.stages()) {
-      this.loadingScreen.progress(++i / (World.STAGE_COUNT + 1), label);
-      await nextFrame();
+    this.guard.phase(`loading ${zoneById(id).name}`);
+    try {
+      let world = this.beginZone(id);
+      try {
+        let i = 0;
+        for (const label of world.stages()) {
+          this.loadingScreen.progress(++i / (World.STAGE_COUNT + 1), label);
+          await nextFrame();
+        }
+      } catch (e) {
+        // One retry from scratch (H2): a stage that failed once usually builds the second time.
+        this.telemetry.capture(e, 'error');
+        this.loadingScreen.progress(0.5, 'Redrawing the map');
+        world.dispose();
+        world = new World(this.palette, this.zone, this.zoneMats, true);
+        for (const _ of world.stages()) { /* build synchronously */ }
+      }
+      this.finishZone(world);
+    } catch (e) {
+      // Never leave the player on a loading screen that will not finish.
+      this.loading = false;
+      this.loadingScreen.hide();
+      this.guard.fail(e);
+      throw e;
     }
-    this.finishZone(world);
     this.loadingScreen.progress(1, 'Unrolling the map');
     await this.warmShaders();
     await nextFrame();
@@ -5167,13 +5195,76 @@ export class Game implements GameContext {
       this.input.endFrame();
       return;
     }
+    // Crash guard (H2): a failing frame is logged and the next one tried; a loop that keeps failing stops for the recovery screen.
+    if (this.guard.halted) {
+      this.input.endFrame();
+      return;
+    }
+    this.guard.phase(this.state);
     try {
       this.update(realDt);
+      this.guard.frameOk();
+    } catch (e) {
+      if (this.guard.frameError(e)) this.haltForRecovery();
     } finally {
       this.input.endFrame();
     }
-    this.render();
-    this.trailer.composite();
+    try {
+      this.render();
+      this.trailer.composite();
+    } catch (e) {
+      if (this.guard.frameError(e)) this.haltForRecovery();
+    }
+  }
+
+  /** The frame loop gave up: pause under the recovery screen (H2). */
+  private haltForRecovery(): void {
+    this.guard.phase(`halted ${this.state}`);
+    if (this.state === 'playing') {
+      try {
+        this.pause();
+      } catch {
+        /* the recovery screen covers whatever state the menu is in */
+      }
+    }
+  }
+
+  /** Crash guard hooks (H2): error log, toasts, the recovery screen's actions and graphics-device loss. */
+  private setupGuard(): void {
+    const g = this.guard;
+    g.capture = (e) => this.telemetry.capture(e, 'error');
+    g.notify = (text) => this.hud.toast(text);
+    g.host = {
+      resume: () => {
+        this.last = performance.now();
+        if (this.state === 'paused') this.resume();
+      },
+      save: () => {
+        try {
+          this.saveNow(true);
+          return this.slot;
+        } catch (e) {
+          this.telemetry.capture(e, 'error');
+          return null;
+        }
+      },
+      slot: () => this.slot,
+      quit: () => this.quitToTitle(),
+      report: () => this.telemetry.report(),
+    };
+    const canvas = this.renderer.domElement;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      // Ask the browser to give the context back instead of leaving a dead canvas.
+      e.preventDefault();
+      this.guard.halted = true;
+      if (this.state === 'playing') this.pause();
+      g.contextLost();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.guard.halted = false;
+      this.last = performance.now();
+      g.contextRestored();
+    });
   }
 
   private update(realDt: number): void {
@@ -5395,60 +5486,60 @@ export class Game implements GameContext {
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
-    if (this.state !== 'title') this.bounties.update(dt);
+    if (this.state !== 'title') this.guard.system('bounties', () => this.bounties.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
-    if (this.state !== 'title') this.shrines.update(dt);
-    if (this.state === 'playing') this.crafts.update(dt);
+    if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
+    if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));
     // Hunting and wild herds open with the story (G28); until then their prints and herds stay hidden.
     this.hunting.group.visible = this.unlocked('hunting');
     this.taming.group.visible = this.unlocked('taming');
-    if (this.state === 'playing' && this.hunting.group.visible) this.hunting.update(dt);
-    if (this.state === 'playing' && this.taming.group.visible) this.taming.update(dt);
+    if (this.state === 'playing' && this.hunting.group.visible) this.guard.system('hunting', () => this.hunting.update(dt));
+    if (this.state === 'playing' && this.taming.group.visible) this.guard.system('taming', () => this.taming.update(dt));
     this.introduceFeatures(realDt);
-    if (this.state === 'playing' && this.siege.mode === 'campaign') this.rebuilding.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('rebuilding', () => this.rebuilding.update(dt));
     if (this.state === 'playing') this.ascension.update(dt);
-    if (this.state === 'playing') this.vault.update(dt);
-    if (this.state === 'playing') this.disasters.update(dt);
-    this.trading.update(dt);
-    if (this.state === 'playing') this.scrolls.update(dt);
+    if (this.state === 'playing') this.guard.system('vault', () => this.vault.update(dt));
+    if (this.state === 'playing') this.guard.system('disasters', () => this.disasters.update(dt));
+    this.guard.system('trading', () => this.trading.update(dt));
+    if (this.state === 'playing') this.guard.system('scrolls', () => this.scrolls.update(dt));
     if (this.state === 'playing') this.gauntlet.update(dt);
     if (this.state === 'playing') this.tower.update(dt);
-    if (this.state === 'playing' && this.siege.mode === 'campaign') this.lore.update(dt);
-    if (this.state !== 'title') this.home.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('lore', () => this.lore.update(dt));
+    if (this.state !== 'title') this.guard.system('home', () => this.home.update(dt));
     this.restedT = Math.max(0, this.restedT - dt);
-    this.rival.update(dt);
-    this.events.update(dt);
+    this.guard.system('rival', () => this.rival.update(dt));
+    this.guard.system('events', () => this.events.update(dt));
     if (this.state === 'playing') this.bossRaid.update(dt);
-    if (this.state === 'playing' && this.siege.mode === 'campaign') this.champions.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('champions', () => this.champions.update(dt));
     // Story steps that need a rescue raid hurry the next one along.
     if (playing && this.storyOn && this.story.wantsRaid() && this.cityFound) this.civilians.hurryRaid(8);
     if (playing) {
-      this.outposts.update(dt, this.palette.uniforms.uWind.value);
-      this.territory.update(dt);
+      this.guard.system('outposts', () => this.outposts.update(dt, this.palette.uniforms.uWind.value));
+      this.guard.system('territory', () => this.territory.update(dt));
       this.checkCity(dt);
     }
-    if (this.state !== 'title') this.civilians.update(dt, this.cam.camera.position);
-    if (this.state !== 'title') this.crowd.update(dt, this.cam.camera.position);
-    if (this.state !== 'title') this.traffic.update(dt, this.cam.camera.position);
-    if (this.state !== 'title') this.villagers.update(dt, this.cam.camera.position);
-    if (this.state !== 'title') this.villageLife.update(dt, this.cam.camera.position);
+    if (this.state !== 'title') this.guard.system('civilians', () => this.civilians.update(dt, this.cam.camera.position));
+    if (this.state !== 'title') this.guard.system('crowd', () => this.crowd.update(dt, this.cam.camera.position));
+    if (this.state !== 'title') this.guard.system('traffic', () => this.traffic.update(dt, this.cam.camera.position));
+    if (this.state !== 'title') this.guard.system('villagers', () => this.villagers.update(dt, this.cam.camera.position));
+    if (this.state !== 'title') this.guard.system('villageLife', () => this.villageLife.update(dt, this.cam.camera.position));
     if (this.state !== 'title') {
       this.updateOnlookers(dt);
-      this.spectators.update(dt, this.cam.camera.position);
+      this.guard.system('spectators', () => this.spectators.update(dt, this.cam.camera.position));
       this.festivalCrowd.sync(this.festivals.crowdInfo(), this.festivals.lastStatus === 'done', festivalCrowdSize(this.settings.crowdDensity, this.settings.quality));
-      this.festivalCrowd.update(dt, this.cam.camera.position);
+      this.guard.system('festivalCrowd', () => this.festivalCrowd.update(dt, this.cam.camera.position));
       this.updateCrowdSound(dt);
       this.updateMilitia(dt);
-      this.regulars.update(dt, this.cam.camera.position);
+      this.guard.system('regulars', () => this.regulars.update(dt, this.cam.camera.position));
     }
     if (playing) {
       this.stealth.update(dt);
       this.updateHints(dt);
       this.tactics.update(dt);
       if (this.siege.mode !== 'wanted') this.notoriety.update(dt);
-      this.chases.update(dt);
+      this.guard.system('chases', () => this.chases.update(dt));
       this.harbour.cameraQuat.copy(this.cam.camera.quaternion);
-      this.harbour.update(dt);
+      this.guard.system('harbour', () => this.harbour.update(dt));
       if (this.player.vehicle?.spec.kind === 'sloop' && this.input.pressed('draw')) this.harbour.fire();
       // The apothecary's remedies: heal slowly inside a restored city.
       if (this.restoration.has('apothecary') && this.notoriety.inCity() && !this.player.downed) this.player.health = Math.min(this.player.maxHealth, this.player.health + 2.5 * dt);
@@ -5475,7 +5566,7 @@ export class Game implements GameContext {
         }
       }
     }
-    this.allies.update(dt);
+    this.guard.system('allies', () => this.allies.update(dt));
     if (this.state === 'playing') this.sides.update();
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, outfit: r.petOutfit, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
@@ -5529,7 +5620,7 @@ export class Game implements GameContext {
         this.driveAcc %= 1;
       }
     }
-    this.stream.update(dt, this.enemies.enemies, this.cam.camera, this.width, this.height);
+    this.guard.system('stream', () => this.stream.update(dt, this.enemies.enemies, this.cam.camera, this.width, this.height));
     this.xpFlushT -= realDt;
     if (this.xpPending > 0 && this.xpFlushT <= 0) {
       this.hud.reactionText(this.player.pos.clone().setY(this.player.pos.y + 2.4), `+${this.xpPending} XP`, '#5a3fd6');
@@ -5557,7 +5648,7 @@ export class Game implements GameContext {
     if (playing) this.tutorial.update(dt);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
-    this.colossus.update(dt, this.cam.camera);
+    this.guard.system('colossus', () => this.colossus.update(dt, this.cam.camera));
     this.updateTrainRaid();
     // Riding the train: warn before it dives into the tunnel.
     if (this.player.riding >= 0 && !this.trainWarned) {
@@ -5567,10 +5658,11 @@ export class Game implements GameContext {
         this.hud.showBanner('TUNNEL!', 'Jump off before it swallows you', 2);
       }
     }
-    if (this.wildlife) {
+    const wildlife = this.wildlife;
+    if (wildlife) {
       const threats: { id: number; pos: THREE.Vector3 }[] = [];
       for (const e of this.enemies.enemies.values()) if (e.alive) threats.push({ id: e.id, pos: e.pos });
-      this.wildlife.update(dt, this.player.pos, threats, this.time);
+      this.guard.system('wildlife', () => wildlife.update(dt, this.player.pos, threats, this.time));
     }
     // The colossus incursion: once per zone visit, a while after the first reclaimed banner.
     if (this.colossusT > 0 && playing && this.authority && this.siege.phase === 'explore') {
