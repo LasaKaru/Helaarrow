@@ -1,0 +1,109 @@
+# HELARROW — Level Plan (H8)
+
+The campaign is played as a run of **numbered levels**. You always know which level you are on, which step of it you are on, and what comes next. Each level is one story chapter, and each step of the chapter is a **checkpoint**.
+
+## The flow of one level
+
+1. **Level start.** After the chapter's intro scene, a title card shows *LEVEL 7 · Fire on the Nine Arches*, the number of checkpoints and the par time. The HUD objective is headed *LEVEL 7 · STEP 1/3*, with one dot per checkpoint.
+2. **Checkpoints.** When a step is done, a banner says *CHECKPOINT 1 COMPLETE ✓* and *Next: …*. The game saves, and the spot becomes the respawn point, so being banished never sends you back more than one step.
+3. **Level complete.** After the last step (and the outro scene), the **Level Complete** card shows:
+   - stars earned, one after another
+   - your time against par, and how often you were banished
+   - the chapter reward, plus the milestone reward on every fifth level
+   - a teaser of the next reward
+   - three buttons: **Next level ▸** (on to the next chapter, travelling to its land if needed), **Level map** and **Keep exploring**
+4. **Level map.** Every level appears by act, with its stars and best time. Locked levels show what opens them.
+
+## Stars
+
+| Star | How |
+| --- | --- |
+| ★ | Finish the level |
+| ★ | Finish within its par time |
+| ★ | Finish without being banished |
+
+Par time comes from the steps themselves. Each kind of step has a typical time: talk 1 min, reach 2, banish 3, a banner 3.5 each, a Warden 5, a mission 5, a set of missions 9, a hero-level gate 6, and so on. The total gets half again on top, rounded up. Replaying a level can only improve its record.
+
+## Milestones and stars
+
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) to *Finisher of the Scroll* (Level 45).
+- **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
+- **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
+
+## Pacing
+
+| Act | Levels | Land(s) | What it teaches |
+| --- | --- | --- | --- |
+| I · The Meadow | 1–4 | Bone Meadows | Bow, melee, banners, the first Warden |
+| II · The Island of Lions | 5–10 | Lanka Highlands | Travel, missions, trials, levels as gates |
+| III · The Silent Wonders | 11–14 | Atlas of Wonders | Arena trials, the colossus |
+| IV · Ink Never Dries | 15–18 | Meadows, Lanka | Masks, reactions, all weapons |
+| V · The Red Quill | 19–23 | The secret cities | Stealth, viewpoints, assassinations |
+| VI · The Unwritten North | 24–28 | Northern Highlands | Wardens and villains in the north |
+| VII · The Eastern Road | 29–36 | Yamato, Joseon | Eastern missions, fortress bosses |
+| VIII · The Scribe’s Past | 37–42 | Anuradhapura to the Margin | Five lands in a row, the First Page |
+| IX · The Thousand Temples | 43–45 | Bagan | The Ogress’s Court |
+
+## Every level
+
+<!-- levels:start -->
+45 levels plus Training, 150 checkpoints, 135 stars. ⚔ = boss level.
+
+| Level | Title | Land | Checkpoints | Par | Steps | Milestone |
+| ---: | --- | --- | ---: | ---: | --- | --- |
+| 0 | Training | — | 4 | — | | |
+| | **Act 1 · The Meadow** | | | | | |
+| 1 | The Blue Banner | Bone Meadows | 3 | 12 min | 1. Talk to Old Scribe Piyal<br>2. Banish Yakshas in the meadow<br>3. Plant the Blue Banner at a red site and hold it |  |
+| 2 | Trial of the Kastane | Bone Meadows | 3 | 14 min | 1. Talk to Old Scribe Piyal<br>2. Banish Yakshas with the Kastane (N switches weapons)<br>3. Survive the Trial of the Kastane east of the spawn banner |  |
+| 3 | The Meadow Warden ⚔ | Bone Meadows | 2 | 24 min | 1. Reclaim every banner site in the meadow<br>2. Defeat Maha Kola in the Warden’s Ring |  |
+| 4 | Hands of the Meadow | Bone Meadows | 3 | 26 min | 1. Complete three missions in Bone Meadows<br>2. Shatter Sanni masks (headshots crack them)<br>3. Land headshots on Yakshas |  |
+| | **Act 2 · The Island of Lions** | | | | | |
+| 5 | Across the Sea | Lanka Highlands | 3 | 12 min | 1. Travel to the Lanka Highlands (World map or the menu)<br>2. Talk to Monk Ananda in the village<br>3. Complete “The Mirror Wall Verses” | 🏅 Seasoned Archer: 150 ◆ + 🎒 Lacquered Quiver |
+| 6 | Fire on the Nine Arches | Lanka Highlands | 3 | 13 min | 1. Reach the Nine Arch Bridge<br>2. Banish Yakshas in the valley<br>3. Reclaim a highland banner site (the Nine Arch Crossing is nearest) |  |
+| 7 | The Estate Trial | Lanka Highlands | 3 | 14 min | 1. Talk to Nimali the Tracker<br>2. Set off ink reactions (mix two inks on one Yaksha)<br>3. Hold the tea hills: the Estate Trial |  |
+| 8 | Lanterns and Tuskers | Lanka Highlands | 3 | 24 min | 1. Complete “Vesak Night”<br>2. Complete “The Esala Perahera”<br>3. Reach hero level 4 |  |
+| 9 | The Lion’s Paw ⚔ | Lanka Highlands | 2 | 24 min | 1. Reclaim all three banner sites in the highlands<br>2. Defeat Mahasona at the Lion Gate |  |
+| 10 | Shadows on the Terraces | Lanka Highlands | 3 | 21 min | 1. Complete “The Terrace Trampler”<br>2. Complete “Racing the Night Mail”<br>3. Land perfect shots | 🏅 Banner Bearer: 250 ◆ + 🐘 Elephant Pearl |
+| | **Act 3 · The Silent Wonders** | | | | | |
+| 11 | The Silent Wonders | Atlas of Wonders | 4 | 22 min | 1. Travel to the Atlas of Wonders<br>2. Talk to Archivist Rhea<br>3. Complete “Pages of the Atlas”<br>4. Reclaim two banner sites among the wonders |  |
+| 12 | Blood on the Sand | Atlas of Wonders | 3 | 14 min | 1. Talk to Gladiator Marcus<br>2. Banish Yakshas with the Gada<br>3. Win the arena: Blood on the Sand (timed) |  |
+| 13 | The Dragon’s Spine | Atlas of Wonders | 4 | 32 min | 1. Complete “Dragon’s Spine”<br>2. Complete “Message to the Wall”<br>3. Complete “The Bronze Bull”<br>4. Reach hero level 7 |  |
+| 14 | The Colossus Wakes ⚔ | Atlas of Wonders | 3 | 33 min | 1. Reclaim the last banner site<br>2. Bring down the walking Colossus: break its three ink seals<br>3. Defeat the Ash Gladiator in the Colosseum |  |
+| | **Act 4 · Ink Never Dries** | | | | | |
+| 15 | Ink Never Dries | Bone Meadows | 3 | 13 min | 1. Return to Bone Meadows<br>2. Talk to Old Scribe Piyal<br>3. Reach hero level 9 | 🏅 Wonder Walker: 300 ◆ + 🏹 Swallow Bow |
+| 16 | The Red Tide | Bone Meadows | 2 | 11 min | 1. Banish Yakshas in the meadow<br>2. Break the Red Tide at the Fallen Tablets |  |
+| 17 | Masks of the Eighteen | Lanka Highlands | 4 | 28 min | 1. Travel to the Lanka Highlands<br>2. Shatter Sanni masks<br>3. Set off ink reactions<br>4. Complete four missions in the Lanka Highlands |  |
+| 18 | Trial of All Arms | Lanka Highlands | 4 | 27 min | 1. Banish Yakshas with the Chakram<br>2. Banish Yakshas with the Vel<br>3. Reach hero level 12<br>4. Survive the Trial of All Arms at the Lion Gate |  |
+| | **Act 5 · The Red Quill** | | | | | |
+| 19 | Whispers of the Red Quill | Bone Meadows | 3 | 13 min | 1. Find the secret city of Ravensmoor beyond the eastern hills<br>2. Climb St. Corvin’s Spire and synchronise<br>3. Break the cages: save the townsfolk in a rescue raid |  |
+| 20 | The Bell-Ringer | Bone Meadows | 4 | 21 min | 1. Talk to Edmund in the Ravensmoor plaza<br>2. Perform silent takedowns (melee from behind or unseen)<br>3. Assassinate Brother Malverne beneath the spire<br>4. Escape: take a leap of faith from a viewpoint | 🏅 Quill Hunter: 350 ◆ + 🔴 Red Sun Seal |
+| 21 | Lanterns over Galle ⚔ | Lanka Highlands | 4 | 18 min | 1. Find Galle Fort on the southern coast<br>2. Talk to Leela in the Galle Fort plaza<br>3. Save townsfolk from the cages<br>4. Assassinate Captain Varga near the lighthouse |  |
+| 22 | The Magistrate’s Clock ⚔ | Atlas of Wonders | 4 | 16 min | 1. Find Kingsbridge beyond the Wonders<br>2. Talk to Ada in the Kingsbridge plaza<br>3. Climb the Great Clock and synchronise<br>4. Assassinate Lady Hester Vane |  |
+| 23 | The Last Page ⚔ | Atlas of Wonders | 5 | 27 min | 1. Travel to the Atlas of Wonders<br>2. Talk to Archivist Rhea<br>3. Reach hero level 15<br>4. Write the Last Page: survive the final battle in the Colosseum<br>5. Strike down Lord Ashgrave, the Red Quill |  |
+| | **Act 6 · The Unwritten North** | | | | | |
+| 24 | The Margin of the Map | Northern Highlands | 4 | 11 min | 1. Travel to the Northern Highlands<br>2. Find the granite burgh of Dunmarrow<br>3. Talk to Isla MacRae in the Dunmarrow square<br>4. Climb Dunmarrow Keep and synchronise |  |
+| 25 | The Singing Stones ⚔ | Northern Highlands | 3 | 17 min | 1. Talk to Fergus the Piper by the loch road<br>2. Return the song-stones to the Stones of Callan<br>3. Defeat the Cailleach, Winter Warden | 🏅 Northern Star: 400 ◆ + 🎒 Inkwell Quiver |
+| 26 | The Water-Horse | Northern Highlands | 3 | 24 min | 1. Banish the Each-Uisge for Isla<br>2. Reclaim banner sites in the Highlands<br>3. Save townsfolk in a Dunmarrow rescue raid |  |
+| 27 | The Thane of the Causeway ⚔ | Northern Highlands | 3 | 23 min | 1. Reach hero level 17<br>2. Perform silent takedowns on the Grey Lady’s guards<br>3. Assassinate Thane Corrach at the causeway |  |
+| 28 | The Unwritten North ⚔ | Northern Highlands | 3 | 17 min | 1. Hold the causeway shore against the mist<br>2. Cross the causeway to Eilean Mhor<br>3. Defeat Morwen, the Grey Lady |  |
+| | **Act 7 · The Eastern Road** | | | | | |
+| 29 | The Red Inkstone | Yamato Province | 4 | 11 min | 1. Travel to Yamato Province<br>2. Find the lantern city of Kyōhana<br>3. Talk to Tomoe in the Kyōhana plaza<br>4. Climb the Kyōhana Pagoda and synchronise |  |
+| 30 | A Thousand Gates | Yamato Province | 3 | 26 min | 1. Stop the Quill’s ronin with Tomoe<br>2. Banish the nine-tailed fox on the torii hill<br>3. Reclaim banner sites in Yamato | 🏅 Eastern Blade: 450 ◆ + 🦌 Antler Talisman |
+| 31 | The White Heron ⚔ | Yamato Province | 3 | 23 min | 1. Reach hero level 18<br>2. Perform silent takedowns on Kurogane’s guards<br>3. Assassinate Lord Kurogane in the castle courtyard |  |
+| 32 | Storm over the Field of Swords ⚔ | Yamato Province | 2 | 21 min | 1. Finish missions in Yamato Province<br>2. Defeat Ō-Tengu, the Storm Warden |  |
+| 33 | The Walled Capital | Joseon Valley | 4 | 11 min | 1. Travel to the Joseon Valley<br>2. Find the walled capital of Hanyang<br>3. Talk to Seo-yeon in the Hanyang plaza<br>4. Climb the Palsang Pagoda and synchronise |  |
+| 34 | Beacon Fires | Joseon Valley | 3 | 21 min | 1. Clear the bandit chief from the eastern pass<br>2. Banish the dokkaebi of the reeds<br>3. Save townsfolk in a Hanyang rescue raid |  |
+| 35 | The Iron Warden ⚔ | Joseon Valley | 3 | 27 min | 1. Reach hero level 19<br>2. Reclaim banner sites in the Joseon Valley<br>3. Defeat Bulgasari, the Iron Warden | 🏅 Keeper of Gates: 500 ◆ + 🎒 Hunter’s Quiver |
+| 36 | The Gate of Light ⚔ | Joseon Valley | 3 | 17 min | 1. Hold the Gate of Light against Gwak’s guard<br>2. Enter the throne courtyard of Gyeongbok Palace<br>3. Defeat Minister Gwak, keeper of the Red Inkstone |  |
+| | **Act 8 · The Scribe’s Past** | | | | | |
+| 37 | The City of Tanks ⚔ | Kingdom of Anuradhapura | 4 | 27 min | 1. Travel to the Kingdom of Anuradhapura<br>2. Find the royal city of Vijithapura<br>3. Finish missions in Anuradhapura<br>4. Defeat Riri Yaka, the Blood Warden |  |
+| 38 | The Paper Road ⚔ | The Silk Road | 4 | 19 min | 1. Travel to the Silk Road<br>2. Talk to Aigerim the Falconer<br>3. Walk Shirin and the secret of paper to the east gate<br>4. Defeat Azhdaha, the Dune Warden |  |
+| 39 | The Churning of the Sea ⚔ | Angkor Jungle | 4 | 19 min | 1. Travel to the Angkor jungle<br>2. Talk to Chenda the Apsara<br>3. Follow the great hornbill over the temples<br>4. Defeat Kala Rahu, the Eclipse Warden |  |
+| 40 | The Roof of the World ⚔ | The High Himalaya | 5 | 28 min | 1. Travel to the High Himalaya<br>2. Talk to Lama Karma at the Great Chorten<br>3. Follow the footprints in the snow<br>4. Reach hero level 22<br>5. Defeat the Migoi, the Snow Warden | 🏅 Scribe’s Heir: 600 ◆ + 🦷 Tusk Amulet |
+| 41 | In the Margin | The Margin | 4 | 19 min | 1. Travel to the Margin<br>2. Find the Scribe’s Desk on the blank page<br>3. Gather the loose pages of the floating library<br>4. Hold the Blank Page as the Blot draws its Yakshas |  |
+| 42 | The First Page ⚔ | The Margin | 2 | 21 min | 1. Finish missions in the Margin<br>2. Defeat the Blot, the Margin Warden |  |
+| | **Act 9 · The Thousand Temples** | | | | | |
+| 43 | The Thousand Temples | Bagan | 4 | 15 min | 1. Travel to Bagan<br>2. Talk to Ashin Nanda at Ananda Temple<br>3. Hunt the masked ogre in Ananda’s corridors<br>4. Find the royal city of Arimaddana |  |
+| 44 | Red Lacquer | Bagan | 5 | 32 min | 1. Talk to Daw Thiri in Myinkaba<br>2. Recover the scattered lacquer bowls<br>3. Walk Zaw the Nat Medium to Mount Popa<br>4. Reach hero level 24<br>5. Hold Shwezigon as the Copyist’s ogres come for its gold |  |
+| 45 | The Ogress’s Court ⚔ | Bagan | 2 | 21 min | 1. Finish missions in Bagan<br>2. Defeat Bilu Ma, the Ogress Warden | 🏅 Finisher of the Scroll: 1000 ◆ + 🖋️ First Scribe’s Quill |
+<!-- levels:end -->
