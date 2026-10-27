@@ -54,6 +54,7 @@ const GROVES: Record<ZoneId, [Species, number, number][]> = {
   [ZoneId.Margin]: [['inkTree', 0x2a2a2a, 0x1a1a1a], ['broadleaf', 0xb8b6b0, 0x5a5a58]],
   [ZoneId.Bagan]: [['palm', 0x3a5a2a, 0x6a5a44], ['banyan', 0x4a6a2a, 0x5a4a3a], ['broadleaf', 0x6a7a3a, 0x5a4a3a]],
   [ZoneId.Lankapura]: [['broadleaf', 0x2a5a2a, 0x4a3a2a], ['banyan', 0x2f6a34, 0x7a6a58], ['palm', 0x3a6a2a, 0x7a6248]],
+  [ZoneId.Kandy]: [['broadleaf', 0x2f5a2a, 0x4a3a2a], ['silverOak', 0x5f8a58, 0x8a7a68], ['palm', 0x3f7a3a, 0x7a6248]],
 };
 /** Fruit-tree canopies (orchards) and wildflower colours (meadows). */
 const FRUIT = [0x6a8a3a, 0x7a9a4a, 0x5a7a32];
@@ -118,7 +119,7 @@ export function buildCountryside(k: ZoneKit, zone: ZoneId, dry: (x: number, z: n
   const p = k.palette;
   const tone = (c: number, blend = 0.15): THREE.MeshToonMaterial => p.blend(toonUnique(c), c, 'stone', blend);
   const mats = {
-    soil: tone(0x7a6248, 0.3), crop: tone(zone === ZoneId.Yamato || zone === ZoneId.Joseon || zone === ZoneId.Angkor || zone === ZoneId.Bagan || zone === ZoneId.Lankapura || zone === ZoneId.Lanka || zone === ZoneId.Anuradhapura ? 0x6a9a3a : 0xd8b84a, 0.15),
+    soil: tone(0x7a6248, 0.3), crop: tone(zone === ZoneId.Yamato || zone === ZoneId.Joseon || zone === ZoneId.Angkor || zone === ZoneId.Bagan || zone === ZoneId.Lankapura || zone === ZoneId.Kandy || zone === ZoneId.Lanka || zone === ZoneId.Anuradhapura ? 0x6a9a3a : 0xd8b84a, 0.15),
     hay: k.mats.thatch, cloth: tone(0xb5121b, 0.1), cloth2: tone(0x2a4aa8, 0.1), cloth3: tone(0xd8a83a, 0.1),
     wall: zone === ZoneId.SilkRoad || zone === ZoneId.Wonders ? k.mats.sandstone : zone === ZoneId.Highlands || zone === ZoneId.Himalaya ? k.mats.stone : k.mats.white,
     water: k.mats.water,
@@ -404,7 +405,7 @@ const BUILDERS: Partial<Record<Feature['kind'], (b: Builder, f: Feature) => void
     box(b, k.mats.stone, x, y + 0.25, z, 2.2, 0.7, 2.2, f.yaw, true);
     const top = y + 0.6;
     switch (b.zone) {
-      case ZoneId.Lanka: case ZoneId.Anuradhapura: case ZoneId.Lankapura:
+      case ZoneId.Lanka: case ZoneId.Anuradhapura: case ZoneId.Lankapura: case ZoneId.Kandy:
         dagoba(0.8).forEach((g, i) => B.add(g, i === 3 ? k.mats.gold : k.mats.white, x, top, z));
         break;
       case ZoneId.Himalaya:

@@ -35,6 +35,7 @@ export const UK: Record<string, string> = {
   'The Margin': 'Поля сувою',
   'Bagan': 'Баган',
   'Ravana’s Kingdom': 'Царство Равани',
+  'The Hill Country': 'Нагір’я',
   'Entered': 'Ви увійшли:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'До 4 лучників. Хост керує якшами; якщо він вийде, його непомітно замінить інший гравець.',
@@ -996,6 +997,8 @@ export const UK: Record<string, string> = {
   'Keeper of Gates': 'Охоронець брам',
   'Scribe’s Heir': 'Спадкоємець писаря',
   'Finisher of the Scroll': 'Той, хто завершив сувій',
+  'Keeper of the Lantern Road': 'Охоронець Дороги ліхтарів',
+  'Sunrise on Sri Pada': 'Світанок на Шрі-Паді',
   'An ink seal is hidden nearby': 'Поруч схована чорнильна печатка',
   'INK SEAL FOUND': 'ЧОРНИЛЬНУ ПЕЧАТКУ ЗНАЙДЕНО',
   'seals': 'печаток',

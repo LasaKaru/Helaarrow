@@ -35,6 +35,7 @@ export const TH: Record<string, string> = {
   'The Margin': 'ขอบกระดาษ',
   'Bagan': 'พุกาม',
   'Ravana’s Kingdom': 'อาณาจักรราวณะ',
+  'The Hill Country': 'แดนเนินเขา',
   'Entered': 'เข้าสู่',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'นักธนูสูงสุด 4 คน โฮสต์ควบคุมยักษ์ หากโฮสต์ออก ผู้เล่นคนอื่นจะรับช่วงต่อทันที',
@@ -996,6 +997,8 @@ export const TH: Record<string, string> = {
   'Keeper of Gates': 'ผู้พิทักษ์ประตู',
   'Scribe’s Heir': 'ทายาทอาลักษณ์',
   'Finisher of the Scroll': 'ผู้ทำม้วนภาพสำเร็จ',
+  'Keeper of the Lantern Road': 'ผู้พิทักษ์เส้นทางโคมไฟ',
+  'Sunrise on Sri Pada': 'พระอาทิตย์ขึ้นบนศรีปาทะ',
   'An ink seal is hidden nearby': 'มีตราหมึกซ่อนอยู่ใกล้ๆ',
   'INK SEAL FOUND': 'พบตราหมึก',
   'seals': 'ตรา',

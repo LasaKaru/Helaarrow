@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
+import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, KANDY, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -87,6 +87,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Lankapura, 'lp-gem', 'Gem Pit Raiders', 400, -150, [10, 3, 3, 4], 350, 'charm-feather'),
   camp(ZoneId.Lankapura, 'lp-heights', 'Cliff-Top Yakshas', -380, 220, [11, 3, 3, 4], 360, 'quiver-well'),
   camp(ZoneId.Lankapura, 'lp-forest', 'Forest Hollow', 370, 260, [10, 3, 2, 3], 330),
+  camp(ZoneId.Kandy, 'kd-factory', 'The Old Tea Factory', 120, -400, [10, 3, 3, 3], 350, 'tea'),
+  camp(ZoneId.Kandy, 'kd-pits', 'Gem Pit Bandits', -380, -180, [10, 3, 3, 4], 360, 'charm-feather'),
+  camp(ZoneId.Kandy, 'kd-ridge', 'Knuckles Ridge Camp', 380, 240, [11, 3, 3, 4], 370, 'quiver-well'),
+  camp(ZoneId.Kandy, 'kd-ford', 'Mahaweli Ford', 400, -150, [10, 3, 2, 3], 340),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -120,6 +124,7 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     // Anuradhapura: out of the tank.
     while (zone === ZoneId.Anuradhapura && d < 460 && inTank(Math.sin(a) * d, Math.cos(a) * d)) d += 12;
     while (zone === ZoneId.Bagan && d < 460 && (Math.abs(Math.sin(a) * d - baganRiverX(Math.cos(a) * d)) < 34 || Math.hypot(Math.sin(a) * d - BAGAN.popa[0], Math.cos(a) * d - BAGAN.popa[1]) < 40)) d += 12;
+    while (zone === ZoneId.Kandy && d < 460 && (Math.hypot((Math.sin(a) * d - KANDY.lake[0]) / KANDY.lakeA, (Math.cos(a) * d - KANDY.lake[1]) / KANDY.lakeB) < 1.3 || Math.hypot(Math.sin(a) * d - KANDY.peak[0], Math.cos(a) * d - KANDY.peak[1]) < 60)) d += 12;
     while (zone === ZoneId.Lankapura && d < 460 && ((Math.cos(a) * d < LANKAPURA.pool[1] + 10 && Math.abs(Math.sin(a) * d - lankapuraRiverX(Math.cos(a) * d)) < 24) || Math.hypot(Math.sin(a) * d - LANKAPURA.palace[0], Math.cos(a) * d - LANKAPURA.palace[1]) < 40 || Math.abs(Math.sin(a) * d - LANKAPURA.cliffX + 10) < 16)) d += 12;
     while (zone === ZoneId.Himalaya && d < 460 && (Math.abs(Math.cos(a) * d - himalRiverZ(Math.sin(a) * d)) < 20 || Math.hypot((Math.sin(a) * d - HIMAL.lake[0]) / HIMAL.lakeA, (Math.cos(a) * d - HIMAL.lake[1]) / HIMAL.lakeB) < 1.2)) d += 12;
     while (zone === ZoneId.Angkor && d < 460 && (Math.hypot((Math.sin(a) * d - ANGKOR.lake[0]) / ANGKOR.lakeA, (Math.cos(a) * d - ANGKOR.lake[1]) / ANGKOR.lakeB) < 1.2 || (Math.abs(Math.sin(a) * d - ANGKOR.wat[0]) < 70 && Math.abs(Math.cos(a) * d - ANGKOR.wat[1]) < 62))) d += 12;

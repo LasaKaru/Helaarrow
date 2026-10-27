@@ -34,9 +34,9 @@ describe('story chapters', () => {
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
     const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
-    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 7, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 8, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
-    expect(parseStory({ id: 'done', v: 7 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 8 }).chapter).toBe(CHAPTERS.length);
   });
 
   it('sends stories finished before Act V into the secret cities', () => {
@@ -125,11 +125,23 @@ describe('story chapters', () => {
     expect(parseStory({ id: 'done', v: 6 })).toMatchObject({ id: 'ravana-falls', step: 0 });
   });
 
-  it('is a ten-act campaign that ends with the Ten-Faced Shadow', () => {
-    expect(CHAPTERS.length).toBeGreaterThanOrEqual(49);
-    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+  it('Act XI climbs into the hill country, to Kandy and Sri Pada', () => {
+    // A story finished at the end of Act X goes up to the Hill Country.
+    expect(parseStory({ id: 'done', v: 7 })).toMatchObject({ id: 'senkadagala', step: 0 });
+    const act = CHAPTERS.filter((c) => c.act === 11);
+    expect(act.map((c) => c.id)).toEqual(['senkadagala', 'esala', 'sri-pada', 'lamp-eater']);
+    expect(act.every((c) => c.zone === ZoneId.Kandy)).toBe(true);
+    // The pilgrimage ends with the sunrise at the summit, and the Perahera is part of the act.
+    const pilgrimage = act[2].steps.map((s) => s.goal);
+    expect(pilgrimage[pilgrimage.length - 1]).toEqual({ kind: 'count', stat: 'sunrise', count: 1 });
+    expect(act[1].steps.some((s) => s.goal.kind === 'mission' && s.goal.id === 'kd-perahera')).toBe(true);
+  });
+
+  it('is an eleven-act campaign that ends with the Lamp-Eater', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(53);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
     expect(CHAPTERS[0].id).toBe('prologue');
-    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('ten-faces');
+    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('lamp-eater');
     for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);
     expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
     // Trials sit inside the play area and level gates climb.

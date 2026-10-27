@@ -35,6 +35,7 @@ export const ES: Record<string, string> = {
   'The Margin': 'El Margen',
   'Bagan': 'Bagan',
   'Ravana’s Kingdom': 'El Reino de Ravana',
+  'The Hill Country': 'Las Tierras Altas',
   'Entered': 'Has entrado en',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Hasta 4 arqueros. El anfitrión controla a los Yakshas; si se va, otro jugador toma el relevo.',
@@ -996,6 +997,8 @@ export const ES: Record<string, string> = {
   'Keeper of Gates': 'Guardián de las puertas',
   'Scribe’s Heir': 'Heredero del escriba',
   'Finisher of the Scroll': 'El que terminó el pergamino',
+  'Keeper of the Lantern Road': 'Guardián del Camino de los Farolillos',
+  'Sunrise on Sri Pada': 'Amanecer en el Sri Pada',
   'An ink seal is hidden nearby': 'Hay un sello de tinta escondido cerca',
   'INK SEAL FOUND': 'SELLO DE TINTA ENCONTRADO',
   'seals': 'sellos',

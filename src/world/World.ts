@@ -27,6 +27,7 @@ import { buildAngkor } from './zones/angkor';
 import { buildHimalaya } from './zones/himalaya';
 import { buildBagan } from './zones/bagan';
 import { buildLankapura } from './zones/lankapura';
+import { buildKandy } from './zones/kandy';
 import { buildMargin } from './zones/margin';
 import { buildYamatoExtras } from './zones/yamato2';
 import { buildJoseonExtras } from './zones/joseon2';
@@ -95,6 +96,7 @@ export class World {
     else if (zone.id === ZoneId.Himalaya) buildHimalaya(this.kit);
     else if (zone.id === ZoneId.Bagan) buildBagan(this.kit);
     else if (zone.id === ZoneId.Lankapura) buildLankapura(this.kit);
+    else if (zone.id === ZoneId.Kandy) buildKandy(this.kit);
     else if (zone.id === ZoneId.Margin) buildMargin(this.kit);
     else buildMeadows(this.kit);
     // Archery ranges (F12).

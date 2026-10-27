@@ -159,6 +159,7 @@ import { LoadingScreen } from '../ui/LoadingScreen';
 import { PhotoMode } from './PhotoMode';
 import { ColossusEvent, SEAL_ID } from './ColossusEvent';
 import { Festivals, PERAHERA_TARGET } from './Festivals';
+import { Pilgrimage } from './Pilgrimage';
 import { Archery } from './Archery';
 import { Shrines } from './Shrines';
 import { Champions } from './Champions';
@@ -325,6 +326,8 @@ export class Game implements GameContext {
   photo!: PhotoMode;
   colossus!: ColossusEvent;
   festivals!: Festivals;
+  /** Sri Pada's night pilgrimage and the sunrise at the summit (I12). */
+  private readonly pilgrimage = new Pilgrimage();
   private wildlife: Wildlife | null = null;
   /** Seconds until the colossus incursion after the first reclaimed banner. */
   private colossusT = -1;
@@ -542,6 +545,7 @@ export class Game implements GameContext {
 
     this.sky = new Sky(this.palette);
     this.scene.add(this.sky.group);
+    this.scene.add(this.pilgrimage.group);
     this.zoneMats = createZoneMaterials(this.palette);
     setTerrainZone(this.zone.id);
     this.audio.setZone(this.zone.id);
@@ -5773,8 +5777,18 @@ export class Game implements GameContext {
     // The Margin (README §12.10): the further out you go, the more the world fades to pencil.
     const sk = this.state === 'title' ? 0 : this.world.sketchAt(this.player.pos.x, this.player.pos.y, this.player.pos.z);
     this.palette.sketch += (sk - this.palette.sketch) * Math.min(1, realDt * 1.5);
-    this.palette.night = this.photo.active ? this.photo.look.night : Math.max(night, this.state !== 'title' ? this.festivals.night : 0,
-      this.activeCurses().includes('nightfall') ? 0.8 : 0, this.underground);
+    const dark = Math.max(night, this.state !== 'title' ? this.festivals.night : 0,
+      this.activeCurses().includes('nightfall') ? 0.8 : 0, this.underground, this.pilgrimage.night);
+    const sunrise = this.pilgrimage.update(realDt, {
+      zone: this.state === 'title' ? ZoneId.Meadows : this.zone.id, pos: this.player.pos, sky: this.sky, dark,
+      wantNight: this.storyOn && this.story.chapter?.id === 'sri-pada',
+    });
+    this.palette.night = this.photo.active ? this.photo.look.night : dark * (1 - this.pilgrimage.dawn);
+    if (sunrise && this.state === 'playing') {
+      this.hud.toast(`☀ ${t('Sunrise on Sri Pada')}`);
+      this.audio.bell(3, 20);
+      this.story.onEvent('sunrise');
+    }
     // Weather (README §8.4): follows the shared schedule unless photo mode or the tutorial pins it.
     this.weather.enabled = this.settings.weather && this.state !== 'title';
     if (this.streamWeather && this.time > this.streamWeather.until) this.streamWeather = null;

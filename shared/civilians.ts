@@ -107,6 +107,8 @@ const WARDROBE: Record<CityStyle, { tops: string[]; lowers: string[]; legs: stri
   // Arimaddana: longyi and htamein in checks and stripes, white eingyi jackets, gaung baung headcloths, thanaka on the cheeks.
   // Alakamandawa: white cloth and gold borders, peacock blue and saffron, red lacquer sashes, jasmine in the hair.
   hela: { tops: ['#f4f0e6', '#e8b42a', '#a8222a', '#1e5aa8', '#2a7a4a', '#ffffff'], lowers: ['#f4f0e6', '#a8222a', '#2a4a8a', '#e8902a', '#5a2a1a'], legs: ['#a96f45', '#8d5a3b', '#c98e62'], capes: ['#e8b42a', '#a8222a', '#1e5aa8'], headgear: ['none', 'hat', 'none', 'circlet'] },
+  // Senkadagala: white sarongs and osariya saris, Kandyan jackets, gold borders, the dancers' red and silver.
+  kandyan: { tops: ['#f4f0e6', '#ffffff', '#c8321e', '#e8a02a', '#2a5a8a', '#8a2a5a'], lowers: ['#f4f0e6', '#2a3a6a', '#8a1f2a', '#e8c48a', '#3a5a3a'], legs: ['#a96f45', '#8d5a3b', '#c98e62'], capes: ['#c8321e', '#e8a02a', '#f4f0e6'], headgear: ['none', 'hat', 'none', 'circlet'] },
   burmese: { tops: ['#f4f0e6', '#e8c02a', '#2a8a5a', '#c8321e', '#8a2a5a', '#2a4a8a'], lowers: ['#2a5a3a', '#8a2a2a', '#3a3a6a', '#c8461e', '#5a3a6a', '#2a6a6a'], legs: ['#a96f45', '#8d5a3b', '#c98e62'], capes: ['#e8c02a', '#c8321e', '#f4f0e6'], headgear: ['none', 'hat', 'none', 'circlet'] },
   sketch: { tops: ['#f4f2ec', '#c8c6c0', '#8a8884', '#1a1a1a', '#b5121b', '#1e3bd6'], lowers: ['#2a2a2a', '#5a5a58', '#8a8884', '#c8c6c0', '#1a1a1a'], legs: ['#2a2a2a', '#5a5a58', '#f4f2ec'], capes: ['#1a1a1a', '#b5121b', '#8a8884'], headgear: ['none', 'hat', 'hood', 'none'] },
   // Dzongkhar: chuba robes in maroon and saffron, striped aprons, turquoise and coral, fur hats against the cold.

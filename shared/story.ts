@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 
 export type StoryGoal =
@@ -34,7 +34,7 @@ export type StoryGoal =
   /** Assassinate a named target guarded by sentries; `boss` targets cannot be taken down in one blow. */
   | { kind: 'assassinate'; name: string; x: number; z: number; hp: number; guards: number; boss?: boolean };
 
-export type CountStat = 'headshot' | 'reaction' | 'mask' | 'perfect' | 'weapon' | 'saved' | 'takedown' | 'leap' | 'raid';
+export type CountStat = 'headshot' | 'reaction' | 'mask' | 'perfect' | 'weapon' | 'saved' | 'takedown' | 'leap' | 'raid' | 'sunrise';
 /** [grunts, throwers, brutes, masked extras] */
 export type TrialWave = [number, number, number, number];
 
@@ -84,7 +84,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -130,6 +130,12 @@ const [usX, usZ] = LANKAPURA.ussangoda;
 const [vatX, vatZ] = LANKAPURA.vatika;
 const [tenX, tenZ] = LANKAPURA.field;
 const [pageX, pageZ] = MARGIN.field;
+const LAMP = 'Andhakara, the Lamp-Eater';
+const [toothX, toothZ] = KANDY.temple;
+const [lakeX, lakeZ] = KANDY.lake;
+const [peakX, peakZ] = KANDY.peak;
+const [haltX, haltZ] = sriPadaPath(0.86);
+const [gladeX, gladeZ] = KANDY.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -930,6 +936,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 2700, item: 'charm-sun' },
   },
+  // --- Act XI: The Lantern Road ---------------------------------------------------------------------------
+  {
+    id: 'senkadagala', act: 11, numeral: 'CHAPTER', title: 'The Hill Capital', zone: ZoneId.Kandy,
+    synopsis: 'Up in the hill country the lamps are going out. Every night more of them, from the tea lines to the temple walls — and in the morning there is soot on the stones in the shape of teeth.',
+    intro: { zone: ZoneId.Kandy, shots: [
+      { dur: 7, from: [lakeX - 60, 30, lakeZ - 50], to: [lakeX - 30, 20, lakeZ - 20], look: [toothX, 12, toothZ], lines: [{ speaker: 'Archivist Rhea', text: 'The last royal city of the island, archer: a lake, a temple with a golden roof, and a mountain the pilgrims climb by lantern light. Something up there is eating the light.' }] },
+      talk([{ speaker: 'The Diyawadana Nilame', text: 'Three hundred lamps we light in the temple every night. Last night, by the third watch, forty were cold — and nobody had touched them.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Hill Country', goal: { kind: 'zone', zone: ZoneId.Kandy } },
+      { text: 'Talk to the Diyawadana Nilame at the Temple of the Tooth', goal: { kind: 'talk', npc: 'nilame' } },
+      { text: 'Cross the moat to the temple gate', goal: { kind: 'reach', x: toothX, z: toothZ - 26, radius: 10 } },
+      { text: 'Hunt the lamp-eating Yaksha in the palace grounds', goal: { kind: 'mission', id: 'kd-palace' } },
+    ],
+    outro: { zone: ZoneId.Kandy, shots: [
+      talk([{ speaker: 'Wijeratne of the Audience Hall', text: 'It was only a hound. Something bigger sends it — something that wants the Perahera dark. The procession goes round the lake in three nights.' }], 7),
+    ] },
+    reward: { shards: 2800, item: 'charm-lotus' },
+  },
+  {
+    id: 'esala', act: 11, numeral: 'CHAPTER', title: 'The Night of the Perahera', zone: ZoneId.Kandy,
+    synopsis: 'The Esala Perahera: whip crackers, fire dancers, drummers, a hundred dancers in silver and the tuskers strung with lamps. If the Lamp-Eater can put out the procession, it can put out the city.',
+    intro: { zone: ZoneId.Kandy, shots: [
+      { dur: 6, from: [toothX + 40, 16, toothZ - 70], to: [toothX + 18, 10, toothZ - 50], look: [toothX, 9, toothZ - 34], lines: [{ speaker: 'Ukku the Dance Master', text: 'Every step of the ves dance is a lamp, archer. Our feet keep the dark back. Tonight we will need every one of them.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Ukku the Dance Master in Senkadagala', goal: { kind: 'talk', npc: 'ukku' } },
+      { text: 'Escort the Esala Perahera round Kandy Lake', goal: { kind: 'mission', id: 'kd-perahera' } },
+      { text: 'Reach hero level 27', goal: { kind: 'level', level: 27 } },
+    ],
+    outro: { zone: ZoneId.Kandy, shots: [
+      { dur: 6, from: [lakeX + 70, 24, lakeZ - 40], to: [lakeX + 40, 16, lakeZ - 20], look: [lakeX, 6, lakeZ], lines: [{ speaker: LAMP, text: 'So many little lights, all walking in a circle. I can wait. The mountain has a longer road — and nobody walks it in a circle.' }] },
+      talk([{ speaker: 'The Diyawadana Nilame', text: 'It means Sri Pada. The pilgrims climb all night to see the sun rise from the top. If the lantern road goes dark, they will fall.' }], 7),
+    ] },
+    reward: { shards: 2900, item: 'charm-elephant' },
+  },
+  {
+    id: 'sri-pada', act: 11, numeral: 'CHAPTER', title: 'The Lantern Road', zone: ZoneId.Kandy,
+    synopsis: 'Sri Pada, the holy mountain. All night the pilgrims climb its stairway by the light of the lanterns, to watch the sun come up out of a sea of cloud — and the peak throw its shadow across it.',
+    intro: { zone: ZoneId.Kandy, shots: [
+      { dur: 7, from: [peakX + 160, 60, peakZ - 160], to: [peakX + 110, 80, peakZ - 110], look: [peakX, 120, peakZ], lines: [{ speaker: 'Sudu Amma', text: 'Look at it, child — a necklace of lights all the way to the sky. Sixty seasons I have climbed it in the dark. You do not climb Sri Pada for the mountain. You climb it for the morning.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Sudu Amma in Nallathanniya', goal: { kind: 'talk', npc: 'sudu-amma' } },
+      { text: 'Climb the lantern road to the last rest halt', goal: { kind: 'reach', x: haltX, z: haltZ, radius: 10 } },
+      { text: 'Watch the sun rise from the summit of Sri Pada', goal: { kind: 'count', stat: 'sunrise', count: 1 } },
+    ],
+    outro: { zone: ZoneId.Kandy, shots: [
+      { dur: 7, from: [peakX + 30, 152, peakZ - 26], to: [peakX + 14, 150, peakZ - 12], look: [peakX - 200, 70, peakZ], lines: [{ speaker: 'Sudu Amma', text: 'There — the shadow of the mountain, lying on the clouds like a pointing finger. Every morning it points the same way. Today it points at the glade in the east, where the lamps never burn.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'A sunrise is the one light nobody can eat, archer. Now go and find what has been trying.' }], 6),
+    ] },
+    reward: { shards: 3000, item: 'charm-sun' },
+  },
+  {
+    id: 'lamp-eater', act: 11, numeral: 'CHAPTER', title: 'The Lamp-Eater', zone: ZoneId.Kandy,
+    synopsis: 'In the Lampless Glade every lamp stand is cold and dribbling ink. Andhakara, the Lamp-Eater, has swallowed a hill country’s worth of light and grown fat on it. Make it give the light back.',
+    intro: { zone: ZoneId.Kandy, shots: [
+      { dur: 6, from: [gladeX - 70, 40, gladeZ - 70], to: [gladeX - 40, 30, gladeZ - 40], look: [gladeX, 22, gladeZ], lines: [{ speaker: LAMP, text: 'Every lamp is a little story told against the dark. I have eaten ten thousand of them. Come closer, archer — let me see what you are burning.' }] },
+    ] },
+    steps: [
+      { text: 'Finish missions in the Hill Country', goal: { kind: 'missions', zone: ZoneId.Kandy, count: 3 } },
+      { text: 'Defeat Andhakara, the Lamp-Eater', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Kandy, shots: [
+      { dur: 7, from: [toothX + 60, 30, toothZ - 80], to: [toothX + 30, 20, toothZ - 50], look: [toothX, 12, toothZ], lines: [{ speaker: 'The Diyawadana Nilame', text: 'Three hundred lamps, and not one cold. And look — up the mountain, all the way to the top.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Every light it swallowed, back where it belongs. The hill country will be telling this one by lamplight for a long time. Rest, archer — the south is calling.' }], 8),
+    ] },
+    reward: { shards: 3100, item: 'charm-feather' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -939,7 +1014,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -959,7 +1034,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 7;
+export const STORY_VERSION = 8;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1008,6 +1083,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act X existed sails on to Ravana's Kingdom.
   if (r.v === 6 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'ravana-falls'), step: 0, count: 0, seen: false, id: 'ravana-falls' };
+  }
+  // A story finished before Act XI existed climbs into the hill country.
+  if (r.v === 7 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'senkadagala'), step: 0, count: 0, seen: false, id: 'senkadagala' };
   }
   const byId = typeof r.id === 'string' ? CHAPTERS.findIndex((c) => c.id === r.id) : -1;
   if (byId >= 0) chapter = byId;

@@ -51,7 +51,8 @@ describe('levels (H8)', () => {
     }
     expect(nextMilestone(0)!.level).toBe(5);
     expect(nextMilestone(5)!.level).toBe(10);
-    expect(nextMilestone(45)).toBeNull();
+    expect(nextMilestone(45)!.level).toBe(50);
+    expect(nextMilestone(MILESTONES[MILESTONES.length - 1].level)).toBeNull();
     expect(stepLabel(LEVELS[6], 1)).toBe(`LEVEL 7 · STEP 2/${LEVELS[6].steps.length}`);
   });
 });

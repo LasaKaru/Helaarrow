@@ -35,6 +35,7 @@ export const KO: Record<string, string> = {
   'The Margin': '두루마리의 여백',
   'Bagan': '바간',
   'Ravana’s Kingdom': '라바나의 왕국',
+  'The Hill Country': '고원 지대',
   'Entered': '입장:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '최대 4명의 궁수. 호스트가 야차를 제어하며, 호스트가 나가도 다른 플레이어가 끊김 없이 이어받습니다.',
@@ -996,6 +997,8 @@ export const KO: Record<string, string> = {
   'Keeper of Gates': '문의 수호자',
   'Scribe’s Heir': '서기의 후계자',
   'Finisher of the Scroll': '두루마리를 완성한 자',
+  'Keeper of the Lantern Road': '등불의 길의 수호자',
+  'Sunrise on Sri Pada': '스리 파다의 해돋이',
   'An ink seal is hidden nearby': '근처에 먹 인장이 숨겨져 있습니다',
   'INK SEAL FOUND': '먹 인장 발견',
   'seals': '인장',

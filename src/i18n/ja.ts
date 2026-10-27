@@ -35,6 +35,7 @@ export const JA: Record<string, string> = {
   'The Margin': '巻物の余白',
   'Bagan': 'バガン',
   'Ravana’s Kingdom': 'ラーヴァナの王国',
+  'The Hill Country': '丘陵地帯',
   'Entered': '入った:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '最大4人の射手。ホストが夜叉を制御し、退出しても別のプレイヤーがシームレスに引き継ぎます。',
@@ -996,6 +997,8 @@ export const JA: Record<string, string> = {
   'Keeper of Gates': '門の守り手',
   'Scribe’s Heir': '書記の後継者',
   'Finisher of the Scroll': '絵巻を完成させし者',
+  'Keeper of the Lantern Road': '灯籠の道の守り手',
+  'Sunrise on Sri Pada': 'スリー・パーダの日の出',
   'An ink seal is hidden nearby': '近くに墨の印が隠されています',
   'INK SEAL FOUND': '墨の印を発見',
   'seals': '個の印',

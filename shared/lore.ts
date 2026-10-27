@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -66,6 +66,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'lankapura-1', zone: ZoneId.Lankapura, near: LANKAPURA.falls, title: 'Ten Faces', text: 'They gave the king ten faces because one was not enough to hold all he knew — medicine, music, the stars, the sky. I gave myself one face and still could not fill it.' },
   { id: 'lankapura-2', zone: ZoneId.Lankapura, near: LANKAPURA.weragantota, title: 'The Peacock Chariot', text: 'A king who built a chariot shaped like a peacock and taught it to fly. I only ever taught ink to run downhill. I envied him that.' },
   { id: 'lankapura-3', zone: ZoneId.Lankapura, near: LANKAPURA.vatika, title: 'Every Side of the Story', text: 'In one telling he is the villain; in another, the island’s greatest king. I copied out both and left the reader to choose. That is the only honest thing a scribe can do.' },
+  // The Hill Country
+  { id: 'kandy-1', zone: ZoneId.Kandy, near: KANDY.temple, title: 'The Procession', text: 'Once a year the whole city walks behind one golden casket, drumming and dancing for ten nights. I never wrote anything people would walk behind. Perhaps that was the trouble.' },
+  { id: 'kandy-2', zone: ZoneId.Kandy, near: KANDY.peak, title: 'The Footprint', text: 'Every faith on the island climbs the same mountain to the same footprint and gives it a different name. Nobody quarrels on the steps. I have seen less peace in libraries.' },
+  { id: 'kandy-3', zone: ZoneId.Kandy, near: KANDY.garden, title: 'Shade', text: 'Someone planted these palms knowing they would never sit under them. I have never planted anything for someone else to finish. I mean to start.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

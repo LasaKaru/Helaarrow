@@ -296,6 +296,7 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .zone-himalaya { --zone: #7a1a1a; }
 .zone-bagan { --zone: #b8603a; }
 .zone-lankapura { --zone: #1e5aa8; }
+.zone-kandy { --zone: #2f7a4a; }
 .zone-margin { --zone: #1a1a1a; }
 .zone-name { font-family: var(--brush); font-size: 26px; letter-spacing: 0.05em; margin-top: 6px; }
 .zone-blurb { font-size: 14px; line-height: 1.4; opacity: 0.85; }

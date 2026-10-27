@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -259,6 +259,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'palm', count: 160, canopy: 0x3a6a2a, trunk: 0x7a6248, where: (x, z) => lankapuraDry(x, z) && x > -170, scale: [0.9, 1.4] },
     { species: 'bush', count: 340, canopy: 0x4a6a2a, where: lankapuraDry, scale: [0.5, 1.2] },
   ],
+  [ZoneId.Kandy]: [
+    // Wet hill forest and silver oaks shading the tea, tall palms round the lake, scrub up Sri Pada's flanks.
+    { species: 'broadleaf', count: 200, canopy: 0x2f5a2a, trunk: 0x4a3a2a, where: kandyDry, scale: [0.9, 1.5], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'silverOak', count: 110, canopy: 0x5f8a58, trunk: 0x8a7a68, where: (x, z) => kandyDry(x, z) && x > 150, scale: [0.8, 1.2] },
+    { species: 'palm', count: 120, canopy: 0x3f7a3a, trunk: 0x7a6248, where: (x, z) => kandyDry(x, z) && Math.hypot(x - KANDY.lake[0], z - KANDY.lake[1]) < 170, scale: [0.9, 1.4] },
+    { species: 'bush', count: 380, canopy: 0x4a6a2a, where: kandyDry, scale: [0.5, 1.1] },
+  ],
   [ZoneId.Margin]: [
     // Ink trees near the middle, thinning to pencil scribbles toward the edge of the page.
     { species: 'inkTree', count: 70, canopy: 0x2a2a2a, trunk: 0x1a1a1a, where: (x, z) => Math.hypot(x, z) < 260, scale: [0.8, 1.4] },
@@ -314,6 +321,15 @@ function lankapuraDry(x: number, z: number): boolean {
   if (terrainHeight(x, z) < L.waterLevel + 1.5) return false;
   if (x < L.cliffX + 4 && x > L.cliffX - 24) return false;
   for (const [cx, cz, r] of [[...L.palace, 34], [...L.weragantota, 40], [...L.kanniya, 22], [...L.ussangoda, 50], [...L.field, 40], [...L.cave, 26], [...L.pool, 22]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** Kandy: off the lake, the temple and palace courts, the garden lawns, the arena and the summit. */
+function kandyDry(x: number, z: number): boolean {
+  const K = KANDY;
+  if (Math.hypot((x - K.lake[0]) / K.lakeA, (z - K.lake[1]) / K.lakeB) < 1.2) return false;
+  if (Math.abs(x - K.temple[0]) < 40 && Math.abs(z - K.temple[1]) < 36) return false;
+  for (const [cx, cz, r] of [[...K.palace, 22], [...K.garden, 46], [...K.field, 40], [...K.peak, 16]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
   return true;
 }
 

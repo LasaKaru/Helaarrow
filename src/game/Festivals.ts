@@ -3,7 +3,8 @@ import { ElephantModel } from '../characters/ElephantModel';
 import { HorseModel } from '../characters/HorseModel';
 import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
-import { terrainHeight, ROADS, ZoneId, VILLAGES } from '../../shared/terrain';
+import { terrainHeight, terrainZone, ROADS, ZoneId, VILLAGES, KANDY } from '../../shared/terrain';
+import { PeraheraParade, Route, peraheraState } from '../world/Perahera';
 import { DEFAULT_LOOK, type PlayerLook } from '../../shared/protocol';
 import { EnemyKind } from '../../shared/rules';
 import { toonUnique } from '../render/Materials';
@@ -38,6 +39,8 @@ interface BuildSpot {
 const LANTERN_SPOTS: [number, number][] = [[-70, 40], [-52, 68], [-88, 10], [12, 56], [36, -18], [-14, -34], [-44, 20], [-24, 2]];
 const LANTERN_COLORS = [0xe0102f, 0xf2c22e, 0x1e3bd6, 0xe0179a, 0x2f9a4a, 0xf06a1c];
 const PROCESSION_SPEED = 1.4;
+/** Kandy's loop round the lake is long: the full Perahera keeps up a stately march. */
+const KANDY_PROCESSION_SPEED = 2;
 const CARAVAN_SPEED = 2.2;
 export const PERAHERA_TARGET = 'perahera';
 
@@ -98,6 +101,8 @@ export class Festivals {
   private wave = 0;
   private phase: 'prep' | 'waves' = 'prep';
   private readonly mats: THREE.Material[] = [];
+  /** Kandy's full Esala Perahera (I13): the instanced procession walking its loop round the lake. */
+  private parade: { model: PeraheraParade; route: Route } | null = null;
 
   constructor(private readonly host: FestivalHost) {
     host.ctx.scene.add(this.group);
@@ -199,6 +204,10 @@ export class Festivals {
   // --- Perahera ------------------------------------------------------------------------------------
   private buildPerahera(): void {
     this.night = 0.6;
+    if (terrainZone() === ZoneId.Kandy) {
+      this.buildKandyPerahera();
+      return;
+    }
     this.path = ROADS[ZoneId.Lanka][0].map(([x, z]) => new THREE.Vector3(x, terrainHeight(x, z), z));
     this.lengths = [0];
     for (let i = 1; i < this.path.length; i++) this.lengths.push(this.lengths[i - 1] + this.path[i].distanceTo(this.path[i - 1]));
@@ -222,6 +231,29 @@ export class Festivals {
     add('elephant', -15, new ElephantModel({ size: 2.7, skin: 0x625a56, tusks: false, caparison: 0x2f6b34 }));
     for (let i = 0; i < 3; i++) add('drummer', -21 - i * 1.8, new HeroModel(dancer({ top: '#e2a72e', cape: '#e2a72e', headgear: 'hat' })));
     this.host.toast('Escort the Perahera to the Lion Gate. Protect the lead tusker!');
+  }
+
+  /**
+   * In Kandy the Perahera is the real thing: whip crackers, fire dancers and troupe after troupe of
+   * drummers and dancers, eight tuskers, and the Maligawa tusker carrying the casket — once round the
+   * lake from the temple and back. The tusker under the golden canopy is the one to protect.
+   */
+  private buildKandyPerahera(): void {
+    this.night = 0.75;
+    this.leadName = 'Maligawa tusker';
+    this.path = KANDY.perahera.map(([x, z]) => new THREE.Vector3(x, terrainHeight(x, z), z));
+    this.lengths = [0];
+    for (let i = 1; i < this.path.length; i++) this.lengths.push(this.lengths[i - 1] + this.path[i].distanceTo(this.path[i - 1]));
+    this.s = 0;
+    this.pointAt(0, this.lead);
+    this.hp = 100;
+    this.waveT = 12;
+    const model = new PeraheraParade();
+    this.parade = { model, route: new Route(KANDY.perahera, true) };
+    this.group.add(model.group);
+    peraheraState.festival = true;
+    model.update(0, this.parade.route, model.greatBack);
+    this.host.toast('Escort the Esala Perahera round Kandy Lake. Protect the Maligawa tusker!');
   }
 
   /** What share of a caravan's cargo is still on the animals (0.3 at worst once it arrives). */
@@ -763,7 +795,8 @@ export class Festivals {
     const total = this.lengths[this.lengths.length - 1];
     // A caravan halts while bandits are on it; a procession walks on regardless.
     const halted = this.kind === 'caravan' && this.host.aliveNear(this.lead, 18) > 0;
-    if (!halted) this.s = Math.min(total, this.s + (this.kind === 'caravan' ? CARAVAN_SPEED : PROCESSION_SPEED) * dt);
+    if (!halted) this.s = Math.min(total, this.s + (this.kind === 'caravan' ? CARAVAN_SPEED : this.parade ? KANDY_PROCESSION_SPEED : PROCESSION_SPEED) * dt);
+    if (this.parade) this.parade.model.update(dt, this.parade.route, this.s + this.parade.model.greatBack);
     const p = new THREE.Vector3();
     for (const w of this.walkers) {
       const yaw = this.pointAt(this.s + w.offset, p);
@@ -835,6 +868,12 @@ export class Festivals {
   }
 
   stop(): void {
+    if (this.parade) {
+      this.group.remove(this.parade.model.group);
+      this.parade.model.dispose();
+      this.parade = null;
+      peraheraState.festival = false;
+    }
     for (const w of this.walkers) {
       if (w.model instanceof HeroModel) {
         w.model.removeFrom(this.group);

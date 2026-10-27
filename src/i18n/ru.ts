@@ -35,6 +35,7 @@ export const RU: Record<string, string> = {
   'The Margin': 'Поля свитка',
   'Bagan': 'Баган',
   'Ravana’s Kingdom': 'Царство Раваны',
+  'The Hill Country': 'Нагорье',
   'Entered': 'Вы вошли:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'До 4 лучников. Хост управляет якшами; если он уйдёт, его плавно заменит другой игрок.',
@@ -996,6 +997,8 @@ export const RU: Record<string, string> = {
   'Keeper of Gates': 'Хранитель врат',
   'Scribe’s Heir': 'Наследник писца',
   'Finisher of the Scroll': 'Завершивший свиток',
+  'Keeper of the Lantern Road': 'Хранитель Дороги фонарей',
+  'Sunrise on Sri Pada': 'Рассвет на Шри-Паде',
   'An ink seal is hidden nearby': 'Рядом спрятана чернильная печать',
   'INK SEAL FOUND': 'ЧЕРНИЛЬНАЯ ПЕЧАТЬ НАЙДЕНА',
   'seals': 'печатей',

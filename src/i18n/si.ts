@@ -35,6 +35,7 @@ export const SI: Record<string, string> = {
   'The Margin': 'ආන්තිකය',
   'Bagan': 'බගාන්',
   'Ravana’s Kingdom': 'රාවණ රාජධානිය',
+  'The Hill Country': 'කඳුරට',
   'Entered': 'ඇතුළු වුණා:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'දුනුවායන් 4 දක්වා. සත්කාරකයා යක්ෂයන් පාලනය කරයි; ඔහු ඉවත් වුවහොත් වෙනත් ක්‍රීඩකයෙක් බාර ගනී.',
@@ -996,6 +997,8 @@ export const SI: Record<string, string> = {
   'Keeper of Gates': 'දොරටු භාරකරු',
   'Scribe’s Heir': 'ලේඛකයාගේ උරුමක්කාරයා',
   'Finisher of the Scroll': 'චිත්‍ර පටය නිම කළ තැනැත්තා',
+  'Keeper of the Lantern Road': 'පහන් මාවතේ භාරකරු',
+  'Sunrise on Sri Pada': 'ශ්‍රී පාදයේ හිරු උදාව',
   'An ink seal is hidden nearby': 'ළඟපාත තීන්ත මුද්‍රාවක් සඟවා ඇත',
   'INK SEAL FOUND': 'තීන්ත මුද්‍රාව හමු විය',
   'seals': 'මුද්‍රා',

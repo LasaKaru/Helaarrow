@@ -187,6 +187,7 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Margin]: ['wave', 'bone', 'leap'],
   [ZoneId.Bagan]: ['charge', 'leap', 'bone'],
   [ZoneId.Lankapura]: ['wave', 'charge', 'leap'],
+  [ZoneId.Kandy]: ['leap', 'wave', 'bone'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -203,6 +204,7 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Margin]: ['', 'The Blot spreads across the Blank Page', 'The Blot soaks the whole page red'],
   [ZoneId.Bagan]: ['', 'Bilu Ma bares her fangs and the temple bells crack', 'Bilu Ma calls every ogre on the plain to her court'],
   [ZoneId.Lankapura]: ['', 'The Shadow splits into ten faces, and every one of them laughs', 'All ten faces scream at once and the court goes dark'],
+  [ZoneId.Kandy]: ['', 'The Lamp-Eater swallows the glade’s last light', 'In the dark, only its stolen lanterns glow inside it'],
 };
 
 /**

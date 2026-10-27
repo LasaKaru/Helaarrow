@@ -21,6 +21,9 @@ export class Sky {
   private readonly flocks: { centre: THREE.Vector3; radius: number; speed: number; phase: number; count: number; start: number }[] = [];
   private time = 0;
   readonly sunDirection = new THREE.Vector3(-0.55, 0.32, 0.77).normalize();
+  /** The painted sun's usual place; setSun can move it for a while (Sri Pada's sunrise, I12). */
+  private readonly baseSun = this.sunDirection.clone();
+  private sunMesh!: THREE.Mesh;
 
   constructor(private readonly palette: Palette) {
     const u = palette.uniforms;
@@ -122,12 +125,24 @@ export class Sky {
     this.sunMat = new THREE.MeshBasicMaterial({ color: 0xe8203a, transparent: true, depthWrite: false, fog: false });
     palette.bind(this.sunMat, 'sun');
     const sun = new THREE.Mesh(sunGeo, this.sunMat);
-    sun.position.copy(this.sunDirection).multiplyScalar(1000);
-    sun.lookAt(sun.position.clone().multiplyScalar(2));
-    sun.rotateY(Math.PI);
     sun.renderOrder = -95;
     sun.frustumCulled = false;
     this.group.add(sun);
+    this.sunMesh = sun;
+    this.placeSun();
+  }
+
+  /** Move the sun (and the light and shadows that follow sunDirection); null puts it back. */
+  setSun(dir: THREE.Vector3 | null): void {
+    this.sunDirection.copy(dir ?? this.baseSun).normalize();
+    this.placeSun();
+  }
+
+  private placeSun(): void {
+    const sun = this.sunMesh;
+    sun.position.copy(this.sunDirection).multiplyScalar(1000);
+    sun.lookAt(sun.position.clone().multiplyScalar(2));
+    sun.rotateY(Math.PI);
   }
 
   private makeCloud(r: () => number, width: number, height: number): THREE.Object3D {

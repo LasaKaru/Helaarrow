@@ -62,7 +62,7 @@ try {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     gl.viewport(0, 0, N, 1);
     const out = {};
-    for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
       gl.uniform1f(gl.getUniformLocation(prog, 'uZone'), zone);
       gl.drawArrays(gl.POINTS, 0, N);
       const px = new Float32Array(N * 4);
@@ -85,7 +85,7 @@ try {
   }
 
   // 2. Boot every zone and play a little.
-  for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+  for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
     const res = await page.evaluate((z) => {
       const g = window.helarrow;
       g.renderer.setAnimationLoop(null);

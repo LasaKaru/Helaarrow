@@ -1,4 +1,4 @@
-import { ZoneId, BAGAN, LANKAPURA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { ZoneId, BAGAN, LANKAPURA, KANDY, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -271,6 +271,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: LANKAPURA.waterLevel, x0: -200, x1: -100, z0: -480, z1: 50 },
     tint: {
       0: { grassBase: 0x4a7a3a, grassTip: 0x1e4a22, petalA: 0xe8302a, petalB: 0xf2c22e, stone: 0x9a8a72, fog: 0xe4ead8 },
+    },
+  },
+  [ZoneId.Kandy]: {
+    id: ZoneId.Kandy,
+    key: 'kandy',
+    name: 'The Hill Country',
+    subtitle: 'Kandy, the Temple of the Tooth and Sri Pada',
+    blurb: 'The last royal city of the island in its valley of tea hills: the Temple of the Tooth with its golden roof and octagon on the shore of Kandy Lake, the royal audience hall, the palms of Peradeniya — and Sri Pada rising alone in the north-west, its pilgrim path lit by lanterns all night until the sun comes up behind the summit.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-100, -90], [150, 120], [-70, 70]],
+    siteNames: ['Lime Kiln Clearing', 'Spice Garden', 'Old Bo Tree'],
+    boss: [KANDY.field[0], KANDY.field[1]],
+    bossName: 'Andhakara, the Lamp-Eater',
+    pois: [['Temple of the Tooth', KANDY.temple[0], KANDY.temple[1]], ['Kandy Lake', KANDY.lake[0], KANDY.lake[1]], ['Royal Audience Hall', KANDY.palace[0], KANDY.palace[1]], ['Sri Pada', KANDY.peak[0], KANDY.peak[1]], ['Peradeniya Gardens', KANDY.garden[0], KANDY.garden[1]], ['The Lampless Glade', KANDY.field[0], KANDY.field[1]], ['Nallathanniya', -10, 140], ['Degaldoruwa', 80, -130], ['Ambewela Tea Lines', 320, 60]],
+    vehicles: [['elephant', 14, -184, 0, 0x5e5854], ['horse', 8, -186, 0, 0x6a4024], ['tuktuk', 4, -180, 0, 0x2a6a4a], ['bike', 0, -178, 0, 0xc8321e], ['jeep', 20, -182, 0, 0x3a4a3a], ['oruwa', 40, 12, 1.57, 0x8a5a3a], ['oruwa', 70, 26, 1.57, 0x6a4a2a]],
+    water: { level: KANDY.waterLevel, x0: -35, x1: 115, z0: -8, z1: 48 },
+    tint: {
+      0: { grassBase: 0x3f7a3a, grassTip: 0x1a4a22, petalA: 0xe8457a, petalB: 0xf2c22e, stone: 0xb8b0a0, fog: 0xe6ece2 },
     },
   },
 };

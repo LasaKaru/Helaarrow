@@ -173,7 +173,8 @@ src/
     GpuExtras.ts        WebGPU-only extras (G22): the sky dome and ink clouds as node materials, the TSL grass field over a baked height/mask map, foliage sway and snow-cap colour nodes
     gpu.ts              Creates WebGPURenderer on demand (falls back to WebGL2 if it cannot start)
                         hatching, paper grain, speed lines, ink-wave, damage splat
-    Sky.ts              Gradient dome, line-only clouds (Line2), red sun
+    Sky.ts              Gradient dome, line-only clouds (Line2), red sun; setSun() moves the sun disc and the
+                        light that follows sunDirection for a while (Sri Pada's sunrise) and null puts it back
     Grass.ts            Infinite GPU grass (camera-wrapped instances) + star petals, pebbles and wildflower
                         clumps; every layer samples the wear texture (trampled and worn grass, I10)
     Atmosphere.ts       Hero lantern, lamp point lights, ground mist, rain puddles with ripples
@@ -224,6 +225,15 @@ src/
                         kit.caves), Trikuta Palace, Ashok Vatika, Weragantota, Kanniya's steaming wells,
                         Ussangoda, the Court of Ten Faces
     zones/hela.ts       Hela shapes: peacock statue (parts placed in the statue's own frame), lion-footed pillar
+    zones/kandy.ts      The Hill Country (Act XI): Kandy Lake (cloud wall with landing steps, island), the Temple
+                        of the Tooth (moat, gatehouse, Octagon, drummers' hall, golden canopy), the Audience Hall,
+                        Sri Pada (stairway sampled along sriPadaPath, lantern posts, rest halts, summit shrine and
+                        bell, instanced pilgrims walking the path), Peradeniya (palms with fronds composed
+                        tilt-then-yaw), the Lampless Glade, and the ambient night Perahera. Night lamps share one
+                        material per kind whose colour follows Palette.night, plus additive halo instances
+    Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
+                        InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
+                        peraheraState keeps the zone's ambient night parade home while the festival runs
     Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe, stilt, stone, tent; paddies or fields, well,
                         water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
@@ -354,7 +364,12 @@ src/
                         Game.updateSeason → Palette (snow/autumn/spring), World.setSeason (Foliage canopies,
                         frozen water as an ice platform), render/Snow.ts (snow caps on world props), InkPost
                         (snowflakes, drifting petals and leaves)
-    Festivals.ts        Vesak and Perahera events
+    Festivals.ts        Vesak and Perahera events; in Kandy the Perahera is the instanced PeraheraParade on
+                        KANDY.perahera, protecting the Maligawa tusker once round the lake
+    Pilgrimage.ts       Sri Pada's night pilgrimage (I12): keeps the Hill Country dark while the 'sri-pada'
+                        chapter is open; reaching the summit in the dark starts the sunrise (sky.setSun, a dawn
+                        factor that multiplies palette.night down, the sea-of-clouds instances and the peak's
+                        shadow triangle) and fires story count 'sunrise' once the sun clears the clouds
     ColossusEvent.ts    The fightable Colossus
     Progression.ts      Hero XP, levels, skill points
     Challenges.ts       Daily/weekly challenge tracking

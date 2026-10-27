@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) to *Finisher of the Scroll* (Level 45).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) to *Keeper of the Lantern Road* (Level 50).
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -43,11 +43,13 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | VII · The Eastern Road | 29–36 | Yamato, Joseon | Eastern missions, fortress bosses |
 | VIII · The Scribe’s Past | 37–42 | Anuradhapura to the Margin | Five lands in a row, the First Page |
 | IX · The Thousand Temples | 43–45 | Bagan | The Ogress’s Court |
+| X · Ravana’s Kingdom | 46–49 | Lankapura | The Dandu Monara and the sky race, the Ten-Faced Shadow |
+| XI · The Lantern Road | 50–53 | The Hill Country | The full Esala Perahera, Sri Pada by night and the sunrise, the Lamp-Eater |
 
 ## Every level
 
 <!-- levels:start -->
-45 levels plus Training, 150 checkpoints, 135 stars. ⚔ = boss level.
+53 levels plus Training, 176 checkpoints, 159 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -106,4 +108,14 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 43 | The Thousand Temples | Bagan | 4 | 15 min | 1. Travel to Bagan<br>2. Talk to Ashin Nanda at Ananda Temple<br>3. Hunt the masked ogre in Ananda’s corridors<br>4. Find the royal city of Arimaddana |  |
 | 44 | Red Lacquer | Bagan | 5 | 32 min | 1. Talk to Daw Thiri in Myinkaba<br>2. Recover the scattered lacquer bowls<br>3. Walk Zaw the Nat Medium to Mount Popa<br>4. Reach hero level 24<br>5. Hold Shwezigon as the Copyist’s ogres come for its gold |  |
 | 45 | The Ogress’s Court ⚔ | Bagan | 2 | 21 min | 1. Finish missions in Bagan<br>2. Defeat Bilu Ma, the Ogress Warden | 🏅 Finisher of the Scroll: 1000 ◆ + 🖋️ First Scribe’s Quill |
+| | **Act 10 · Ravana’s Kingdom** | | | | | |
+| 46 | The Falls of Ravana | Ravana’s Kingdom | 4 | 15 min | 1. Travel to Ravana’s Kingdom<br>2. Talk to Ruwan the Falls Keeper<br>3. Banish the masked thing behind the falls<br>4. Find Ravana Cave in the cliff |  |
+| 47 | The Peacock Chariot | Ravana’s Kingdom | 4 | 21 min | 1. Talk to Vishva the Wright at Weragantota<br>2. Fly the Dandu Monara through the rings<br>3. Reach hero level 25<br>4. Fly up to the red plain of Ussangoda |  |
+| 48 | The Grove of Sorrow | Ravana’s Kingdom | 4 | 24 min | 1. Talk to Padma in Ashok Vatika<br>2. Gather the scattered ashoka blossoms<br>3. Reach hero level 26<br>4. Hold the grove as the Shadow’s Yakshas come to burn it |  |
+| 49 | The Ten-Faced Shadow ⚔ | Ravana’s Kingdom | 2 | 21 min | 1. Finish missions in Ravana’s Kingdom<br>2. Defeat the Ten-Faced Shadow |  |
+| | **Act 11 · The Lantern Road** | | | | | |
+| 50 | The Hill Capital | The Hill Country | 4 | 15 min | 1. Travel to the Hill Country<br>2. Talk to the Diyawadana Nilame at the Temple of the Tooth<br>3. Cross the moat to the temple gate<br>4. Hunt the lamp-eating Yaksha in the palace grounds | 🏅 Keeper of the Lantern Road: 1200 ◆ + 🏹 Perahera Bow |
+| 51 | The Night of the Perahera | The Hill Country | 3 | 18 min | 1. Talk to Ukku the Dance Master in Senkadagala<br>2. Escort the Esala Perahera round Kandy Lake<br>3. Reach hero level 27 |  |
+| 52 | The Lantern Road | The Hill Country | 3 | 11 min | 1. Talk to Sudu Amma in Nallathanniya<br>2. Climb the lantern road to the last rest halt<br>3. Watch the sun rise from the summit of Sri Pada |  |
+| 53 | The Lamp-Eater ⚔ | The Hill Country | 2 | 21 min | 1. Finish missions in the Hill Country<br>2. Defeat Andhakara, the Lamp-Eater |  |
 <!-- levels:end -->

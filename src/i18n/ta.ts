@@ -35,6 +35,7 @@ export const TA: Record<string, string> = {
   'The Margin': 'ஓரம்',
   'Bagan': 'பகான்',
   'Ravana’s Kingdom': 'இராவணன் இராச்சியம்',
+  'The Hill Country': 'மலைநாடு',
   'Entered': 'நுழைந்தீர்:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '4 வில்லாளர்கள் வரை. விருந்தோம்பி இயக்கர்களை இயக்குகிறார்; அவர் வெளியேறினால் இன்னொருவர் தொடர்கிறார்.',
@@ -996,6 +997,8 @@ export const TA: Record<string, string> = {
   'Keeper of Gates': 'வாயில்களின் காவலர்',
   'Scribe’s Heir': 'எழுத்தரின் வாரிசு',
   'Finisher of the Scroll': 'சுருளை நிறைவு செய்தவர்',
+  'Keeper of the Lantern Road': 'விளக்குப் பாதையின் காவலர்',
+  'Sunrise on Sri Pada': 'ஸ்ரீ பாதத்தில் சூரிய உதயம்',
   'An ink seal is hidden nearby': 'அருகில் ஒரு மை முத்திரை மறைந்துள்ளது',
   'INK SEAL FOUND': 'மை முத்திரை கிடைத்தது',
   'seals': 'முத்திரைகள்',
