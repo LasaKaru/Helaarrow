@@ -208,6 +208,27 @@ export class Player {
     this.model.cape.invalidate();
   }
 
+  /** Gliding on the cape. */
+  get isGliding(): boolean {
+    return this.gliding;
+  }
+
+  /** Back to human form at once (H4). */
+  leaveCrow(): void {
+    if (this.isCrow) this.setCrow(false, true);
+  }
+
+  /** Put the hero somewhere else without healing or resetting them (H4: Get unstuck). */
+  relocate(x: number, y: number, z: number): void {
+    this.pos.set(x, y, z);
+    this.vel.set(0, 0, 0);
+    this.climbing = false;
+    this.hanging = false;
+    this.grounded = true;
+    this.iFrames = Math.max(this.iFrames, 1);
+    this.model.cape.invalidate();
+  }
+
   get aiming(): boolean {
     return (this.drawing || (this.aimHeld && this.weapon === 'bow')) && !this.isCrow && !this.downed;
   }

@@ -11,7 +11,8 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, ROADS, setTerrainZone, terrainNormal, ZoneId } from '../../shared/terrain';
+import { CITIES, PLAY_RADIUS, ROADS, setTerrainZone, terrainNormal, ZoneId } from '../../shared/terrain';
+import { SafeTrail, StuckWatch, spiral } from '../../shared/stuck';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
 import { Loot } from '../combat/Loot';
@@ -329,6 +330,12 @@ export class Game implements GameContext {
   /** Lag guard (H3): steps graphics down when even the lowest dynamic resolution cannot hold the frame rate. */
   private readonly lag = new LagWatch();
   private lagSamples = 0;
+  /** Stuck guard (H4): where the hero last stood safely, and the watch for falling out of the world or wedging. */
+  private readonly trail = new SafeTrail();
+  private readonly stuck = new StuckWatch(PLAY_RADIUS);
+  private trailT = 0;
+  private unstuckAt = -99;
+  private cutsceneT = 0;
   trailer!: Trailer;
   thrown!: Thrown;
   trial!: TrialRunner;
@@ -5196,6 +5203,77 @@ export class Game implements GameContext {
     this.resize();
   }
 
+  /** A spot the hero can stand on: dry land inside the world, clear of walls and props (H4). */
+  private freeSpot(x: number, z: number): number | null {
+    if (!Number.isFinite(x) || !Number.isFinite(z) || Math.hypot(x, z) > PLAY_RADIUS - 4) return null;
+    if (this.world.waterAt(x, z) !== null) return null;
+    const y = this.world.groundAt(x, z, this.world.heightAt(x, z) + 0.2);
+    if (!Number.isFinite(y) || this.world.colliders.blocks(x, z, y + 0.05)) return null;
+    return y;
+  }
+
+  /** Watch for falling out of the world, endless falls and wedging; remember safe ground (H4). */
+  private guardStuck(dt: number): void {
+    if (this.replay.playing || this.spectating || this.editor.active) return;
+    // A cutscene that never ends (a missing callback) must not hold the game: three minutes is far beyond any scene.
+    this.cutsceneT = this.cutscene.active ? this.cutsceneT + dt : 0;
+    if (this.cutsceneT > 180) {
+      this.cutscene.abort();
+      this.cutsceneT = 0;
+    }
+    const p = this.player;
+    const special = p.isCrow || !!p.vehicle || p.climbing || p.hanging || p.swimming || p.downed || p.isGliding || p.dive > 0 || p.riding >= 0 || this.cutscene.active;
+    const ground = this.world.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.6);
+    const mv = this.input.move();
+    const verdict = this.stuck.tick(dt, {
+      x: p.pos.x, y: p.pos.y, z: p.pos.z, ground, grounded: p.grounded, input: Math.hypot(mv.x, mv.y), special,
+      cave: !!this.world.caveAt(p.pos.x, p.pos.y, p.pos.z),
+    });
+    if (verdict === 'broken' || verdict === 'fell-out' || verdict === 'falling') {
+      this.unstuck(false);
+      return;
+    }
+    if (verdict === 'wedged') this.hud.toast('Stuck? Pause › Get unstuck moves you to safe ground');
+    this.trailT -= dt;
+    if (this.trailT <= 0 && p.grounded && !special && p.health > 0) {
+      this.trailT = 0.5;
+      if (this.freeSpot(p.pos.x, p.pos.z) !== null) this.trail.offer(p.pos.x, p.pos.y, p.pos.z, this.time);
+    }
+  }
+
+  /**
+   * Get unstuck (H4): back to the last safe ground the hero stood on, else
+   * the nearest free spot around them, else the land's start. Never heals.
+   */
+  unstuck(manual: boolean): string {
+    if (manual && this.time - this.unstuckAt < 8) return 'Just moved you — wait a few seconds before trying again';
+    this.unstuckAt = this.time;
+    const p = this.player;
+    if (p.vehicle) p.exitVehicle();
+    p.leaveCrow();
+    const px = Number.isFinite(p.pos.x) ? p.pos.x : 0, pz = Number.isFinite(p.pos.z) ? p.pos.z : 0;
+    let to: [number, number, number] | null = null;
+    const back = this.trail.pick(px, pz, (q) => this.freeSpot(q.x, q.z) !== null);
+    if (back) to = [back.x, this.freeSpot(back.x, back.z)!, back.z];
+    if (!to) {
+      for (const [x, z] of spiral(px, pz, 30, 2)) {
+        const y = this.freeSpot(x, z);
+        if (y !== null && (x !== px || z !== pz)) { to = [x, y, z]; break; }
+      }
+    }
+    if (!to) {
+      const s = p.spawnPoint;
+      to = [s.x, this.world.groundAt(s.x, s.z, s.y + 0.2), s.z];
+    }
+    p.relocate(to[0], to[1], to[2]);
+    this.cam.snapTo(p.pivot(new THREE.Vector3()));
+    this.effects.ring(p.pos, 3, 0x1e3bd6, 0.5);
+    this.stuck.tick(0, { x: to[0], y: to[1], z: to[2], ground: to[1], grounded: true, input: 0, special: true, cave: false });
+    const msg = manual ? 'Moved you to safe ground' : 'You slipped out of the world — moved you back to safe ground';
+    this.hud.toast(msg);
+    return msg;
+  }
+
   /** Step graphics down up to `steps` notches (H3); returns what changed, or '' when nothing could. */
   private lighten(steps: number): string {
     const done: string[] = [];
@@ -5245,7 +5323,13 @@ export class Game implements GameContext {
         return 'Graphics settings are back to their defaults';
       },
       get unstuck() {
-        return null as (() => string) | null;
+        return game.state === 'title' ? null : () => game.unstuck(true);
+      },
+      get resetMission() {
+        return game.state === 'title' || !game.missions.active ? null : () => {
+          const title = game.missions.resetActive();
+          return title ? `${t(title)}: reset` : 'No mission is running';
+        };
       },
       checkSaves: () => {
         const say: Record<string, string> = { ok: 'fine', restored: 'damaged — its backup will load', damaged: 'damaged, no backup', empty: 'empty' };
@@ -5574,6 +5658,7 @@ export class Game implements GameContext {
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
     if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating && !this.stealth.syncing) || titleBot);
+    if (playing) this.guardStuck(dt);
     if (playing && !this.replay.playing) this.ziplines.update(dt, this.player, this.input.pressed('jump'));
     this.attract.input.endFrame();
     if (titleBot) {

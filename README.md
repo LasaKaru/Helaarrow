@@ -338,6 +338,12 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - *Restart in Safe Mode*, or *Leave Safe Mode* and *Keep these settings*
   - *Check saves*, which says for each slot whether it is fine, damaged with a backup, damaged or empty
   - *Copy diagnostics*: GPU, screen, graphics settings, frame time and stalls, draw calls, memory, Safe Mode, paused systems, the last session and the error log, ready for a bug report
+- **Stuck guard (H4):** the game remembers the last dozen spots where the hero stood on dry, open ground.
+  - **Automatic recovery:** a position that has gone invalid (NaN), falling more than 3 m under the ground (outside caves), leaving the land, or a nine-second fall into a gap all put the hero back on the newest safe spot. If no safe spot works, it uses the nearest free ground found by a spiral search, then the land's start. It never heals, so it cannot be used as a free potion.
+  - **Wedged:** pushing into the scenery for five seconds without moving shows a hint.
+  - **Get unstuck:** in the pause menu and in Settings › Troubleshooting, with an 8-second cooldown. It also leaves any vehicle or crow form.
+  - **Restart current mission:** drops a side mission that has jammed (an escort that got lost, a target that never spawned) so its giver offers it fresh.
+  - **Cutscenes** that somehow never finish end by themselves after three minutes.
 - **Hand-finished store art (G30):** the header, main, vertical and library capsules and the library hero are now key art, not plain landmark shots. The archer stands in the foreground at full draw, seen over the shoulder, aiming at Sigiriya, the Kyohana castle or Ruwanweli. Each frame is then finished like a painted poster: a warm paper grade, a brushed vignette and dry-brush edges, paper grain, a ragged red sun, the title outlined in ink with a red offset and the red හෙළ seal, and a torn-paper tagline strip ("Draw the line. Loose the arrow.") on the larger capsules. `npx tsx scripts/steam-assets.mjs store [ids]` re-renders all of it, or only the listed assets.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.

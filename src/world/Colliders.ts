@@ -115,6 +115,21 @@ export class ColliderGrid {
     return hit;
   }
 
+  /** Would a capsule standing at (x, feetY, z) overlap a collider? (H4: is this spot free to stand on.) */
+  blocks(x: number, z: number, feetY: number, radius = 0.45, height = 1.8): boolean {
+    for (const c of this.query(x, z, radius + 2, _list)) {
+      if (feetY > c.y1 - 0.05 || feetY + height < c.y0) continue;
+      if (c.kind === 'cyl') {
+        if (Math.hypot(x - c.x, z - c.z) < c.r + radius) return true;
+      } else {
+        const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+        const dx = x - c.x, dz = z - c.z;
+        if (Math.abs(dx * cs - dz * sn) < c.hx + radius && Math.abs(dx * sn + dz * cs) < c.hz + radius) return true;
+      }
+    }
+    return false;
+  }
+
   /** Highest walkable prop top under (x, z) that is no higher than y + step. */
   topAt(x: number, z: number, y: number, step = 0.6): number {
     let best = -Infinity;

@@ -454,6 +454,14 @@ export class Missions {
     this.dropEscort(run);
   }
 
+  /** Settings › Troubleshooting › Restart current mission (H4): drop it so its giver offers it fresh. */
+  resetActive(): string | null {
+    const run = this.active;
+    if (!run) return null;
+    this.abandon(run, `${t(run.def.title)}: mission reset — talk to the giver to start it again`);
+    return run.def.title;
+  }
+
   private abandon(run: Runtime, why: string): void {
     this.cleanup(run);
     run.status = 'available';

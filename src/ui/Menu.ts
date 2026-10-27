@@ -117,6 +117,8 @@ export interface TroubleActions {
   resetGraphics(): string;
   /** Move the hero to safe ground nearby (only while playing). */
   unstuck: (() => string) | null;
+  /** Drop the running side mission so its giver offers it fresh (only while one runs). */
+  resetMission: (() => string) | null;
   /** Check every save slot; says what was found. */
   checkSaves(): string;
   /** Build, device, frame rate and recent errors, for a bug report. */
@@ -829,7 +831,8 @@ export class Menu {
       h('div', { class: 'row wrap' },
         this.button('Fix lag now', () => { say(tr.fixLag()); }),
         this.button('Reset graphics', () => { say(tr.resetGraphics()); }, 'ghost'),
-        tr.unstuck ? this.button('Get unstuck', () => { say(tr.unstuck!()); }) : null),
+        tr.unstuck ? this.button('Get unstuck', () => { say(tr.unstuck!()); }) : null,
+        tr.resetMission ? this.button('Restart current mission', () => { say(tr.resetMission!()); }, 'ghost') : null),
       h('div', { class: 'row wrap' },
         tr.safeMode()
           ? this.button('Leave Safe Mode', () => tr.restart(false))
@@ -931,6 +934,7 @@ export class Menu {
         this.tutorialActive ? this.button('Skip tutorial', () => this.actions.skipTutorial(), 'ghost') : null,
         this.button('Map', () => this.actions.map()),
         this.button('Photo mode', () => this.actions.photo()),
+        this.actions.trouble?.unstuck ? this.button('Get unstuck', () => { this.actions.trouble?.unstuck?.(); this.actions.resume(); }) : null,
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'pause'; this.show('controls'); }),
