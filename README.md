@@ -344,6 +344,16 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - **Get unstuck:** in the pause menu and in Settings › Troubleshooting, with an 8-second cooldown. It also leaves any vehicle or crow form.
   - **Restart current mission:** drops a side mission that has jammed (an escort that got lost, a target that never spawned) so its giver offers it fresh.
   - **Cutscenes** that somehow never finish end by themselves after three minutes.
+- **Windows desktop hardening and QA (H5):** the desktop shell gained several protections:
+  - one instance only (a second launch focuses the first)
+  - a log file
+  - the window put back where it was, never off-screen
+  - Alt+Enter fullscreen
+  - the fast GPU on dual-GPU laptops
+  - no display sleep while playing on a controller
+  - recovery from a crashed or frozen page and from GPU crashes, plus `--safe-mode`
+
+  **A critical bug is fixed:** saves and settings were lost on every restart, because the built-in server took a new port each launch. It now keeps its port, and every save is mirrored to a file in the app's data folder and restored if needed. The server no longer crashes on a busy port or a malformed URL, writes its files atomically, and serves `.webp` and audio with proper types. `npm run qa:windows` checks every file for Windows path problems, and `npm run test:desktop` drives the real Electron app (launch, play, save, Alt+Enter, second instance, crash recovery, restart, port change). All 12 lands and the main modes were swept with zero errors. The full report and the hands-on Windows checklist are in [`docs/QA-WINDOWS.md`](docs/QA-WINDOWS.md).
 - **Hand-finished store art (G30):** the header, main, vertical and library capsules and the library hero are now key art, not plain landmark shots. The archer stands in the foreground at full draw, seen over the shoulder, aiming at Sigiriya, the Kyohana castle or Ruwanweli. Each frame is then finished like a painted poster: a warm paper grade, a brushed vignette and dry-brush edges, paper grain, a ragged red sun, the title outlined in ink with a red offset and the red හෙළ seal, and a torn-paper tagline strip ("Draw the line. Loose the arrow.") on the larger capsules. `npx tsx scripts/steam-assets.mjs store [ids]` re-renders all of it, or only the listed assets.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.
