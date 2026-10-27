@@ -81,7 +81,11 @@ jobs:
           HELARROW_SIGN_COMMAND: ${{ secrets.HELARROW_SIGN_COMMAND }}
         run: node build/dist.cjs --publish ${{ inputs.publish && 'always' || 'never' }}
 
+      # Test builds are kept for 3 days (installers are large and count toward the account's
+      # artifact storage); a full quota only warns. Releases go to GitHub Releases instead.
       - name: Upload the installer
+        if: ${{ !inputs.publish }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: HELARROW-Windows-${{ github.sha }}
@@ -90,4 +94,11 @@ jobs:
             desktop/dist/*.blockmap
             desktop/dist/latest.yml
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
+
+      - name: Summary
+        if: always()
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem desktop/dist/*.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) { "### Windows installer`n$($exe.Name) — $([math]::Round($exe.Length / 1MB)) MB" >> $env:GITHUB_STEP_SUMMARY }

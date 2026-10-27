@@ -10,7 +10,7 @@ GitHub Actions builds and tests the game on every push. No Windows PC is needed.
 | `Release` (`.github/workflows/release.yml`) | A tag like `v1.2.0`, or *Run workflow* with a version | The same checks, then the Windows installer stamped with that version, uploaded to a **draft** GitHub Release. |
 | `Windows build` (`.github/workflows/windows-build.yml`) | Called by the two above | The Windows job itself. |
 
-**Download a test build:** open the run on the repository's *Actions* tab and download the `HELARROW-Windows-…` artifact. It holds `HELARROW-Setup-<version>.exe`, kept for 14 days.
+**Download a test build:** open the run on the repository's *Actions* tab and download the `HELARROW-Windows-…` artifact. It holds `HELARROW-Setup-<version>.exe`, kept for 3 days (if the account's artifact storage is full, the build still passes and warns).
 
 ## Making a release
 

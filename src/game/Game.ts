@@ -771,6 +771,7 @@ export class Game implements GameContext {
       missionDone: (id) => Object.values(self.slotZones).some((z) => z?.missions.includes(id)) || self.missions.doneIds().includes(id),
       talkingTo: () => self.missions.talkingId,
       colossusFelled: () => self.colossus.phase === 'felled',
+      sceneActive: () => self.cutscene.active,
       play: (scene, done) => {
         self.player.iFrames = Math.max(self.player.iFrames, 999);
         self.cutscene.play(scene, () => {

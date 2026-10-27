@@ -141,7 +141,10 @@ desktop/build/sign.cjs      Code-signing hook for electron-builder (win.signtool
 desktop/build/dist.cjs      Runs electron-builder --win nsis, pins the update publisher when signed, verifies signatures (I3)
 scripts/set-version.mjs     Stamps a release tag's version into package.json and desktop/package.json (I1)
 .github/workflows/          CI (every push: tests, browser suite, Windows build), Release (v* tags → draft
-                            GitHub Release), windows-build (the shared Windows job) — docs/RELEASING.md (I1)
+                            GitHub Release), windows-build (the shared Windows job) — docs/RELEASING.md (I1),
+                            Nightly QA (campaign bot + soak test, I4)
+tests/browser/campaign.mjs  Campaign bot: a new game through all 45 levels via the Level Complete card (I4)
+tests/browser/soak.mjs      Soak test: an hour of play; heap slope, GPU objects per Bone Meadows visit, frame time (I4)
 scripts/steam-assets.mjs    Renders the Steam store/library art and achievement icons from the game (F50); poses the archer and paints the finish: grade, vignette, sun, title, seal, tagline (G30)
 
 src/
@@ -278,7 +281,8 @@ src/
     Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
-    Story.ts, Cutscene.ts   Six-act campaign director, in-engine cutscenes, chapter replay
+    Story.ts, Cutscene.ts   Campaign director, in-engine cutscenes, chapter replay; a finished chapter is saved as
+                            `pending` before its outro and paid once even after a quit, crash or land change (I4)
     Seals.ts            Hidden ink seals, one per opened level, on countryside features (H10)
     LevelFlow.ts        Level flow (H9): timed level runs, checkpoint banners and respawns, banish count, stars, milestones, star chests, HUD strip, level map rows
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus

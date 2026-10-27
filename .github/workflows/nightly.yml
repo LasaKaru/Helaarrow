@@ -1,0 +1,75 @@
+# Nightly QA (I4): the campaign bot plays all 45 levels, the story playthrough
+# runs, and the soak test plays for an hour watching memory, GPU objects and
+# frame time. Reports are attached to the run. Also runs by hand (Run workflow).
+name: Nightly QA
+
+on:
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+    inputs:
+      soak_minutes:
+        description: Soak test length in minutes
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  campaign:
+    name: Campaign bot (45 levels)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Play every level
+        run: npm run test:campaign
+        env:
+          REPORT: test-results
+      - name: Story playthrough (Acts V–IX)
+        if: always()
+        run: npm run test:story
+      - name: Report
+        if: always()
+        run: cat test-results/campaign.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: campaign-report
+          path: test-results/campaign.*
+          retention-days: 7
+
+  soak:
+    name: Soak test
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Play for an hour
+        run: npm run test:soak
+        env:
+          REPORT: test-results
+          SOAK_MINUTES: ${{ inputs.soak_minutes || '60' }}
+      - name: Report
+        if: always()
+        run: head -c 60000 test-results/soak.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: soak-report
+          path: test-results/soak.*
+          retention-days: 7

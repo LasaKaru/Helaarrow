@@ -43,6 +43,8 @@ export interface StoryHost {
   levelStart?(ch: Chapter): void;
   stepDone?(ch: Chapter, step: number): void;
   levelDone?(ch: Chapter, reward: string, after: () => void): void;
+  /** A cutscene is playing (an outro cut short by a land change never calls back, I4). */
+  sceneActive?(): boolean;
 }
 
 /** A trial step the game should run right now. */
@@ -124,10 +126,20 @@ export class Story {
   }
 
   update(): void {
-    const ch = this.chapter;
-    if (!ch || this.busy) return;
     const h = this.host;
     const p = this.progress;
+    // A cutscene that was cut short never calls back: carry on without it (I4).
+    if (this.busy && h.sceneActive && !h.sceneActive()) this.busy = false;
+    if (this.busy) return;
+    // A finished chapter whose outro never ended (quit, crash, land change): pay it now.
+    if (p.pending) {
+      const done = CHAPTERS.find((c) => c.id === p.pending);
+      if (done) this.finish(done, false);
+      else delete p.pending;
+      return;
+    }
+    const ch = this.chapter;
+    if (!ch) return;
     const here = h.zoneId() === ch.intro.zone;
     if (!p.seen && here) {
       p.seen = true;
@@ -157,9 +169,22 @@ export class Story {
       h.save();
       return;
     }
+    // Remember the unpaid chapter before the outro, so it is never lost (I4).
+    p.pending = ch.id;
+    h.save();
+    this.finish(ch, true);
+  }
+
+  /** Pay a finished chapter: its outro (when here and wanted), reward, Level Complete card and what comes next. */
+  private finish(ch: Chapter, withOutro: boolean): void {
+    const h = this.host;
     const done = (): void => {
       this.busy = false;
+      if (this.progress.pending !== ch.id) return;
+      delete this.progress.pending;
       h.reward(ch.reward.shards, ch.reward.item, ch.reward.weapon);
+      // Paid: saved at once, so a crash while the card is up cannot pay it twice.
+      h.save();
       const item = ch.reward.item ? ITEMS[ch.reward.item] : undefined;
       const weapon = ch.reward.weapon ? WEAPONS[ch.reward.weapon as WeaponId] : undefined;
       const reward = `+${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`;
@@ -178,7 +203,7 @@ export class Story {
         after();
       }
     };
-    if (ch.outro && h.zoneId() === ch.outro.zone) {
+    if (withOutro && ch.outro && h.zoneId() === ch.outro.zone) {
       this.busy = true;
       h.play(ch.outro, done);
     } else done();

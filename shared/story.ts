@@ -872,6 +872,12 @@ export interface StoryProgress {
   id?: string;
   /** Story choices made (F34): chapter id → option key. */
   choices?: Record<string, string>;
+  /**
+   * A chapter that is finished but not yet paid (I4): its reward and Level
+   * Complete wait for the outro, so a quit, crash or land change during the
+   * outro still pays them out next time.
+   */
+  pending?: string;
 }
 
 export const STORY_VERSION = 6;
@@ -889,6 +895,8 @@ export function parseStory(raw: unknown): StoryProgress {
   const p = parseStoryProgress(raw);
   const choices = parseChoices((raw as { choices?: unknown } | null)?.choices);
   if (Object.keys(choices).length) p.choices = choices;
+  const pending = (raw as { pending?: unknown } | null)?.pending;
+  if (typeof pending === 'string' && CHAPTERS.some((c) => c.id === pending)) p.pending = pending;
   return p;
 }
 
