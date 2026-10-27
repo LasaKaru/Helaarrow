@@ -344,6 +344,12 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - **Get unstuck:** in the pause menu and in Settings › Troubleshooting, with an 8-second cooldown. It also leaves any vehicle or crow form.
   - **Restart current mission:** drops a side mission that has jammed (an escort that got lost, a target that never spawned) so its giver offers it fresh.
   - **Cutscenes** that somehow never finish end by themselves after three minutes.
+- **Bigger cities (H6):** every secret city grew as far as its land allows:
+  - **Sizes:** Ravensmoor's radius went from 62 m to 100 m (2.6× the area); Dunmarrow, Yasodharapura and Arimaddana reach 84 m; Hanyang, Vijithapura, Marakanda and Dzongkhar 76 m; Kyōhana and Marginalia 70 m.
+  - **Limits:** a city stops short of the world's rim, so its floor stays flat, and of anything already built nearby. Galle Fort keeps its size so the harbour river and jetty stay water.
+  - **Outer ring:** cities from 72 m up gain an outer ring street with two more rows of houses, lamps, benches and market stalls along it, joined into the street graph so crowds use it.
+  - **Outer town:** every city spills past its walls: houses on stone plinths, stalls and hay carts line the road out of the gate that faces the middle of the land, and walkers stroll out to it.
+  - **Crowds:** they grow with the city's area, up to 420 walkers.
 - **Levels with a clear flow (H9):** the campaign plays as **45 numbered levels** plus Training (see [`docs/LEVELS.md`](docs/LEVELS.md)).
   - **Level start:** after a chapter's intro, a title card shows *LEVEL 7 · Fire on the Nine Arches*, the number of checkpoints, the par time and Step 1.
   - **HUD strip:** a strip in the HUD always shows *LEVEL 7 · STEP 2/3* with one dot per checkpoint and the clock against par.

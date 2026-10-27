@@ -3520,7 +3520,7 @@ export class Game implements GameContext {
     this.input.touchMode = s.touchControls === 'on' || (s.touchControls === 'auto' && TouchControls.detect());
     this.input.touchSensitivity = s.touchSensitivity;
     EnemyManager.stealthLeniency = s.stealthLeniency;
-    if (this.crowd && this.world && this.crowdKey !== `${this.zone.id}|${crowdSize(s.crowdDensity, s.quality)}|${trafficCount(ROADS[this.zone.id], s.crowdDensity, s.quality)}`) this.loadCrowd();
+    if (this.crowd && this.world && this.crowdKey !== `${this.zone.id}|${crowdSize(s.crowdDensity, s.quality, CITIES[this.zone.id].r)}|${trafficCount(ROADS[this.zone.id], s.crowdDensity, s.quality)}`) this.loadCrowd();
     if (this.player) this.refreshStats();
     this.touch.configure({ scale: s.touchScale, lefty: s.touchLefty, opacity: s.touchOpacity });
     if (this.input.touchMode) this.input.exitPointerLock();
@@ -4511,7 +4511,7 @@ export class Game implements GameContext {
 
   /** Fill the zone's secret city with its background crowd (G1), sized by the density setting and quality. */
   private loadCrowd(): void {
-    const n = crowdSize(this.settings.crowdDensity, this.settings.quality);
+    const n = crowdSize(this.settings.crowdDensity, this.settings.quality, CITIES[this.zone.id].r);
     this.crowd.load(this.world.city, this.zone.id * 211 + 5, n);
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);

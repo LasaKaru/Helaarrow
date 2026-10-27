@@ -128,6 +128,8 @@ server/
 
 desktop/                Electron shell (main/preload), embedded server, optional Steamworks
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
+scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
+scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
 scripts/steam-assets.mjs    Renders the Steam store/library art and achievement icons from the game (F50); poses the archer and paints the finish: grade, vignette, sun, title, seal, tagline (G30)
 
 src/
@@ -202,7 +204,7 @@ src/
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
     Colossi.ts          Giant Yakshas and a giant crow circling the horizon
     Landmarks.ts        Procedural mesa castle, cathedral, gothic gate, colonnade, monolith
-    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala / oasis / Khmer / dzong): streets, wall and
+    City.ts             Secret walled cities (Tudor / colonial / Victorian / baronial / Edo / hanok / Sinhala / oasis / Khmer / dzong): streets, wall and Bigger cities (H6): an outer ring street with more rows of houses from 72 m, and an outer town of plinthed houses, stalls and carts along the road out of the gate facing the land’s middle.
                         gatehouses, landmarks with viewpoint summits and hay carts, houses
                         (some enterable), props; exports the street graph and spots
     GeoBatch.ts         Merges transformed primitives into one mesh per material

@@ -9,8 +9,8 @@ import { hypot } from './fastmath';
 export const CROWD = {
   /** Walkers in a city at density 1 on high quality. */
   base: 140,
-  /** Most walkers in one city (density 2, ultra). */
-  max: 280,
+  /** Most walkers in one city (density 2, ultra, the biggest city). */
+  max: 420,
   /** Nearer than this (m) a walker borrows a full character; released past `release`. */
   promote: 13,
   release: 17,
@@ -27,10 +27,14 @@ export const CROWD = {
 export type CrowdQuality = 'low' | 'medium' | 'high' | 'ultra';
 const QUALITY_MUL: Record<CrowdQuality, number> = { low: 0.45, medium: 0.7, high: 1, ultra: 1.35 };
 
-/** Walkers for a city at a density (0–2) and quality. */
-export function crowdSize(density: number, quality: CrowdQuality): number {
+/** City radius the base crowd was tuned for; bigger cities (H6) get more walkers by area. */
+export const CROWD_BASE_RADIUS = 62;
+
+/** Walkers for a city at a density (0–2) and quality; `radius` scales the crowd with the city's area (H6). */
+export function crowdSize(density: number, quality: CrowdQuality, radius = CROWD_BASE_RADIUS): number {
   const d = Math.max(0, Math.min(2, density));
-  return Math.min(CROWD.max, Math.round(CROWD.base * d * QUALITY_MUL[quality]));
+  const area = Math.min(2.6, (radius / CROWD_BASE_RADIUS) ** 2);
+  return Math.min(CROWD.max, Math.round(CROWD.base * d * QUALITY_MUL[quality] * area));
 }
 
 export interface Walker {

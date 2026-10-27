@@ -45,7 +45,11 @@ describe('secret cities', () => {
       const c = CITIES[z];
       setTerrainZone(z);
       expect(Math.hypot(c.x, c.z) + c.r + CITY_BLEND).toBeLessThan(PLAY_RADIUS);
-      for (const [dx, dz] of [[0, 0], [c.r * 0.9, 0], [0, -c.r * 0.9], [-c.r * 0.6, c.r * 0.6]]) expect(terrainHeight(c.x + dx, c.z + dz)).toBeCloseTo(cityHeight(z), 3);
+      // The whole floor out to 90 % of the radius is flat; near the land's edge the rim may lift it a few centimetres (H6).
+      expect(terrainHeight(c.x, c.z)).toBeCloseTo(cityHeight(z), 3);
+      for (let a = 0; a < Math.PI * 2; a += 0.2) {
+        for (const k of [0.6, 0.9]) expect(Math.abs(terrainHeight(c.x + Math.sin(a) * c.r * k, c.z + Math.cos(a) * c.r * k) - cityHeight(z))).toBeLessThan(0.25);
+      }
       for (const camp of campsFor(z)) expect(Math.hypot(camp.x - c.x, camp.z - c.z)).toBeGreaterThan(c.r + 40);
       for (const [sx, sz] of ZONES[z].sites) expect(Math.hypot(sx - c.x, sz - c.z)).toBeGreaterThan(c.r + 40);
       expect(Math.hypot(ZONES[z].spawn[0] - c.x, ZONES[z].spawn[1] - c.z)).toBeGreaterThan(c.r + 60);

@@ -5,7 +5,7 @@ import { eaveRoof, pagoda, pavilion, ridge, stoneLantern, torii, bell } from './
 import { prang, towerFaces, nagaRail } from './zones/khmer';
 import { burmeseStupa, chinthe, pyatthat } from './zones/burmese';
 import type { ZoneKit } from './zones/kit';
-import type { CityDef, CityStyle } from '../../shared/terrain';
+import { terrainHeight, roadDistance, ROAD_HALF_WIDTH, type CityDef, type CityStyle } from '../../shared/terrain';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
@@ -152,6 +152,8 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const R = def.r;
   const RW = R - 3; // wall radius
   const RR = Math.round(R * 0.58); // ring street radius
+  // Bigger cities (H6) get an outer ring street with its own rows of houses.
+  const RR2 = R >= 72 ? Math.round(R * 0.84) : 0;
   const PL = 13; // plaza half size
   const info: CityInfo = { def: def0, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [], lamps: [], windowLit: m.windowLit };
   const footprints: { x: number; z: number; rad: number }[] = [];
@@ -187,6 +189,14 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     const [x, z] = w(Math.sin(am) * RR, Math.cos(am) * RR);
     box(m.street, x, sy + 0.01, z, 6, 0.12, RR * (a1 - a0) + 0.6, am + Math.PI / 2);
   }
+  if (RR2) {
+    const seg2 = 56;
+    for (let i = 0; i < seg2; i++) {
+      const a0 = (i / seg2) * TAU, a1 = ((i + 1) / seg2) * TAU, am = (a0 + a1) / 2;
+      const [x, z] = w(Math.sin(am) * RR2, Math.cos(am) * RR2);
+      box(m.street, x, sy + 0.01, z, 5, 0.12, RR2 * (a1 - a0) + 0.6, am + Math.PI / 2);
+    }
+  }
   // Street graph: plaza corners, avenue points, ring points.
   const node = (x: number, z: number): number => info.nodes.push([cx + x, cz + z]) - 1;
   const plazaN = [node(-PL + 2, -PL + 2), node(PL - 2, -PL + 2), node(PL - 2, PL - 2), node(-PL + 2, PL - 2)];
@@ -198,11 +208,23 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     if (i > 0) info.edges.push([ringN[i - 1], ringN[i]]);
   }
   info.edges.push([ringN[15], ringN[0]]);
+  const ring2N: number[] = [];
+  if (RR2) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU;
+      ring2N.push(node(Math.sin(a) * RR2, Math.cos(a) * RR2));
+      if (i > 0) info.edges.push([ring2N[i - 1], ring2N[i]]);
+    }
+    info.edges.push([ring2N[15], ring2N[0]]);
+  }
+  const gateN: number[] = [];
   [0, 4, 8, 12].forEach((ri, i) => {
     const a = (ri / 16) * TAU;
     const inner = node(Math.sin(a) * (PL + 2), Math.cos(a) * (PL + 2));
     const gate = node(Math.sin(a) * (RW - 4), Math.cos(a) * (RW - 4));
-    info.edges.push([inner, ringN[ri]], [ringN[ri], gate], [inner, plazaN[i]], [inner, plazaN[(i + 3) % 4]]);
+    gateN.push(gate);
+    if (RR2) info.edges.push([inner, ringN[ri]], [ringN[ri], ring2N[ri]], [ring2N[ri], gate], [inner, plazaN[i]], [inner, plazaN[(i + 3) % 4]]);
+    else info.edges.push([inner, ringN[ri]], [ringN[ri], gate], [inner, plazaN[i]], [inner, plazaN[(i + 3) % 4]]);
   });
 
   // --- City wall and gatehouses -------------------------------------------------------------
@@ -810,8 +832,9 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     const [x, z] = w(lx, lz);
     const dc = Math.hypot(lx, lz);
     if (dc + rad > RW - 1.5 || Math.max(Math.abs(lx), Math.abs(lz)) < PL + rad) return;
-    // Keep clear of the ring street and avenues.
+    // Keep clear of the ring streets and avenues.
     if (Math.abs(dc - RR) < 3.4 + rad * 0.8) return;
+    if (RR2 && Math.abs(dc - RR2) < 2.9 + rad * 0.8) return;
     if (Math.min(Math.abs(lx), Math.abs(lz)) < 3.6 + rad * 0.75) return;
     if (!free(x, z, rad * 0.95)) return;
     reserve(x, z, rad * 0.95);
@@ -835,6 +858,23 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     for (const s of [-1, 1]) {
       const rad = RR + s * 7.6;
       tryHouse(Math.sin(a) * rad, Math.cos(a) * rad, a + (s > 0 ? Math.PI : 0));
+    }
+  }
+  if (RR2) {
+    // Rows of houses facing the outer ring, and a second row between the rings.
+    const n2 = Math.round((TAU * RR2) / 9.5);
+    for (let i = 0; i < n2; i++) {
+      const a = (i / n2) * TAU + 0.07;
+      for (const s of [-1, 1]) {
+        const rad = RR2 + s * 7;
+        tryHouse(Math.sin(a) * rad, Math.cos(a) * rad, a + (s > 0 ? Math.PI : 0));
+      }
+    }
+    const mid = (RR + RR2) / 2;
+    const n3 = Math.round((TAU * mid) / 10);
+    for (let i = 0; i < n3; i++) {
+      const a = (i / n3) * TAU + 0.21;
+      tryHouse(Math.sin(a) * mid, Math.cos(a) * mid, a + Math.PI);
     }
   }
 
@@ -866,7 +906,102 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     k.colliders.add({ kind: 'box', x, z, hx: 1.1, hz: 1.7, yaw, y0: y - 1, y1: y + 0.9 });
     info.hay.push(new THREE.Vector3(x, y + 1.6, z));
   }
+  if (RR2) {
+    // Lamps, benches and stalls along the outer ring.
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU + 0.13;
+      const [x, z] = w(Math.sin(a) * (RR2 - 3), Math.cos(a) * (RR2 - 3));
+      if (!free(x, z, 0.6)) continue;
+      if (i % 2 === 0) {
+        lamp(B, m, k, x, z, y, def.style);
+        info.lamps.push([x, z]);
+        k.colliders.add({ kind: 'cyl', x, z, r: 0.15, y0: y - 1, y1: y + 3.4 });
+      } else if (i % 4 === 1) {
+        bench(B, m, x, z, a + Math.PI, y);
+        info.spots.push({ x, z, yaw: a + Math.PI, kind: 'bench' });
+      } else {
+        stall(B, m, x, z, a + Math.PI, y, i % 8 === 3 ? m.cloth : m.cloth2);
+        info.spots.push({ x, z, yaw: a + Math.PI, kind: 'stall' });
+        k.colliders.add({ kind: 'box', x, z, hx: 1.3, hz: 0.8, yaw: a + Math.PI, y0: y - 1, y1: y + 2.4 });
+      }
+    }
+  }
+  outerTown(k, m, def, info, R, RW, gateN, r, solid);
   return info;
+}
+
+/**
+ * The outer town (H6): houses, stalls and carts along the road out of the
+ * gate that faces the middle of the land, so the city spills past its walls.
+ * Houses stand on stone plinths over the falling ground; nothing is placed
+ * on a road or in a spot the land has reserved.
+ */
+function outerTown(k: ZoneKit, m: Mats, def: CityDef, info: CityInfo, R: number, RW: number, gateN: number[], r: () => number, solid: Solid): void {
+  const B = k.batch;
+  const cx = def.x, cz = def.z;
+  // The gate facing the land's centre (gates at 0, ¼, ½, ¾ turns, as the avenues).
+  const toMid = Math.atan2(-cx, -cz);
+  let gi = 0, bestDot = -2;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU;
+    const dot = Math.cos(a - toMid);
+    if (dot > bestDot) { bestDot = dot; gi = i; }
+  }
+  const a = (gi / 4) * TAU;
+  const dir = [Math.sin(a), Math.cos(a)], side = [Math.cos(a), -Math.sin(a)];
+  const reserved = (x: number, z: number, rad: number): boolean =>
+    k.avoid.some(([ax, az, ar]) => (Math.abs(ax - cx) > 0.01 || Math.abs(az - cz) > 0.01) && Math.hypot(x - ax, z - az) < ar + rad);
+  const footY = (x: number, z: number, rad: number): [number, number] => {
+    let lo = Infinity, hi = -Infinity;
+    for (const [ox, oz] of [[0, 0], [rad, 0], [-rad, 0], [0, rad], [0, -rad]]) {
+      const h = terrainHeight(x + ox, z + oz);
+      lo = Math.min(lo, h);
+      hi = Math.max(hi, h);
+    }
+    return [lo, hi];
+  };
+  const placed: { x: number; z: number; rad: number }[] = [];
+  let prevNode = gateN[gi];
+  const len = Math.max(48, R * 0.75);
+  for (let t = RW + 9; t < RW + len; t += 9) {
+    const [nx, nz] = [cx + dir[0] * t, cz + dir[1] * t];
+    // Street graph: walkers can stroll out of the gate and along the outer town.
+    const n = info.nodes.push([nx, nz]) - 1;
+    info.edges.push([prevNode, n]);
+    prevNode = n;
+    for (const s of [-1, 1]) {
+      const off = 8.2 + r() * 1.6;
+      const x = nx + side[0] * s * off, z = nz + side[1] * s * off;
+      const wd = 6 + Math.floor(r() * 3), dp = 6 + Math.floor(r() * 2);
+      const rad = Math.hypot(wd, dp) / 2;
+      if (reserved(x, z, rad + 1) || roadDistance(x, z) < ROAD_HALF_WIDTH + rad * 0.7 || placed.some((p) => Math.hypot(p.x - x, p.z - z) < p.rad + rad)) continue;
+      const [lo, hi] = footY(x, z, rad);
+      // Too steep for a house: a stall or a cart instead, on the spot.
+      if (hi - lo > 2.6) continue;
+      placed.push({ x, z, rad });
+      const yaw = a + (s > 0 ? -Math.PI / 2 : Math.PI / 2);
+      // A stone plinth hides the slope under the floor.
+      B.add(BOX, m.trim, x, (hi + lo) / 2 - 0.6, z, 0, yaw, 0, wd + 0.6, hi - lo + 1.4, dp + 0.6);
+      const floors = def.style === 'victorian' || def.style === 'baronial' ? 2 : 1 + (r() < 0.4 ? 1 : 0);
+      house(B, k, m, def.style, x, z, yaw, wd, dp, floors, false, '', info, r, solid, hi + 0.1);
+      k.avoid.push([x, z, rad + 1.5]);
+    }
+    // A market stall or hay cart by the road every other step.
+    const ss = r() < 0.5 ? -1 : 1;
+    const [px, pz] = [nx + side[0] * ss * 4.6, nz + side[1] * ss * 4.6];
+    if (!reserved(px, pz, 2) && roadDistance(px, pz) > ROAD_HALF_WIDTH + 1) {
+      const py = terrainHeight(px, pz);
+      if ((t / 9) % 2 < 1) {
+        stall(B, m, px, pz, a + (ss > 0 ? -Math.PI / 2 : Math.PI / 2), py, r() < 0.5 ? m.cloth : m.cloth2);
+        info.spots.push({ x: px, z: pz, yaw: a + (ss > 0 ? -Math.PI / 2 : Math.PI / 2), kind: 'stall' });
+      } else {
+        hayCart(B, m, px, pz, a, py);
+        info.hay.push(new THREE.Vector3(px, py + 1.6, pz));
+      }
+      k.colliders.add({ kind: 'box', x: px, z: pz, hx: 1.3, hz: 1.7, yaw: a, y0: py - 1, y1: py + 2.2 });
+      k.avoid.push([px, pz, 2.5]);
+    }
+  }
 }
 
 const withY = (p: [number, number], y: number): [number, number, number] => [p[0], y, p[1]];

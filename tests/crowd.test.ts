@@ -11,7 +11,11 @@ describe('background crowds (G1)', () => {
     expect(crowdSize(1, 'high')).toBe(CROWD.base);
     expect(crowdSize(0, 'ultra')).toBe(0);
     expect(crowdSize(1, 'low')).toBeLessThan(crowdSize(1, 'high'));
-    expect(crowdSize(5, 'ultra')).toBe(CROWD.max);
+    expect(crowdSize(5, 'ultra', 100)).toBe(CROWD.max);
+    // Bigger cities (H6) get more walkers, by area.
+    expect(crowdSize(1, 'high', 62)).toBe(CROWD.base);
+    expect(crowdSize(1, 'high', 100)).toBeGreaterThan(crowdSize(1, 'high', 76));
+    expect(crowdSize(1, 'high', 76)).toBeGreaterThan(crowdSize(1, 'high', 62));
   });
 
   it('walks along a street to the next node and turns onto another', () => {

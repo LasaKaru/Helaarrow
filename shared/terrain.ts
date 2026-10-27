@@ -305,18 +305,18 @@ export interface CityDef {
 }
 export const CITY_BLEND = 28;
 export const CITIES: Record<ZoneId, CityDef> = {
-  [ZoneId.Meadows]: { key: 'ravensmoor', name: 'Ravensmoor', style: 'tudor', x: 220, z: -205, r: 62 },
-  [ZoneId.Lanka]: { key: 'galle', name: 'Galle Fort', style: 'colonial', x: -255, z: -250, r: 64 },
-  [ZoneId.Wonders]: { key: 'kingsbridge', name: 'Kingsbridge', style: 'victorian', x: -200, z: 330, r: 64 },
-  [ZoneId.Highlands]: { key: 'dunmarrow', name: 'Dunmarrow', style: 'baronial', x: 255, z: 250, r: 62 },
-  [ZoneId.Yamato]: { key: 'kyohana', name: 'Kyōhana', style: 'edo', x: 270, z: -270, r: 64 },
-  [ZoneId.Joseon]: { key: 'hanyang', name: 'Hanyang', style: 'hanok', x: -250, z: -280, r: 64 },
-  [ZoneId.Anuradhapura]: { key: 'vijithapura', name: 'Vijithapura', style: 'sinhala', x: 270, z: 260, r: 62 },
-  [ZoneId.SilkRoad]: { key: 'marakanda', name: 'Marakanda', style: 'oasis', x: 280, z: -250, r: 62 },
-  [ZoneId.Angkor]: { key: 'yasodharapura', name: 'Yasodharapura', style: 'khmer', x: -270, z: -250, r: 62 },
-  [ZoneId.Himalaya]: { key: 'dzongkhar', name: 'Dzongkhar', style: 'dzong', x: -270, z: -260, r: 62 },
-  [ZoneId.Margin]: { key: 'marginalia', name: 'Marginalia', style: 'sketch', x: 270, z: -270, r: 62 },
-  [ZoneId.Bagan]: { key: 'arimaddana', name: 'Arimaddana', style: 'burmese', x: 270, z: -250, r: 62 },
+  [ZoneId.Meadows]: { key: 'ravensmoor', name: 'Ravensmoor', style: 'tudor', x: 220, z: -205, r: 100 },
+  [ZoneId.Lanka]: { key: 'galle', name: 'Galle Fort', style: 'colonial', x: -255, z: -250, r: 66 },
+  [ZoneId.Wonders]: { key: 'kingsbridge', name: 'Kingsbridge', style: 'victorian', x: -200, z: 330, r: 66 },
+  [ZoneId.Highlands]: { key: 'dunmarrow', name: 'Dunmarrow', style: 'baronial', x: 255, z: 250, r: 84 },
+  [ZoneId.Yamato]: { key: 'kyohana', name: 'Kyōhana', style: 'edo', x: 270, z: -270, r: 70 },
+  [ZoneId.Joseon]: { key: 'hanyang', name: 'Hanyang', style: 'hanok', x: -250, z: -280, r: 76 },
+  [ZoneId.Anuradhapura]: { key: 'vijithapura', name: 'Vijithapura', style: 'sinhala', x: 270, z: 260, r: 76 },
+  [ZoneId.SilkRoad]: { key: 'marakanda', name: 'Marakanda', style: 'oasis', x: 280, z: -250, r: 76 },
+  [ZoneId.Angkor]: { key: 'yasodharapura', name: 'Yasodharapura', style: 'khmer', x: -270, z: -250, r: 84 },
+  [ZoneId.Himalaya]: { key: 'dzongkhar', name: 'Dzongkhar', style: 'dzong', x: -270, z: -260, r: 76 },
+  [ZoneId.Margin]: { key: 'marginalia', name: 'Marginalia', style: 'sketch', x: 270, z: -270, r: 70 },
+  [ZoneId.Bagan]: { key: 'arimaddana', name: 'Arimaddana', style: 'burmese', x: 270, z: -250, r: 84 },
 };
 
 // --- Villages (README §12.8): small flat sites outside the walls -----------------------------------
