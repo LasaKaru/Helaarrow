@@ -5,7 +5,7 @@
 //   xvfb-run -a npm run test:desktop          # Linux without a display
 //
 // ELECTRON_PATH=<electron binary> overrides the one in desktop/node_modules.
-// Checks: the window and bridge, a game started and saved, Alt+Enter, a
+// Checks: the window and bridge, the auto-updater's bridge (I2), a game started and saved, Alt+Enter, a
 // second copy handing over, recovery from a crashed page (with the Safe Mode
 // offer), the log and launch state, saves kept across a restart, and saves
 // restored from the shell's copy when the usual port is taken.
@@ -22,7 +22,8 @@ const appDir = path.join(root, 'desktop');
 const require = createRequire(path.join(appDir, 'package.json'));
 const exe = process.env.ELECTRON_PATH || require('electron');
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'helarrow-smoke-'));
-const env = { ...process.env, HELARROW_USER_DATA: userData, HELARROW_NO_STEAM: '1' };
+// HELARROW_TEST: the shell logs instead of opening dialogs (nobody can click them on CI).
+const env = { ...process.env, HELARROW_USER_DATA: userData, HELARROW_NO_STEAM: '1', HELARROW_TEST: '1' };
 // Software GL keeps it running on CI machines without a GPU; root on Linux needs --no-sandbox.
 const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', appDir];
 
@@ -32,9 +33,37 @@ const check = (name, ok, detail = '') => {
   if (!ok) failed++;
 };
 
+// Never hang (I1): each step has a time limit, and a watchdog ends the run and says where it stuck.
+let current = 'start';
+let openApp = null;
+const step = (label) => {
+  current = label;
+  console.log(`… ${label}`);
+};
+const within = (promise, ms, label) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error(`timed out after ${ms / 1000} s: ${label}`)), ms).unref()),
+]);
+const watchdog = setTimeout(() => {
+  console.log(`✗ the desktop test hung at: ${current}`);
+  try { openApp?.process().kill(); } catch { /* already gone */ }
+  process.exit(1);
+}, Number(process.env.SMOKE_TIMEOUT_MS || 15 * 60_000));
+watchdog.unref();
+/** Close the app, killing it if it does not quit in time. */
+async function close(app) {
+  await within(app.close(), 30_000, 'closing the app').catch((e) => {
+    console.log(`  ${e.message}: killing it`);
+    try { app.process().kill(); } catch { /* already gone */ }
+  });
+  openApp = null;
+}
+
 async function launch() {
+  step('launching the app');
   const app = await electron.launch({ executablePath: exe, args, env, timeout: 120_000 });
-  const page = await app.firstWindow();
+  openApp = app;
+  const page = await within(app.firstWindow(), 120_000, 'the first window');
   page.setDefaultTimeout(300_000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -42,14 +71,25 @@ async function launch() {
   return { app, page, errors };
 }
 const win = (app, fn, arg) => app.evaluate(({ BrowserWindow }, [f, a]) => new Function('w', 'a', `return (${f})(w, a)`)(BrowserWindow.getAllWindows()[0], a), [fn.toString(), arg]);
-const js = (app, code) => app.evaluate(({ BrowserWindow }, c) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(c), code);
+// A crashed page may never answer: give up after 10 s.
+const js = (app, code) => within(app.evaluate(({ BrowserWindow }, c) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(c), code), 10_000, 'page script');
 
 let { app, page, errors } = await launch();
 const w0 = await win(app, (w) => ({ title: w.getTitle(), visible: w.isVisible() }));
 check('window opens', w0.title === 'HELARROW' && w0.visible, JSON.stringify(w0));
 const bridge = await page.evaluate(async () => ({ platform: window.helarrowNative?.platform, info: await window.helarrowNative?.info?.() }));
 check('desktop bridge', bridge.platform === 'desktop' && !!bridge.info, `${bridge.info?.os} · Electron ${bridge.info?.electron}`);
+const upd = await page.evaluate(async () => {
+  for (let i = 0; i < 40; i++) {
+    const s = await window.helarrowNative?.updates?.status();
+    if (s) return s;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return null;
+});
+check('auto-updater bridge (off when not installed)', upd?.state === 'off' && upd.reason === 'dev', JSON.stringify(upd));
 
+step('starting a game and saving');
 const play = await page.evaluate(async () => {
   const g = window.helarrow;
   localStorage.setItem('helarrow.tutorialDone.v1', '1');
@@ -70,6 +110,7 @@ const altEnter = () => win(app, (w) => {
   w.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Enter', modifiers: ['alt'] });
   w.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Enter', modifiers: ['alt'] });
 });
+step('Alt+Enter');
 await altEnter();
 await page.waitForTimeout(1200);
 const fsOn = await win(app, (w) => w.isFullScreen());
@@ -77,9 +118,11 @@ await altEnter();
 await page.waitForTimeout(1200);
 check('Alt+Enter toggles fullscreen', fsOn && !(await win(app, (w) => w.isFullScreen())));
 
+step('a second copy');
 const second = spawnSync(exe, args, { env, timeout: 60_000 });
 check('a second copy hands over and exits', second.status === 0 && !(await win(app, (w) => w.isDestroyed())));
 
+step('crashing the page');
 await win(app, (w) => w.webContents.forcefullyCrashRenderer());
 let ready = false;
 for (let i = 0; i < 240 && !ready; i++) {
@@ -87,10 +130,10 @@ for (let i = 0; i < 240 && !ready; i++) {
   ready = await js(app, 'window.helarrow !== undefined').catch(() => false);
 }
 await new Promise((r) => setTimeout(r, 1500));
-const after = await js(app, '({ choice: window.helarrow.guard.choice, offer: !!document.querySelector(".recovery") })');
+const after = await js(app, '({ choice: window.helarrow.guard.choice, offer: !!document.querySelector(".recovery") })').catch((e) => ({ error: e.message }));
 check('crashed page reloads and offers Safe Mode', ready && after.choice === 'offer-safe' && after.offer, JSON.stringify(after));
-await js(app, 'document.querySelectorAll(".recovery button")[1]?.click()');
-await app.close();
+await js(app, 'document.querySelectorAll(".recovery button")[1]?.click()').catch(() => {});
+await close(app);
 
 const launchFile = path.join(userData, 'launch.json');
 const state = JSON.parse(fs.readFileSync(launchFile, 'utf8'));
@@ -100,14 +143,14 @@ check('log file and launch state written', fs.existsSync(path.join(userData, 'lo
 const re = await page.evaluate(() => ({ slot0: !!localStorage.getItem('helarrow.save.v1.slot0'), choice: window.helarrow.guard.choice }));
 check('saves kept after a restart, clean start', re.slot0 && re.choice === 'normal', JSON.stringify(re));
 const errors1 = errors;
-await app.close();
+await close(app);
 
 state.port += 7;
 fs.writeFileSync(launchFile, JSON.stringify(state));
 ({ app, page, errors } = await launch());
 const moved = await page.evaluate(() => ({ port: location.port, slot0: !!localStorage.getItem('helarrow.save.v1.slot0') }));
 check('saves restored when the port changes', moved.slot0 && Number(moved.port) === state.port, JSON.stringify(moved));
-await app.close();
+await close(app);
 
 const all = [...errors1, ...errors];
 check('no page errors', all.length === 0, all.slice(0, 3).join(' | '));

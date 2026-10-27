@@ -58,6 +58,7 @@ jobs:
         run: npm run qa:windows
 
       - name: Desktop smoke test (real Electron)
+        timeout-minutes: 20
         run: npm run test:desktop
 
       # Signing (I3, docs/SIGNING.md): the mode is the repository variable HELARROW_SIGN

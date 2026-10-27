@@ -132,6 +132,9 @@ desktop/                Electron shell (main/preload), embedded server, optional
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+desktop/updater.cjs         Auto-updater (I2): electron-updater over GitHub Releases, off in dev, under Steam and in
+                            portable/unpacked builds; status to the page over IPC (updates:*), install on restart
+shared/changelog.ts         What's new notes per version, compareVersions, newSince (I2)
 build-windows.bat           Builds the signed Windows installer on a PC (I3): npm ci, desktop:prepare, desktop/build/dist.cjs
 desktop/build/sign.cjs      Code-signing hook for electron-builder (win.signtoolOptions.sign) and CLI: off | azure | store |
                             pfx | command, from the environment or desktop/signing.env (I3) — docs/SIGNING.md
@@ -380,6 +383,7 @@ src/
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
     edition.ts          DEMO flag (VITE_DEMO=1, `npm run build:demo`)
+    Updates.ts          Desktop updater bridge, status lines for Settings › Updates, What's new after an update (I2)
     CrashGuard.ts       Crash guard (H2): guarded background systems, frame-loop recovery screen, WebGL context loss,
                         unclean-exit detection and Safe Mode (session flag, settings held back from saving)
     CloudSaves.ts       Steam Cloud save sync (push after save; at boot, the side that changed wins and conflicts go to the conflict screen, G29; tombstones)

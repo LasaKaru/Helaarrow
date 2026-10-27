@@ -1,0 +1,54 @@
+/**
+ * What's new (I2): the player-facing notes for each version, newest first.
+ * The desktop build shows the entries newer than the version last played
+ * after an update (and the browser build after a new deploy); the title
+ * screen's What's new button shows them all. Add an entry with each release.
+ */
+export interface ChangelogEntry {
+  version: string;
+  /** Release date (YYYY-MM-DD). */
+  date: string;
+  title: string;
+  items: string[];
+}
+
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: '0.7.0',
+    date: '2026-10-27',
+    title: 'Levels, a fuller world and a safer game',
+    items: [
+      'The story is now 45 levels with checkpoints, star ratings and a level map',
+      'Every level hides an ink seal, and a daily streak pays a reward each day',
+      'Bigger secret cities, and countryside between them: farms, ruins, camps, shrines and forests',
+      'The game recovers from errors, lowers graphics by itself when it runs slowly, and gets you unstuck',
+      'Settings › Troubleshooting: fix lag, reset graphics, Safe Mode, check saves and copy diagnostics',
+      'The desktop game updates itself: updates download in the background and install when you restart',
+      'HelaO2 presents: the studio card, credits and a signed Windows installer',
+    ],
+  },
+];
+
+/** Compare two versions ("1.2.3", "1.3.0-beta.2"): negative when a is older. */
+export function compareVersions(a: string, b: string): number {
+  const parse = (v: string): { nums: number[]; pre: string | null } => {
+    const [main, ...rest] = String(v).trim().replace(/^v/, '').split('-');
+    return { nums: main.split('.').map((n) => Number.parseInt(n, 10) || 0), pre: rest.length ? rest.join('-') : null };
+  };
+  const x = parse(a), y = parse(b);
+  for (let i = 0; i < 3; i++) {
+    const d = (x.nums[i] ?? 0) - (y.nums[i] ?? 0);
+    if (d) return d;
+  }
+  // A pre-release comes before its release: 1.0.0-beta < 1.0.0.
+  if (x.pre === y.pre) return 0;
+  if (x.pre === null) return 1;
+  if (y.pre === null) return -1;
+  return x.pre.localeCompare(y.pre, undefined, { numeric: true });
+}
+
+/** Entries newer than `last` up to and including `current`; none on a first run (no `last`). */
+export function newSince(last: string | null, current: string, log: readonly ChangelogEntry[] = CHANGELOG): ChangelogEntry[] {
+  if (!last || compareVersions(current, last) <= 0) return [];
+  return log.filter((e) => compareVersions(e.version, last) > 0 && compareVersions(e.version, current) <= 0);
+}

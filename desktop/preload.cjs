@@ -20,4 +20,17 @@ contextBridge.exposeInMainWorld('helarrowNative', {
   // Fire-and-forget so it still reaches the shell while the page is closing.
   storeWrite: (data) => ipcRenderer.send('store:write', data),
   info: () => ipcRenderer.invoke('app:info'),
+  // Auto-updates (I2).
+  updates: {
+    status: () => ipcRenderer.invoke('updates:status'),
+    check: () => ipcRenderer.invoke('updates:check'),
+    download: () => ipcRenderer.invoke('updates:download'),
+    install: () => ipcRenderer.invoke('updates:install'),
+    setAuto: (on) => ipcRenderer.invoke('updates:set-auto', !!on),
+    onStatus: (cb) => {
+      const listener = (_e, status) => cb(status);
+      ipcRenderer.on('updates:status', listener);
+      return () => ipcRenderer.removeListener('updates:status', listener);
+    },
+  },
 });

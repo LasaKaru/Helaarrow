@@ -9,13 +9,18 @@
  * from a crashed or frozen page and from GPU process crashes, Safe Mode
  * (`--safe-mode` or after repeated crashes), and no screen sleep while a
  * controller is the only input.
+ *
+ * I2: updates itself from GitHub Releases (updater.cjs).
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, screen, shell } = require('electron');
 const steam = require('./steam.cjs');
+const { updateMode, createUpdater } = require('./updater.cjs');
 
 const APP_ID = 'com.helarrow.game';
+// Automated runs (the desktop smoke test): log instead of opening dialogs nobody can click.
+const UNATTENDED = process.env.HELARROW_TEST === '1';
 
 // A separate data folder (portable installs, automated tests): HELARROW_USER_DATA=<folder>.
 if (process.env.HELARROW_USER_DATA) app.setPath('userData', path.resolve(process.env.HELARROW_USER_DATA));
@@ -90,6 +95,8 @@ function start() {
   let hangTimer = null;
   /** We crashed the frozen page ourselves to reload it: not a crash to count. */
   let expectGone = false;
+  /** Auto-updater (I2), made once the window is up. */
+  let updater = null;
 
   process.on('uncaughtException', (e) => log('main process error', e));
   process.on('unhandledRejection', (e) => log('main process rejection', e));
@@ -136,7 +143,7 @@ function start() {
     const now = Date.now();
     crashes.push(now);
     while (crashes.length && crashes[0] < now - 120_000) crashes.shift();
-    if (crashes.length < 3) {
+    if (crashes.length < 3 || UNATTENDED) {
       // The page notices the unclean end itself and offers Safe Mode.
       win.loadURL(pageUrl(safeMode)).catch((e) => log('reload failed', e));
       return;
@@ -165,6 +172,7 @@ function start() {
     // Zone builds can block for a few seconds on slow PCs: only ask after 12 s.
     hangTimer = setTimeout(async () => {
       if (!win || win.isDestroyed()) return;
+      if (UNATTENDED) return log('page still unresponsive after 12 s (no dialog: unattended run)');
       const { response } = await dialog.showMessageBox(win, {
         type: 'warning',
         title: 'HELARROW',
@@ -257,6 +265,32 @@ function start() {
     });
     await win.loadURL(pageUrl(safeMode));
     updateSleepBlock();
+    initUpdater();
+  }
+
+  /** Updates from GitHub Releases (I2): off in development, under Steam and in unpacked builds. */
+  function initUpdater() {
+    let mode = updateMode({ packaged: app.isPackaged, platform: process.platform, env: process.env, resourcesPath: process.resourcesPath, steam: steam.active });
+    let autoUpdater = null;
+    if (mode === 'on') {
+      try {
+        ({ autoUpdater } = require('electron-updater'));
+      } catch (e) {
+        log('electron-updater unavailable', e);
+        mode = 'missing';
+      }
+    }
+    updater = createUpdater({
+      autoUpdater,
+      mode,
+      log,
+      version: app.getVersion(),
+      auto: launch.autoUpdate !== false,
+      send: (status) => {
+        if (win && !win.isDestroyed()) win.webContents.send('updates:status', status);
+      },
+    });
+    updater.start();
   }
 
   ipcMain.handle('steam:active', () => steam.active);
@@ -303,6 +337,16 @@ function start() {
     } catch (e) {
       log('could not write the storage mirror', e);
     }
+  });
+  // Updates (I2): status, a check the player asked for, automatic downloads on/off, restart to install.
+  ipcMain.handle('updates:status', () => (updater ? updater.status : null));
+  ipcMain.handle('updates:check', () => (updater ? updater.check(true) : null));
+  ipcMain.handle('updates:download', () => (updater ? updater.download() : null));
+  ipcMain.handle('updates:install', () => (updater ? updater.install() : false));
+  ipcMain.handle('updates:set-auto', (_e, on) => {
+    launch.autoUpdate = !!on;
+    writeState();
+    return updater ? updater.setAuto(!!on) : null;
   });
   // Troubleshooting (H5): the log folder, and what the shell knows for diagnostics.
   ipcMain.handle('app:open-logs', () => shell.openPath(logDir));

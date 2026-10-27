@@ -7,6 +7,8 @@ import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
 import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
 import { DEMO } from '../platform/edition';
+import { updateLine, type UpdateStatus } from '../platform/Updates';
+import { CHANGELOG, type ChangelogEntry } from '../../shared/changelog';
 import { demoAllows } from '../../shared/demo';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
@@ -105,6 +107,18 @@ export interface MenuActions {
   levelMap?(): LevelMapView;
   /** The daily streak line for the title screen (H10). */
   streak?(): string | null;
+  /** Desktop auto-updates (I2); absent in the browser. */
+  updates?: UpdateActions;
+}
+
+/** Settings › Updates and the title's "update ready" banner (I2). */
+export interface UpdateActions {
+  status(): UpdateStatus | null;
+  check(): void;
+  download(): void;
+  /** Save, close and install the downloaded update. */
+  install(): void;
+  setAuto(on: boolean): void;
 }
 
 /** One row of the level map, and the map's totals (H9). */
@@ -144,7 +158,7 @@ export interface TroubleActions {
   openLogs: (() => void) | null;
 }
 
-type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'levels' | 'end' | 'none';
+type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'whatsnew' | 'levels' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -158,6 +172,11 @@ export class Menu {
   private status: HTMLDivElement | null = null;
   inGame = false;
   tutorialActive = false;
+  /** What's new: the notes to show, and whether they arrived with an update (I2). */
+  private news: { entries: readonly ChangelogEntry[]; updated: boolean; back: Screen } = { entries: CHANGELOG, updated: false, back: 'title' };
+  /** Live update status, and the elements that show it. */
+  private update: UpdateStatus | null = null;
+  private updateEls: { line?: HTMLElement; banner?: HTMLElement; actions?: HTMLElement } = {};
 
   constructor(parent: HTMLElement, private readonly settings: Settings, private readonly input: Input, private readonly actions: MenuActions) {
     this.root = h('div', { class: 'menu' });
@@ -190,6 +209,7 @@ export class Menu {
       controls: () => this.controls(),
       pause: () => this.pause(),
       credits: () => this.credits(),
+      whatsnew: () => this.whatsNewScreen(),
       levels: () => this.levelsScreen(),
       end: () => h('div'),
       inventory: () => h('div'),
@@ -278,6 +298,7 @@ export class Menu {
         DEMO ? h('div', { class: 'demo-tag', text: 'Demo' }) : null,
         h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' }),
         (() => { const s = this.actions.streak?.(); return s ? h('p', { class: 'streak-line', text: s }) : null; })()),
+      this.updateBanner(),
       h('div', { class: 'stack' },
         ...(() => {
           const latest = this.actions.slots().filter((s): s is SlotSummary => !!s).sort((a, b) => b.updated - a.updated)[0];
@@ -296,6 +317,7 @@ export class Menu {
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
+        this.button("What's new", () => this.showWhatsNew(CHANGELOG, false), 'ghost'),
         this.button('Credits', () => this.show('credits'), 'ghost'),
         this.actions.quitApp ? this.button('Quit to desktop', () => this.actions.quitApp?.(), 'ghost') : null,
       ),
@@ -770,6 +792,7 @@ export class Menu {
           toggle('Spoken voice lines', 'voices'),
           toggle('Adaptive soundtrack', 'adaptiveMusic')),
         h('div', {},
+          this.updatesBlock(),
           this.troubleshooting(),
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
@@ -999,6 +1022,78 @@ export class Menu {
         h('div', { class: 'lvl-row' }, ...v.rows.filter((r) => r.act === a).map(card)))),
       h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best. ✦ Each level also hides an ink seal somewhere in its land — some sit on rock tops.' }),
       h('div', { class: 'stack row-end' }, back));
+  }
+
+  /** Show What's new: every version, or the ones an update just brought (I2). */
+  showWhatsNew(entries: readonly ChangelogEntry[], updated: boolean, back: Screen = 'title'): void {
+    this.news = { entries: entries.length ? entries : CHANGELOG, updated, back };
+    this.show('whatsnew');
+  }
+
+  private whatsNewScreen(): HTMLElement {
+    const { entries, updated, back } = this.news;
+    return h('div', { class: 'panel whatsnew' },
+      h('h2', { text: updated ? `Updated to version ${entries[0].version}` : "What's new" }),
+      ...entries.map((e) => h('section', { class: 'news-entry' },
+        h('h3', {}, h('span', { text: `Version ${e.version}` }), h('small', { text: ` · ${e.date}` })),
+        h('p', { class: 'lead', text: e.title }),
+        h('ul', {}, ...e.items.map((item) => h('li', { text: item }))))),
+      h('div', { class: 'stack row-end' }, this.button(updated ? 'Play' : 'Back', () => this.show(back), updated ? 'primary' : '')));
+  }
+
+  /** The updater's status changed (I2): refresh what is on screen without rebuilding it. */
+  onUpdateStatus(status: UpdateStatus | null): void {
+    this.update = status;
+    if (this.updateEls.line?.isConnected) this.updateEls.line.textContent = t(updateLine(status));
+    if (this.updateEls.actions?.isConnected) this.fillUpdateActions(this.updateEls.actions);
+    const banner = this.updateEls.banner;
+    if (banner?.isConnected) banner.replaceWith(this.updateBanner() ?? h('span'));
+    else if (this.screen === 'title' && status?.state === 'ready') this.root.querySelector('.stack')?.before(this.updateBanner() ?? h('span'));
+  }
+
+  /** Title screen: a downloaded update and a restart button. */
+  private updateBanner(): HTMLElement | null {
+    const u = this.update;
+    if (!this.actions.updates || u?.state !== 'ready') return null;
+    const el = h('div', { class: 'update-ready' },
+      h('span', { text: `⬆ ${t(`Version ${u.version} is ready: restart to update`)}` }),
+      this.button('Restart to update', () => this.actions.updates?.install(), 'primary'));
+    this.updateEls.banner = el;
+    return el;
+  }
+
+  /** Settings › Updates (desktop only). */
+  private updatesBlock(): HTMLElement | null {
+    const up = this.actions.updates;
+    if (!up) return null;
+    const status = up.status();
+    this.update = status;
+    const auto = h('input', { type: 'checkbox' }) as HTMLInputElement;
+    auto.checked = status?.auto !== false;
+    auto.disabled = !status || status.state === 'off';
+    auto.addEventListener('change', () => up.setAuto(auto.checked));
+    const line = h('p', { class: 'small update-line', text: t(updateLine(status)) });
+    const actions = h('div', { class: 'row wrap' });
+    this.updateEls.line = line;
+    this.updateEls.actions = actions;
+    this.fillUpdateActions(actions);
+    return h('div', { class: 'updates' },
+      h('h3', { text: 'Updates' }),
+      line,
+      h('label', { class: 'row check' }, auto, h('span', { text: 'Download updates automatically' })),
+      actions);
+  }
+
+  private fillUpdateActions(box: HTMLElement): void {
+    const up = this.actions.updates;
+    const st = this.update?.state;
+    box.innerHTML = '';
+    if (!up || !st || st === 'off') return;
+    if (st === 'ready') box.append(this.button('Restart to update', () => up.install(), 'primary'));
+    else if (st === 'available') box.append(this.button('Download update', () => up.download()));
+    else box.append(this.button('Check for updates', () => up.check(), 'ghost'));
+    box.append(this.button("What's new", () => this.showWhatsNew(CHANGELOG, false, 'settings'), 'ghost'));
+    translateTree(box);
   }
 
   /** Who made the game (H1). */

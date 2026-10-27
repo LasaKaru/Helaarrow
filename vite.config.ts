@@ -8,7 +8,8 @@ const version = (JSON.parse(readFileSync(new URL('./package.json', import.meta.u
 // to same-origin `/ws`, exactly like in production.
 export default defineConfig({
   // Build id for error reports (README §22).
-  define: { __BUILD__: JSON.stringify(`${version}+${new Date().toISOString().slice(0, 10)}`) },
+  // __VERSION__: the release version for the updater's What's new screen (I2).
+  define: { __BUILD__: JSON.stringify(`${version}+${new Date().toISOString().slice(0, 10)}`), __VERSION__: JSON.stringify(version) },
   server: {
     port: 5173,
     host: true,

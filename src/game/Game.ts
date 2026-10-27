@@ -128,6 +128,7 @@ import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
 import { native } from '../platform/Native';
+import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -2036,6 +2037,17 @@ export class Game implements GameContext {
       quitApp: native() ? () => void native()!.quit() : null,
       errorReport: () => this.telemetry.report(),
       trouble: this.troubleActions(),
+      updates: updateBridge() ? {
+        status: () => this.updateStatus,
+        check: () => void updateBridge()?.check(),
+        download: () => void updateBridge()?.download(),
+        install: () => {
+          // Save first: the installer closes the game.
+          if (this.state === 'playing' || this.state === 'paused') this.saveNow();
+          void updateBridge()?.install();
+        },
+        setAuto: (on) => void updateBridge()?.setAuto(on),
+      } : undefined,
       levelMap: () => this.levelMap(),
       resetTelemetryId: () => this.telemetry.resetId(),
       stream: (channel) => {
@@ -2135,6 +2147,9 @@ export class Game implements GameContext {
     if (mapLink && /^[a-z0-9]{1,12}$/.test(mapLink)) window.setTimeout(() => void this.editor.fetchMap(mapLink, true), 300);
     const invite = new URLSearchParams(location.search).get('join');
     const resume = CrashGuard.takeResume();
+    // What's new after an update (I2): remember the version now, show the notes over the title once.
+    const news = whatsNewOnStart();
+    this.setupUpdates();
     if (resume !== null && readSlot(resume)) {
       // Back from a recovery restart (H2): straight into the saved game.
       this.attract.start();
@@ -2144,8 +2159,25 @@ export class Game implements GameContext {
       this.attract.start();
       window.setTimeout(() => this.connect(invite.toUpperCase(), 'campaign', this.zone.id), 300);
     } else if (!introSeen() && !new URLSearchParams(location.search).has('nointro')) this.playIntro();
-    else this.attract.start();
+    else {
+      this.attract.start();
+      if (news.length) this.menu.showWhatsNew(news, true);
+    }
     this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  /** Desktop auto-updates (I2): follow the shell's updater and say when a new version is ready. */
+  private setupUpdates(): void {
+    const bridge = updateBridge();
+    if (!bridge) return;
+    const apply = (status: UpdateStatus | null): void => {
+      const was = this.updateStatus?.state;
+      this.updateStatus = status;
+      this.menu.onUpdateStatus(status);
+      if (status?.state === 'ready' && was !== 'ready' && this.state !== 'title') this.hud.toast(`⬆ ${t(`Version ${status.version} is ready: restart to update`)}`);
+    };
+    bridge.onStatus(apply);
+    void bridge.status().then(apply, () => {});
   }
 
   /** Play the cinematic intro (first visit, or "Watch intro" on the title screen). */
@@ -3616,6 +3648,8 @@ export class Game implements GameContext {
   private featuresSeen: Set<Feature> | null = null;
 
   private saveConflicts: SaveConflict[] = [];
+  /** The desktop updater's last status (I2). */
+  private updateStatus: UpdateStatus | null = null;
 
   /** What the conflict screen shows of each copy (G29). */
   private conflictView(c: SaveConflict): SaveConflictView {
