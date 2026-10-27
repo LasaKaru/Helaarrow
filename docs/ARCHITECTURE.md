@@ -372,6 +372,7 @@ src/
     SkillsPanel.ts, ChallengesPanel.ts, CodexPanel.ts, BoonPicker.ts
     MapView.ts          Minimap, compass, full world map
     LoadingScreen.ts    Ink progress + tips
+    brand.ts            HelaO2 studio logo, "presents" card and corner mark (H1); files in public/brand/
     SigilOverlay.ts     Brush Sigil drawing overlay
     Social.ts           Chat log + input, emote/ping wheel, world-space ping markers
     Cinematic.ts        Letterbox, captions, paper fades, title slam

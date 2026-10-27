@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { studioPresents } from './brand';
 
 /**
  * Film-style overlay for the intro: letterbox bars, story captions, paper
@@ -10,6 +11,7 @@ export class CinematicOverlay {
   private readonly title: HTMLDivElement;
   private readonly fadeEl: HTMLDivElement;
   private readonly skip: HTMLDivElement;
+  private readonly studioEl: HTMLElement;
   private captionText = '';
   private readonly line: HTMLDivElement;
   private readonly lineName: HTMLSpanElement;
@@ -28,10 +30,11 @@ export class CinematicOverlay {
       h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' }));
     this.fadeEl = h('div', { class: 'cine-fade' });
     this.skip = h('div', { class: 'cine-skip', text: 'Press any key to skip' });
+    this.studioEl = h('div', { class: 'cine-studio' }, studioPresents());
     this.root = h('div', { class: 'cine hidden' },
       h('div', { class: 'cine-bar top' }),
       h('div', { class: 'cine-bar bottom' }),
-      this.caption, this.line, this.title, this.skip, this.fadeEl);
+      this.caption, this.line, this.title, this.fadeEl, this.studioEl, this.skip);
     parent.append(this.root);
   }
 
@@ -44,7 +47,13 @@ export class CinematicOverlay {
       this.setLine('', '', 0);
       this.title.classList.remove('slam');
       this.skip.classList.remove('visible');
+      this.studio(false);
     }
+  }
+
+  /** The "HelaO2 presents" card that opens the intro (H1). */
+  studio(on: boolean): void {
+    this.studioEl.classList.toggle('visible', on);
   }
 
   /** Paper-white fade, 0 = clear, 1 = solid. Stays usable while the overlay is hidden. */

@@ -2,6 +2,7 @@
   "name": "helarrow-desktop",
   "version": "1.0.0",
   "private": true,
+  "author": "HelaO2",
   "description": "HELARROW desktop build (Electron) with optional Steamworks",
   "main": "main.cjs",
   "scripts": {
@@ -18,11 +19,12 @@
   "build": {
     "appId": "com.helarrow.game",
     "productName": "HELARROW",
+    "copyright": "Copyright © 2026 HelaO2",
     "files": ["main.cjs", "preload.cjs", "steam.cjs", "app-server.cjs", "web/**/*"],
     "extraFiles": [{ "from": "steam_appid.txt", "to": "steam_appid.txt" }],
     "asarUnpack": ["node_modules/steamworks.js/**"],
     "directories": { "output": "dist" },
-    "win": { "target": ["nsis", "dir"] },
+    "win": { "target": ["nsis", "dir"], "legalTrademarks": "HELARROW is a trademark of HelaO2" },
     "mac": { "target": ["dmg"], "category": "public.app-category.games" },
     "linux": { "target": ["AppImage", "dir"], "category": "Game" }
   }

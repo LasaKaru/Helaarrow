@@ -35,6 +35,34 @@ html, body {
 .boot-logo { font-family: var(--brush); font-size: clamp(48px, 10vw, 120px); letter-spacing: 0.06em; }
 .boot-sub { font-family: var(--hand); opacity: 0.7; }
 
+/* ---------- Studio brand (H1) ---------- */
+.studio-logo { display: block; height: auto; user-select: none; }
+.studio-presents { display: grid; justify-items: center; gap: 2px; }
+.studio-presents .studio-logo { width: clamp(150px, 20vw, 280px); }
+.studio-presents span { font-family: var(--hand); font-size: clamp(14px, 1.6vw, 20px); letter-spacing: 0.32em; text-transform: lowercase; opacity: 0.8; }
+.boot-studio { margin-bottom: clamp(10px, 2vh, 22px); animation: studio-in 0.9s ease both; }
+.studio-mark { display: flex; align-items: center; gap: 8px; font-family: var(--hand); font-size: 12px; opacity: 0.78; }
+.studio-mark .studio-logo { width: 96px; }
+.title-studio { justify-items: start; margin-bottom: 4px; }
+.title-studio .studio-logo { width: clamp(120px, 13vw, 190px); }
+.title-mark { position: absolute; right: clamp(16px, 4vw, 48px); bottom: clamp(14px, 3vh, 28px); }
+.pause-wrap { display: contents; }
+.pause-mark { position: absolute; right: clamp(16px, 3vw, 36px); bottom: clamp(12px, 2.5vh, 24px); }
+.load-mark { position: absolute; right: 22px; bottom: 18px; }
+.cine-studio { position: absolute; inset: 0; display: grid; place-content: center; background: var(--paper); opacity: 0; pointer-events: none; transition: opacity 0.7s ease; }
+.cine-studio.visible { opacity: 1; }
+.cine-studio.visible .studio-presents { animation: studio-in 1.4s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.cine-studio .studio-logo { width: clamp(220px, 34vw, 520px); }
+.cine-studio span { font-size: clamp(18px, 2.4vw, 30px); }
+.cine.hidden .cine-studio { display: none; }
+.credits { max-width: 560px; }
+.credits-logo { width: min(320px, 70vw); margin: 0 auto; }
+.credit-list { display: grid; gap: 6px; margin: 12px 0; }
+.credit-line { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px dashed rgba(0, 0, 0, 0.18); padding-bottom: 4px; }
+.credit-role { opacity: 0.7; }
+@keyframes studio-in { from { opacity: 0; transform: translateY(8px) scale(0.97); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .boot-studio, .cine-studio.visible .studio-presents { animation: none; } }
+
 /* ---------- HUD ---------- */
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .hud-tl { position: absolute; top: 14px; left: 16px; width: min(300px, 40vw); display: grid; gap: 5px; }

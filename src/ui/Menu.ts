@@ -2,6 +2,7 @@ import { allFonts } from './fonts';
 import { DECK_PROFILE, FRAME_CAPS } from '../../shared/deck';
 import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
+import { STUDIO, studioLogo, studioMark, studioPresents } from './brand';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
 import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
 import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
@@ -98,7 +99,7 @@ export interface MenuActions {
   click(): void;
 }
 
-type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'end' | 'none';
+type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -143,6 +144,7 @@ export class Menu {
       settings: () => this.settingsScreen(),
       controls: () => this.controls(),
       pause: () => this.pause(),
+      credits: () => this.credits(),
       end: () => h('div'),
       inventory: () => h('div'),
       journal: () => h('div'),
@@ -220,6 +222,7 @@ export class Menu {
   private title(): HTMLElement {
     return h('div', { class: 'title-screen' },
       h('div', { class: 'brand' },
+        studioPresents('title-studio'),
         h('h1', { class: 'logo', text: 'HELARROW' }),
         DEMO ? h('div', { class: 'demo-tag', text: 'Demo' }) : null,
         h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' })),
@@ -240,9 +243,11 @@ export class Menu {
         this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
+        this.button('Credits', () => this.show('credits'), 'ghost'),
         this.actions.quitApp ? this.button('Quit to desktop', () => this.actions.quitApp?.(), 'ghost') : null,
       ),
       this.settings.telemetryAsked ? null : this.consent(),
+      studioMark('title-mark'),
       h('p', { class: 'footnote', html: 'WASD move · Mouse aim · <b>Hold LMB</b> draw, release to loose · <b>1–4</b> inks · <b>Q</b> crow · <b>E</b> plant banner' }),
     );
   }
@@ -855,7 +860,7 @@ export class Menu {
   }
 
   private pause(): HTMLElement {
-    return h('div', { class: 'panel center' },
+    return h('div', { class: 'pause-wrap' }, h('div', { class: 'panel center' },
       h('h1', { class: 'logo small', text: 'PAUSED' }),
       h('div', { class: 'stack' },
         this.button('Resume', () => this.actions.resume(), 'primary'),
@@ -875,7 +880,25 @@ export class Menu {
           void navigator.clipboard?.writeText(link).catch(() => undefined);
           this.setStatus(`Invite link copied: ${link}`);
         }) : null,
-        this.button('Leave to title', () => this.actions.quit(), 'ghost')),
-    );
+        this.button('Leave to title', () => this.actions.quit(), 'ghost'))),
+      studioMark('pause-mark'));
+  }
+
+  /** Who made the game (H1). */
+  private credits(): HTMLElement {
+    const line = (role: string, who: string): HTMLElement => h('div', { class: 'credit-line' }, h('span', { class: 'credit-role', text: role }), h('b', { text: who }));
+    return h('div', { class: 'panel center credits' },
+      studioLogo('credits-logo'),
+      h('p', { class: 'lead', text: 'presents' }),
+      h('h1', { class: 'logo small', text: 'HELARROW' }),
+      h('div', { class: 'credit-list' },
+        line('Developed by', STUDIO),
+        line('Published by', STUDIO),
+        line('Made in', 'Sri Lanka'),
+        line('Built with', 'Three.js, TypeScript, Vite and Electron'),
+        line('Fonts', 'Bangers, Permanent Marker and Noto Sans')),
+      h('p', { class: 'small', text: 'Thank you for playing. Ayubowan!' }),
+      h('p', { class: 'small', text: `© ${new Date().getFullYear()} ${STUDIO}. All rights reserved.` }),
+      h('div', { class: 'stack row-end' }, this.back('title')));
   }
 }

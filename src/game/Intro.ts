@@ -45,6 +45,8 @@ const ease = (k: number): number => k * k * (3 - 2 * k);
 const mix = (a: THREE.Vector3, b: THREE.Vector3, k: number): THREE.Vector3 => a.clone().lerp(b, ease(k));
 
 const SLAM_AT = 4.6;
+/** Seconds of the "HelaO2 presents" card before the first shot (H1). */
+const STUDIO_CARD = 3.4;
 
 const SHOTS: Shot[] = [
   {
@@ -126,6 +128,7 @@ export class Intro {
   private finished = false;
   private elapsed = 0;
   private slammed = false;
+  private studio = STUDIO_CARD;
   private readonly onKey = (e: Event): void => {
     if (e instanceof KeyboardEvent && (e.repeat || e.code === 'F12')) return;
     this.skip();
@@ -141,6 +144,8 @@ export class Intro {
     this.host.attract.stop();
     window.addEventListener('keydown', this.onKey);
     window.addEventListener('pointerdown', this.onKey);
+    this.host.overlay.studio(true);
+    // The first location loads behind the studio card.
     this.enter(0);
   }
 
@@ -192,6 +197,15 @@ export class Intro {
       o.fade(clamp(this.skipT / 0.35, 0, 1));
       if (this.skipT >= 0.4) this.finish();
       else this.placeCamera(dt);
+      return;
+    }
+
+    if (this.studio > 0) {
+      this.studio -= dt;
+      o.fade(1);
+      if (this.studio <= 0) o.studio(false);
+      this.host.music(0.15);
+      this.placeCamera(dt);
       return;
     }
 

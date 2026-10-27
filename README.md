@@ -1,5 +1,8 @@
 <div align="center">
 
+<img src="public/brand/helao2.png" width="220" alt="HelaO2" /><br/>
+<sub>HelaO2 presents</sub>
+
 # 🏹 HELARROW
 ### *Draw the line. Loose the arrow. Become the crow.*
 
@@ -319,6 +322,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 
   Until a system opens, its patrols, prints and herds stay out of the world. Each one introduces itself with a field-guide card when it opens during play. Players already past that point, those with a finished story, New Game+ or 90 minutes on the save don't see cards for things they already have. In a simulated first ten minutes of the prologue, a new player now keeps the story objective with no banners. Before, a Yaksha warband hunted them and a caravan event they didn't know about came and failed.
 - **Save conflict screen (G29):** each slot remembers the copy it last agreed on with Steam Cloud. If only this device or only the cloud has changed since, that copy wins quietly, as before. If both have (played offline on two machines), nothing is overwritten. A screen shows the two copies side by side: land, hero, story chapter, completion, play time, when each was saved, and which is newer or played longer. The player keeps this device's copy, uses the Steam Cloud copy, or keeps both, with the cloud copy moving to an empty slot. Before, the most recently saved copy always won, so a longer offline session could be lost to a short one.
+- **HelaO2 studio brand (H1):** every launch opens on "HelaO2 presents" while the game loads, and the cinematic intro starts with a HelaO2 studio card on paper before the first shot. The HelaO2 logo also appears above the HELARROW title on the title screen, in the corner of the title, pause and loading screens, and on a new **Credits** screen (developed and published by HelaO2). The desktop build and Windows installer list HelaO2 as the author and copyright holder. The logo files are `public/brand/helao2.webp` (navy) and `helao2-light.webp` (cream, for dark backgrounds).
 - **Hand-finished store art (G30):** the header, main, vertical and library capsules and the library hero are now key art, not plain landmark shots. The archer stands in the foreground at full draw, seen over the shoulder, aiming at Sigiriya, the Kyohana castle or Ruwanweli. Each frame is then finished like a painted poster: a warm paper grade, a brushed vignette and dry-brush edges, paper grain, a ragged red sun, the title outlined in ink with a red offset and the red හෙළ seal, and a torn-paper tagline strip ("Draw the line. Loose the arrow.") on the larger capsules. `npx tsx scripts/steam-assets.mjs store [ids]` re-renders all of it, or only the listed assets.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.
@@ -503,6 +507,7 @@ Code map and conventions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. Real
 > ⚠️ Before announcing, search the Steam store, the itch.io catalogue, the USPTO/WIPO/EUIPO trademark databases (class 9 and class 41), and domain and social-handle availability (`helarrow.com`, `@helarrowgame`). Register the handles the same day.
 
 ### 1.2 Brand identity
+- **Studio:** HELARROW is developed and published by **HelaO2**. The game opens with "HelaO2 presents" (boot screen and intro studio card), and the HelaO2 wordmark (navy `#011840`, or cream on dark) sits in the corner of the title, pause and loading screens and on the Credits screen.
 - **Logo:** a single brush stroke that forms a drawn bow, with a red ink arrow crossing it. The wordmark uses a hand-inked display font. The reference HUD uses a bold brush/comic face; choose a licensed equivalent such as *Bangers*, *Permanent Marker* or a custom face.
 - **Brand colours** (all taken from the reference):
   - Paper White `#EFEDE6`
@@ -1510,7 +1515,7 @@ Timeline estimates assume the core team in section 31. These estimates are reali
 ### 32.1 Business setup
 - [ ] Create a **Steamworks partner account**, complete the identity and banking/tax interview, and pay the **Steam Direct fee** (US$100 per app, recoupable after US$1,000 in revenue).
 - [ ] Reserve the **App ID** for *HELARROW*, plus a separate App ID for the **Demo** and for the **Playtest** (Steam Playtest feature).
-- [ ] Choose the company or label name shown as Developer and Publisher.
+- [x] Developer and Publisher: **HelaO2** (the studio card, credits and installer already say so).
 
 ### 32.2 Store page ("Coming Soon" as early as M2)
 - [ ] **Capsule art** (Steam's current required sizes — confirm them in the Steamworks docs before production):

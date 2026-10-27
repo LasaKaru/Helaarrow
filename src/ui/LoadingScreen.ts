@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { studioMark } from './brand';
 import type { ZoneDef } from '../../shared/zones';
 
 const TIPS = [
@@ -64,7 +65,7 @@ export class LoadingScreen {
     svg.append(track, this.stroke);
     this.root = h('div', { class: 'loading hidden' },
       h('div', { class: 'load-inner' }, this.title, this.sub, svg as unknown as HTMLElement, this.step, this.tip,
-        h('div', { class: 'load-enso' })));
+        h('div', { class: 'load-enso' })), studioMark('load-mark'));
     parent.append(this.root);
   }
 
