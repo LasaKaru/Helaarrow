@@ -75,5 +75,5 @@ Test on at least: Windows 10 22H2 and Windows 11 (current), one NVIDIA, one AMD 
 
 ## Known limits
 
-- The Windows installer (NSIS) and setting the icon and version info inside `HELARROW.exe` must be built on Windows (or with Wine). On Linux, `--win dir -c.win.signAndEditExecutable=false` builds a runnable `win-unpacked` with Electron's default icon.
+- The Windows installer (NSIS) and setting the icon and version info inside `HELARROW.exe` need Windows (or Wine). Since I1, GitHub Actions builds the installer on a Windows machine on every push, and runs `qa:windows` and the desktop smoke test there too (see [`RELEASING.md`](RELEASING.md)). On Linux, `--win dir -c.win.signAndEditExecutable=false` builds a runnable `win-unpacked` with Electron's default icon.
 - Code signing is not set up. Without it, SmartScreen warns about an unknown publisher until the build earns reputation.

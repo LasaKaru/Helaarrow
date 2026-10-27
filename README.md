@@ -100,6 +100,8 @@ npm run build && npm start   # → http://localhost:8787
 
 Desktop build (Electron, with optional Steamworks): `npm run desktop:prepare`, then follow [desktop/README.md](desktop/README.md).
 
+Automatic builds and releases (GitHub Actions): every push runs the tests and builds a Windows installer on a Windows machine; a `v1.2.0` tag makes a draft release. See [docs/RELEASING.md](docs/RELEASING.md).
+
 Quality gates: `npm run typecheck` · `npm test` (Vitest, about 200 tests) · `npm run test:browser` (headless WebGL: CPU↔GPU terrain parity for every zone + zone smoke test) · `npm run test:story` (headless playthrough of Acts V–VII through the game's own systems) · `npm run build`.
 
 The intro plays on the first visit and can be skipped with any key. Replay it with **Watch intro** on the title screen.
@@ -376,6 +378,10 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - recovery from a crashed or frozen page and from GPU crashes, plus `--safe-mode`
 
   **A critical bug is fixed:** saves and settings were lost on every restart, because the built-in server took a new port each launch. It now keeps its port, and every save is mirrored to a file in the app's data folder and restored if needed. The server no longer crashes on a busy port or a malformed URL, writes its files atomically, and serves `.webp` and audio with proper types. `npm run qa:windows` checks every file for Windows path problems, and `npm run test:desktop` drives the real Electron app (launch, play, save, Alt+Enter, second instance, crash recovery, restart, port change). All 12 lands and the main modes were swept with zero errors. The full report and the hands-on Windows checklist are in [`docs/QA-WINDOWS.md`](docs/QA-WINDOWS.md).
+- **Automatic Windows builds (I1):** GitHub Actions now builds and tests the game on every push, so a Windows PC is no longer needed to make the installer.
+  - **Every push:** type check, unit tests and Windows path checks on Linux; the browser suite in real Chromium; then, on a Windows machine, the desktop build, `qa:windows`, the Electron smoke test and the NSIS installer, kept as a download for 14 days.
+  - **Releases:** pushing a tag such as `v1.2.0` stamps that version into the build and uploads the installer to a draft GitHub Release. Publishing the draft rolls it out. See [`docs/RELEASING.md`](docs/RELEASING.md).
+  - **Windows bugs found on the way:** `qa:windows` never ran on Windows, because it compared a hand-built `file://` URL with `import.meta.url`. The desktop build script and the store-art script turned `import.meta.url` into a path with `URL.pathname`, which gives `/C:/…` on Windows and breaks on folders with spaces. All of these use `fileURLToPath` and `pathToFileURL` now, and `qa:windows` flags both patterns in the scripts and the desktop tests.
 - **Hand-finished store art (G30):** the header, main, vertical and library capsules and the library hero are now key art, not plain landmark shots. The archer stands in the foreground at full draw, seen over the shoulder, aiming at Sigiriya, the Kyohana castle or Ruwanweli. Each frame is then finished like a painted poster: a warm paper grade, a brushed vignette and dry-brush edges, paper grain, a ragged red sun, the title outlined in ink with a red offset and the red හෙළ seal, and a torn-paper tagline strip ("Draw the line. Loose the arrow.") on the larger capsules. `npx tsx scripts/steam-assets.mjs store [ids]` re-renders all of it, or only the listed assets.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.

@@ -132,6 +132,9 @@ desktop/                Electron shell (main/preload), embedded server, optional
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+scripts/set-version.mjs     Stamps a release tag's version into package.json and desktop/package.json (I1)
+.github/workflows/          CI (every push: tests, browser suite, Windows build), Release (v* tags → draft
+                            GitHub Release), windows-build (the shared Windows job) — docs/RELEASING.md (I1)
 scripts/steam-assets.mjs    Renders the Steam store/library art and achievement icons from the game (F50); poses the archer and paints the finish: grade, vignette, sun, title, seal, tagline (G30)
 
 src/

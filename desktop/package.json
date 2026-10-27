@@ -24,6 +24,7 @@
     "extraFiles": [{ "from": "steam_appid.txt", "to": "steam_appid.txt" }],
     "asarUnpack": ["node_modules/steamworks.js/**"],
     "directories": { "output": "dist" },
+    "publish": [{ "provider": "github", "owner": "LasaKaru", "repo": "Helaarrow", "releaseType": "draft" }],
     "win": { "target": ["nsis", "dir"], "icon": "build/icon.ico", "legalTrademarks": "HELARROW is a trademark of HelaO2", "requestedExecutionLevel": "asInvoker" },
     "nsis": {
       "oneClick": false,

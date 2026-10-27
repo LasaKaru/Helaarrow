@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/i;
 const BAD_CHARS = /[<>:"|?*\u0000-\u001f]/;
@@ -40,6 +41,8 @@ export function checkCode(name, text) {
   if (/startsWith\([^)]*\+\s*['"`]\/['"`]\)/.test(text)) problems.push(`${name}: path check with a hard-coded '/' (use path.sep)`);
   if (/\.split\(['"`]\/['"`]\)\.pop\(\)/.test(text) && /__dirname|filename|path/.test(text)) problems.push(`${name}: splitting a file path on '/' (use path.basename)`);
   if (/['"`]\/tmp\//.test(text)) problems.push(`${name}: /tmp does not exist on Windows (use os.tmpdir())`);
+  if (/import\.meta\.url\)?\.pathname/.test(text)) problems.push(`${name}: URL.pathname is not a Windows path ("/C:/…", %20 for spaces; use fileURLToPath)`);
+  if (/[`'"]file:\/\/\$\{/.test(text)) problems.push(`${name}: building a file:// URL by hand fails on Windows (use pathToFileURL)`);
   return problems;
 }
 
@@ -52,8 +55,8 @@ function walk(dir, base = dir, out = []) {
   return out;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
   const sets = [['repository', tracked]];
   for (const d of ['dist', ...process.argv.slice(2)]) {
@@ -67,7 +70,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const p of r.problems) console.log(`  ✗ ${p}`);
     bad += r.problems.length;
   }
-  for (const f of tracked.filter((f) => /^(desktop\/[^/]+\.cjs|server\/.*\.ts|scripts\/build-desktop\.mjs)$/.test(f))) {
+  for (const f of tracked.filter((f) => f !== 'scripts/qa-windows.mjs' && /^(desktop\/[^/]+\.cjs|server\/.*\.ts|scripts\/[^/]+\.mjs|tests\/desktop\/[^/]+\.mjs)$/.test(f))) {
     for (const p of checkCode(f, fs.readFileSync(path.join(root, f), 'utf8'))) {
       console.log(`  ✗ ${p}`);
       bad++;

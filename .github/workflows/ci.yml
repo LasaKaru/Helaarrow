@@ -1,0 +1,56 @@
+# Every push and pull request (I1): unit tests, type check and Windows
+# checks on Linux, the browser suite in real Chromium, and a Windows
+# installer built and smoke-tested on a Windows machine.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Unit tests and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Windows paths and code
+        run: node scripts/qa-windows.mjs
+
+  browser:
+    name: Browser suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+
+  windows:
+    needs: checks
+    uses: ./.github/workflows/windows-build.yml
+    permissions:
+      contents: write
+    secrets: inherit

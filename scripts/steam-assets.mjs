@@ -10,8 +10,9 @@ import { chromium } from 'playwright';
 import { ACHIEVEMENTS } from '../shared/achievements.ts';
 import { steamApiName } from '../shared/steam.ts';
 import { STORE_ASSETS, heroCamera, shotCamera } from '../shared/storeassets.ts';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const iconsDir = `${root}desktop/steam/achievements/icons`;
 const storeDir = `${root}desktop/steam/store`;
 fs.mkdirSync(iconsDir, { recursive: true });

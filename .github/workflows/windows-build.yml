@@ -1,0 +1,74 @@
+# Builds the Windows game on a real Windows machine (I1): the web build, the
+# desktop shell, the Windows checks, the Electron smoke test, then the NSIS
+# installer. Called by ci.yml (every push) and release.yml (version tags).
+name: Windows build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version to stamp (v1.2.3); empty keeps package.json's
+        type: string
+        default: ''
+      publish:
+        description: Upload the installer to a draft GitHub Release
+        type: boolean
+        default: false
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Stamp the release version
+        if: inputs.version != ''
+        run: node scripts/set-version.mjs "${{ inputs.version }}"
+
+      - name: Build the game and the desktop shell
+        run: npm run desktop:prepare
+
+      - name: Install the desktop shell
+        working-directory: desktop
+        run: npm ci
+
+      - name: Windows paths and code
+        run: npm run qa:windows
+
+      - name: Desktop smoke test (real Electron)
+        run: npm run test:desktop
+
+      - name: Build the installer
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win nsis --x64 --publish ${{ inputs.publish && 'always' || 'never' }}
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: HELARROW-Windows-${{ github.sha }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.blockmap
+            desktop/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 14

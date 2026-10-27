@@ -1,0 +1,44 @@
+# Release (I1): push a tag like v1.2.0 (or run it by hand with a version).
+# Runs the checks, builds the Windows installer with that version and uploads
+# it to a draft GitHub Release. Publishing the draft rolls it out: the
+# desktop auto-updater only sees published releases.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release (v1.2.3)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Unit tests and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the version
+        run: node scripts/set-version.mjs "${{ inputs.version || github.ref_name }}"
+      - run: npm run typecheck
+      - run: npm test
+
+  windows:
+    needs: checks
+    uses: ./.github/workflows/windows-build.yml
+    permissions:
+      contents: write
+    secrets: inherit
+    with:
+      version: ${{ inputs.version || github.ref_name }}
+      publish: true

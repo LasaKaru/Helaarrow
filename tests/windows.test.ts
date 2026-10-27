@@ -20,6 +20,10 @@ describe('Windows compatibility (H5)', () => {
     expect(checkCode('b.ts', "if (!file.startsWith(root + '/')) deny();")).toHaveLength(1);
     expect(checkCode('c.ts', "fs.writeFileSync('/tmp/x', s)")).toHaveLength(1);
     expect(checkCode('d.ts', 'if (!file.startsWith(root + path.sep)) deny();')).toHaveLength(0);
+    // I1: both of these silently broke scripts on Windows.
+    expect(checkCode('e.mjs', "const root = path.dirname(new URL(import.meta.url).pathname);")).toHaveLength(1);
+    expect(checkCode('f.mjs', 'if (import.meta.url === `file://${process.argv[1]}`) main();')).toHaveLength(1);
+    expect(checkCode('g.mjs', 'const root = path.dirname(fileURLToPath(import.meta.url));')).toHaveLength(0);
   });
 
   it('the repository itself passes', () => {
