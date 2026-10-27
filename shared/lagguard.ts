@@ -1,0 +1,88 @@
+/**
+ * Lag guard (H3): when the game keeps missing its frame budget even at the
+ * lowest dynamic resolution, step the graphics down one notch at a time
+ * until it holds. Pure, so the ladder and the decisions can be tested.
+ */
+
+export type QualityName = 'low' | 'medium' | 'high' | 'ultra';
+
+/** The settings the lag guard may change. */
+export interface GraphicsKnobs {
+  quality: QualityName;
+  renderScale: number;
+  shadows: boolean;
+  crowdDensity: number;
+  weather: boolean;
+}
+
+export interface LagStep {
+  /** What changed, for the toast ("Graphics lowered to Medium"). */
+  label: string;
+  patch: Partial<GraphicsKnobs>;
+}
+
+const LOWER: Record<QualityName, QualityName | null> = { ultra: 'high', high: 'medium', medium: 'low', low: null };
+const NAME: Record<QualityName, string> = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low' };
+
+/**
+ * The next lighter setting, or null when there is nothing left to give.
+ * Quality comes down first (it moves the most), then render scale, crowds,
+ * shadows and weather.
+ */
+export function nextLighter(k: GraphicsKnobs): LagStep | null {
+  const q = LOWER[k.quality];
+  if (q) return { label: `Graphics lowered to ${NAME[q]}`, patch: { quality: q } };
+  if (k.renderScale > 0.8) return { label: 'Render scale lowered', patch: { renderScale: Math.max(0.75, Math.round((k.renderScale - 0.15) * 20) / 20) } };
+  if (k.crowdDensity > 0.5) return { label: 'City crowds thinned', patch: { crowdDensity: 0.4 } };
+  if (k.shadows) return { label: 'Shadows turned off', patch: { shadows: false } };
+  if (k.weather) return { label: 'Weather effects turned off', patch: { weather: false } };
+  if (k.renderScale > 0.6) return { label: 'Render scale lowered', patch: { renderScale: 0.6 } };
+  return null;
+}
+
+/** Seconds of sustained lag (already at the lowest dynamic resolution) before a step down. */
+export const LAG_HOLD = 12;
+/** After a step, let it settle this long before judging again. */
+export const LAG_SETTLE = 8;
+
+/**
+ * Watches the smoothed frame time. `tick` returns true when the game should
+ * take one step lighter: the frame time has stayed over budget for LAG_HOLD
+ * seconds while dynamic resolution had nothing left to give.
+ */
+export class LagWatch {
+  private over = 0;
+  private settle = 0;
+  /** Long stalls (over 250 ms) seen, for diagnostics. */
+  hitches = 0;
+
+  tick(dt: number, avgFrame: number, budget: number, resolutionAtFloor: boolean): boolean {
+    if (dt >= 0.25) this.hitches++;
+    if (this.settle > 0) {
+      this.settle -= dt;
+      return false;
+    }
+    // 20 % over budget counts as lag; a few slow frames do not.
+    if (avgFrame > budget * 1.2 && resolutionAtFloor) this.over += dt;
+    else this.over = Math.max(0, this.over - dt * 2);
+    if (this.over < LAG_HOLD) return false;
+    this.over = 0;
+    this.settle = LAG_SETTLE;
+    return true;
+  }
+
+  reset(): void {
+    this.over = 0;
+    this.settle = 0;
+  }
+}
+
+/**
+ * "Fix lag now": how many steps lighter to go straight away, from the
+ * measured frame time against the budget. Each step buys roughly 30 %.
+ */
+export function stepsToFix(avgFrame: number, budget: number): number {
+  const ratio = avgFrame / budget;
+  if (ratio <= 1.05) return 0;
+  return Math.min(6, Math.ceil(Math.log(ratio) / Math.log(1.3)));
+}

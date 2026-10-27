@@ -32,7 +32,7 @@ import { Input, keyLabel, PAD_GLYPHS, type Action } from '../core/Input';
 import { resolvePadStyle, styleGlyph } from '../core/padGlyphs';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
-import { Menu, type SaveConflictView, type SaveCopyView } from '../ui/Menu';
+import { Menu, type SaveConflictView, type SaveCopyView, type TroubleActions } from '../ui/Menu';
 import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
@@ -41,11 +41,13 @@ import { HeroModel } from '../characters/HeroModel';
 import { FEATURES, toIntroduce, unlocked as unlockedAt, type Feature } from '../../shared/onboarding';
 import { PropCull } from '../render/PropCull';
 import { LOD } from '../render/Lod';
-import { saveSettings, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
+import { saveSettings, holdSettings, DEFAULT_SETTINGS, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
+import { LagWatch, nextLighter, stepsToFix } from '../../shared/lagguard';
 import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { CrashGuard } from '../platform/CrashGuard';
+import { SYSTEM_NAMES } from '../../shared/crashguard';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
 import { Outposts } from './Outposts';
@@ -190,7 +192,7 @@ import { Wildlife } from '../world/Wildlife';
 import { SigilOverlay } from '../ui/SigilOverlay';
 import { PHASE_LINES } from '../ai/Boss';
 import { Tutorial, type TutorialStats } from './Tutorial';
-import { readSlot, writeSlot, deleteSlot, restoredSlots, exportSaves, importSaves, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
+import { readSlot, writeSlot, deleteSlot, restoredSlots, checkSlots, exportSaves, importSaves, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
 import { MISSIONS } from '../../shared/missions';
@@ -324,6 +326,9 @@ export class Game implements GameContext {
   private culledWorld: World | null = null;
   private culledWildlife: Wildlife | null = null;
   private dynScale = 1;
+  /** Lag guard (H3): steps graphics down when even the lowest dynamic resolution cannot hold the frame rate. */
+  private readonly lag = new LagWatch();
+  private lagSamples = 0;
   trailer!: Trailer;
   thrown!: Thrown;
   trial!: TrialRunner;
@@ -1973,6 +1978,7 @@ export class Game implements GameContext {
       editor: () => this.openEditor(),
       quitApp: native() ? () => void native()!.quit() : null,
       errorReport: () => this.telemetry.report(),
+      trouble: this.troubleActions(),
       resetTelemetryId: () => this.telemetry.resetId(),
       stream: (channel) => {
         if (channel === null) {
@@ -5163,8 +5169,18 @@ export class Game implements GameContext {
         this.perfTime = 0;
       }
     }
-    if (!this.settings.dynamicResolution || this.state !== 'playing') return;
+    if (this.state !== 'playing') return;
     this.frameAvg += (frameDt - this.frameAvg) * 0.05;
+    this.lagSamples++;
+    // Automated runs (software GL in tests) are slow by design: leave their settings alone.
+    if (this.settings.autoTune && !navigator.webdriver && !this.photo.active && !this.trailer.playing) {
+      const atFloor = !this.settings.dynamicResolution || this.dynScale <= 0.61;
+      if (this.lag.tick(frameDt, this.frameAvg, 1 / (this.settings.frameCap || 60), atFloor)) {
+        const done = this.lighten(1);
+        if (done) this.hud.toast(`Running slowly — ${done}. Settings › Troubleshooting to change`);
+      }
+    }
+    if (!this.settings.dynamicResolution) return;
     this.dynT += frameDt;
     if (this.dynT < 2) return;
     let next = this.dynScale;
@@ -5178,6 +5194,88 @@ export class Game implements GameContext {
     const q = QUALITY_PRESETS[this.settings.quality];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * this.settings.renderScale * next);
     this.resize();
+  }
+
+  /** Step graphics down up to `steps` notches (H3); returns what changed, or '' when nothing could. */
+  private lighten(steps: number): string {
+    const done: string[] = [];
+    for (let i = 0; i < steps; i++) {
+      const step = nextLighter(this.settings);
+      if (!step) break;
+      Object.assign(this.settings, step.patch);
+      done.push(t(step.label));
+    }
+    if (done.length) this.applySettings();
+    return done.join(' · ');
+  }
+
+  /** Settings › Troubleshooting (H2–H4). */
+  private troubleActions(): TroubleActions {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const game = this;
+    const savedSlot = (): number | null => {
+      if (this.state === 'title') return null;
+      try {
+        this.saveNow(true);
+      } catch (e) {
+        this.telemetry.capture(e, 'error');
+      }
+      return this.slot;
+    };
+    return {
+      safeMode: () => this.guard.safeMode,
+      paused: () => [...this.guard.disabled].map((n) => t(SYSTEM_NAMES[n as keyof typeof SYSTEM_NAMES] ?? n)),
+      restart: (safe) => this.guard.restart(safe, savedSlot()),
+      keepSafe: () => {
+        holdSettings(null);
+        saveSettings(this.settings);
+      },
+      fixLag: () => {
+        if (this.lagSamples < 120) return 'Play for a little while first, so the game can measure its frame rate';
+        const steps = stepsToFix(this.frameAvg, 1 / (this.settings.frameCap || 60));
+        if (steps === 0) return `Running at ${Math.round(1 / this.frameAvg)} FPS — nothing to fix`;
+        const done = this.lighten(steps);
+        this.lag.reset();
+        return done ? `Done: ${done}` : 'Graphics are already as light as they go';
+      },
+      resetGraphics: () => {
+        const keys = ['quality', 'renderScale', 'shadows', 'outlines', 'grain', 'speedLines', 'weather', 'dynamicResolution', 'frameCap', 'crowdDensity', 'renderer'] as const;
+        for (const k of keys) (this.settings as unknown as Record<string, unknown>)[k] = DEFAULT_SETTINGS[k];
+        this.applySettings();
+        return 'Graphics settings are back to their defaults';
+      },
+      get unstuck() {
+        return null as (() => string) | null;
+      },
+      checkSaves: () => {
+        const say: Record<string, string> = { ok: 'fine', restored: 'damaged — its backup will load', damaged: 'damaged, no backup', empty: 'empty' };
+        return checkSlots().map((h, i) => `${t('Slot')} ${i + 1}: ${t(say[h])}`).join(' · ');
+      },
+      diagnostics: () => game.diagnostics(),
+    };
+  }
+
+  /** Settings › Troubleshooting › Copy diagnostics (H3). */
+  private diagnostics(): string {
+    const gl = this.gpu ? null : this.renderer.getContext();
+    const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
+    const gpuName = gl && dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : this.gpu ? 'WebGPU' : 'unknown';
+    const mem = (performance as Performance & { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+    const s = this.settings;
+    const info = this.renderer.info;
+    return [
+      `GPU: ${gpuName}`,
+      `Screen: ${screen.width}×${screen.height} @${window.devicePixelRatio} · canvas ${this.width}×${this.height}`,
+      `Graphics: ${s.quality}, scale ${s.renderScale} × ${this.dynScale.toFixed(2)}, shadows ${s.shadows ? 'on' : 'off'}, cap ${s.frameCap || 'none'}, crowds ${s.crowdDensity}`,
+      `Frame: ${(this.frameAvg * 1000).toFixed(1)} ms (${Math.round(1 / this.frameAvg)} FPS), stalls ${this.lag.hitches}`,
+      `Draw calls ${info.render.calls}, triangles ${info.render.triangles}, geometries ${info.memory.geometries}, textures ${info.memory.textures}`,
+      mem ? `JS heap ${(mem.usedJSHeapSize / 1048576).toFixed(0)} / ${(mem.jsHeapSizeLimit / 1048576).toFixed(0)} MB` : 'JS heap: n/a',
+      `Safe Mode: ${this.guard.safeMode ? 'on' : 'off'} · paused systems: ${[...this.guard.disabled].join(', ') || 'none'}`,
+      `Zone: ${this.zone.key} · state ${this.state} · mode ${this.siege.mode}`,
+      `Last session: ${this.guard.previous ? `${this.guard.previous.clean ? 'clean' : 'unclean'} (${this.guard.previous.phase})` : 'none'}`,
+      '',
+      this.telemetry.report(),
+    ].join('\n');
   }
 
   private frame(): void {

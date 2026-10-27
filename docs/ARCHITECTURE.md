@@ -46,6 +46,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   bossraid.ts           co-op boss raids: party scaling, add waves, rewards, gong spots; the weekly featured raid rotation, affixes and sigils (G18)
   clans.ts              clans: validation, the pure ClanStore (create/join/leave/report/top); the guild hall stash (G19)
   seasonpass.ts         seasonal pass: season/theme from the date, tier rewards, XP per tier
+  lagguard.ts           Lag guard (H3): the lighter-settings ladder, sustained-lag watch, Fix lag step count
   crashguard.ts         Crash guard decisions (H2): error windows, background systems, last-session marks, Safe Mode
   storeassets.ts        Steam store/library art: sizes, shots, logo placement (F50); key-art hero framing, heroCamera (G30)
   crowd.ts              Background crowd sizes, street-graph walking, stepping aside (G1)

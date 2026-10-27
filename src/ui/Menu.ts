@@ -97,6 +97,30 @@ export interface MenuActions {
   /** Lifetime stats for pet unlocks. */
   petStats(): Partial<Record<string, number>>;
   click(): void;
+  /** Settings › Troubleshooting (H2–H4). */
+  trouble?: TroubleActions;
+}
+
+/** Fixes the player can reach from Settings › Troubleshooting. */
+export interface TroubleActions {
+  /** Safe Mode is on this session. */
+  safeMode(): boolean;
+  /** Background systems paused after errors, by name. */
+  paused(): string[];
+  /** Reload into or out of Safe Mode (saving first). */
+  restart(safe: boolean): void;
+  /** Make Safe Mode's light settings the player's own. */
+  keepSafe(): void;
+  /** Step the graphics down to hold the frame rate; says what changed. */
+  fixLag(): string;
+  /** Graphics settings back to their defaults. */
+  resetGraphics(): string;
+  /** Move the hero to safe ground nearby (only while playing). */
+  unstuck: (() => string) | null;
+  /** Check every save slot; says what was found. */
+  checkSaves(): string;
+  /** Build, device, frame rate and recent errors, for a bug report. */
+  diagnostics(): string;
 }
 
 type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'end' | 'none';
@@ -717,6 +741,7 @@ export class Menu {
           toggle('Spoken voice lines', 'voices'),
           toggle('Adaptive soundtrack', 'adaptiveMusic')),
         h('div', {},
+          this.troubleshooting(),
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
@@ -779,6 +804,40 @@ export class Menu {
           })())),
       h('div', { class: 'stack row-end' }, this.back(this.returnTo)),
     );
+  }
+
+  /** Settings › Troubleshooting (H2–H4): crashes, lag and getting stuck. */
+  private troubleshooting(): HTMLElement | null {
+    const tr = this.actions.trouble;
+    if (!tr) return null;
+    const status = h('p', { class: 'small trouble-status' });
+    const say = (text: string): void => { status.textContent = t(text); };
+    const auto = h('input', { type: 'checkbox' }) as HTMLInputElement;
+    auto.checked = this.settings.autoTune;
+    auto.addEventListener('change', () => { this.settings.autoTune = auto.checked; this.actions.settingsChanged(); });
+    const paused = tr.paused();
+    const diag: HTMLButtonElement = this.button('Copy diagnostics', () => {
+      const text = tr.diagnostics();
+      if (navigator.clipboard) void navigator.clipboard.writeText(text).then(() => say('Diagnostics copied — paste them into your bug report'), () => say('Clipboard unavailable'));
+      else say('Clipboard unavailable');
+    }, 'ghost');
+    return h('div', { class: 'trouble' },
+      h('h3', { text: 'Troubleshooting' }),
+      tr.safeMode() ? h('p', { class: 'small trouble-safe', text: 'Safe Mode is on: light graphics for this session only.' }) : null,
+      paused.length ? h('p', { class: 'small', text: `Paused after errors: ${paused.join(', ')}` }) : null,
+      h('label', { class: 'row check' }, auto, h('span', { text: 'Lower graphics automatically when the game runs slowly' })),
+      h('div', { class: 'row wrap' },
+        this.button('Fix lag now', () => { say(tr.fixLag()); }),
+        this.button('Reset graphics', () => { say(tr.resetGraphics()); }, 'ghost'),
+        tr.unstuck ? this.button('Get unstuck', () => { say(tr.unstuck!()); }) : null),
+      h('div', { class: 'row wrap' },
+        tr.safeMode()
+          ? this.button('Leave Safe Mode', () => tr.restart(false))
+          : this.button('Restart in Safe Mode', () => tr.restart(true), 'ghost'),
+        tr.safeMode() ? this.button('Keep these settings', () => { tr.keepSafe(); say('Safe Mode settings are now your own'); }, 'ghost') : null,
+        this.button('Check saves', () => { say(tr.checkSaves()); }, 'ghost'),
+        diag),
+      status);
   }
 
   private controls(): HTMLElement {

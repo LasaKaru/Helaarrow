@@ -331,6 +331,13 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - **Unclean exits:** if the game did not close cleanly last time, the next launch says where it was (for example "loading Lanka Highlands") and offers Safe Mode. Twice in a row during start-up or loading, it starts in Safe Mode by itself.
   - **Safe Mode** uses light graphics for one session (Low quality, 75 % render scale, no shadows or weather, a 60 FPS cap, thinner crowds, WebGL). The player's own settings are never overwritten unless they choose to keep Safe Mode's.
   - **Save backups:** each slot keeps the previous good save. A slot damaged by a crash mid-write loads its backup, with a toast saying so.
+- **Lag guard and Troubleshooting (H3):** dynamic resolution keeps the frame rate first. If the game still runs at least 20 % over its frame budget for 12 seconds with resolution already at its floor, it steps the graphics down one notch, with a toast saying what changed. The order is quality preset, then render scale, city crowds, shadows and weather. It waits 8 seconds between steps. The new **Settings › Troubleshooting** section has:
+  - *Lower graphics automatically* (on by default)
+  - *Fix lag now*, which sizes the change from the measured frame time, about 30 % per notch
+  - *Reset graphics*
+  - *Restart in Safe Mode*, or *Leave Safe Mode* and *Keep these settings*
+  - *Check saves*, which says for each slot whether it is fine, damaged with a backup, damaged or empty
+  - *Copy diagnostics*: GPU, screen, graphics settings, frame time and stalls, draw calls, memory, Safe Mode, paused systems, the last session and the error log, ready for a bug report
 - **Hand-finished store art (G30):** the header, main, vertical and library capsules and the library hero are now key art, not plain landmark shots. The archer stands in the foreground at full draw, seen over the shoulder, aiming at Sigiriya, the Kyohana castle or Ruwanweli. Each frame is then finished like a painted poster: a warm paper grade, a brushed vignette and dry-brush edges, paper grain, a ragged red sun, the title outlined in ink with a red offset and the red හෙළ seal, and a torn-paper tagline strip ("Draw the line. Loose the arrow.") on the larger capsules. `npx tsx scripts/steam-assets.mjs store [ids]` re-renders all of it, or only the listed assets.
 - **Error reports and analytics:** both are opt-in, asked once on first launch. Errors are always kept in a local log you can copy from Settings › Privacy. Reports carry an anonymous id, never names, chat or room codes.
 - **Night and weather:** a lantern glow around the hero after dark, lamplight pools and lit windows in the cities, drifting ground mist, and rain puddles with ripples that dry out afterwards.

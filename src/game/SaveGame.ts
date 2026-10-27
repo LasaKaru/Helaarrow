@@ -127,6 +127,24 @@ export function readSlot(slot: number): SaveData | null {
   return old;
 }
 
+export type SlotHealth = 'ok' | 'restored' | 'damaged' | 'empty';
+
+/** Settings › Troubleshooting › Check saves (H3): what state each slot is in. */
+export function checkSlots(): SlotHealth[] {
+  return Array.from({ length: SLOT_COUNT }, (_, slot) => {
+    let main: string | null = null, backup: string | null = null;
+    try {
+      main = localStorage.getItem(KEY(slot));
+      backup = localStorage.getItem(BACKUP(slot));
+    } catch {
+      return 'empty';
+    }
+    if (!main) return 'empty';
+    if (parseStored(main, slot)) return 'ok';
+    return parseStored(backup, slot) ? 'restored' : 'damaged';
+  });
+}
+
 export function writeSlot(data: SaveData): boolean {
   const text = JSON.stringify(data);
   try {
