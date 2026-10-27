@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -252,6 +252,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'broadleaf', count: 90, canopy: 0x6a7a3a, trunk: 0x5a4a3a, where: baganDry, scale: [0.7, 1.1] },
     { species: 'bush', count: 340, canopy: 0x8a7a3a, where: baganDry, scale: [0.4, 0.9] },
   ],
+  [ZoneId.Lankapura]: [
+    // Wet-zone forest: tall broadleaf jungle on the highlands and round the falls, ashoka-like groves, kitul and coconut palms, ferns and scrub.
+    { species: 'broadleaf', count: 220, canopy: 0x2a5a2a, trunk: 0x4a3a2a, where: lankapuraDry, scale: [0.9, 1.5], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'banyan', count: 40, canopy: 0x2f6a34, trunk: 0x7a6a58, where: lankapuraDry, scale: [0.9, 1.4] },
+    { species: 'palm', count: 160, canopy: 0x3a6a2a, trunk: 0x7a6248, where: (x, z) => lankapuraDry(x, z) && x > -170, scale: [0.9, 1.4] },
+    { species: 'bush', count: 340, canopy: 0x4a6a2a, where: lankapuraDry, scale: [0.5, 1.2] },
+  ],
   [ZoneId.Margin]: [
     // Ink trees near the middle, thinning to pencil scribbles toward the edge of the page.
     { species: 'inkTree', count: 70, canopy: 0x2a2a2a, trunk: 0x1a1a1a, where: (x, z) => Math.hypot(x, z) < 260, scale: [0.8, 1.4] },
@@ -298,6 +305,15 @@ function himalDry(x: number, z: number): boolean {
 function baganDry(x: number, z: number): boolean {
   if (terrainHeight(x, z) < BAGAN.waterLevel + 2.5) return false;
   for (const [cx, cz, r] of [[...BAGAN.ananda, 34], [...BAGAN.shwezigon, 30], [...BAGAN.dhamma, 38], [...BAGAN.thatbyinnyu, 28], [...BAGAN.field, 40], [...BAGAN.popa, 32]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** Lankapura: off the river and the pool, clear of the cliff face, the palace court and the open landmarks. */
+function lankapuraDry(x: number, z: number): boolean {
+  const L = LANKAPURA;
+  if (terrainHeight(x, z) < L.waterLevel + 1.5) return false;
+  if (x < L.cliffX + 4 && x > L.cliffX - 24) return false;
+  for (const [cx, cz, r] of [[...L.palace, 34], [...L.weragantota, 40], [...L.kanniya, 22], [...L.ussangoda, 50], [...L.field, 40], [...L.cave, 26], [...L.pool, 22]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
   return true;
 }
 

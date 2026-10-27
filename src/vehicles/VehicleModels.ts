@@ -3,7 +3,12 @@ import { toonUnique, flat } from '../render/Materials';
 import { HorseModel } from '../characters/HorseModel';
 import { ElephantModel } from '../characters/ElephantModel';
 
-export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop' | 'sampan';
+export type VehicleKind = 'tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop' | 'sampan' | 'monara';
+
+/** Flying vehicles: the balloon drifts, the Dandu Monara flies (Act X). */
+export function flies(kind: VehicleKind): boolean {
+  return kind === 'balloon' || kind === 'monara';
+}
 
 /** Boats float on the zone's water and stop at the shore. */
 export function floats(kind: VehicleKind): boolean {
@@ -68,6 +73,11 @@ export const SPECS: Record<VehicleKind, VehicleSpec> = {
     kind: 'balloon', name: 'Hot-air balloon', wheels: [[0, 0, 0]], wheelRadius: 0.3,
     rideHeight: 0.15, maxSpeed: 8, accel: 2.5, brake: 3, grip: 1, wheelbase: 2, maxSteer: 0.6, radius: 1.4,
     seat: [0, 0.35, -0.3], handL: [0.35, 1.25, 0.25], handR: [-0.35, 1.25, 0.25], color: 0xe0102f,
+  },
+  monara: {
+    kind: 'monara', name: 'Dandu Monara', wheels: [[0, 0, 0]], wheelRadius: 0.3,
+    rideHeight: 0.2, maxSpeed: 34, accel: 10, brake: 12, grip: 2, wheelbase: 3, maxSteer: 0.6, radius: 2.2,
+    seat: [0, 2.12, -0.4], handL: [0.3, 2.55, 0.15], handR: [-0.3, 2.55, 0.15], color: 0x1e5aa8,
   },
   sloop: {
     kind: 'sloop', name: 'Harbour sloop', wheels: [[0, 0, 2.2], [0, 0, -2.0], [1.1, 0, 0], [-1.1, 0, 0]], wheelRadius: 0.3,
@@ -149,8 +159,79 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
   const steer: THREE.Group[] = [];
   let handlebar: THREE.Object3D | null = null;
   const animals: VehicleRig['animals'] = [];
+  const extra: THREE.Material[] = [];
 
-  if (kind === 'sloop') {
+  if (kind === 'monara') {
+    // The Dandu Monara: King Ravana's peacock chariot. A peacock-blue body with a gilded throne on its back,
+    // two great wings that beat, and a fan of eyed tail feathers that folds back in flight and opens on the ground.
+    const gold = toonUnique(0xe2b23a);
+    const green = toonUnique(0x1f7a5a);
+    const eye = toonUnique(0x16285a);
+    const bronze = toonUnique(0x9a6a2a);
+    const red = toonUnique(0xa8222a);
+    extra.push(gold, green, eye, bronze, red);
+    add(body, new THREE.SphereGeometry(1, 18, 12), paint, 0, 1.45, 0.1, 0.95, 0.8, 1.55);
+    add(body, new THREE.SphereGeometry(1, 14, 10), green, 0, 1.35, -0.9, 0.75, 0.55, 0.8);
+    const neck = add(body, new THREE.CylinderGeometry(0.22, 0.42, 1.6, 12), paint, 0, 2.25, 1.25);
+    neck.rotation.x = 0.45;
+    add(body, new THREE.SphereGeometry(0.3, 12, 10), paint, 0, 3.0, 1.62, 1, 1, 1.15);
+    const beak = add(body, new THREE.ConeGeometry(0.08, 0.36, 8), gold, 0, 2.97, 1.98);
+    beak.rotation.x = Math.PI / 2;
+    for (const sx of [0.16, -0.16]) add(body, new THREE.SphereGeometry(0.05, 8, 6), eye, sx, 3.08, 1.82);
+    // The crest: a little fan of gold-tipped quills.
+    for (let i = -2; i <= 2; i++) {
+      const q = add(body, new THREE.CylinderGeometry(0.012, 0.012, 0.45, 4), eye, i * 0.05, 3.42, 1.55);
+      q.rotation.set(-0.3, 0, i * 0.18);
+      add(body, new THREE.SphereGeometry(0.05, 6, 5), gold, i * 0.13, 3.64, 1.48);
+    }
+    // Gilded harness bands and the throne car with its canopy posts.
+    add(body, new THREE.TorusGeometry(0.88, 0.05, 6, 20), gold, 0, 1.55, 0.55).rotation.y = Math.PI / 2;
+    add(body, BOX, gold, 0, 2.05, -0.4, 1.1, 0.18, 1.1);
+    add(body, BOX, red, 0, 2.2, -0.4, 0.8, 0.12, 0.8);
+    add(body, BOX, gold, 0, 2.7, -0.95, 1.0, 1.1, 0.12);
+    for (const sx of [0.52, -0.52]) {
+      add(body, BOX, gold, sx, 2.35, -0.4, 0.08, 0.5, 1.0);
+      add(body, new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), gold, sx, 2.85, 0.1);
+    }
+    add(body, new THREE.ConeGeometry(0.8, 0.5, 4), red, 0, 3.7, -0.4).rotation.y = Math.PI / 4;
+    add(body, new THREE.SphereGeometry(0.1, 8, 6), gold, 0, 4.0, -0.4);
+    // Reins up to the neck.
+    for (const sx of [0.3, -0.3]) {
+      const r = add(body, new THREE.CylinderGeometry(0.01, 0.01, 1.3, 4), bronze, sx * 0.7, 2.6, 0.75);
+      r.rotation.x = 1.1;
+    }
+    // Legs.
+    for (const sx of [0.35, -0.35]) {
+      add(body, new THREE.CylinderGeometry(0.06, 0.05, 1.0, 6), gold, sx, 0.55, 0.2);
+      add(body, BOX, gold, sx, 0.05, 0.35, 0.18, 0.06, 0.4);
+    }
+    // Wings: pivots at the shoulders, flat feathered panels reaching out sideways.
+    for (const s of [1, -1]) {
+      const w = new THREE.Group();
+      w.name = s > 0 ? 'wingL' : 'wingR';
+      w.position.set(s * 0.75, 1.8, 0.35);
+      body.add(w);
+      add(w, BOX, paint, s * 1.1, 0, 0, 2.2, 0.08, 1.2);
+      add(w, BOX, green, s * 2.4, 0, -0.15, 1.2, 0.06, 0.95);
+      for (let f = 0; f < 5; f++) add(w, BOX, f % 2 ? bronze : green, s * (0.6 + f * 0.62), -0.02, -0.75, 0.5, 0.04, 0.6);
+    }
+    // The tail: fifteen eyed feathers fanned from one root.
+    const tail = new THREE.Group();
+    tail.name = 'tail';
+    tail.position.set(0, 1.6, -1.45);
+    body.add(tail);
+    const feather = new THREE.BoxGeometry(0.2, 3.2, 0.03).translate(0, 1.6, 0);
+    const spot = new THREE.SphereGeometry(0.16, 10, 6);
+    for (let i = 0; i < 15; i++) {
+      const a = -1.35 + (i / 14) * 2.7;
+      const f = new THREE.Group();
+      f.rotation.z = a;
+      tail.add(f);
+      add(f, feather, i % 2 ? green : paint, 0, 0, 0);
+      add(f, spot, gold, 0, 3.0, 0.02, 1.3, 1.6, 0.25);
+      add(f, spot, eye, 0, 3.0, 0.04, 0.7, 0.9, 0.25);
+    }
+  } else if (kind === 'sloop') {
     // Planked hull with a pointed bow, deck, mast and lateen sail, a tiller and a bow ink cannon.
     const wood = toonUnique(0x6a4428);
     const hull = new THREE.Shape();
@@ -398,5 +479,5 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
       if (i < 2) steer.push(g);
     }
   }
-  return { root, body, wheels, steer, handlebar, materials: [paint, dark, chrome, seatMat, yellow, glass], animals };
+  return { root, body, wheels, steer, handlebar, materials: [paint, dark, chrome, seatMat, yellow, glass, ...extra], animals };
 }

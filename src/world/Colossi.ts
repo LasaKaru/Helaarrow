@@ -78,6 +78,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xc8a040, armor: 0xc8321e, scale: 145, crown: 10 },
     { body: 0x8a2a2a, armor: 0xe8c02a, scale: 125, crown: 7 },
   ],
+  [ZoneId.Lankapura]: [
+    // A gilded giant of the old kingdom in a ten-tiered crown, and a dark Yaksha guardian of the hills.
+    { body: 0xd8a83a, armor: 0x1e5aa8, scale: 150, crown: 10 },
+    { body: 0x3a2a2a, armor: 0xa8222a, scale: 125, crown: 6 },
+  ],
   [ZoneId.Margin]: [
     // A giant half-sketched in pencil, and one drawn only in red ink.
     { body: 0xd8d6d0, armor: 0x5a5a58, scale: 150, crown: 6 },

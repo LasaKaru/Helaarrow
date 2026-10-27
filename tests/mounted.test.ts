@@ -6,6 +6,8 @@ describe('mounted combat (F27)', () => {
   it('lets riders of horses and elephants fight, not carriage drivers', () => {
     expect(MOUNTS.filter(canFightFrom)).toEqual(['horse', 'elephant']);
     expect(canFightFrom('jeep')).toBe(false);
+    // The Dandu Monara flies itself while its rider shoots (Act X).
+    expect(canFightFrom('monara')).toBe(true);
   });
 
   it('rewards speed, within limits', () => {

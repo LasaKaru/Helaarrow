@@ -31,6 +31,7 @@ export enum ZoneId {
   Himalaya = 9,
   Margin = 10,
   Bagan = 11,
+  Lankapura = 12,
 }
 
 let zone: ZoneId = ZoneId.Meadows;
@@ -273,6 +274,44 @@ export function baganRiverX(z: number): number {
   return BAGAN.riverX + BAGAN.riverAmp * Math.sin(z * BAGAN.riverFreq);
 }
 
+/** Lankapura, Ravana's kingdom (Act X): green hill country under a western escarpment, where Ravana Falls pours into a pool and a river runs south; the king's palace stands on the levelled top of Mount Trikuta. */
+export const LANKAPURA = {
+  /** The western highlands: the escarpment's foot runs along x = cliffX and rises `plateau` metres over 20 m. */
+  cliffX: -178,
+  plateau: 30,
+  /** Ravana Falls: the lip on the escarpment, and the plunge pool at its foot. */
+  falls: [-196, 30] as const,
+  pool: [-163, 30] as const,
+  poolR: 14,
+  /** The river out of the pool, south to the edge of the land: x = riverX + riverAmp * sin(z * riverFreq). */
+  riverX: -150,
+  riverAmp: 16,
+  riverFreq: 0.011,
+  riverBed: -3,
+  waterLevel: -0.6,
+  /** Ravana Cave: a cavern dug into the foot of the escarpment. */
+  cave: [-214, 160] as const,
+  caveFloor: 6,
+  /** Mount Trikuta and the palace on its flat top. */
+  palace: [10, 150] as const,
+  palaceTop: 38,
+  /** Ashok Vatika: the grove of ashoka trees. */
+  vatika: [200, 120] as const,
+  /** Weragantota: the landing field of the Dandu Monara. */
+  weragantota: [150, -110] as const,
+  /** The hot wells of Kanniya. */
+  kanniya: [-60, -90] as const,
+  /** Ussangoda: a bare plain of red earth up on the highlands. */
+  ussangoda: [-300, -230] as const,
+  /** The Warden's arena: the court of the Ten-Faced Shadow in the north. */
+  field: [60, 330] as const,
+};
+
+/** Centre line of Lankapura's river at z (it rises in the pool under the falls). */
+export function lankapuraRiverX(z: number): number {
+  return LANKAPURA.riverX + LANKAPURA.riverAmp * Math.sin(z * LANKAPURA.riverFreq);
+}
+
 /** The Margin of the scroll: a blank paper plain below, paper islands floating above it. */
 export const MARGIN = {
   /** Floating islands: [name, x, z, radius, height of the walkable top]. */
@@ -293,7 +332,7 @@ export const MARGIN = {
 };
 
 // --- Secret cities (README §12.5): a flat plateau per zone ------------------------------------
-export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese';
+export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese' | 'hela';
 export interface CityDef {
   key: string;
   name: string;
@@ -317,6 +356,7 @@ export const CITIES: Record<ZoneId, CityDef> = {
   [ZoneId.Himalaya]: { key: 'dzongkhar', name: 'Dzongkhar', style: 'dzong', x: -270, z: -260, r: 76 },
   [ZoneId.Margin]: { key: 'marginalia', name: 'Marginalia', style: 'sketch', x: 270, z: -270, r: 70 },
   [ZoneId.Bagan]: { key: 'arimaddana', name: 'Arimaddana', style: 'burmese', x: 270, z: -250, r: 84 },
+  [ZoneId.Lankapura]: { key: 'alakamandawa', name: 'Alakamandawa', style: 'hela', x: 255, z: -250, r: 80 },
 };
 
 // --- Villages (README §12.8): small flat sites outside the walls -----------------------------------
@@ -372,6 +412,11 @@ export const VILLAGES: Record<ZoneId, VillageDef[]> = {
     { key: 'myinkaba', name: 'Myinkaba', style: 'bagan', x: -140, z: -210, r: 20, houses: 6 },
     { key: 'nyaungu', name: 'Nyaung-U', style: 'bagan', x: -120, z: 320, r: 22, houses: 7 },
   ],
+  [ZoneId.Lankapura]: [
+    { key: 'ravanaella', name: 'Ravana Ella Village', style: 'gama', x: -120, z: 90, r: 20, houses: 6 },
+    { key: 'sitakotuwa', name: 'Sita Kotuwa', style: 'gama', x: 320, z: 50, r: 20, houses: 6 },
+    { key: 'dowa', name: 'Dowa', style: 'gama', x: -80, z: 290, r: 22, houses: 7 },
+  ],
 };
 /** Plateau heights, filled in once the base height functions exist. */
 const VILLAGE_H: Record<string, number> = {};
@@ -418,6 +463,10 @@ function bagan(x: number, z: number): number {
   return city(villages(baganBase(x, z), x, z, ZoneId.Bagan), x, z, ZoneId.Bagan) + rim(x, z) * 1.2;
 }
 
+function lankapura(x: number, z: number): number {
+  return city(villages(lankapuraBase(x, z), x, z, ZoneId.Lankapura), x, z, ZoneId.Lankapura) + rim(x, z) * 1.3;
+}
+
 function himalaya(x: number, z: number): number {
   return city(villages(himalBase(x, z), x, z, ZoneId.Himalaya), x, z, ZoneId.Himalaya) + rim(x, z) * 2.0;
 }
@@ -436,7 +485,7 @@ function anuradhapura(x: number, z: number): number {
 
 /** Plateau height for each city: the natural ground at its centre, rounded so the GLSL literal matches. */
 const CITY_H: Record<ZoneId, number> = {
-  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0,
+  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0, [ZoneId.Lankapura]: 0,
 };
 
 function city(h: number, x: number, z: number, zn: ZoneId): number {
@@ -643,6 +692,32 @@ function baganBase(x: number, z: number): number {
   return h;
 }
 
+function lankapuraBase(x: number, z: number): number {
+  const L = LANKAPURA;
+  // Green rolling hill country.
+  let h = Math.sin(x * 0.008 + 0.6) * Math.cos(z * 0.009 + 0.2) * 5.0
+    + Math.sin(x * 0.02 + 1.1) * Math.sin(z * 0.017 + 0.5) * 2.0
+    + Math.sin((x + z) * 0.05) * 0.6 + 6.0;
+  // The western highlands behind a sheer escarpment.
+  h += (1.0 - smoothstep(L.cliffX - 20, L.cliffX, x)) * L.plateau;
+  // Mount Trikuta, levelled on top for the palace.
+  const dp = hypot(x - L.palace[0], z - L.palace[1]);
+  h += (1.0 - smoothstep(30, 110, dp)) * 18.0 + (1.0 - smoothstep(24, 40, dp)) * 16.0;
+  h = flatten(h, x, z, L.palace[0], L.palace[1], 26, 32, L.palaceTop);
+  // The river: it rises in the plunge pool under the falls and runs south.
+  const rd = Math.abs(x - (L.riverX + L.riverAmp * Math.sin(z * L.riverFreq)));
+  h = mix(h, L.riverBed, Math.exp(-(rd / 22) * (rd / 22)) * (1.0 - smoothstep(L.pool[1] - 10, L.pool[1] + 10, z)));
+  h = mix(h, L.riverBed, 1.0 - smoothstep(L.poolR - 4, L.poolR + 6, hypot(x - L.pool[0], z - L.pool[1])));
+  // Level ground for the landmarks.
+  h = flatten(h, x, z, L.weragantota[0], L.weragantota[1], 30, 46, 6.0);
+  h = flatten(h, x, z, L.kanniya[0], L.kanniya[1], 16, 26, 5.0);
+  h = flatten(h, x, z, L.vatika[0], L.vatika[1], 26, 40, 6.5);
+  h = flatten(h, x, z, L.ussangoda[0], L.ussangoda[1], 40, 60, L.plateau + 6.0);
+  h = flatten(h, x, z, L.cave[0], L.cave[1], 22, 30, L.caveFloor);
+  h = flatten(h, x, z, L.field[0], L.field[1], 34, 56, 6.0);
+  return h;
+}
+
 function himalBase(x: number, z: number): number {
   const H = HIMAL;
   let h = Math.sin(x * 0.007 + 0.3) * Math.cos(z * 0.009 + 0.6) * 7.0
@@ -737,6 +812,8 @@ CITY_H[ZoneId.Himalaya] = Math.round(himalBase(CITIES[ZoneId.Himalaya].x, CITIES
 for (const v of VILLAGES[ZoneId.Himalaya]) VILLAGE_H[v.key] = Math.round(himalBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Bagan] = Math.round(baganBase(CITIES[ZoneId.Bagan].x, CITIES[ZoneId.Bagan].z) * 10) / 10;
 for (const v of VILLAGES[ZoneId.Bagan]) VILLAGE_H[v.key] = Math.round(baganBase(v.x, v.z) * 10) / 10;
+CITY_H[ZoneId.Lankapura] = Math.round(lankapuraBase(CITIES[ZoneId.Lankapura].x, CITIES[ZoneId.Lankapura].z) * 10) / 10;
+for (const v of VILLAGES[ZoneId.Lankapura]) VILLAGE_H[v.key] = Math.round(lankapuraBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Angkor] = Math.round(angkorBase(CITIES[ZoneId.Angkor].x, CITIES[ZoneId.Angkor].z) * 10) / 10;
 for (const v of VILLAGES[ZoneId.Angkor]) VILLAGE_H[v.key] = Math.round(angkorBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.SilkRoad] = Math.round(silkBase(CITIES[ZoneId.SilkRoad].x, CITIES[ZoneId.SilkRoad].z) * 10) / 10;
@@ -761,6 +838,7 @@ export function terrainHeight(x: number, z: number): number {
   if (zone === ZoneId.Himalaya) return himalaya(x, z);
   if (zone === ZoneId.Margin) return margin(x, z);
   if (zone === ZoneId.Bagan) return bagan(x, z);
+  if (zone === ZoneId.Lankapura) return lankapura(x, z);
   return meadows(x, z);
 }
 
@@ -890,6 +968,18 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[40, 70], [80, 180], [100, 270]],
     [[120, 20], [220, 140], [270, 214]],
   ],
+  [ZoneId.Lankapura]: [
+    [[0, -190], [10, -120], [20, -40], [10, 40], [10, 80]],
+    [[20, -40], [-60, -80], [-100, -40], [-110, 40]],
+    [[10, -120], [80, -120], [150, -110]],
+    [[150, -110], [230, -140], [255, -172]],
+    [[10, 40], [100, 80], [190, 110]],
+    [[190, 110], [290, 60], [318, 50]],
+    [[10, 40], [-60, 70], [-118, 88]],
+    [[-118, 88], [-160, 130], [-190, 155]],
+    [[100, 80], [90, 200], [60, 300]],
+    [[90, 200], [-20, 260], [-75, 285]],
+  ],
   [ZoneId.Himalaya]: [
     [[0, -190], [20, -150], [34, -136]],
     [[34, -136], [-20, -110], [-60, -80]],
@@ -982,6 +1072,18 @@ export function grassDensity(x: number, z: number): number {
     m *= smoothstep(28, 34, hypot(x - G.dhamma[0], z - G.dhamma[1]));
     m *= smoothstep(18, 24, hypot(x - G.thatbyinnyu[0], z - G.thatbyinnyu[1]));
     m *= smoothstep(30, 36, hypot(x - G.field[0], z - G.field[1]));
+  } else if (zone === ZoneId.Lankapura) {
+    // Lush hill country: none in the river or the pool; paving, stone and red earth at the landmarks.
+    const L = LANKAPURA;
+    const rd = Math.abs(x - (L.riverX + L.riverAmp * Math.sin(z * L.riverFreq)));
+    m *= mix(1, smoothstep(12, 20, rd), 1.0 - smoothstep(L.pool[1] - 10, L.pool[1] + 10, z));
+    m *= smoothstep(L.poolR + 2, L.poolR + 6, hypot(x - L.pool[0], z - L.pool[1]));
+    m *= smoothstep(28, 32, hypot(x - L.palace[0], z - L.palace[1]));
+    m *= smoothstep(16, 22, hypot(x - L.weragantota[0], z - L.weragantota[1]));
+    m *= smoothstep(14, 18, hypot(x - L.kanniya[0], z - L.kanniya[1]));
+    m *= smoothstep(38, 46, hypot(x - L.ussangoda[0], z - L.ussangoda[1]));
+    m *= smoothstep(18, 22, hypot(x - L.cave[0], z - L.cave[1]));
+    m *= smoothstep(30, 36, hypot(x - L.field[0], z - L.field[1]));
   } else if (zone === ZoneId.Himalaya) {
     // Thin alpine turf: none in the gorge or the lake, none on the snowfields to the north.
     const H = HIMAL;
@@ -1193,6 +1295,26 @@ float tBagan(vec2 p) {
   ${villageGlsl(ZoneId.Bagan)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}), ${f(CITIES[ZoneId.Bagan].r)}, ${f(CITY_H[ZoneId.Bagan])}) + tRim(p) * 1.2;
 }
+float tLankapura(vec2 p) {
+  float h = sin(p.x * 0.008 + 0.6) * cos(p.y * 0.009 + 0.2) * 5.0
+    + sin(p.x * 0.02 + 1.1) * sin(p.y * 0.017 + 0.5) * 2.0
+    + sin((p.x + p.y) * 0.05) * 0.6 + 6.0;
+  h += (1.0 - smoothstep(${f(LANKAPURA.cliffX - 20)}, ${f(LANKAPURA.cliffX)}, p.x)) * ${f(LANKAPURA.plateau)};
+  float dp = length(p - vec2(${f(LANKAPURA.palace[0])}, ${f(LANKAPURA.palace[1])}));
+  h += (1.0 - smoothstep(30.0, 110.0, dp)) * 18.0 + (1.0 - smoothstep(24.0, 40.0, dp)) * 16.0;
+  h = tFlatten(h, p, vec2(${f(LANKAPURA.palace[0])}, ${f(LANKAPURA.palace[1])}), 26.0, 32.0, ${f(LANKAPURA.palaceTop)});
+  float rd = abs(p.x - (${f(LANKAPURA.riverX)} + ${f(LANKAPURA.riverAmp)} * sin(p.y * ${f(LANKAPURA.riverFreq)})));
+  h = mix(h, ${f(LANKAPURA.riverBed)}, exp(-(rd / 22.0) * (rd / 22.0)) * (1.0 - smoothstep(${f(LANKAPURA.pool[1] - 10)}, ${f(LANKAPURA.pool[1] + 10)}, p.y)));
+  h = mix(h, ${f(LANKAPURA.riverBed)}, 1.0 - smoothstep(${f(LANKAPURA.poolR - 4)}, ${f(LANKAPURA.poolR + 6)}, length(p - vec2(${f(LANKAPURA.pool[0])}, ${f(LANKAPURA.pool[1])}))));
+  h = tFlatten(h, p, vec2(${f(LANKAPURA.weragantota[0])}, ${f(LANKAPURA.weragantota[1])}), 30.0, 46.0, 6.0);
+  h = tFlatten(h, p, vec2(${f(LANKAPURA.kanniya[0])}, ${f(LANKAPURA.kanniya[1])}), 16.0, 26.0, 5.0);
+  h = tFlatten(h, p, vec2(${f(LANKAPURA.vatika[0])}, ${f(LANKAPURA.vatika[1])}), 26.0, 40.0, 6.5);
+  h = tFlatten(h, p, vec2(${f(LANKAPURA.ussangoda[0])}, ${f(LANKAPURA.ussangoda[1])}), 40.0, 60.0, ${f(LANKAPURA.plateau + 6)});
+  h = tFlatten(h, p, vec2(${f(LANKAPURA.cave[0])}, ${f(LANKAPURA.cave[1])}), 22.0, 30.0, ${f(LANKAPURA.caveFloor)});
+  h = tFlatten(h, p, vec2(${f(LANKAPURA.field[0])}, ${f(LANKAPURA.field[1])}), 34.0, 56.0, 6.0);
+  ${villageGlsl(ZoneId.Lankapura)}
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}), ${f(CITIES[ZoneId.Lankapura].r)}, ${f(CITY_H[ZoneId.Lankapura])}) + tRim(p) * 1.3;
+}
 float tMargin(vec2 p) {
   float h = sin(p.x * 0.006 + 0.5) * cos(p.y * 0.007) * 3.0 + sin((p.x + p.y) * 0.02) * 0.6 + 1.5;
   h = tFlatten(h, p, vec2(${f(MARGIN.field[0])}, ${f(MARGIN.field[1])}), 34.0, 56.0, 2.0);
@@ -1270,7 +1392,9 @@ float tSeg(vec2 p, vec2 a, vec2 b) {
 }
 float roadDistance(vec2 p) {
   float d = 1e9;
-  if (uZone > 10.5) {
+  if (uZone > 11.5) {
+    ${roadGlsl(ZoneId.Lankapura)}
+  } else if (uZone > 10.5) {
     ${roadGlsl(ZoneId.Bagan)}
   } else if (uZone > 9.5) {
     ${roadGlsl(ZoneId.Margin)}
@@ -1298,6 +1422,7 @@ float roadDistance(vec2 p) {
   return d;
 }
 float terrainHeight(vec2 p) {
+  if (uZone > 11.5) return tLankapura(p);
   if (uZone > 10.5) return tBagan(p);
   if (uZone > 9.5) return tMargin(p);
   if (uZone > 8.5) return tHimal(p);
@@ -1316,10 +1441,21 @@ float grassMask(vec2 p) {
   float m = smoothstep(-0.75, -0.45, n);
   m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
   m *= smoothstep(${f(ROAD_HALF_WIDTH)}, ${f(ROAD_HALF_WIDTH + 1.2)}, roadDistance(p));
-  vec2 cc = uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
-  float cr = uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
+  vec2 cc = uZone > 11.5 ? vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}) : uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
+  float cr = uZone > 11.5 ? ${f(CITIES[ZoneId.Lankapura].r)} : uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
   m *= smoothstep(cr - 4.0, cr + 8.0, length(p - cc));
-  if (uZone > 10.5) {
+  if (uZone > 11.5) {
+    ${villageMaskGlsl(ZoneId.Lankapura)}
+    float lr = abs(p.x - (${f(LANKAPURA.riverX)} + ${f(LANKAPURA.riverAmp)} * sin(p.y * ${f(LANKAPURA.riverFreq)})));
+    m *= mix(1.0, smoothstep(12.0, 20.0, lr), 1.0 - smoothstep(${f(LANKAPURA.pool[1] - 10)}, ${f(LANKAPURA.pool[1] + 10)}, p.y));
+    m *= smoothstep(${f(LANKAPURA.poolR + 2)}, ${f(LANKAPURA.poolR + 6)}, length(p - vec2(${f(LANKAPURA.pool[0])}, ${f(LANKAPURA.pool[1])})));
+    m *= smoothstep(28.0, 32.0, length(p - vec2(${f(LANKAPURA.palace[0])}, ${f(LANKAPURA.palace[1])})));
+    m *= smoothstep(16.0, 22.0, length(p - vec2(${f(LANKAPURA.weragantota[0])}, ${f(LANKAPURA.weragantota[1])})));
+    m *= smoothstep(14.0, 18.0, length(p - vec2(${f(LANKAPURA.kanniya[0])}, ${f(LANKAPURA.kanniya[1])})));
+    m *= smoothstep(38.0, 46.0, length(p - vec2(${f(LANKAPURA.ussangoda[0])}, ${f(LANKAPURA.ussangoda[1])})));
+    m *= smoothstep(18.0, 22.0, length(p - vec2(${f(LANKAPURA.cave[0])}, ${f(LANKAPURA.cave[1])})));
+    m *= smoothstep(30.0, 36.0, length(p - vec2(${f(LANKAPURA.field[0])}, ${f(LANKAPURA.field[1])})));
+  } else if (uZone > 10.5) {
     ${villageMaskGlsl(ZoneId.Bagan)}
     float br = abs(p.x - (${f(BAGAN.riverX)} + ${f(BAGAN.riverAmp)} * sin(p.y * ${f(BAGAN.riverFreq)})));
     m *= 0.65 * smoothstep(24.0, 34.0, br);

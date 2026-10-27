@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 
 export type StoryGoal =
@@ -84,7 +84,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -121,6 +121,14 @@ const [popaX, popaZ] = BAGAN.popa;
 const [courtX, courtZ] = BAGAN.field;
 const [shweX, shweZ] = BAGAN.shwezigon;
 const COPY = 'The Copyist';
+const SHADOW = 'The Ten-Faced Shadow';
+const [poolX, poolZ] = LANKAPURA.pool;
+const [caveX, caveZ] = LANKAPURA.cave;
+const [triX, triZ] = LANKAPURA.palace;
+const [wgX, wgZ] = LANKAPURA.weragantota;
+const [usX, usZ] = LANKAPURA.ussangoda;
+const [vatX, vatZ] = LANKAPURA.vatika;
+const [tenX, tenZ] = LANKAPURA.field;
 const [pageX, pageZ] = MARGIN.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
@@ -851,16 +859,87 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 2600, item: 'charm-sun' },
   },
+  // --- Act X: Ravana's Kingdom ----------------------------------------------------------------------------
+  {
+    id: 'ravana-falls', act: 10, numeral: 'CHAPTER', title: 'The Falls of Ravana', zone: ZoneId.Lankapura,
+    synopsis: 'A letter from Archivist Rhea: in the old kingdom of the Hela king, the legends are coming loose from the page. Someone has stolen the king’s ten faces and is wearing them.',
+    intro: { zone: ZoneId.Lankapura, shots: [
+      { dur: 6, from: [poolX + 90, 40, poolZ - 60], to: [poolX + 50, 26, poolZ - 30], look: [poolX - 30, 24, poolZ], lines: [{ speaker: 'Archivist Rhea', text: 'Every telling of this land has its king — healer, musician, builder of the flying chariot. Every telling but one, which has started to write over all the others.' }] },
+      talk([{ speaker: 'Ruwan', text: 'At dusk something climbs out of the spray behind the falls, wearing a face carved in red ink. It is one of the king’s faces. I would know it anywhere.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to Ravana’s Kingdom', goal: { kind: 'zone', zone: ZoneId.Lankapura } },
+      { text: 'Talk to Ruwan the Falls Keeper', goal: { kind: 'talk', npc: 'ruwan' } },
+      { text: 'Banish the masked thing behind the falls', goal: { kind: 'mission', id: 'lp-falls' } },
+      { text: 'Find Ravana Cave in the cliff', goal: { kind: 'reach', x: caveX + 22, z: caveZ, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Lankapura, shots: [
+      talk([{ speaker: 'Menaka', text: 'Look at the paintings. Someone has scratched out the king’s face in every one — ten times over. Whoever did it wanted the king to be only one thing.' }], 7),
+    ] },
+    reward: { shards: 2300, item: 'charm-lotus' },
+  },
+  {
+    id: 'peacock-chariot', act: 10, numeral: 'CHAPTER', title: 'The Peacock Chariot', zone: ZoneId.Lankapura,
+    synopsis: 'At Weragantota, the place where the aircraft landed, an old wright has mended the Dandu Monara — the peacock chariot of the stories. The red plain of Ussangoda can only be reached from the air.',
+    intro: { zone: ZoneId.Lankapura, shots: [
+      { dur: 6, from: [wgX + 40, 22, wgZ - 40], to: [wgX + 22, 12, wgZ - 22], look: [wgX, 2, wgZ], lines: [{ speaker: 'Vishva', text: 'A thousand years she has sat here, and I have spent forty of them on her wings. They say she flew on a word. I say she flies on balance — and a little stubbornness.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Vishva the Wright at Weragantota', goal: { kind: 'talk', npc: 'vishva' } },
+      { text: 'Fly the Dandu Monara through the rings', goal: { kind: 'mission', id: 'lp-monara' } },
+      { text: 'Reach hero level 25', goal: { kind: 'level', level: 25 } },
+      { text: 'Fly up to the red plain of Ussangoda', goal: { kind: 'reach', x: usX, z: usZ, radius: 30 } },
+    ],
+    outro: { zone: ZoneId.Lankapura, shots: [
+      { dur: 6, from: [usX + 50, 50, usZ - 50], to: [usX + 26, 44, usZ - 26], look: [usX, 36, usZ], lines: [{ speaker: SHADOW, text: 'You fly his chariot as if it were yours. Nothing here is yours, archer. Soon nothing here will be his, either — only mine, and only one story.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'A shadow of the Scribe’s red ink, wearing stolen faces. It wants a land with one telling. Lands like that are very quiet, and very small.' }], 7),
+    ] },
+    reward: { shards: 2400, item: 'charm-feather' },
+  },
+  {
+    id: 'grove-of-sorrow', act: 10, numeral: 'CHAPTER', title: 'The Grove of Sorrow', zone: ZoneId.Lankapura,
+    synopsis: 'In Ashok Vatika the ashoka trees hold the sorrow of the old story in their blossom. The Shadow means to burn the grove — and with it the part of the tale where a captive waited, and was not forgotten.',
+    intro: { zone: ZoneId.Lankapura, shots: [
+      { dur: 6, from: [vatX - 40, 18, vatZ - 40], to: [vatX - 20, 10, vatZ - 22], look: [vatX, 4, vatZ], lines: [{ speaker: 'Padma', text: 'This grove remembers waiting. That is a kind of story too, archer — the kind that is easiest to burn.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Padma in Ashok Vatika', goal: { kind: 'talk', npc: 'padma' } },
+      { text: 'Gather the scattered ashoka blossoms', goal: { kind: 'mission', id: 'lp-grove' } },
+      { text: 'Reach hero level 26', goal: { kind: 'level', level: 26 } },
+      { text: 'Hold the grove as the Shadow’s Yakshas come to burn it', goal: { kind: 'trial', name: 'The Grove Besieged', x: vatX, z: vatZ - 18, radius: 16, waves: [[10, 3, 2, 3], [10, 4, 3, 5], [8, 5, 4, 7], [6, 6, 6, 9]] } },
+    ],
+    outro: { zone: ZoneId.Lankapura, shots: [
+      talk([{ speaker: 'Padma', text: 'Not one tree lost. The blossoms are redder than ever — sorrow kept safe is not the same as sorrow forgotten.' }, { speaker: 'Kapurala Wijesinghe', text: 'The Shadow has gone north, to the old court. It is setting the ten faces on pillars, like trophies.' }], 9),
+    ] },
+    reward: { shards: 2500, item: 'charm-elephant' },
+  },
+  {
+    id: 'ten-faces', act: 10, numeral: 'CHAPTER', title: 'The Ten-Faced Shadow', zone: ZoneId.Lankapura,
+    synopsis: 'The Shadow holds court among ten pillars in the north, each crowned with one of the king’s faces. Take them back, and let every telling of the king be told again.',
+    intro: { zone: ZoneId.Lankapura, shots: [
+      { dur: 6, from: [tenX - 70, 40, tenZ - 70], to: [tenX - 40, 24, tenZ - 40], look: [tenX, 6, tenZ], lines: [{ speaker: SHADOW, text: 'Ten faces, and I chose the angriest for every one. Why should a king be a healer and a poet? A villain is so much easier to remember.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Then remember all of him. Every face back on its tower, archer.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in Ravana’s Kingdom', goal: { kind: 'missions', zone: ZoneId.Lankapura, count: 3 } },
+      { text: 'Defeat the Ten-Faced Shadow', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Lankapura, shots: [
+      { dur: 7, from: [triX + 60, 70, triZ - 60], to: [triX + 34, 56, triZ - 34], look: [triX, 50, triZ - 12], lines: [{ speaker: 'Kapurala Wijesinghe', text: 'Look — the tower. Ten tiers, and a lamp lit on every one. The healer, the musician, the builder, the scholar… all of him, as the old people tell it.' }] },
+      talk([{ speaker: SHADOW, text: 'One story was so simple. Now there are ten, and they all disagree…' }, { speaker: 'Archivist Rhea', text: 'That is what a living land sounds like. Well done, archer. Rest — the island has more stories waiting.' }], 9),
+    ] },
+    reward: { shards: 2700, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX', 'XXXI', 'XXXII', 'XXXIII', 'XXXIV', 'XXXV', 'XXXVI', 'XXXVII', 'XXXVIII', 'XXXIX', 'XL'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX', 'XXXI', 'XXXII', 'XXXIII', 'XXXIV', 'XXXV', 'XXXVI', 'XXXVII', 'XXXVIII', 'XXXIX', 'XL', 'XLI', 'XLII', 'XLIII', 'XLIV', 'XLV', 'XLVI', 'XLVII', 'XLVIII', 'XLIX', 'L', 'LI', 'LII', 'LIII', 'LIV', 'LV', 'LVI', 'LVII', 'LVIII', 'LIX', 'LX'];
 CHAPTERS.forEach((c, i) => {
   if (c.numeral !== 'PROLOGUE' && c.numeral !== 'FINALE' && c.numeral !== 'EPILOGUE') (c as { numeral: string }).numeral = `CHAPTER ${ROMAN[i] ?? i}`;
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -880,7 +959,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 6;
+export const STORY_VERSION = 7;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -925,6 +1004,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act IX existed travels on to the temples of Bagan.
   if (r.v === 5 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'thousand-temples'), step: 0, count: 0, seen: false, id: 'thousand-temples' };
+  }
+  // A story finished before Act X existed sails on to Ravana's Kingdom.
+  if (r.v === 6 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'ravana-falls'), step: 0, count: 0, seen: false, id: 'ravana-falls' };
   }
   const byId = typeof r.id === 'string' ? CHAPTERS.findIndex((c) => c.id === r.id) : -1;
   if (byId >= 0) chapter = byId;

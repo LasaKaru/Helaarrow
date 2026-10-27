@@ -231,7 +231,7 @@ export class Missions {
     const d = run.def;
     run.status = 'active';
     run.progress = 0;
-    run.started = d.type !== 'delivery' && d.type !== 'regatta';
+    run.started = d.type !== 'delivery' && d.type !== 'regatta' && d.type !== 'skyrace';
     if (run.escort) this.dropEscort(run);
     run.timer = (d.timeLimit ?? 0) * (this.host.timerScale?.() ?? 1);
     this.activeId = d.id;
@@ -323,6 +323,20 @@ export class Missions {
           run.objects.push(m);
         });
         this.host.toast('Take a boat — the clock starts when you push off');
+        break;
+      }
+      case 'skyrace': {
+        // Big rings high in the sky: only the Dandu Monara counts, and the clock starts when it leaves the ground.
+        d.points.forEach(([x, z], i) => {
+          const m = new THREE.Mesh(ringGeo, i === 0 ? this.ringNext : this.ringMat);
+          const next = d.points[Math.min(i + 1, d.points.length - 1)];
+          m.position.set(x, terrainHeight(x, z) + (d.heights?.[i] ?? 24), z);
+          m.rotation.y = Math.atan2(next[0] - x, next[1] - z);
+          m.scale.setScalar(1.6);
+          this.group.add(m);
+          run.objects.push(m);
+        });
+        this.host.toast('Take the Dandu Monara — the clock starts when it leaves the ground');
         break;
       }
       case 'photo': {
@@ -677,6 +691,26 @@ export class Missions {
         }
         break;
       }
+      case 'skyrace': {
+        const flying = p.vehicle?.spec.kind === 'monara' && p.vehicle.airborne;
+        if (!run.started && flying) {
+          run.started = true;
+          this.host.toast('Fly! The clock is running');
+        }
+        const ring = run.objects[run.progress] as THREE.Mesh | undefined;
+        if (!ring) break;
+        ring.rotation.z += dt * 0.6;
+        if (flying && ring.position.distanceTo(p.pos) < 8) {
+          run.progress++;
+          ring.visible = false;
+          this.host.ctx.audio.pickup();
+          this.host.ctx.effects.shardBurst(ring.position, 20, 6, 0xf2c22e);
+          const next = run.objects[run.progress] as THREE.Mesh | undefined;
+          if (next) next.material = this.ringNext;
+          else this.complete(run);
+        }
+        break;
+      }
       case 'rooftop': {
         if (p.isCrow) {
           this.abandon(run, 'Crow form voids the run. Talk to the giver to try again.');
@@ -810,6 +844,10 @@ export class Missions {
       case 'regatta': {
         const ring = run.objects[run.progress];
         return { text: `${run.started ? t(d.objective) : 'Take a boat'} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
+      }
+      case 'skyrace': {
+        const ring = run.objects[run.progress];
+        return { text: `${run.started ? t(d.objective) : 'Take the Dandu Monara into the air'} (${run.progress}/${d.points.length})${timer}`, target: ring ? [ring.position.x, ring.position.z] : null };
       }
       default:
         return { text: t(d.objective), target: d.points[0] };

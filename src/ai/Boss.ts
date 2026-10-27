@@ -186,6 +186,7 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Himalaya]: ['leap', 'charge', 'wave'],
   [ZoneId.Margin]: ['wave', 'bone', 'leap'],
   [ZoneId.Bagan]: ['charge', 'leap', 'bone'],
+  [ZoneId.Lankapura]: ['wave', 'charge', 'leap'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -201,6 +202,7 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Himalaya]: ['', 'The Migoi beats its chest and the snow answers', 'The Windhorse Plateau shakes under the Migoi’s avalanche roar'],
   [ZoneId.Margin]: ['', 'The Blot spreads across the Blank Page', 'The Blot soaks the whole page red'],
   [ZoneId.Bagan]: ['', 'Bilu Ma bares her fangs and the temple bells crack', 'Bilu Ma calls every ogre on the plain to her court'],
+  [ZoneId.Lankapura]: ['', 'The Shadow splits into ten faces, and every one of them laughs', 'All ten faces scream at once and the court goes dark'],
 };
 
 /**

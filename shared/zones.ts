@@ -1,4 +1,4 @@
-import { ZoneId, BAGAN, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { ZoneId, BAGAN, LANKAPURA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -22,7 +22,7 @@ export interface ZoneDef {
   /** Named landmarks for the map: [name, x, z]. */
   pois: [string, number, number][];
   /** Parked vehicles: [kind, x, z, yaw, colour]. */
-  vehicles: ['tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop' | 'sampan', number, number, number, number][];
+  vehicles: ['tuktuk' | 'jeep' | 'bike' | 'oruwa' | 'balloon' | 'horse' | 'carriage' | 'elephant' | 'sloop' | 'sampan' | 'monara', number, number, number, number][];
   /** A flat water surface flooding terrain below `level` inside a rectangle (rivers, lakes). */
   water?: { level: number; x0: number; x1: number; z0: number; z1: number };
   /** Per-ink palette accents layered over the shared ink palettes. */
@@ -252,6 +252,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: BAGAN.waterLevel, x0: -310, x1: -170, z0: -480, z1: 480 },
     tint: {
       0: { grassBase: 0x8a8a4a, grassTip: 0x4a4a22, petalA: 0xe8a02a, petalB: 0xc8321e, stone: 0xc87a52, fog: 0xf0e2c8 },
+    },
+  },
+  [ZoneId.Lankapura]: {
+    id: ZoneId.Lankapura,
+    key: 'lankapura',
+    name: 'Ravana’s Kingdom',
+    subtitle: 'Lankapura, the realm of the Hela king',
+    blurb: 'Green hill country of the old legends: Ravana Falls pouring off the escarpment, Ravana Cave in the cliff, the golden palace on Mount Trikuta, the ashoka grove of Ashok Vatika, the hot wells of Kanniya, the red earth of Ussangoda — and Weragantota, where the peacock chariot Dandu Monara lands.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-120, -110], [80, 40], [130, 220]],
+    siteNames: ['Veena Players’ Rest', 'Herb Garden of the Physicians', 'Moonstone Steps'],
+    boss: [LANKAPURA.field[0], LANKAPURA.field[1]],
+    bossName: 'The Ten-Faced Shadow',
+    pois: [['Ravana Falls', LANKAPURA.falls[0], LANKAPURA.falls[1]], ['Ravana Cave', LANKAPURA.cave[0], LANKAPURA.cave[1]], ['Trikuta Palace', LANKAPURA.palace[0], LANKAPURA.palace[1]], ['Ashok Vatika', LANKAPURA.vatika[0], LANKAPURA.vatika[1]], ['Weragantota', LANKAPURA.weragantota[0], LANKAPURA.weragantota[1]], ['Kanniya Hot Wells', LANKAPURA.kanniya[0], LANKAPURA.kanniya[1]], ['Ussangoda', LANKAPURA.ussangoda[0], LANKAPURA.ussangoda[1]], ['The Court of Ten Faces', LANKAPURA.field[0], LANKAPURA.field[1]], ['Ravana Ella Village', -120, 90], ['Sita Kotuwa', 320, 50], ['Dowa', -80, 290]],
+    vehicles: [['monara', LANKAPURA.weragantota[0], LANKAPURA.weragantota[1], 0.3, 0x1e5aa8], ['monara', LANKAPURA.palace[0] + 8, LANKAPURA.palace[1] - 14, 3.14, 0x2a8a6a], ['elephant', 14, -184, 0, 0x6a625e], ['horse', 8, -186, 0, 0x5a3a1e], ['tuktuk', 4, -180, 0, 0xc8321e], ['jeep', 20, -182, 0, 0x4a5a3a], ['oruwa', -148, -14, 3.14, 0x8a5a3a]],
+    water: { level: LANKAPURA.waterLevel, x0: -200, x1: -100, z0: -480, z1: 50 },
+    tint: {
+      0: { grassBase: 0x4a7a3a, grassTip: 0x1e4a22, petalA: 0xe8302a, petalB: 0xf2c22e, stone: 0x9a8a72, fog: 0xe4ead8 },
     },
   },
 };

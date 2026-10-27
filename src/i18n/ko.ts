@@ -34,6 +34,7 @@ export const KO: Record<string, string> = {
   'The High Himalaya': '높은 히말라야',
   'The Margin': '두루마리의 여백',
   'Bagan': '바간',
+  'Ravana’s Kingdom': '라바나의 왕국',
   'Entered': '입장:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '최대 4명의 궁수. 호스트가 야차를 제어하며, 호스트가 나가도 다른 플레이어가 끊김 없이 이어받습니다.',

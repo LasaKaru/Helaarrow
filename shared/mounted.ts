@@ -22,9 +22,9 @@ export const MOUNTED_SWING: Swing = {
   style: 'slash', dur: 0.45, hitAt: 0.5, reach: 3.2, arc: 70, mul: 1.1, lunge: 0, knock: 9, stun: 0.3, stamina: 8,
 };
 
-/** Can the rider of this mount fight from it? (A carriage driver has the reins in both hands.) */
+/** Can the rider of this mount fight from it? (A carriage driver has the reins in both hands; the Dandu Monara flies on a word.) */
 export function canFightFrom(kind: string): boolean {
-  return kind === 'horse' || kind === 'elephant';
+  return kind === 'horse' || kind === 'elephant' || kind === 'monara';
 }
 
 /** Damage multiplier for a mounted melee strike at `speed` m/s (up to +60%). */

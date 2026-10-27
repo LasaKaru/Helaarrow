@@ -5035,7 +5035,7 @@ export class Game implements GameContext {
       this.profile.add('colossus');
     } else if (this.colossus.phase !== 'felled') this.colossusCounted = false;
     const v = this.player.vehicle;
-    if (v?.spec.kind === 'balloon') this.profile.add('altitude', Math.floor(v.pos.y - this.world.heightAt(v.pos.x, v.pos.z)));
+    if (v?.spec.kind === 'balloon' || v?.spec.kind === 'monara') this.profile.add('altitude', Math.floor(v.pos.y - this.world.heightAt(v.pos.x, v.pos.z)));
   }
 
   /** Challenges & leaderboards (README §16.2). */
@@ -6214,6 +6214,8 @@ export class Game implements GameContext {
       const k = p.vehicle.spec.kind;
       prompt = isMount(k)
         ? `<b>[${this.keyFor('interact')}]</b> ${k === 'carriage' ? 'Climb down' : 'Dismount'} · <b>${this.keyFor('jump')}</b> rein in · <b>${this.keyFor('sprint')}</b> ${k === 'elephant' ? 'charge' : 'gallop'} · <b>${this.keyFor('melee')}</b> ${k === 'elephant' ? 'trumpet' : 'whinny'}${canFightFrom(k) ? ` · <b>${this.keyFor('draw')}</b> ${this.player.weapon === 'bow' ? 'loose' : 'strike'}` : ''}`
+        : k === 'monara'
+        ? `<b>[${this.keyFor('interact')}]</b> Step down · <b>${this.keyFor('forward')}</b> fly · <b>${this.keyFor('jump')}</b> climb · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> bank · <b>${this.keyFor('sprint')}</b> soar · <b>${this.keyFor('draw')}</b> ${this.player.weapon === 'bow' ? 'loose' : 'strike'}`
         : k === 'balloon'
         ? `<b>[${this.keyFor('interact')}]</b> Climb out · <b>${this.keyFor('jump')}</b> burner · <b>${this.keyFor('forward')}</b> drift · <b>${this.keyFor('left')}/${this.keyFor('right')}</b> turn`
         : k === 'sloop'

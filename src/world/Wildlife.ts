@@ -44,6 +44,8 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.Himalaya]: [['yak', 220, -60, 6], ['yak', 300, 80, 5], ['yak', -300, 40, 4], ['deer', -160, 60, 5], ['deer', 100, 180, 4], ['leopard', 60, 300, 1], ['eagle', 0, 0, 4]],
   // Paper cranes (egrets) and ink crows (eagles) riding the margin's winds; a few deer sketched in pencil.
   [ZoneId.Bagan]: [['egret', -200, 0, 8], ['egret', -210, 200, 6], ['deer', 150, 120, 5], ['peacock', 60, 160, 4], ['monkey', 290, 230, 5], ['elephant', 260, 120, 2], ['eagle', 0, 0, 4]],
+  // Peacocks everywhere in the king's land, monkeys at the falls, egrets on the river, an elephant herd in the north and a leopard in the highlands.
+  [ZoneId.Lankapura]: [['peacock', 180, 120, 6], ['peacock', -100, 60, 4], ['monkey', -150, 60, 6], ['egret', -150, -100, 6], ['elephant', 160, 260, 3], ['deer', 260, 0, 5], ['leopard', -320, 100, 1], ['eagle', 0, 0, 4]],
   [ZoneId.Margin]: [['egret', 0, 40, 8], ['egret', 150, 150, 6], ['deer', -60, -80, 4], ['eagle', 0, 0, 5]],
   [ZoneId.Joseon]: [['deer', 120, 80, 6], ['deer', -160, 200, 4], ['egret', -95, -80, 6], ['egret', -80, 150, 4], ['leopard', 330, 0, 1], ['eagle', 0, 0, 3]],
 };

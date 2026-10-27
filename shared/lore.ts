@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -62,6 +62,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'bagan-1', zone: ZoneId.Bagan, near: BAGAN.ananda, title: 'A Thousand Temples', text: 'A king here built a temple for every sin he wished to undo. They ran out of plain before he ran out of sins. I understood him too well.' },
   { id: 'bagan-2', zone: ZoneId.Bagan, near: BAGAN.dhamma, title: 'The Needle', text: 'He swore no needle should pass between his bricks. I made my pages the same way — not one gap for the truth to slip through.' },
   { id: 'bagan-3', zone: ZoneId.Bagan, near: BAGAN.popa, title: 'The Mountain of Spirits', text: 'They say the thirty-seven nats were all people once, who died badly and would not lie still. I think I would make a fine thirty-eighth.' },
+  // Ravana's Kingdom
+  { id: 'lankapura-1', zone: ZoneId.Lankapura, near: LANKAPURA.falls, title: 'Ten Faces', text: 'They gave the king ten faces because one was not enough to hold all he knew — medicine, music, the stars, the sky. I gave myself one face and still could not fill it.' },
+  { id: 'lankapura-2', zone: ZoneId.Lankapura, near: LANKAPURA.weragantota, title: 'The Peacock Chariot', text: 'A king who built a chariot shaped like a peacock and taught it to fly. I only ever taught ink to run downhill. I envied him that.' },
+  { id: 'lankapura-3', zone: ZoneId.Lankapura, near: LANKAPURA.vatika, title: 'Every Side of the Story', text: 'In one telling he is the villain; in another, the island’s greatest king. I copied out both and left the reader to choose. That is the only honest thing a scribe can do.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

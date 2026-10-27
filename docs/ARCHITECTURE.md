@@ -219,6 +219,11 @@ src/
     zones/bagan.ts      Bagan (Act IX): Ananda, Shwezigon, Dhammayangyi, Thatbyinnyu, Bupaya, Mount Popa's
                         monastery, the Ogress's court, ~200 seeded small temples, drifting hot-air balloons
     zones/burmese.ts    Burmese shapes: bell stupa on terraces, tiered pyatthat roof, sikhara, chinthe lion
+    zones/lankapura.ts  Ravana's Kingdom (Act X): the escarpment, Ravana Falls (a cliff-following curtain with one
+                        shared scrolling CanvasTexture, so revisits leak nothing), Ravana Cave (dome cavern +
+                        kit.caves), Trikuta Palace, Ashok Vatika, Weragantota, Kanniya's steaming wells,
+                        Ussangoda, the Court of Ten Faces
+    zones/hela.ts       Hela shapes: peacock statue (parts placed in the statue's own frame), lion-footed pillar
     Village.ts          Villages (gasshō, minka, choga, giwa, gama, yurt, adobe, stilt, stone, tent; paddies or fields, well,
                         water wheel); exports villager spots
     Foliage.ts          Instanced species library with GPU wind sway, per-zone rules
@@ -260,8 +265,11 @@ src/
     CameraRig.ts        Third/first-person camera: springs, shoulder swap, aim zoom,
                         collision pull-in, recoil, trauma shake
   vehicles/
-    VehicleModels.ts    Tuk-tuk, jeep, motorbike, oruwa boat, balloon, sloop and mount specs + models
-    Vehicle.ts          Raycast-suspension car controller, drift, pose for networking
+    VehicleModels.ts    Tuk-tuk, jeep, motorbike, oruwa boat, balloon, sloop, the Dandu Monara (peacock chariot:
+                        named wing and tail groups) and mount specs + models; floats() / flies()
+    Vehicle.ts          Raycast-suspension car controller, drift, pose for networking; balloon drift and
+                        Dandu Monara flight (glide with speed, Jump climbs, lands where it touches, beats its
+                        wings, folds them back and fans its tail on the ground)
     VehicleManager.ts   Per-zone vehicles, remote drivers
   combat/
     Powers.ts           Ability casting, decoys, ink walls, crow swarm, eagle marks,

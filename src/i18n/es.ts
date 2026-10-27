@@ -34,6 +34,7 @@ export const ES: Record<string, string> = {
   'The High Himalaya': 'El Alto Himalaya',
   'The Margin': 'El Margen',
   'Bagan': 'Bagan',
+  'Ravana’s Kingdom': 'El Reino de Ravana',
   'Entered': 'Has entrado en',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Hasta 4 arqueros. El anfitrión controla a los Yakshas; si se va, otro jugador toma el relevo.',

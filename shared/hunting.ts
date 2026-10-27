@@ -50,6 +50,7 @@ export const GROUNDS: Partial<Record<ZoneId, [QuarryKind, number][]>> = {
   [ZoneId.Angkor]: [['boar', 5], ['stag', 2]],
   [ZoneId.Himalaya]: [['ibex', 5], ['hare', 2]],
   [ZoneId.Bagan]: [['boar', 3], ['hare', 3], ['stag', 2]],
+  [ZoneId.Lankapura]: [['boar', 3], ['stag', 3], ['hare', 2]],
 };
 
 export const HUNT = {

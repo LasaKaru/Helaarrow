@@ -93,6 +93,7 @@ export class Vehicle {
     const c = controls && !this.buck ? controls : { throttle: 0, steer: 0, handbrake: true, boost: false };
     const sp = this.spec;
     if (sp.kind === 'balloon') return this.updateBalloon(dt, controls, colliders);
+    if (sp.kind === 'monara') return this.updateMonara(dt, controls, colliders);
     let impact = 0;
     const steps = 2;
     const h = dt / steps;
@@ -256,6 +257,90 @@ export class Vehicle {
     }
     this.syncRig(dt);
     return 0;
+  }
+
+  /** Wing-beat phase of the Dandu Monara. */
+  private flap = 0;
+
+  /**
+   * Dandu Monara flight (Act X): forward builds speed, jump climbs, and with
+   * speed it glides, sinking only slowly; let it slow down and it sinks, and
+   * it settles on the ground wherever it touches. It turns in a bank in the
+   * air and on the spot on the ground.
+   */
+  private updateMonara(dt: number, controls: VehicleControls | null, colliders: ColliderGrid): number {
+    const sp = this.spec;
+    const c = controls;
+    const ground = terrainHeight(this.pos.x, this.pos.z) + sp.rideHeight;
+    const flying = this.pos.y > ground + 0.3;
+    let f = this.forwardSpeed;
+    if (c) {
+      const top = sp.maxSpeed * (c.boost ? 1.4 : 1);
+      if (c.throttle > 0.01) f += c.throttle * sp.accel * (c.boost ? 1.5 : 1) * Math.max(0, 1 - f / top) * dt;
+      else if (c.throttle < -0.01) f = Math.max(flying ? 0 : -4, f + c.throttle * sp.brake * dt);
+      else f -= Math.sign(f) * Math.min(Math.abs(f), (flying ? 1.5 : 6) * dt);
+      this.yaw = wrapAngle(this.yaw - c.steer * (flying ? 0.9 : 1.6) * dt);
+    } else f -= Math.sign(f) * Math.min(Math.abs(f), 6 * dt);
+    this.steer = damp(this.steer, c?.steer ?? 0, 6, dt);
+    // Lift: the jump key climbs; speed holds the height, slowness lets it sink.
+    const glide = Math.min(1, Math.abs(f) / 14);
+    const want = c?.handbrake ? 7 : flying ? -0.6 - 4.4 * (1 - glide) : -3;
+    this.vy = damp(this.vy, want, 2.5, dt);
+    this.pos.y += this.vy * dt;
+    const maxY = ground + 160;
+    if (this.pos.y > maxY) {
+      this.pos.y = maxY;
+      this.vy = Math.min(0, this.vy);
+    }
+    let impact = 0;
+    if (this.pos.y <= ground) {
+      if (this.vy < -6) impact = -this.vy * 0.5;
+      this.pos.y = ground;
+      this.vy = Math.max(0, this.vy);
+    }
+    this.airborne = this.pos.y > ground + 0.3;
+    this.vel.x = Math.sin(this.yaw) * f;
+    this.vel.z = Math.cos(this.yaw) * f;
+    this.pos.x += this.vel.x * dt;
+    this.pos.z += this.vel.z * dt;
+    const r = Math.hypot(this.pos.x, this.pos.z);
+    if (r > PLAY_RADIUS + 25) {
+      this.pos.x *= (PLAY_RADIUS + 25) / r;
+      this.pos.z *= (PLAY_RADIUS + 25) / r;
+    }
+    // Walls, towers and trees stop it at any height they reach.
+    const foot = new THREE.Vector3(this.pos.x, this.pos.y - sp.rideHeight, this.pos.z);
+    if (colliders.resolve(foot, sp.radius, 2.6)) {
+      const into = Math.hypot(foot.x - this.pos.x, foot.z - this.pos.z) > 1e-4 ? Math.abs(f) : 0;
+      impact = Math.max(impact, into * 0.6);
+      this.pos.x = foot.x;
+      this.pos.z = foot.z;
+      this.vel.multiplyScalar(0.5);
+    }
+    this.pitch = damp(this.pitch, clamp(this.vy * 0.05, -0.35, 0.35), 3, dt);
+    this.roll = damp(this.roll, this.airborne ? -this.steer * 0.55 * glide : 0, 3, dt);
+    // Wings beat hard to climb, slowly to cruise, and fold on the ground; the tail fans open when it lands.
+    const beat = !this.airborne ? (c && Math.abs(c.throttle) > 0.01 ? 4 : 0) : c?.handbrake ? 9 : 4 + glide * 2;
+    this.flap += beat * dt;
+    const body = this.rig.body;
+    const amp = this.airborne ? (c?.handbrake ? 0.75 : 0.45) : beat > 0 ? 0.25 : 0;
+    const lw = body.getObjectByName('wingL'), rw = body.getObjectByName('wingR'), tail = body.getObjectByName('tail');
+    // On the ground the wings sweep back along the body; in the air they spread and beat.
+    const fold = this.airborne ? 0 : 1.35, lift = this.airborne ? 0 : 0.15;
+    if (lw) {
+      lw.rotation.y = damp(lw.rotation.y, fold, 4, dt);
+      lw.rotation.z = damp(lw.rotation.z, lift + Math.sin(this.flap) * amp, 10, dt);
+    }
+    if (rw) {
+      rw.rotation.y = damp(rw.rotation.y, -fold, 4, dt);
+      rw.rotation.z = damp(rw.rotation.z, -lift - Math.sin(this.flap) * amp, 10, dt);
+    }
+    if (tail) {
+      tail.rotation.x = damp(tail.rotation.x, this.airborne ? -1.35 : -0.25, 3, dt);
+      tail.scale.x = damp(tail.scale.x, this.airborne ? 0.35 : 1, 3, dt);
+    }
+    this.syncRig(dt);
+    return impact;
   }
 
   /** Remote drivers send poses; we interpolate toward them. */

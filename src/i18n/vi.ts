@@ -34,6 +34,7 @@ export const VI: Record<string, string> = {
   'The High Himalaya': 'Đỉnh Himalaya',
   'The Margin': 'Lề Cuộn Giấy',
   'Bagan': 'Bagan',
+  'Ravana’s Kingdom': 'Vương quốc Ravana',
   'Entered': 'Đã vào',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Tối đa 4 cung thủ. Chủ phòng điều khiển Dạ Xoa; nếu họ rời đi, người chơi khác sẽ tiếp quản liền mạch.',
