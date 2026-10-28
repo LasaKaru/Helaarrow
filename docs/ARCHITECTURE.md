@@ -87,6 +87,10 @@ shared/                 Pure data + logic, shared by client, server and tests
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
   cinema.ts             Cinematics (J1): cast, directions, framings (close, over-the-shoulder, two-shot, wide,
                         low, reveal, orbit, aerial, track) and the camera maths behind them, cuts and cues
+  scenes.ts             Scene composer (J2): stages a chapter's authored intro/outro — quest-givers act out
+                        their lines at their own spot (walk-up two-shot, over-the-shoulder and push-ins on the
+                        speaker), villains and companions in their looks, Wardens from below, narration over the
+                        hero, act title cards, a triumphant close after a Warden; lines and timings unchanged
   story.ts              Twelve-act, 57-chapter campaign: steps (trials, counts such as 'sunrise' and
                         'wreck', viewpoints, assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume

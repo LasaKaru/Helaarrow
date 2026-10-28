@@ -16,7 +16,8 @@ export interface StoryHost {
   missionDone(id: string): boolean;
   talkingTo(): string | null;
   colossusFelled(): boolean;
-  play(scene: Cutscene, done: () => void): void;
+  /** Play a cutscene; `meta` says it is a chapter's intro or outro (it is staged with a cast, J2). */
+  play(scene: Cutscene, done: () => void, meta?: { kind: 'intro' | 'outro'; chapter: Chapter }): void;
   banner(title: string, sub: string): void;
   toast(text: string): void;
   reward(shards: number, item?: string, weapon?: string): void;
@@ -150,7 +151,7 @@ export class Story {
         if (h.levelStart) h.levelStart(ch);
         else h.banner(`${t(ch.numeral)} · ${t(ch.title).toUpperCase()}`, t(ch.steps[p.step]?.text ?? ''));
         h.save();
-      });
+      }, { kind: 'intro', chapter: ch });
       return;
     }
     if (this.announced !== p.chapter && p.seen) this.announced = p.chapter;
@@ -205,7 +206,7 @@ export class Story {
     };
     if (withOutro && ch.outro && h.zoneId() === ch.outro.zone) {
       this.busy = true;
-      h.play(ch.outro, done);
+      h.play(ch.outro, done, { kind: 'outro', chapter: ch });
     } else done();
   }
 

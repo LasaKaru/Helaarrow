@@ -1,0 +1,170 @@
+/**
+ * Scene composer (J2): turns a chapter's authored cutscene — landmark
+ * camera moves plus lines — into a staged one. Pure, so tests can check
+ * every scene in the campaign.
+ *
+ *  - A line spoken by a quest-giver of this land becomes on-screen
+ *    dialogue at the giver's spot: the hero walks up, then the camera
+ *    cuts over the shoulder (and pushes in) on whoever is speaking.
+ *  - Villains of the Red Quill and companion heroes are cast in their own
+ *    looks; a Warden who speaks looms up with a roar, from below.
+ *  - Narration (the Scribe, Rhea's letters) plays over shots of the hero.
+ *  - Landmark shots keep their authored camera.
+ *  - The first chapter of an act opens on the act's title card; a chapter
+ *    that ends on a Warden closes on the hero, triumphant.
+ */
+import { ACTS, type Chapter, type CutLine, type CutShot, type Cutscene } from './story';
+import { MISSIONS, type NpcDef } from './missions';
+import { ZONES } from './zones';
+import { VILLAINS } from './villains';
+import { HEROES } from './heroes';
+import type { CutActor, Frame } from './cinema';
+import type { PlayerLook } from './protocol';
+import type { ZoneId } from './terrain';
+
+export type SpeakerRole =
+  | { role: 'npc'; npc: NpcDef }
+  | { role: 'figure'; look: PlayerLook; villain: boolean; scale: number }
+  | { role: 'boss' }
+  | { role: 'narrator' };
+
+/** Who a speaker is in this land: a quest-giver here, a villain or companion, the Warden, or a narrator. */
+export function speakerRole(speaker: string, zone: ZoneId): SpeakerRole {
+  const npcs = MISSIONS[zone]?.npcs ?? [];
+  const s = speaker.toLowerCase();
+  const first = s.split(' ')[0];
+  const npc = npcs.find((n) => n.name.toLowerCase() === s) ?? (first.length > 3 ? npcs.find((n) => n.name.toLowerCase().split(' ')[0] === first) : undefined);
+  if (npc) return { role: 'npc', npc };
+  const v = VILLAINS[speaker];
+  if (v) return { role: 'figure', look: v.look, villain: true, scale: v.scale };
+  const hero = HEROES.find((h) => h.name.toLowerCase() === s);
+  if (hero) return { role: 'figure', look: hero.look, villain: false, scale: 1 };
+  const boss = ZONES[zone]?.bossName ?? '';
+  if (boss && boss.split(',')[0].toLowerCase() === speaker.split(',')[0].toLowerCase()) return { role: 'boss' };
+  return { role: 'narrator' };
+}
+
+export interface ComposeContext {
+  kind: 'intro' | 'outro';
+  chapter?: Chapter;
+  /** The chapter opens a new act (its intro gets the act's title card). */
+  firstOfAct?: boolean;
+}
+
+const idOf = (speaker: string): string => speaker.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+/** Upgrade an authored chapter cutscene into a staged one (see the module notes). */
+export function cinematize(sc: Cutscene, ctx: ComposeContext): Cutscene {
+  if (sc.cast?.length) return sc;
+  const zone = sc.zone;
+  const lines = sc.shots.flatMap((s) => (s.player ? s.lines ?? [] : []));
+  const talkers = new Map<string, SpeakerRole>();
+  for (const l of lines) if (!talkers.has(l.speaker)) talkers.set(l.speaker, speakerRole(l.speaker, zone));
+  const out: CutShot[] = [];
+  const cast: CutActor[] = [];
+  let anchored = true;
+  let music: Cutscene['music'];
+  const hasTalk = sc.shots.some((s) => s.player && s.lines?.length);
+  if (hasTalk) {
+    // Where the conversation happens: at the first quest-giver who speaks, else wherever the hero stands.
+    const giver = [...talkers.values()].find((r): r is Extract<SpeakerRole, { role: 'npc' }> => r.role === 'npc');
+    let hx = 0, hz = 0, fx = 0, fz = 1;
+    if (giver) {
+      anchored = false;
+      const n = giver.npc;
+      fx = Math.sin(n.yaw);
+      fz = Math.cos(n.yaw);
+      hx = n.pos[0] + fx * 2.3;
+      hz = n.pos[1] + fz * 2.3;
+      // The hero looks back at the giver.
+      fx = -fx;
+      fz = -fz;
+    }
+    // Perpendicular, for people standing to the side.
+    const px = -fz, pz = fx;
+    cast.push({ id: 'hero', kind: 'hero', at: [hx - fx * 3, hz - fz * 3], face: giver ? idOf(giver.npc.name) : undefined });
+    let sideSlot = 0;
+    for (const [speaker, r] of talkers) {
+      const id = idOf(speaker);
+      if (r.role === 'npc') {
+        if (cast.some((c) => c.id === id)) continue;
+        // The first giver stands at their own spot; others gather beside them.
+        const own = giver && r.npc.id === giver.npc.id;
+        cast.push({ id, kind: 'npc', npc: r.npc.id, name: speaker, face: 'hero', ...(own ? {} : { at: [hx + fx * 2.3 + px * (1.6 + sideSlot++ * 1.3), hz + fz * 2.3 + pz * (1.6 + sideSlot * 1.3)] as [number, number] }) });
+      } else if (r.role === 'figure') {
+        // Villains face the hero from a few steps off; companions stand at the hero's shoulder.
+        const at: [number, number] = r.villain ? [hx + fx * 5 - px * 1.2, hz + fz * 5 - pz * 1.2] : [hx - px * 1.4, hz - pz * 1.4];
+        cast.push({ id, kind: 'npc', look: r.look, name: speaker, at, face: 'hero', scale: r.scale, mood: r.villain ? 'fierce' : undefined });
+      } else if (r.role === 'boss') {
+        cast.push({ id, kind: 'warden', name: speaker, at: [hx + fx * 15 + px * 3, hz + fz * 15 + pz * 3], face: 'hero' });
+        music = 'tension';
+      }
+    }
+    // A short establishing shot: the hero walks up to whoever they are meeting.
+    const meet = cast.find((c) => c.id !== 'hero' && c.kind === 'npc');
+    let firstTalk = true;
+    let beat = 0;
+    for (const shot of sc.shots) {
+      if (!shot.player || !shot.lines?.length) {
+        out.push(shot);
+        continue;
+      }
+      if (firstTalk) {
+        firstTalk = false;
+        const hero = cast[0];
+        const walk = { id: 'hero', walkTo: [hx, hz] as [number, number] };
+        if (meet) out.push({ dur: 2.4, frame: { kind: 'two', a: 'hero', b: meet.id, side: 1, move: 'drift' }, act: [walk], cut: out.length ? 'white' : undefined });
+        else {
+          // Nobody to walk up to: the hero steps forward and the camera finds them.
+          hero.at = [hx - fx * 1.5, hz - fz * 1.5];
+          out.push({ dur: 2, frame: { kind: 'track', a: 'hero', side: 1 }, act: [{ id: 'hero', walkTo: [hx + fx * 0.5, hz + fz * 0.5] }] });
+        }
+      }
+      const per = shot.dur / shot.lines.length;
+      for (const l of shot.lines) out.push(lineShot(l, per, talkers.get(l.speaker)!, beat++, meet?.id ?? null));
+    }
+  } else out.push(...sc.shots);
+  // A Warden or villain speaking over a landmark shot appears where the shot looks, facing the camera.
+  for (let i = 0; i < out.length; i++) {
+    const shot = out[i];
+    if (shot.player || shot.frame || !shot.look || !shot.lines?.length) continue;
+    const l = shot.lines[0];
+    const r = speakerRole(l.speaker, zone);
+    if (r.role !== 'boss' && !(r.role === 'figure' && r.villain)) continue;
+    const id = idOf(l.speaker);
+    if (!cast.some((c) => c.id === id)) {
+      const from = shot.from ?? shot.look;
+      const face: [number, number] = [from[0], from[2]];
+      if (r.role === 'boss') cast.push({ id, kind: 'warden', name: l.speaker, at: [shot.look[0], shot.look[2]], abs: true, face });
+      else cast.push({ id, kind: 'npc', look: r.look, scale: r.scale, name: l.speaker, at: [shot.look[0], shot.look[2]], abs: true, face, mood: 'fierce' });
+    }
+    out[i] = { ...shot, act: [...(shot.act ?? []), { id, pose: r.role === 'boss' ? 'roar' : 'point' }], cue: shot.cue ?? (r.role === 'boss' ? 'roar' : 'drum'), cut: shot.cut ?? 'black' };
+    if (r.role === 'boss') music = 'tension';
+  }
+  // Bookends.
+  const ch = ctx.chapter;
+  if (ctx.kind === 'intro' && ctx.firstOfAct && ch && out.length) out[0] = { ...out[0], card: { title: ACTS[ch.act] ?? ch.title } };
+  if (ctx.kind === 'outro' && ch && ch.steps.at(-1)?.goal.kind === 'warden') {
+    if (!cast.some((c) => c.id === 'hero')) cast.push({ id: 'hero', kind: 'hero' });
+    out.push({ dur: 3.2, frame: { kind: 'orbit', a: 'hero', side: 1, dist: 0.9 }, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cut: 'white', cue: 'swell' });
+  }
+  return { zone, shots: out, cast: cast.length ? cast : undefined, anchored: cast.length ? anchored : undefined, music };
+}
+
+/** One spoken line, framed by who is speaking. */
+function lineShot(l: CutLine, dur: number, r: SpeakerRole, beat: number, partner: string | null): CutShot {
+  const side = (beat % 2 === 0 ? 1 : -1) as 1 | -1;
+  const id = idOf(l.speaker);
+  const base = { dur, lines: [l], cut: 'hard' as const };
+  if (r.role === 'boss') {
+    return { ...base, frame: { kind: 'low', a: id, side, move: 'push' }, act: [{ id, pose: 'roar' }, { id: 'hero', face: id, pose: 'draw' }], cut: 'black', cue: beat === 0 ? 'roar' : undefined, shake: 0.03 };
+  }
+  if (r.role === 'narrator') {
+    // Over the hero: alternate a slow orbit and a low angle — or, with someone facing the hero, side-on to both.
+    const frame: Frame = partner ? { kind: 'two', a: 'hero', b: partner, side, move: 'drift' } : beat % 2 === 0 ? { kind: 'orbit', a: 'hero', side, dist: 1.1 } : { kind: 'low', a: 'hero', side, move: 'push' };
+    return { ...base, frame, act: [{ id: 'hero', pose: beat % 3 === 2 ? 'lookout' : 'idle' }] };
+  }
+  // A conversation: over the listener's shoulder, every third line a close push-in.
+  const frame: Frame = beat % 3 === 2 ? { kind: 'close', a: '@speaker', side, move: 'push' } : { kind: 'ots', a: '@speaker', b: '@listener', side };
+  return { ...base, frame, act: r.role === 'figure' && r.villain ? [{ id, pose: 'point' }] : undefined };
+}

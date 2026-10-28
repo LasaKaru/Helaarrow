@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { CHAPTERS, type Cutscene } from '../shared/story';
+import { cinematize, speakerRole } from '../shared/scenes';
+import { MISSIONS } from '../shared/missions';
+import { ZoneId } from '../shared/terrain';
+
+const all: { id: string; kind: 'intro' | 'outro'; sc: Cutscene; out: Cutscene }[] = [];
+CHAPTERS.forEach((ch, i) => {
+  const first = i === 0 || CHAPTERS[i - 1].act !== ch.act;
+  all.push({ id: ch.id, kind: 'intro', sc: ch.intro, out: cinematize(ch.intro, { kind: 'intro', chapter: ch, firstOfAct: first }) });
+  if (ch.outro) all.push({ id: ch.id, kind: 'outro', sc: ch.outro, out: cinematize(ch.outro, { kind: 'outro', chapter: ch }) });
+});
+
+describe('staged chapter scenes (J2)', () => {
+  it('knows who is speaking', () => {
+    expect(speakerRole('Ranger Dissanayake', ZoneId.Yala).role).toBe('npc');
+    expect(speakerRole('Kumari the Tracker', ZoneId.Yala).role).toBe('npc');
+    expect(speakerRole('Lunu Yakinni, the Salt Witch', ZoneId.Yala).role).toBe('boss');
+    expect(speakerRole('Lord Ashgrave', ZoneId.Meadows).role).toBe('figure');
+    expect(speakerRole('Tomoe', ZoneId.Meadows).role).toBe('figure');
+    expect(speakerRole('The Scribe', ZoneId.Meadows).role).toBe('narrator');
+  });
+
+  it('keeps every line, in order, with the time it had', () => {
+    for (const { id, kind, sc, out } of all) {
+      const before = sc.shots.flatMap((s) => (s.lines ?? []).map((l) => ({ l, per: s.dur / (s.lines?.length ?? 1) })));
+      const after = out.shots.flatMap((s) => (s.lines ?? []).map((l) => ({ l, per: s.dur / (s.lines?.length ?? 1) })));
+      expect(after.map((x) => x.l), `${id} ${kind}`).toEqual(before.map((x) => x.l));
+      after.forEach((x, i) => expect(x.per, `${id} ${kind} line ${i}`).toBeCloseTo(before[i].per, 6));
+    }
+  });
+
+  it('every framing points at someone in the cast', () => {
+    for (const { id, kind, out } of all) {
+      const ids = new Set((out.cast ?? []).map((c) => c.id));
+      for (const s of out.shots) {
+        for (const ref of [s.frame?.a, typeof s.frame?.b === 'string' ? s.frame.b : undefined]) {
+          if (!ref || ref.startsWith('@')) continue;
+          expect(ids.has(ref), `${id} ${kind}: ${ref}`).toBe(true);
+        }
+        for (const a of s.act ?? []) expect(ids.has(a.id), `${id} ${kind}: act ${a.id}`).toBe(true);
+        expect(s.dur, `${id} ${kind}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('quest-givers play themselves, at their own spot', () => {
+    let staged = 0;
+    for (const { out } of all) {
+      for (const c of out.cast ?? []) {
+        if (c.kind !== 'npc' || !c.npc) continue;
+        expect(MISSIONS[out.zone].npcs.some((n) => n.id === c.npc)).toBe(true);
+        staged++;
+      }
+    }
+    expect(staged).toBeGreaterThan(30);
+  });
+
+  it('talk scenes become dialogue: a hero, a walk-up and cuts on the speaker', () => {
+    const s = all.find((x) => x.id === 'leopard-country' && x.kind === 'intro')!.out;
+    expect(s.cast?.map((c) => c.id)).toEqual(['hero', 'ranger-dissanayake']);
+    expect(s.anchored).toBe(false);
+    expect(s.shots[0].frame).toBeUndefined();
+    expect(s.shots[1].frame?.kind).toBe('two');
+    expect(s.shots[1].act?.[0].walkTo).toBeDefined();
+    expect(s.shots[2].frame?.a).toBe('@speaker');
+  });
+
+  it('a Warden who speaks looms in with a roar', () => {
+    const s = all.find((x) => x.id === 'dry-waterholes' && x.kind === 'outro')!.out;
+    const roar = s.shots.find((x) => x.lines?.[0].speaker === 'Lunu Yakinni, the Salt Witch')!;
+    // Over a landmark shot: the Warden stands where the authored camera looks.
+    const w = s.cast?.find((c) => c.kind === 'warden');
+    expect(w?.abs).toBe(true);
+    expect(w?.at).toEqual([roar.look![0], roar.look![2]]);
+    expect(roar.act?.some((a) => a.id === w!.id && a.pose === 'roar')).toBe(true);
+    expect(roar.cue).toBe('roar');
+    expect(s.music).toBe('tension');
+  });
+
+  it('a Warden who speaks in a conversation is framed from below', () => {
+    let n = 0;
+    for (const { out } of all) {
+      for (const sh of out.shots) {
+        const sp = sh.lines?.[0]?.speaker;
+        if (!sh.frame || !sp || speakerRole(sp, out.zone).role !== 'boss') continue;
+        expect(sh.frame.kind).toBe('low');
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it('acts open on their title card; Warden chapters close on the hero', () => {
+    const cards = all.filter((x) => x.kind === 'intro' && x.out.shots[0].card).length;
+    expect(cards).toBe(new Set(CHAPTERS.map((c) => c.act)).size);
+    const warden = all.filter((x) => x.kind === 'outro' && CHAPTERS.find((c) => c.id === x.id)!.steps.at(-1)!.goal.kind === 'warden');
+    expect(warden.length).toBeGreaterThan(5);
+    for (const w of warden) expect(w.out.shots.at(-1)!.act?.[0].pose).toBe('cheer');
+  });
+});

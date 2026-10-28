@@ -40,6 +40,8 @@ interface Actor {
   /** Eye height (scales with the body). */
   eye: number;
   npcId: string | null;
+  /** Spots for this actor are world coordinates. */
+  abs: boolean;
 }
 
 const EMOTE_OF: Partial<Record<Pose, number>> = {
@@ -90,7 +92,7 @@ export class CutsceneCast {
   private add(def: CutActor): void {
     const h = this.host.hero();
     let name = def.name ?? '';
-    let at: [number, number] | null = def.at ? this.spot(def.at) : null;
+    let at: [number, number] | null = def.at ? this.spot(def.at, def.abs) : null;
     let yaw = 0;
     let hero: HeroModel | null = null;
     let yaksha: YakshaModel | null = null;
@@ -108,14 +110,18 @@ export class CutsceneCast {
       }
     } else if (def.kind === 'npc') {
       const n = def.npc ? this.host.npc(def.npc) : null;
-      if (!n) return;
-      hero = new HeroModel(n.look);
-      name ||= n.name;
-      at ??= n.pos;
-      yaw = n.yaw;
-      npcId = n.id;
-      this.host.hideNpc(n.id, true);
-      this.hidNpcs.add(n.id);
+      if (n) {
+        hero = new HeroModel(n.look);
+        name ||= n.name;
+        at ??= n.pos;
+        yaw = n.yaw;
+        npcId = n.id;
+        this.host.hideNpc(n.id, true);
+        this.hidNpcs.add(n.id);
+      } else if (def.look) {
+        // A villain or a companion who is not a quest-giver in this land.
+        hero = new HeroModel(def.look);
+      } else return;
     } else {
       const kind = KIND[def.kind] ?? EnemyKind.Grunt;
       const look = YAKSHA_LOOKS[kind];
@@ -133,16 +139,16 @@ export class CutsceneCast {
     const pos = new THREE.Vector3(at[0], this.host.ground(at[0], at[1]), at[1]);
     const actor: Actor = {
       id: def.id, name, hero, yaksha, anim: defaultAnimInput((x, z) => this.host.ground(x, z)), pos, yaw, face: null, walkTo: null, run: false,
-      pose: def.pose ?? 'idle', poseT: 0, visible: true, eye: (yaksha ? 1.75 : 1.55) * scale, npcId,
+      pose: def.pose ?? 'idle', poseT: 0, visible: true, eye: (yaksha ? 1.75 : 1.55) * scale, npcId, abs: !!def.abs,
     };
     this.actors.set(def.id, actor);
     this.place(actor);
   }
 
   /** A spot as world [x, z] (offset from the hero for anchored scenes). */
-  spot(s: Spot): [number, number] {
+  spot(s: Spot, abs = false): [number, number] {
     const x = s[0], z = s.length === 3 ? s[2] : s[1];
-    return this.anchored ? [this.anchor.x + x, this.anchor.z + z] : [x, z];
+    return this.anchored && !abs ? [this.anchor.x + x, this.anchor.z + z] : [x, z];
   }
 
   /** Directions at the start of a shot. */
@@ -156,7 +162,7 @@ export class CutsceneCast {
       if (act.pose) this.setPose(a, act.pose);
       if (act.mood && a.hero) a.hero.mood = act.mood as FaceMood;
       if (act.walkTo) {
-        const [x, z] = this.spot(act.walkTo);
+        const [x, z] = this.spot(act.walkTo, a.abs);
         a.walkTo = new THREE.Vector3(x, 0, z);
         a.run = !!act.run;
       }
@@ -217,7 +223,7 @@ export class CutsceneCast {
       if (!o || o === a) return null;
       tx = o.pos.x;
       tz = o.pos.z;
-    } else [tx, tz] = this.spot(f);
+    } else [tx, tz] = this.spot(f, a.abs);
     if (Math.hypot(tx - a.pos.x, tz - a.pos.z) < 0.05) return null;
     return Math.atan2(tx - a.pos.x, tz - a.pos.z);
   }

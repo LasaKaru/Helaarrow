@@ -8,6 +8,8 @@
  * composed and checked anywhere.
  */
 
+import type { PlayerLook } from './protocol';
+
 export type Vec3 = [number, number, number];
 
 /** Body language an actor can hold (emotes, plus a few cutscene-only poses). */
@@ -25,10 +27,14 @@ export interface CutActor {
   kind: 'hero' | 'npc' | 'yaksha' | 'brute' | 'thrower' | 'warden';
   /** Mission NPC id or display name (look and default spot come from it). */
   npc?: string;
+  /** Their own look (a villain or a companion who is not a quest-giver here). */
+  look?: PlayerLook;
   /** Name shown on lines this actor speaks; defaults to the NPC's name or the hero's. */
   name?: string;
   /** Where they stand at the start; defaults to the NPC's own spot, or beside the hero. */
   at?: Spot;
+  /** `at` and walk targets are world coordinates even in a scene anchored to the hero. */
+  abs?: boolean;
   /** What they face at the start: another actor or a spot. */
   face?: string | Spot;
   pose?: Pose;

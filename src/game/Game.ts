@@ -145,7 +145,8 @@ import type { BoardId } from '../../shared/challenges';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import type { Cue } from '../../shared/cinema';
-import { CHAPTERS, NEW_STORY, storyComplete, type Chapter } from '../../shared/story';
+import { CHAPTERS, NEW_STORY, storyComplete, type Chapter, type Cutscene } from '../../shared/story';
+import { cinematize } from '../../shared/scenes';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -800,9 +801,9 @@ export class Game implements GameContext {
       talkingTo: () => self.missions.talkingId,
       colossusFelled: () => self.colossus.phase === 'felled',
       sceneActive: () => self.cutscene.active,
-      play: (scene, done) => {
+      play: (scene, done, meta) => {
         self.player.iFrames = Math.max(self.player.iFrames, 999);
-        self.cutscene.play(scene, () => {
+        self.cutscene.play(meta ? self.staged(scene, meta.kind, meta.chapter) : scene, () => {
           self.player.iFrames = 1;
           done();
         });
@@ -3838,6 +3839,12 @@ export class Game implements GameContext {
   }
 
   /** Move a speaker's mouth: Yakshas (y<id>), townsfolk (civ-<n>), the companion and named NPCs. */
+  /** A chapter's intro or outro, staged with a cast (J2). */
+  private staged(scene: Cutscene, kind: 'intro' | 'outro', ch: Chapter): Cutscene {
+    const i = CHAPTERS.indexOf(ch);
+    return cinematize(scene, { kind, chapter: ch, firstOfAct: i === 0 || CHAPTERS[i - 1]?.act !== ch.act });
+  }
+
   /** A cutscene's sound cue (J1). */
   private cineCue(c: Cue): void {
     const a = this.audio;
@@ -5251,8 +5258,8 @@ export class Game implements GameContext {
     this.hud.showBanner(`${c.numeral} · ${c.title.toUpperCase()}`, 'Replay', 3);
     this.player.iFrames = Math.max(this.player.iFrames, 999);
     const end = (): void => { this.player.iFrames = 1; };
-    this.cutscene.play(c.intro, () => {
-      if (outro) this.cutscene.play(outro, end);
+    this.cutscene.play(this.staged(c.intro, 'intro', c), () => {
+      if (outro) this.cutscene.play(this.staged(outro, 'outro', c), end);
       else end();
     });
   }
