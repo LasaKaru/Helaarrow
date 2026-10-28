@@ -249,8 +249,10 @@ function start() {
       if (input.key === 'F11' || (input.key === 'Enter' && input.alt)) win.setFullScreen(!win.isFullScreen());
     });
     win.webContents.on('render-process-gone', (_e, details) => void onPageGone(details));
-    win.webContents.on('console-message', (_e, level, message, line, source) => {
-      if (level >= 3) log('page error', `${message} (${source}:${line})`);
+    win.webContents.on('console-message', (e, oldLevel, oldMessage, oldLine, oldSource) => {
+      // Electron 35+ puts the details on the event (level 'error'); older builds passed them as arguments (level 3).
+      const level = e.level ?? oldLevel;
+      if (level === 'error' || level >= 3) log('page error', `${e.message ?? oldMessage} (${e.sourceId ?? oldSource}:${e.lineNumber ?? oldLine})`);
     });
     win.on('unresponsive', onUnresponsive);
     win.on('responsive', () => {
