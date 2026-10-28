@@ -140,6 +140,8 @@ export class Story {
       this.checkpointDone?.();
     }
     if (this.busy) return;
+    // Someone else's scene (a land's flyover, a mission) plays first; the story waits for it.
+    if (h.sceneActive?.()) return;
     // A finished chapter whose outro never ended (quit, crash, land change): pay it now.
     if (p.pending) {
       const done = CHAPTERS.find((c) => c.id === p.pending);

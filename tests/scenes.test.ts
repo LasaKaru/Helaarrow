@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, STORY_VERSION, type Cutscene } from '../shared/story';
-import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, nameCard, speakerRole, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../shared/scenes';
+import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, flyoverScene, nameCard, speakerRole, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../shared/scenes';
 import { ZONES } from '../shared/zones';
 import { CHAMPIONS } from '../shared/champions';
 import { VILLAINS, phasesFor } from '../shared/villains';
@@ -166,14 +166,14 @@ describe('checkpoint scenes (J3)', () => {
   it('a checkpoint scene cut short still announces its checkpoint, once', () => {
     const ch = CHAPTERS.find((c) => c.steps.length > 2 && c.steps[0].goal.kind === 'talk')!;
     const npc = (ch.steps[0].goal as { npc: string }).npc;
-    let playing = true;
+    let playing = false;
     let finish: (() => void) | null = null;
     const stepDone = vi.fn();
     const h = {
       zoneId: () => ch.zone, playerPos: () => ({ x: 0, y: 0, z: 0 }), captured: () => 0, victory: () => false, missionDone: () => false,
       talkingTo: () => npc, colossusFelled: () => false, play: vi.fn(), banner: vi.fn(), toast: vi.fn(), reward: vi.fn(), save: vi.fn(),
       level: () => 1, missionsDone: () => 0, trialDone: () => false, trialStatus: () => null, synced: () => false, contractDone: () => false, contractPos: () => null,
-      stepDone, checkpoint: vi.fn((_c: unknown, _s: number, done: () => void) => { finish = done; return true; }), sceneActive: () => playing,
+      stepDone, checkpoint: vi.fn((_c: unknown, _s: number, done: () => void) => { finish = done; playing = true; return true; }), sceneActive: () => playing,
     } as unknown as StoryHost;
     const story = new Story(h);
     story.load({ v: STORY_VERSION, chapter: CHAPTERS.indexOf(ch), step: 0, count: 0, seen: true, id: ch.id });
@@ -273,5 +273,45 @@ describe('boss scenes (J5)', () => {
       expect(v.replaces).toBe(9);
       expect(s.shots.flatMap((x) => x.lines ?? [])).toEqual([{ speaker: name, text: first.line }]);
     }
+  });
+});
+
+describe('land flyovers (J6)', () => {
+  it('every land opens on its name, sweeps three landmarks and comes down to the hero', () => {
+    for (const z of Object.keys(ZONES).map(Number) as ZoneId[]) {
+      const s = flyoverScene(z, [5, -8], 0.4);
+      const label = ZONES[z].name;
+      expect(s.shots[0].card, label).toEqual({ title: ZONES[z].name, sub: ZONES[z].subtitle });
+      const pois = s.shots.slice(1, -1);
+      expect(pois.length, label).toBe(Math.min(3, ZONES[z].pois.length));
+      pois.forEach((sh, i) => expect(sh.card?.title, label).toBe(ZONES[z].pois[i][0]));
+      const last = s.shots[s.shots.length - 1];
+      expect(last.frame?.a).toBe('hero');
+      expect(s.cast?.map((c) => c.id)).toEqual(['hero']);
+      for (const sh of s.shots) {
+        for (const p of [sh.from, sh.to, sh.look].filter(Boolean)) expect((p as number[]).every(Number.isFinite), label).toBe(true);
+        // Flying cameras stay well above the ground.
+        if (sh.from) expect(sh.from[1], label).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it('the story waits for another scene to finish before it moves on', () => {
+    const ch = CHAPTERS.find((c) => c.steps[0].goal.kind === 'talk')!;
+    const npc = (ch.steps[0].goal as { npc: string }).npc;
+    let busy = true;
+    const h = {
+      zoneId: () => ch.zone, playerPos: () => ({ x: 0, y: 0, z: 0 }), captured: () => 0, victory: () => false, missionDone: () => false,
+      talkingTo: () => npc, colossusFelled: () => false, play: vi.fn(), banner: vi.fn(), toast: vi.fn(), reward: vi.fn(), save: vi.fn(),
+      level: () => 1, missionsDone: () => 0, trialDone: () => false, trialStatus: () => null, synced: () => false, contractDone: () => false, contractPos: () => null,
+      stepDone: vi.fn(), sceneActive: () => busy,
+    } as unknown as StoryHost;
+    const story = new Story(h);
+    story.load({ v: STORY_VERSION, chapter: CHAPTERS.indexOf(ch), step: 0, count: 0, seen: true, id: ch.id });
+    story.update();
+    expect(story.progress.step).toBe(0);
+    busy = false;
+    story.update();
+    expect(story.progress.step).toBe(1);
   });
 });

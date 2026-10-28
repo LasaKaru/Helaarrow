@@ -98,6 +98,9 @@ shared/                 Pure data + logic, shared by client, server and tests
                         wardenRevealScene / victoryScene / championScene / championClaimedScene / villainScene
                         (J5): boss entrances with name cards, world time held while a stand-in plays the live
                         boss (CutActor.replaces → Yaksha.hide), and closing beats
+                        flyoverScene (J6): the first arrival in each land: an aerial under its name card, three
+                        landmarks, down to the hero (Game.maybeFlyover, seen lands in helarrow.flyovers.v1;
+                        Story.update waits while any scene plays)
   story.ts              Twelve-act, 57-chapter campaign: steps (trials, counts such as 'sunrise' and
                         'wreck', viewpoints, assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume

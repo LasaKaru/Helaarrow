@@ -372,3 +372,33 @@ export function villainScene(zone: ZoneId, name: string, title: string, line: st
     ],
   };
 }
+
+/**
+ * A land's first arrival (J6): a high aerial under the land's name and
+ * subtitle, sweeps past three of its landmarks under their names, then down
+ * to the hero, looking out over it.
+ */
+export function flyoverScene(zone: ZoneId, hero: [number, number], heroYaw: number): Cutscene {
+  const z = ZONES[zone];
+  const shots: CutShot[] = [];
+  // The opening aerial looks across the land's heart, from beyond its first landmark.
+  const [, fx, fz] = z.pois[0] ?? ['', 0, 0];
+  const cx = (fx + hero[0]) / 2, cz = (fz + hero[1]) / 2;
+  const a0 = Math.atan2(cx - hero[0], cz - hero[1]) + Math.PI;
+  shots.push({
+    dur: 3.6, from: [cx + Math.sin(a0) * 260, 120, cz + Math.cos(a0) * 260], to: [cx + Math.sin(a0 + 0.25) * 210, 95, cz + Math.cos(a0 + 0.25) * 210],
+    look: [cx, 10, cz], fov: 50, card: { title: z.name, sub: z.subtitle }, cut: 'black', cue: 'swell',
+  });
+  // Three landmarks, each from its own side, gliding in.
+  z.pois.slice(0, 3).forEach(([name, x, pz], i) => {
+    const a = i * 2.1 + zone * 0.7;
+    shots.push({
+      dur: 2.8, from: [x + Math.sin(a) * 110, 52, pz + Math.cos(a) * 110], to: [x + Math.sin(a + 0.35) * 78, 36, pz + Math.cos(a + 0.35) * 78],
+      look: [x, 12, pz], lookTo: [x, 9, pz], fov: 46, card: { title: name }, cut: i === 0 ? 'white' : 'ink',
+    });
+  });
+  // Down to the hero, looking out.
+  const ahead: [number, number] = [hero[0] + Math.sin(heroYaw) * 30, hero[1] + Math.cos(heroYaw) * 30];
+  shots.push({ dur: 2.6, frame: { kind: 'low', a: 'hero', side: 1, move: 'push' }, act: [{ id: 'hero', pose: 'lookout', face: ahead }], cut: 'white' });
+  return { zone, shots, cast: [{ id: 'hero', kind: 'hero', at: hero, face: ahead }], music: 'swell' };
+}

@@ -146,7 +146,7 @@ import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import type { Cue } from '../../shared/cinema';
 import { CHAPTERS, NEW_STORY, storyComplete, type Chapter, type Cutscene } from '../../shared/story';
-import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../../shared/scenes';
+import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, flyoverScene, missionDoneScene, missionStartScene, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../../shared/scenes';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -3913,6 +3913,23 @@ export class Game implements GameContext {
     return true;
   }
 
+  /** The land whose first-arrival flyover has been considered this visit (J6). */
+  private flyoverZone = -1;
+
+  /** The first time the hero arrives in a land, fly over it before anything else plays (J6). */
+  private maybeFlyover(): void {
+    if (this.flyoverZone === this.zone.id || this.loading || this.siege.mode !== 'campaign' || this.customMap || this.net) return;
+    if (!this.cineOk(false)) return;
+    this.flyoverZone = this.zone.id;
+    const KEY = 'helarrow.flyovers.v1';
+    let seen: number[] = [];
+    try { seen = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { /* private or blocked */ }
+    if (!Array.isArray(seen) || seen.includes(this.zone.id)) return;
+    seen.push(this.zone.id);
+    try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* private or blocked */ }
+    this.playScene(flyoverScene(this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw));
+  }
+
   /** A chapter's intro or outro, staged with a cast (J2). */
   private staged(scene: Cutscene, kind: 'intro' | 'outro', ch: Chapter): Cutscene {
     const i = CHAPTERS.indexOf(ch);
@@ -6013,6 +6030,7 @@ export class Game implements GameContext {
       this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
     }
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
+    if (playing) this.maybeFlyover();
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
