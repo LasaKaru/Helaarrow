@@ -85,6 +85,8 @@ shared/                 Pure data + logic, shared by client, server and tests
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
+  cinema.ts             Cinematics (J1): cast, directions, framings (close, over-the-shoulder, two-shot, wide,
+                        low, reveal, orbit, aerial, track) and the camera maths behind them, cuts and cues
   story.ts              Twelve-act, 57-chapter campaign: steps (trials, counts such as 'sunrise' and
                         'wreck', viewpoints, assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
@@ -315,7 +317,14 @@ src/
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
     Story.ts, Cutscene.ts   Campaign director, in-engine cutscenes, chapter replay; a finished chapter is saved as
-                            `pending` before its outro and paid once even after a quit, crash or land change (I4)
+                            `pending` before its outro and paid once even after a quit, crash or land change (I4).
+                            The cutscene player (J1) stages a scene's cast, frames shots on it (shared/cinema.ts
+                            frameShot), cuts white / hard / ink / black, shows title cards, plays sound cues, slows
+                            world time, shakes a handheld camera, keeps the camera out of walls, and skips on a held
+                            key or button
+    CutsceneCast.ts     Cutscene stand-ins (J1): the hero in the player's own look and weapon, quest-givers (the
+                        live NPC is hidden meanwhile), Yakshas and Wardens; walking, facing, poses (emotes, kneel,
+                        bow draw, roar) and lip movement for whoever speaks
     Seals.ts            Hidden ink seals, one per opened level, on countryside features (H10)
     LevelFlow.ts        Level flow (H9): timed level runs, checkpoint banners and respawns, banish count, stars, milestones, star chests, HUD strip, level map rows
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
@@ -444,7 +453,7 @@ src/
     brand.ts            HelaO2 studio logo, "presents" card and corner mark (H1); files in public/brand/
     SigilOverlay.ts     Brush Sigil drawing overlay
     Social.ts           Chat log + input, emote/ping wheel, world-space ping markers
-    Cinematic.ts        Letterbox, captions, paper fades, title slam
+    Cinematic.ts        Letterbox, captions, paper and black fades, ink wipe, title cards, hold-to-skip, title slam
 ```
 
 ## Frame order

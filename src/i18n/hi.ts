@@ -1061,4 +1061,6 @@ export const HI: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': 'गोताखोरी: गहरे पानी में झुककर मूँगा बगीचे और त्रिंकोमाली के पास के मलबे तक तैरकर उतरें, और अपनी साँस का ध्यान रखें',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': 'बेहतर रोशनी और पानी: सूर्य किरणें, कोमल छायाएँ और प्रतिबिंब (सेटिंग्स › ग्राफ़िक्स › प्रकाश प्रभाव)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'घनी घास जो चलते समय हट जाती है, और ज़मीन पर ज़्यादा बारीकी',
+  // J1: cutscenes
+  'Hold to skip': 'छोड़ने के लिए दबाए रखें',
 };

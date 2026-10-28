@@ -1061,4 +1061,6 @@ export const SI: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': 'කිමිදීම: කොරල් උයනට සහ ත්‍රිකුණාමලය අසල නැව් සුන්බුන්වලට පිහිනා යාමට ගැඹුරු වතුරේ නැමෙන්න, ඔබේ හුස්ම ගැන සැලකිලිමත් වන්න',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': 'වඩා හොඳ ආලෝකය සහ ජලය: හිරු කිරණ, මෘදු සෙවණැලි සහ පරාවර්තන (සැකසුම් › චිත්‍රක › ආලෝක ප්‍රයෝග)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'ඔබ ඇවිදින විට වෙන් වන ඝන තණකොළ, සහ බිමේ වැඩි විස්තර',
+  // J1: cutscenes
+  'Hold to skip': 'මඟ හැරීමට තද කර අල්ලාගන්න',
 };

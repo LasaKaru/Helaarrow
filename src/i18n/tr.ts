@@ -1061,4 +1061,6 @@ export const TR: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': 'Dalış: Mercan bahçesine ve Trincomalee açıklarındaki batığa yüzmek için derin suda çömel ve nefesine dikkat et',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': 'Daha iyi ışık ve su: güneş huzmeleri, yumuşak gölgeler ve yansımalar (Ayarlar › Grafik › Işık efektleri)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'İçinden geçerken aralanan daha sık çimenler ve yerde daha fazla ayrıntı',
+  // J1: cutscenes
+  'Hold to skip': 'Atlamak için basılı tut',
 };

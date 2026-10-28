@@ -433,6 +433,22 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .cine-skip.visible { opacity: 0.75; animation: cine-blink 2s ease-in-out infinite; }
 @keyframes cine-blink { 50% { opacity: 0.35; } }
 .cine-fade { position: absolute; inset: 0; background: var(--paper); opacity: 0; display: none; }
+.cine-fade.black { background: #0b0a09; }
+/* Cutscene title cards (J1): a brush stroke under a name. */
+.cine-card { position: absolute; left: 6vw; top: calc(12vh + 5vh); display: grid; justify-items: start; gap: 4px; opacity: 0; transform: translateX(-18px); transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cine-card.visible { opacity: 1; transform: none; }
+.cine-card h2 { position: relative; margin: 0; font-family: var(--brush); font-size: clamp(28px, 4.6vw, 64px); letter-spacing: 0.05em; color: var(--paper); text-transform: uppercase; text-shadow: 3px 3px 0 var(--ink), 0 0 22px rgba(0, 0, 0, 0.55); }
+.cine-card p { position: relative; margin: 0; font-family: var(--hand); font-size: clamp(16px, 2vw, 26px); color: var(--paper); text-shadow: 0 0 2px var(--ink), 2px 2px 0 var(--ink); }
+.cine-card p:empty { display: none; }
+.cine-card-stroke { position: absolute; left: -2vw; right: -4vw; top: 18%; height: 64%; background: #e0102f; opacity: 0.85; transform-origin: left center; transform: scaleX(0) skew(-12deg); border-radius: 40% 60% 55% 45% / 60% 40% 60% 40%; }
+.cine-card.visible .cine-card-stroke { animation: cine-stroke 0.7s cubic-bezier(0.3, 0.9, 0.3, 1) 0.1s forwards; }
+@keyframes cine-stroke { to { transform: scaleX(1) skew(-12deg); } }
+.cine-wipe { position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 50%, #1a1714 0 60%, #0b0a09 100%); display: none; }
+.cine-skip.hold { animation: none; display: grid; justify-items: end; gap: 4px; }
+.cine-skip-bar { display: none; width: 120px; height: 3px; background: rgba(239, 237, 230, 0.3); }
+.cine-skip.hold .cine-skip-bar { display: block; }
+.cine-skip-fill { display: block; height: 100%; background: var(--paper); transform-origin: left; transform: scaleX(0); }
+.cine.hidden .cine-card, .cine.hidden .cine-wipe { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .cine-title.slam .logo, .cine-title.slam .cine-splat { animation-duration: 0.01s; }
 }

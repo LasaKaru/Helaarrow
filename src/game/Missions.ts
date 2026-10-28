@@ -16,6 +16,7 @@ import type { JournalEntry } from '../ui/JournalPanel';
 import { t } from '../i18n';
 import { dampAngle, TAU } from '../core/math';
 import { EMOTES, POSE } from '../../shared/emotes';
+import type { PlayerLook } from '../../shared/protocol';
 
 export interface MissionHost {
   ctx: GameContext;
@@ -132,6 +133,27 @@ export class Missions {
 
   get active(): Runtime | null {
     return this.activeId ? this.runs.get(this.activeId) ?? null : null;
+  }
+
+  /** NPCs a cutscene has a stand-in for (hidden while it plays, J1). */
+  private readonly staged = new Set<string>();
+
+  /** An NPC of this land by id, full name or first name: what a cutscene needs to cast them. */
+  npcInfo(who: string): { id: string; name: string; look: PlayerLook; pos: [number, number]; yaw: number } | null {
+    const n = this.findNpc(who);
+    return n ? { id: n.def.id, name: n.def.name, look: n.def.look, pos: [n.def.pos[0], n.def.pos[1]], yaw: n.def.yaw } : null;
+  }
+
+  /** Hide an NPC while a cutscene's stand-in plays them. */
+  stage(id: string, on: boolean): void {
+    if (on) this.staged.add(id);
+    else this.staged.delete(id);
+  }
+
+  private findNpc(who: string): Npc | undefined {
+    const w = who.toLowerCase();
+    return this.npcs.find((x) => x.def.id === w || x.def.name.toLowerCase() === w)
+      ?? this.npcs.find((x) => x.def.name.toLowerCase().split(' ')[0] === w.split(' ')[0]);
   }
 
   /** Lip movement for an NPC speaking (by id, full name or first name). */
@@ -512,7 +534,7 @@ export class Missions {
     const p = this.host.player;
     // NPCs: idle, turn toward the player when near, markers bob.
     for (const n of this.npcs) {
-      if (this.away.has(n.def.id)) {
+      if (this.away.has(n.def.id) || this.staged.has(n.def.id)) {
         n.model.root.visible = false;
         n.model.cape.mesh.visible = false;
         n.marker.visible = false;

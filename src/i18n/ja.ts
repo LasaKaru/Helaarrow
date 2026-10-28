@@ -1061,4 +1061,6 @@ export const JA: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': '潜水：深い水でしゃがむとサンゴの園やトリンコマリー沖の沈没船まで泳いで潜れます。息には注意',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': '光と水がより美しく：光芒、柔らかな影、反射（設定 › グラフィック › 光の効果）',
   'Thicker grass that parts as you walk through it, and more detail on the ground': '歩くとかき分けられる濃い草と、より細やかな地面',
+  // J1: cutscenes
+  'Hold to skip': '長押しでスキップ',
 };

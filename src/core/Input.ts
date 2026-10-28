@@ -272,6 +272,11 @@ export class Input implements InputLike {
     this.usingGamepad = false;
   }
 
+  /** Any gamepad button is held (hold to skip a cutscene). */
+  get padAny(): boolean {
+    return this.padDown.size > 0;
+  }
+
   /** Poll gamepads; call once per frame before gameplay reads input. */
   pollGamepad(): void {
     this.padPrev = new Set(this.padDown);

@@ -1061,4 +1061,6 @@ export const KO: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': '잠수: 깊은 물에서 웅크려 산호 정원과 트링코말리 앞바다의 난파선까지 헤엄쳐 내려가세요. 숨을 잘 살피세요',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': '더 나은 빛과 물: 햇살 줄기, 부드러운 그림자, 반사 (설정 › 그래픽 › 빛 효과)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': '걸어가면 갈라지는 더 빽빽한 풀과 더 섬세한 땅',
+  // J1: cutscenes
+  'Hold to skip': '길게 눌러 건너뛰기',
 };

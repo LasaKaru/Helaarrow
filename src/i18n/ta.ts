@@ -1061,4 +1061,6 @@ export const TA: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': 'மூழ்குதல்: பவளத் தோட்டத்துக்கும் திருகோணமலைக்கு அப்பாலுள்ள சிதைவுக்கும் நீந்திச் செல்ல ஆழமான நீரில் குனி, உன் மூச்சைக் கவனி',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': 'சிறந்த ஒளியும் நீரும்: சூரியக் கதிர்கள், மென்மையான நிழல்கள், பிரதிபலிப்புகள் (அமைப்புகள் › வரைகலை › ஒளி விளைவுகள்)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'நீ நடக்கும்போது விலகும் அடர்த்தியான புல், தரையில் கூடுதல் விவரங்கள்',
+  // J1: cutscenes
+  'Hold to skip': 'தவிர்க்க அழுத்திப் பிடி',
 };

@@ -1061,4 +1061,6 @@ export const IT: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': 'Immersioni: accovacciati in acque profonde per nuotare fino al giardino di corallo e al relitto di Trincomalee, e tieni d’occhio il respiro',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': 'Luce e acqua migliori: raggi di sole, ombre morbide e riflessi (Impostazioni › Grafica › Effetti di luce)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'Erba più fitta che si apre al tuo passaggio, e più dettagli sul terreno',
+  // J1: cutscenes
+  'Hold to skip': 'Tieni premuto per saltare',
 };

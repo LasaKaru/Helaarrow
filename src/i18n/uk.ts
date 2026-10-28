@@ -1061,4 +1061,6 @@ export const UK: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': 'Пірнання: присядьте на глибокій воді, щоб опуститися до коралового саду й затонулого корабля біля Трінкомалі, — і стежте за диханням',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': 'Краще світло й вода: сонячні промені, м’які тіні та відбиття (Налаштування › Графіка › Світлові ефекти)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'Густіша трава, що розступається, коли ви йдете крізь неї, і більше деталей на землі',
+  // J1: cutscenes
+  'Hold to skip': 'Утримуйте, щоб пропустити',
 };

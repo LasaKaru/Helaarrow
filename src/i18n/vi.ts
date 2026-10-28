@@ -1061,4 +1061,6 @@ export const VI: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': 'Lặn: cúi người ở vùng nước sâu để bơi xuống vườn san hô và xác tàu ngoài khơi Trincomalee, và để ý hơi thở',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': 'Ánh sáng và mặt nước đẹp hơn: tia nắng, bóng mềm và phản chiếu (Cài đặt › Đồ họa › Hiệu ứng ánh sáng)',
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'Cỏ dày hơn, rẽ ra khi bạn đi qua, và mặt đất chi tiết hơn',
+  // J1: cutscenes
+  'Hold to skip': 'Giữ để bỏ qua',
 };

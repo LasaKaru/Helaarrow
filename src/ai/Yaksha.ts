@@ -25,7 +25,8 @@ export enum AIState {
   Cast = 9,
 }
 
-const LOOKS: Record<EnemyKind, { body: number; armor: number; crown: number }> = {
+/** Body, armour and crown of each kind (cutscene stand-ins wear the same, J1). */
+export const YAKSHA_LOOKS: Record<EnemyKind, { body: number; armor: number; crown: number }> = {
   [EnemyKind.Grunt]: { body: 0xd4102a, armor: 0x8a8a92, crown: 6 },
   [EnemyKind.Brute]: { body: 0xb30d22, armor: 0x5a5a62, crown: 8 },
   [EnemyKind.Thrower]: { body: 0xe0304a, armor: 0xa8a8b0, crown: 5 },
@@ -142,7 +143,7 @@ export class Yaksha {
     this.hp = this.def.hp;
     this.maxHp = this.def.hp;
     this.family = kind === EnemyKind.Warden ? null : family;
-    const look = LOOKS[kind];
+    const look = YAKSHA_LOOKS[kind];
     const fam = (this.family?.looks as [number, number][] | undefined)?.[kind];
     this.model = new YakshaModel({
       scale: this.def.scale, body: fam?.[0] ?? look.body, armor: fam?.[1] ?? look.armor,

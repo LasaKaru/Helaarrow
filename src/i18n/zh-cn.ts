@@ -1061,4 +1061,6 @@ export const ZH_CN: Record<string, string> = {
   'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath': '潜水：在深水中蹲下即可游向珊瑚园和亭可马里外海的沉船，注意你的气息',
   'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)': '更好的光照和水面：阳光光束、柔和阴影和倒影（设置 › 画面 › 光照效果）',
   'Thicker grass that parts as you walk through it, and more detail on the ground': '走过时会分开的茂密草丛，以及更细致的地面',
+  // J1: cutscenes
+  'Hold to skip': '按住跳过',
 };

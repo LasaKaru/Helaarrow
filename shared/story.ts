@@ -11,6 +11,7 @@
  */
 import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
+import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
 export type StoryGoal =
   | { kind: 'talk'; npc: string }
@@ -53,21 +54,41 @@ export interface CutLine {
 
 export interface CutShot {
   dur: number;
-  /** Camera path start/end and look target (start/end). With `orbit`, offsets are relative to the player. */
-  from: ScenePoint;
-  to: ScenePoint;
-  look: ScenePoint;
+  /** Camera path start/end and look target (start/end). With `orbit`, offsets are relative to the player. Unused when `frame` is set. */
+  from?: ScenePoint;
+  to?: ScenePoint;
+  look?: ScenePoint;
   lookTo?: ScenePoint;
   fov?: number;
   /** Camera offsets are relative to the player's position. */
   player?: boolean;
   lines?: CutLine[];
+  /** Camera worked out from the cast (J1) instead of fixed points. */
+  frame?: Frame;
+  /** How this shot begins: a paper-white cut (default), a hard cut, an ink wipe or a dip to black. */
+  cut?: Cut;
+  /** Handheld camera: shake amplitude in metres. */
+  shake?: number;
+  /** A title card over the shot (chapter titles, a Warden's name). */
+  card?: { title: string; sub?: string };
+  /** Directions for the cast at the start of the shot. */
+  act?: CutAct[];
+  /** A sound at the start of the shot. */
+  cue?: Cue;
+  /** World time runs this much slower during the shot (0.3 = slow motion). */
+  slowmo?: number;
 }
 
 export interface Cutscene {
   /** Zone the shots are framed in (the player is already there). */
   zone: ZoneId;
   shots: CutShot[];
+  /** Stand-in actors staged for the scene (J1). */
+  cast?: CutActor[];
+  /** Actor spots are offsets from the hero (talk scenes that happen wherever the hero is). */
+  anchored?: boolean;
+  /** Music for the scene: tense, calm or a swell. */
+  music?: 'tension' | 'calm' | 'swell';
 }
 
 export interface Chapter {

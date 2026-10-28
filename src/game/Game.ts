@@ -11,7 +11,7 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, PLAY_RADIUS, ROADS, setTerrainZone, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
+import { CITIES, PLAY_RADIUS, ROADS, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
 import { SafeTrail, StuckWatch, spiral } from '../../shared/stuck';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
@@ -144,6 +144,7 @@ import { submitScore } from '../net/Leaderboard';
 import type { BoardId } from '../../shared/challenges';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
+import type { Cue } from '../../shared/cinema';
 import { CHAPTERS, NEW_STORY, storyComplete, type Chapter } from '../../shared/story';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
@@ -500,6 +501,9 @@ export class Game implements GameContext {
   private state: State = 'title';
   time = 0;
   private hitStopT = 0;
+  /** Cutscene slow motion and music mood (J1). */
+  private cineTimeScale = 1;
+  private cineMood: 'tension' | 'calm' | 'swell' | null = null;
   private flash = 0;
   private stateSendT = 0;
   private worldSendT = 0;
@@ -766,9 +770,25 @@ export class Game implements GameContext {
     this.cutscene.onLine = (speaker, text) => {
       const tag = LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
       const dur = this.voice.line(t(text), speakerVoice(speaker), tag, speaker, text);
-      this.lipSync(speaker, dur);
+      if (!this.cutscene.lip(speaker, dur)) this.lipSync(speaker, dur);
     };
     this.cutscene.onStop = () => this.voice.stop();
+    // The cutscene stage (J1): stand-ins for the hero and NPCs, sound cues, slow motion and a camera that stays out of walls.
+    this.cutscene.attach({
+      cast: {
+        scene: this.scene,
+        ground: (x, z) => { const g = terrainHeight(x, z); return this.world ? this.world.groundAt(x, z, g + 2.5) : g; },
+        hero: () => ({ look: this.player.model.currentLook, weapon: this.player.weapon, name: heroById(this.settings.hero).name, pos: this.player.pos, yaw: this.player.yaw }),
+        npc: (who) => this.missions.npcInfo(who),
+        hideHero: (on) => this.player.model.setVisible(!on && !this.player.isCrow),
+        hideNpc: (id, on) => this.missions.stage(id, on),
+      },
+      skipHeld: () => this.input.padAny,
+      cue: (c) => this.cineCue(c),
+      timeScale: (k) => { this.cineTimeScale = k; },
+      music: (m) => { this.cineMood = m ?? null; },
+      blocked: (x, y, z) => !!this.world && this.world.colliders.blocks(x, z, y),
+    });
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
     this.story = new Story({
@@ -3818,6 +3838,22 @@ export class Game implements GameContext {
   }
 
   /** Move a speaker's mouth: Yakshas (y<id>), townsfolk (civ-<n>), the companion and named NPCs. */
+  /** A cutscene's sound cue (J1). */
+  private cineCue(c: Cue): void {
+    const a = this.audio;
+    switch (c) {
+      case 'gong': a.gong(1); break;
+      case 'bell': a.bell(2, 12); break;
+      case 'thunder': a.thunder(0.3); break;
+      case 'roar': a.growl(0.6); break;
+      case 'horn': a.horn(); break;
+      case 'whoosh': a.flap(); break;
+      case 'drum': a.stinger('wave'); break;
+      case 'swell': a.stinger('phase'); break;
+      case 'stinger': a.stinger('discovery'); break;
+    }
+  }
+
   private lipSync(speaker: string, seconds: number): void {
     const y = /^y(\d+)$/.exec(speaker);
     if (y) {
@@ -5736,6 +5772,7 @@ export class Game implements GameContext {
     let dt = this.state === 'paused' && !this.net ? 0 : realDt;
     if (this.photo.active && !this.net) dt = realDt * (this.trailer.playing ? this.trailer.timeScale : this.photo.timeScale);
     if (this.replay.playing) dt = 0;
+    if (this.cutscene.active && !this.net) dt *= this.cineTimeScale;
     if (this.boons.open) {
       if (!this.net) dt = 0;
       (['ink1', 'ink2', 'ink3'] as const).forEach((a, i) => { if (this.input.pressed(a)) this.boons.pick(i); });
@@ -6586,7 +6623,7 @@ export class Game implements GameContext {
       title: this.state === 'title',
       intro: this.intro ? this.introMusic : null,
       cutscene: this.cutscene.active || this.replay.playing,
-      boss: this.state !== 'title' && (this.siege.phase === 'boss' || this.colossus.active),
+      boss: this.state !== 'title' && (this.siege.phase === 'boss' || this.colossus.active || (this.cutscene.active && this.cineMood === 'tension')),
       siege: this.state !== 'title' && this.siege.phase === 'siege',
       war: this.state !== 'title' && this.siege.mode === 'war',
       nearEnemies: near,
