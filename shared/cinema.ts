@@ -203,6 +203,15 @@ export function frameShot(f: Frame, A: Stance, B: Stance | null, k: number): Cam
   }
 }
 
+/** Which cutscenes play (J8): every scene, only the story's own (chapter scenes and the recap), or none. */
+export type CutsceneSetting = 'all' | 'story' | 'off';
+export const CUTSCENE_SETTINGS: CutsceneSetting[] = ['all', 'story', 'off'];
+
+/** Whether a scene of this kind plays under the player's cutscene setting. */
+export function cutsceneAllowed(setting: CutsceneSetting, kind: 'story' | 'extra'): boolean {
+  return setting === 'all' || (setting === 'story' && kind === 'story');
+}
+
 /** Seconds a line needs on screen: a reading pace, at least 2.6 s. */
 export function lineSeconds(text: string): number {
   return Math.max(2.6, Math.min(9, 1.2 + text.length / 17));

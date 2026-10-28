@@ -399,6 +399,10 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
   text-shadow: 0 0 2px var(--ink), 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 0 0 18px rgba(0, 0, 0, 0.6);
 }
 .cine-tail { visibility: hidden; }
+/* Subtitle options (J8): size, and a plate behind the words. */
+.cine-line .cine-speaker { font-size: calc(var(--sub-scale, 1) * clamp(15px, 1.8vw, 22px)); }
+.cine-line .cine-line-text { font-size: calc(var(--sub-scale, 1) * clamp(18px, 2.4vw, 31px)); }
+body.sub-backdrop .cine-line-text { background: rgba(14, 12, 10, 0.72); padding: 6px 14px 8px; border-radius: 4px; }
 .cine-bar { position: absolute; left: 0; right: 0; height: 12vh; background: var(--ink); transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .cine-bar.top { top: 0; transform: translateY(-100%); }
 .cine-bar.bottom { bottom: 0; transform: translateY(100%); }

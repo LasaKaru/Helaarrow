@@ -1093,4 +1093,20 @@ export const SI: Record<string, string> = {
   'They came for the last banner.': 'ඔවුහු අවසන් කොඩිය සඳහා පැමිණියහ.',
   'But one archer still carries the Blue Banner.': 'නමුත් එක් දුනුවායෙක් තවමත් නිල් කොඩිය දරයි.',
   'Previously…': 'මීට පෙර…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'කෙටි දර්ශන',
+  'All scenes': 'සියලු දර්ශන',
+  'Story scenes only': 'කතා දර්ශන පමණි',
+  'Off (replay from the journal)': 'අක්‍රියයි (සටහන් පොතෙන් නැවත බලන්න)',
+  'Subtitle size': 'උපසිරැසි ප්‍රමාණය',
+  'Subtitle backdrop': 'උපසිරැසි පසුබිම',
+  'Replay in {0}': '{0} හිදී නැවත බලන්න',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'සිනමාත්මක: චිත්‍රපටයක් මෙන් කියන කතාව',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'කතා දර්ශන රඟපායි: කාර්ය දෙන්නෝ ළඟට ඇවිත් කතා කරති, කැමරාව උරහිසට උඩින් මාරු වී ළං වෙයි',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'සෑම මුරපොළකටම, මෙහෙයුම් විස්තරයකටම, මෙහෙයුමක ආරම්භයට හා අවසානයට තමන්ගේම කෙටි දර්ශනයක්',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'ආරක්ෂකයෝ, ශූරයෝ සහ රතු පිහාටුවේ දුෂ්ටයෝ නම් පත් සමඟ පැමිණෙති',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'දේශ 15න් එකකට පළමු වරට යන විට එහි සලකුණු උඩින් පියාසැරියකින් ආරම්භ වේ',
+  'A new title intro, and “Previously…” when you continue a save': 'නව ආරම්භක දර්ශනයක්, සුරැකුමක් දිගටම කරන විට “මීට පෙර…”',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'සැකසුම් › ප්‍රවේශ්‍යතාව › කෙටි දර්ශන: සියල්ල, කතාව පමණි, හෝ අක්‍රිය; උපසිරැසි ප්‍රමාණය හා පසුබිමද',
 };

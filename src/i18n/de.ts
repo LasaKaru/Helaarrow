@@ -1093,4 +1093,20 @@ export const DE: Record<string, string> = {
   'They came for the last banner.': 'Sie kamen für das letzte Banner.',
   'But one archer still carries the Blue Banner.': 'Doch eine Bogenschützin trägt noch das Blaue Banner.',
   'Previously…': 'Bisher …',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Zwischensequenzen',
+  'All scenes': 'Alle Szenen',
+  'Story scenes only': 'Nur Story-Szenen',
+  'Off (replay from the journal)': 'Aus (im Tagebuch ansehen)',
+  'Subtitle size': 'Untertitelgröße',
+  'Subtitle backdrop': 'Untertitel-Hintergrund',
+  'Replay in {0}': 'In {0} erneut ansehen',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Kino: die Geschichte, erzählt wie ein Film',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Story-Szenen werden gespielt: Auftraggeber kommen heran und reden, die Kamera schneidet über die Schulter und fährt heran',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Jeder Kontrollpunkt, jede Missionsbesprechung, jeder Missionsstart und -abschluss hat eine eigene kurze Szene',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Wächter, Champions und die Schurken der Roten Feder treten unter ihren Namenskarten auf',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'Der erste Besuch in jedem der 15 Länder beginnt mit einem Flug über seine Wahrzeichen',
+  'A new title intro, and “Previously…” when you continue a save': 'Ein neues Titel-Intro und „Bisher …“, wenn du einen Spielstand fortsetzt',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Einstellungen › Barrierefreiheit › Zwischensequenzen: alle, nur Story oder aus; dazu Untertitelgröße und -hintergrund',
 };

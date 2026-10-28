@@ -1093,4 +1093,20 @@ export const FR: Record<string, string> = {
   'They came for the last banner.': 'Ils vinrent pour la dernière bannière.',
   'But one archer still carries the Blue Banner.': 'Mais une archère porte encore la Bannière bleue.',
   'Previously…': 'Précédemment…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Cinématiques',
+  'All scenes': 'Toutes les scènes',
+  'Story scenes only': 'Scènes de l’histoire uniquement',
+  'Off (replay from the journal)': 'Désactivées (à revoir dans le journal)',
+  'Subtitle size': 'Taille des sous-titres',
+  'Subtitle backdrop': 'Fond des sous-titres',
+  'Replay in {0}': 'À revoir dans {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Cinématiques : l’histoire racontée comme un film',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Les scènes sont jouées : les donneurs de quêtes s’approchent et parlent, la caméra passe par-dessus l’épaule et se rapproche',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Chaque point de contrôle, briefing, début et fin de mission a sa propre courte scène',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Gardiens, champions et méchants de la Plume Rouge font leur entrée sous leur nom',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'La première visite de chacune des 15 terres s’ouvre sur un survol de ses monuments',
+  'A new title intro, and “Previously…” when you continue a save': 'Une nouvelle intro et « Précédemment… » quand vous reprenez une sauvegarde',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Paramètres › Accessibilité › Cinématiques : toutes, histoire seule ou désactivées ; plus taille et fond des sous-titres',
 };

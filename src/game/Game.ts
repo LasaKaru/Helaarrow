@@ -144,7 +144,7 @@ import { submitScore } from '../net/Leaderboard';
 import type { BoardId } from '../../shared/challenges';
 import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
-import type { Cue } from '../../shared/cinema';
+import { cutsceneAllowed, type Cue } from '../../shared/cinema';
 import { CHAPTERS, NEW_STORY, storyComplete, type Chapter, type Cutscene } from '../../shared/story';
 import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, flyoverScene, missionDoneScene, missionStartScene, recapScene, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../../shared/scenes';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
@@ -805,7 +805,11 @@ export class Game implements GameContext {
       talkingTo: () => self.missions.talkingId,
       colossusFelled: () => self.colossus.phase === 'felled',
       sceneActive: () => self.cutscene.active,
-      play: (scene, done, meta) => self.playScene(meta ? self.staged(scene, meta.kind, meta.chapter) : scene, done),
+      play: (scene, done, meta) => {
+        // Cutscenes off (J8): the story carries straight on; the journal can replay them later.
+        if (!cutsceneAllowed(self.settings.cutscenes, 'story')) { done(); return; }
+        self.playScene(meta ? self.staged(scene, meta.kind, meta.chapter) : scene, done);
+      },
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
       chapterDone: (id) => { if (DEMO && id === DEMO_LAST_CHAPTER) window.setTimeout(() => self.demoEnd(), 6000); },
@@ -3640,6 +3644,8 @@ export class Game implements GameContext {
     // Accessibility: UI scale, readable fonts, reduced motion, colour-blind filter, toggles, captions.
     document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
     document.body.classList.toggle('readable-font', s.readableFont);
+    document.body.classList.toggle('sub-backdrop', s.subtitleBackdrop);
+    document.documentElement.style.setProperty('--sub-scale', String(s.subtitleSize));
     setLanguage(s.language);
     void fontsFor(s.language);
     this.voice?.useLanguage(s.language);
@@ -3869,8 +3875,10 @@ export class Game implements GameContext {
   private lastCineEnd = -999;
 
   /** Whether a gameplay cutscene (checkpoint, mission, boss) may take the camera now (J3). */
-  private cineOk(cooldown = true, boss = false): boolean {
+  private cineOk(cooldown = true, boss = false, story = false): boolean {
     const p = this.player;
+    // Scenes are solo: in co-op one player's cutscene would freeze them while the others fight on (J8).
+    if (this.net || !cutsceneAllowed(this.settings.cutscenes, story ? 'story' : 'extra')) return false;
     return this.state === 'playing' && this.siege.mode === 'campaign' && !this.customMap && !this.tutorial.active && !this.cutscene.active
       && !this.loading && !p.vehicle && !p.isCrow && !p.swimming && !p.climbing && !p.hanging && !p.downed && p.riding < 0
       && this.siege.phase !== 'siege' && (boss || this.siege.phase !== 'boss') && !this.colossus.active && (!cooldown || this.time - this.lastCineEnd > 6);
@@ -3944,7 +3952,7 @@ export class Game implements GameContext {
       this.recapPending = false;
       return;
     }
-    if (!this.cineOk(false)) return;
+    if (!this.cineOk(false, false, true)) return;
     this.recapPending = false;
     const p = this.story.progress;
     const done = storyComplete(p);

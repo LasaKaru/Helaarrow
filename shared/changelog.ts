@@ -14,6 +14,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.9.0',
+    date: '2026-10-28',
+    title: 'Cinematics: the story told like a film',
+    items: [
+      'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in',
+      'Every checkpoint, mission briefing, mission start and finish has its own short scene',
+      'Wardens, champions and the Red Quill villains make an entrance under their name cards',
+      'The first visit to each of the 15 lands opens with a flyover of its landmarks',
+      'A new title intro, and “Previously…” when you continue a save',
+      'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop',
+    ],
+  },
+  {
     version: '0.8.0',
     date: '2026-10-28',
     title: 'Three new acts, from Ravana’s Kingdom to the reefs of the south',

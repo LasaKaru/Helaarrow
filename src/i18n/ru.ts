@@ -1093,4 +1093,20 @@ export const RU: Record<string, string> = {
   'They came for the last banner.': 'Они пришли за последним знаменем.',
   'But one archer still carries the Blue Banner.': 'Но одна лучница всё ещё несёт Синее знамя.',
   'Previously…': 'Ранее…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Ролики',
+  'All scenes': 'Все сцены',
+  'Story scenes only': 'Только сюжетные сцены',
+  'Off (replay from the journal)': 'Выкл. (смотреть в журнале)',
+  'Subtitle size': 'Размер субтитров',
+  'Subtitle backdrop': 'Подложка субтитров',
+  'Replay in {0}': 'Пересмотреть: {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Кинематограф: история, рассказанная как фильм',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Сцены разыгрываются: квестодатели подходят и говорят, камера переходит через плечо и наезжает',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'У каждой контрольной точки, брифинга, начала и конца задания — своя короткая сцена',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Стражи, чемпионы и злодеи Красного Пера появляются под своими именами',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'Первый визит в каждую из 15 земель начинается с пролёта над её достопримечательностями',
+  'A new title intro, and “Previously…” when you continue a save': 'Новое вступление и «Ранее…» при продолжении сохранения',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Настройки › Доступность › Ролики: все, только сюжет или выкл.; а также размер и подложка субтитров',
 };

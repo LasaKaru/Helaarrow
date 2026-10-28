@@ -1093,4 +1093,20 @@ export const TH: Record<string, string> = {
   'They came for the last banner.': 'พวกมันมาเพื่อชิงธงผืนสุดท้าย',
   'But one archer still carries the Blue Banner.': 'แต่ยังมีนักธนูผู้หนึ่งที่ถือธงสีน้ำเงิน',
   'Previously…': 'ก่อนหน้านี้…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'คัตซีน',
+  'All scenes': 'ทุกฉาก',
+  'Story scenes only': 'เฉพาะฉากเนื้อเรื่อง',
+  'Off (replay from the journal)': 'ปิด (ดูซ้ำได้จากบันทึก)',
+  'Subtitle size': 'ขนาดคำบรรยาย',
+  'Subtitle backdrop': 'พื้นหลังคำบรรยาย',
+  'Replay in {0}': 'ดูซ้ำได้ที่ {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'ภาพยนตร์: เล่าเรื่องราวราวกับภาพยนตร์',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'ฉากเนื้อเรื่องถูกแสดงจริง: ผู้ให้ภารกิจเดินเข้ามาพูดคุย กล้องตัดข้ามไหล่และดันเข้าใกล้',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'ทุกจุดเช็กพอยต์ การบรรยายภารกิจ การเริ่มและจบภารกิจ มีฉากสั้นของตัวเอง',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'ผู้พิทักษ์ แชมเปียน และวายร้ายขนนกแดงปรากฏตัวพร้อมป้ายชื่อ',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'การไปเยือนดินแดนทั้ง 15 แห่งครั้งแรก จะเปิดด้วยการบินผ่านสถานที่สำคัญ',
+  'A new title intro, and “Previously…” when you continue a save': 'อินโทรใหม่ และ “ก่อนหน้านี้…” เมื่อเล่นเซฟต่อ',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'การตั้งค่า › การช่วยเหลือการเข้าถึง › คัตซีน: ทั้งหมด เฉพาะเนื้อเรื่อง หรือปิด พร้อมขนาดและพื้นหลังคำบรรยาย',
 };

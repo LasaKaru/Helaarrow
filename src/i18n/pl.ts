@@ -1093,4 +1093,20 @@ export const PL: Record<string, string> = {
   'They came for the last banner.': 'Przyszli po ostatni sztandar.',
   'But one archer still carries the Blue Banner.': 'Lecz jedna łuczniczka wciąż niesie Błękitny Sztandar.',
   'Previously…': 'Poprzednio…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Przerywniki',
+  'All scenes': 'Wszystkie sceny',
+  'Story scenes only': 'Tylko sceny fabularne',
+  'Off (replay from the journal)': 'Wyłączone (obejrzyj w dzienniku)',
+  'Subtitle size': 'Rozmiar napisów',
+  'Subtitle backdrop': 'Tło napisów',
+  'Replay in {0}': 'Obejrzyj ponownie w: {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Kinowo: opowieść jak z filmu',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Sceny są odgrywane: zleceniodawcy podchodzą i mówią, a kamera przechodzi zza ramienia i najeżdża',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Każdy punkt kontrolny, odprawa, początek i koniec misji ma własną krótką scenę',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Strażnicy, czempioni i złoczyńcy Czerwonego Pióra wkraczają pod swoimi imionami',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'Pierwsza wizyta w każdej z 15 krain zaczyna się przelotem nad jej zabytkami',
+  'A new title intro, and “Previously…” when you continue a save': 'Nowe intro oraz „Poprzednio…” przy kontynuowaniu zapisu',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Ustawienia › Dostępność › Przerywniki: wszystkie, tylko fabuła lub wyłączone; plus rozmiar i tło napisów',
 };

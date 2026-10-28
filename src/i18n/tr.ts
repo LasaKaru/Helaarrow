@@ -1093,4 +1093,20 @@ export const TR: Record<string, string> = {
   'They came for the last banner.': 'Son sancak için geldiler.',
   'But one archer still carries the Blue Banner.': 'Ama bir okçu hâlâ Mavi Sancak’ı taşıyor.',
   'Previously…': 'Daha önce…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Ara sahneler',
+  'All scenes': 'Tüm sahneler',
+  'Story scenes only': 'Yalnızca hikâye sahneleri',
+  'Off (replay from the journal)': 'Kapalı (günlükten izle)',
+  'Subtitle size': 'Altyazı boyutu',
+  'Subtitle backdrop': 'Altyazı arka planı',
+  'Replay in {0}': '{0} bölgesinde tekrar izle',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Sinematik: hikâye bir film gibi anlatılıyor',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Hikâye sahneleri canlandırılıyor: görev verenler yaklaşıp konuşuyor, kamera omuz üstüne geçip yaklaşıyor',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Her kontrol noktası, görev brifingi, görev başlangıcı ve bitişinin kendi kısa sahnesi var',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Muhafızlar, şampiyonlar ve Kızıl Tüy kötüleri isim kartlarıyla sahneye çıkıyor',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': '15 diyarın her birine ilk ziyaret, simgelerinin üzerinden bir uçuşla açılıyor',
+  'A new title intro, and “Previously…” when you continue a save': 'Yeni bir açılış ve kayıt sürdürürken “Daha önce…”',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Ayarlar › Erişilebilirlik › Ara sahneler: tümü, yalnızca hikâye veya kapalı; ayrıca altyazı boyutu ve arka planı',
 };

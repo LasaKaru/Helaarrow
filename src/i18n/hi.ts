@@ -1093,4 +1093,20 @@ export const HI: Record<string, string> = {
   'They came for the last banner.': 'वे अंतिम पताका के लिए आए।',
   'But one archer still carries the Blue Banner.': 'पर एक धनुर्धर अब भी नीली पताका थामे है।',
   'Previously…': 'पिछली बार…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'कटसीन',
+  'All scenes': 'सभी दृश्य',
+  'Story scenes only': 'केवल कहानी के दृश्य',
+  'Off (replay from the journal)': 'बंद (जर्नल से दोबारा देखें)',
+  'Subtitle size': 'उपशीर्षक का आकार',
+  'Subtitle backdrop': 'उपशीर्षक पृष्ठभूमि',
+  'Replay in {0}': '{0} में दोबारा देखें',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'सिनेमैटिक: फ़िल्म जैसी कहानी',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'कहानी के दृश्य अभिनीत हैं: काम देने वाले पास आकर बात करते हैं, और कैमरा कंधे के ऊपर से काटकर पास जाता है',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'हर चेकपॉइंट, मिशन ब्रीफ़िंग, मिशन की शुरुआत और अंत का अपना छोटा दृश्य है',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'रक्षक, चैंपियन और लाल क़लम के खलनायक अपने नाम-पट्ट के साथ प्रवेश करते हैं',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': '15 देशों में से हर एक की पहली यात्रा उसके स्थलों के ऊपर उड़ान से शुरू होती है',
+  'A new title intro, and “Previously…” when you continue a save': 'नया शीर्षक परिचय, और सेव जारी रखने पर “पिछली बार…”',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'सेटिंग्स › सुगम्यता › कटसीन: सभी, केवल कहानी, या बंद; साथ ही उपशीर्षक का आकार और पृष्ठभूमि',
 };

@@ -1093,4 +1093,20 @@ export const PT_BR: Record<string, string> = {
   'They came for the last banner.': 'Vieram pelo último estandarte.',
   'But one archer still carries the Blue Banner.': 'Mas uma arqueira ainda carrega o Estandarte Azul.',
   'Previously…': 'Anteriormente…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Cenas',
+  'All scenes': 'Todas as cenas',
+  'Story scenes only': 'Só cenas da história',
+  'Off (replay from the journal)': 'Desligadas (rever no diário)',
+  'Subtitle size': 'Tamanho das legendas',
+  'Subtitle backdrop': 'Fundo das legendas',
+  'Replay in {0}': 'Rever em {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Cinemáticas: a história contada como um filme',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'As cenas são encenadas: quem dá missões se aproxima e fala, e a câmera corta por cima do ombro e se aproxima',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Cada ponto de controle, briefing, início e fim de missão tem sua própria cena curta',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Guardiões, campeões e os vilões da Pena Vermelha entram em cena sob seus nomes',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'A primeira visita a cada uma das 15 terras começa com um sobrevoo de seus marcos',
+  'A new title intro, and “Previously…” when you continue a save': 'Uma nova abertura e “Anteriormente…” ao continuar um jogo salvo',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Configurações › Acessibilidade › Cenas: todas, só história ou desligadas; além de tamanho e fundo das legendas',
 };

@@ -1093,4 +1093,20 @@ export const ZH_TW: Record<string, string> = {
   'They came for the last banner.': '牠們為最後一面旗幟而來。',
   'But one archer still carries the Blue Banner.': '但仍有一名弓手扛著藍色旗幟。',
   'Previously…': '前情提要……',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': '過場動畫',
+  'All scenes': '全部場景',
+  'Story scenes only': '僅劇情場景',
+  'Off (replay from the journal)': '關閉（可在日誌中重看）',
+  'Subtitle size': '字幕大小',
+  'Subtitle backdrop': '字幕背景',
+  'Replay in {0}': '在{0}重看',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': '電影化：像電影一樣講述故事',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': '劇情場景由角色演出：任務發布者走上前交談，鏡頭切到過肩並推近',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': '每個檢查點、任務簡報、任務開始與完成都有專屬短場景',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': '守護者、勇士與紅羽筆反派伴隨名牌登場',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': '首次造訪15片土地中的任何一片時，都會先飛越其地標',
+  'A new title intro, and “Previously…” when you continue a save': '全新標題開場，繼續存檔時還有「前情提要……」',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': '設定 › 無障礙 › 過場動畫：全部、僅劇情或關閉；另有字幕大小與背景',
 };

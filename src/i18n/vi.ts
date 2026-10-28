@@ -1093,4 +1093,20 @@ export const VI: Record<string, string> = {
   'They came for the last banner.': 'Chúng kéo đến vì lá cờ cuối cùng.',
   'But one archer still carries the Blue Banner.': 'Nhưng một cung thủ vẫn còn giương Lá Cờ Xanh.',
   'Previously…': 'Trước đó…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Đoạn phim',
+  'All scenes': 'Tất cả cảnh',
+  'Story scenes only': 'Chỉ cảnh cốt truyện',
+  'Off (replay from the journal)': 'Tắt (xem lại trong nhật ký)',
+  'Subtitle size': 'Cỡ phụ đề',
+  'Subtitle backdrop': 'Nền phụ đề',
+  'Replay in {0}': 'Xem lại tại {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Điện ảnh: câu chuyện được kể như một bộ phim',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Cảnh truyện được diễn: người giao nhiệm vụ bước tới trò chuyện, máy quay cắt qua vai và đẩy cận',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Mỗi điểm kiểm tra, buổi giao việc, lúc bắt đầu và hoàn thành nhiệm vụ đều có cảnh ngắn riêng',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Hộ Thần, nhà vô địch và phản diện Lông Vũ Đỏ xuất hiện cùng thẻ tên',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'Lần đầu đến mỗi vùng trong 15 vùng đất mở đầu bằng một chuyến bay qua các danh thắng',
+  'A new title intro, and “Previously…” when you continue a save': 'Đoạn mở đầu mới, và “Trước đó…” khi bạn chơi tiếp bản lưu',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Cài đặt › Trợ năng › Đoạn phim: tất cả, chỉ cốt truyện hoặc tắt; cùng cỡ và nền phụ đề',
 };

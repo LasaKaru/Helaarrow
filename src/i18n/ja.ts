@@ -1093,4 +1093,20 @@ export const JA: Record<string, string> = {
   'They came for the last banner.': '奴らは最後の旗を奪いに来た。',
   'But one archer still carries the Blue Banner.': 'だが一人の射手が、今も青の旗を掲げている。',
   'Previously…': 'これまでのあらすじ…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'カットシーン',
+  'All scenes': 'すべてのシーン',
+  'Story scenes only': 'ストーリーのシーンのみ',
+  'Off (replay from the journal)': 'オフ（日誌から再生）',
+  'Subtitle size': '字幕サイズ',
+  'Subtitle backdrop': '字幕の背景',
+  'Replay in {0}': '{0}で再生できます',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'シネマティック：映画のように語られる物語',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'ストーリーシーンは演じられる：依頼人が歩み寄って語り、カメラは肩越しに切り替わり寄っていく',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'チェックポイント、任務説明、任務の開始と完了それぞれに短いシーン',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': '守護者、チャンピオン、赤羽根の悪党たちが名前のカードとともに登場',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': '15の土地それぞれへの初訪問は、名所の上空を飛ぶシーンで始まる',
+  'A new title intro, and “Previously…” when you continue a save': '新しいタイトルイントロと、セーブを続けるときの「これまでのあらすじ…」',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': '設定 › アクセシビリティ › カットシーン：すべて／ストーリーのみ／オフ、字幕サイズと背景も',
 };

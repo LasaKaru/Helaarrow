@@ -1,4 +1,5 @@
 import { sanitizeFrameCap } from '../../shared/deck';
+import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
@@ -72,6 +73,12 @@ export interface Settings {
   /** Accessibility (README §28). */
   colorBlind: ColorBlind;
   soundCaptions: boolean;
+  /** Which cutscenes play (J8). */
+  cutscenes: CutsceneSetting;
+  /** Cutscene subtitle size (J8). */
+  subtitleSize: number;
+  /** A dark plate behind cutscene subtitles (J8). */
+  subtitleBackdrop: boolean;
   uiScale: number;
   sprintToggle: boolean;
   aimToggle: boolean;
@@ -164,6 +171,9 @@ export const DEFAULT_SETTINGS: Settings = {
   dayCycle: true,
   colorBlind: 'off',
   soundCaptions: false,
+  cutscenes: 'all',
+  subtitleSize: 1,
+  subtitleBackdrop: false,
   uiScale: 1,
   sprintToggle: false,
   aimToggle: false,
@@ -214,6 +224,7 @@ export function loadSettings(): Settings {
     s.name = sanitizeName(r.name ?? s.name);
     if (!COLOR_BLIND_MODES.includes(s.colorBlind)) s.colorBlind = 'off';
     if (!SEASON_SETTINGS.includes(s.season)) s.season = 'auto';
+    if (!CUTSCENE_SETTINGS.includes(s.cutscenes)) s.cutscenes = 'all';
     if (!LANGUAGES.some((l) => l.id === s.language)) s.language = 'en';
     s.uiScale = Math.min(1.5, Math.max(0.75, Number(s.uiScale) || 1));
     s.frameCap = sanitizeFrameCap(s.frameCap);
@@ -231,6 +242,7 @@ export function loadSettings(): Settings {
     s.timerLeniency = clampN(s.timerLeniency, 1, 2, 1);
     s.perfectWindowScale = clampN(s.perfectWindowScale, 1, 3, 1);
     s.crowdDensity = clampN(s.crowdDensity, 0, 2, 1);
+    s.subtitleSize = clampN(s.subtitleSize, 0.8, 1.6, 1);
     s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
     s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
     s.touchSensitivity = Math.min(3, Math.max(0.2, Number(s.touchSensitivity) || 1));

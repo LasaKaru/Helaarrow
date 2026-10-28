@@ -1093,4 +1093,20 @@ export const TA: Record<string, string> = {
   'They came for the last banner.': 'அவர்கள் கடைசிக் கொடிக்காக வந்தனர்.',
   'But one archer still carries the Blue Banner.': 'ஆனால் ஒரு வில்லாளி இன்னும் நீலக் கொடியைச் சுமக்கிறாள்.',
   'Previously…': 'இதுவரை…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'இடைக்காட்சிகள்',
+  'All scenes': 'அனைத்துக் காட்சிகளும்',
+  'Story scenes only': 'கதைக் காட்சிகள் மட்டும்',
+  'Off (replay from the journal)': 'அணை (நாட்குறிப்பில் மீண்டும் பார்க்கலாம்)',
+  'Subtitle size': 'வசன அளவு',
+  'Subtitle backdrop': 'வசனப் பின்னணி',
+  'Replay in {0}': '{0} இல் மீண்டும் பார்க்கலாம்',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'சினிமா: திரைப்படம் போலச் சொல்லப்படும் கதை',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'கதைக் காட்சிகள் நடித்துக் காட்டப்படுகின்றன: பணி தருபவர்கள் அருகே வந்து பேசுகிறார்கள், கேமரா தோளுக்கு மேல் மாறி நெருங்குகிறது',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'ஒவ்வொரு சோதனைச் சாவடி, பணி விளக்கம், பணியின் தொடக்கம் மற்றும் முடிவுக்கும் தனிச் சிறு காட்சி',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'காவலர்கள், வீரர்கள், சிவப்பு இறகின் வில்லன்கள் தங்கள் பெயர் அட்டைகளுடன் நுழைகிறார்கள்',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': '15 நிலங்களில் ஒவ்வொன்றுக்கும் முதல் வருகை அதன் அடையாளங்களின் மேல் பறக்கும் காட்சியுடன் தொடங்குகிறது',
+  'A new title intro, and “Previously…” when you continue a save': 'புதிய தொடக்கக் காட்சி, சேமிப்பைத் தொடரும்போது “இதுவரை…”',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'அமைப்புகள் › அணுகல்தன்மை › இடைக்காட்சிகள்: அனைத்தும், கதை மட்டும், அல்லது அணை; வசன அளவு மற்றும் பின்னணியும்',
 };

@@ -307,7 +307,8 @@ export class Story {
       const item = c.reward.item ? ITEMS[c.reward.item] : undefined;
       const weapon = c.reward.weapon ? WEAPONS[c.reward.weapon as WeaponId] : undefined;
       const watch = replay && state === 'done' && c.intro.zone === this.host.zoneId() ? () => replay(c) : undefined;
-      return { replay: watch, title: `${t(c.numeral)} — ${t(c.title)}`, detail, state, kind: t(ACTS[c.act] ?? 'Story').split(' · ')[0], reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
+      const where = replay && state === 'done' && !watch ? `▶ ${t('Replay in {0}').replace('{0}', t(ZONES[c.intro.zone].name))}` : undefined;
+      return { replay: watch, replayWhere: where, title: `${t(c.numeral)} — ${t(c.title)}`, detail, state, kind: t(ACTS[c.act] ?? 'Story').split(' · ')[0], reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
     });
   }
 }

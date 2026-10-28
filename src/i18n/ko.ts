@@ -1093,4 +1093,20 @@ export const KO: Record<string, string> = {
   'They came for the last banner.': '그들은 마지막 깃발을 노리고 왔다.',
   'But one archer still carries the Blue Banner.': '하지만 한 궁수가 아직 푸른 깃발을 지니고 있다.',
   'Previously…': '지난 이야기…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': '컷신',
+  'All scenes': '모든 장면',
+  'Story scenes only': '스토리 장면만',
+  'Off (replay from the journal)': '끄기 (일지에서 다시 보기)',
+  'Subtitle size': '자막 크기',
+  'Subtitle backdrop': '자막 배경',
+  'Replay in {0}': '{0}에서 다시 보기',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': '시네마틱: 영화처럼 펼쳐지는 이야기',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': '스토리 장면을 연기로 보여 줍니다: 의뢰인이 다가와 말하고, 카메라가 어깨 너머로 전환되며 다가갑니다',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': '모든 체크포인트, 임무 브리핑, 임무 시작과 완료마다 짧은 장면이 있습니다',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': '수호자, 챔피언, 붉은 깃펜의 악당들이 이름 카드와 함께 등장합니다',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': '15개 땅을 처음 방문하면 명소 위를 나는 장면으로 시작합니다',
+  'A new title intro, and “Previously…” when you continue a save': '새 타이틀 인트로, 그리고 저장을 이어 할 때 “지난 이야기…”',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': '설정 › 접근성 › 컷신: 모두, 스토리만, 끄기, 그리고 자막 크기와 배경',
 };

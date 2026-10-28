@@ -1093,4 +1093,20 @@ export const UK: Record<string, string> = {
   'They came for the last banner.': 'Вони прийшли по останній стяг.',
   'But one archer still carries the Blue Banner.': 'Але одна лучниця досі несе Синій стяг.',
   'Previously…': 'Раніше…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Ролики',
+  'All scenes': 'Усі сцени',
+  'Story scenes only': 'Лише сюжетні сцени',
+  'Off (replay from the journal)': 'Вимк. (дивитися в журналі)',
+  'Subtitle size': 'Розмір субтитрів',
+  'Subtitle backdrop': 'Підкладка субтитрів',
+  'Replay in {0}': 'Переглянути: {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Кінематограф: історія, розказана як фільм',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Сцени розігруються: квестодавці підходять і говорять, камера переходить через плече й наближається',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Кожна контрольна точка, брифінг, початок і кінець завдання мають власну коротку сцену',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Вартові, чемпіони й лиходії Червоного Пера з’являються під своїми іменами',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'Перший візит до кожної з 15 земель починається з прольоту над її пам’ятками',
+  'A new title intro, and “Previously…” when you continue a save': 'Новий вступ і «Раніше…» під час продовження збереження',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Налаштування › Доступність › Ролики: усі, лише сюжет або вимк.; а також розмір і підкладка субтитрів',
 };

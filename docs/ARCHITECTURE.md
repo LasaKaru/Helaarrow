@@ -87,6 +87,8 @@ shared/                 Pure data + logic, shared by client, server and tests
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
   cinema.ts             Cinematics (J1): cast, directions, framings (close, over-the-shoulder, two-shot, wide,
                         low, reveal, orbit, aerial, track) and the camera maths behind them, cuts and cues
+                        cutsceneAllowed (J8): the 'Cutscenes' setting — all scenes, story only (chapter
+                        scenes and the recap), or off; Game.cineOk also keeps every scene solo (none in co-op)
   scenes.ts             Scene composer (J2): stages a chapter's authored intro/outro — quest-givers act out
                         their lines at their own spot (walk-up two-shot, over-the-shoulder and push-ins on the
                         speaker), villains and companions in their looks, Wardens from below, narration over the
@@ -423,7 +425,7 @@ src/
     StreamMode.ts       Twitch chat polls → in-game effects
     PhotoMode.ts        Photo mode free camera + look panel
     Trailer.ts          Trailer camera: keyframes, presets, WebM recording
-    Settings.ts         Persisted settings + quality presets
+    Settings.ts         Persisted settings + quality presets; cutscenes, subtitleSize, subtitleBackdrop (J8)
     context.ts          GameContext interface
   net/
     NetClient.ts        WebSocket client (isolated so a WebTransport transport can replace it)
@@ -466,7 +468,7 @@ src/
     Hud.ts, Menu.ts     HUD (reference layout, breath bar while diving) and all menus (title, zones, co-op,
     styles.css, dom.ts  heroes & wardrobe, settings, controls rebinding, pause, end)
     InventoryPanel.ts   Inventory / merchant screen
-    JournalPanel.ts     Mission journal
+    JournalPanel.ts     Mission journal; replay finished chapters here, or a note saying which land to replay them in (J8)
     SkillsPanel.ts, ChallengesPanel.ts, CodexPanel.ts, BoonPicker.ts
     MapView.ts          Minimap, compass, full world map
     LoadingScreen.ts    Ink progress + tips

@@ -11,6 +11,7 @@ import { updateLine, type UpdateStatus } from '../platform/Updates';
 import { CHANGELOG, type ChangelogEntry } from '../../shared/changelog';
 import { demoAllows } from '../../shared/demo';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
+import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
@@ -737,6 +738,13 @@ export class Menu {
       s.season = season.value as SeasonSetting;
       changed();
     });
+    const CUT_NAMES: Record<CutsceneSetting, string> = { all: 'All scenes', story: 'Story scenes only', off: 'Off (replay from the journal)' };
+    const cuts = h('select', { class: 'field' }, ...CUTSCENE_SETTINGS.map((m) =>
+      h('option', { value: m, text: CUT_NAMES[m], selected: s.cutscenes === m }))) as HTMLSelectElement;
+    cuts.addEventListener('change', () => {
+      s.cutscenes = cuts.value as CutsceneSetting;
+      changed();
+    });
     const cvd = h('select', { class: 'field' }, ...COLOR_BLIND_MODES.map((m) =>
       h('option', { value: m, text: m === 'off' ? 'Off' : m[0].toUpperCase() + m.slice(1), selected: s.colorBlind === m }))) as HTMLSelectElement;
     cvd.addEventListener('change', () => {
@@ -821,6 +829,9 @@ export class Menu {
           h('label', { class: 'row' }, h('span', { text: 'Colour-blind filter' }), cvd),
           slider('UI scale', 'uiScale', 0.75, 1.5, 0.05),
           toggle('Sound captions', 'soundCaptions'),
+          h('label', { class: 'row' }, h('span', { text: 'Cutscenes' }), cuts),
+          slider('Subtitle size', 'subtitleSize', 0.8, 1.6, 0.05),
+          toggle('Subtitle backdrop', 'subtitleBackdrop'),
           toggle('Toggle sprint (instead of hold)', 'sprintToggle'),
           toggle('Toggle aim (instead of hold)', 'aimToggle'),
           toggle('Reduced motion (no shake, bob, speed lines, flashes)', 'reducedMotion'),

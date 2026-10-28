@@ -1093,4 +1093,20 @@ export const IT: Record<string, string> = {
   'They came for the last banner.': 'Vennero per l’ultimo stendardo.',
   'But one archer still carries the Blue Banner.': 'Ma un’arciera porta ancora lo Stendardo Blu.',
   'Previously…': 'In precedenza…',
+  // Cutscene settings and replay (J8)
+  'Cutscenes': 'Filmati',
+  'All scenes': 'Tutte le scene',
+  'Story scenes only': 'Solo scene della storia',
+  'Off (replay from the journal)': 'Disattivati (rivedili dal diario)',
+  'Subtitle size': 'Dimensione sottotitoli',
+  'Subtitle backdrop': 'Sfondo sottotitoli',
+  'Replay in {0}': 'Da rivedere in {0}',
+  // What's new 0.9.0 (J8)
+  'Cinematics: the story told like a film': 'Cinematica: la storia raccontata come un film',
+  'Story scenes are acted out: quest-givers walk up and talk, and the camera cuts over the shoulder and pushes in': 'Le scene vengono recitate: chi assegna le missioni si avvicina e parla, la telecamera stacca sopra la spalla e stringe',
+  'Every checkpoint, mission briefing, mission start and finish has its own short scene': 'Ogni checkpoint, briefing, inizio e fine missione ha la sua breve scena',
+  'Wardens, champions and the Red Quill villains make an entrance under their name cards': 'Guardiani, campioni e i cattivi della Penna Rossa entrano in scena sotto il proprio nome',
+  'The first visit to each of the 15 lands opens with a flyover of its landmarks': 'La prima visita in ognuna delle 15 terre si apre con un volo sui suoi monumenti',
+  'A new title intro, and “Previously…” when you continue a save': 'Una nuova intro e «In precedenza…» quando riprendi un salvataggio',
+  'Settings › Accessibility › Cutscenes: all scenes, story only, or off; plus subtitle size and backdrop': 'Impostazioni › Accessibilità › Filmati: tutti, solo storia o disattivati; più dimensione e sfondo dei sottotitoli',
 };
