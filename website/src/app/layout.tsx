@@ -16,9 +16,10 @@ export const metadata: Metadata = {
     "Steam",
     "HelaO2",
     "Sri Lanka game",
-    "Three.js game",
     "ink and paper",
-    "browser game",
+    "Epic Games",
+    "Xbox",
+    "Android",
   ],
   authors: [{ name: "HelaO2", url: "https://helao2.com" }],
   openGraph: {

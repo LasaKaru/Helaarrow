@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import Image from "next/image";
+import InkCanvas3D from "../components/InkCanvas3D";
 
 /* ───────── Gallery Data ───────── */
 const SCREENSHOTS = [
@@ -72,6 +73,90 @@ const LANGUAGES = [
   "Italiano", "Українська", "ไทย", "Tiếng Việt", "සිංහල", "தமிழ்", "हिन्दी"
 ];
 
+/* ───────── Changelog History ───────── */
+const CHANGELOG = [
+  {
+    version: "v0.6.0",
+    title: "The Margin & Walled Secret Cities",
+    date: "Current Release",
+    badge: "Latest Release",
+    tags: ["🗺️ 11 Open Zones", "⚔️ PvP & Co-op", "🐾 Companion Pets", "🎨 4 Seasons"],
+    highlights: [
+      "Added 11 Open Zones, including The Margin (floating paper islands fading to pencil sketch at world's edge).",
+      "Walled secret cities with daily routines for townsfolk, city notoriety, and restoration mechanics.",
+      "Companion Pets with outfits (dog, cat, mongoose, peacock, and elephant calf) with command controls.",
+      "15 Playable Heroes with unique talent trees, plus 7 melee and thrown weapons alongside the signature bow.",
+      "4-player co-op contracts and PvP modes: Banner War, Wanted (hide & hunt), and Yabusame mounted archery races.",
+      "Dynamic weather with lamplit nights, rain puddle reflections, and 4 distinct seasons (Snow, Cherry Blossom, Maple, Monsoon).",
+      "Full localization support for 19 languages across all dialogue, codex, and missions.",
+    ],
+  },
+  {
+    version: "v0.5.0",
+    title: "Citadels of Japan, Korea & Lanka",
+    date: "Major Milestone",
+    badge: "Milestone",
+    tags: ["🗺️ World Expansion", "🥷 Stealth Takedowns", "🐎 Mounts"],
+    highlights: [
+      "Added Yamato Province (ancient Japan) with White Heron Castle, Inari torii tunnels, and Shirakawa-gō farmhouses.",
+      "Added Joseon Valley (ancient Korea) featuring Gyeongbok Palace, royal tombs, and Han River ferry rafts.",
+      "Added ancient Kingdom of Anuradhapura (Sri Lanka) with Ruwanweli Seya elephant-wall courts and Sri Maha Bodhi terraces.",
+      "Deep stealth mechanics: assassinations, smoke distractions, rooftop parkour, and hay cart hideaways.",
+      "Ridable caparisoned elephants, warhorses, carriages, and harbour sloops.",
+    ],
+  },
+  {
+    version: "v0.4.0",
+    title: "The Silk Road & Himalayan Dzongs",
+    date: "Expansion Update",
+    badge: "Content Update",
+    tags: ["🏜️ Silk Road", "🏔️ Himalayas", "🏹 Ink Sigils"],
+    highlights: [
+      "Added Marakanda oasis city with the Blue Minaret and Silk Road Caravanserai trading posts.",
+      "Added High Himalaya region with Great Chorten prayer flags and the fortress city of Dzongkhar.",
+      "Expanded ink powers: Crimson piercing fire, Bone barrier ward, Azure frost slowing, and Dream phantom decoys.",
+      "Dambulla Cave Temples lit by lantern light and Catacombs of the Bone Saints flooded with crimson ink.",
+    ],
+  },
+  {
+    version: "v0.3.0",
+    title: "Crow Familiar & Aerial Gliding",
+    date: "Core Systems",
+    badge: "Gameplay",
+    tags: ["🦅 Crow Shapeshifting", "🎵 Soundtrack", "🌐 Networking"],
+    highlights: [
+      "Real-time Crow Transformation: take flight, glide across mountain thermal updrafts, and scout Yaksha camps.",
+      "Viewpoint synchronization from ancient spires revealing map sectors and hidden ink wells.",
+      "Adaptive orchestral soundtrack dynamically layering traditional eastern instruments during combat encounters.",
+      "Multiplayer networking framework with regional room matchmaking and telemetry.",
+    ],
+  },
+  {
+    version: "v0.2.0",
+    title: "The Sigil-Archer's Arsenal",
+    date: "Alpha Update",
+    badge: "Combat",
+    tags: ["🏹 Archery Physics", "👹 Yaksha Bosses"],
+    highlights: [
+      "Kinetic action-archery physics: dynamic arrow drop, bow tension charging curve, and precision hitboxes.",
+      "First Yaksha boss battles: Maha Sona and Ravana's shadowy ink sentinels with telegraph attack patterns.",
+      "Attract-mode cinematic title sequence showcasing live simulated combat.",
+    ],
+  },
+  {
+    version: "v0.1.0",
+    title: "Genesis of the Ink Wilds",
+    date: "Initial Prototype",
+    badge: "Prototype",
+    tags: ["🏛️ Sigiriya Citadel", "📜 Ink Art Style"],
+    highlights: [
+      "First playable prototype featuring Sigiriya's Lion Rock citadel rising above crimson mist.",
+      "Foundational ink-and-paper hand-drawn aesthetic inspired by classical Asian calligraphy and woodblock prints.",
+      "Solo studio founding by HelaO2 in Sri Lanka.",
+    ],
+  },
+];
+
 /* ═══════════════════════════════════════
    MAIN PAGE COMPONENT
    ═══════════════════════════════════════ */
@@ -82,11 +167,49 @@ export default function HomePage() {
   const [galleryPage, setGalleryPage] = useState(1);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [mounted, setMounted] = useState(false);
+  const [heroTilt, setHeroTilt] = useState({ rx: 0, ry: 0, bgX: 0, bgY: 0 });
   const animRef = useRef<(HTMLElement | null)[]>([]);
 
   const GALLERY_PER_PAGE = 12;
   const totalPages = Math.ceil(SCREENSHOTS.length / GALLERY_PER_PAGE);
   const paginatedScreenshots = SCREENSHOTS.slice(0, galleryPage * GALLERY_PER_PAGE);
+
+  /* ── 3D Hero Parallax Handlers ── */
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setHeroTilt({
+      rx: -y * 14,
+      ry: x * 14,
+      bgX: -x * 28,
+      bgY: -y * 28,
+    });
+  };
+
+  const handleHeroMouseLeave = () => {
+    setHeroTilt({ rx: 0, ry: 0, bgX: 0, bgY: 0 });
+  };
+
+  /* ── 3D Card Tilt Handlers ── */
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const card = e.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const rx = ((y - cy) / cy) * -8;
+    const ry = ((x - cx) / cx) * 8;
+    card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(8px)`;
+    card.style.setProperty("--mouse-x", `${((x / rect.width) * 100).toFixed(1)}%`);
+    card.style.setProperty("--mouse-y", `${((y / rect.height) * 100).toFixed(1)}%`);
+  };
+
+  const handleCardMouseLeave = (e: React.MouseEvent<HTMLElement>) => {
+    const card = e.currentTarget;
+    card.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg) translateZ(0px)";
+  };
 
   /* ── Theme synchronisation ── */
   useEffect(() => {
@@ -165,6 +288,7 @@ export default function HomePage() {
             <a href="#gallery" className="nav-link">Gallery</a>
             <a href="#zones" className="nav-link">World</a>
             <a href="#platforms" className="nav-link">Platforms</a>
+            <a href="#changelog" className="nav-link">Changelog</a>
             <a href="#support" className="nav-link">Support</a>
 
             {/* Dark / Light Mode Toggle Button */}
@@ -246,6 +370,7 @@ export default function HomePage() {
         <a href="#gallery" onClick={() => setMobileMenu(false)}>Gallery</a>
         <a href="#zones" onClick={() => setMobileMenu(false)}>World</a>
         <a href="#platforms" onClick={() => setMobileMenu(false)}>Platforms</a>
+        <a href="#changelog" onClick={() => setMobileMenu(false)}>Changelog</a>
         <a href="#support" onClick={() => setMobileMenu(false)}>Support</a>
         <button
           type="button"
@@ -260,8 +385,18 @@ export default function HomePage() {
       </div>
 
       {/* ═══ HERO SECTION ═══ */}
-      <section className="hero" id="hero">
-        <div className="hero-bg">
+      <section
+        className="hero"
+        id="hero"
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={handleHeroMouseLeave}
+      >
+        <div
+          className="hero-bg"
+          style={{
+            transform: `scale(1.08) translate(${heroTilt.bgX}px, ${heroTilt.bgY}px)`,
+          }}
+        >
           <Image
             src="/images/hero-banner.jpg"
             alt="HELARROW hero artwork"
@@ -271,9 +406,15 @@ export default function HomePage() {
           />
         </div>
         <div className="hero-overlay" />
-        <div className="hero-content">
+        <InkCanvas3D />
+        <div
+          className="hero-content"
+          style={{
+            transform: `perspective(1000px) rotateX(${heroTilt.rx}deg) rotateY(${heroTilt.ry}deg) translateZ(20px)`,
+          }}
+        >
           <div className="hero-badge">🏹 HelaO2 Presents</div>
-          <h1 className="heading-hero">HELARROW</h1>
+          <h1 className="heading-hero floating-3d">HELARROW</h1>
           <p className="hero-tagline">Draw the line. Loose the arrow. Become the crow.</p>
           <p className="hero-description">
             A stylised ink-and-paper action-archery game — open fields, battles against masked
@@ -354,7 +495,14 @@ export default function HomePage() {
           </div>
           <div ref={observeRef} className="features-grid animate-in">
             {FEATURES.map((f, i) => (
-              <div className="feature-card" key={i} style={{ animationDelay: `${i * 0.05}s` }}>
+              <div
+                className="feature-card card-3d"
+                key={i}
+                style={{ animationDelay: `${i * 0.05}s` }}
+                onMouseMove={handleCardMouseMove}
+                onMouseLeave={handleCardMouseLeave}
+              >
+                <div className="card-3d-glare" />
                 <div className="feature-icon">{f.icon}</div>
                 <h3 className="feature-title">{f.title}</h3>
                 <p className="feature-text">{f.text}</p>
@@ -439,7 +587,15 @@ export default function HomePage() {
           </div>
           <div ref={observeRef} className="stores-grid animate-in">
             {/* Steam */}
-            <a href="#" className="btn-store" target="_blank" rel="noopener noreferrer">
+            <a
+              href="#"
+              className="btn-store card-3d"
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <svg className="store-icon" viewBox="0 0 32 32" fill="currentColor">
                 <path d="M16 0C7.16 0 0 7.16 0 16c0 7.56 5.24 13.88 12.28 15.56l5.08-7.24c.24.04.44.04.64.04 3.52 0 6.4-2.88 6.4-6.4 0-3.52-2.88-6.4-6.4-6.4-.28 0-.56.04-.84.08L12.28 7.2A8 8 0 0 1 16 0zM18 12.8c2.64 0 4.8 2.16 4.8 4.8s-2.16 4.8-4.8 4.8-4.8-2.16-4.8-4.8 2.16-4.8 4.8-4.8z"/>
               </svg>
@@ -450,7 +606,15 @@ export default function HomePage() {
             </a>
 
             {/* Epic Games */}
-            <a href="#" className="btn-store" target="_blank" rel="noopener noreferrer">
+            <a
+              href="#"
+              className="btn-store card-3d"
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <svg className="store-icon" viewBox="0 0 32 32" fill="currentColor">
                 <path d="M2 2v28h28V2H2zm6.4 4.8h3.2v12.8l-3.2 1.6V6.8zm4.8 0h3.2v11.2l-3.2 1.6V6.8zm4.8 0h3.2v9.6l-3.2 1.6V6.8zm4.8 0H26v8l-3.2 1.6V6.8z"/>
               </svg>
@@ -461,7 +625,15 @@ export default function HomePage() {
             </a>
 
             {/* Xbox */}
-            <a href="#" className="btn-store" target="_blank" rel="noopener noreferrer">
+            <a
+              href="#"
+              className="btn-store card-3d"
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <svg className="store-icon" viewBox="0 0 32 32" fill="currentColor">
                 <path d="M16 2C8.28 2 2 8.28 2 16s6.28 14 14 14 14-6.28 14-14S23.72 2 16 2zm-4.8 5.6c1.6-1.2 3.2-1.6 4.8-1.6s3.2.4 4.8 1.6c-1.2 1.2-3.6 3.6-4.8 6.4-1.2-2.8-3.6-5.2-4.8-6.4zM6 16c0-2.4.8-4.8 2.4-6.4 1.6 1.6 4.8 5.6 6 10.4-3.6 1.2-6.8.8-8.4-4zM16 28c-2 0-4-.4-5.6-1.2 2-1.6 5.2-4.4 5.6-5.2.4.8 3.6 3.6 5.6 5.2C20 27.6 18 28 16 28zm10-12c-1.6 4.8-4.8 5.2-8.4 4 1.2-4.8 4.4-8.8 6-10.4C25.2 11.2 26 13.6 26 16z"/>
               </svg>
@@ -472,7 +644,15 @@ export default function HomePage() {
             </a>
 
             {/* Android */}
-            <a href="#" className="btn-store" target="_blank" rel="noopener noreferrer">
+            <a
+              href="#"
+              className="btn-store card-3d"
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <svg className="store-icon" viewBox="0 0 32 32" fill="currentColor">
                 <path d="M20.16 6.64l1.52-2.64c.16-.24.08-.56-.16-.72-.24-.16-.56-.08-.72.16l-1.56 2.68c-1.04-.44-2.16-.68-3.24-.68s-2.2.24-3.24.68L11.2 3.44c-.16-.24-.48-.32-.72-.16-.24.16-.32.48-.16.72l1.52 2.64C8.64 8.32 6.4 11.6 6.4 15.2h19.2c0-3.6-2.24-6.88-5.44-8.56zM12 12.4c-.56 0-1.04-.48-1.04-1.04 0-.56.48-1.04 1.04-1.04s1.04.48 1.04 1.04c0 .56-.48 1.04-1.04 1.04zm8 0c-.56 0-1.04-.48-1.04-1.04 0-.56.48-1.04 1.04-1.04s1.04.48 1.04 1.04c0 .56-.48 1.04-1.04 1.04zM6.4 16v9.6c0 .88.72 1.6 1.6 1.6h1.6v3.2c0 .88.72 1.6 1.6 1.6s1.6-.72 1.6-1.6v-3.2h3.2v3.2c0 .88.72 1.6 1.6 1.6s1.6-.72 1.6-1.6v-3.2H21c.88 0 1.6-.72 1.6-1.6V16H6.4zM4 16c-.88 0-1.6.72-1.6 1.6v6.4c0 .88.72 1.6 1.6 1.6s1.6-.72 1.6-1.6v-6.4c0-.88-.72-1.6-1.6-1.6zm24 0c-.88 0-1.6.72-1.6 1.6v6.4c0 .88.72 1.6 1.6 1.6s1.6-.72 1.6-1.6v-6.4c0-.88-.72-1.6-1.6-1.6z"/>
               </svg>
@@ -484,7 +664,7 @@ export default function HomePage() {
           </div>
 
           <p style={{ textAlign: "center", marginTop: "1.5rem", fontSize: "0.85rem", color: "var(--text-muted)" }}>
-            Also playable in any WebGPU / WebGL2 browser — no download required.
+            Coming to PC, Consoles, and Mobile platforms. Add to your wishlist today.
           </p>
         </div>
       </section>
@@ -518,7 +698,12 @@ export default function HomePage() {
             <p className="text-body">Get help, report issues, or support the development of HELARROW.</p>
           </div>
           <div ref={observeRef} className="support-grid animate-in">
-            <div className="support-card">
+            <div
+              className="support-card card-3d"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <div className="icon">📧</div>
               <h3>Contact Support</h3>
               <p>For any technical issues, account help or general questions.</p>
@@ -526,7 +711,12 @@ export default function HomePage() {
                 support@helao2.com
               </a>
             </div>
-            <div className="support-card">
+            <div
+              className="support-card card-3d"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <div className="icon">🐛</div>
               <h3>Report a Bug</h3>
               <p>Found a glitch in the ink? Help us squash it by reporting the issue.</p>
@@ -534,7 +724,12 @@ export default function HomePage() {
                 Report Bug
               </a>
             </div>
-            <div className="support-card">
+            <div
+              className="support-card card-3d"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <div className="icon">💡</div>
               <h3>Feature Requests</h3>
               <p>Have an idea for a new feature or improvement? We&apos;d love to hear it.</p>
@@ -542,7 +737,12 @@ export default function HomePage() {
                 Suggest Feature
               </a>
             </div>
-            <div className="support-card">
+            <div
+              className="support-card card-3d"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <div className="icon">☕</div>
               <h3>Buy Me a Coffee</h3>
               <p>Support our solo development journey with a virtual cup of Ceylon tea.</p>
@@ -550,7 +750,12 @@ export default function HomePage() {
                 Buy Me a Coffee
               </a>
             </div>
-            <div className="support-card">
+            <div
+              className="support-card card-3d"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <div className="icon">🎨</div>
               <h3>Patreon</h3>
               <p>Become a patron for exclusive behind-the-scenes updates and early access.</p>
@@ -558,7 +763,12 @@ export default function HomePage() {
                 Support on Patreon
               </a>
             </div>
-            <div className="support-card">
+            <div
+              className="support-card card-3d"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              <div className="card-3d-glare" />
               <div className="icon">💬</div>
               <h3>Suggestions</h3>
               <p>Share your ideas, feedback or anything else to help shape the game.</p>
@@ -566,6 +776,57 @@ export default function HomePage() {
                 Send Suggestion
               </a>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="section-divider" />
+
+      {/* ═══ CHANGELOG SECTION ═══ */}
+      <section className="section changelog-section" id="changelog">
+        <div className="container">
+          <div className="section-header">
+            <div className="ink-line ink-line-center" />
+            <h2 className="heading-section">Changelog &amp; Updates</h2>
+            <p className="text-body">
+              Chronicles of development — every zone, power, and patch loosed upon the canvas.
+            </p>
+          </div>
+
+          <div ref={observeRef} className="changelog-timeline animate-in">
+            {CHANGELOG.map((item, idx) => (
+              <div className="changelog-item" key={idx}>
+                <div className="changelog-node" />
+                <div
+                  className="changelog-card card-3d"
+                  onMouseMove={handleCardMouseMove}
+                  onMouseLeave={handleCardMouseLeave}
+                >
+                  <div className="card-3d-glare" />
+                  <div className="changelog-header">
+                    <div className="changelog-version">
+                      <span className="changelog-badge">{item.version}</span>
+                      <span className="changelog-title">{item.title}</span>
+                    </div>
+                    <span className="changelog-date">{item.date}</span>
+                  </div>
+
+                  <div className="changelog-tags">
+                    {item.tags.map((tag, tIdx) => (
+                      <span className="changelog-tag" key={tIdx}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  <ul className="changelog-list">
+                    {item.highlights.map((highlight, hIdx) => (
+                      <li key={hIdx}>{highlight}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -586,7 +847,7 @@ export default function HomePage() {
               of ancient worlds.
             </p>
             <p className="text-body">
-              Built on Three.js and TypeScript, running natively in the browser and on Steam.
+              An epic hand-drawn action-archery journey crafted for Steam, Epic Games, Xbox, and Android.
             </p>
           </div>
         </div>
@@ -621,6 +882,7 @@ export default function HomePage() {
               <a href="#gallery">Gallery</a>
               <a href="#zones">World Map</a>
               <a href="#platforms">Platforms</a>
+              <a href="#changelog">Changelog</a>
               <a href="#languages">Languages</a>
             </div>
             <div className="footer-column">
