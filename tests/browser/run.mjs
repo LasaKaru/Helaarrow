@@ -129,6 +129,24 @@ try {
   if (gres.gpu && !gerr.length) ok(`WebGPU renderer (WebGL2 backend) plays Yamato with no errors`);
   else fail(`WebGPU renderer: ${JSON.stringify(gres)} ${gerr.slice(0, 5).join(' | ')}`);
   await gp.close();
+
+  // 4. Graphics card detection (K1–K2): a first launch picks the profile for the card (software GL here),
+  // and the canvas stays at screen size while the scene renders smaller and is sharpened up.
+  const dp = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  dp.setDefaultTimeout(180000);
+  const derr = [];
+  dp.on('pageerror', (e) => derr.push(e.message));
+  await dp.addInitScript(() => { localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await dp.goto('http://localhost:5199/?syncload&gpudetect');
+  await dp.waitForFunction(() => window.helarrow !== undefined);
+  const dres = await dp.evaluate(() => {
+    const g = window.helarrow;
+    const c = g.renderer.domElement;
+    return { quality: g.settings.quality, scale: g.settings.renderScale, cap: g.settings.frameCap, gpuName: g.settings.gpuName, canvas: c.width, css: c.clientWidth, target: g.post.target?.width ?? 0, saved: JSON.parse(localStorage.getItem('helarrow.settings.v1') ?? '{}').gpuName };
+  });
+  if (dres.quality === 'low' && dres.scale === 0.75 && dres.cap === 30 && dres.gpuName && dres.saved === dres.gpuName && dres.canvas >= dres.css && dres.target < dres.canvas && !derr.length) ok(`graphics card detected (${dres.gpuName}): low profile, scene ${dres.target}px upscaled to a ${dres.canvas}px canvas`);
+  else fail(`graphics card detection: ${JSON.stringify(dres)} ${derr.slice(0, 3).join(' | ')}`);
+  await dp.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

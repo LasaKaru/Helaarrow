@@ -63,3 +63,27 @@ export function flat(color: THREE.ColorRepresentation, side: THREE.Side = THREE.
   flatCache.set(key, m);
   return m;
 }
+
+/** Strength of the character rim light (K4); 0 turns it off everywhere. */
+export const rimLight = { value: 0.65 };
+
+/**
+ * Toon material for characters (K4): the same three-band ramp plus a crisp
+ * rim of light along the silhouette, the way an inker leaves a white edge
+ * so a figure stands off the page. One shared shader for every character.
+ */
+export function characterToon(color: THREE.ColorRepresentation, opts: ToonOptions = {}): THREE.MeshToonMaterial {
+  const m = toonUnique(color, opts);
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uRim = rimLight;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float uRim;\nvoid main() {')
+      .replace('#include <opaque_fragment>', `
+        float rimK = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+        float rim = smoothstep(0.58, 0.72, rimK) * uRim;
+        outgoingLight = mix(outgoingLight, min(diffuseColor.rgb * 1.5 + 0.22, vec3(1.0)), rim);
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'char-rim';
+  return m;
+}

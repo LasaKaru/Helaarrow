@@ -1198,4 +1198,17 @@ export const TR: Record<string, string> = {
   'Caravan': 'Kervan',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'Geçmek için bir tuşa bas',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'Ekran kartı',
+  'Not detected': 'Algılanmadı',
+  'Pick the best settings for this card': 'Bu kart için en iyi ayarları seç',
+  'Sharpness': 'Keskinlik',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'Ekran kartı: {0}. Grafikler {1} olarak ayarlandı (değiştirmek için Ayarlar → Grafik)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'Daha net görüntü, daha akıcı oyun',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'Dizüstülerde bulanık görüntü yok: oyun ekran çözünürlüğünü korur ve sahneyi daha küçük çizdiğinde keskinleştirir',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'Grafikler ekran kartına göre başlar (Intel, AMD, NVIDIA, Apple ve diğerleri); kart, yeni Keskinlik kaydırıcısıyla Ayarlar › Grafik\'te görünür',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'Dövüşler artık yeni efektler, oklar ya da Yakshalar yüzünden takılmıyor: saklanıp yeniden kullanılıyorlar',
+  'Characters stand out with a painted rim of light': 'Karakterler boyanmış bir ışık kenarıyla öne çıkıyor',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'Oyun testi düzeltmeleri: eğitimde Yaksha yok, sürünün ortasında yeniden doğma yok, küçük ekranlara sığan bir ana menü, eğitim senin dilinde',
 };

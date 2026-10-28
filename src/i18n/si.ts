@@ -1198,4 +1198,17 @@ export const SI: Record<string, string> = {
   'Caravan': 'වෙළෙඳ කණ්ඩායම',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'මඟ හැරීමට ඕනෑම යතුරක් ඔබන්න',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'ග්‍රැෆික් කාඩ්පත',
+  'Not detected': 'හඳුනාගත නොහැක',
+  'Pick the best settings for this card': 'මෙම කාඩ්පතට හොඳම සැකසුම් තෝරන්න',
+  'Sharpness': 'තියුණු බව',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'ග්‍රැෆික් කාඩ්පත: {0}. ග්‍රැෆික්ස් {1} ලෙස සකසා ඇත (වෙනස් කිරීමට සැකසුම් → ග්‍රැෆික්ස්)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'වඩා පැහැදිලි රූපය සහ සුමට ක්‍රීඩාව',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'ලැප්ටොප්වල තවදුරටත් බොඳ රූප නැත: ක්‍රීඩාව තිරයේ විභේදනය තබාගෙන, දර්ශනය කුඩාවට අඳින විට එය තියුණු කරයි',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'ග්‍රැෆික්ස් ඔබේ ග්‍රැෆික් කාඩ්පත (Intel, AMD, NVIDIA, Apple සහ තවත්) අනුව ආරම්භ වේ; සැකසුම් › ග්‍රැෆික්ස් හි නව තියුණු බව ස්ලයිඩරය සමඟ පෙන්වයි',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'නව ප්‍රයෝග, ඊතල හෝ යක්ෂයින් නිසා සටන් තවදුරටත් නතර නොවේ: ඒවා තබාගෙන නැවත භාවිත කරයි',
+  'Characters stand out with a painted rim of light': 'චරිත පින්තාරු කළ ආලෝක දාරයකින් කැපී පෙනේ',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'ක්‍රීඩා පරීක්ෂණ නිවැරදි කිරීම්: උපදේශනය අතරතුර යක්ෂයින් නැත, රංචුවක් මැද නැවත උපදින්නේ නැත, කුඩා තිරවලට ගැළපෙන මාතෘකා මෙනුවක්, ඔබේ භාෂාවෙන් උපදේශනය',
 };

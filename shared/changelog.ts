@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.9.1',
+    date: '2026-10-28',
+    title: 'A sharper picture and smoother play',
+    items: [
+      'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller',
+      'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider',
+      'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused',
+      'Characters stand out with a painted rim of light',
+      'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language',
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-10-28',
     title: 'Cinematics: the story told like a film',

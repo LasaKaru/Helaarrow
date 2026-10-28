@@ -1198,4 +1198,17 @@ export const PL: Record<string, string> = {
   'Caravan': 'Karawana',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'Naciśnij dowolny klawisz, by pominąć',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'Karta graficzna',
+  'Not detected': 'Nie wykryto',
+  'Pick the best settings for this card': 'Wybierz najlepsze ustawienia dla tej karty',
+  'Sharpness': 'Ostrość',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'Karta graficzna: {0}. Grafika ustawiona na {1} (Ustawienia → Grafika, aby zmienić)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'Ostrzejszy obraz i płynniejsza gra',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'Koniec z rozmytym obrazem na laptopach: gra zachowuje rozdzielczość ekranu i wyostrza scenę, gdy renderuje ją mniejszą',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'Grafika dopasowuje się do twojej karty graficznej (Intel, AMD, NVIDIA, Apple i inne), widocznej w Ustawienia › Grafika z nowym suwakiem ostrości',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'Walki nie przycinają się już przy nowych efektach, strzałach czy Yakshach: są przechowywane i używane ponownie',
+  'Characters stand out with a painted rim of light': 'Postacie wyróżniają się malowaną obwódką światła',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'Poprawki z testów: brak Yakshów w samouczku, brak odradzania się w środku stada, menu tytułowe mieszczące się na małych ekranach, samouczek w twoim języku',
 };

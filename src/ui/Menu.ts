@@ -1,5 +1,7 @@
 import { allFonts } from './fonts';
 import { DECK_PROFILE, FRAME_CAPS } from '../../shared/deck';
+import { TIER_QUALITY, VENDOR_NAMES, gpuProfile } from '../../shared/gpuTier';
+import { detectedGpu } from '../render/detectGpu';
 import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } from '../../shared/pets';
 import { h } from './dom';
 import { STUDIO, studioLogo, studioMark, studioPresents } from './brand';
@@ -733,6 +735,19 @@ export class Menu {
       changed();
       this.show('settings');
     });
+    // Graphics card (K2): what was found, and a button to choose its profile again.
+    const card = detectedGpu;
+    const gpuRow = h('div', { class: 'row' }, h('span', { text: 'Graphics card' }),
+      h('span', { class: 'muted', text: card ? `${card.label} · ${VENDOR_NAMES[card.vendor]} · ${t(TIER_QUALITY[card.tier][0].toUpperCase() + TIER_QUALITY[card.tier].slice(1))}` : t('Not detected') }));
+    const gpuBtn = h('button', { class: 'btn small ghost' }, 'Pick the best settings for this card') as HTMLButtonElement;
+    gpuBtn.disabled = !card;
+    gpuBtn.addEventListener('click', () => {
+      if (!card) return;
+      Object.assign(s, gpuProfile(card, { width: screen.width, height: screen.height, dpr: window.devicePixelRatio || 1 }));
+      s.gpuName = card.label;
+      changed();
+      this.show('settings');
+    });
     const label = h('select', { class: 'field' },
       h('option', { value: 'yakshas', text: 'Yakshas', selected: s.enemyLabel === 'yakshas' }),
       h('option', { value: 'ogres', text: 'Ogres', selected: s.enemyLabel === 'ogres' })) as HTMLSelectElement;
@@ -814,7 +829,10 @@ export class Menu {
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
+          gpuRow,
+          h('div', { class: 'stack row-end' }, gpuBtn),
           slider('Render scale', 'renderScale', 0.5, 1.5, 0.05),
+          slider('Sharpness', 'sharpness', 0, 1, 0.05),
           toggle('Dynamic resolution (holds 60 FPS)', 'dynamicResolution'),
           toggle('Light effects (sun shafts, soft shadows, water reflections)', 'lightFx'),
           h('label', { class: 'row' }, h('span', { text: 'Frame rate cap' }), frameCap),

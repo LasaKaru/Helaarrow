@@ -1198,4 +1198,17 @@ export const FR: Record<string, string> = {
   'Caravan': 'Caravane',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'Appuie sur une touche pour passer',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'Carte graphique',
+  'Not detected': 'Non détectée',
+  'Pick the best settings for this card': 'Choisir les meilleurs réglages pour cette carte',
+  'Sharpness': 'Netteté',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'Carte graphique : {0}. Graphismes réglés sur {1} (Paramètres → Graphismes pour changer)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'Une image plus nette et un jeu plus fluide',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'Fini l\'image floue sur les portables : le jeu garde la résolution de l\'écran et accentue la scène quand elle est rendue plus petite',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'Les graphismes partent de ta carte graphique (Intel, AMD, NVIDIA, Apple et plus), affichée dans Paramètres › Graphismes avec un nouveau curseur de netteté',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'Les combats ne saccadent plus à l\'apparition d\'effets, de flèches ou de Yakshas : ils sont gardés et réutilisés',
+  'Characters stand out with a painted rim of light': 'Les personnages ressortent avec un liseré de lumière peint',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'Corrections de playtest : pas de Yakshas pendant le tutoriel, plus de réapparition au milieu d\'une meute, un menu titre adapté aux petits écrans, le tutoriel dans ta langue',
 };

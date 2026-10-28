@@ -1198,4 +1198,17 @@ export const JA: Record<string, string> = {
   'Caravan': '隊商',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'いずれかのキーでスキップ',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'グラフィックカード',
+  'Not detected': '検出できません',
+  'Pick the best settings for this card': 'このカードに最適な設定にする',
+  'Sharpness': 'シャープネス',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'グラフィックカード：{0}。グラフィックを{1}に設定しました（設定 → グラフィックで変更できます）',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'よりくっきりした映像と、なめらかなプレイ',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'ノートPCでぼやけなくなりました：画面の解像度を保ち、シーンを小さく描くときはシャープにします',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'グラフィックはお使いのグラフィックカード（Intel、AMD、NVIDIA、Apple など）に合わせて始まります。設定 › グラフィックに表示され、新しいシャープネスのスライダーもあります',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': '戦闘中に新しいエフェクト、矢、ヤクシャで引っかからなくなりました：作り直さず再利用します',
+  'Characters stand out with a painted rim of light': 'キャラクターは描かれた光の縁取りで引き立ちます',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'プレイテストの修正：チュートリアル中にヤクシャが来ない、群れの中で復活しない、小さな画面に収まるタイトルメニュー、チュートリアルはあなたの言語で',
 };

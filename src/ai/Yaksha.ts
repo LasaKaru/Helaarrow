@@ -158,7 +158,7 @@ export class Yaksha {
     this.family = kind === EnemyKind.Warden ? null : family;
     const look = YAKSHA_LOOKS[kind];
     const fam = (this.family?.looks as [number, number][] | undefined)?.[kind];
-    this.model = new YakshaModel({
+    this.model = YakshaModel.take({
       scale: this.def.scale, body: fam?.[0] ?? look.body, armor: fam?.[1] ?? look.armor,
       weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: this.family ? 0 : look.crown, head: this.family?.head,
     });
@@ -421,7 +421,7 @@ export class Yaksha {
     if (this.teleArea) scene.remove(this.teleArea);
     if (this.teleFill) scene.remove(this.teleFill);
     scene.remove(this.bar);
-    this.model.dispose();
+    YakshaModel.give(this.model);
     for (const c of this.bar.children) (c as THREE.Mesh).geometry.dispose();
     this.removed = true;
   }

@@ -1198,4 +1198,17 @@ export const TH: Record<string, string> = {
   'Caravan': 'กองคาราวาน',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'กดปุ่มใดก็ได้เพื่อข้าม',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'การ์ดจอ',
+  'Not detected': 'ตรวจไม่พบ',
+  'Pick the best settings for this card': 'เลือกการตั้งค่าที่ดีที่สุดสำหรับการ์ดนี้',
+  'Sharpness': 'ความคมชัด',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'การ์ดจอ: {0} ตั้งกราฟิกเป็น {1} แล้ว (เปลี่ยนได้ที่ การตั้งค่า → กราฟิก)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'ภาพคมชัดขึ้น เล่นลื่นขึ้น',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'ภาพไม่เบลอบนแล็ปท็อปอีกต่อไป: เกมคงความละเอียดของจอ และเพิ่มความคมเมื่อเรนเดอร์ฉากเล็กลง',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'กราฟิกเริ่มตามการ์ดจอของคุณ (Intel, AMD, NVIDIA, Apple และอื่นๆ) แสดงใน การตั้งค่า › กราฟิก พร้อมแถบปรับความคมชัดใหม่',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'การต่อสู้ไม่สะดุดเพราะเอฟเฟกต์ ลูกธนู หรือยักษ์ใหม่อีกต่อไป: เก็บไว้และนำกลับมาใช้ซ้ำ',
+  'Characters stand out with a painted rim of light': 'ตัวละครโดดเด่นด้วยขอบแสงแบบภาพวาด',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'แก้ไขจากการทดสอบเล่น: ไม่มียักษ์ระหว่างบทสอน ไม่เกิดใหม่กลางฝูง เมนูหน้าแรกพอดีจอเล็ก และบทสอนเป็นภาษาของคุณ',
 };

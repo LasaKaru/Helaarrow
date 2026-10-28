@@ -116,7 +116,7 @@ export class GpuInkPost implements PostPass {
     this.pp.outputNode = ink();
   }
 
-  setSize(width: number, height: number): void {
+  setSize(width: number, height: number, _outWidth?: number, _outHeight?: number): void {
     (this.material.uniforms.uResolution.value as THREE.Vector2).set(width, height);
   }
 

@@ -134,12 +134,53 @@ function starGeometry(points: number, inner: number, outer: number, jitter: numb
   return new THREE.ShapeGeometry(s);
 }
 
+/** Star-flowers in one Dream-ink field. */
+const FLOWERS = 34;
+
+type TimedKind = 'star' | 'beam' | 'ring' | 'flowers' | 'splat' | 'slash';
+
 interface TimedMesh {
   mesh: THREE.Mesh;
   life: number;
   max: number;
-  kind: 'star' | 'beam' | 'ring' | 'flowers' | 'splat' | 'slash';
+  kind: TimedKind;
   size: number;
+  pool: MeshPool;
+}
+
+/**
+ * Meshes for one kind of timed effect, reused (K5). Making and freeing a
+ * material per hit made the driver drop the shader whenever the last one
+ * went, and build it again on the next hit: a stall mid-fight.
+ */
+export class MeshPool {
+  private readonly free: THREE.Mesh[] = [];
+  /** Meshes made so far (for tests and diagnostics). */
+  made = 0;
+
+  constructor(private readonly make: () => THREE.Mesh, private readonly cap = 96, private readonly sharedMaterial = false) {}
+
+  take(): THREE.Mesh {
+    const m = this.free.pop();
+    if (m) return m;
+    this.made++;
+    const n = this.make();
+    n.frustumCulled = false;
+    return n;
+  }
+
+  give(m: THREE.Mesh): void {
+    m.removeFromParent();
+    if (this.free.length < this.cap) this.free.push(m);
+    else {
+      if (!this.sharedMaterial) (m.material as THREE.Material).dispose();
+      if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
+    }
+  }
+
+  get idle(): number {
+    return this.free.length;
+  }
 }
 
 /**
@@ -159,6 +200,9 @@ export class Effects {
   private readonly beamGeo = new THREE.CylinderGeometry(0.6, 0.6, 1, 12, 1, true);
   private readonly ringGeo = new THREE.RingGeometry(0.85, 1, 48);
   private readonly flowerGeo: THREE.ShapeGeometry;
+  /** Weapon-swing crescents by reach and arc (a handful of weapons, so a handful of shapes). */
+  private readonly slashGeos = new Map<string, THREE.RingGeometry>();
+  private readonly pools: Record<TimedKind | 'tint', MeshPool>;
 
   constructor() {
     this.starGeos = [0, 1, 2].map((i) => starGeometry(11 + i * 2, 0.32, 1, 0.6, 7 + i));
@@ -172,23 +216,52 @@ export class Effects {
     this.shards = new Particles(shard, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 400, { gravity: 4, drag: 1.2, bounce: 0.2, scaleMode: 1, ground: true });
     this.embers = new Particles(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 400, { gravity: -3, drag: 1.5, bounce: 0, scaleMode: 1, ground: false });
     this.group.add(this.confetti.mesh, this.bubbles.mesh, this.shards.mesh, this.embers.mesh);
+    const basic = (o: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, ...o });
+    this.pools = {
+      star: new MeshPool(() => new THREE.Mesh(this.starGeos[0], this.starMat), 96, true),
+      tint: new MeshPool(() => new THREE.Mesh(this.starGeos[0], basic({}))),
+      beam: new MeshPool(() => new THREE.Mesh(this.beamGeo, basic({ transparent: true, opacity: 0.85, depthWrite: false }))),
+      splat: new MeshPool(() => new THREE.Mesh(this.splatGeo, new THREE.MeshBasicMaterial({ map: this.splatTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))),
+      ring: new MeshPool(() => new THREE.Mesh(this.ringGeo, basic({ transparent: true, opacity: 1, depthWrite: false }))),
+      slash: new MeshPool(() => new THREE.Mesh(this.ringGeo, basic({ transparent: true, opacity: 0.85, depthWrite: false }))),
+      flowers: new MeshPool(() => {
+        const inst = new THREE.InstancedMesh(this.flowerGeo, new THREE.MeshToonMaterial({ color: 0xffffff, side: THREE.DoubleSide }), FLOWERS);
+        inst.setColorAt(0, new THREE.Color());
+        return inst as unknown as THREE.Mesh;
+      }, 8),
+    };
   }
 
-  private addTimed(mesh: THREE.Mesh, life: number, kind: TimedMesh['kind'], size: number): void {
-    mesh.frustumCulled = false;
+  /** Meshes made and waiting, per effect pool (diagnostics, tests). */
+  poolStats(): Record<string, { made: number; idle: number }> {
+    return Object.fromEntries(Object.entries(this.pools).map(([k, p]) => [k, { made: p.made, idle: p.idle }]));
+  }
+
+  private addTimed(mesh: THREE.Mesh, life: number, kind: TimedKind, size: number, pool: MeshPool): void {
+    mesh.position.set(0, 0, 0);
+    mesh.rotation.set(0, 0, 0);
+    mesh.scale.set(1, 1, 1);
+    mesh.renderOrder = 0;
     this.group.add(mesh);
-    this.timed.push({ mesh, life, max: life, kind, size });
+    this.timed.push({ mesh, life, max: life, kind, size, pool });
+  }
+
+  private tinted(m: THREE.Mesh, color: THREE.ColorRepresentation, opacity?: number): void {
+    const mat = m.material as THREE.MeshBasicMaterial;
+    mat.color.set(color);
+    if (opacity !== undefined) mat.opacity = opacity;
   }
 
   /** Black spiky ink star at an impact (ref 16–20 s). */
   inkStar(p: THREE.Vector3, size = 0.9, color?: THREE.ColorRepresentation): void {
-    const geo = this.starGeos[Math.floor(Math.random() * this.starGeos.length)];
-    const mat = color !== undefined ? new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }) : this.starMat;
-    const m = new THREE.Mesh(geo, mat);
+    const pool = color !== undefined ? this.pools.tint : this.pools.star;
+    const m = pool.take();
+    m.geometry = this.starGeos[Math.floor(Math.random() * this.starGeos.length)];
+    if (color !== undefined) this.tinted(m, color);
+    this.addTimed(m, 0.32, 'star', size, pool);
     m.position.copy(p);
     m.rotation.z = Math.random() * TAU;
     m.renderOrder = 5;
-    this.addTimed(m, 0.32, 'star', size);
   }
 
   /** Confetti cube burst (kills / loot, ref 20–30 s). */
@@ -230,11 +303,11 @@ export class Effects {
 
   /** Yellow spawn beam (ref 13–16 s). */
   spawnBeam(p: THREE.Vector3, height = 40, life = 1.6, color: THREE.ColorRepresentation = 0xf2d22e): void {
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(this.beamGeo, mat);
+    const m = this.pools.beam.take();
+    this.tinted(m, color, 0.85);
+    this.addTimed(m, life, 'beam', 1, this.pools.beam);
     m.position.set(p.x, p.y + height / 2, p.z);
     m.scale.set(1, height, 1);
-    this.addTimed(m, life, 'beam', 1);
   }
 
   /** Dust puffs kicked up by feet, landings and wheels. */
@@ -251,8 +324,7 @@ export class Effects {
 
   private splatTex: THREE.CanvasTexture | null = null;
 
-  /** Ink splat decal on the ground where a Yaksha fell; fades out over a few seconds. */
-  splat(p: THREE.Vector3, size: number, color: THREE.ColorRepresentation = 0x111111, life = 7): void {
+  private splatTexture(): THREE.CanvasTexture {
     if (!this.splatTex) {
       const c = document.createElement('canvas');
       c.width = c.height = 128;
@@ -270,57 +342,72 @@ export class Effects {
       }
       this.splatTex = new THREE.CanvasTexture(c);
     }
-    const mat = new THREE.MeshBasicMaterial({ color, map: this.splatTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    const m = new THREE.Mesh(this.splatGeo, mat);
+    return this.splatTex;
+  }
+
+  /** Ink splat decal on the ground where a Yaksha fell; fades out over a few seconds. */
+  splat(p: THREE.Vector3, size: number, color: THREE.ColorRepresentation = 0x111111, life = 7): void {
+    const m = this.pools.splat.take();
+    this.tinted(m, color, 0.85);
+    this.addTimed(m, life, 'splat', size, this.pools.splat);
     m.position.set(p.x, terrainHeight(p.x, p.z) + 0.06, p.z);
     m.rotation.set(-Math.PI / 2, 0, Math.random() * TAU);
     m.scale.setScalar(size);
     m.renderOrder = 2;
-    this.addTimed(m, life, 'splat', size);
   }
 
   private readonly splatGeo = new THREE.PlaneGeometry(2, 2);
 
   /** Expanding ink ring on the ground (slams, explosions, transforms). */
   ring(p: THREE.Vector3, radius: number, color: THREE.ColorRepresentation = 0x111111, life = 0.45): void {
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false });
-    const m = new THREE.Mesh(this.ringGeo, mat);
+    const m = this.pools.ring.take();
+    this.tinted(m, color, 1);
+    this.addTimed(m, life, 'ring', radius, this.pools.ring);
     m.position.set(p.x, terrainHeight(p.x, p.z) + 0.15, p.z);
     m.rotation.x = -Math.PI / 2;
-    this.addTimed(m, life, 'ring', radius);
   }
 
   /** Brush-stroke arc for a weapon swing: a crescent of ink that flashes and fades. */
   slash(p: THREE.Vector3, yaw: number, reach: number, arcDeg: number, color: THREE.ColorRepresentation = 0x111111, height = 1.1, tilt = 0): void {
     const arc = Math.min(Math.PI * 2, ((arcDeg >= 180 ? 360 : arcDeg * 2) * Math.PI) / 180);
-    const geo = new THREE.RingGeometry(Math.max(0.3, reach * 0.55), reach, 24, 1, -arc / 2, arc);
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
-    const m = new THREE.Mesh(geo, mat);
+    const key = `${reach.toFixed(2)}|${arc.toFixed(3)}`;
+    let geo = this.slashGeos.get(key);
+    if (!geo) {
+      geo = new THREE.RingGeometry(Math.max(0.3, reach * 0.55), reach, 24, 1, -arc / 2, arc);
+      this.slashGeos.set(key, geo);
+    }
+    const m = this.pools.slash.take();
+    m.geometry = geo;
+    this.tinted(m, color, 0.85);
+    this.addTimed(m, 0.2, 'slash', 1, this.pools.slash);
     m.position.set(p.x, p.y + height, p.z);
     // Ring geometry lies in XY with the arc centred on +X: lay it flat, then turn +X to face `yaw`.
     m.rotation.set(-Math.PI / 2 + tilt, yaw - Math.PI / 2, 0, 'YXZ');
-    this.addTimed(m, 0.2, 'slash', 1);
   }
 
   /** Field of Dream-ink star-flowers. Returns nothing; gameplay tracks the zone. */
   flowerField(p: THREE.Vector3, radius: number, life: number): void {
-    const count = 34;
-    const mat = new THREE.MeshToonMaterial({ color: 0x8f6bff, side: THREE.DoubleSide });
-    const inst = new THREE.InstancedMesh(this.flowerGeo, mat, count);
+    const holder = this.pools.flowers.take();
+    const inst = holder as unknown as THREE.InstancedMesh;
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
-    for (let i = 0; i < count; i++) {
+    const e = new THREE.Euler();
+    const at = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const c = new THREE.Color();
+    for (let i = 0; i < FLOWERS; i++) {
       const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * radius;
       const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
-      q.setFromEuler(new THREE.Euler(-Math.PI / 2 + (Math.random() - 0.5) * 0.6, Math.random() * TAU, 0));
+      q.setFromEuler(e.set(-Math.PI / 2 + (Math.random() - 0.5) * 0.6, Math.random() * TAU, 0));
       const s = 0.18 + Math.random() * 0.18;
-      m4.compose(new THREE.Vector3(x - p.x, terrainHeight(x, z) + 0.25 + Math.random() * 0.4, z - p.z), q, new THREE.Vector3(s, s, s));
+      m4.compose(at.set(x - p.x, terrainHeight(x, z) + 0.25 + Math.random() * 0.4, z - p.z), q, sc.set(s, s, s));
       inst.setMatrixAt(i, m4);
-      inst.setColorAt(i, new THREE.Color(Math.random() < 0.5 ? 0x5a3fd6 : 0x8f6bff));
+      inst.setColorAt(i, c.set(Math.random() < 0.5 ? 0x5a3fd6 : 0x8f6bff));
     }
-    const holder = inst as unknown as THREE.Mesh;
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    this.addTimed(holder, life, 'flowers', 1, this.pools.flowers);
     holder.position.set(p.x, 0, p.z);
-    this.addTimed(holder, life, 'flowers', 1);
   }
 
   update(dt: number, camera: THREE.Camera): void {
@@ -354,11 +441,7 @@ export class Effects {
         t.mesh.scale.set(1, Math.min(grow, shrink), 1);
       }
       if (t.life <= 0) {
-        this.group.remove(t.mesh);
-        const mat = t.mesh.material as THREE.Material;
-        if (mat !== this.starMat) mat.dispose();
-        if (t.kind === 'flowers') (t.mesh as unknown as THREE.InstancedMesh).dispose();
-        if (t.kind === 'slash') t.mesh.geometry.dispose();
+        t.pool.give(t.mesh);
         this.timed.splice(i, 1);
       }
     }

@@ -64,6 +64,13 @@ export class Arrows {
   private readonly mat = toon(0x2a2420);
   private readonly trailMats = new Map<number, THREE.MeshBasicMaterial>();
   private readonly maxStuck = 60;
+  /**
+   * Spent arrows and trails kept for the next shot (K5): a volley used to
+   * build a mesh and a trail buffer per arrow and free them a few seconds later.
+   */
+  private readonly spare: { mesh: THREE.Mesh; trail: THREE.Mesh; pts: THREE.Vector3[] }[] = [];
+  /** Arrow bodies built so far (tests, diagnostics). */
+  built = 0;
 
   constructor(
     private readonly colliders: () => ColliderGrid,
@@ -97,24 +104,42 @@ export class Arrows {
   }
 
   fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false, owner = ''): void {
-    const mesh = new THREE.Mesh(this.geo, this.mat);
-    mesh.castShadow = true;
+    let kit = this.spare.pop();
+    if (!kit) {
+      this.built++;
+      const m = new THREE.Mesh(this.geo, this.mat);
+      m.castShadow = true;
+      kit = { mesh: m, trail: this.makeTrail(), pts: Array.from({ length: TRAIL_POINTS }, () => new THREE.Vector3()) };
+    }
+    const { mesh, trail, pts } = kit;
+    mesh.visible = true;
+    mesh.scale.set(1, 1, 1);
+    mesh.quaternion.identity();
     mesh.position.copy(origin);
-    const trail = this.makeTrail(ink);
+    trail.material = this.trailMat(ink);
+    trail.visible = true;
+    for (const q of pts) q.copy(origin);
+    // A reused trail still holds its last arrow's ribbon until the next update writes it.
+    const attr = trail.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < attr.count; i++) attr.setXYZ(i, origin.x, origin.y, origin.z);
+    attr.needsUpdate = true;
     this.group.add(mesh, trail);
-    const pts = Array.from({ length: TRAIL_POINTS }, () => origin.clone());
     this.arrows.push({
       mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local, paint, owner,
       life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(),
     });
   }
 
-  private makeTrail(ink: number): THREE.Mesh {
+  private trailMat(ink: number): THREE.MeshBasicMaterial {
     let mat = this.trailMats.get(ink);
     if (!mat) {
       mat = new THREE.MeshBasicMaterial({ color: inkById(ink).trail, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false });
       this.trailMats.set(ink, mat);
     }
+    return mat;
+  }
+
+  private makeTrail(): THREE.Mesh {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_POINTS * 2 * 3), 3));
     const idx: number[] = [];
@@ -123,7 +148,7 @@ export class Arrows {
       idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
     g.setIndex(idx);
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(g, this.trailMat(0));
     m.frustumCulled = false;
     return m;
   }
@@ -267,7 +292,8 @@ export class Arrows {
     const a = this.arrows[i];
     a.mesh.removeFromParent();
     a.trail.removeFromParent();
-    a.trail.geometry.dispose();
+    if (this.spare.length < 96) this.spare.push({ mesh: a.mesh, trail: a.trail, pts: a.trailPts });
+    else a.trail.geometry.dispose();
     this.arrows.splice(i, 1);
   }
 

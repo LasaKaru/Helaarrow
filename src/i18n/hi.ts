@@ -1198,4 +1198,17 @@ export const HI: Record<string, string> = {
   'Caravan': 'कारवाँ',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'छोड़ने के लिए कोई भी कुंजी दबाएँ',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'ग्राफ़िक्स कार्ड',
+  'Not detected': 'पता नहीं चला',
+  'Pick the best settings for this card': 'इस कार्ड के लिए सबसे अच्छी सेटिंग चुनें',
+  'Sharpness': 'तीक्ष्णता',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'ग्राफ़िक्स कार्ड: {0}। ग्राफ़िक्स {1} पर सेट (बदलने के लिए सेटिंग्स → ग्राफ़िक्स)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'ज़्यादा साफ़ तस्वीर और ज़्यादा सहज खेल',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'लैपटॉप पर अब धुंधली तस्वीर नहीं: खेल स्क्रीन का रेज़ोल्यूशन रखता है और छोटा रेंडर होने पर दृश्य को तीखा करता है',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'ग्राफ़िक्स आपके ग्राफ़िक्स कार्ड (Intel, AMD, NVIDIA, Apple और अन्य) के हिसाब से शुरू होते हैं; सेटिंग्स › ग्राफ़िक्स में कार्ड और नया तीक्ष्णता स्लाइडर दिखता है',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'लड़ाई अब नए इफ़ेक्ट, तीर या यक्षों पर नहीं अटकती: इन्हें रखकर दोबारा इस्तेमाल किया जाता है',
+  'Characters stand out with a painted rim of light': 'किरदार रंगी हुई रोशनी की किनारी से उभरते हैं',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'प्लेटेस्ट सुधार: ट्यूटोरियल के दौरान यक्ष नहीं, झुंड के बीच दोबारा जन्म नहीं, छोटी स्क्रीन में फ़िट होने वाला टाइटल मेन्यू, ट्यूटोरियल आपकी भाषा में',
 };

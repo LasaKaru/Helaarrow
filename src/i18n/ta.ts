@@ -1198,4 +1198,17 @@ export const TA: Record<string, string> = {
   'Caravan': 'வணிகக் குழு',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'தவிர்க்க ஏதேனும் விசையை அழுத்துங்கள்',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'கிராபிக்ஸ் அட்டை',
+  'Not detected': 'கண்டறியப்படவில்லை',
+  'Pick the best settings for this card': 'இந்த அட்டைக்கு சிறந்த அமைப்புகளைத் தேர்ந்தெடு',
+  'Sharpness': 'கூர்மை',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'கிராபிக்ஸ் அட்டை: {0}. கிராபிக்ஸ் {1} என அமைக்கப்பட்டது (மாற்ற அமைப்புகள் → கிராபிக்ஸ்)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'கூர்மையான படம், மென்மையான விளையாட்டு',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'மடிக்கணினிகளில் இனி மங்கலான படம் இல்லை: விளையாட்டு திரையின் தெளிவுத்திறனை வைத்துக்கொண்டு, காட்சி சிறிதாக வரையப்படும்போது கூர்மையாக்குகிறது',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'கிராபிக்ஸ் உங்கள் கிராபிக்ஸ் அட்டைக்கு ஏற்ப (Intel, AMD, NVIDIA, Apple மற்றும் பல) தொடங்குகிறது; அமைப்புகள் › கிராபிக்ஸில் புதிய கூர்மை ஸ்லைடருடன் காட்டப்படுகிறது',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'புதிய விளைவுகள், அம்புகள் அல்லது யக்ஷர்களால் சண்டைகள் இனி தடுமாறாது: அவை வைத்திருக்கப்பட்டு மீண்டும் பயன்படுத்தப்படுகின்றன',
+  'Characters stand out with a painted rim of light': 'கதாபாத்திரங்கள் வரையப்பட்ட ஒளி விளிம்புடன் தனித்துத் தெரிகின்றன',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'விளையாட்டுச் சோதனைத் திருத்தங்கள்: பயிற்சியின்போது யக்ஷர்கள் இல்லை, கூட்டத்தின் நடுவே மீண்டும் தோன்றுவதில்லை, சிறிய திரைகளுக்குப் பொருந்தும் தலைப்பு மெனு, உங்கள் மொழியில் பயிற்சி',
 };

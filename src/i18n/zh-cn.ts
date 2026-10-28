@@ -1198,4 +1198,17 @@ export const ZH_CN: Record<string, string> = {
   'Caravan': '商队',
   // Playtest fixes: intro skip hint
   'Press any key to skip': '按任意键跳过',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': '显卡',
+  'Not detected': '未检测到',
+  'Pick the best settings for this card': '为这张显卡选择最佳设置',
+  'Sharpness': '锐度',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': '显卡：{0}。画质已设为{1}（可在 设置 → 图形 中更改）',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': '画面更清晰，游戏更流畅',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': '笔记本上不再模糊：游戏保持屏幕分辨率，场景以较低分辨率渲染时会进行锐化',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': '画质会根据你的显卡（Intel、AMD、NVIDIA、Apple 等）自动设定，可在 设置 › 图形 中查看，并新增锐度滑块',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': '战斗不再因新特效、箭矢或夜叉而卡顿：它们会被保留并重复使用',
+  'Characters stand out with a painted rim of light': '角色带有手绘般的轮廓光，更加醒目',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': '试玩修复：教程期间不再有夜叉、不会在怪群中复活、标题菜单适配小屏幕、教程使用你的语言',
 };

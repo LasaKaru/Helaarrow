@@ -30,6 +30,8 @@ export interface Settings {
   firstPerson: boolean;
   quality: Quality;
   renderScale: number;
+  /** Contrast-adaptive sharpening of the picture, 0–1 (K1). */
+  sharpness: number;
   shadows: boolean;
   outlines: number;
   grain: number;
@@ -89,6 +91,8 @@ export interface Settings {
   frameCap: number;
   /** The first-run Steam Deck check has run (so a profile is offered once, never forced again). */
   deckChecked: boolean;
+  /** The graphics card the profile was last chosen for (K2); a different card picks again. */
+  gpuName: string;
   bindings: Bindings;
   /** Companion pet (README §15.4). */
   pet: PetId;
@@ -141,6 +145,7 @@ export const DEFAULT_SETTINGS: Settings = {
   firstPerson: false,
   quality: 'high',
   renderScale: 1,
+  sharpness: 0.6,
   shadows: true,
   outlines: 1,
   grain: 1,
@@ -182,6 +187,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dynamicResolution: true,
   frameCap: 0,
   deckChecked: false,
+  gpuName: '',
   bindings: structuredClone(DEFAULT_BINDINGS),
   pet: 'dog',
   petOutfit: 'none',
@@ -243,6 +249,8 @@ export function loadSettings(): Settings {
     s.perfectWindowScale = clampN(s.perfectWindowScale, 1, 3, 1);
     s.crowdDensity = clampN(s.crowdDensity, 0, 2, 1);
     s.subtitleSize = clampN(s.subtitleSize, 0.8, 1.6, 1);
+    s.sharpness = clampN(s.sharpness, 0, 1, 0.6);
+    s.renderScale = clampN(s.renderScale, 0.5, 1.5, 1);
     s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
     s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
     s.touchSensitivity = Math.min(3, Math.max(0.2, Number(s.touchSensitivity) || 1));
@@ -285,7 +293,7 @@ export function saveSettings(s: Settings): void {
  */
 export const QUALITY_PRESETS: Record<Quality, { grassNear: number; grassFar: number; shadowSize: number; msaa: number; pixelRatioCap: number; shadowBox: number; rigShadow: number; propPerMetre: number; propFloor: number; unitFloor: number; rigDetail: number; rigCull: number }> = {
   low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1, shadowBox: 28, rigShadow: 12, propPerMetre: 50, propFloor: 45, unitFloor: 80, rigDetail: 22, rigCull: 70 },
-  medium: { grassNear: 30000, grassFar: 12000, shadowSize: 1024, msaa: 2, pixelRatioCap: 1.25, shadowBox: 36, rigShadow: 20, propPerMetre: 70, propFloor: 65, unitFloor: 120, rigDetail: 32, rigCull: 110 },
+  medium: { grassNear: 30000, grassFar: 12000, shadowSize: 2048, msaa: 2, pixelRatioCap: 1.25, shadowBox: 36, rigShadow: 20, propPerMetre: 70, propFloor: 65, unitFloor: 120, rigDetail: 32, rigCull: 110 },
   high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 1.5, shadowBox: 45, rigShadow: 32, propPerMetre: 100, propFloor: 90, unitFloor: 180, rigDetail: 45, rigCull: 170 },
   ultra: { grassNear: 90000, grassFar: 40000, shadowSize: 4096, msaa: 4, pixelRatioCap: 2, shadowBox: 55, rigShadow: 60, propPerMetre: 150, propFloor: 140, unitFloor: 260, rigDetail: 70, rigCull: 260 },
 };

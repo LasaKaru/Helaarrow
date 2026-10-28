@@ -532,6 +532,11 @@ export class EnemyManager {
     this.updateRocks(dt);
   }
 
+  private readonly _want = new THREE.Vector3();
+  private readonly _to = new THREE.Vector3();
+  private readonly _toN = new THREE.Vector3();
+  private readonly _tan = new THREE.Vector3();
+
   private think(e: Yaksha, dt: number, targets: TargetInfo[]): void {
     const d = e.def;
     // Yakshas (and their bodies) ride train roofs too.
@@ -673,7 +678,8 @@ export class EnemyManager {
         best = hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
       }
     }
-    const want = new THREE.Vector3();
+    // Scratch vectors, not new ones per Yaksha per frame (K5).
+    const want = this._want.set(0, 0, 0);
     const tp = target?.pos;
     const dist = best;
 
@@ -689,8 +695,8 @@ export class EnemyManager {
           if (e.sentry) this.sentryIdle(e, want, dt);
           break;
         }
-        const to = new THREE.Vector3(tp.x - e.pos.x, 0, tp.z - e.pos.z);
-        const toN = to.clone().normalize();
+        const to = this._to.set(tp.x - e.pos.x, 0, tp.z - e.pos.z);
+        const toN = this._toN.copy(to).normalize();
         if (e.kind === EnemyKind.Thrower) {
           // Keep range, lob rocks.
           if (dist < 13) want.copy(toN).multiplyScalar(-d.walkSpeed);
@@ -717,7 +723,7 @@ export class EnemyManager {
         }
         if (e.state === AIState.Circle) {
           // Orbit at a respectful distance until a token frees up.
-          const tangent = new THREE.Vector3(-toN.z, 0, toN.x).multiplyScalar(e.circleDir);
+          const tangent = this._tan.set(-toN.z, 0, toN.x).multiplyScalar(e.circleDir);
           const radial = dist < reach + 2 ? -1 : 0.4;
           want.copy(tangent).multiplyScalar(d.walkSpeed * 0.8).addScaledVector(toN, radial * d.walkSpeed);
           if (this.requestToken(e, target.id)) e.state = AIState.Chase;
@@ -936,7 +942,7 @@ export class EnemyManager {
       r.vel.y -= 9.81 * dt;
       r.pos.addScaledVector(r.vel, dt);
       r.mesh.position.copy(r.pos);
-      if (r.arrow) r.mesh.lookAt(r.pos.clone().add(r.vel));
+      if (r.arrow) r.mesh.lookAt(this._to.copy(r.pos).add(r.vel));
       else {
         r.mesh.rotation.x += dt * 8;
         r.mesh.rotation.z += dt * 5;

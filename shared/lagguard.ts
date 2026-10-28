@@ -26,18 +26,30 @@ const NAME: Record<QualityName, string> = { ultra: 'Ultra', high: 'High', medium
 
 /**
  * The next lighter setting, or null when there is nothing left to give.
- * Quality comes down first (it moves the most), then render scale, crowds,
- * shadows and weather.
+ * Quality comes down first (it moves the most), then crowds, shadows and
+ * weather. Resolution goes last and never below RENDER_SCALE_FLOOR: a soft
+ * picture costs more than the frames it buys (K1: laptops ended up at
+ * 0.6 render scale × 0.6 dynamic resolution, a third of the pixels).
  */
 export function nextLighter(k: GraphicsKnobs): LagStep | null {
   const q = LOWER[k.quality];
   if (q) return { label: `Graphics lowered to ${NAME[q]}`, patch: { quality: q } };
-  if (k.renderScale > 0.8) return { label: 'Render scale lowered', patch: { renderScale: Math.max(0.75, Math.round((k.renderScale - 0.15) * 20) / 20) } };
   if (k.crowdDensity > 0.5) return { label: 'City crowds thinned', patch: { crowdDensity: 0.4 } };
   if (k.shadows) return { label: 'Shadows turned off', patch: { shadows: false } };
   if (k.weather) return { label: 'Weather effects turned off', patch: { weather: false } };
-  if (k.renderScale > 0.6) return { label: 'Render scale lowered', patch: { renderScale: 0.6 } };
+  if (k.renderScale > RENDER_SCALE_FLOOR + 0.01) return { label: 'Render scale lowered', patch: { renderScale: Math.max(RENDER_SCALE_FLOOR, Math.round((k.renderScale - 0.1) * 20) / 20) } };
   return null;
+}
+
+/** The lowest render scale the game chooses by itself (the player can still pick less). */
+export const RENDER_SCALE_FLOOR = 0.75;
+/** The lowest dynamic resolution, and the lowest combined internal scale (render scale × dynamic). */
+export const DYN_SCALE_FLOOR = 0.75;
+export const INTERNAL_SCALE_FLOOR = 0.6;
+
+/** The scale the 3D scene renders at, before the sharpening upscale to the screen. */
+export function internalScale(renderScale: number, dynScale: number): number {
+  return Math.max(Math.min(renderScale, INTERNAL_SCALE_FLOOR), renderScale * dynScale);
 }
 
 /** Seconds of sustained lag (already at the lowest dynamic resolution) before a step down. */

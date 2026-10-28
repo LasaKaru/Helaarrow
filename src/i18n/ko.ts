@@ -1198,4 +1198,17 @@ export const KO: Record<string, string> = {
   'Caravan': '대상',
   // Playtest fixes: intro skip hint
   'Press any key to skip': '아무 키나 눌러 건너뛰기',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': '그래픽 카드',
+  'Not detected': '감지되지 않음',
+  'Pick the best settings for this card': '이 카드에 맞는 최적 설정 적용',
+  'Sharpness': '선명도',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': '그래픽 카드: {0}. 그래픽을 {1}(으)로 설정했습니다 (설정 → 그래픽에서 변경)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': '더 선명한 화면과 더 부드러운 플레이',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': '노트북에서 더 이상 화면이 흐리지 않습니다: 화면 해상도를 유지하고 장면을 작게 그릴 때는 선명하게 보정합니다',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': '그래픽은 사용 중인 그래픽 카드(Intel, AMD, NVIDIA, Apple 등)에 맞춰 시작되며, 설정 › 그래픽에서 카드와 새 선명도 슬라이더를 볼 수 있습니다',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': '새 효과, 화살, 야크샤 때문에 전투가 끊기지 않습니다: 다시 만들지 않고 재사용합니다',
+  'Characters stand out with a painted rim of light': '캐릭터가 그려 넣은 듯한 빛 테두리로 돋보입니다',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': '플레이테스트 수정: 튜토리얼 중 야크샤 없음, 무리 한가운데서 부활하지 않음, 작은 화면에 맞는 타이틀 메뉴, 튜토리얼을 내 언어로',
 };

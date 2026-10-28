@@ -10,11 +10,13 @@ import { Game } from './game/Game';
 import { holdSettings, loadSettings, saveSettings, type Settings } from './game/Settings';
 import { DECK_PROFILE, looksLikeDeck } from '../shared/deck';
 import { native } from './platform/Native';
-import { loadLanguage, setLanguage } from './i18n';
+import { loadLanguage, setLanguage, t } from './i18n';
 import { BUILD, Telemetry } from './platform/Telemetry';
 import { CrashGuard } from './platform/CrashGuard';
 import { restoreMirror, startMirror } from './platform/StorageMirror';
 import { fontsFor } from './ui/fonts';
+import { detectGpu } from './render/detectGpu';
+import { gpuProfile, type GpuInfo } from '../shared/gpuTier';
 
 function webgl2Available(): boolean {
   try {
@@ -39,6 +41,23 @@ async function firstRunDeck(settings: Settings): Promise<boolean> {
   return deck;
 }
 
+/**
+ * Graphics card check (K2): on the first launch, and whenever the game finds
+ * itself on a different card (a new PC, or a laptop now on its fast GPU),
+ * start from the profile for that card. On the same card the player's own
+ * settings always win. The Deck keeps its own profile.
+ */
+async function checkGpu(settings: Settings, deck: boolean): Promise<GpuInfo | null> {
+  const info = await detectGpu();
+  // Automated runs use software GL: leave their settings alone unless a test asks.
+  const apply = !navigator.webdriver || new URLSearchParams(location.search).has('gpudetect');
+  if (!apply || settings.gpuName === info.label) return null;
+  settings.gpuName = info.label;
+  if (!deck) Object.assign(settings, gpuProfile(info, { width: screen.width, height: screen.height, dpr: window.devicePixelRatio || 1 }));
+  saveSettings(settings);
+  return deck ? null : info;
+}
+
 async function boot(): Promise<void> {
   const app = document.getElementById('app')!;
   const bootEl = document.getElementById('boot');
@@ -52,6 +71,7 @@ async function boot(): Promise<void> {
   const guard = new CrashGuard(BUILD);
   const settings = loadSettings();
   const deck = await firstRunDeck(settings);
+  const card = await checkGpu(settings, deck);
   if (guard.safeMode) holdSettings(guard.applySafeMode(settings));
   // Error capture starts before the game exists; nothing is sent without opt-in.
   const telemetry = new Telemetry();
@@ -68,6 +88,7 @@ async function boot(): Promise<void> {
   // Shaders compile behind the boot screen instead of stalling the first frames (G25).
   await game.warmShaders();
   if (deck) game.toast('Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)');
+  else if (card) game.toast(`Graphics card: ${card.label}. Graphics set to ${t(settings.quality[0].toUpperCase() + settings.quality.slice(1))} (Settings → Graphics to change)`);
   guard.bootNotice();
   if (restored) game.toast('Restored your saves and settings from the desktop backup');
   startMirror();

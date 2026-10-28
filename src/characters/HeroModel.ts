@@ -4,7 +4,7 @@ import { Humanoid, HERO_DIMS, type AnimInput } from './Humanoid';
 import { Cape } from './Cape';
 import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
 import { buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
-import { toonUnique, flat } from '../render/Materials';
+import { characterToon, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
 import { buildWeapon } from './WeaponModels';
 import type { WeaponId } from '../../shared/weapons';
@@ -66,11 +66,11 @@ export class HeroModel {
 
   constructor(look: PlayerLook) {
     this.look = { ...look };
-    const m = (c: string | number): THREE.MeshToonMaterial => toonUnique(c);
+    const m = (c: string | number): THREE.MeshToonMaterial => characterToon(c);
     this.mats = {
-      skin: m(look.skin), hair: toonUnique(look.hair, { side: THREE.DoubleSide }), top: m(look.top),
-      topDark: m(look.top), skirt: toonUnique(look.skirt, { side: THREE.DoubleSide }), legs: m(look.legs),
-      boots: m(0x2a2733), bow: m(look.bow), gold: m(0xe2a72e), scarf: toonUnique(look.cape, { side: THREE.DoubleSide }),
+      skin: m(look.skin), hair: characterToon(look.hair, { side: THREE.DoubleSide }), top: m(look.top),
+      topDark: m(look.top), skirt: characterToon(look.skirt, { side: THREE.DoubleSide }), legs: m(look.legs),
+      boots: m(0x2a2733), bow: m(look.bow), gold: m(0xe2a72e), scarf: characterToon(look.cape, { side: THREE.DoubleSide }),
     };
     this.mats.topDark.color.multiplyScalar(0.62);
     const r = this.rig;

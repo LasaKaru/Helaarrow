@@ -1198,4 +1198,17 @@ export const UK: Record<string, string> = {
   'Caravan': 'Караван',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'Натисни будь-яку клавішу, щоб пропустити',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'Відеокарта',
+  'Not detected': 'Не визначено',
+  'Pick the best settings for this card': 'Підібрати найкращі налаштування для цієї відеокарти',
+  'Sharpness': 'Різкість',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'Відеокарта: {0}. Графіка: {1} (змінити: Налаштування → Графіка)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'Чіткіша картинка і плавніша гра',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'Більше жодної розмитої картинки на ноутбуках: гра зберігає роздільність екрана й підвищує різкість сцени, коли малює її меншою',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'Графіка підбирається під вашу відеокарту (Intel, AMD, NVIDIA, Apple та інші); її видно в Налаштування › Графіка, там же новий повзунок різкості',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'Бої більше не пригальмовують через нові ефекти, стріли та якш: вони зберігаються й використовуються повторно',
+  'Characters stand out with a painted rim of light': 'Персонажі вирізняються намальованою облямівкою світла',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'Виправлення за підсумками тестів: жодних якш під час навчання, жодного відродження посеред зграї, головне меню вміщається на малих екранах, навчання вашою мовою',
 };

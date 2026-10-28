@@ -1198,4 +1198,17 @@ export const RU: Record<string, string> = {
   'Caravan': 'Караван',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'Нажми любую клавишу, чтобы пропустить',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'Видеокарта',
+  'Not detected': 'Не определена',
+  'Pick the best settings for this card': 'Подобрать лучшие настройки для этой видеокарты',
+  'Sharpness': 'Резкость',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'Видеокарта: {0}. Графика: {1} (изменить: Настройки → Графика)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'Чёткая картинка и плавная игра',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'Больше никакой размытой картинки на ноутбуках: игра сохраняет разрешение экрана и повышает резкость сцены, когда рисует её меньше',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'Графика подбирается под вашу видеокарту (Intel, AMD, NVIDIA, Apple и другие); она видна в Настройки › Графика, там же новый ползунок резкости',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'Бои больше не подтормаживают из-за новых эффектов, стрел и якшей: они сохраняются и используются повторно',
+  'Characters stand out with a painted rim of light': 'Персонажи выделяются нарисованной каймой света',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'Исправления по итогам тестов: никаких якшей во время обучения, никакого возрождения посреди стаи, главное меню помещается на маленьких экранах, обучение на вашем языке',
 };

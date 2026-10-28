@@ -569,10 +569,17 @@ export class Hud {
     if (text) this.downed.textContent = tr(text);
   }
 
+  private readonly spareNumbers: HTMLDivElement[] = [];
+  private readonly _num = new THREE.Vector3();
+
   damageNumber(pos: THREE.Vector3, amount: number, head: boolean, color?: string, crit = false): void {
     if (!this.showDamageNumbers) return;
-    const el = h('div', { class: `dmg${head ? ' head' : ''}${crit ? ' crit' : ''}`, text: crit ? `${amount}!` : String(amount) }) as HTMLDivElement;
-    if (color) el.style.color = color;
+    // Number elements are reused (K5): a fight makes dozens a second.
+    const el = this.spareNumbers.pop() ?? (h('div', {}) as HTMLDivElement);
+    el.className = `dmg${head ? ' head' : ''}${crit ? ' crit' : ''}`;
+    el.textContent = crit ? `${amount}!` : String(amount);
+    el.style.color = color ?? '';
+    el.style.opacity = '0';
     this.numberLayer.append(el);
     this.numbers.push({ el, pos: pos.clone(), life: 0.9 });
   }
@@ -594,9 +601,10 @@ export class Hud {
       const n = this.numbers[i];
       n.life -= dt;
       n.pos.y += dt * 1.2;
-      const p = n.pos.clone().project(camera);
+      const p = this._num.copy(n.pos).project(camera);
       if (n.life <= 0 || p.z > 1) {
         n.el.remove();
+        if (this.spareNumbers.length < 64) this.spareNumbers.push(n.el);
         this.numbers.splice(i, 1);
         continue;
       }

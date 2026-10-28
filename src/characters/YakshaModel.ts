@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Humanoid, YAKSHA_DIMS, type AnimInput } from './Humanoid';
 import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
-import { toonUnique, flat } from '../render/Materials';
+import { characterToon, flat } from '../render/Materials';
 import type { MaskDef } from '../../shared/masks';
 import type { HeadStyle } from '../../shared/families';
 
@@ -21,6 +21,10 @@ export interface YakshaLook {
  */
 const TELEGRAPH = new THREE.Color(0xff1a2e);
 
+function lookKey(l: YakshaLook): string {
+  return `${l.scale}|${l.body}|${l.armor}|${l.weapon}|${l.crownSpikes}|${l.head ?? ''}`;
+}
+
 export class YakshaModel {
   readonly rig: Humanoid;
   private readonly materials: THREE.MeshToonMaterial[] = [];
@@ -34,7 +38,7 @@ export class YakshaModel {
     this.rig = new Humanoid({ ...YAKSHA_DIMS, scale: look.scale });
     const r = this.rig;
     const mat = (c: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial => {
-      const m = toonUnique(c, { side });
+      const m = characterToon(c, { side });
       this.materials.push(m);
       this.baseEmissive.push(m.emissive.clone());
       return m;
@@ -149,6 +153,75 @@ export class YakshaModel {
     }
     // Fold each bone's decorative pieces into one draw per material (README §26).
     mergeRigParts(r.root, new Set([this.weapon, this.rock].filter((m): m is THREE.Mesh => !!m)));
+    this.key = lookKey(look);
+    this.baseMaterials = this.materials.length;
+    this.baseScale = r.root.scale.clone();
+    r.root.traverse((o) => this.own.add(o));
+  }
+
+  // --- Reuse (K5) ---------------------------------------------------------------------------
+  /** Building a Yaksha makes dozens of meshes and materials: a wave of ten was a stall. Spent bodies wait here, by look. */
+  private static readonly spare = new Map<string, YakshaModel[]>();
+  /** Bodies built and reused so far (tests, diagnostics). */
+  static built = 0;
+  static reused = 0;
+  private readonly key: string;
+  private readonly baseMaterials: number;
+  private readonly baseScale: THREE.Vector3;
+  /** Everything the body was built with; anything else hanging off it (a stuck arrow, a mask) goes on reuse. */
+  private readonly own = new Set<THREE.Object3D>();
+
+  /** A body for this look: a spent one if there is one, else a new one. */
+  static take(look: YakshaLook): YakshaModel {
+    const m = YakshaModel.spare.get(lookKey(look))?.pop();
+    if (m) {
+      YakshaModel.reused++;
+      return m;
+    }
+    YakshaModel.built++;
+    return new YakshaModel(look);
+  }
+
+  /** Hand a body back when its Yaksha is gone (it must already be out of the scene). */
+  static give(m: YakshaModel): void {
+    m.recycle();
+    let list = YakshaModel.spare.get(m.key);
+    if (!list) YakshaModel.spare.set(m.key, (list = []));
+    if (list.length < 12) list.push(m);
+    else m.dispose();
+  }
+
+  /** Free every spare body (leaving a land). */
+  static drain(): void {
+    for (const list of YakshaModel.spare.values()) for (const m of list) m.dispose();
+    YakshaModel.spare.clear();
+  }
+
+  /** Back to how it was built: no mask, no glow, standing, nothing stuck in it. */
+  private recycle(): void {
+    if (this.mask) {
+      this.mask.removeFromParent();
+      disposeOwnedGeometry(this.mask);
+      this.mask = null;
+    }
+    for (let i = this.materials.length - 1; i >= this.baseMaterials; i--) this.materials[i].dispose();
+    this.materials.length = this.baseMaterials;
+    this.baseEmissive.length = this.baseMaterials;
+    for (let i = 0; i < this.materials.length; i++) this.materials[i].emissive.copy(this.baseEmissive[i]);
+    const strays: THREE.Object3D[] = [];
+    this.rig.root.traverse((o) => {
+      if (!this.own.has(o)) strays.push(o);
+    });
+    for (const o of strays) o.removeFromParent();
+    this.flash = 0;
+    this.telegraph = 0;
+    this.talkT = 0;
+    this.mouth?.scale.set(1, 1, 1);
+    const root = this.rig.root;
+    root.visible = true;
+    root.position.set(0, 0, 0);
+    root.rotation.set(0, 0, 0);
+    root.scale.copy(this.baseScale);
   }
 
   get root(): THREE.Group {
@@ -162,7 +235,7 @@ export class YakshaModel {
     const head = this.rig.head;
     const g = new THREE.Group();
     const m = (c: number): THREE.MeshToonMaterial => {
-      const mat = toonUnique(c);
+      const mat = characterToon(c);
       this.materials.push(mat);
       this.baseEmissive.push(mat.emissive.clone());
       return mat;
@@ -236,6 +309,7 @@ export class YakshaModel {
   private readonly _d = new THREE.Vector3();
   private readonly _z = new THREE.Vector3();
   private readonly _q = new THREE.Quaternion();
+  private readonly _fwd = new THREE.Vector3();
 
   private talkT = 0;
   private talkPhase = 0;
@@ -273,7 +347,7 @@ export class YakshaModel {
     dir.normalize();
     r.root.getWorldQuaternion(this._q);
     dir.applyQuaternion(this._q);
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(this._q);
+    const fwd = this._fwd.set(0, 0, 1).applyQuaternion(this._q);
     r.orientSocket(r.socketR, this._h, dir, fwd);
     if (this.rock) this.rock.visible = input.upper === 'throw' && input.actionStage !== 3;
 

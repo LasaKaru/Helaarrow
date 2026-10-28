@@ -1198,4 +1198,17 @@ export const VI: Record<string, string> = {
   'Caravan': 'Đoàn buôn',
   // Playtest fixes: intro skip hint
   'Press any key to skip': 'Nhấn phím bất kỳ để bỏ qua',
+  // Graphics card detection and sharpening (K1–K2)
+  'Graphics card': 'Card đồ họa',
+  'Not detected': 'Không phát hiện được',
+  'Pick the best settings for this card': 'Chọn thiết lập tốt nhất cho card này',
+  'Sharpness': 'Độ sắc nét',
+  'Graphics card: {0}. Graphics set to {1} (Settings → Graphics to change)': 'Card đồ họa: {0}. Đồ họa đặt ở mức {1} (đổi trong Cài đặt → Đồ họa)',
+  // What's new 0.9.1 (K1–K5)
+  'A sharper picture and smoother play': 'Hình ảnh sắc nét hơn, chơi mượt hơn',
+  'No more blurry picture on laptops: the game keeps the screen\'s resolution and sharpens the scene when it renders smaller': 'Hết hình mờ trên laptop: trò chơi giữ độ phân giải màn hình và làm nét cảnh khi kết xuất nhỏ hơn',
+  'Graphics start from your graphics card (Intel, AMD, NVIDIA, Apple and more), shown in Settings › Graphics with a new Sharpness slider': 'Đồ họa khởi đầu theo card đồ họa của bạn (Intel, AMD, NVIDIA, Apple và hơn nữa), hiển thị ở Cài đặt › Đồ họa cùng thanh Độ sắc nét mới',
+  'Fights no longer stall on new effects, arrows or Yakshas: they are kept and reused': 'Trận đánh không còn khựng lại vì hiệu ứng, mũi tên hay Yaksha mới: chúng được giữ lại và dùng lại',
+  'Characters stand out with a painted rim of light': 'Nhân vật nổi bật với viền sáng như vẽ tay',
+  'Playtest fixes: no Yakshas during the tutorial, no respawning into a pack, a title menu that fits small screens, the tutorial in your language': 'Sửa lỗi sau thử nghiệm: không có Yaksha trong phần hướng dẫn, không hồi sinh giữa bầy, menu tiêu đề vừa màn hình nhỏ, hướng dẫn bằng ngôn ngữ của bạn',
 };

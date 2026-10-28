@@ -39,11 +39,14 @@ import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
 import { fontsFor } from '../ui/fonts';
 import { HeroModel } from '../characters/HeroModel';
+import { YakshaModel } from '../characters/YakshaModel';
+import { detectedGpu } from '../render/detectGpu';
+import { gpuProfile } from '../../shared/gpuTier';
 import { FEATURES, toIntroduce, unlocked as unlockedAt, type Feature } from '../../shared/onboarding';
 import { PropCull } from '../render/PropCull';
 import { LOD } from '../render/Lod';
 import { saveSettings, holdSettings, DEFAULT_SETTINGS, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
-import { LagWatch, nextLighter, stepsToFix } from '../../shared/lagguard';
+import { DYN_SCALE_FLOOR, LagWatch, internalScale, nextLighter, stepsToFix } from '../../shared/lagguard';
 import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
@@ -527,7 +530,7 @@ export class Game implements GameContext {
     this.gpu = !!gpu;
     // Checking each shader for errors makes the driver finish every compile on the spot, one by one (G25): development only.
     if (!gpu) this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * settings.renderScale);
+    this.renderer.setPixelRatio(this.ratios().out);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2610,6 +2613,8 @@ export class Game implements GameContext {
     this.colossus?.reset();
     this.colossusT = -1;
     this.enemies.clear();
+    // Spare Yaksha bodies are dressed for this land's family (K5).
+    YakshaModel.drain();
     this.powers?.clear();
     this.loot.clear();
     this.thrown?.clear();
@@ -3697,7 +3702,7 @@ export class Game implements GameContext {
     this.telemetry.analytics = s.shareAnalytics;
     if (this.powers) this.powers.loadout = [...s.loadout.slice(0, 3), 'thunder'] as AbilityId[];
     const q = QUALITY_PRESETS[s.quality];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * s.renderScale * this.dynScale);
+    this.renderer.setPixelRatio(this.ratios().out);
     this.applyShadowBudget(q);
     this.resize();
     if (this.player) {
@@ -5458,10 +5463,25 @@ export class Game implements GameContext {
     this.width = w;
     this.height = h;
     this.renderer.setSize(w, h);
-    const pr = this.renderer.getPixelRatio();
-    this.post.setSize(Math.floor(w * pr), Math.floor(h * pr));
+    const r = this.ratios();
+    this.post.setSize(Math.max(1, Math.floor(w * r.scene)), Math.max(1, Math.floor(h * r.scene)), Math.floor(w * r.out), Math.floor(h * r.out));
     this.cam.camera.aspect = w / h;
     this.cam.camera.updateProjectionMatrix();
+  }
+
+  /**
+   * Pixel ratios (K1). The canvas always matches the screen (up to 2× for
+   * high-DPI), so lines, grain and the HUD stay crisp; the 3D scene renders
+   * at `scene` and the ink pass upscales it with sharpening. Before, a lower
+   * setting shrank the canvas itself and the browser stretched it, blurry.
+   * The WebGPU pass renders the scene itself, so there both are the same.
+   */
+  private ratios(): { out: number; scene: number } {
+    const q = QUALITY_PRESETS[this.settings.quality];
+    const dpr = window.devicePixelRatio || 1;
+    const scene = Math.min(dpr, q.pixelRatioCap) * internalScale(this.settings.renderScale, this.dynScale);
+    if (this.gpu) return { out: scene, scene };
+    return { out: Math.min(dpr, Math.max(q.pixelRatioCap, 1.5)), scene };
   }
 
   // --- Frame ----------------------------------------------------------------------------------
@@ -5482,7 +5502,7 @@ export class Game implements GameContext {
     this.lagSamples++;
     // Automated runs (software GL in tests) are slow by design: leave their settings alone.
     if (this.settings.autoTune && !navigator.webdriver && !this.photo.active && !this.trailer.playing) {
-      const atFloor = !this.settings.dynamicResolution || this.dynScale <= 0.61;
+      const atFloor = !this.settings.dynamicResolution || this.dynScale <= DYN_SCALE_FLOOR + 0.01;
       if (this.lag.tick(frameDt, this.frameAvg, 1 / (this.settings.frameCap || 60), atFloor)) {
         const done = this.lighten(1);
         if (done) this.hud.toast(`Running slowly — ${done}. Settings › Troubleshooting to change`);
@@ -5494,13 +5514,12 @@ export class Game implements GameContext {
     let next = this.dynScale;
     // Hold the frame-rate cap when there is one, else 60 FPS (G24).
     const th = resolutionThresholds(this.settings.frameCap);
-    if (this.frameAvg > th.lower) next = Math.max(0.6, this.dynScale - 0.1);
+    if (this.frameAvg > th.lower) next = Math.max(DYN_SCALE_FLOOR, this.dynScale - 0.05);
     else if (this.frameAvg < th.raise && this.dynScale < 1) next = Math.min(1, this.dynScale + 0.05);
     this.dynT = 0;
     if (Math.abs(next - this.dynScale) < 1e-3) return;
     this.dynScale = next;
-    const q = QUALITY_PRESETS[this.settings.quality];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioCap) * this.settings.renderScale * next);
+    this.renderer.setPixelRatio(this.ratios().out);
     this.resize();
   }
 
@@ -5707,8 +5726,10 @@ export class Game implements GameContext {
         return done ? `Done: ${done}` : 'Graphics are already as light as they go';
       },
       resetGraphics: () => {
-        const keys = ['quality', 'renderScale', 'shadows', 'outlines', 'grain', 'speedLines', 'weather', 'dynamicResolution', 'frameCap', 'crowdDensity', 'renderer'] as const;
+        const keys = ['quality', 'renderScale', 'sharpness', 'shadows', 'outlines', 'grain', 'speedLines', 'weather', 'dynamicResolution', 'frameCap', 'crowdDensity', 'renderer', 'lightFx'] as const;
         for (const k of keys) (this.settings as unknown as Record<string, unknown>)[k] = DEFAULT_SETTINGS[k];
+        // The defaults for this graphics card (K2), where it was recognised.
+        if (detectedGpu) Object.assign(this.settings, gpuProfile(detectedGpu, { width: screen.width, height: screen.height, dpr: window.devicePixelRatio || 1 }));
         this.applySettings();
         return 'Graphics settings are back to their defaults';
       },
@@ -5739,9 +5760,9 @@ export class Game implements GameContext {
     const s = this.settings;
     const info = this.renderer.info;
     return [
-      `GPU: ${gpuName}`,
+      `GPU: ${gpuName}${detectedGpu ? ` (tier ${detectedGpu.tier}, ${detectedGpu.vendor}${detectedGpu.integrated ? ', integrated' : ''})` : ''}`,
       `Screen: ${screen.width}×${screen.height} @${window.devicePixelRatio} · canvas ${this.width}×${this.height}`,
-      `Graphics: ${s.quality}, scale ${s.renderScale} × ${this.dynScale.toFixed(2)}, shadows ${s.shadows ? 'on' : 'off'}, cap ${s.frameCap || 'none'}, crowds ${s.crowdDensity}`,
+      `Graphics: ${s.quality}, scale ${s.renderScale} × ${this.dynScale.toFixed(2)} (scene ${this.ratios().scene.toFixed(2)}× / screen ${this.ratios().out.toFixed(2)}×), sharpness ${s.sharpness}, shadows ${s.shadows ? 'on' : 'off'}, cap ${s.frameCap || 'none'}, crowds ${s.crowdDensity}`,
       `Frame: ${(this.frameAvg * 1000).toFixed(1)} ms (${Math.round(1 / this.frameAvg)} FPS), stalls ${this.lag.hitches}`,
       `Draw calls ${info.render.calls}, triangles ${info.render.triangles}, geometries ${info.memory.geometries}, textures ${info.memory.textures}`,
       mem ? `JS heap ${(mem.usedJSHeapSize / 1048576).toFixed(0)} / ${(mem.jsHeapSizeLimit / 1048576).toFixed(0)} MB` : 'JS heap: n/a',
@@ -6862,6 +6883,8 @@ export class Game implements GameContext {
     const pl = this.photo?.active ? this.photo.look : null;
     u.uLineStrength.value = s.lineStrength * this.settings.outlines * (pl?.outlines ?? 1);
     u.uGrain.value = s.grain * this.settings.grain * (pl?.grain ?? 1);
+    // Sharpening (K1): the player's amount, up to all of it when the scene is upscaled.
+    if (u.uSharpen) u.uSharpen.value = this.settings.sharpness * (0.6 + 0.4 * clamp((1 - internalScale(this.settings.renderScale, this.dynScale)) / 0.35, 0, 1));
     u.uVignette.value = s.vignette * (pl?.vignette ?? 1);
     u.uHatch.value = s.hatch;
     u.uSaturation.value = s.saturation * (pl?.saturation ?? 1);

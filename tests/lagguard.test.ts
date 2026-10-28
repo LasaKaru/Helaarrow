@@ -14,7 +14,10 @@ describe('lag guard (H3)', () => {
     expect(labels[0]).toBe('Graphics lowered to High');
     expect(labels).toContain('Graphics lowered to Low');
     expect(labels).toContain('Shadows turned off');
-    expect(k).toEqual({ quality: 'low', renderScale: 0.6, shadows: false, crowdDensity: 0.4, weather: false });
+    expect(k).toEqual({ quality: 'low', renderScale: 0.75, shadows: false, crowdDensity: 0.4, weather: false });
+    // Resolution is the last thing to go (K1).
+    expect(labels.at(-1)).toBe('Render scale lowered');
+    expect(labels.indexOf('Render scale lowered')).toBeGreaterThan(labels.indexOf('Weather effects turned off'));
     expect(nextLighter(k)).toBeNull();
   });
 

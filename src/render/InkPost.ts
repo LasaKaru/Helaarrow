@@ -5,7 +5,11 @@ export interface PostPass {
   /** Where the scene renders before the pass (null: the pass renders the scene itself). */
   readonly target: THREE.WebGLRenderTarget | null;
   readonly material: { uniforms: Record<string, THREE.IUniform> };
-  setSize(width: number, height: number): void;
+  /**
+   * Size the pass: the scene renders at `width`×`height`; the screen is
+   * `outWidth`×`outHeight` (K1: a smaller scene is upscaled and sharpened).
+   */
+  setSize(width: number, height: number, outWidth?: number, outHeight?: number): void;
   /** Render the scene through the pass to the screen. */
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void;
 }
@@ -20,6 +24,8 @@ export interface PostPass {
  *   - ink-wave palette transition ring
  *   - damage splat and hit flash
  *   - sun shafts, soft ambient shadows, water reflections and cutscene depth of field (I9)
+ *   - contrast-adaptive sharpening, which also upscales a scene rendered
+ *     below screen resolution (K1)
  */
 export class InkPost implements PostPass {
   readonly target: THREE.WebGLRenderTarget;
@@ -41,6 +47,8 @@ export class InkPost implements PostPass {
         tColor: { value: this.target.texture },
         tDepth: { value: this.target.depthTexture },
         uResolution: { value: new THREE.Vector2(width, height) },
+        uOutRes: { value: new THREE.Vector2(width, height) },
+        uSharpen: { value: 0 },
         uNear: { value: 0.1 },
         uFar: { value: 2000 },
         uLine: { value: new THREE.Color(0x111111) },
@@ -102,7 +110,8 @@ export class InkPost implements PostPass {
         precision highp float;
         uniform sampler2D tColor;
         uniform sampler2D tDepth;
-        uniform vec2 uResolution;
+        uniform vec2 uResolution, uOutRes;
+        uniform float uSharpen;
         uniform float uNear, uFar;
         uniform vec3 uLine, uPaper, uWaveColor;
         uniform float uLineStrength, uGrain, uVignette, uHatch, uSaturation;
@@ -158,14 +167,34 @@ export class InkPost implements PostPass {
           return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
         }
 
+        /**
+         * Contrast-adaptive sharpening (after AMD's CAS): each pixel pushes away from its four
+         * neighbours, less where the local contrast is already high, so edges crisp up without
+         * halos. With a scene rendered below screen size this is the upscaler (K1).
+         */
+        vec3 sharpSample(vec2 p, vec2 t) {
+          vec3 c = texture2D(tColor, p).rgb;
+          if (uSharpen < 0.001) return c;
+          vec3 a = texture2D(tColor, p + vec2(0.0, -t.y)).rgb;
+          vec3 b = texture2D(tColor, p + vec2(-t.x, 0.0)).rgb;
+          vec3 r = texture2D(tColor, p + vec2(t.x, 0.0)).rgb;
+          vec3 e = texture2D(tColor, p + vec2(0.0, t.y)).rgb;
+          vec3 mn = min(c, min(min(a, b), min(r, e)));
+          vec3 mx = max(c, max(max(a, b), max(r, e)));
+          vec3 amp = sqrt(clamp(min(mn, 2.0 - mx) / max(mx, vec3(1e-4)), 0.0, 1.0));
+          vec3 w = amp * (-1.0 / mix(8.0, 4.5, uSharpen));
+          return max((c + (a + b + r + e) * w) / (1.0 + 4.0 * w), 0.0);
+        }
+
         void main() {
           vec2 texel = 1.0 / uResolution;
-          // "Boiling" line wobble: a tiny jitter that updates ~8 times a second.
+          // "Boiling" line wobble: a tiny jitter that updates ~8 times a second. It moves the ink
+          // lines only: sampling the picture off-centre blurred everything (K1).
           float boil = floor(uTime * 8.0);
           vec2 wob = (vec2(noise(vUv * 40.0 + boil), noise(vUv * 40.0 - boil)) - 0.5) * texel * 1.2;
           vec2 uv = vUv + wob;
 
-          vec3 col = texture2D(tColor, uv).rgb;
+          vec3 col = sharpSample(vUv, texel);
           float d = linearDepth(uv);
           float farPx = step(uFar * 0.95, d);
 
@@ -357,7 +386,7 @@ export class InkPost implements PostPass {
 
           // Rain: slanted brush streaks in two depths, falling.
           if (uRain > 0.001) {
-            vec2 rp = gl_FragCoord.xy / uResolution.y;
+            vec2 rp = gl_FragCoord.xy / uOutRes.y;
             for (int layer = 0; layer < 2; layer++) {
               float fl = float(layer);
               float dens = mix(90.0, 55.0, fl);
@@ -375,7 +404,7 @@ export class InkPost implements PostPass {
           }
           // Snowfall: soft round flakes in three depths, drifting and swaying down.
           if (uSnow > 0.001) {
-            vec2 sp = gl_FragCoord.xy / uResolution.y;
+            vec2 sp = gl_FragCoord.xy / uOutRes.y;
             for (int layer = 0; layer < 3; layer++) {
               float fl = float(layer);
               float dens = mix(26.0, 11.0, fl / 2.0);
@@ -393,7 +422,7 @@ export class InkPost implements PostPass {
           }
           // Falling blossom or autumn leaves: a few tumbling flecks of colour.
           if (uDrift > 0.001) {
-            vec2 sp = gl_FragCoord.xy / uResolution.y;
+            vec2 sp = gl_FragCoord.xy / uOutRes.y;
             for (int layer = 0; layer < 2; layer++) {
               float fl = float(layer);
               float dens = mix(9.0, 5.0, fl);
@@ -412,7 +441,7 @@ export class InkPost implements PostPass {
           }
           // Sandstorm: warm grit blowing sideways in long bands.
           if (uDust > 0.001) {
-            vec2 dp = gl_FragCoord.xy / uResolution.y;
+            vec2 dp = gl_FragCoord.xy / uOutRes.y;
             float band = noise(vec2(dp.x * 3.0 - uTime * 1.6 * sign(uWindDir + 0.001), dp.y * 22.0));
             float grit = step(0.93, hash(floor(gl_FragCoord.xy / 2.0) + floor(uTime * 20.0)));
             col = mix(col, vec3(0.82, 0.66, 0.44), (smoothstep(0.45, 0.9, band) * 0.22 + grit * 0.25) * uDust);
@@ -465,9 +494,10 @@ export class InkPost implements PostPass {
     this.scene.add(quad);
   }
 
-  setSize(width: number, height: number): void {
+  setSize(width: number, height: number, outWidth = width, outHeight = height): void {
     this.target.setSize(width, height);
     this.material.uniforms.uResolution.value.set(width, height);
+    this.material.uniforms.uOutRes.value.set(outWidth, outHeight);
   }
 
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
