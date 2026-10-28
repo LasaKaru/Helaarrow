@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 
 export type StoryGoal =
@@ -34,7 +34,7 @@ export type StoryGoal =
   /** Assassinate a named target guarded by sentries; `boss` targets cannot be taken down in one blow. */
   | { kind: 'assassinate'; name: string; x: number; z: number; hp: number; guards: number; boss?: boolean };
 
-export type CountStat = 'headshot' | 'reaction' | 'mask' | 'perfect' | 'weapon' | 'saved' | 'takedown' | 'leap' | 'raid' | 'sunrise';
+export type CountStat = 'headshot' | 'reaction' | 'mask' | 'perfect' | 'weapon' | 'saved' | 'takedown' | 'leap' | 'raid' | 'sunrise' | 'wreck';
 /** [grunts, throwers, brutes, masked extras] */
 export type TrialWave = [number, number, number, number];
 
@@ -84,7 +84,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -136,6 +136,12 @@ const [lakeX, lakeZ] = KANDY.lake;
 const [peakX, peakZ] = KANDY.peak;
 const [haltX, haltZ] = sriPadaPath(0.86);
 const [gladeX, gladeZ] = KANDY.field;
+const SALT = 'Lunu Yakinni, the Salt Witch';
+const [lodgeX, lodgeZ] = YALA.lodge;
+const [sithX, sithZ] = YALA.sithulpawwa;
+const [holeX, holeZ] = YALA.waterholes[0];
+const [reefX, reefZ] = YALA.reef;
+const [panX, panZ] = YALA.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1005,6 +1011,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 3100, item: 'charm-feather' },
   },
+  // --- Act XII: The Salt Witch ----------------------------------------------------------------------------
+  {
+    id: 'leopard-country', act: 12, numeral: 'CHAPTER', title: 'The Leopard Country', zone: ZoneId.Yala,
+    synopsis: 'In the dry south the waterholes are turning to brine and the reef is going white. Rhea writes that something is salting the edge of the island — and salt is the one thing ink will not take to.',
+    intro: { zone: ZoneId.Yala, shots: [
+      { dur: 7, from: [lodgeX + 60, 30, lodgeZ - 40], to: [lodgeX + 30, 18, lodgeZ - 20], look: [sithX, 30, sithZ], lines: [{ speaker: 'Archivist Rhea', text: 'The south, archer: leopards on the rocks, elephants at the water, and a reef so bright it needs no ink at all. Someone is pouring salt on it. Salt keeps a page from rotting — and from ever being written on again.' }] },
+      talk([{ speaker: 'Ranger Dissanayake', text: 'Every morning I count the park. Every morning the count is shorter. Not killed, archer — gone, as if the page they were drawn on had been scrubbed white.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Southern Shore', goal: { kind: 'zone', zone: ZoneId.Yala } },
+      { text: 'Talk to Ranger Dissanayake at the safari lodge', goal: { kind: 'talk', npc: 'ranger' } },
+      { text: 'Photograph the leopard country for the ranger', goal: { kind: 'mission', id: 'yl-safari' } },
+      { text: 'Climb to the dagoba on top of Sithulpawwa', goal: { kind: 'reach', x: sithX, z: sithZ, radius: 9 } },
+    ],
+    outro: { zone: ZoneId.Yala, shots: [
+      { dur: 7, from: [sithX + 30, 50, sithZ - 30], to: [sithX + 14, 44, sithZ - 14], look: [panX, 4, panZ], lines: [{ speaker: 'The Thero of Sithulpawwa', text: 'From up here you can see it: a white stain spreading from the salt pans in the south, a little further every night. Where it touches, the scrub stops growing and the tracks stop.' }] },
+    ] },
+    reward: { shards: 3200, item: 'charm-feather' },
+  },
+  {
+    id: 'dry-waterholes', act: 12, numeral: 'CHAPTER', title: 'The Drying Waterholes', zone: ZoneId.Yala,
+    synopsis: 'The big waterhole has gone brackish overnight and the herds will not drink. There are tracks round it that belong to no animal: long, dragging feet, and a crust of white wherever they stepped.',
+    intro: { zone: ZoneId.Yala, shots: [
+      { dur: 6, from: [holeX + 40, 14, holeZ - 30], to: [holeX + 22, 9, holeZ - 16], look: [holeX, 5, holeZ], lines: [{ speaker: 'Kumari the Tracker', text: 'Leopard, elephant, sambar, buffalo — I can read all of them. This one I cannot. It walks like something that has never had to find water, because it carries the sea with it.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Kumari the Tracker at the waterhole', goal: { kind: 'talk', npc: 'kumari' } },
+      { text: 'Banish the salt-crusted Yaksha at the waterhole', goal: { kind: 'mission', id: 'yl-waterhole' } },
+      { text: 'Reach hero level 29', goal: { kind: 'level', level: 29 } },
+    ],
+    outro: { zone: ZoneId.Yala, shots: [
+      { dur: 6, from: [holeX - 30, 16, holeZ + 30], to: [holeX - 16, 10, holeZ + 16], look: [holeX, 5, holeZ], lines: [{ speaker: SALT, text: 'Sweet water, sour water, it all goes back to the sea in the end. I only hurry it along. Come and look at my reef, archer, before it is finished — white as a fresh page.' }] },
+      talk([{ speaker: 'Kumari the Tracker', text: 'The reef. She means Hikkaduwa — the coral garden. If the sea itself is going white, there will be nothing left for any of us.' }], 6),
+    ] },
+    reward: { shards: 3300, item: 'charm-elephant' },
+  },
+  {
+    id: 'coral-garden', act: 12, numeral: 'CHAPTER', title: 'The Coral Garden', zone: ZoneId.Yala,
+    synopsis: 'Off the southern beach the coral garden is losing its colour patch by patch, and the oysters are spitting out their pearls. Ayesha the diver will show you how to go under — and what lies out past the reef.',
+    intro: { zone: ZoneId.Yala, shots: [
+      { dur: 7, from: [reefX - 30, 10, reefZ - 30], to: [reefX - 14, 5, reefZ - 14], look: [reefX, 0, reefZ], lines: [{ speaker: 'Ayesha the Reef Diver', text: 'Take a breath, then crouch and let the sea have you. Down there the colours do not need anyone’s ink. That is exactly why she hates them.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Ayesha the Reef Diver on the beach', goal: { kind: 'talk', npc: 'ayesha' } },
+      { text: 'Dive for the pearls on the coral garden', goal: { kind: 'mission', id: 'yl-pearls' } },
+      { text: 'Dive down to the wreck off Trincomalee', goal: { kind: 'count', stat: 'wreck', count: 1 } },
+    ],
+    outro: { zone: ZoneId.Yala, shots: [
+      talk([{ speaker: 'Captain Fernando', text: 'You went down to her? Then you saw it — the salt crusted on her timbers, every one, like frost. It came from the south, from the pans. That is where the white begins.' }, { speaker: 'Archivist Rhea', text: 'Then that is where it ends, archer.' }], 9),
+    ] },
+    reward: { shards: 3400, item: 'charm-lotus' },
+  },
+  {
+    id: 'salt-witch', act: 12, numeral: 'CHAPTER', title: 'The Salt Witch', zone: ZoneId.Yala,
+    synopsis: 'On the salt pans of the south, Lunu Yakinni rakes the island’s colour into white heaps. Every waterhole she salts and every reef she bleaches is a page she wants blank. Make her give the colour back.',
+    intro: { zone: ZoneId.Yala, shots: [
+      { dur: 6, from: [panX - 70, 30, panZ - 70], to: [panX - 40, 18, panZ - 40], look: [panX, 4, panZ], lines: [{ speaker: SALT, text: 'Everything your Scribe ever wrote, I could preserve. Salted, it would never fade, never rot, never change again. Is that not what every writer wants, archer? A page that stays exactly as it is?' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'No. A page that stays exactly as it is, is a page nobody reads. Take her colour back.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions on the Southern Shore', goal: { kind: 'missions', zone: ZoneId.Yala, count: 3 } },
+      { text: 'Defeat Lunu Yakinni, the Salt Witch', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Yala, shots: [
+      { dur: 7, from: [reefX - 40, 14, reefZ - 40], to: [reefX - 20, 6, reefZ - 20], look: [reefX, 0, reefZ], lines: [{ speaker: 'Ayesha the Reef Diver', text: 'The white patch on the reef — it is pink again at the edges. Coral grows slowly, archer, but it grows. And the turtles never left.' }] },
+      talk([{ speaker: SALT, text: 'Fade, then. Rot, then. Change… and see how you like it.' }, { speaker: 'Archivist Rhea', text: 'We like it very much. Well done, archer — the whole island, from the mountains to the reef, is written in its own colours again.' }], 9),
+    ] },
+    reward: { shards: 3500, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1014,7 +1089,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1034,7 +1109,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 8;
+export const STORY_VERSION = 9;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1083,6 +1158,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act X existed sails on to Ravana's Kingdom.
   if (r.v === 6 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'ravana-falls'), step: 0, count: 0, seen: false, id: 'ravana-falls' };
+  }
+  // A story finished before Act XII existed goes down to the southern shore.
+  if (r.v === 8 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'leopard-country'), step: 0, count: 0, seen: false, id: 'leopard-country' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

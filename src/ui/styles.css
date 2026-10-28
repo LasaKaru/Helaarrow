@@ -137,6 +137,7 @@ html, body {
 .bar-ghost { position: absolute; inset: 0 auto 0 0; background: var(--red); opacity: 0.55; }
 .bar-fill.stamina { background: #555; }
 .bar-fill.ink { background: var(--saffron); }
+.bar-fill.breath { background: #3f8fb4; }
 @keyframes pulse { to { opacity: 0.55; } }
 
 .hud-tr { position: absolute; top: 10px; right: 16px; text-align: right; display: grid; justify-items: end; gap: 4px; }
@@ -297,6 +298,7 @@ input[type='checkbox'] { accent-color: var(--red); width: 18px; height: 18px; }
 .zone-bagan { --zone: #b8603a; }
 .zone-lankapura { --zone: #1e5aa8; }
 .zone-kandy { --zone: #2f7a4a; }
+.zone-yala { --zone: #c0782e; }
 .zone-margin { --zone: #1a1a1a; }
 .zone-name { font-family: var(--brush); font-size: 26px; letter-spacing: 0.05em; margin-top: 6px; }
 .zone-blurb { font-size: 14px; line-height: 1.4; opacity: 0.85; }

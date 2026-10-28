@@ -1,4 +1,4 @@
-import { ZoneId, BAGAN, LANKAPURA, KANDY, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -290,6 +290,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: KANDY.waterLevel, x0: -35, x1: 115, z0: -8, z1: 48 },
     tint: {
       0: { grassBase: 0x3f7a3a, grassTip: 0x1a4a22, petalA: 0xe8457a, petalB: 0xf2c22e, stone: 0xb8b0a0, fog: 0xe6ece2 },
+    },
+  },
+  [ZoneId.Yala]: {
+    id: ZoneId.Yala,
+    key: 'yala',
+    name: 'The Southern Shore',
+    subtitle: 'Yala, the reefs of Hikkaduwa and Trincomalee',
+    blurb: 'The dry south of the island: leopards on the granite rocks of Yala, elephant herds at the waterholes, the rock temple of Sithulpawwa — and along the east the Indian Ocean, with coral gardens shallow enough to dive, a sunken ship off Trincomalee, and Swami Rock standing out of the surf.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-100, -60], [0, 200], [-270, 150]],
+    siteNames: ['Thorn Scrub Clearing', 'Old Tank Bund', 'Rock Pool'],
+    boss: [YALA.field[0], YALA.field[1]],
+    bossName: 'Lunu Yakinni, the Salt Witch',
+    pois: [['Hikkaduwa Coral Garden', YALA.reef[0], YALA.reef[1]], ['The Trincomalee Wreck', YALA.wreck[0], YALA.wreck[1]], ['Swami Rock', YALA.swami[0], YALA.swami[1]], ['Sithulpawwa', YALA.sithulpawwa[0], YALA.sithulpawwa[1]], ['Elephant Rock', YALA.elephantRock[0], YALA.elephantRock[1]], ['Leopard Rocks', YALA.leopardRocks[0], YALA.leopardRocks[1]], ['Yala Safari Lodge', YALA.lodge[0], YALA.lodge[1]], ['The Salt Pans', YALA.field[0], YALA.field[1]], ['Kirinda', 150, 20], ['Tissa', -120, 250], ['Katagamuwa', 110, -230]],
+    vehicles: [['jeep', 16, -182, 0, 0x5a6a3a], ['jeep', 62, -126, 0.6, 0x3a4a3a], ['elephant', 10, -186, 0, 0x5e5854], ['horse', 6, -184, 0, 0x6a4024], ['tuktuk', 2, -180, 0, 0x2a6a4a], ['bike', -2, -178, 0, 0xc8321e], ['oruwa', 205, -40, 1.57, 0x8a5a3a], ['oruwa', 210, -150, 1.57, 0x6a4a2a]],
+    water: { level: YALA.waterLevel, x0: 160, x1: 650, z0: -650, z1: 650 },
+    tint: {
+      0: { grassBase: 0x8a8a4a, grassTip: 0x5a6a2a, petalA: 0xe8a02a, petalB: 0xe8457a, stone: 0xc8b8a0, fog: 0xf0e8d8 },
     },
   },
 };

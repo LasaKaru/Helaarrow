@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -70,6 +70,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'kandy-1', zone: ZoneId.Kandy, near: KANDY.temple, title: 'The Procession', text: 'Once a year the whole city walks behind one golden casket, drumming and dancing for ten nights. I never wrote anything people would walk behind. Perhaps that was the trouble.' },
   { id: 'kandy-2', zone: ZoneId.Kandy, near: KANDY.peak, title: 'The Footprint', text: 'Every faith on the island climbs the same mountain to the same footprint and gives it a different name. Nobody quarrels on the steps. I have seen less peace in libraries.' },
   { id: 'kandy-3', zone: ZoneId.Kandy, near: KANDY.garden, title: 'Shade', text: 'Someone planted these palms knowing they would never sit under them. I have never planted anything for someone else to finish. I mean to start.' },
+  // The Southern Shore
+  { id: 'yala-1', zone: ZoneId.Yala, near: YALA.leopardRocks, title: 'Spots', text: 'No two leopards wear the same spots, and none of them asked me to draw them. I tried once to give one stripes. It looked at me until I rubbed them out.' },
+  { id: 'yala-2', zone: ZoneId.Yala, near: YALA.reef, title: 'Under the Page', text: 'Below the waterline the colours do not need my ink at all. They were here before I learned to write, and they will be here when I have stopped.' },
+  { id: 'yala-3', zone: ZoneId.Yala, near: YALA.field, title: 'Salt', text: 'Salt keeps a thing from rotting and stops anything new from growing. I spent years salting my own pages. They kept. Nothing grew.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

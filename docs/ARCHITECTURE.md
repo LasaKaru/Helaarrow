@@ -85,8 +85,8 @@ shared/                 Pure data + logic, shared by client, server and tests
   shrines.ts            Puzzle shrines: kind, riddle, melody / inks / braziers, reward, part layout
   festivals.ts          Festival kinds, the season each eastern festival keeps to, failure lines
   seasons.ts            Seasons: wall-clock seasonAt(t), zone climates, snow cover, freezing, seasonal tree colours
-  story.ts              Eight-act, 42-chapter campaign: steps (trials, counts, viewpoints,
-                        assassinations), cutscenes, progress parser with save migration
+  story.ts              Twelve-act, 57-chapter campaign: steps (trials, counts such as 'sunrise' and
+                        'wreck', viewpoints, assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
   civilians.ts          Townsfolk wardrobes per city style, street-graph helpers, raid tuning
   stealth.ts            Sentry detection rate, takedown / air-assassination and hay rules
@@ -158,7 +158,9 @@ src/
     padGlyphs.ts        Controller prompt styles (Xbox / Steam Deck, PlayStation, Nintendo)
     layouts.ts          Control layouts: standard and three one-handed schemes, conflict-free (F49)
   render/
-    Palette.ts          Live palette + transitions + night blending + material binding
+    Palette.ts          Live palette + transitions + night blending + material binding; an underwater
+                        blend (blue-green tint, fog pulled in to ~55 m, sun hidden) while the camera is below
+                        the water line
     Materials.ts        Shared toon ramp, cached toon/flat materials
     InkPost.ts          Full-screen ink pass: depth-Laplacian lines, colour edges,
                         + sun shafts, soft ambient shadows, screen-space water reflections (view ray ∩ water
@@ -231,6 +233,12 @@ src/
                         bell, instanced pilgrims walking the path), Peradeniya (palms with fronds composed
                         tilt-then-yaw), the Lampless Glade, and the ambient night Perahera. Night lamps share one
                         material per kind whose colour follows Palette.night, plus additive halo instances
+    zones/yala.ts       The Southern Shore (Act XII): Sithulpawwa (granite slabs, stair, dagoba, cave temple),
+                        Elephant Rock and the Leopard Rocks, the waterholes, the safari lodge on stilts, the
+                        salt pans (the Warden's arena), the beach with oruwas and stilt fishermen, the
+                        Hikkaduwa reef (corals, a bleached patch, sea grass, clams), the Trincomalee wreck
+                        (hull built in its own frame, bell, anchor), Swami Rock with its gopuram and stair, and
+                        instanced fish schools and turtles. The sea is one water rectangle east of yalaCoastX
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs
@@ -271,7 +279,9 @@ src/
     Player.ts           Local controller: run/sprint/slide/jump/glide/dodge, parkour
                         (mantle, climb, wall-run, rolls), swimming, bow draw with perfect
                         window, inks, crow flight, mounted combat (updateMounted), damage/downed,
-                        pose capture (kill-cam)
+                        pose capture (kill-cam); diving (I14): crouch in deep water to go under, jump to
+                        rise, 40 s of breath that refills on the surface, drowning damage once per second
+                        at zero, no bow or glide underwater
     CameraRig.ts        Third/first-person camera: springs, shoulder swap, aim zoom,
                         collision pull-in, recoil, trauma shake
   vehicles/
@@ -423,7 +433,7 @@ src/
   ui/
     fonts.ts            fontsFor()/allFonts(): the CJK font stylesheets load per language, or for the picker (G25)
     TouchControls.ts    On-screen stick, look drag and thumb buttons feeding Input (F47)
-    Hud.ts, Menu.ts     HUD (reference layout) and all menus (title, zones, co-op,
+    Hud.ts, Menu.ts     HUD (reference layout, breath bar while diving) and all menus (title, zones, co-op,
     styles.css, dom.ts  heroes & wardrobe, settings, controls rebinding, pause, end)
     InventoryPanel.ts   Inventory / merchant screen
     JournalPanel.ts     Mission journal

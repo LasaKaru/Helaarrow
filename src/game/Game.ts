@@ -11,7 +11,7 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, PLAY_RADIUS, ROADS, setTerrainZone, terrainNormal, ZoneId } from '../../shared/terrain';
+import { CITIES, PLAY_RADIUS, ROADS, setTerrainZone, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
 import { SafeTrail, StuckWatch, spiral } from '../../shared/stuck';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
@@ -328,6 +328,8 @@ export class Game implements GameContext {
   festivals!: Festivals;
   /** Sri Pada's night pilgrimage and the sunrise at the summit (I12). */
   private readonly pilgrimage = new Pilgrimage();
+  /** This dive has already reached the Trincomalee wreck (I14). */
+  private wreckFound = false;
   private wildlife: Wildlife | null = null;
   /** Seconds until the colossus incursion after the first reclaimed banner. */
   private colossusT = -1;
@@ -5784,6 +5786,17 @@ export class Game implements GameContext {
       wantNight: this.storyOn && this.story.chapter?.id === 'sri-pada',
     });
     this.palette.night = this.photo.active ? this.photo.look.night : dark * (1 - this.pilgrimage.dawn);
+    // Diving (I14): with the camera under the water the world goes teal and close; finding the wreck counts for the story.
+    const camPos = this.cam.camera.position;
+    const camWater = this.state === 'title' ? null : this.world.waterAt(camPos.x, camPos.z);
+    const under = camWater !== null && camPos.y < camWater - 0.15 ? 1 : 0;
+    this.palette.underwater += (under - this.palette.underwater) * Math.min(1, realDt * 6);
+    if (!this.player.underwater) this.wreckFound = false;
+    else if (!this.wreckFound && this.zone.id === ZoneId.Yala && Math.hypot(this.player.pos.x - YALA.wreck[0], this.player.pos.z - YALA.wreck[1]) < 18) {
+      this.wreckFound = true;
+      this.hud.toast(`⚓ ${t('The wreck off Trincomalee')}`);
+      this.story.onEvent('wreck');
+    }
     if (sunrise && this.state === 'playing') {
       this.hud.toast(`☀ ${t('Sunrise on Sri Pada')}`);
       this.audio.bell(3, 20);
@@ -6447,6 +6460,7 @@ export class Game implements GameContext {
     if (this.state === 'title') return;
     const p = this.player;
     this.hud.setVitals((p.health / p.maxHealth) * 100, (p.stamina / p.maxStamina) * 100, (p.ink / p.maxInk) * 100, p.inkId, dt);
+    this.hud.setBreath(p.breath * 100, p.underwater);
     this.hud.setKills(this.siege.kills, this.enemyLabel(true));
     const inv = this.inventory;
     this.hud.setInventory(inv.shards, inv.count('herb'), inv.count('vial'), inv.count('tea'), [this.keyFor('item1'), this.keyFor('item2'), this.keyFor('item3')]);

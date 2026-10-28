@@ -65,6 +65,10 @@ const SPRINT = 8.6;
 const AIM_SPEED = 2.8;
 const CROUCH_SPEED = 2.2;
 const JUMP_V = 6.6;
+/** Diving (I14): seconds of breath, swim speed under the water, and the depth it takes to dive. */
+const BREATH_SECONDS = 40;
+const DIVE_SPEED = 3.2;
+const DIVE_DEPTH = 2.4;
 const CROW_CRUISE = 17;
 const CROW_FAST = 23;
 const CROW_BOOST = 38;
@@ -134,6 +138,13 @@ export class Player {
   readonly moves = { mantles: 0, vaults: 0, climbs: 0, wallRuns: 0, wallJumps: 0, rolls: 0 };
   /** Swimming in a river. */
   swimming = false;
+  /** Diving under the water (I14): crouch in deep water to go under, jump to come up. */
+  underwater = false;
+  /** Breath left while diving (0..1). */
+  breath = 1;
+  private swimUp = 0;
+  private drownT = 0;
+  private diveHinted = false;
   /** Train car being ridden (-1 none). */
   riding = -1;
   private slideT = -1;
@@ -461,7 +472,7 @@ export class Player {
     this.aimHeld = on && input.isDown('aim');
     cam.zoom = damp(cam.zoom, this.aimHeld ? 1 : 0, 10, dt);
     if (on && input.pressed('weaponNext') && !this.drawing && this.swingT < 0) this.cycleWeapon(1);
-    const canShoot = this.dodgeT < 0 && this.bashT < 0 && this.weapon === 'bow';
+    const canShoot = this.dodgeT < 0 && this.bashT < 0 && this.weapon === 'bow' && !this.underwater;
     if (this.weapon !== 'bow') this.updateWeapon(dt, input, cam, on);
     if (on && input.pressed('draw') && canShoot && !this.drawing) {
       this.drawing = true;
@@ -520,12 +531,46 @@ export class Player {
     }
     this.sprinting = wantsSprint && this.slideT < 0 && this.dodgeT < 0 && !this.crouching;
 
+    // Diving (I14): in deep water crouch takes you under and jump brings you up; under the water the breath runs down.
+    this.swimUp = !on ? 0.15 : input.isDown('jump') ? 1 : crouchHeld ? -1 : 0.15;
+    if (this.swimming && !this.underwater) {
+      const w = this.ctx.world.waterAt(this.pos.x, this.pos.z);
+      const deep = w !== null && w - this.ctx.world.groundAt(this.pos.x, this.pos.z, this.pos.y - 3) > DIVE_DEPTH;
+      if (deep && !this.diveHinted) {
+        this.diveHinted = true;
+        this.events.onMessage('Deep water — crouch to dive, jump to come up');
+      }
+      if (deep && on && input.pressed('crouch')) {
+        this.underwater = true;
+        this.vel.y = -2.5;
+        this.ctx.effects.bubbleBurst(new THREE.Vector3(this.pos.x, w!, this.pos.z), 10, 0.8);
+      }
+    }
+    if (this.underwater) {
+      this.breath = Math.max(0, this.breath - dt / BREATH_SECONDS);
+      this.crouching = false;
+      this.sprinting = false;
+      if (this.breath <= 0) {
+        // Out of breath: kicked back up, and it hurts until you get there.
+        this.swimUp = 1;
+        this.drownT -= dt;
+        if (this.drownT <= 0) {
+          this.drownT = 1;
+          this.takeDamage(8, this.pos.clone().setY(this.pos.y + 2), this.yaw);
+        }
+      }
+    } else {
+      this.breath = Math.min(1, this.breath + dt / 3);
+      this.drownT = 0;
+    }
+
     let maxSpeed = wishLen * (this.sprinting ? SPRINT : RUN) * this.stats.moveSpeed;
     if (!this.sprinting && wishLen < 0.6) maxSpeed = wishLen * WALK / 0.6;
     if (this.aiming) maxSpeed = Math.min(maxSpeed, AIM_SPEED);
     if (this.swingT >= 0) maxSpeed *= this.swing?.style === 'spin' ? 0.6 : 0.3;
     else if (this.chargeT >= 0) maxSpeed = Math.min(maxSpeed, AIM_SPEED);
     if (this.crouching) maxSpeed = Math.min(maxSpeed, CROUCH_SPEED);
+    if (this.underwater) maxSpeed = wishLen * DIVE_SPEED;
 
     // Stamina.
     if (this.sprinting) this.stamina = Math.max(0, this.stamina - 14 * this.skills.sprintCost * dt);
@@ -534,7 +579,7 @@ export class Player {
     // Jump with buffer + coyote time.
     this.jumpBuffer = on && input.pressed('jump') ? 0.15 : Math.max(0, this.jumpBuffer - dt);
     this.coyote = this.grounded ? 0.12 : Math.max(0, this.coyote - dt);
-    if (this.jumpBuffer > 0 && this.coyote > 0 && this.dodgeT < 0) {
+    if (this.jumpBuffer > 0 && this.coyote > 0 && this.dodgeT < 0 && !this.underwater) {
       this.vel.y = JUMP_V;
       this.grounded = false;
       this.coyote = 0;
@@ -543,7 +588,7 @@ export class Player {
       this.ctx.audio.jump();
     }
     // Glide with the cape (hold jump while falling).
-    this.gliding = !this.grounded && on && input.isDown('jump') && this.vel.y < 0 && this.stamina > 0;
+    this.gliding = !this.grounded && on && input.isDown('jump') && this.vel.y < 0 && this.stamina > 0 && !this.underwater;
     if (this.gliding) this.stamina = Math.max(0, this.stamina - 5 * (this.skills.featherfall ? 0.5 : 1) * dt);
 
     // Horizontal velocity.
@@ -571,7 +616,7 @@ export class Player {
       this.vel.z *= fr;
       if (this.slideT > 0.9 || this.speed < 3 || !crouchHeld) this.slideT = -1;
     } else {
-      const accel = this.grounded ? (wishLen > 0.01 ? 42 : 55) : 10;
+      const accel = this.underwater ? 7 : this.grounded ? (wishLen > 0.01 ? 42 : 55) : 10;
       const target = wish.clone().multiplyScalar(maxSpeed);
       this.vel.x = approach(this.vel.x, target.x, accel * dt);
       this.vel.z = approach(this.vel.z, target.z, accel * dt);
@@ -627,6 +672,9 @@ export class Player {
     // Vertical.
     if (this.climbing) {
       // Held on the vine: no gravity.
+    } else if (this.underwater) {
+      // Under the water: no gravity, a gentle drift up, and jump / crouch to rise and sink.
+      this.vel.y = approach(this.vel.y, this.swimUp * DIVE_SPEED, 9 * dt);
     } else if (!this.grapple) {
       if (this.gliding) {
         this.vel.y = Math.max(this.vel.y - GRAVITY * 0.25 * dt, -2.6);
@@ -669,10 +717,22 @@ export class Player {
       this.riding = -1;
     }
 
-    // Water: swim at the surface, slowly.
+    // Water: swim at the surface, slowly — or under it, when diving.
     const water = this.ctx.world.waterAt(this.pos.x, this.pos.z);
-    this.swimming = water !== null && this.pos.y < water - 1.0;
-    if (this.swimming && water !== null) {
+    if (this.underwater && (water === null || (this.pos.y >= water - 1.0 && this.vel.y >= 0))) {
+      this.underwater = false;
+      if (water !== null) this.ctx.effects.bubbleBurst(new THREE.Vector3(this.pos.x, water, this.pos.z), 8, 0.6);
+    }
+    this.swimming = water !== null && (this.underwater || this.pos.y < water - 1.0);
+    if (this.underwater && water !== null) {
+      this.pos.y = Math.min(this.pos.y, water - 1.0);
+      const hs = hypot(this.vel.x, this.vel.z);
+      if (hs > DIVE_SPEED) {
+        this.vel.x *= DIVE_SPEED / hs;
+        this.vel.z *= DIVE_SPEED / hs;
+      }
+      if (Math.random() < dt * 3) this.ctx.effects.bubbleBurst(new THREE.Vector3(this.pos.x, this.pos.y + 1.7, this.pos.z), 1, 0.25);
+    } else if (this.swimming && water !== null) {
       this.pos.y = water - 1.0;
       this.vel.y = Math.max(0, this.vel.y);
       this.grounded = true;

@@ -36,6 +36,7 @@ export const FR: Record<string, string> = {
   'Bagan': 'Bagan',
   'Ravana’s Kingdom': 'Le Royaume de Ravana',
   'The Hill Country': 'Les Hautes Terres',
+  'The Southern Shore': 'La Côte Sud',
   'Entered': 'Vous entrez dans',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Jusqu’à 4 archers. L’hôte simule les Yakshas ; s’il part, un autre joueur prend le relais sans coupure.',
@@ -999,6 +1000,9 @@ export const FR: Record<string, string> = {
   'Finisher of the Scroll': 'Celui qui acheva le rouleau',
   'Keeper of the Lantern Road': 'Gardien de la Route des Lanternes',
   'Sunrise on Sri Pada': 'Lever du soleil sur le Sri Pada',
+  'Keeper of the Southern Shore': 'Gardien de la Côte Sud',
+  'Deep water — crouch to dive, jump to come up': 'Eau profonde : accroupis-toi pour plonger, saute pour remonter',
+  'The wreck off Trincomalee': 'L’épave de Trincomalee',
   'An ink seal is hidden nearby': 'Un sceau d’encre est caché tout près',
   'INK SEAL FOUND': 'SCEAU D’ENCRE TROUVÉ',
   'seals': 'sceaux',

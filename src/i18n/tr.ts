@@ -36,6 +36,7 @@ export const TR: Record<string, string> = {
   'Bagan': 'Bagan',
   'Ravana’s Kingdom': 'Ravana’nın Krallığı',
   'The Hill Country': 'Dağlık Ülke',
+  'The Southern Shore': 'Güney Kıyısı',
   'Entered': 'Girdin:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'En fazla 4 okçu. Yakşaları oda sahibi yönetir; ayrılırsa başka bir oyuncu kesintisiz devralır.',
@@ -999,6 +1000,9 @@ export const TR: Record<string, string> = {
   'Finisher of the Scroll': 'Tomarı Bitiren',
   'Keeper of the Lantern Road': 'Fener Yolu’nun Bekçisi',
   'Sunrise on Sri Pada': 'Sri Pada’da gün doğumu',
+  'Keeper of the Southern Shore': 'Güney Kıyısı’nın Bekçisi',
+  'Deep water — crouch to dive, jump to come up': 'Derin su — dalmak için eğil, çıkmak için zıpla',
+  'The wreck off Trincomalee': 'Trincomalee açıklarındaki batık',
   'An ink seal is hidden nearby': 'Yakınlarda bir mürekkep mührü saklı',
   'INK SEAL FOUND': 'MÜREKKEP MÜHRÜ BULUNDU',
   'seals': 'mühür',

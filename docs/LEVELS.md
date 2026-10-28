@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) to *Keeper of the Lantern Road* (Level 50).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) to *Keeper of the Southern Shore* (Level 55).
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -45,11 +45,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | IX · The Thousand Temples | 43–45 | Bagan | The Ogress’s Court |
 | X · Ravana’s Kingdom | 46–49 | Lankapura | The Dandu Monara and the sky race, the Ten-Faced Shadow |
 | XI · The Lantern Road | 50–53 | The Hill Country | The full Esala Perahera, Sri Pada by night and the sunrise, the Lamp-Eater |
+| XII · The Salt Witch | 54–57 | The Southern Shore | Safari photos, the coral garden and the wreck dive, the Salt Witch |
 
 ## Every level
 
 <!-- levels:start -->
-53 levels plus Training, 176 checkpoints, 159 stars. ⚔ = boss level.
+57 levels plus Training, 188 checkpoints, 171 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -118,4 +119,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 51 | The Night of the Perahera | The Hill Country | 3 | 18 min | 1. Talk to Ukku the Dance Master in Senkadagala<br>2. Escort the Esala Perahera round Kandy Lake<br>3. Reach hero level 27 |  |
 | 52 | The Lantern Road | The Hill Country | 3 | 11 min | 1. Talk to Sudu Amma in Nallathanniya<br>2. Climb the lantern road to the last rest halt<br>3. Watch the sun rise from the summit of Sri Pada |  |
 | 53 | The Lamp-Eater ⚔ | The Hill Country | 2 | 21 min | 1. Finish missions in the Hill Country<br>2. Defeat Andhakara, the Lamp-Eater |  |
+| | **Act 12 · The Salt Witch** | | | | | |
+| 54 | The Leopard Country | The Southern Shore | 4 | 15 min | 1. Travel to the Southern Shore<br>2. Talk to Ranger Dissanayake at the safari lodge<br>3. Photograph the leopard country for the ranger<br>4. Climb to the dagoba on top of Sithulpawwa |  |
+| 55 | The Drying Waterholes | The Southern Shore | 3 | 18 min | 1. Talk to Kumari the Tracker at the waterhole<br>2. Banish the salt-crusted Yaksha at the waterhole<br>3. Reach hero level 29 | 🏅 Keeper of the Southern Shore: 1400 ◆ + 🏹 Tracker’s Bow |
+| 56 | The Coral Garden | The Southern Shore | 3 | 15 min | 1. Talk to Ayesha the Reef Diver on the beach<br>2. Dive for the pearls on the coral garden<br>3. Dive down to the wreck off Trincomalee |  |
+| 57 | The Salt Witch ⚔ | The Southern Shore | 2 | 21 min | 1. Finish missions on the Southern Shore<br>2. Defeat Lunu Yakinni, the Salt Witch |  |
 <!-- levels:end -->

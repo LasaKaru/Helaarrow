@@ -36,6 +36,7 @@ export const HI: Record<string, string> = {
   'Bagan': 'बागान',
   'Ravana’s Kingdom': 'रावण का राज्य',
   'The Hill Country': 'पहाड़ी प्रदेश',
+  'The Southern Shore': 'दक्षिणी तट',
   'Entered': 'प्रवेश किया:',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '4 तीरंदाज़ तक। मेज़बान यक्षों को चलाता है; उसके जाने पर कोई और खिलाड़ी सँभाल लेता है।',
@@ -999,6 +1000,9 @@ export const HI: Record<string, string> = {
   'Finisher of the Scroll': 'चित्र-पट पूरा करने वाला',
   'Keeper of the Lantern Road': 'लालटेन पथ का रक्षक',
   'Sunrise on Sri Pada': 'श्री पाद पर सूर्योदय',
+  'Keeper of the Southern Shore': 'दक्षिणी तट का रक्षक',
+  'Deep water — crouch to dive, jump to come up': 'गहरा पानी — गोता लगाने के लिए झुकें, ऊपर आने के लिए कूदें',
+  'The wreck off Trincomalee': 'त्रिंकोमाली का मलबा',
   'An ink seal is hidden nearby': 'पास में एक स्याही मुहर छिपी है',
   'INK SEAL FOUND': 'स्याही मुहर मिली',
   'seals': 'मुहरें',

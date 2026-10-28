@@ -33,6 +33,7 @@ export enum ZoneId {
   Bagan = 11,
   Lankapura = 12,
   Kandy = 13,
+  Yala = 14,
 }
 
 let zone: ZoneId = ZoneId.Meadows;
@@ -335,6 +336,40 @@ export const KANDY = {
   field: [200, 230] as const,
 };
 
+/**
+ * The Southern Shore (Act XII): the dry scrub of Yala with its granite outcrops and waterholes inland,
+ * and the Indian Ocean along the east — a beach, a reef shelf (the coral garden of Hikkaduwa, shallow
+ * enough to snorkel), a sunken ship off Trincomalee, and Swami Rock standing out of the sea.
+ */
+export const YALA = {
+  /** Sea level; the shoreline runs north–south along yalaCoastX(z). */
+  waterLevel: 2,
+  /** The coral garden: a raised patch of the reef shelf (bed ~3.5 m under the surface). */
+  reef: [255, -150] as const,
+  reefTop: -1.5,
+  /** The wreck lies in a deeper basin. */
+  wreck: [300, 170] as const,
+  wreckBed: -11,
+  /** Swami Rock: a headland out of the sea with a temple on its levelled top. */
+  swami: [228, 255] as const,
+  swamiTop: 39,
+  /** Sithulpawwa: a granite dome inland with a dagoba on top. */
+  sithulpawwa: [-200, 60] as const,
+  sithulTop: 36,
+  elephantRock: [-60, 130] as const,
+  /** Waterholes: [x, z, radius], dug a little below the plain. */
+  waterholes: [[-30, -20, 16], [-150, 175, 12], [90, 70, 14]] as [number, number, number][],
+  leopardRocks: [-140, -110] as const,
+  lodge: [60, -110] as const,
+  /** The Warden's arena: the salt pans of the south. */
+  field: [40, 300] as const,
+};
+
+/** x of the shoreline at z (the sea is to the east). */
+export function yalaCoastX(z: number): number {
+  return 190 + 14 * Math.sin(z * 0.01) + 6 * Math.sin(z * 0.031);
+}
+
 /** A point on Sri Pada's pilgrim path, t = 0 at the foot and 1 at the summit: a spiral up the cone. */
 export function sriPadaPath(t: number): [number, number] {
   const r = 132 * (1 - t) + 10 * t;
@@ -362,7 +397,7 @@ export const MARGIN = {
 };
 
 // --- Secret cities (README §12.5): a flat plateau per zone ------------------------------------
-export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese' | 'hela' | 'kandyan';
+export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese' | 'hela' | 'kandyan' | 'ruhuna';
 export interface CityDef {
   key: string;
   name: string;
@@ -388,6 +423,7 @@ export const CITIES: Record<ZoneId, CityDef> = {
   [ZoneId.Bagan]: { key: 'arimaddana', name: 'Arimaddana', style: 'burmese', x: 270, z: -250, r: 84 },
   [ZoneId.Lankapura]: { key: 'alakamandawa', name: 'Alakamandawa', style: 'hela', x: 255, z: -250, r: 80 },
   [ZoneId.Kandy]: { key: 'senkadagala', name: 'Senkadagala', style: 'kandyan', x: 255, z: -245, r: 80 },
+  [ZoneId.Yala]: { key: 'mahagama', name: 'Mahagama', style: 'ruhuna', x: -250, z: -230, r: 80 },
 };
 
 // --- Villages (README §12.8): small flat sites outside the walls -----------------------------------
@@ -453,6 +489,11 @@ export const VILLAGES: Record<ZoneId, VillageDef[]> = {
     { key: 'degaldoruwa', name: 'Degaldoruwa', style: 'gama', x: 80, z: -130, r: 20, houses: 6 },
     { key: 'teaestate', name: 'Ambewela Tea Lines', style: 'gama', x: 320, z: 60, r: 20, houses: 6 },
   ],
+  [ZoneId.Yala]: [
+    { key: 'kirinda', name: 'Kirinda', style: 'gama', x: 150, z: 20, r: 20, houses: 7 },
+    { key: 'tissa', name: 'Tissa', style: 'gama', x: -120, z: 250, r: 20, houses: 6 },
+    { key: 'katagamuwa', name: 'Katagamuwa', style: 'gama', x: 110, z: -230, r: 20, houses: 6 },
+  ],
 };
 /** Plateau heights, filled in once the base height functions exist. */
 const VILLAGE_H: Record<string, number> = {};
@@ -507,6 +548,10 @@ function kandy(x: number, z: number): number {
   return city(villages(kandyBase(x, z), x, z, ZoneId.Kandy), x, z, ZoneId.Kandy) + rim(x, z) * 1.5;
 }
 
+function yala(x: number, z: number): number {
+  return city(villages(yalaBase(x, z), x, z, ZoneId.Yala), x, z, ZoneId.Yala) + rim(x, z) * 1.2;
+}
+
 function himalaya(x: number, z: number): number {
   return city(villages(himalBase(x, z), x, z, ZoneId.Himalaya), x, z, ZoneId.Himalaya) + rim(x, z) * 2.0;
 }
@@ -525,7 +570,7 @@ function anuradhapura(x: number, z: number): number {
 
 /** Plateau height for each city: the natural ground at its centre, rounded so the GLSL literal matches. */
 const CITY_H: Record<ZoneId, number> = {
-  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0, [ZoneId.Lankapura]: 0, [ZoneId.Kandy]: 0,
+  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0, [ZoneId.Lankapura]: 0, [ZoneId.Kandy]: 0, [ZoneId.Yala]: 0,
 };
 
 function city(h: number, x: number, z: number, zn: ZoneId): number {
@@ -783,6 +828,35 @@ function kandyBase(x: number, z: number): number {
   return h;
 }
 
+function yalaBase(x: number, z: number): number {
+  const Y = YALA;
+  // Dry scrub plain, gently rolling.
+  let h = Math.sin(x * 0.011 + 0.4) * Math.cos(z * 0.009 + 1.1) * 3.0
+    + Math.sin(x * 0.027 + 2.0) * Math.sin(z * 0.023 + 0.7) * 1.2 + 6.5;
+  // Sithulpawwa's granite dome, levelled on top for the dagoba.
+  const dd = hypot(x - Y.sithulpawwa[0], z - Y.sithulpawwa[1]);
+  h += (1.0 - smoothstep(6, 42, dd)) * 34.0;
+  h = flatten(h, x, z, Y.sithulpawwa[0], Y.sithulpawwa[1], 7, 11, Y.sithulTop);
+  // Waterholes, dug a little below the plain.
+  for (const [wx, wz, wr] of Y.waterholes) h = mix(h, 4.2, 1.0 - smoothstep(wr * 0.6, wr * 1.3, hypot(x - wx, z - wz)));
+  h = flatten(h, x, z, Y.lodge[0], Y.lodge[1], 14, 22, 6.5);
+  h = flatten(h, x, z, Y.field[0], Y.field[1], 34, 56, 3.6);
+  // The coast: a beach falling to a reef shelf, then the drop-off into deep water.
+  const d = x - yalaCoastX(z);
+  let sea = 3.2 - 0.12 * Math.min(d, 0.0) - 8.2 * (1.0 - Math.exp(-Math.max(d, 0.0) / 20.0)) - 18.0 * smoothstep(110, 180, d);
+  sea += Math.sin(x * 0.21) * Math.cos(z * 0.17) * 0.8 * smoothstep(5, 20, d) * (1.0 - smoothstep(90, 120, d));
+  h = mix(h, sea, smoothstep(-45, -15, d));
+  // The coral garden, raised on the shelf; the wreck's basin, deeper.
+  const dr = hypot(x - Y.reef[0], z - Y.reef[1]);
+  h = mix(h, Y.reefTop + Math.sin(x * 0.33) * Math.sin(z * 0.29) * 0.9, 1.0 - smoothstep(26, 46, dr));
+  h = mix(h, Y.wreckBed, 1.0 - smoothstep(18, 40, hypot(x - Y.wreck[0], z - Y.wreck[1])));
+  // Swami Rock rising out of the sea.
+  const ds = hypot(x - Y.swami[0], z - Y.swami[1]);
+  h += (1.0 - smoothstep(10, 46, ds)) * 40.0;
+  h = flatten(h, x, z, Y.swami[0], Y.swami[1], 8, 12, Y.swamiTop);
+  return h;
+}
+
 function himalBase(x: number, z: number): number {
   const H = HIMAL;
   let h = Math.sin(x * 0.007 + 0.3) * Math.cos(z * 0.009 + 0.6) * 7.0
@@ -881,6 +955,8 @@ CITY_H[ZoneId.Lankapura] = Math.round(lankapuraBase(CITIES[ZoneId.Lankapura].x, 
 for (const v of VILLAGES[ZoneId.Lankapura]) VILLAGE_H[v.key] = Math.round(lankapuraBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Kandy] = Math.round(kandyBase(CITIES[ZoneId.Kandy].x, CITIES[ZoneId.Kandy].z) * 10) / 10;
 for (const v of VILLAGES[ZoneId.Kandy]) VILLAGE_H[v.key] = Math.round(kandyBase(v.x, v.z) * 10) / 10;
+CITY_H[ZoneId.Yala] = Math.round(yalaBase(CITIES[ZoneId.Yala].x, CITIES[ZoneId.Yala].z) * 10) / 10;
+for (const v of VILLAGES[ZoneId.Yala]) VILLAGE_H[v.key] = Math.round(yalaBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Angkor] = Math.round(angkorBase(CITIES[ZoneId.Angkor].x, CITIES[ZoneId.Angkor].z) * 10) / 10;
 for (const v of VILLAGES[ZoneId.Angkor]) VILLAGE_H[v.key] = Math.round(angkorBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.SilkRoad] = Math.round(silkBase(CITIES[ZoneId.SilkRoad].x, CITIES[ZoneId.SilkRoad].z) * 10) / 10;
@@ -907,6 +983,7 @@ export function terrainHeight(x: number, z: number): number {
   if (zone === ZoneId.Bagan) return bagan(x, z);
   if (zone === ZoneId.Lankapura) return lankapura(x, z);
   if (zone === ZoneId.Kandy) return kandy(x, z);
+  if (zone === ZoneId.Yala) return yala(x, z);
   return meadows(x, z);
 }
 
@@ -1059,6 +1136,17 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[124, 30], [220, 50], [306, 58]],
     [[100, 54], [150, 140], [190, 200]],
   ],
+  [ZoneId.Yala]: [
+    [[0, -190], [20, -150], [52, -118]],
+    [[52, -118], [-10, -40], [-30, 10], [-40, 80], [-60, 112]],
+    [[-30, 10], [-120, 40], [-180, 52]],
+    [[-40, 80], [-110, 160], [-120, 230]],
+    [[52, -118], [100, -60], [140, 2]],
+    [[140, 2], [110, 70], [80, 160], [60, 260]],
+    [[0, -190], [-90, -210], [-167, -228]],
+    [[20, -150], [80, -200], [102, -222]],
+    [[80, 160], [170, 220], [196, 242]],
+  ],
   [ZoneId.Himalaya]: [
     [[0, -190], [20, -150], [34, -136]],
     [[34, -136], [-20, -110], [-60, -80]],
@@ -1163,6 +1251,14 @@ export function grassDensity(x: number, z: number): number {
     m *= smoothstep(38, 46, hypot(x - L.ussangoda[0], z - L.ussangoda[1]));
     m *= smoothstep(18, 22, hypot(x - L.cave[0], z - L.cave[1]));
     m *= smoothstep(30, 36, hypot(x - L.field[0], z - L.field[1]));
+  } else if (zone === ZoneId.Yala) {
+    // Sparse dry grass on the plain; bare sand on the beach, none under the sea, at the waterholes or on the salt pans.
+    const Y = YALA;
+    m *= 0.75 * smoothstep(-26, -16, yalaCoastX(z) - x);
+    for (const [wx, wz, wr] of Y.waterholes) m *= smoothstep(wr * 0.9, wr * 1.5, hypot(x - wx, z - wz));
+    m *= smoothstep(30, 38, hypot(x - Y.field[0], z - Y.field[1]));
+    m *= smoothstep(9, 13, hypot(x - Y.sithulpawwa[0], z - Y.sithulpawwa[1]));
+    m *= smoothstep(10, 14, hypot(x - Y.swami[0], z - Y.swami[1]));
   } else if (zone === ZoneId.Kandy) {
     // Tea bushes, not grass, on the terraces; none in the lake; paved courts at the temple and on the summit.
     const K = KANDY;
@@ -1422,6 +1518,28 @@ float tKandy(vec2 p) {
   ${villageGlsl(ZoneId.Kandy)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Kandy].x)}, ${f(CITIES[ZoneId.Kandy].z)}), ${f(CITIES[ZoneId.Kandy].r)}, ${f(CITY_H[ZoneId.Kandy])}) + tRim(p) * 1.5;
 }
+float tYala(vec2 p) {
+  float h = sin(p.x * 0.011 + 0.4) * cos(p.y * 0.009 + 1.1) * 3.0
+    + sin(p.x * 0.027 + 2.0) * sin(p.y * 0.023 + 0.7) * 1.2 + 6.5;
+  float dd = length(p - vec2(${f(YALA.sithulpawwa[0])}, ${f(YALA.sithulpawwa[1])}));
+  h += (1.0 - smoothstep(6.0, 42.0, dd)) * 34.0;
+  h = tFlatten(h, p, vec2(${f(YALA.sithulpawwa[0])}, ${f(YALA.sithulpawwa[1])}), 7.0, 11.0, ${f(YALA.sithulTop)});
+  ${YALA.waterholes.map(([wx, wz, wr]) => `h = mix(h, 4.2, 1.0 - smoothstep(${f(wr * 0.6)}, ${f(wr * 1.3)}, length(p - vec2(${f(wx)}, ${f(wz)}))));`).join('\n  ')}
+  h = tFlatten(h, p, vec2(${f(YALA.lodge[0])}, ${f(YALA.lodge[1])}), 14.0, 22.0, 6.5);
+  h = tFlatten(h, p, vec2(${f(YALA.field[0])}, ${f(YALA.field[1])}), 34.0, 56.0, 3.6);
+  float d = p.x - (190.0 + 14.0 * sin(p.y * 0.01) + 6.0 * sin(p.y * 0.031));
+  float sea = 3.2 - 0.12 * min(d, 0.0) - 8.2 * (1.0 - exp(-max(d, 0.0) / 20.0)) - 18.0 * smoothstep(110.0, 180.0, d);
+  sea += sin(p.x * 0.21) * cos(p.y * 0.17) * 0.8 * smoothstep(5.0, 20.0, d) * (1.0 - smoothstep(90.0, 120.0, d));
+  h = mix(h, sea, smoothstep(-45.0, -15.0, d));
+  float dr = length(p - vec2(${f(YALA.reef[0])}, ${f(YALA.reef[1])}));
+  h = mix(h, ${f(YALA.reefTop)} + sin(p.x * 0.33) * sin(p.y * 0.29) * 0.9, 1.0 - smoothstep(26.0, 46.0, dr));
+  h = mix(h, ${f(YALA.wreckBed)}, 1.0 - smoothstep(18.0, 40.0, length(p - vec2(${f(YALA.wreck[0])}, ${f(YALA.wreck[1])}))));
+  float ds = length(p - vec2(${f(YALA.swami[0])}, ${f(YALA.swami[1])}));
+  h += (1.0 - smoothstep(10.0, 46.0, ds)) * 40.0;
+  h = tFlatten(h, p, vec2(${f(YALA.swami[0])}, ${f(YALA.swami[1])}), 8.0, 12.0, ${f(YALA.swamiTop)});
+  ${villageGlsl(ZoneId.Yala)}
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Yala].x)}, ${f(CITIES[ZoneId.Yala].z)}), ${f(CITIES[ZoneId.Yala].r)}, ${f(CITY_H[ZoneId.Yala])}) + tRim(p) * 1.2;
+}
 float tMargin(vec2 p) {
   float h = sin(p.x * 0.006 + 0.5) * cos(p.y * 0.007) * 3.0 + sin((p.x + p.y) * 0.02) * 0.6 + 1.5;
   h = tFlatten(h, p, vec2(${f(MARGIN.field[0])}, ${f(MARGIN.field[1])}), 34.0, 56.0, 2.0);
@@ -1499,7 +1617,9 @@ float tSeg(vec2 p, vec2 a, vec2 b) {
 }
 float roadDistance(vec2 p) {
   float d = 1e9;
-  if (uZone > 12.5) {
+  if (uZone > 13.5) {
+    ${roadGlsl(ZoneId.Yala)}
+  } else if (uZone > 12.5) {
     ${roadGlsl(ZoneId.Kandy)}
   } else if (uZone > 11.5) {
     ${roadGlsl(ZoneId.Lankapura)}
@@ -1531,6 +1651,7 @@ float roadDistance(vec2 p) {
   return d;
 }
 float terrainHeight(vec2 p) {
+  if (uZone > 13.5) return tYala(p);
   if (uZone > 12.5) return tKandy(p);
   if (uZone > 11.5) return tLankapura(p);
   if (uZone > 10.5) return tBagan(p);
@@ -1551,10 +1672,17 @@ float grassMask(vec2 p) {
   float m = smoothstep(-0.75, -0.45, n);
   m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
   m *= smoothstep(${f(ROAD_HALF_WIDTH)}, ${f(ROAD_HALF_WIDTH + 1.2)}, roadDistance(p));
-  vec2 cc = uZone > 12.5 ? vec2(${f(CITIES[ZoneId.Kandy].x)}, ${f(CITIES[ZoneId.Kandy].z)}) : uZone > 11.5 ? vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}) : uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
-  float cr = uZone > 12.5 ? ${f(CITIES[ZoneId.Kandy].r)} : uZone > 11.5 ? ${f(CITIES[ZoneId.Lankapura].r)} : uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
+  vec2 cc = uZone > 13.5 ? vec2(${f(CITIES[ZoneId.Yala].x)}, ${f(CITIES[ZoneId.Yala].z)}) : uZone > 12.5 ? vec2(${f(CITIES[ZoneId.Kandy].x)}, ${f(CITIES[ZoneId.Kandy].z)}) : uZone > 11.5 ? vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}) : uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
+  float cr = uZone > 13.5 ? ${f(CITIES[ZoneId.Yala].r)} : uZone > 12.5 ? ${f(CITIES[ZoneId.Kandy].r)} : uZone > 11.5 ? ${f(CITIES[ZoneId.Lankapura].r)} : uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
   m *= smoothstep(cr - 4.0, cr + 8.0, length(p - cc));
-  if (uZone > 12.5) {
+  if (uZone > 13.5) {
+    ${villageMaskGlsl(ZoneId.Yala)}
+    m *= 0.75 * smoothstep(-26.0, -16.0, (190.0 + 14.0 * sin(p.y * 0.01) + 6.0 * sin(p.y * 0.031)) - p.x);
+    ${YALA.waterholes.map(([wx, wz, wr]) => `m *= smoothstep(${f(wr * 0.9)}, ${f(wr * 1.5)}, length(p - vec2(${f(wx)}, ${f(wz)})));`).join('\n    ')}
+    m *= smoothstep(30.0, 38.0, length(p - vec2(${f(YALA.field[0])}, ${f(YALA.field[1])})));
+    m *= smoothstep(9.0, 13.0, length(p - vec2(${f(YALA.sithulpawwa[0])}, ${f(YALA.sithulpawwa[1])})));
+    m *= smoothstep(10.0, 14.0, length(p - vec2(${f(YALA.swami[0])}, ${f(YALA.swami[1])})));
+  } else if (uZone > 12.5) {
     ${villageMaskGlsl(ZoneId.Kandy)}
     m *= 1.0 - smoothstep(170.0, 230.0, p.x) * (1.0 - smoothstep(-160.0, -120.0, p.y)) * 0.85;
     m *= smoothstep(1.0, 1.15, length(vec2((p.x - ${f(KANDY.lake[0])}) / ${f(KANDY.lakeA)}, (p.y - ${f(KANDY.lake[1])}) / ${f(KANDY.lakeB)})));

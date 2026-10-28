@@ -133,7 +133,7 @@
     "description": "Complete the story",
     "hidden": false,
     "stat": "STAT_CHAPTER",
-    "goal": 53
+    "goal": 57
   },
   {
     "apiName": "ARTISAN",

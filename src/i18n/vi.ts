@@ -36,6 +36,7 @@ export const VI: Record<string, string> = {
   'Bagan': 'Bagan',
   'Ravana’s Kingdom': 'Vương quốc Ravana',
   'The Hill Country': 'Vùng Đồi Núi',
+  'The Southern Shore': 'Bờ Biển Phương Nam',
   'Entered': 'Đã vào',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': 'Tối đa 4 cung thủ. Chủ phòng điều khiển Dạ Xoa; nếu họ rời đi, người chơi khác sẽ tiếp quản liền mạch.',
@@ -999,6 +1000,9 @@ export const VI: Record<string, string> = {
   'Finisher of the Scroll': 'Người hoàn tất cuộn tranh',
   'Keeper of the Lantern Road': 'Người Giữ Con Đường Đèn Lồng',
   'Sunrise on Sri Pada': 'Bình minh trên Sri Pada',
+  'Keeper of the Southern Shore': 'Người Giữ Bờ Biển Phương Nam',
+  'Deep water — crouch to dive, jump to come up': 'Nước sâu — cúi người để lặn, nhảy để nổi lên',
+  'The wreck off Trincomalee': 'Xác tàu ngoài khơi Trincomalee',
   'An ink seal is hidden nearby': 'Có một ấn mực giấu gần đây',
   'INK SEAL FOUND': 'ĐÃ TÌM THẤY ẤN MỰC',
   'seals': 'ấn',

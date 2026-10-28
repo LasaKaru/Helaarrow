@@ -53,6 +53,7 @@ export const THEMES: Record<ZoneId, Theme> = {
   [ZoneId.Bagan]: { ...GREEN, ruin: 3, wayshrine: 4, field: 4, grove: 4 },
   [ZoneId.Lankapura]: { ...GREEN, grove: 7, field: 4, wayshrine: 3, ruin: 2 },
   [ZoneId.Kandy]: { ...GREEN, grove: 6, field: 5, farmstead: 4, wayshrine: 3 },
+  [ZoneId.Yala]: { grove: 3, meadow: 2, field: 2, farmstead: 2, ruin: 3, outcrop: 6, camp: 2, stones: 3, wayshrine: 2, well: 2, logs: 1 },
 };
 
 export interface PlanInput {

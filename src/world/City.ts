@@ -93,6 +93,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     return { ...base, wall: t(0xd8b48a, 0.18), wall2: t(0xe6c8a0, 0.16), wall3: t(0xc8a078, 0.2), trim: t(0x2a8a9a, 0.06), roof: t(0xc8a078, 0.2), roof2: t(0x2a6aa8, 0.06),
       cityWall: t(0xb8946a, 0.25), cloth: t(0xa8323a, 0.08), cloth2: t(0x2a3a7a, 0.08), timber: t(0x5a3a22, 0.05) };
   }
+  if (style === 'ruhuna') {
+    // Mahagama: ochre and whitewashed walls, terracotta roofs, sea-blue doors and batik cloth.
+    return { ...base, wall: t(0xf2e6cc, 0.12), wall2: t(0xe8c890, 0.14), wall3: t(0xf6f0e2, 0.12), trim: t(0x2a5a8a, 0.06), roof: t(0xb4562e, 0.15), roof2: t(0x9a4a28, 0.15),
+      cityWall: t(0xd8c4a0, 0.25), cloth: t(0x2a5a8a, 0.08), cloth2: t(0xe8a02a, 0.08), timber: t(0x5a3a22, 0.05) };
+  }
   if (style === 'kandyan') {
     // Senkadagala: lime-white walls on stone plinths, dark timber, steep double roofs of brown clay tiles, red and saffron cloth.
     return { ...base, wall: t(0xf6f2e8, 0.12), wall2: t(0xece2cc, 0.14), wall3: t(0xf0e6d4, 0.14), trim: t(0x5a3a22, 0.06), roof: t(0x8a4a2a, 0.15), roof2: t(0x6a3a22, 0.15),
@@ -161,7 +166,9 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const hela = def0.style === 'hela';
   // Senkadagala (Act XI) is Kandy's old name: the Sinhala plan again, in Kandyan white, timber and brown tile.
   const kandyan = def0.style === 'kandyan';
-  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan ? { ...def0, style: 'sinhala' } : def0;
+  // Mahagama (Act XII), the old capital of Ruhuna in the south: the Sinhala plan in ochre, whitewash and terracotta.
+  const ruhuna = def0.style === 'ruhuna';
+  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : def0;
   const r = rng(def.key.length * 977 + Math.round(def.x * 13 + def.z * 7));
   const cx = def.x, cz = def.z;
   const R = def.r;
@@ -593,7 +600,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       B.add(hipRoof(4.2, 4.2, 2.6, 0.8), m.roof2, x, top + 2.8, z, 0, yaw, 0);
       if (hela) peacock(B, m.roof2, k.mats.gold, x, top + 5.3, z, yaw, 1.3);
       else B.add(new THREE.ConeGeometry(0.25, 1.4, 6), k.mats.gold, x, top + 6, z);
-      summit(hela ? 'The Peacock Tower' : kandyan ? 'The Octagon Tower' : 'Ratnaprasada Tower', x, z, sizes[sizes.length - 1] / 2, top);
+      summit(hela ? 'The Peacock Tower' : kandyan ? 'The Octagon Tower' : ruhuna ? 'The Lighthouse Tower' : 'Ratnaprasada Tower', x, z, sizes[sizes.length - 1] / 2, top);
     } else if (def.style === 'baronial') {
       // Dunmarrow Keep: a granite tower house with corner bartizans and a parapet walk.
       box(m.wall3, x, y + 13, z, 9, 26, 9);
@@ -631,7 +638,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
+    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -1037,6 +1044,7 @@ function houseName(style: CityStyle, i: number): string {
     dzong: ['the Thangka Painter’s', 'the Incense Maker’s', 'the Silversmith’s', 'the Bow Maker’s', 'the Paper Maker’s', 'the Healer’s House'],
     khmer: ['the Silk Weaver’s', 'the Palm-Sugar Boiler’s', 'the Bronze Caster’s', 'the Rice Merchant’s', 'the Healer’s House', 'the Mask Carver’s'],
     oasis: ['the Carpet Weaver’s', 'the Spice Seller’s', 'the Paper Mill', 'the Silk Dyer’s', 'the Coppersmith’s', 'the Bread Oven'],
+    ruhuna: ['the Net Mender’s', 'the Curd Potter’s', 'the Batik Dyer’s', 'the Toddy Tapper’s', 'the Salt Raker’s', 'the Boat Builder’s House'],
     kandyan: ['the Brass Worker’s', 'the Mask Carver’s', 'the Drum Maker’s', 'the Lacquer Worker’s', 'the Tea Merchant’s', 'the Dance Master’s House'],
     hela: ['the Physician’s House', 'the Veena Maker’s', 'the Gem Cutter’s', 'the Mask Carver’s', 'the Ola-Leaf Scribe’s', 'the Spice Grinder’s'],
     sinhala: ['the Gem Cutter’s', 'the Ola-Leaf Library', 'the Drum Maker’s', 'the Ayurveda House', 'the Brass Lamp Smith’s', 'the Lacquer Worker’s'],

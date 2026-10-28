@@ -36,6 +36,7 @@ export const ZH_CN: Record<string, string> = {
   'Bagan': '蒲甘',
   'Ravana’s Kingdom': '罗波那王国',
   'The Hill Country': '山地之乡',
+  'The Southern Shore': '南方海岸',
   'Entered': '进入：',
   // Co-op
   'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.': '最多 4 名弓手。由房主运算夜叉；房主离开时，其他玩家会无缝接管。',
@@ -999,6 +1000,9 @@ export const ZH_CN: Record<string, string> = {
   'Finisher of the Scroll': '画卷终结者',
   'Keeper of the Lantern Road': '灯笼之路的守护者',
   'Sunrise on Sri Pada': '斯里帕达的日出',
+  'Keeper of the Southern Shore': '南方海岸的守护者',
+  'Deep water — crouch to dive, jump to come up': '深水区——下蹲潜水，跳跃上浮',
+  'The wreck off Trincomalee': '亭可马里外的沉船',
   'An ink seal is hidden nearby': '附近藏着一枚墨印',
   'INK SEAL FOUND': '发现墨印',
   'seals': '枚墨印',

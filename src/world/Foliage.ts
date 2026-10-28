@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -259,6 +259,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'palm', count: 160, canopy: 0x3a6a2a, trunk: 0x7a6248, where: (x, z) => lankapuraDry(x, z) && x > -170, scale: [0.9, 1.4] },
     { species: 'bush', count: 340, canopy: 0x4a6a2a, where: lankapuraDry, scale: [0.5, 1.2] },
   ],
+  [ZoneId.Yala]: [
+    // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
+    { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 120, canopy: 0x5a6a2a, trunk: 0x5a4a3a, where: yalaDry, scale: [0.8, 1.3] },
+    { species: 'banyan', count: 24, canopy: 0x4a6a2a, trunk: 0x6a5a48, where: yalaDry, scale: [0.9, 1.3] },
+    { species: 'palm', count: 140, canopy: 0x4a7a32, trunk: 0x7a6248, where: (x, z) => { const d = x - yalaCoastX(z); return d > -40 && d < -6 && yalaDry(x, z); }, scale: [0.9, 1.4] },
+  ],
   [ZoneId.Kandy]: [
     // Wet hill forest and silver oaks shading the tea, tall palms round the lake, scrub up Sri Pada's flanks.
     { species: 'broadleaf', count: 200, canopy: 0x2f5a2a, trunk: 0x4a3a2a, where: kandyDry, scale: [0.9, 1.5], maxRadius: PLAY_RADIUS + 40 },
@@ -321,6 +328,15 @@ function lankapuraDry(x: number, z: number): boolean {
   if (terrainHeight(x, z) < L.waterLevel + 1.5) return false;
   if (x < L.cliffX + 4 && x > L.cliffX - 24) return false;
   for (const [cx, cz, r] of [[...L.palace, 34], [...L.weragantota, 40], [...L.kanniya, 22], [...L.ussangoda, 50], [...L.field, 40], [...L.cave, 26], [...L.pool, 22]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+function yalaDry(x: number, z: number): boolean {
+  const Y = YALA;
+  if (x > yalaCoastX(z) - 6) return false;
+  for (const [wx, wz, wr] of Y.waterholes) if (Math.hypot(x - wx, z - wz) < wr * 1.5) return false;
+  for (const [cx, cz, r] of [[...Y.sithulpawwa, 40], [...Y.elephantRock, 16], [...Y.leopardRocks, 18], [...Y.lodge, 22], [...Y.field, 44], [...Y.swami, 48]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
   return true;
 }
 

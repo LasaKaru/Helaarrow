@@ -47,6 +47,8 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   // Peacocks everywhere in the king's land, monkeys at the falls, egrets on the river, an elephant herd in the north and a leopard in the highlands.
   [ZoneId.Lankapura]: [['peacock', 180, 120, 6], ['peacock', -100, 60, 4], ['monkey', -150, 60, 6], ['egret', -150, -100, 6], ['elephant', 160, 260, 3], ['deer', 260, 0, 5], ['leopard', -320, 100, 1], ['eagle', 0, 0, 4]],
   // Egrets on the lake, monkeys in the temple trees, deer and a leopard in the tea hills, eagles over Sri Pada.
+  // Yala: leopards on the rocks and in the scrub, elephant herds at the waterholes, spotted deer, peafowl, egrets on the shore.
+  [ZoneId.Yala]: [['leopard', -140, -110, 2], ['leopard', -60, 150, 1], ['leopard', -220, 120, 1], ['leopard', 40, 220, 1], ['elephant', -40, -10, 4], ['elephant', 90, 80, 3], ['elephant', -150, 190, 3], ['deer', -100, 0, 6], ['deer', 20, 120, 5], ['peacock', -20, -60, 4], ['peacock', -180, 20, 3], ['egret', 160, -100, 6], ['egret', 170, 120, 5], ['monkey', -200, 70, 5], ['eagle', 0, 0, 4]],
   [ZoneId.Kandy]: [['egret', 40, 20, 8], ['monkey', 60, 110, 6], ['peacock', -200, -60, 4], ['deer', 260, 120, 5], ['leopard', 300, -40, 1], ['elephant', -60, -120, 2], ['eagle', -130, 250, 4]],
   [ZoneId.Margin]: [['egret', 0, 40, 8], ['egret', 150, 150, 6], ['deer', -60, -80, 4], ['eagle', 0, 0, 5]],
   [ZoneId.Joseon]: [['deer', 120, 80, 6], ['deer', -160, 200, 4], ['egret', -95, -80, 6], ['egret', -80, 150, 4], ['leopard', 330, 0, 1], ['eagle', 0, 0, 3]],

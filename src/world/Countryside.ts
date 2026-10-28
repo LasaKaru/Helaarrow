@@ -55,6 +55,7 @@ const GROVES: Record<ZoneId, [Species, number, number][]> = {
   [ZoneId.Bagan]: [['palm', 0x3a5a2a, 0x6a5a44], ['banyan', 0x4a6a2a, 0x5a4a3a], ['broadleaf', 0x6a7a3a, 0x5a4a3a]],
   [ZoneId.Lankapura]: [['broadleaf', 0x2a5a2a, 0x4a3a2a], ['banyan', 0x2f6a34, 0x7a6a58], ['palm', 0x3a6a2a, 0x7a6248]],
   [ZoneId.Kandy]: [['broadleaf', 0x2f5a2a, 0x4a3a2a], ['silverOak', 0x5f8a58, 0x8a7a68], ['palm', 0x3f7a3a, 0x7a6248]],
+  [ZoneId.Yala]: [['broadleaf', 0x5a6a2a, 0x5a4a3a], ['banyan', 0x4a6a2a, 0x6a5a48], ['palm', 0x4a7a32, 0x7a6248]],
 };
 /** Fruit-tree canopies (orchards) and wildflower colours (meadows). */
 const FRUIT = [0x6a8a3a, 0x7a9a4a, 0x5a7a32];
@@ -405,7 +406,7 @@ const BUILDERS: Partial<Record<Feature['kind'], (b: Builder, f: Feature) => void
     box(b, k.mats.stone, x, y + 0.25, z, 2.2, 0.7, 2.2, f.yaw, true);
     const top = y + 0.6;
     switch (b.zone) {
-      case ZoneId.Lanka: case ZoneId.Anuradhapura: case ZoneId.Lankapura: case ZoneId.Kandy:
+      case ZoneId.Lanka: case ZoneId.Anuradhapura: case ZoneId.Lankapura: case ZoneId.Kandy: case ZoneId.Yala:
         dagoba(0.8).forEach((g, i) => B.add(g, i === 3 ? k.mats.gold : k.mats.white, x, top, z));
         break;
       case ZoneId.Himalaya:

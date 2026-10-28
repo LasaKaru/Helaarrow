@@ -52,7 +52,7 @@ export const MIST_SIGHT = 26;
 /** Snowfall sight radius. */
 export const SNOW_SIGHT = 40;
 
-/** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands, Yamato Province, Joseon Valley, Kingdom of Anuradhapura, The Silk Road, Angkor Jungle, The High Himalaya, The Margin, Bagan, Ravana’s Kingdom, The Hill Country. */
+/** Per-zone weights: Meadows, Lanka Highlands, World Wonders, Northern Highlands, Yamato Province, Joseon Valley, Kingdom of Anuradhapura, The Silk Road, Angkor Jungle, The High Himalaya, The Margin, Bagan, Ravana’s Kingdom, The Hill Country, The Southern Shore. */
 const TABLES: [WeatherKind, number][][] = [
   [['clear', 0.45], ['rain', 0.25], ['mist', 0.2], ['storm', 0.1]],
   [['clear', 0.3], ['rain', 0.3], ['mist', 0.25], ['storm', 0.15]],
@@ -78,6 +78,8 @@ const TABLES: [WeatherKind, number][][] = [
   [['clear', 0.35], ['rain', 0.3], ['mist', 0.25], ['storm', 0.1]],
   // The Hill Country: cool mornings of mist in the tea, afternoon showers, the odd monsoon storm.
   [['clear', 0.35], ['mist', 0.35], ['rain', 0.22], ['storm', 0.08]],
+  // The Southern Shore: the dry zone — blazing clear days, red dust on the park tracks, and the monsoon squalls off the sea.
+  [['clear', 0.55], ['dust', 0.2], ['rain', 0.15], ['storm', 0.1]],
 ];
 
 function hash01(a: number, b: number): number {

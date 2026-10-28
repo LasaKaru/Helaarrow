@@ -32,6 +32,8 @@ export class Hud {
   private readonly healthGhost: HTMLDivElement;
   private readonly stamina: HTMLDivElement;
   private readonly staminaWrap: HTMLDivElement;
+  private readonly breath: HTMLDivElement;
+  private readonly breathWrap: HTMLDivElement;
   private readonly inkBar: HTMLDivElement;
   private readonly kills: HTMLDivElement;
   private readonly team: HTMLDivElement;
@@ -99,12 +101,15 @@ export class Hud {
     this.stamina = h('div', { class: 'bar-fill stamina' });
     this.staminaWrap = h('div', { class: 'bar thin' }, this.stamina);
     this.inkBar = h('div', { class: 'bar-fill ink' });
+    this.breath = h('div', { class: 'bar-fill breath' });
+    this.breathWrap = h('div', { class: 'bar thin faded' }, this.breath);
     this.levelFill = h('div', { class: 'lvl-fill' });
     this.levelText = h('span', { class: 'lvl-text' });
     this.root.append(h('div', { class: 'hud-tl' },
       h('div', { class: 'bar health' }, this.healthGhost, this.health),
       this.staminaWrap,
       h('div', { class: 'bar thin inkwrap' }, this.inkBar),
+      this.breathWrap,
       this.shards,
       h('div', { class: 'lvl' }, this.levelText, h('div', { class: 'lvl-bar' }, this.levelFill)),
     ));
@@ -186,6 +191,13 @@ export class Hud {
       s.classList.toggle('active', i === inkId);
       s.classList.toggle('empty', ink < INKS[i].cost);
     });
+  }
+
+  /** Breath while diving (I14): shown under the water and while it refills, red when it runs low. */
+  setBreath(pct: number, under: boolean): void {
+    this.breath.style.width = `${pct}%`;
+    this.breath.classList.toggle('low', pct < 25);
+    this.breathWrap.classList.toggle('faded', !under && pct >= 99.5);
   }
 
   setKills(n: number, label: string): void {

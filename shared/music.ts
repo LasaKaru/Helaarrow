@@ -50,6 +50,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Ravanahatha', root: 146.83, scale: [0, 1, 4, 5, 7, 8, 11] },
   // The Hill Country: the Kandyan geta bera and the temple's hevisi drums under a bright, rising pentatonic.
   { name: 'Hevisi', root: 155.56, scale: [0, 2, 4, 7, 9] },
+  // The Southern Shore: the fishermen's baila on a rabana frame drum, bright major with a flat seventh, over the surf.
+  { name: 'Rabana and surf', root: 130.81, scale: [0, 2, 4, 5, 7, 9, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -77,6 +79,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   // Alakamandawa: geta bera drums and a horanewa leading a royal procession.
   hela: { name: 'Geta bera procession', root: 130.81, scale: [0, 2, 4, 5, 7, 9] },
   // Senkadagala: a Kandyan ves dance, drums and the thammattama.
+  // Mahagama: the low-country dance of the south and its yak bera drums.
+  ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },
   // Dzongkhar: a dranyen lute dance.

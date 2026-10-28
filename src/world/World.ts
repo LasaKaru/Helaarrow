@@ -28,6 +28,7 @@ import { buildHimalaya } from './zones/himalaya';
 import { buildBagan } from './zones/bagan';
 import { buildLankapura } from './zones/lankapura';
 import { buildKandy } from './zones/kandy';
+import { buildYala } from './zones/yala';
 import { buildMargin } from './zones/margin';
 import { buildYamatoExtras } from './zones/yamato2';
 import { buildJoseonExtras } from './zones/joseon2';
@@ -97,6 +98,7 @@ export class World {
     else if (zone.id === ZoneId.Bagan) buildBagan(this.kit);
     else if (zone.id === ZoneId.Lankapura) buildLankapura(this.kit);
     else if (zone.id === ZoneId.Kandy) buildKandy(this.kit);
+    else if (zone.id === ZoneId.Yala) buildYala(this.kit);
     else if (zone.id === ZoneId.Margin) buildMargin(this.kit);
     else buildMeadows(this.kit);
     // Archery ranges (F12).
@@ -247,7 +249,8 @@ export class World {
     const w = this.zone.water;
     if (!w) return;
     const geo = new THREE.PlaneGeometry(w.x1 - w.x0, w.z1 - w.z0, 1, 1).rotateX(-Math.PI / 2);
-    const mat = this.palette.blend(toonUnique(0x5f8fb4), 0x5f8fb4, 'paper', 0.25);
+    // Double-sided, so a diver looking up sees the surface (I14).
+    const mat = this.palette.blend(toonUnique(0x5f8fb4, { side: THREE.DoubleSide }), 0x5f8fb4, 'paper', 0.25);
     mat.transparent = true;
     mat.opacity = 0.86;
     this.roadMats.push(mat);

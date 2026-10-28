@@ -20,6 +20,8 @@ const SEASON = {
   snowSky: new THREE.Color(0xb8c0c6),
 };
 /** Pencil-sketch targets for the Margin. */
+/** Under the sea (I14): teal water closing in, the sky gone to a deep blue above the surface. */
+const UNDERWATER = { fog: new THREE.Color(0x3f8f9a), deep: new THREE.Color(0x1f5a72), paper: new THREE.Color(0x9fd0d0) };
 const SKETCH = { paper: new THREE.Color(0xf8f6f0), pencil: new THREE.Color(0x9a9894), lead: new THREE.Color(0x4a4a48) };
 const SCALAR_KEYS = ['sunOpacity', 'fogNear', 'fogFar', 'lineStrength', 'grain', 'vignette', 'hatch', 'saturation', 'light'] as const;
 type PaletteScalar = (typeof SCALAR_KEYS)[number];
@@ -81,6 +83,8 @@ export class Palette {
   spring = 0;
   /** 0..1: how far toward a bare pencil sketch the world has faded (the Margin of the scroll). */
   sketch = 0;
+  /** 0..1: how far under the water the camera is (I14 diving). */
+  underwater = 0;
   /** Live weather blend, layered after the night tint. */
   weather: WeatherMix = { rain: 0, mist: 0, dust: 0, dark: 0, wind: 0, snow: 0 };
   /** Transition progress for the post-process ink wave (0..1, 1 = idle). */
@@ -245,6 +249,18 @@ export class Palette {
       c.paper.lerp(WX.dustSky, w.dust * 0.2);
       sc.saturation *= 1 - 0.2 * w.dust;
       sc.grain *= 1 + 0.8 * w.dust;
+    }
+    // Under the water: the fog closes in, teal, and the sky above turns deep blue.
+    const uw = this.underwater;
+    if (uw > 0.001) {
+      c.fog.lerp(UNDERWATER.fog, uw);
+      c.skyTop.lerp(UNDERWATER.deep, uw);
+      c.skyBottom.lerp(UNDERWATER.fog, uw);
+      c.paper.lerp(UNDERWATER.paper, uw * 0.45);
+      sc.fogNear += (1 - sc.fogNear) * uw;
+      sc.fogFar += (55 - sc.fogFar) * uw;
+      sc.sunOpacity *= 1 - uw;
+      sc.light *= 1 - 0.18 * uw;
     }
     // The Margin: colour drains out, the ink lines thicken and the hatching grows, until only pencil is left.
     const sk = this.sketch;
