@@ -1039,7 +1039,7 @@ export class Menu {
         h('h3', {}, h('span', { text: `Version ${e.version}` }), h('small', { text: ` · ${e.date}` })),
         h('p', { class: 'lead', text: e.title }),
         h('ul', {}, ...e.items.map((item) => h('li', { text: item }))))),
-      h('div', { class: 'stack row-end' }, this.button(updated ? 'Play' : 'Back', () => this.show(back), updated ? 'primary' : '')));
+      h('div', { class: 'stack row-end' }, this.button(updated ? 'Play' : '‹ Back', () => this.show(back), updated ? 'primary' : '')));
   }
 
   /** The updater's status changed (I2): refresh what is on screen without rebuilding it. */

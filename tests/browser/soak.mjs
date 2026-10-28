@@ -18,7 +18,9 @@
  *  - no page errors, no paused systems, no recovery screen.
  *
  * Usage: npm run test:soak              (SOAK_MINUTES=60 by default;
- *        REPORT=dir writes soak.json and soak.md there)
+ *        REPORT=dir writes soak.json and soak.md there;
+ *        SOAK_LANDS=12,13,14 visits only those lands, with Bone Meadows
+ *        kept as the land it returns to)
  */
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -173,7 +175,9 @@ try {
   }, Number(process.env.SOAK_SPEED || 4));
 
   await page.evaluate(() => window.__soak.start());
-  const landIds = await page.evaluate(async () => Object.keys((await import('/shared/zones.ts')).ZONES).map(Number).sort((a, b) => a - b));
+  const allLands = await page.evaluate(async () => Object.keys((await import('/shared/zones.ts')).ZONES).map(Number).sort((a, b) => a - b));
+  const only = process.env.SOAK_LANDS ? process.env.SOAK_LANDS.split(',').map(Number) : null;
+  const landIds = only ? allLands.filter((z) => z === allLands[0] || only.includes(z)) : allLands;
   const plan = ['fight', 'roam', 'menus', 'travel', 'fight', 'photo', 'crow', 'roam', 'travel', 'saveLoad'];
   const t0 = Date.now();
   const end = t0 + minutes * 60_000;
@@ -219,10 +223,13 @@ try {
     v.textures = Math.max(v.textures, s.textures);
   }
   if (visits.length >= 2) {
-    const first = visits[0], worst = visits.slice(1).reduce((a, b) => (b.geometries > a.geometries ? b : a));
+    const first = visits[0], later = visits.slice(1);
+    const worst = { geometries: Math.max(...later.map((v) => v.geometries)), textures: Math.max(...later.map((v) => v.textures)) };
     const geoUp = (worst.geometries - first.geometries) / Math.max(1, first.geometries);
+    // A texture another land makes once and keeps for its revisits (the Ravana Falls water) is not a leak:
+    // with only ~10 textures alive, one such cache would read as +10 %, so a couple are allowed.
     const texUp = (worst.textures - first.textures) / Math.max(1, first.textures);
-    geoUp < 0.1 && texUp < 0.1 ? ok(`${visits.length} visits to Bone Meadows: peak geometries ${first.geometries} → ${worst.geometries}, textures ${first.textures} → ${worst.textures}`)
+    geoUp < 0.1 && (texUp < 0.1 || worst.textures - first.textures <= 2) ? ok(`${visits.length} visits to Bone Meadows: peak geometries ${first.geometries} → ${worst.geometries}, textures ${first.textures} → ${worst.textures}`)
       : fail(`GPU objects left behind after ${visits.length} visits to Bone Meadows: geometries ${first.geometries} → ${worst.geometries} (+${Math.round(geoUp * 100)} %), textures ${first.textures} → ${worst.textures}`);
   } else console.log(`  (only ${visits.length} visit to Bone Meadows: run longer to compare visits)`);
   const q = Math.max(1, Math.floor(warm.length / 4));

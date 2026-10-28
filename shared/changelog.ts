@@ -14,6 +14,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.8.0',
+    date: '2026-10-28',
+    title: 'Three new acts, from Ravana’s Kingdom to the reefs of the south',
+    items: [
+      'The story is now 57 levels: Acts X, XI and XII, each with a new land, fifteen missions and a Warden',
+      'Ravana’s Kingdom: Ravana Falls, the cave in the cliff, and the Dandu Monara, a peacock chariot you can fly',
+      'The Hill Country: Kandy and the Temple of the Tooth, the full Esala Perahera round the lake, and Sri Pada by lantern light to the sunrise',
+      'The Southern Shore: a jeep safari in Yala with leopards and elephants, the salt pans, and Swami Rock over the surf',
+      'Diving: crouch in deep water to swim down to the coral garden and the Trincomalee wreck, and watch your breath',
+      'Better light and water: sun shafts, soft shadows and reflections (Settings › Graphics › Light effects)',
+      'Thicker grass that parts as you walk through it, and more detail on the ground',
+    ],
+  },
+  {
     version: '0.7.0',
     date: '2026-10-27',
     title: 'Levels, a fuller world and a safer game',

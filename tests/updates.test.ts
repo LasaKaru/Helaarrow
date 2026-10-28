@@ -48,7 +48,8 @@ describe("What's new (I2)", () => {
     const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
     expect(whatsNewOnStart(store, '0.6.0')).toEqual([]);
     expect(whatsNewOnStart(store, '0.6.0')).toEqual([]);
-    expect(whatsNewOnStart(store, CHANGELOG[0].version).map((e) => e.version)).toEqual([CHANGELOG[0].version]);
+    // Every entry since the last version played, newest first.
+    expect(whatsNewOnStart(store, CHANGELOG[0].version).map((e) => e.version)).toEqual(CHANGELOG.filter((e) => compareVersions(e.version, '0.6.0') > 0).map((e) => e.version));
     expect(whatsNewOnStart({ getItem: () => { throw new Error('blocked'); }, setItem: () => {} }, '1.0.0')).toEqual([]);
   });
 
