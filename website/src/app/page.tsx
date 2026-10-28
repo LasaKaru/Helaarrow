@@ -80,11 +80,42 @@ export default function HomePage() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [galleryPage, setGalleryPage] = useState(1);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [mounted, setMounted] = useState(false);
   const animRef = useRef<(HTMLElement | null)[]>([]);
 
   const GALLERY_PER_PAGE = 12;
   const totalPages = Math.ceil(SCREENSHOTS.length / GALLERY_PER_PAGE);
   const paginatedScreenshots = SCREENSHOTS.slice(0, galleryPage * GALLERY_PER_PAGE);
+
+  /* ── Theme synchronisation ── */
+  useEffect(() => {
+    setMounted(true);
+    try {
+      const current = document.documentElement.getAttribute("data-theme") as "dark" | "light" | null;
+      if (current === "light" || current === "dark") {
+        setTheme(current);
+      } else {
+        const saved = (localStorage.getItem("helarrow_theme") as "dark" | "light") || "dark";
+        setTheme(saved);
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const current = (document.documentElement.getAttribute("data-theme") as "dark" | "light") || theme;
+    const next = current === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem("helarrow_theme", next);
+    } catch {
+      /* ignore */
+    }
+    document.documentElement.setAttribute("data-theme", next);
+  };
 
   /* ── Scroll listener ── */
   useEffect(() => {
@@ -119,8 +150,15 @@ export default function HomePage() {
       {/* ═══ NAVIGATION ═══ */}
       <nav className={`nav${scrolled ? " scrolled" : ""}`} id="nav">
         <div className="nav-inner">
-          <a href="#" className="nav-logo">
-            <Image src="/brand/helao2-light.webp" alt="HelaO2" width={120} height={36} priority />
+          <a href="#" className="nav-logo" aria-label="HelaO2 Home">
+            <Image
+              src={mounted && theme === "light" ? "/brand/helao2.webp" : "/brand/helao2-light.webp"}
+              alt="HelaO2 Logo"
+              width={120}
+              height={36}
+              style={{ height: "auto" }}
+              priority
+            />
           </a>
           <div className="nav-links">
             <a href="#features" className="nav-link">Features</a>
@@ -128,17 +166,77 @@ export default function HomePage() {
             <a href="#zones" className="nav-link">World</a>
             <a href="#platforms" className="nav-link">Platforms</a>
             <a href="#support" className="nav-link">Support</a>
+
+            {/* Dark / Light Mode Toggle Button */}
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${mounted && theme === "light" ? "dark" : "light"} mode`}
+              title={`Switch to ${mounted && theme === "light" ? "dark" : "light"} mode`}
+            >
+              {mounted && theme === "light" ? (
+                /* Moon Icon */
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              ) : (
+                /* Sun Icon */
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="5" />
+                  <line x1="12" y1="1" x2="12" y2="3" />
+                  <line x1="12" y1="21" x2="12" y2="23" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1" y1="12" x2="3" y2="12" />
+                  <line x1="21" y1="12" x2="23" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </svg>
+              )}
+            </button>
+
             <a href="#platforms" className="btn btn-primary nav-cta">Play Now</a>
           </div>
-          <button
-            className="nav-burger"
-            onClick={() => setMobileMenu(!mobileMenu)}
-            aria-label="Toggle menu"
-          >
-            <span style={mobileMenu ? { transform: "rotate(45deg) translate(5px,5px)" } : {}} />
-            <span style={mobileMenu ? { opacity: 0 } : {}} />
-            <span style={mobileMenu ? { transform: "rotate(-45deg) translate(5px,-5px)" } : {}} />
-          </button>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+            {/* Quick theme toggle for mobile viewports next to burger */}
+            <button
+              type="button"
+              className="theme-toggle nav-mobile-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${mounted && theme === "light" ? "dark" : "light"} mode`}
+              title={`Switch to ${mounted && theme === "light" ? "dark" : "light"} mode`}
+            >
+              {mounted && theme === "light" ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="5" />
+                  <line x1="12" y1="1" x2="12" y2="3" />
+                  <line x1="12" y1="21" x2="12" y2="23" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1" y1="12" x2="3" y2="12" />
+                  <line x1="21" y1="12" x2="23" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              className="nav-burger"
+              onClick={() => setMobileMenu(!mobileMenu)}
+              aria-label="Toggle menu"
+            >
+              <span style={mobileMenu ? { transform: "rotate(45deg) translate(5px,5px)" } : {}} />
+              <span style={mobileMenu ? { opacity: 0 } : {}} />
+              <span style={mobileMenu ? { transform: "rotate(-45deg) translate(5px,-5px)" } : {}} />
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -149,6 +247,15 @@ export default function HomePage() {
         <a href="#zones" onClick={() => setMobileMenu(false)}>World</a>
         <a href="#platforms" onClick={() => setMobileMenu(false)}>Platforms</a>
         <a href="#support" onClick={() => setMobileMenu(false)}>Support</a>
+        <button
+          type="button"
+          className="theme-toggle-mobile"
+          onClick={() => {
+            toggleTheme();
+          }}
+        >
+          {theme === "dark" ? "☀️ Switch to Light Mode" : "🌙 Switch to Dark Mode"}
+        </button>
         <a href="#platforms" className="btn btn-primary" onClick={() => setMobileMenu(false)}>Play Now</a>
       </div>
 
@@ -161,7 +268,6 @@ export default function HomePage() {
             fill
             style={{ objectFit: "cover" }}
             priority
-            quality={90}
           />
         </div>
         <div className="hero-overlay" />
@@ -491,7 +597,13 @@ export default function HomePage() {
         <div className="container">
           <div className="footer-inner">
             <div className="footer-brand">
-              <Image src="/brand/helao2-light.webp" alt="HelaO2" width={120} height={36} />
+              <Image
+                src={mounted && theme === "light" ? "/brand/helao2.webp" : "/brand/helao2-light.webp"}
+                alt="HelaO2"
+                width={120}
+                height={36}
+                style={{ height: "auto" }}
+              />
               <p>
                 HELARROW — a stylised ink-and-paper action-archery game by HelaO2. A Sri Lankan
                 registered solo game development company.

@@ -6,7 +6,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Permanent+Marker&display=swap');
 
 /* ---------- CSS Custom Properties ---------- */
-:root {
+:root,
+[data-theme="dark"] {
   /* Brand Colours */
   --paper-white: #EFEDE6;
   --ink-black: #111111;
@@ -20,11 +21,15 @@
   --bg-card: #121215;
   --bg-card-hover: #1A1A1F;
   --bg-section: #0E0E11;
+  --bg-nav: rgba(10, 10, 12, 0.8);
+  --bg-nav-scrolled: rgba(10, 10, 12, 0.94);
+  --bg-mobile-menu: rgba(10, 10, 12, 0.98);
   --text-primary: #EFEDE6;
   --text-secondary: #9B9A95;
   --text-muted: #5C5B58;
-  --border-subtle: rgba(239, 237, 230, 0.06);
+  --border-subtle: rgba(239, 237, 230, 0.08);
   --border-accent: rgba(224, 16, 47, 0.25);
+  --border-button: rgba(239, 237, 230, 0.2);
 
   /* Gradients */
   --gradient-vermilion: linear-gradient(135deg, #E0102F 0%, #B80D26 50%, #8A091D 100%);
@@ -58,6 +63,41 @@
   --z-nav: 100;
   --z-modal: 200;
   --z-toast: 300;
+}
+
+/* Light Theme (Parchment & Sumi-e Ink) */
+[data-theme="light"] {
+  --paper-white: #121110;
+  --ink-black: #F8F6F0;
+  --vermilion: #C80C26;
+  --royal-blue: #1630B8;
+  --saffron: #CFA40E;
+  --magenta: #C20E82;
+
+  --bg-dark: #F6F4ED;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F2EFE6;
+  --bg-section: #ECE8DC;
+  --bg-nav: rgba(246, 244, 237, 0.85);
+  --bg-nav-scrolled: rgba(246, 244, 237, 0.95);
+  --bg-mobile-menu: rgba(246, 244, 237, 0.98);
+  --text-primary: #151413;
+  --text-secondary: #4E4A42;
+  --text-muted: #7E796E;
+  --border-subtle: rgba(21, 20, 19, 0.1);
+  --border-accent: rgba(200, 12, 38, 0.3);
+  --border-button: rgba(21, 20, 19, 0.2);
+
+  --gradient-vermilion: linear-gradient(135deg, #C80C26 0%, #A80A20 50%, #7E0616 100%);
+  --gradient-dark: linear-gradient(180deg, #F6F4ED 0%, #ECE8DC 100%);
+  --gradient-hero: linear-gradient(180deg, transparent 0%, rgba(246, 244, 237, 0.65) 50%, #F6F4ED 100%);
+  --gradient-paper: linear-gradient(135deg, rgba(21, 20, 19, 0.03) 0%, transparent 100%);
+
+  --shadow-sm: 0 2px 8px rgba(30, 20, 10, 0.06);
+  --shadow-md: 0 4px 20px rgba(30, 20, 10, 0.09);
+  --shadow-lg: 0 8px 32px rgba(30, 20, 10, 0.12);
+  --shadow-glow-red: 0 0 24px rgba(200, 12, 38, 0.25);
+  --shadow-glow-blue: 0 0 24px rgba(22, 48, 184, 0.25);
 }
 
 /* ---------- Reset & Base ---------- */
@@ -299,7 +339,7 @@ h1, h2, h3, h4, h5, h6 { line-height: 1.1; }
 }
 
 .nav.scrolled {
-  background: rgba(10, 10, 12, 0.92);
+  background: var(--bg-nav-scrolled);
   border-bottom: 1px solid var(--border-subtle);
   padding: 0.6rem 0;
 }
@@ -366,6 +406,54 @@ h1, h2, h3, h4, h5, h6 { line-height: 1.1; }
 .nav-cta {
   font-size: 0.85rem;
   padding: 0.6rem 1.5rem;
+}
+
+/* Theme Toggle Button */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.theme-toggle:hover {
+  border-color: var(--vermilion);
+  transform: rotate(20deg) scale(1.08);
+  box-shadow: 0 0 16px rgba(224, 16, 47, 0.25);
+  color: var(--vermilion);
+}
+
+.theme-toggle svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+.theme-toggle-mobile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 100px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.nav-mobile-toggle {
+  display: none;
 }
 
 /* Mobile nav */
@@ -1067,13 +1155,14 @@ h1, h2, h3, h4, h5, h6 { line-height: 1.1; }
 @media (max-width: 768px) {
   .nav-links { display: none; }
   .nav-burger { display: flex; }
+  .nav-mobile-toggle { display: inline-flex; }
 
   .nav-mobile {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 105;
-    background: rgba(10, 10, 12, 0.98);
+    background: var(--bg-mobile-menu);
     backdrop-filter: blur(20px);
     flex-direction: column;
     align-items: center;

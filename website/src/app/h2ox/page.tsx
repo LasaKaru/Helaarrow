@@ -84,16 +84,38 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState("company");
   const [toast, setToast] = useState("");
   const [saving, setSaving] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [mounted, setMounted] = useState(false);
 
-  /* ── Load persisted settings ── */
+  /* ── Load persisted settings & theme ── */
   useEffect(() => {
+    setMounted(true);
     try {
       const saved = localStorage.getItem("helarrow_admin_settings");
       if (saved) setSettings(JSON.parse(saved));
       const session = sessionStorage.getItem("helarrow_admin_auth");
       if (session === "true") setAuthed(true);
+
+      const curTheme = document.documentElement.getAttribute("data-theme") as "dark" | "light" | null;
+      if (curTheme === "light" || curTheme === "dark") {
+        setTheme(curTheme);
+      } else {
+        const savedTheme = (localStorage.getItem("helarrow_theme") as "dark" | "light") || "dark";
+        setTheme(savedTheme);
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
     } catch { /* ignore */ }
   }, []);
+
+  const toggleTheme = () => {
+    const current = (document.documentElement.getAttribute("data-theme") as "dark" | "light") || theme;
+    const next = current === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem("helarrow_theme", next);
+    } catch { /* ignore */ }
+    document.documentElement.setAttribute("data-theme", next);
+  };
 
   /* ── Login handler ── */
   const handleLogin = useCallback((e: React.FormEvent) => {
@@ -141,11 +163,47 @@ export default function AdminPage() {
     sessionStorage.removeItem("helarrow_admin_auth");
   }, []);
 
+  /* ═══ SSR SAFE SHELL ═══ */
+  if (!mounted) {
+    return <div className="admin-page" style={{ minHeight: "100vh" }} />;
+  }
+
   /* ═══ LOGIN SCREEN ═══ */
   if (!authed) {
     return (
       <div className="admin-page">
-        <form className="admin-login" onSubmit={handleLogin}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: "420px", margin: "2rem auto 0" }}>
+          <a href="/" className="btn btn-secondary" style={{ fontSize: "0.85rem", padding: "0.4rem 0.8rem" }}>
+            ← Return to Website
+          </a>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            {theme === "dark" ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="5" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            )}
+          </button>
+        </div>
+
+        <form className="admin-login" onSubmit={handleLogin} style={{ marginTop: "2rem" }}>
           <div style={{ textAlign: "center", marginBottom: "2rem" }}>
             <div style={{ fontSize: "2.5rem", marginBottom: "0.5rem" }}>🔐</div>
             <h1>Admin Panel</h1>
@@ -229,7 +287,35 @@ export default function AdminPage() {
               Manage your website settings securely
             </p>
           </div>
-          <div style={{ display: "flex", gap: "0.8rem" }}>
+          <div style={{ display: "flex", gap: "0.8rem", alignItems: "center" }}>
+            <a href="/" className="btn btn-secondary" style={{ fontSize: "0.85rem", padding: "0.5rem 1rem" }}>
+              ← View Site
+            </a>
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              {theme === "dark" ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="5" />
+                  <line x1="12" y1="1" x2="12" y2="3" />
+                  <line x1="12" y1="21" x2="12" y2="23" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1" y1="12" x2="3" y2="12" />
+                  <line x1="21" y1="12" x2="23" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
+            </button>
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               {saving ? "Saving…" : "💾 Save All"}
             </button>
