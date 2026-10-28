@@ -1081,4 +1081,16 @@ export const ZH_CN: Record<string, string> = {
   'Guards! The seal commands you — seize them!': '卫兵！玉玺命令你们——拿下他们！',
   'THE LAST EDICT': '最后的诏令',
   'Then I decree the sky itself against you.': '那我便下令，让天空本身与你为敌。',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': '很久以前，赫拉的书记官用墨水绘出了世界。',
+  'Then the Yakshas woke — and the colour bled out of the land.': '后来夜叉苏醒——大地的色彩渐渐流失。',
+  'From the Lion Rock of Sigiriya…': '从锡吉里耶的狮子岩……',
+  '…to the Nine Arches of Ella, every banner fell red.': '……到埃拉的九拱桥，每一面旗帜都染成了红色。',
+  'Even the wonders of the far world fell silent.': '就连远方世界的奇观也陷入沉寂。',
+  'Across the eastern sea, the shrine lanterns guttered out…': '东海彼岸，神社的灯笼一盏盏熄灭……',
+  '…the jungle swallowed the temple-mountains…': '……丛林吞没了神庙之山……',
+  '…and in Ravana’s kingdom, something old stirred.': '……而在罗波那的王国，某种古老之物苏醒了。',
+  'They came for the last banner.': '它们为最后一面旗帜而来。',
+  'But one archer still carries the Blue Banner.': '但仍有一名弓手扛着蓝色旗帜。',
+  'Previously…': '前情提要……',
 };

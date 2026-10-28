@@ -1081,4 +1081,16 @@ export const VI: Record<string, string> = {
   'Guards! The seal commands you — seize them!': 'Lính canh! Ngự ấn ra lệnh — bắt lấy chúng!',
   'THE LAST EDICT': 'CHIẾU CHỈ CUỐI CÙNG',
   'Then I decree the sky itself against you.': 'Vậy thì ta ban chiếu cho chính bầu trời chống lại ngươi.',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'Từ rất lâu, các thư lại của Hela đã vẽ nên thế giới bằng mực.',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'Rồi các Dạ Xoa thức giấc — và sắc màu rỉ cạn khỏi đất đai.',
+  'From the Lion Rock of Sigiriya…': 'Từ Núi Đá Sư Tử Sigiriya…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…đến Cầu Chín Vòm Ella, mọi lá cờ đều hóa đỏ.',
+  'Even the wonders of the far world fell silent.': 'Ngay cả những kỳ quan nơi thế giới xa xôi cũng lặng im.',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'Bên kia biển đông, đèn lồng nơi đền thờ lụi tắt…',
+  '…the jungle swallowed the temple-mountains…': '…rừng rậm nuốt chửng những đền-núi…',
+  '…and in Ravana’s kingdom, something old stirred.': '…và trong vương quốc của Ravana, một thứ cổ xưa trỗi dậy.',
+  'They came for the last banner.': 'Chúng kéo đến vì lá cờ cuối cùng.',
+  'But one archer still carries the Blue Banner.': 'Nhưng một cung thủ vẫn còn giương Lá Cờ Xanh.',
+  'Previously…': 'Trước đó…',
 };

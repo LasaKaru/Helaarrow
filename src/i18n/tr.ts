@@ -1081,4 +1081,16 @@ export const TR: Record<string, string> = {
   'Guards! The seal commands you — seize them!': 'Muhafızlar! Mühür emrediyor — yakalayın onları!',
   'THE LAST EDICT': 'SON FERMAN',
   'Then I decree the sky itself against you.': 'O zaman gökyüzünün kendisini sana karşı buyuruyorum.',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'Uzun zaman önce Hela’nın kâtipleri dünyayı mürekkeple çizdi.',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'Sonra Yakshalar uyandı ve renk topraktan akıp gitti.',
+  'From the Lion Rock of Sigiriya…': 'Sigiriya’nın Aslan Kayası’ndan…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…Ella’nın Dokuz Kemeri’ne dek, her sancak kızıla döndü.',
+  'Even the wonders of the far world fell silent.': 'Uzak dünyanın harikaları bile sustu.',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'Doğu denizinin ötesinde tapınak fenerleri söndü…',
+  '…the jungle swallowed the temple-mountains…': '…orman dağ tapınaklarını yuttu…',
+  '…and in Ravana’s kingdom, something old stirred.': '…ve Ravana’nın krallığında kadim bir şey kıpırdandı.',
+  'They came for the last banner.': 'Son sancak için geldiler.',
+  'But one archer still carries the Blue Banner.': 'Ama bir okçu hâlâ Mavi Sancak’ı taşıyor.',
+  'Previously…': 'Daha önce…',
 };

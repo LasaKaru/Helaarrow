@@ -1081,4 +1081,16 @@ export const KO: Record<string, string> = {
   'Guards! The seal commands you — seize them!': '호위병들! 어보가 명한다 — 저들을 잡아라!',
   'THE LAST EDICT': '마지막 칙령',
   'Then I decree the sky itself against you.': '그렇다면 하늘 그 자체에 너를 치라 명하노라.',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': '오래전, 헬라의 서기들이 먹으로 세상을 그렸다.',
+  'Then the Yakshas woke — and the colour bled out of the land.': '그리고 야크샤가 깨어나자, 땅에서 색이 빠져나갔다.',
+  'From the Lion Rock of Sigiriya…': '시기리야의 사자 바위에서…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…엘라의 아홉 아치까지, 모든 깃발이 붉게 물들었다.',
+  'Even the wonders of the far world fell silent.': '먼 세상의 경이로움마저 침묵했다.',
+  'Across the eastern sea, the shrine lanterns guttered out…': '동쪽 바다 건너, 사당의 등불이 꺼져 갔다…',
+  '…the jungle swallowed the temple-mountains…': '…밀림이 산 같은 사원들을 삼켰고…',
+  '…and in Ravana’s kingdom, something old stirred.': '…그리고 라바나의 왕국에서, 오래된 무언가가 꿈틀거렸다.',
+  'They came for the last banner.': '그들은 마지막 깃발을 노리고 왔다.',
+  'But one archer still carries the Blue Banner.': '하지만 한 궁수가 아직 푸른 깃발을 지니고 있다.',
+  'Previously…': '지난 이야기…',
 };

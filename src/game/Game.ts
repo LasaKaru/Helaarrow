@@ -146,7 +146,7 @@ import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import type { Cue } from '../../shared/cinema';
 import { CHAPTERS, NEW_STORY, storyComplete, type Chapter, type Cutscene } from '../../shared/story';
-import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, flyoverScene, missionDoneScene, missionStartScene, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../../shared/scenes';
+import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, flyoverScene, missionDoneScene, missionStartScene, recapScene, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../../shared/scenes';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -2351,6 +2351,9 @@ export class Game implements GameContext {
       }
       this.player.kills = data.kills;
       this.ultCharge = data.ult;
+      // A save picks up where the story left off: recap it, and don't fly over the land the hero is already in.
+      this.recapPending = true;
+      this.flyoverZone = data.zone;
       this.waypoint = data.waypoint;
       this.hud.toast(restoredSlots.has(slot)
         ? `Slot ${slot + 1} was damaged — loaded its backup from the save before`
@@ -2765,6 +2768,8 @@ export class Game implements GameContext {
   private startGame(mode: GameMode, zone: ZoneId = this.zone.id, forceTutorial = false, slot: number | null = null, after?: () => void): void {
     // A different save: what it already had open needs no introduction (G28).
     this.featuresSeen = null;
+    this.recapPending = false;
+    this.flyoverZone = -1;
     // Yabusame races run on the Yamato track.
     if (mode === 'race') zone = ZoneId.Yamato;
     if (DEMO && !demoAllows(zone)) zone = ZoneId.Meadows;
@@ -3928,6 +3933,25 @@ export class Game implements GameContext {
     seen.push(this.zone.id);
     try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* private or blocked */ }
     this.playScene(flyoverScene(this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw));
+  }
+
+  /** Continuing a save: tell the story so far once the land is ready (J7). */
+  private recapPending = false;
+
+  private maybeRecap(): void {
+    if (!this.recapPending || this.loading) return;
+    if (this.siege.mode !== 'campaign' || this.net || !this.storyOn) {
+      this.recapPending = false;
+      return;
+    }
+    if (!this.cineOk(false)) return;
+    this.recapPending = false;
+    const p = this.story.progress;
+    const done = storyComplete(p);
+    const i = done ? CHAPTERS.length : p.chapter;
+    if (i === 0 && p.step === 0) return;
+    const scene = recapScene(CHAPTERS.slice(Math.max(0, i - 2), i), done ? null : CHAPTERS[i] ?? null, this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw);
+    this.playScene(scene);
   }
 
   /** A chapter's intro or outro, staged with a cast (J2). */
@@ -6030,6 +6054,7 @@ export class Game implements GameContext {
       this.attract.rig.update(dt, this.player.pivot(new THREE.Vector3()), this.player.eye(new THREE.Vector3()), this.world, this.player.speed);
     }
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
+    if (playing) this.maybeRecap();
     if (playing) this.maybeFlyover();
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ZoneId, terrainHeight } from '../../shared/terrain';
 import { EnemyKind } from '../../shared/rules';
 import { clamp, smoothstep } from '../core/math';
+import { t } from '../i18n';
 import type { CinematicOverlay } from '../ui/Cinematic';
 import type { Attract } from './Attract';
 import type { Player } from '../player/Player';
@@ -43,6 +44,13 @@ interface Shot {
 const g = (x: number, z: number, dy: number): THREE.Vector3 => new THREE.Vector3(x, terrainHeight(x, z) + dy, z);
 const ease = (k: number): number => k * k * (3 - 2 * k);
 const mix = (a: THREE.Vector3, b: THREE.Vector3, k: number): THREE.Vector3 => a.clone().lerp(b, ease(k));
+
+/** A slow glide toward a landmark (J7): `ang` picks the side, the camera sinks as it closes in. */
+const landmark = (x: number, z: number, ang: number, r0: number, r1: number, h0: number, h1: number, lookUp = 14) =>
+  (k: number): CamKey => {
+    const a = ang + ease(k) * 0.3, r = r0 + (r1 - r0) * ease(k);
+    return { pos: g(x + Math.sin(a) * r, z + Math.cos(a) * r, h0 + (h1 - h0) * ease(k)), target: g(x, z, lookUp), fov: 46 };
+  };
 
 const SLAM_AT = 4.6;
 /** Seconds of the "HelaO2 presents" card before the first shot (H1). */
@@ -86,6 +94,40 @@ const SHOTS: Shot[] = [
   {
     zone: ZoneId.Wonders, dur: 4.5,
     cam: (k) => ({ pos: mix(g(-150, -122, 6), g(-150, -100, 8), k), target: g(-150, -20, 20), fov: 46 }),
+  },
+  // The newer lands (J7): the East, the jungle temples, Ravana's kingdom.
+  {
+    zone: ZoneId.Yamato, dur: 5,
+    caption: 'Across the eastern sea, the shrine lanterns guttered out…',
+    cam: landmark(-128, 52, 2.4, 95, 62, 34, 18, 10),
+  },
+  {
+    zone: ZoneId.Angkor, dur: 5,
+    caption: '…the jungle swallowed the temple-mountains…',
+    cam: landmark(40, 140, 3.6, 120, 80, 40, 22, 18),
+  },
+  {
+    zone: ZoneId.Lankapura, dur: 5.5,
+    caption: '…and in Ravana’s kingdom, something old stirred.',
+    cam: landmark(10, 150, 0.4, 80, 52, 26, 14, 10),
+  },
+  {
+    // A choreographed fight: the demo heroine takes on a pack on the spot, the camera circling her.
+    zone: 'home', dur: 7,
+    caption: 'They came for the last banner.',
+    enter: (h) => {
+      h.clearEnemies();
+      const P = h.player.pos, yaw = h.player.yaw;
+      const pack: [EnemyKind, number, number][] = [[EnemyKind.Grunt, -0.35, 13], [EnemyKind.Grunt, 0.3, 15], [EnemyKind.Brute, 0, 19], [EnemyKind.Thrower, 0.6, 21], [EnemyKind.Grunt, -0.7, 9]];
+      for (const [kind, da, r] of pack) h.spawn(kind, P.x + Math.sin(yaw + da) * r, P.z + Math.cos(yaw + da) * r);
+      h.attract.brawl();
+    },
+    cam: (k, _t, h) => {
+      const P = h.player.pos;
+      const a = h.player.yaw + 2.2 + ease(k) * 1.6;
+      const r = 6.2 - ease(k) * 1.4;
+      return { pos: new THREE.Vector3(P.x + Math.sin(a) * r, P.y + 1.9 - k * 0.5, P.z + Math.cos(a) * r), target: new THREE.Vector3(P.x, P.y + 1.2, P.z), fov: 48 };
+    },
   },
   {
     zone: 'home', dur: 8.5,
@@ -230,7 +272,7 @@ export class Intro {
     o.fade(fade);
 
     const showCaption = cur.caption && this.t > 0.5 && this.t < cur.dur - 0.5;
-    o.setCaption(showCaption ? cur.caption! : '');
+    o.setCaption(showCaption ? t(cur.caption!) : '');
 
     if (isLast && !this.slammed && this.t >= SLAM_AT) {
       this.slammed = true;

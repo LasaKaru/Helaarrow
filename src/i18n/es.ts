@@ -1081,4 +1081,16 @@ export const ES: Record<string, string> = {
   'Guards! The seal commands you — seize them!': '¡Guardias! El sello os lo ordena: ¡apresadlos!',
   'THE LAST EDICT': 'EL ÚLTIMO EDICTO',
   'Then I decree the sky itself against you.': 'Entonces decreto que el cielo mismo esté contra ti.',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'Hace mucho tiempo, los escribas de Hela dibujaron el mundo con tinta.',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'Entonces despertaron los Yakshas, y el color se desangró de la tierra.',
+  'From the Lion Rock of Sigiriya…': 'Desde la Roca del León de Sigiriya…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…hasta los Nueve Arcos de Ella, cada estandarte se tiñó de rojo.',
+  'Even the wonders of the far world fell silent.': 'Incluso las maravillas del mundo lejano enmudecieron.',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'Al otro lado del mar oriental, los faroles de los santuarios se apagaron…',
+  '…the jungle swallowed the temple-mountains…': '…la selva se tragó los templos-montaña…',
+  '…and in Ravana’s kingdom, something old stirred.': '…y en el reino de Ravana, algo antiguo se agitó.',
+  'They came for the last banner.': 'Vinieron a por el último estandarte.',
+  'But one archer still carries the Blue Banner.': 'Pero una arquera aún porta el Estandarte Azul.',
+  'Previously…': 'Anteriormente…',
 };

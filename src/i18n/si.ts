@@ -1081,4 +1081,16 @@ export const SI: Record<string, string> = {
   'Guards! The seal commands you — seize them!': 'මුරකරුවනි! මුද්‍රාව අණ කරනවා — උන්ව අල්ලගන්න!',
   'THE LAST EDICT': 'අවසාන නියෝගය',
   'Then I decree the sky itself against you.': 'එහෙනම් මම අහසටම ඔයාට විරුද්ධව නියෝග කරනවා.',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'බොහෝ කලකට පෙර, හෙළ ලේඛකයෝ තීන්තෙන් ලොව ඇඳියහ.',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'ඉන්පසු යක්ෂයෝ අවදි වූහ — දේශයෙන් වර්ණය ගලා ගියේය.',
+  'From the Lion Rock of Sigiriya…': 'සීගිරි සිංහ පර්වතයේ සිට…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…ඇල්ලේ ආරුක්කු නවය දක්වා, සෑම කොඩියක්ම රතු විය.',
+  'Even the wonders of the far world fell silent.': 'දුර ලෝකයේ පුදුම පවා නිහඬ විය.',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'නැගෙනහිර මුහුදෙන් එපිට, සිද්ධස්ථාන පහන් නිවී ගියේය…',
+  '…the jungle swallowed the temple-mountains…': '…වනාන්තරය කඳු-දේවාල ගිල ගත්තේය…',
+  '…and in Ravana’s kingdom, something old stirred.': '…රාවණ රාජධානියේ, පුරාණ යමක් සෙලවිණි.',
+  'They came for the last banner.': 'ඔවුහු අවසන් කොඩිය සඳහා පැමිණියහ.',
+  'But one archer still carries the Blue Banner.': 'නමුත් එක් දුනුවායෙක් තවමත් නිල් කොඩිය දරයි.',
+  'Previously…': 'මීට පෙර…',
 };

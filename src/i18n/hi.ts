@@ -1081,4 +1081,16 @@ export const HI: Record<string, string> = {
   'Guards! The seal commands you — seize them!': 'पहरेदारो! मुहर तुम्हें आदेश देती है — उन्हें पकड़ लो!',
   'THE LAST EDICT': 'आख़िरी फ़रमान',
   'Then I decree the sky itself against you.': 'तो मैं आकाश को ही तुम्हारे विरुद्ध आदेश देता हूँ।',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'बहुत पहले, हेला के लिपिकों ने स्याही से संसार रचा।',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'फिर यक्ष जागे — और धरती का रंग बह निकला।',
+  'From the Lion Rock of Sigiriya…': 'सिगिरिया की सिंह चट्टान से…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…एल्ला के नौ मेहराबों तक, हर पताका लाल हो गई।',
+  'Even the wonders of the far world fell silent.': 'दूर संसार के अजूबे भी मौन हो गए।',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'पूर्वी सागर के पार, देवालयों के दीप बुझ गए…',
+  '…the jungle swallowed the temple-mountains…': '…जंगल ने मंदिर-पर्वतों को निगल लिया…',
+  '…and in Ravana’s kingdom, something old stirred.': '…और रावण के राज्य में, कुछ प्राचीन जाग उठा।',
+  'They came for the last banner.': 'वे अंतिम पताका के लिए आए।',
+  'But one archer still carries the Blue Banner.': 'पर एक धनुर्धर अब भी नीली पताका थामे है।',
+  'Previously…': 'पिछली बार…',
 };

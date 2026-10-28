@@ -1081,4 +1081,16 @@ export const TH: Record<string, string> = {
   'Guards! The seal commands you — seize them!': 'ทหาร! ตราประทับสั่งพวกเจ้า — จับพวกมันไว้!',
   'THE LAST EDICT': 'พระราชโองการสุดท้าย',
   'Then I decree the sky itself against you.': 'งั้นข้าขอบัญชาให้ท้องฟ้าเองเป็นศัตรูกับเจ้า',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'นานมาแล้ว อาลักษณ์แห่งเฮลาวาดโลกขึ้นด้วยหมึก',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'แล้วยักษ์ก็ตื่นขึ้น — สีสันไหลหายไปจากแผ่นดิน',
+  'From the Lion Rock of Sigiriya…': 'จากศิลาราชสีห์แห่งสิคิริยา…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…จนถึงสะพานเก้าโค้งแห่งเอลลา ธงทุกผืนกลายเป็นสีแดง',
+  'Even the wonders of the far world fell silent.': 'แม้แต่สิ่งมหัศจรรย์ของโลกไกลโพ้นก็เงียบงัน',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'ข้ามทะเลตะวันออก โคมไฟแห่งศาลเจ้าดับมอดลง…',
+  '…the jungle swallowed the temple-mountains…': '…ป่าดงดิบกลืนกินปราสาทบนภูเขา…',
+  '…and in Ravana’s kingdom, something old stirred.': '…และในอาณาจักรของราวณะ บางสิ่งโบราณได้ขยับตัว',
+  'They came for the last banner.': 'พวกมันมาเพื่อชิงธงผืนสุดท้าย',
+  'But one archer still carries the Blue Banner.': 'แต่ยังมีนักธนูผู้หนึ่งที่ถือธงสีน้ำเงิน',
+  'Previously…': 'ก่อนหน้านี้…',
 };

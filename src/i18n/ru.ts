@@ -1081,4 +1081,16 @@ export const RU: Record<string, string> = {
   'Guards! The seal commands you — seize them!': 'Стража! Печать приказывает вам — схватить их!',
   'THE LAST EDICT': 'ПОСЛЕДНИЙ УКАЗ',
   'Then I decree the sky itself against you.': 'Тогда я повелеваю самому небу восстать против тебя.',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'Давным-давно писцы Хелы нарисовали мир чернилами.',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'Затем проснулись якши — и цвет утёк из этой земли.',
+  'From the Lion Rock of Sigiriya…': 'От Львиной скалы Сигирии…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…до Девяти арок Эллы — каждое знамя стало красным.',
+  'Even the wonders of the far world fell silent.': 'Даже чудеса далёкого мира умолкли.',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'За восточным морем угасли фонари святилищ…',
+  '…the jungle swallowed the temple-mountains…': '…джунгли поглотили храмы-горы…',
+  '…and in Ravana’s kingdom, something old stirred.': '…а в царстве Раваны шевельнулось нечто древнее.',
+  'They came for the last banner.': 'Они пришли за последним знаменем.',
+  'But one archer still carries the Blue Banner.': 'Но одна лучница всё ещё несёт Синее знамя.',
+  'Previously…': 'Ранее…',
 };

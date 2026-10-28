@@ -151,6 +151,19 @@ export class Attract {
     this.nextShot('vista');
   }
 
+  /** Fight on the spot, against the enemies already here (the intro's battle shot): no waves of its own. */
+  brawl(): void {
+    const p = this.host.player;
+    this.mode = 'fight';
+    this.input.releaseAll();
+    this.anchor.copy(p.pos);
+    this.rig.yaw = p.yaw;
+    this.rig.pitch = -0.05;
+    this.wanderYaw = p.yaw;
+    this.spawnT = 1e9;
+    this.target = null;
+  }
+
   stop(): void {
     this.mode = 'off';
     this.input.releaseAll();

@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, STORY_VERSION, type Cutscene } from '../shared/story';
-import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, flyoverScene, nameCard, speakerRole, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../shared/scenes';
+import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, flyoverScene, nameCard, recapScene, speakerRole, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../shared/scenes';
 import { ZONES } from '../shared/zones';
 import { CHAMPIONS } from '../shared/champions';
 import { VILLAINS, phasesFor } from '../shared/villains';
 import { Story, type StoryHost } from '../src/game/Story';
 import { MISSIONS } from '../shared/missions';
 import { ZoneId } from '../shared/terrain';
+import { lineSeconds } from '../shared/cinema';
 
 const all: { id: string; kind: 'intro' | 'outro'; sc: Cutscene; out: Cutscene }[] = [];
 CHAPTERS.forEach((ch, i) => {
@@ -313,5 +314,22 @@ describe('land flyovers (J6)', () => {
     busy = false;
     story.update();
     expect(story.progress.step).toBe(1);
+  });
+});
+
+describe('the story so far (J7)', () => {
+  it('opens on "Previously…", retells up to two chapters and names the one under way', () => {
+    for (let i = 0; i <= CHAPTERS.length; i++) {
+      const past = CHAPTERS.slice(Math.max(0, i - 2), i);
+      const cur = CHAPTERS[i] ?? null;
+      const s = recapScene(past, cur, ZoneId.Meadows, [3, 4], 1);
+      expect(s.shots[0].card).toEqual({ title: 'Previously…' });
+      const told = s.shots.flatMap((x) => x.lines ?? []).map((l) => l.text);
+      expect(told).toEqual([...past, ...(cur ? [cur] : [])].map((c) => c.synopsis));
+      expect(s.shots.slice(1).map((x) => x.card?.title).filter(Boolean)).toEqual([...past, ...(cur ? [cur] : [])].map((c) => c.title));
+      expect(s.shots.every((x) => x.frame?.a === 'hero')).toBe(true);
+      // Long enough to read every line.
+      for (const sh of s.shots) for (const l of sh.lines ?? []) expect(sh.dur).toBeGreaterThanOrEqual(lineSeconds(l.text));
+    }
   });
 });

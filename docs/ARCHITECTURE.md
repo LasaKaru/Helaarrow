@@ -101,6 +101,8 @@ shared/                 Pure data + logic, shared by client, server and tests
                         flyoverScene (J6): the first arrival in each land: an aerial under its name card, three
                         landmarks, down to the hero (Game.maybeFlyover, seen lands in helarrow.flyovers.v1;
                         Story.update waits while any scene plays)
+                        recapScene (J7): "Previously…" when a save is continued (Game.maybeRecap): the
+                        last two chapters' synopses and the chapter under way, over shots of the hero
   story.ts              Twelve-act, 57-chapter campaign: steps (trials, counts such as 'sunrise' and
                         'wreck', viewpoints, assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
@@ -328,8 +330,10 @@ src/
     Missions.ts         Mission givers, dialog, beacons, relics, race rings, deliveries; plays a mission's briefing
                         before the accept prompt the first time it is offered (J4)
     Inventory.ts        Bag, equipment, stats, shop, persistence
-    Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director
-    Intro.ts            Cinematic intro: shot list across zones, captions, title slam
+    Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director;
+                        brawl() fights the enemies already placed (the intro's battle shot, J7)
+    Intro.ts            Cinematic intro: shot list across zones (Yamato, Angkor and Ravana's Kingdom
+                        added in J7), a choreographed fight, translated captions, title slam
     Tutorial.ts         First-ten-minutes guided mission
     Story.ts, Cutscene.ts   Campaign director, in-engine cutscenes, chapter replay; a finished chapter is saved as
                             `pending` before its outro and paid once even after a quit, crash or land change (I4).

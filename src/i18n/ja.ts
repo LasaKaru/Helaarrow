@@ -1081,4 +1081,16 @@ export const JA: Record<string, string> = {
   'Guards! The seal commands you — seize them!': '衛兵！印璽の命である——捕らえよ！',
   'THE LAST EDICT': '最後の勅令',
   'Then I decree the sky itself against you.': 'ならば、天そのものにおまえを討てと命じよう。',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': '遥か昔、ヘラの書記たちは墨で世界を描いた。',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'やがて夜叉が目覚め、大地から色が流れ出た。',
+  'From the Lion Rock of Sigiriya…': 'シーギリヤの獅子岩から…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…エッラの九つのアーチまで、すべての旗が赤く染まった。',
+  'Even the wonders of the far world fell silent.': '遠い世界の驚異さえも沈黙した。',
+  'Across the eastern sea, the shrine lanterns guttered out…': '東の海の彼方で、社の灯籠が消えていった…',
+  '…the jungle swallowed the temple-mountains…': '…密林は寺院の山々を呑み込み…',
+  '…and in Ravana’s kingdom, something old stirred.': '…そしてラーヴァナの王国で、古き何かが身じろぎした。',
+  'They came for the last banner.': '奴らは最後の旗を奪いに来た。',
+  'But one archer still carries the Blue Banner.': 'だが一人の射手が、今も青の旗を掲げている。',
+  'Previously…': 'これまでのあらすじ…',
 };

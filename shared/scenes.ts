@@ -402,3 +402,24 @@ export function flyoverScene(zone: ZoneId, hero: [number, number], heroYaw: numb
   shots.push({ dur: 2.6, frame: { kind: 'low', a: 'hero', side: 1, move: 'push' }, act: [{ id: 'hero', pose: 'lookout', face: ahead }], cut: 'white' });
   return { zone, shots, cast: [{ id: 'hero', kind: 'hero', at: hero, face: ahead }], music: 'swell' };
 }
+
+/**
+ * "Previously…" (J7): continuing a save opens on the story so far — the
+ * Scribe retells the last chapters (up to two) over shots of the hero
+ * where they stand, then names the chapter now under way.
+ */
+export function recapScene(past: Chapter[], current: Chapter | null, zone: ZoneId, hero: [number, number], heroYaw: number): Cutscene {
+  const shots: CutShot[] = [{ dur: 2.4, frame: { kind: 'aerial', a: 'hero', move: 'push' }, card: { title: 'Previously…' }, cut: 'black', cue: 'whoosh' }];
+  const kinds: Frame['kind'][] = ['wide', 'orbit'];
+  past.slice(-2).forEach((ch, i) => {
+    shots.push({
+      dur: lineSeconds(ch.synopsis) + 0.6, frame: { kind: kinds[i % 2], a: 'hero', side: i % 2 ? -1 : 1, move: 'drift' },
+      card: { title: ch.title, sub: ACTS[ch.act] }, cut: 'ink', lines: [{ speaker: 'The Scribe', text: ch.synopsis }],
+    });
+  });
+  const ahead: [number, number] = [hero[0] + Math.sin(heroYaw) * 30, hero[1] + Math.cos(heroYaw) * 30];
+  shots.push(current
+    ? { dur: lineSeconds(current.synopsis) + 0.8, frame: { kind: 'low', a: 'hero', move: 'push' }, act: [{ id: 'hero', pose: 'lookout', face: ahead }], card: { title: current.title, sub: ACTS[current.act] }, cut: 'white', cue: 'swell', lines: [{ speaker: 'The Scribe', text: current.synopsis }] }
+    : { dur: 3, frame: { kind: 'low', a: 'hero', move: 'push' }, act: [{ id: 'hero', pose: 'lookout', face: ahead }], cut: 'white', cue: 'swell' });
+  return { zone, shots, cast: [{ id: 'hero', kind: 'hero', at: hero, face: ahead }], music: 'swell' };
+}

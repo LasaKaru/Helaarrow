@@ -1081,4 +1081,16 @@ export const TA: Record<string, string> = {
   'Guards! The seal commands you — seize them!': 'காவலர்களே! முத்திரை கட்டளையிடுகிறது — அவர்களைப் பிடியுங்கள்!',
   'THE LAST EDICT': 'கடைசி ஆணை',
   'Then I decree the sky itself against you.': 'அப்படியானால் வானத்தையே உனக்கு எதிராக ஆணையிடுகிறேன்.',
+  // Title intro captions and recap (J7)
+  'Long ago, the scribes of Hela drew the world in ink.': 'நெடுங்காலத்துக்கு முன், ஹேலாவின் எழுத்தர்கள் மையால் உலகை வரைந்தனர்.',
+  'Then the Yakshas woke — and the colour bled out of the land.': 'பின் யட்சர்கள் விழித்தனர் — நிலத்திலிருந்து வண்ணம் வடிந்தோடியது.',
+  'From the Lion Rock of Sigiriya…': 'சிகிரியாவின் சிங்கப் பாறையிலிருந்து…',
+  '…to the Nine Arches of Ella, every banner fell red.': '…எல்லாவின் ஒன்பது வளைவுகள் வரை, ஒவ்வொரு கொடியும் சிவப்பானது.',
+  'Even the wonders of the far world fell silent.': 'தொலைதூர உலகின் அதிசயங்களும் மௌனமாயின.',
+  'Across the eastern sea, the shrine lanterns guttered out…': 'கிழக்குக் கடலுக்கு அப்பால், ஆலய விளக்குகள் அணைந்தன…',
+  '…the jungle swallowed the temple-mountains…': '…காடு மலைக்கோயில்களை விழுங்கியது…',
+  '…and in Ravana’s kingdom, something old stirred.': '…இராவணனின் இராச்சியத்தில், பழமையான ஏதோ ஒன்று அசைந்தது.',
+  'They came for the last banner.': 'அவர்கள் கடைசிக் கொடிக்காக வந்தனர்.',
+  'But one archer still carries the Blue Banner.': 'ஆனால் ஒரு வில்லாளி இன்னும் நீலக் கொடியைச் சுமக்கிறாள்.',
+  'Previously…': 'இதுவரை…',
 };
