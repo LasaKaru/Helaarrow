@@ -1063,4 +1063,6 @@ export const ZH_CN: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': '走过时会分开的茂密草丛，以及更细致的地面',
   // J1: cutscenes
   'Hold to skip': '按住跳过',
+  // J3: checkpoint scenes
+  'Next objective': '下一个目标',
 };

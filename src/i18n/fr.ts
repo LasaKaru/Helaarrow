@@ -1063,4 +1063,6 @@ export const FR: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'Une herbe plus dense qui s’écarte sur ton passage, et plus de détails au sol',
   // J1: cutscenes
   'Hold to skip': 'Maintenir pour passer',
+  // J3: checkpoint scenes
+  'Next objective': 'Objectif suivant',
 };

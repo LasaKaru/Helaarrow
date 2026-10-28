@@ -1063,4 +1063,6 @@ export const VI: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'Cỏ dày hơn, rẽ ra khi bạn đi qua, và mặt đất chi tiết hơn',
   // J1: cutscenes
   'Hold to skip': 'Giữ để bỏ qua',
+  // J3: checkpoint scenes
+  'Next objective': 'Mục tiêu tiếp theo',
 };

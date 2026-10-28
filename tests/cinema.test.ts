@@ -52,7 +52,11 @@ describe('cinematic framing (J1)', () => {
     const b = frameShot({ kind: 'reveal', a: 'hero', b: 'x' }, hero, target, 1);
     expect(a.pos[2]).toBeLessThan(0);
     expect(b.pos[1]).toBeGreaterThan(a.pos[1]);
-    expect(dist(b.look, [0, 6, 40])).toBeLessThan(0.01);
+    // It ends looking out toward the target, kept low enough that the hero stays in frame.
+    expect(b.look[0]).toBeCloseTo(0);
+    expect(b.look[2]).toBeCloseTo(40);
+    expect(b.look[1]).toBeLessThanOrEqual(6);
+    expect(b.look[1]).toBeGreaterThan(a.look[1] - 0.5);
   });
 
   it('every framing gives finite numbers', () => {

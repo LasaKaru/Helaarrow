@@ -163,7 +163,7 @@ export function frameShot(f: Frame, A: Stance, B: Stance | null, k: number): Cam
       // The hero shot: low and close, looking up.
       const r = 2.6 * d * push;
       const s = 0.6 * side + drift;
-      return { pos: [A.x + fx * r + rx * s, A.y + 0.35, A.z + fz * r + rz * s], look: [head[0], head[1] + 0.35, head[2]], fov: 52 };
+      return { pos: [A.x + fx * r + rx * s, A.y + 0.7 * Math.max(1, A.h / 1.6), A.z + fz * r + rz * s], look: [head[0], head[1] + 0.35, head[2]], fov: 52 };
     }
     case 'reveal': {
       // Start low behind the subject's shoulder, rise and look past them at the place (or person) revealed.
@@ -172,10 +172,12 @@ export function frameShot(f: Frame, A: Stance, B: Stance | null, k: number): Cam
       const len = Math.hypot(dx, dz) || 1;
       const ux = dx / len, uz = dz / len;
       // Keep the subject's shoulder in the corner of the frame while the camera rises.
-      const back = lerp(1.8, 3.6, k) * d;
-      const up = A.h + lerp(0.15, 1.5, k) * d;
+      const back = lerp(1.4, 2.4, k) * d;
+      const up = A.h + lerp(0.1, 0.45, k) * d;
       const sx = uz * side * 0.75 * d, sz = -ux * side * 0.75 * d;
-      const look: Vec3 = [lerp(head[0], T.x, Math.min(1, k * 1.4)), lerp(head[1], T.y + T.h, Math.min(1, k * 1.4)), lerp(head[2], T.z, Math.min(1, k * 1.4))];
+      // Ease the look out to the target, but never so far up that the hero leaves the frame.
+      const lk = Math.min(1, k * 1.4);
+      const look: Vec3 = [lerp(head[0], T.x, lk), lerp(head[1], Math.min(T.y + T.h, head[1] + 1 + len * 0.03), lk), lerp(head[2], T.z, lk)];
       return { pos: [A.x - ux * back + sx, A.y + up, A.z - uz * back + sz], look, fov: lerp(40, 50, k) };
     }
     case 'orbit': {

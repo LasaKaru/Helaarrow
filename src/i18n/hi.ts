@@ -1063,4 +1063,6 @@ export const HI: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'घनी घास जो चलते समय हट जाती है, और ज़मीन पर ज़्यादा बारीकी',
   // J1: cutscenes
   'Hold to skip': 'छोड़ने के लिए दबाए रखें',
+  // J3: checkpoint scenes
+  'Next objective': 'अगला लक्ष्य',
 };

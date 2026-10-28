@@ -1063,4 +1063,6 @@ export const TR: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'İçinden geçerken aralanan daha sık çimenler ve yerde daha fazla ayrıntı',
   // J1: cutscenes
   'Hold to skip': 'Atlamak için basılı tut',
+  // J3: checkpoint scenes
+  'Next objective': 'Sıradaki hedef',
 };

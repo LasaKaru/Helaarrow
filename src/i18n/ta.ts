@@ -1063,4 +1063,6 @@ export const TA: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'நீ நடக்கும்போது விலகும் அடர்த்தியான புல், தரையில் கூடுதல் விவரங்கள்',
   // J1: cutscenes
   'Hold to skip': 'தவிர்க்க அழுத்திப் பிடி',
+  // J3: checkpoint scenes
+  'Next objective': 'அடுத்த இலக்கு',
 };

@@ -91,6 +91,8 @@ shared/                 Pure data + logic, shared by client, server and tests
                         their lines at their own spot (walk-up two-shot, over-the-shoulder and push-ins on the
                         speaker), villains and companions in their looks, Wardens from below, narration over the
                         hero, act title cards, a triumphant close after a Warden; lines and timings unchanged
+                        checkpointScene (J3): a beat for the step just done (talk, arrive, fight, banners, Warden)
+                        and an over-the-shoulder reveal of the next objective under its card; stepTarget
   story.ts              Twelve-act, 57-chapter campaign: steps (trials, counts such as 'sunrise' and
                         'wreck', viewpoints, assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
@@ -326,6 +328,8 @@ src/
                             frameShot), cuts white / hard / ink / black, shows title cards, plays sound cues, slows
                             world time, shakes a handheld camera, keeps the camera out of walls, and skips on a held
                             key or button
+                        Game.cineOk / playScene gate gameplay scenes to calm moments; Story holds a step until its
+                        checkpoint scene ends and announces the checkpoint once even if the scene is cut short
     CutsceneCast.ts     Cutscene stand-ins (J1): the hero in the player's own look and weapon, quest-givers (the
                         live NPC is hidden meanwhile), Yakshas and Wardens; walking, facing, poses (emotes, kneel,
                         bow draw, roar) and lip movement for whoever speaks

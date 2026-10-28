@@ -1063,4 +1063,6 @@ export const DE: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'Dichteres Gras, das sich teilt, wenn du hindurchgehst, und mehr Details am Boden',
   // J1: cutscenes
   'Hold to skip': 'Zum Überspringen halten',
+  // J3: checkpoint scenes
+  'Next objective': 'Nächstes Ziel',
 };

@@ -1063,4 +1063,6 @@ export const KO: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': '걸어가면 갈라지는 더 빽빽한 풀과 더 섬세한 땅',
   // J1: cutscenes
   'Hold to skip': '길게 눌러 건너뛰기',
+  // J3: checkpoint scenes
+  'Next objective': '다음 목표',
 };

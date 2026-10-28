@@ -1063,4 +1063,6 @@ export const TH: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'หญ้าหนาขึ้นที่แหวกออกเมื่อคุณเดินผ่าน และรายละเอียดบนพื้นมากขึ้น',
   // J1: cutscenes
   'Hold to skip': 'กดค้างเพื่อข้าม',
+  // J3: checkpoint scenes
+  'Next objective': 'เป้าหมายถัดไป',
 };

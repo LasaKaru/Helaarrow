@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { CHAPTERS, type Cutscene } from '../shared/story';
-import { cinematize, speakerRole } from '../shared/scenes';
+import { describe, expect, it, vi } from 'vitest';
+import { CHAPTERS, STORY_VERSION, type Cutscene } from '../shared/story';
+import { checkpointScene, cinematize, speakerRole, stepTarget } from '../shared/scenes';
+import { Story, type StoryHost } from '../src/game/Story';
 import { MISSIONS } from '../shared/missions';
 import { ZoneId } from '../shared/terrain';
 
@@ -97,5 +98,88 @@ describe('staged chapter scenes (J2)', () => {
     const warden = all.filter((x) => x.kind === 'outro' && CHAPTERS.find((c) => c.id === x.id)!.steps.at(-1)!.goal.kind === 'warden');
     expect(warden.length).toBeGreaterThan(5);
     for (const w of warden) expect(w.out.shots.at(-1)!.act?.[0].pose).toBe('cheer');
+  });
+});
+
+describe('checkpoint scenes (J3)', () => {
+  it('every checkpoint in the campaign gets a short, valid scene (or none)', () => {
+    let scenes = 0, reveals = 0;
+    for (const ch of CHAPTERS) {
+      for (let i = 0; i < ch.steps.length - 1; i++) {
+        const done = ch.steps[i], next = ch.steps[i + 1];
+        const target = stepTarget(next, ch.zone);
+        const here = stepTarget(done, ch.zone) ?? [0, 0];
+        const sc = checkpointScene(done, next, { zone: ch.zone, hero: [here[0] + 3, here[1] + 3], heroYaw: 0, target });
+        if (!sc) continue;
+        scenes++;
+        const ids = new Set(sc.cast!.map((c) => c.id));
+        const total = sc.shots.reduce((a, s) => a + s.dur, 0);
+        expect(total, `${ch.id} step ${i}`).toBeLessThan(7.5);
+        for (const s of sc.shots) {
+          expect(ids.has(s.frame!.a), `${ch.id} step ${i}`).toBe(true);
+          for (const a of s.act ?? []) expect(ids.has(a.id)).toBe(true);
+        }
+        const reveal = sc.shots.find((s) => s.card);
+        if (reveal) {
+          reveals++;
+          expect(reveal.card!.title).toBe(next.text);
+          expect(reveal.frame!.kind).toBe('reveal');
+        }
+        if (next.goal.kind === 'zone') expect(reveal).toBeUndefined();
+        if (done.goal.kind === 'talk' && MISSIONS[ch.zone].npcs.some((n) => n.id === (done.goal as { npc: string }).npc)) expect(ids.has('npc')).toBe(true);
+      }
+    }
+    expect(scenes).toBeGreaterThan(80);
+    expect(reveals).toBeGreaterThan(50);
+  });
+
+  it('nothing to show: no scene', () => {
+    const level = { text: 'Reach hero level 9', goal: { kind: 'level' as const, level: 9 } };
+    expect(checkpointScene(level, level, { zone: ZoneId.Meadows, hero: [0, 0], heroYaw: 0, target: null })).toBeNull();
+  });
+
+  it('the story waits for the checkpoint scene, then shows the checkpoint banner', () => {
+    const ch = CHAPTERS.find((c) => c.steps.length > 2 && c.steps[0].goal.kind === 'talk')!;
+    const npc = (ch.steps[0].goal as { npc: string }).npc;
+    let finish: (() => void) | null = null;
+    const stepDone = vi.fn();
+    const h = {
+      zoneId: () => ch.zone, playerPos: () => ({ x: 0, y: 0, z: 0 }), captured: () => 0, victory: () => false, missionDone: () => false,
+      talkingTo: () => npc, colossusFelled: () => false, play: vi.fn(), banner: vi.fn(), toast: vi.fn(), reward: vi.fn(), save: vi.fn(),
+      level: () => 1, missionsDone: () => 0, trialDone: () => false, trialStatus: () => null, synced: () => false, contractDone: () => false, contractPos: () => null,
+      stepDone, checkpoint: vi.fn((_c: unknown, _s: number, done: () => void) => { finish = done; return true; }), sceneActive: () => finish !== null,
+    } as unknown as StoryHost;
+    const story = new Story(h);
+    story.load({ v: STORY_VERSION, chapter: CHAPTERS.indexOf(ch), step: 0, count: 0, seen: true, id: ch.id });
+    story.update();
+    expect(story.progress.step).toBe(1);
+    expect(stepDone).not.toHaveBeenCalled();
+    story.update();
+    expect(story.progress.step).toBe(1);
+    finish!();
+    expect(stepDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('a checkpoint scene cut short still announces its checkpoint, once', () => {
+    const ch = CHAPTERS.find((c) => c.steps.length > 2 && c.steps[0].goal.kind === 'talk')!;
+    const npc = (ch.steps[0].goal as { npc: string }).npc;
+    let playing = true;
+    let finish: (() => void) | null = null;
+    const stepDone = vi.fn();
+    const h = {
+      zoneId: () => ch.zone, playerPos: () => ({ x: 0, y: 0, z: 0 }), captured: () => 0, victory: () => false, missionDone: () => false,
+      talkingTo: () => npc, colossusFelled: () => false, play: vi.fn(), banner: vi.fn(), toast: vi.fn(), reward: vi.fn(), save: vi.fn(),
+      level: () => 1, missionsDone: () => 0, trialDone: () => false, trialStatus: () => null, synced: () => false, contractDone: () => false, contractPos: () => null,
+      stepDone, checkpoint: vi.fn((_c: unknown, _s: number, done: () => void) => { finish = done; return true; }), sceneActive: () => playing,
+    } as unknown as StoryHost;
+    const story = new Story(h);
+    story.load({ v: STORY_VERSION, chapter: CHAPTERS.indexOf(ch), step: 0, count: 0, seen: true, id: ch.id });
+    story.update();
+    // Aborted: the scene ends without calling back.
+    playing = false;
+    story.update();
+    expect(stepDone).toHaveBeenCalledTimes(1);
+    finish!();
+    expect(stepDone).toHaveBeenCalledTimes(1);
   });
 });

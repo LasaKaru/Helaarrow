@@ -13,7 +13,7 @@
  *  - The first chapter of an act opens on the act's title card; a chapter
  *    that ends on a Warden closes on the hero, triumphant.
  */
-import { ACTS, type Chapter, type CutLine, type CutShot, type Cutscene } from './story';
+import { ACTS, type Chapter, type CutLine, type CutShot, type Cutscene, type StoryStep } from './story';
 import { MISSIONS, type NpcDef } from './missions';
 import { ZONES } from './zones';
 import { VILLAINS } from './villains';
@@ -167,4 +167,75 @@ function lineShot(l: CutLine, dur: number, r: SpeakerRole, beat: number, partner
   // A conversation: over the listener's shoulder, every third line a close push-in.
   const frame: Frame = beat % 3 === 2 ? { kind: 'close', a: '@speaker', side, move: 'push' } : { kind: 'ots', a: '@speaker', b: '@listener', side };
   return { ...base, frame, act: r.role === 'figure' && r.villain ? [{ id, pose: 'point' }] : undefined };
+}
+
+export interface CheckpointContext {
+  zone: ZoneId;
+  /** Where the hero stands, and which way they face. */
+  hero: [number, number];
+  heroYaw: number;
+  /** Where the next objective is, if it is in this land. */
+  target: [number, number] | null;
+}
+
+/** Where a step sends the hero, when the step itself knows (the HUD works out banners and live targets). */
+export function stepTarget(step: StoryStep, zone: ZoneId): [number, number] | null {
+  const g = step.goal;
+  switch (g.kind) {
+    case 'reach': case 'trial': case 'viewpoint': case 'assassinate': return [g.x, g.z];
+    case 'warden': return ZONES[zone].boss;
+    case 'talk': return MISSIONS[zone].npcs.find((n) => n.id === g.npc)?.pos ?? null;
+    case 'mission': return MISSIONS[zone].npcs.find((n) => n.mission === g.id)?.pos ?? null;
+    default: return null;
+  }
+}
+
+/**
+ * A checkpoint scene (J3): a beat that fits what was just done, then the
+ * camera rising past the hero toward the next objective under its title
+ * card. Null when there is nothing worth stopping the game for.
+ */
+export function checkpointScene(done: StoryStep, next: StoryStep | null, c: CheckpointContext): Cutscene | null {
+  const shots: CutShot[] = [];
+  const cast: CutActor[] = [];
+  const [hx, hz] = c.hero;
+  const t = c.target && Math.hypot(c.target[0] - hx, c.target[1] - hz) > 6 ? c.target : null;
+  const face: [number, number] = t ?? [hx + Math.sin(c.heroYaw) * 10, hz + Math.cos(c.heroYaw) * 10];
+  cast.push({ id: 'hero', kind: 'hero', at: [hx, hz], face });
+  const g = done.goal;
+  switch (g.kind) {
+    case 'talk': {
+      // The one you spoke to points the way; the hero bows.
+      const npc = MISSIONS[c.zone].npcs.find((n) => n.id === g.npc);
+      if (npc) {
+        cast[0].face = 'npc';
+        cast.push({ id: 'npc', kind: 'npc', npc: npc.id, face: 'hero' });
+        shots.push({ dur: 2.6, frame: { kind: 'two', a: 'hero', b: 'npc', move: 'drift' }, act: [{ id: 'npc', pose: 'point', face }, { id: 'hero', pose: 'ayubowan' }] });
+      }
+      break;
+    }
+    case 'reach': case 'viewpoint':
+      shots.push({ dur: 2.6, frame: { kind: 'orbit', a: 'hero', side: 1 }, act: [{ id: 'hero', pose: 'lookout' }], cue: 'whoosh' });
+      break;
+    case 'banish': case 'count': case 'trial':
+      shots.push({ dur: 2.4, frame: { kind: 'low', a: 'hero', side: -1, move: 'push' }, act: [{ id: 'hero', pose: 'aim' }], slowmo: 0.4, cue: 'drum' });
+      break;
+    case 'banners':
+      shots.push({ dur: 2.6, frame: { kind: 'orbit', a: 'hero', side: -1 }, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cue: 'horn' });
+      break;
+    case 'warden': case 'colossus':
+      shots.push({ dur: 3, frame: { kind: 'orbit', a: 'hero', side: 1, dist: 0.9 }, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cue: 'swell', slowmo: 0.6 });
+      break;
+    default:
+      break;
+  }
+  // The next objective, revealed from over the hero's shoulder.
+  if (next && next.goal.kind !== 'zone' && t) {
+    shots.push({
+      dur: 3.6, frame: { kind: 'reveal', a: 'hero', b: [t[0], 5, t[1]] }, act: [{ id: 'hero', face: t, pose: 'idle' }],
+      card: { title: next.text, sub: 'Next objective' }, cut: shots.length ? 'ink' : undefined,
+    });
+  }
+  if (!shots.length) return null;
+  return { zone: c.zone, shots, cast };
 }

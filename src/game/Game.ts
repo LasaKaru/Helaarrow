@@ -146,7 +146,7 @@ import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import type { Cue } from '../../shared/cinema';
 import { CHAPTERS, NEW_STORY, storyComplete, type Chapter, type Cutscene } from '../../shared/story';
-import { cinematize } from '../../shared/scenes';
+import { checkpointScene, cinematize, stepTarget } from '../../shared/scenes';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -801,13 +801,7 @@ export class Game implements GameContext {
       talkingTo: () => self.missions.talkingId,
       colossusFelled: () => self.colossus.phase === 'felled',
       sceneActive: () => self.cutscene.active,
-      play: (scene, done, meta) => {
-        self.player.iFrames = Math.max(self.player.iFrames, 999);
-        self.cutscene.play(meta ? self.staged(scene, meta.kind, meta.chapter) : scene, () => {
-          self.player.iFrames = 1;
-          done();
-        });
-      },
+      play: (scene, done, meta) => self.playScene(meta ? self.staged(scene, meta.kind, meta.chapter) : scene, done),
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
       chapterDone: (id) => { if (DEMO && id === DEMO_LAST_CHAPTER) window.setTimeout(() => self.demoEnd(), 6000); },
@@ -832,6 +826,7 @@ export class Game implements GameContext {
       synced: (name) => self.stealth.isSynced(name),
       contractDone: (key) => self.contracts.isDone(key),
       contractPos: (key) => self.contracts.pos(key),
+      checkpoint: (ch, step, done) => self.checkpointScene(ch, step, done),
       levelStart: (ch) => self.levels.started(ch),
       stepDone: (ch, step) => self.levels.stepDone(ch, step),
       levelDone: (ch, reward, after) => {
@@ -3249,7 +3244,7 @@ export class Game implements GameContext {
     this.focusPos.copy(pos);
     if (!this.net) this.slowMoT = Math.max(this.slowMoT, 1.0);
     this.overlay.show(true);
-    window.setTimeout(() => { if (!this.intro) this.overlay.show(false); }, 2200);
+    window.setTimeout(() => { if (!this.intro && !this.cutscene.active) this.overlay.show(false); }, 2200);
   }
 
   private handleFx(f: FxKind, p: THREE.Vector3, c: number | undefined, by: string): void {
@@ -3839,6 +3834,39 @@ export class Game implements GameContext {
   }
 
   /** Move a speaker's mouth: Yakshas (y<id>), townsfolk (civ-<n>), the companion and named NPCs. */
+  /** When the last cutscene ended (seconds of game time), so scenes do not pile up. */
+  private lastCineEnd = -999;
+
+  /** Whether a gameplay cutscene (checkpoint, mission, boss) may take the camera now (J3). */
+  private cineOk(): boolean {
+    const p = this.player;
+    return this.state === 'playing' && this.siege.mode === 'campaign' && !this.customMap && !this.tutorial.active && !this.cutscene.active
+      && !this.loading && !p.vehicle && !p.isCrow && !p.swimming && !p.climbing && !p.hanging && !p.downed && p.riding < 0
+      && this.siege.phase !== 'siege' && this.siege.phase !== 'boss' && !this.colossus.active && this.time - this.lastCineEnd > 6;
+  }
+
+  /** Play a gameplay cutscene with the hero safe; `done` runs when it ends or is skipped. */
+  private playScene(scene: Cutscene, done?: () => void): void {
+    this.player.iFrames = Math.max(this.player.iFrames, 999);
+    this.cutscene.play(scene, () => {
+      this.player.iFrames = 1;
+      this.lastCineEnd = this.time;
+      done?.();
+    });
+  }
+
+  /** A checkpoint's scene (J3): what was just done, then the next objective. */
+  private checkpointScene(ch: Chapter, step: number, done: () => void): boolean {
+    if (!this.cineOk()) return false;
+    const next = ch.steps[step + 1] ?? null;
+    let target: [number, number] | null = null;
+    if (next && this.zone.id === ch.zone) target = stepTarget(next, ch.zone) ?? this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0 })))?.target ?? null;
+    const scene = checkpointScene(ch.steps[step], next, { zone: this.zone.id, hero: [this.player.pos.x, this.player.pos.z], heroYaw: this.player.yaw, target });
+    if (!scene) return false;
+    this.playScene(scene, done);
+    return true;
+  }
+
   /** A chapter's intro or outro, staged with a cast (J2). */
   private staged(scene: Cutscene, kind: 'intro' | 'outro', ch: Chapter): Cutscene {
     const i = CHAPTERS.indexOf(ch);

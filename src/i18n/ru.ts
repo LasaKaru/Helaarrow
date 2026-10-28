@@ -1063,4 +1063,6 @@ export const RU: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'Густая трава, которая расступается, когда вы идёте сквозь неё, и больше деталей на земле',
   // J1: cutscenes
   'Hold to skip': 'Удерживайте, чтобы пропустить',
+  // J3: checkpoint scenes
+  'Next objective': 'Следующая цель',
 };

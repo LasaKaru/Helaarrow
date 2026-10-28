@@ -1063,4 +1063,6 @@ export const SI: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': 'ඔබ ඇවිදින විට වෙන් වන ඝන තණකොළ, සහ බිමේ වැඩි විස්තර',
   // J1: cutscenes
   'Hold to skip': 'මඟ හැරීමට තද කර අල්ලාගන්න',
+  // J3: checkpoint scenes
+  'Next objective': 'ඊළඟ ඉලක්කය',
 };

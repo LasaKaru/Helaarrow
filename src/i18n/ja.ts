@@ -1063,4 +1063,6 @@ export const JA: Record<string, string> = {
   'Thicker grass that parts as you walk through it, and more detail on the ground': '歩くとかき分けられる濃い草と、より細やかな地面',
   // J1: cutscenes
   'Hold to skip': '長押しでスキップ',
+  // J3: checkpoint scenes
+  'Next objective': '次の目標',
 };

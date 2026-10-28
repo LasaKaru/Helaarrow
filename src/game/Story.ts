@@ -44,6 +44,8 @@ export interface StoryHost {
   levelStart?(ch: Chapter): void;
   stepDone?(ch: Chapter, step: number): void;
   levelDone?(ch: Chapter, reward: string, after: () => void): void;
+  /** A checkpoint was reached (J3): play its scene and call `done` after; false when no scene plays. */
+  checkpoint?(ch: Chapter, step: number, done: () => void): boolean;
   /** A cutscene is playing (an outro cut short by a land change never calls back, I4). */
   sceneActive?(): boolean;
 }
@@ -61,6 +63,8 @@ export type ActiveContract = { key: string; goal: Extract<StoryGoal, { kind: 'as
 export class Story {
   progress: StoryProgress = { ...NEW_STORY };
   private busy = false;
+  /** Announces the checkpoint whose scene is playing (once, J3). */
+  private checkpointDone: (() => void) | null = null;
   private announced = -1;
 
   constructor(private readonly host: StoryHost) {}
@@ -130,7 +134,11 @@ export class Story {
     const h = this.host;
     const p = this.progress;
     // A cutscene that was cut short never calls back: carry on without it (I4).
-    if (this.busy && h.sceneActive && !h.sceneActive()) this.busy = false;
+    if (this.busy && h.sceneActive && !h.sceneActive()) {
+      this.busy = false;
+      // A checkpoint scene cut short (a land change) still announces its checkpoint.
+      this.checkpointDone?.();
+    }
     if (this.busy) return;
     // A finished chapter whose outro never ended (quit, crash, land change): pay it now.
     if (p.pending) {
@@ -166,8 +174,21 @@ export class Story {
     const stepIndex = p.step;
     const finished = advance(p);
     if (!finished) {
-      h.stepDone?.(ch, stepIndex);
       h.save();
+      // The checkpoint's scene first (J3); its banner follows when the scene is over.
+      const done = (): void => {
+        if (this.checkpointDone !== done) return;
+        this.checkpointDone = null;
+        this.busy = false;
+        h.stepDone?.(ch, stepIndex);
+      };
+      this.checkpointDone = done;
+      if (h.checkpoint?.(ch, stepIndex, done)) {
+        this.busy = true;
+        return;
+      }
+      this.checkpointDone = null;
+      h.stepDone?.(ch, stepIndex);
       return;
     }
     // Remember the unpaid chapter before the outro, so it is never lost (I4).
