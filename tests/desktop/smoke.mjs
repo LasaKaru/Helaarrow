@@ -132,9 +132,18 @@ for (let i = 0; i < 240 && !ready; i++) {
   await new Promise((r) => setTimeout(r, 1000));
   ready = await js(app, 'window.helarrow !== undefined').catch(() => false);
 }
-await new Promise((r) => setTimeout(r, 1500));
-const after = await js(app, '({ choice: window.helarrow.guard.choice, offer: !!document.querySelector(".recovery") })').catch((e) => ({ error: e.message }));
-check('crashed page reloads and offers Safe Mode', ready && after.choice === 'offer-safe' && after.offer, JSON.stringify(after));
+// The reloaded page may still be settling (a read during a navigation never answers): ask again for up to a minute.
+let after = { error: 'no answer' };
+for (let i = 0; i < 30 && !(after.choice === 'offer-safe' && after.offer); i++) {
+  await new Promise((r) => setTimeout(r, i ? 2000 : 1500));
+  after = await js(app, '({ choice: window.helarrow.guard.choice, offer: !!document.querySelector(".recovery") })').catch((e) => ({ error: e.message }));
+}
+const offered = ready && after.choice === 'offer-safe' && after.offer;
+check('crashed page reloads and offers Safe Mode', offered, JSON.stringify(after));
+if (!offered) {
+  // Show what the shell saw (a crash loop, a failed reload) rather than just the timeout.
+  try { console.log(fs.readFileSync(path.join(userData, 'logs', 'main.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch { /* no log yet */ }
+}
 await js(app, 'document.querySelectorAll(".recovery button")[1]?.click()').catch(() => {});
 await close(app);
 
