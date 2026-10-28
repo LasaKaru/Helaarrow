@@ -1,0 +1,197 @@
+# Steam upload (S1, docs/STEAM-PUBLISHING.md): builds the Windows game (and
+# the Linux / Steam Deck build), writes the SteamPipe scripts and uploads
+# them with steamcmd. Run it by hand from the Actions tab ("Steam upload"),
+# or let release.yml call it for version tags when STEAM_AUTO_UPLOAD is true.
+#
+# Repository variables: STEAM_APP_ID, STEAM_DEPOT_WINDOWS, STEAM_DEPOT_LINUX
+# (or the ids in desktop/steam/steampipe.json).
+# Repository secrets: STEAM_USERNAME (a builder account, not your own) and
+# STEAM_CONFIG_VDF (that account's Steam Guard login, base64; see the docs).
+name: Steam upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp (v1.2.3); empty keeps package.json's
+        default: ''
+      branch:
+        description: Steam branch to set the build live on (create it in Steamworks first; empty = upload only). Never "default".
+        default: beta
+      linux:
+        description: Also upload the Linux / Steam Deck depot
+        type: boolean
+        default: false
+      preview:
+        description: Dry run (build and check everything, upload nothing)
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ''
+      branch:
+        type: string
+        default: beta
+      linux:
+        type: boolean
+        default: false
+      preview:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steam-upload
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    uses: ./.github/workflows/windows-build.yml
+    permissions:
+      contents: write
+    secrets: inherit
+    with:
+      version: ${{ inputs.version || '' }}
+      sign: true
+      steam: true
+
+  linux:
+    if: inputs.linux
+    name: Linux build (Steam Deck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - name: Stamp the release version
+        if: inputs.version != ''
+        run: node scripts/set-version.mjs "${{ inputs.version }}"
+      - name: Build the game and the desktop shell
+        run: npm run desktop:prepare
+      - name: Build the Linux game folder
+        working-directory: desktop
+        run: |
+          npm ci
+          npx electron-builder --linux dir --publish never
+      # tar keeps the executable bits that a plain artifact would lose.
+      - run: tar -czf steam-linux.tgz -C desktop/dist linux-unpacked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steam-linux
+          path: steam-linux.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  upload:
+    name: Upload to Steam
+    needs: [windows, linux]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
+      STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
+      STEAM_DEPOT_LINUX: ${{ vars.STEAM_DEPOT_LINUX }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: steam-*
+          merge-multiple: true
+          path: content
+
+      - name: Unpack the game folders
+        run: |
+          cd content
+          for f in steam-*.tgz; do tar -xzf "$f"; done
+          ls -la
+
+      - name: Stamp the release version
+        if: inputs.version != ''
+        run: node scripts/set-version.mjs "${{ inputs.version }}"
+
+      - name: Write the SteamPipe scripts
+        id: pipe
+        run: |
+          args=(--windows content/win-unpacked --branch "${{ inputs.branch }}" --out build/steampipe)
+          if [ -d content/linux-unpacked ]; then args+=(--linux content/linux-unpacked); fi
+          if [ "${{ inputs.preview }}" = "true" ]; then args+=(--preview); fi
+          node scripts/steampipe.mjs "${args[@]}" | tee pipe.txt
+          echo "script=$(head -1 pipe.txt | sed 's/^✓ //')" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the scripts
+        uses: actions/upload-artifact@v4
+        with:
+          name: steampipe-scripts
+          path: build/steampipe/*.vdf
+          retention-days: 7
+
+      - name: Check the Steam login secrets
+        if: ${{ !inputs.preview }}
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+        run: |
+          if [ -z "$STEAM_USERNAME" ] || [ -z "$STEAM_CONFIG_VDF" ]; then
+            echo "::error::Set the repository secrets STEAM_USERNAME and STEAM_CONFIG_VDF (docs/STEAM-PUBLISHING.md, step 5)."
+            exit 1
+          fi
+
+      - name: Install steamcmd
+        if: ${{ !inputs.preview }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lib32gcc-s1
+          mkdir -p "$HOME/steamcmd"
+          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$HOME/steamcmd"
+          # The first run updates steamcmd itself (it can take two tries).
+          "$HOME/steamcmd/steamcmd.sh" +quit || "$HOME/steamcmd/steamcmd.sh" +quit
+
+      # Steam Guard: the builder account's saved login (config.vdf), so no password or code is needed here.
+      - name: Restore the Steam login
+        if: ${{ !inputs.preview }}
+        env:
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+        run: |
+          for dir in "$HOME/steamcmd/config" "$HOME/Steam/config"; do
+            mkdir -p "$dir"
+            printf '%s' "$STEAM_CONFIG_VDF" | base64 -d > "$dir/config.vdf"
+            chmod 600 "$dir/config.vdf"
+          done
+
+      - name: Upload the build
+        if: ${{ !inputs.preview }}
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+        run: |
+          set -o pipefail
+          "$HOME/steamcmd/steamcmd.sh" +login "$STEAM_USERNAME" +run_app_build "${{ steps.pipe.outputs.script }}" +quit | tee upload.txt
+          grep -q "Successfully finished AppID" upload.txt
+
+      - name: Build logs
+        if: failure()
+        run: cat build/steampipe/output/*.log 2>/dev/null | tail -100 || true
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Steam upload"
+            echo "- App: ${STEAM_APP_ID:-from steampipe.json} · branch: ${{ inputs.branch || 'none' }} · Linux: ${{ inputs.linux }} · dry run: ${{ inputs.preview }}"
+            if grep -q "Successfully finished AppID" upload.txt 2>/dev/null; then echo "- ✓ Uploaded. Set it live on the default branch in Steamworks › SteamPipe › Builds when you're ready."; fi
+          } >> "$GITHUB_STEP_SUMMARY"

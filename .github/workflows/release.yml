@@ -43,3 +43,17 @@ jobs:
       version: ${{ inputs.version || github.ref_name }}
       publish: true
       sign: true
+
+  # Steam (S1): with the repository variable STEAM_AUTO_UPLOAD = true, a version tag
+  # also goes to Steam, live on the beta branch (default stays a manual step).
+  steam:
+    needs: checks
+    if: vars.STEAM_AUTO_UPLOAD == 'true'
+    uses: ./.github/workflows/steam.yml
+    permissions:
+      contents: write
+    secrets: inherit
+    with:
+      version: ${{ inputs.version || github.ref_name }}
+      branch: beta
+      linux: ${{ vars.STEAM_DEPOT_LINUX != '' }}

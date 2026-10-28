@@ -24,7 +24,7 @@ GitHub Actions builds and tests the game on every push. No Windows PC is needed.
 3. When the run finishes, open *Releases*. A draft **v1.2.0** holds the installer, its `.blockmap` and `latest.yml`.
 4. Write the release notes and press **Publish release**. Publishing is the rollout switch: the desktop auto-updater only sees published releases.
 
-**How players get it:** installed copies check for a new published release about 20 seconds after launch and every 4 hours. They download it in the background and install it on restart; the title screen offers *Restart to update* (I2). Steam copies are updated by Steam instead: upload the same build to the Steam depot.
+**How players get it:** installed copies check for a new published release about 20 seconds after launch and every 4 hours. They download it in the background and install it on restart; the title screen offers *Restart to update* (I2). Steam copies are updated by Steam instead: the **Steam upload** workflow uploads the same build to the Steam depots (docs/STEAM-PUBLISHING.md); with `STEAM_AUTO_UPLOAD` set, tags do it automatically.
 
 The version comes from the tag (`scripts/set-version.mjs` stamps `package.json` and `desktop/package.json` during the build), so there is no need to bump versions by hand. Pre-release tags such as `v1.3.0-beta.1` work too.
 

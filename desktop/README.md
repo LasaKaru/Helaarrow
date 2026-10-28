@@ -25,7 +25,7 @@ Environment switches:
 | --- | --- |
 | `HELARROW_LAN=1` | Bind the built-in server to all interfaces so LAN friends can join your rooms |
 | `HELARROW_PORT=8787` | Fixed port (default: a free one) |
-| `STEAM_APP_ID=…` | Steam app id (otherwise `steam_appid.txt`, which ships as 480 = Spacewar for testing) |
+| `STEAM_APP_ID=…` | Steam app id for testing. Order: `SteamAppId` (Steam sets it), this, `steam_build.json` (written into Steam builds by `scripts/steampipe.mjs`), `steam_appid.txt` (480 = Spacewar, development only, never uploaded) |
 | `HELARROW_NO_STEAM=1` | Skip Steam even when it is available |
 | `HELARROW_USER_DATA=<folder>` | Keep saves, logs and settings in this folder (portable installs, automated tests) |
 | `--safe-mode` (command line or Steam launch option) | Start in Safe Mode: light graphics for the session |
@@ -123,3 +123,10 @@ blocked and external links open in the system browser.
     Highlands and the story through the end of Act II, then shows an end-of-demo card that
     points at the full game. Its saves carry over to the full game. Create it as a separate
     demo app in Steamworks with its own `steam_appid.txt`.
+
+## Publishing on Steam
+
+`docs/STEAM-PUBLISHING.md` walks through it: the App ID, Steamworks
+settings, a builder account, and the **Steam upload** workflow
+(`.github/workflows/steam.yml`), which builds the Windows (and Linux)
+folders and uploads them with steamcmd.

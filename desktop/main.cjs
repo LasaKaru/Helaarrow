@@ -204,6 +204,11 @@ function start() {
     // Clear last session's crash count now, so a hard kill does not keep Safe Mode on forever.
     writeState();
     steam.init();
+    if (steam.relaunching) {
+      log('started outside Steam: Steam relaunches the game');
+      app.quit();
+      return;
+    }
     const { startServer } = require('./app-server.cjs');
     // Bind to localhost unless the player opts in to hosting for their LAN.
     const opts = { root: path.join(__dirname, 'web'), dataDir: app.getPath('userData'), host: process.env.HELARROW_LAN ? '0.0.0.0' : '127.0.0.1' };

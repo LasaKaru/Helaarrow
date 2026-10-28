@@ -20,3 +20,7 @@ desktop/dist/
 desktop/signing.env
 *.pfx
 *.p12
+
+# SteamPipe scripts and logs (S1); the Steamworks SDK stays out of the repository
+build/steampipe/
+steamworks_sdk*/

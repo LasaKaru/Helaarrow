@@ -41,6 +41,6 @@
       "artifactName": "HELARROW-Setup-${version}.${ext}"
     },
     "mac": { "target": ["dmg"], "category": "public.app-category.games" },
-    "linux": { "target": ["AppImage", "dir"], "category": "Game", "icon": "build/icon.png" }
+    "linux": { "target": ["AppImage", "dir"], "category": "Game", "icon": "build/icon.png", "executableName": "helarrow" }
   }
 }

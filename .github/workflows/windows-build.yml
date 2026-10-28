@@ -18,6 +18,10 @@ on:
         description: Code-sign the build (I3), when the repository's HELARROW_SIGN variable picks a mode
         type: boolean
         default: false
+      steam:
+        description: Keep the unpacked game folder as an artifact for the Steam upload (S1)
+        type: boolean
+        default: false
 
 jobs:
   windows:
@@ -95,6 +99,20 @@ jobs:
             desktop/dist/latest.yml
           if-no-files-found: error
           retention-days: 3
+
+      # The Steam depot is the unpacked folder (HELARROW.exe and everything beside it), not the installer.
+      - name: Keep the game folder for Steam
+        if: inputs.steam
+        run: tar -czf steam-windows.tgz -C desktop/dist win-unpacked
+
+      - name: Upload the game folder for Steam
+        if: inputs.steam
+        uses: actions/upload-artifact@v4
+        with:
+          name: steam-windows
+          path: steam-windows.tgz
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Summary
         if: always()

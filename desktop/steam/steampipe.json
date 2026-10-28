@@ -1,0 +1,13 @@
+{
+  "//": "SteamPipe settings (S1). Fill in the ids from Steamworks once the app exists (docs/STEAM-PUBLISHING.md). The CI workflow can override them with the repository variables STEAM_APP_ID, STEAM_DEPOT_WINDOWS and STEAM_DEPOT_LINUX. 0 = not set yet.",
+  "appId": 0,
+  "depots": {
+    "windows": 0,
+    "linux": 0
+  },
+  "executables": {
+    "windows": "HELARROW.exe",
+    "linux": "helarrow"
+  },
+  "defaultBranch": "beta"
+}
