@@ -14,6 +14,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.10.0',
+    date: '2026-10-28',
+    title: 'Steam co-op, gyro aim and the arrow cam',
+    items: [
+      'Play co-op with Steam friends: host on your PC and invite them from Steam, no game server needed',
+      'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers',
+      'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot',
+      'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion',
+    ],
+  },
+  {
     version: '0.9.1',
     date: '2026-10-28',
     title: 'A sharper picture and smoother play',

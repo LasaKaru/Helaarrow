@@ -20,6 +20,23 @@ contextBridge.exposeInMainWorld('helarrowNative', {
   // Fire-and-forget so it still reaches the shell while the page is closing.
   storeWrite: (data) => ipcRenderer.send('store:write', data),
   info: () => ipcRenderer.invoke('app:info'),
+  // Steam relay co-op (L1): host through a Steam lobby, or talk to a friend's game over Steam P2P.
+  steamNet: {
+    available: () => ipcRenderer.invoke('steamnet:available'),
+    host: (room, meta) => ipcRenderer.invoke('steamnet:host', String(room), meta),
+    invite: () => ipcRenderer.invoke('steamnet:invite'),
+    stopHost: () => ipcRenderer.invoke('steamnet:stop-host'),
+    open: (host) => ipcRenderer.invoke('steamnet:open', String(host)),
+    pending: () => ipcRenderer.invoke('steamnet:pending'),
+    send: (text) => ipcRenderer.send('steamnet:send', String(text)),
+    close: () => ipcRenderer.send('steamnet:close'),
+    on: (channel, cb) => {
+      if (!['steamnet:data', 'steamnet:closed', 'steamnet:join'].includes(channel)) return () => {};
+      const listener = (_e, payload) => cb(payload);
+      ipcRenderer.on(channel, listener);
+      return () => ipcRenderer.removeListener(channel, listener);
+    },
+  },
   // Auto-updates (I2).
   updates: {
     status: () => ipcRenderer.invoke('updates:status'),

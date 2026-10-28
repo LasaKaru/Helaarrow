@@ -14,8 +14,13 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, screen, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, screen, session, shell } = require('electron');
+
+/** Controllers whose motion sensor the page may read for gyro aiming (L2): DualShock 4, DualSense, Switch Pro. */
+const GYRO_HID = [[0x054c, 0x05c4], [0x054c, 0x09cc], [0x054c, 0x0ba0], [0x054c, 0x0ce6], [0x054c, 0x0df2], [0x057e, 0x2009]];
+const isGyroPad = (d) => !!d && GYRO_HID.some(([v, p]) => d.vendorId === v && d.productId === p);
 const steam = require('./steam.cjs');
+const { createSteamNet, lobbyFromArgs } = require('./steamnet.cjs');
 const { updateMode, createUpdater } = require('./updater.cjs');
 
 const APP_ID = 'com.helarrow.game';
@@ -88,6 +93,9 @@ if (!app.requestSingleInstanceLock()) {
 
 function start() {
   let server = null;
+  /** Steam relay co-op (L1), when Steam is running. */
+  let steamNet = null;
+  let steamPump = null;
   let win = null;
   let quitting = false;
   let sleepBlock = -1;
@@ -211,6 +219,29 @@ function start() {
       launch.port = server.port;
       writeState();
     }
+    // Steam relay co-op (L1): friends reach this PC's room server through Steam, no game server needed.
+    if (steam.active && steam.client) {
+      const appServer = require('./app-server.cjs');
+      steamNet = createSteamNet({
+        client: steam.client,
+        protocol: appServer.PROTOCOL_VERSION,
+        relayFor: (net, allowed) => new appServer.SteamRelayHost(net, server.attach, allowed),
+        toPage: (channel, payload) => {
+          if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+        },
+        log: (...a) => log('[steamnet]', ...a),
+      });
+      steamPump = setInterval(() => steamNet.pump(), 15);
+      // Launched by Steam to join a friend (+connect_lobby <id>).
+      const lobby = lobbyFromArgs(process.argv);
+      if (lobby) void steamNet.joinLobby(lobby);
+    }
+    // Gyro aiming (L2): the page may open those controllers (and only those) without a picker.
+    session.defaultSession.setDevicePermissionHandler((d) => d.deviceType === 'hid' && isGyroPad(d.device));
+    session.defaultSession.on('select-hid-device', (e, details, callback) => {
+      e.preventDefault();
+      callback(details.deviceList.find(isGyroPad)?.deviceId ?? '');
+    });
     const bounds = savedBounds();
     win = new BrowserWindow({
       width: bounds?.width ?? 1600,
@@ -303,6 +334,15 @@ function start() {
   ipcMain.handle('steam:cloud', () => steam.cloudEnabled());
   ipcMain.handle('steam:cloud-read', (_e, file) => steam.cloudRead(file));
   ipcMain.handle('steam:cloud-write', (_e, file, text) => steam.cloudWrite(file, text));
+  // Steam relay co-op (L1).
+  ipcMain.handle('steamnet:available', () => !!steamNet);
+  ipcMain.handle('steamnet:host', (_e, room, meta) => (steamNet ? steamNet.host(String(room), meta && typeof meta === 'object' ? meta : {}) : { ok: false, error: 'Steam is not running.' }));
+  ipcMain.handle('steamnet:invite', () => (steamNet ? steamNet.invite() : false));
+  ipcMain.handle('steamnet:stop-host', () => steamNet && steamNet.stopHost());
+  ipcMain.handle('steamnet:open', (_e, host) => (steamNet ? steamNet.open(String(host)) : false));
+  ipcMain.handle('steamnet:pending', () => (steamNet ? steamNet.takePending() : null));
+  ipcMain.on('steamnet:send', (_e, text) => steamNet && steamNet.send(String(text)));
+  ipcMain.on('steamnet:close', () => steamNet && steamNet.close());
   // Steam sets SteamDeck=1 for games it launches on a Steam Deck.
   ipcMain.handle('app:deck', () => process.env.SteamDeck === '1');
   ipcMain.handle('app:fullscreen', () => win && win.setFullScreen(!win.isFullScreen()));
@@ -387,6 +427,8 @@ function start() {
     rememberWindow();
     writeState();
     if (sleepBlock >= 0) powerSaveBlocker.stop(sleepBlock);
+    if (steamPump) clearInterval(steamPump);
+    if (steamNet) steamNet.dispose();
     if (server) server.close();
   });
 }

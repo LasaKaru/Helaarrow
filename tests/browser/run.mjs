@@ -147,6 +147,44 @@ try {
   if (dres.quality === 'low' && dres.scale === 0.75 && dres.cap === 30 && dres.gpuName && dres.saved === dres.gpuName && dres.canvas >= dres.css && dres.target < dres.canvas && !derr.length) ok(`graphics card detected (${dres.gpuName}): low profile, scene ${dres.target}px upscaled to a ${dres.canvas}px canvas`);
   else fail(`graphics card detection: ${JSON.stringify(dres)} ${derr.slice(0, 3).join(' | ')}`);
   await dp.close();
+
+  // 5. Arrow cam (L3): a long headshot is ridden in slow motion and held on the impact.
+  const ap = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  ap.setDefaultTimeout(180000);
+  const aerr = [];
+  ap.on('pageerror', (e) => aerr.push(e.message));
+  await ap.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await ap.goto('http://localhost:5199/?syncload&nointro');
+  await ap.waitForFunction(() => window.helarrow !== undefined);
+  const ares = await ap.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 0);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos;
+    const e = g.enemies.spawn(0, p.x + 40, p.z, -1);
+    step(80);
+    g.enemies.stun(e.id, 9999);
+    step(5);
+    g.onFire({ origin: p.clone().setY(p.y + 1.5), aimPoint: e.headCenter().clone(), draw: 1, perfect: false, ink: 0 });
+    const phases = [];
+    let slow = 1, near = Infinity;
+    for (let i = 0; i < 400; i++) {
+      step(1);
+      if (phases.at(-1) !== g.arrowCam.phase) phases.push(g.arrowCam.phase);
+      if (g.arrowCam.phase === 'flight') {
+        slow = Math.min(slow, g.arrowCam.timeScale());
+        if (g.arrowCamShot) near = Math.min(near, g.cam.camera.position.distanceTo(g.arrowCamShot.pos));
+      }
+      if (i > 5 && !g.arrowCam.active) break;
+    }
+    return { phases, slow, near, dead: !e.alive };
+  });
+  if (ares.phases.join('>') === 'flight>impact>idle' && ares.slow < 0.7 && ares.near < 3 && !aerr.length) ok(`arrow cam rides a 40 m headshot (world at ${ares.slow.toFixed(2)}×, camera ${ares.near.toFixed(1)} m behind the arrow) and holds on the hit${ares.dead ? ' and the kill' : ''}`);
+  else fail(`arrow cam: ${JSON.stringify(ares)} ${aerr.slice(0, 3).join(' | ')}`);
+  await ap.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

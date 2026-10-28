@@ -30,6 +30,10 @@ import { ULT_KILLS, type AbilityId } from '../../shared/abilities';
 const SHOP_STOCK = ['herb', 'vial', 'tea', 'bow-dunu', 'bow-swift', 'quiver-lacquer', 'charm-lotus', 'charm-feather', 'bow-colossus', 'charm-elephant'];
 import { CameraRig } from '../player/CameraRig';
 import { Input, keyLabel, PAD_GLYPHS, type Action } from '../core/Input';
+import { GyroReader, steamInputOwnsPad } from '../core/Gyro';
+import { drawRumble } from '../../shared/gyro';
+import { ArrowCamState, arrowCamWorthy, followPose, impactPose } from '../../shared/arrowcam';
+import type { ArrowHandle } from '../combat/Arrows';
 import { resolvePadStyle, styleGlyph } from '../core/padGlyphs';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
@@ -130,7 +134,7 @@ import { Replay } from './Replay';
 import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
-import { native } from '../platform/Native';
+import { native, type SteamJoin } from '../platform/Native';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL } from '../../shared/ground';
@@ -2090,7 +2094,21 @@ export class Game implements GameContext {
         });
       },
       browse: () => fetch('/api/rooms').then((r) => (r.ok ? r.json() : null)).then((res: { rooms?: RoomListing[] } | null) => res?.rooms ?? null).catch(() => null),
-      invite: () => (this.net?.room ? `${location.origin}${location.pathname}?join=${this.net.room}` : null),
+      invite: () => (this.net?.room && !this.steamHosting && !this.steamJoined ? `${location.origin}${location.pathname}?join=${this.net.room}` : null),
+      gyro: {
+        status: () => (this.gyro.connected ? `${this.gyro.name}: gyro ready` : this.gyro.supported ? 'No motion controller found' : 'Gyro needs Chrome, Edge or the desktop build'),
+        canRequest: () => this.gyro.supported && !this.gyro.connected && !native(),
+        request: () => this.gyro.request(),
+      },
+      steam: native()?.steamNet ? {
+        available: () => this.steamCoop,
+        host: (mode, zone) => {
+          this.steamWantHost = true;
+          this.connect('', mode, zone);
+        },
+        invite: () => void native()?.steamNet?.invite(),
+        hosting: () => this.steamHosting,
+      } : null,
       join: (code, spectate) => {
         this.spectating = !!spectate;
         this.player.model.setVisible(!spectate);
@@ -2195,6 +2213,8 @@ export class Game implements GameContext {
     this.setupTelemetry();
     this.setupGuard();
     void native()?.info?.().then((i) => { this.nativeInfo = i; }).catch(() => undefined);
+    this.initSteamCoop();
+    void this.gyro.start();
     this.palette.setInk(0, true);
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -2921,6 +2941,8 @@ export class Game implements GameContext {
     this.closeMapView();
     this.waypoint = null;
     this.social.clear();
+    this.stopSteamHost();
+    this.steamJoined = false;
     this.net?.close();
     this.net = null;
     for (const r of this.remotes.values()) r.dispose();
@@ -2955,8 +2977,69 @@ export class Game implements GameContext {
   private steamStatsSig = '';
   private readonly cloud = new CloudSaves();
 
-  private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false): void {
+  // --- Steam relay co-op (L1) -----------------------------------------------------------------
+  /** Steam is running and the desktop shell can relay co-op. */
+  private steamCoop = false;
+  /** The next room we create is advertised on a Steam lobby. */
+  private steamWantHost = false;
+  /** Our room is open to Steam friends. */
+  private steamHosting = false;
+  /** We are in a friend's game through Steam. */
+  private steamJoined = false;
+
+  /** Listen for Steam invites, and pick up one that launched the game. */
+  private initSteamCoop(): void {
+    const bridge = native()?.steamNet;
+    if (!bridge) return;
+    void bridge.available().then((on) => {
+      this.steamCoop = on;
+      if (!on) return;
+      bridge.on('steamnet:join', (info) => this.joinSteam(info));
+      void bridge.pending().then((info) => {
+        if (info) this.joinSteam(info);
+      });
+    }).catch(() => undefined);
+  }
+
+  /** A friend's invite was accepted (in the overlay, the friends list, or the launch that started us). */
+  private joinSteam(info: SteamJoin): void {
+    if (this.steamJoined && this.net?.room === info.room) return;
+    if (this.state !== 'title') this.saveNow();
+    this.stopSteamHost();
+    this.steamJoined = true;
+    this.spectating = false;
+    const who = info.hostName || t('your friend');
+    this.menu.setStatus(`Joining ${who} through Steam…`);
+    this.hud.toast(`Joining ${who} through Steam…`);
+    const zone = info.zone in ZoneId ? (info.zone as ZoneId) : this.zone.id;
+    this.connect(info.room, 'campaign', zone, false, false, `steam:${info.host}`);
+  }
+
+  /** Our room has its welcome: open it to Steam friends if that is what was asked. */
+  private openSteamLobby(room: string, mode: GameMode, zone: ZoneId): void {
+    if (!this.steamWantHost) return;
+    this.steamWantHost = false;
+    const bridge = native()?.steamNet;
+    if (!bridge) return;
+    void bridge.host(room, { mode, zone }).then((r) => {
+      if (!r.ok) {
+        this.hud.toast(r.error ?? 'Steam could not create a lobby.');
+        return;
+      }
+      this.steamHosting = true;
+      this.hud.showBanner('STEAM CO-OP', 'Friends can join from your invite or their friends list', 5);
+      void bridge.invite();
+    }).catch(() => this.hud.toast('Steam could not create a lobby.'));
+  }
+
+  private stopSteamHost(): void {
+    if (this.steamHosting) void native()?.steamNet?.stopHost();
+    this.steamHosting = false;
+  }
+
+  private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false, url?: string): void {
     if (mode === 'race') zone = ZoneId.Yamato;
+    if (!url) this.steamJoined = false;
     this.roomPub = code ? null : pub;
     this.audio.init();
     this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
@@ -2996,6 +3079,9 @@ export class Game implements GameContext {
       onWorld: (w) => this.onWorld(w),
       onEvent: (id, e) => this.onNetEvent(id, e),
       onClose: (reason) => {
+        this.stopSteamHost();
+        this.steamJoined = false;
+        this.steamWantHost = false;
         if (this.state === 'title') this.menu.setStatus(reason);
         else this.hud.showBanner('DISCONNECTED', reason, 4);
         this.net = null;
@@ -3010,7 +3096,7 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, undefined, { mode, zone, pub, ded: dedicated && (mode === 'campaign' || mode === 'endless') });
+    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, url, { mode, zone, pub, ded: dedicated && (mode === 'campaign' || mode === 'endless') });
   }
 
   /** Back in the room after a dropped connection: same game, refreshed roster. */
@@ -3031,6 +3117,8 @@ export class Game implements GameContext {
 
   private onWelcome(id: string, room: string, host: string, peers: PeerInfo[], mode: GameMode, zone: ZoneId): void {
     const isHost = host === id;
+    if (isHost) this.openSteamLobby(room, mode, zone);
+    else this.steamWantHost = false;
     this.localId = id;
     this.authority = isHost;
     for (const p of peers) this.addRemote(p);
@@ -3220,8 +3308,9 @@ export class Game implements GameContext {
     const v = Arrows.aimVelocity(r.origin, r.aimPoint, r.draw);
     // Crouch + Azure/Dream: a paint shot.
     const paint = this.state === 'playing' && this.input.isDown('crouch') && (r.ink === 2 || r.ink === 3);
-    this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true, paint);
+    const shot = this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true, paint);
     this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v.x, v.y, v.z], i: r.ink });
+    if (!paint) this.considerArrowCam(r.origin, v, shot);
     // Twin Volley (hero skill): a perfect release looses a second arrow, slightly fanned.
     if (r.perfect && this.player.skills.volley && !paint) {
       const v2 = v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.035);
@@ -3236,6 +3325,12 @@ export class Game implements GameContext {
   }
 
   private onImpact(i: ImpactInfo): void {
+    // The arrow cam's arrow reached its target: hold on this spot (L3).
+    if (this.arrowCam.phase === 'flight' && i.local && i.enemyId === this.arrowCamTarget && !this.arrowCamStruck) {
+      this.arrowCamStruck = true;
+      this.arrowCamHit.copy(i.pos);
+      this.arrowCamDir.copy(i.dir);
+    }
     const starSize = i.enemyId !== null ? (i.head ? 1.1 : 0.85) : 0.55;
     this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
     if (i.enemyId !== null) {
@@ -3491,7 +3586,73 @@ export class Game implements GameContext {
     }
   }
 
+  // --- Arrow cam (L3) ------------------------------------------------------------------------
+  private readonly arrowCam = new ArrowCamState();
+  private arrowCamShot: ArrowHandle | null = null;
+  private arrowCamTarget = -1;
+  private arrowCamSide = 1;
+  private readonly arrowCamHit = new THREE.Vector3();
+  private readonly arrowCamDir = new THREE.Vector3();
+  /** The followed arrow struck its target (it may fly on through: the hold stays on the hit). */
+  private arrowCamStruck = false;
+
+  /** On release: would this arrow land a long headshot, or end the wave? Then ride it. */
+  private considerArrowCam(origin: THREE.Vector3, vel: THREE.Vector3, shot: ArrowHandle): void {
+    const s = this.settings;
+    if (s.arrowCam === 'off' || s.reducedMotion || this.state !== 'playing' || this.cutscene.active || this.photo.active || this.tutorial.active || this.replay.playing) return;
+    if (this.arrowCam.active) return;
+    const hit = this.arrows.predict(origin, vel);
+    if (!hit || hit.enemyId === null) return;
+    const e = this.enemies.enemies.get(hit.enemyId);
+    if (!e || !e.alive) return;
+    const site = this.siege.activeSite();
+    const lastOfWave = !!site && this.siege.phase === 'siege' && e.siteId === site.id && this.enemies.aliveForSite(site.id) === 1 && site.pending.length === 0;
+    const bossFinisher = e.kind === EnemyKind.Warden && e.hp01 < 0.12;
+    if (!arrowCamWorthy({ distance: origin.distanceTo(hit.pos), head: hit.head, lastOfWave, bossFinisher })) return;
+    if (!this.arrowCam.start(hit.t)) return;
+    this.arrowCamShot = shot;
+    this.arrowCamTarget = e.id;
+    this.arrowCamStruck = false;
+    this.arrowCamSide = Math.random() < 0.5 ? -1 : 1;
+  }
+
+  /** Advance the arrow cam and, while it runs, put the camera on the arrow (then on the hit). */
+  private updateArrowCam(realDt: number): void {
+    const shot = this.arrowCamShot;
+    const live = this.state === 'playing' && !this.cutscene.active && !this.photo.active;
+    if (this.arrowCam.active && (!shot || !live)) this.arrowCam.stop();
+    const skip = this.input.pressed('pause') || this.input.pressed('jump') || this.input.pressed('dodge') || this.input.pressed('melee');
+    const was = this.arrowCam.phase;
+    this.arrowCam.update(realDt, this.arrowCamStruck || (!!shot && (shot.stuck || shot.gone)), skip);
+    if (was === 'flight' && this.arrowCam.phase === 'impact' && shot && !this.arrowCamStruck) {
+      this.arrowCamHit.copy(shot.pos);
+      this.arrowCamDir.copy(shot.vel).normalize();
+    }
+    if (!this.arrowCam.active) {
+      this.arrowCamShot = null;
+      this.arrowCamTarget = -1;
+      return;
+    }
+    const pose = this.arrowCam.phase === 'flight' && shot ? followPose(shot.pos, shot.vel, this.arrowCamSide) : impactPose(this.arrowCamHit, this.arrowCamDir, this.arrowCam.hold, this.arrowCamSide);
+    // Never inside the ground.
+    pose.eye.y = Math.max(pose.eye.y, this.world.heightAt(pose.eye.x, pose.eye.z) + 0.4);
+    this.cam.camera.position.set(pose.eye.x, pose.eye.y, pose.eye.z);
+    this.cam.camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+  }
+
+  /** The arrow cam's target falls: it bursts into ink. */
+  private arrowCamBurst(pos: THREE.Vector3, scale: number): void {
+    const p = pos.clone().setY(pos.y + 1.1 * scale);
+    this.effects.shardBurst(p, 40, 10, 0x0b0b0b);
+    this.effects.shardBurst(p, 16, 7, ARROW_COLORS[this.player.inkId] ?? 0xb5121b);
+    this.effects.inkStar(p, 2.4 * scale);
+    this.effects.ring(pos, 4.5 * scale, 0x111111, 0.7);
+    this.flash = Math.max(this.flash, 0.22);
+    this.shake(0.35);
+  }
+
   private onEnemyDeath(e: { id: number; kind: EnemyKind; pos: THREE.Vector3; def: { loot: number; scale: number }; mask?: number }, by: string): void {
+    if (this.arrowCam.active && e.id === this.arrowCamTarget) this.arrowCamBurst(e.pos, e.def.scale);
     const p = e.pos.clone().setY(e.pos.y + 1.1 * e.def.scale);
     if (e.pos.distanceTo(this.player.pos) < 30) this.pets.cheer();
     if (this.enemies.enemies.get(e.id)?.sentry) this.tactics.addStain(e.pos);
@@ -5469,6 +5630,56 @@ export class Game implements GameContext {
     this.cam.camera.updateProjectionMatrix();
   }
 
+  // --- Gyro aiming and rumble (L2) ----------------------------------------------------------
+  readonly gyro = new GyroReader();
+  private rumbleT = 0;
+  private wasDrawing = false;
+  private lastDraw = 0;
+  private lastPerfect = false;
+  private lastHurt = 0;
+
+  /** Gyro on? Off, no controller, or (auto) Steam Input already translating it. */
+  gyroLive(): boolean {
+    const s = this.settings;
+    if (s.gyro === 'off' || !this.gyro.connected) return false;
+    return s.gyro === 'on' || !steamInputOwnsPad(this.input.padId, this.gyro.kind);
+  }
+
+  /** Turn the camera with the controller's motion, while aiming unless set to always. */
+  private applyGyro(): void {
+    const s = this.settings;
+    const turn = this.gyro.take(s.gyroSensitivity, s.gyroInvertX, s.gyroInvertY);
+    if (!this.gyroLive() || this.state !== 'playing' || this.cutscene.active || this.photo.active) return;
+    if (s.gyroAimOnly && !this.player.aiming) return;
+    this.input.addGyro(turn.x, turn.y);
+  }
+
+  /** The bow in your hands: a heartbeat as it draws, a kick on release (harder on a perfect shot), a jolt when hit. */
+  private updateRumble(dt: number): void {
+    const k = this.settings.rumble;
+    const p = this.player;
+    if (!p) return;
+    const playing = this.state === 'playing' && !this.cutscene.active;
+    if (k > 0 && playing && this.input.usingGamepad) {
+      if (p.drawing) {
+        this.rumbleT -= dt;
+        if (this.rumbleT <= 0) {
+          const r = drawRumble(p.drawAmount, p.inPerfectWindow);
+          this.input.rumble(r.strong * k, r.weak * k, 45);
+          this.rumbleT = r.every;
+        }
+        this.lastDraw = p.drawAmount;
+        this.lastPerfect = p.inPerfectWindow;
+      } else if (this.wasDrawing && this.lastDraw >= 0.3) {
+        this.input.rumble((this.lastPerfect ? 0.9 : 0.3 + this.lastDraw * 0.35) * k, 0.5 * k, this.lastPerfect ? 140 : 90);
+        this.rumbleT = 0;
+      }
+      if (p.hurtPulse > this.lastHurt + 0.2) this.input.rumble(0.8 * k, 0.4 * k, 160);
+    }
+    this.wasDrawing = p.drawing;
+    this.lastHurt = p.hurtPulse;
+  }
+
   /**
    * Pixel ratios (K1). The canvas always matches the screen (up to 2× for
    * high-DPI), so lines, grain and the HUD stay crisp; the 3D scene renders
@@ -5786,6 +5997,8 @@ export class Game implements GameContext {
     const realDt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.input.pollGamepad();
+    this.applyGyro();
+    this.updateRumble(realDt);
     if (this.loading) {
       this.input.endFrame();
       return;
@@ -5969,6 +6182,8 @@ export class Game implements GameContext {
     }
     // Painting a Brush Sigil slows the world (solo).
     if (this.sigils?.active && !this.net) dt *= 0.3;
+    // Arrow cam (L3): the world crawls while the arrow flies (solo).
+    if (this.arrowCam.active && !this.net) dt *= this.arrowCam.timeScale();
     if (this.slowMoT > 0) {
       this.slowMoT -= realDt;
       // Hold at quarter speed, then ease back over the last 0.6 s.
@@ -6368,7 +6583,7 @@ export class Game implements GameContext {
       else if (playing && !this.net) this.replay.record(dt, this.time, this.player, this.enemies.enemies.values());
       // Story cutscenes take the camera (the world keeps moving).
       if (this.cutscene.active) this.cutscene.update(realDt);
-      this.hud.cinematic(this.cutscene.active || this.replay.playing);
+      this.hud.cinematic(this.cutscene.active || this.replay.playing || this.arrowCam.active);
     }
     if (this.photo.active) {
       const look = this.input.pointerLocked || this.input.touchMode ? this.input.look(realDt) : { x: 0, y: 0 };
@@ -6376,6 +6591,7 @@ export class Game implements GameContext {
       if (this.trailer.playing) this.trailer.update();
       else this.photo.update(realDt, this.input, look, wheel);
     }
+    this.updateArrowCam(realDt);
     if (this.debugCamera) {
       this.cam.camera.position.copy(this.debugCamera.pos);
       this.cam.camera.lookAt(this.debugCamera.target);

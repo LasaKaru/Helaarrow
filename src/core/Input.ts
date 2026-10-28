@@ -117,6 +117,10 @@ export class Input implements InputLike {
   private mouseDY = 0;
   private padMove = { x: 0, y: 0 };
   private padLook = { x: 0, y: 0 };
+  /** Gyro turn this frame, already in radians (L2). */
+  private gyroLook = { x: 0, y: 0 };
+  /** Index of the gamepad in use (for rumble). */
+  private padIndex = -1;
   /** Raw right stick (emote wheel, map panning). */
   readonly padStick = { x: 0, y: 0 };
   /** LB layer currently held. */
@@ -296,6 +300,7 @@ export class Input implements InputLike {
       this.padStick.y = ly;
       const held = (i: number): boolean => { const b = pad.buttons[i]; return !!b && (b.pressed || b.value > 0.4); };
       this.padId = pad.id;
+      this.padIndex = pad.index;
       const layer = held(PAD_LB);
       this.padLayer = layer;
       const view = !layer && held(PAD_VIEW);
@@ -385,7 +390,24 @@ export class Input implements InputLike {
     const x = this.mouseDX * mouseScale + this.padLook.x * padScale + this.touchDX * touchScale + kx * keyScale;
     let y = this.mouseDY * mouseScale + this.padLook.y * padScale + this.touchDY * touchScale + ky * keyScale;
     if (this.invertY) y = -y;
-    return { x, y };
+    // Gyro has its own invert setting (L2).
+    return { x: x + this.gyroLook.x, y: y + this.gyroLook.y };
+  }
+
+  /** Add a gyro turn (radians) to this frame's look (L2). */
+  addGyro(x: number, y: number): void {
+    this.gyroLook.x += x;
+    this.gyroLook.y += y;
+  }
+
+  /**
+   * Rumble the controller in use (L2). Strengths 0–1; quietly does nothing
+   * where the browser or controller can't.
+   */
+  rumble(strong: number, weak: number, ms: number): void {
+    if (!this.usingGamepad || this.padIndex < 0 || !navigator.getGamepads) return;
+    const pad = navigator.getGamepads()[this.padIndex] as (Gamepad & { vibrationActuator?: { playEffect?(type: string, p: object): Promise<unknown> } }) | null;
+    void pad?.vibrationActuator?.playEffect?.('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) })?.catch(() => undefined);
   }
 
   endFrame(): void {
@@ -397,5 +419,6 @@ export class Input implements InputLike {
     this.touchReleased.clear();
     this.touchDX = 0;
     this.touchDY = 0;
+    this.gyroLook.x = this.gyroLook.y = 0;
   }
 }

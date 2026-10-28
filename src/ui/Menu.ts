@@ -6,7 +6,7 @@ import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } f
 import { h } from './dom';
 import { STUDIO, studioLogo, studioMark, studioPresents } from './brand';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
-import { COLOR_BLIND_MODES, SEASON_SETTINGS, TOUCH_SETTINGS, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
+import { COLOR_BLIND_MODES, GYRO_SETTINGS, SEASON_SETTINGS, TOUCH_SETTINGS, type GyroSetting, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
 import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
 import { DEMO } from '../platform/edition';
 import { updateLine, type UpdateStatus } from '../platform/Updates';
@@ -65,6 +65,10 @@ export interface MenuActions {
   quickMatch(mode: GameMode, zone: ZoneId): void;
   /** Public rooms for the server browser (null when offline). */
   browse(): Promise<RoomListing[] | null>;
+  /** Steam relay co-op (L1): host for Steam friends with no game server; null outside the desktop build. */
+  steam?: { available(): boolean; host(mode: GameMode, zone: ZoneId): void; invite(): void; hosting(): boolean } | null;
+  /** Gyro aiming (L2): the motion controller found, and asking the browser for one. */
+  gyro?: { status(): string; canRequest(): boolean; request(): Promise<boolean> };
   join(code: string, spectate?: boolean): void;
   resume(): void;
   inventory(): void;
@@ -532,6 +536,10 @@ export class Menu {
       h('h2', { text: 'Co-op Online' }),
       h('p', { class: 'lead', text: 'Up to 4 archers. The host simulates the Yakshas; if they leave, another player takes over seamlessly.' }),
       h('label', { class: 'row' }, h('span', { text: 'Name' }), name),
+      this.actions.steam?.available() ? h('div', { class: 'card steam-card' },
+        h('h3', { text: 'Play with Steam friends' }),
+        h('p', { class: 'small', text: 'Host on this PC and invite friends from Steam. They join from your invite or from Join Game in their friends list. No server needed: Steam carries the connection.' }),
+        this.button('Host and invite Steam friends', () => { saveName(); this.actions.steam!.host(mode.value as GameMode, Number(zone.value) as ZoneId); }, 'primary')) : null,
       h('div', { class: 'split' },
         h('div', { class: 'card' },
           h('h3', { text: 'Host a room' }),
@@ -782,6 +790,18 @@ export class Menu {
       s.renderer = rendererSel.value as RendererSetting;
       changed();
     });
+    // Gyro aiming (L2).
+    const GYRO_NAMES: Record<GyroSetting, string> = { auto: 'Auto (unless Steam Input has it)', on: 'On', off: 'Off' };
+    const gyroSel = h('select', { class: 'field' }, ...GYRO_SETTINGS.map((m) =>
+      h('option', { value: m, text: GYRO_NAMES[m], selected: s.gyro === m }))) as HTMLSelectElement;
+    gyroSel.addEventListener('change', () => {
+      s.gyro = gyroSel.value as GyroSetting;
+      changed();
+    });
+    const gyroStatus = h('span', { class: 'muted', text: this.actions.gyro?.status() ?? 'No motion controller found' });
+    const gyroBtn = this.actions.gyro?.canRequest() ? this.button('Connect a controller for gyro', () => {
+      void this.actions.gyro!.request().then(() => { gyroStatus.textContent = t(this.actions.gyro!.status()); });
+    }, 'ghost') : null;
     const TOUCH_NAMES: Record<TouchSetting, string> = { auto: 'On touch screens', on: 'Always', off: 'Never' };
     const touchSel = h('select', { class: 'field' }, ...TOUCH_SETTINGS.map((m) =>
       h('option', { value: m, text: TOUCH_NAMES[m], selected: s.touchControls === m }))) as HTMLSelectElement;
@@ -806,6 +826,14 @@ export class Menu {
           slider('Gamepad sensitivity', 'padSensitivity', 0.2, 3, 0.05),
           slider('Field of view', 'fov', 50, 100, 1),
           toggle('Invert Y', 'invertY'),
+          h('label', { class: 'row' }, h('span', { text: 'Gyro aiming' }), gyroSel),
+          h('div', { class: 'row' }, h('span', { text: 'Motion controller' }), gyroStatus),
+          gyroBtn ? h('div', { class: 'stack row-end' }, gyroBtn) : null,
+          slider('Gyro sensitivity', 'gyroSensitivity', 0.25, 3, 0.05),
+          toggle('Gyro only while aiming', 'gyroAimOnly'),
+          toggle('Invert gyro left / right', 'gyroInvertX'),
+          toggle('Invert gyro up / down', 'gyroInvertY'),
+          slider('Controller rumble', 'rumble', 0, 1, 0.05),
           toggle('First-person view (V)', 'firstPerson'),
           toggle('Camera shake', 'cameraShake'),
           toggle('Head bob (first person)', 'headBob'),
@@ -845,6 +873,12 @@ export class Menu {
           slider('Crowd density (cities)', 'crowdDensity', 0, 2, 0.1),
           h('label', { class: 'row' }, h('span', { text: 'Seasons' }), season),
           toggle('Kill-cam replays (solo)', 'killCam'),
+          h('label', { class: 'row check' }, (() => {
+            const inp = h('input', { type: 'checkbox' }) as HTMLInputElement;
+            inp.checked = s.arrowCam === 'on';
+            inp.addEventListener('change', () => { s.arrowCam = inp.checked ? 'on' : 'off'; changed(); });
+            return inp;
+          })(), h('span', { text: 'Arrow cam: ride long headshots and wave-ending shots' })),
           toggle('Day / night cycle', 'dayCycle'),
           h('h3', { text: 'Interface' }),
           toggle('Damage numbers', 'damageNumbers'),
@@ -1029,6 +1063,7 @@ export class Menu {
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),
         this.button('Controls', () => { this.returnTo = 'pause'; this.show('controls'); }),
+        this.actions.steam?.hosting() ? this.button('Invite Steam friends', () => this.actions.steam!.invite()) : null,
         this.actions.invite() ? this.button('Copy invite link', () => {
           const link = this.actions.invite()!;
           void navigator.clipboard?.writeText(link).catch(() => undefined);

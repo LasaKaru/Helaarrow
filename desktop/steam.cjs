@@ -53,6 +53,10 @@ module.exports = {
   get active() {
     return client !== null;
   },
+  /** The steamworks.js API, for Steam relay co-op (steamnet.cjs); null without Steam. */
+  get client() {
+    return client;
+  },
   /** Achievement API names come from shared/steam.ts (steamApiName: 'first-stroke' → 'FIRST_STROKE'). */
   unlockAchievement(id) {
     if (!client || typeof id !== 'string' || !SAFE_NAME.test(id)) return false;

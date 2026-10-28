@@ -49,6 +49,25 @@ interface Arrow {
   stuckLife: number;
   pierce: number;
   hitIds: Set<number>;
+  /** Removed (spent or stuck long enough). */
+  gone: boolean;
+}
+
+/** A fired arrow, for the arrow cam to follow (L3). */
+export interface ArrowHandle {
+  readonly pos: THREE.Vector3;
+  readonly vel: THREE.Vector3;
+  readonly stuck: boolean;
+  readonly gone: boolean;
+}
+
+/** Where an arrow will strike, if nothing moves (L3). */
+export interface ArrowPrediction {
+  pos: THREE.Vector3;
+  enemyId: number | null;
+  head: boolean;
+  /** Flight time, seconds. */
+  t: number;
 }
 
 /**
@@ -103,7 +122,7 @@ export class Arrows {
     return out.set((dx / horiz) * c * speed, Math.sin(angle) * speed, (dz / horiz) * c * speed);
   }
 
-  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false, owner = ''): void {
+  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false, owner = ''): ArrowHandle {
     let kit = this.spare.pop();
     if (!kit) {
       this.built++;
@@ -124,10 +143,39 @@ export class Arrows {
     for (let i = 0; i < attr.count; i++) attr.setXYZ(i, origin.x, origin.y, origin.z);
     attr.needsUpdate = true;
     this.group.add(mesh, trail);
-    this.arrows.push({
+    const arrow: Arrow = {
       mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local, paint, owner,
-      life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(),
-    });
+      life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(), gone: false,
+    };
+    this.arrows.push(arrow);
+    return arrow;
+  }
+
+  /**
+   * Fly an arrow ahead in thought, with the same gravity, wind and
+   * collisions, and report what it would strike first (L3: the arrow cam
+   * decides on release whether the shot is worth following).
+   */
+  predict(origin: THREE.Vector3, vel: THREE.Vector3, maxT = 4): ArrowPrediction | null {
+    const p = origin.clone(), v = vel.clone(), prev = new THREE.Vector3(), q = new THREE.Vector3();
+    const dt = 1 / 60;
+    const none = new Set<number>();
+    for (let t = 0; t < maxT; t += dt) {
+      prev.copy(p);
+      v.y -= ARROW_GRAVITY * dt;
+      v.addScaledVector(Arrows.wind, dt);
+      p.addScaledVector(v, dt);
+      const hit = this.query.raycastEnemies(prev, p, none);
+      if (hit) return { pos: prev.clone().lerp(p, hit.t), enemyId: hit.id, head: hit.head, t };
+      const len = prev.distanceTo(p);
+      const steps = Math.max(1, Math.ceil(len / 0.8));
+      for (let s = 1; s <= steps; s++) {
+        q.copy(prev).lerp(p, s / steps);
+        if (this.colliders().pointInside(q)) return { pos: q.clone(), enemyId: null, head: false, t };
+      }
+      if (p.y < terrainHeight(p.x, p.z)) return { pos: p.clone(), enemyId: null, head: false, t };
+    }
+    return null;
   }
 
   private trailMat(ink: number): THREE.MeshBasicMaterial {
@@ -290,6 +338,7 @@ export class Arrows {
 
   private remove(i: number): void {
     const a = this.arrows[i];
+    a.gone = true;
     a.mesh.removeFromParent();
     a.trail.removeFromParent();
     if (this.spare.length < 96) this.spare.push({ mesh: a.mesh, trail: a.trail, pts: a.trailPts });

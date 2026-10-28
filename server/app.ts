@@ -3,7 +3,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { RoomServer } from './rooms';
+import { RoomServer, type Conn } from './rooms';
+export { SteamRelayHost, BYE, RELAY_TIMEOUT } from './steamRelay';
+export { PROTOCOL_VERSION } from '../shared/protocol';
 import { LeaderboardApi } from './leaderboard';
 import { MapStore } from './maps';
 import { TelemetrySink } from './telemetry';
@@ -49,7 +51,14 @@ const MIME: Record<string, string> = {
  * WebSocket at /ws, plus the leaderboard, room browser and Workshop APIs.
  * Used by the standalone server (main.ts) and the desktop build.
  */
-export function startServer(opts: ServerOptions): Promise<{ port: number; close: () => void }> {
+export interface RunningServer {
+  port: number;
+  close: () => void;
+  /** Open a room-server connection that is not a WebSocket (Steam relay co-op, L1). */
+  attach: (conn: Conn) => { receive(raw: unknown): void; close(): void };
+}
+
+export function startServer(opts: ServerOptions): Promise<RunningServer> {
   const root = path.resolve(opts.root);
   const dataDir = opts.dataDir ?? path.resolve('data');
   const leaderboards = new LeaderboardApi(process.env.LEADERBOARD_FILE ?? path.join(dataDir, 'leaderboards.json'));
@@ -149,6 +158,10 @@ export function startServer(opts: ServerOptions): Promise<{ port: number; close:
       const port = typeof addr === 'object' && addr ? addr.port : opts.port;
       resolve({
         port,
+        attach: (conn) => {
+          const member = rooms.connect(conn);
+          return { receive: (raw) => rooms.handle(member, raw), close: () => rooms.disconnect(member) };
+        },
         close: () => {
           clearInterval(tick);
           leaderboards.flush();

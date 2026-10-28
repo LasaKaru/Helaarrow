@@ -2,6 +2,8 @@ import {
   PROTOCOL_VERSION, type ClientMessage, type ServerMessage, type PlayerLook, type AvatarState, type GameEvent,
   type WorldSnapshot, type PeerInfo, type RoomMeta,
 } from '../../shared/protocol';
+import { native } from '../platform/Native';
+import { SOCKET_OPEN, SteamSocket, type SocketLike } from './SteamSocket';
 
 export interface NetHandlers {
   onWelcome(id: string, room: string, host: string, peers: PeerInfo[], resumed: boolean): void;
@@ -23,7 +25,7 @@ export interface NetHandlers {
  * a WebTransport/binary transport (README §14.3) can replace it later.
  */
 export class NetClient {
-  private ws: WebSocket | null = null;
+  private ws: SocketLike | null = null;
   id = '';
   room = '';
   hostId = '';
@@ -42,7 +44,7 @@ export class NetClient {
   constructor(private readonly handlers: NetHandlers) {}
 
   get connected(): boolean {
-    return this.ws?.readyState === WebSocket.OPEN;
+    return this.ws?.readyState === SOCKET_OPEN;
   }
 
   get isHost(): boolean {
@@ -59,7 +61,9 @@ export class NetClient {
     const a = this.args!;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const target = a.url ?? `${proto}//${location.host}/ws`;
-    const ws = new WebSocket(target);
+    // "steam:<SteamID64>": a friend's game, reached through Steam's relay (L1).
+    const bridge = native()?.steamNet;
+    const ws: SocketLike = target.startsWith('steam:') && bridge ? new SteamSocket(bridge, target.slice(6)) : (new WebSocket(target) as unknown as SocketLike);
     this.ws = ws;
     ws.onopen = () => {
       this.send({ t: 'hello', v: PROTOCOL_VERSION, room, name: a.name, look: a.look, token: this.token || undefined, meta: a.meta });
@@ -75,13 +79,14 @@ export class NetClient {
       this.dispatch(msg);
     };
     ws.onerror = () => {
-      if (!this.reconnecting) this.handlers.onError('Could not reach the game server.');
+      if (!this.reconnecting) this.handlers.onError(target.startsWith('steam:') ? 'Could not reach your friend through Steam.' : 'Could not reach the game server.');
     };
     ws.onclose = () => {
       window.clearInterval(this.pingTimer);
       if (this.closedByUser || this.ws !== ws) return;
       // Dropped mid-game: retry with backoff (1, 2, 4, 8, 8 s), keeping our room and token.
-      if (this.joined && this.attempts < 5) {
+      // A Steam link closed for a known reason (the host left) is over: no retries.
+      if (this.joined && this.attempts < 5 && !(ws as SteamSocket).reason) {
         this.reconnecting = true;
         this.attempts++;
         this.handlers.onReconnecting?.(this.attempts);
@@ -89,7 +94,7 @@ export class NetClient {
         return;
       }
       this.reconnecting = false;
-      this.handlers.onClose('Disconnected from the server.');
+      this.handlers.onClose((ws as SteamSocket).reason || 'Disconnected from the server.');
     };
   }
 
@@ -136,7 +141,7 @@ export class NetClient {
   }
 
   send(msg: ClientMessage): void {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+    if (this.ws?.readyState === SOCKET_OPEN) this.ws.send(JSON.stringify(msg));
   }
 
   sendState(s: AvatarState): void {

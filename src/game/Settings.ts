@@ -1,4 +1,5 @@
 import { sanitizeFrameCap } from '../../shared/deck';
+import { ARROW_CAMS, type ArrowCamSetting } from '../../shared/arrowcam';
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
@@ -26,6 +27,15 @@ export interface Settings {
   /** Controller button names: follow the controller, or force a family. */
   padGlyphs: PadGlyphSetting;
   invertY: boolean;
+  /** Gyro aiming with a PlayStation or Switch Pro controller (L2): auto (unless Steam Input has it), on, off. */
+  gyro: GyroSetting;
+  gyroSensitivity: number;
+  /** Gyro turns the camera only while aiming the bow. */
+  gyroAimOnly: boolean;
+  gyroInvertX: boolean;
+  gyroInvertY: boolean;
+  /** Controller rumble strength, 0–1 (L2). */
+  rumble: number;
   fov: number;
   firstPerson: boolean;
   quality: Quality;
@@ -42,6 +52,8 @@ export interface Settings {
   season: SeasonSetting;
   /** Solo kill-cam replay when you are banished. */
   killCam: boolean;
+  /** Ride the arrow on long headshots and wave-ending shots (L3). */
+  arrowCam: ArrowCamSetting;
   /** Twitch channel for stream mode (README §18); '' = off. */
   twitchChannel: string;
   /** Streamer privacy: hide room codes on screen. */
@@ -129,6 +141,9 @@ export interface Settings {
 
 export type RendererSetting = 'webgl' | 'webgpu';
 
+export const GYRO_SETTINGS = ['auto', 'on', 'off'] as const;
+export type GyroSetting = (typeof GYRO_SETTINGS)[number];
+
 export type TouchSetting = 'auto' | 'on' | 'off';
 export const TOUCH_SETTINGS: readonly TouchSetting[] = ['auto', 'on', 'off'];
 
@@ -141,6 +156,12 @@ export const DEFAULT_SETTINGS: Settings = {
   padSensitivity: 1,
   padGlyphs: 'auto',
   invertY: false,
+  gyro: 'auto',
+  gyroSensitivity: 1,
+  gyroAimOnly: true,
+  gyroInvertX: false,
+  gyroInvertY: false,
+  rumble: 0.7,
   fov: 62,
   firstPerson: false,
   quality: 'high',
@@ -153,6 +174,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weather: true,
   season: 'auto',
   killCam: true,
+  arrowCam: 'on',
   twitchChannel: '',
   hideRoomCodes: false,
   language: 'en',
@@ -250,6 +272,10 @@ export function loadSettings(): Settings {
     s.crowdDensity = clampN(s.crowdDensity, 0, 2, 1);
     s.subtitleSize = clampN(s.subtitleSize, 0.8, 1.6, 1);
     s.sharpness = clampN(s.sharpness, 0, 1, 0.6);
+    if (!GYRO_SETTINGS.includes(s.gyro)) s.gyro = 'auto';
+    if (!ARROW_CAMS.includes(s.arrowCam)) s.arrowCam = 'on';
+    s.gyroSensitivity = clampN(s.gyroSensitivity, 0.25, 3, 1);
+    s.rumble = clampN(s.rumble, 0, 1, 0.7);
     s.renderScale = clampN(s.renderScale, 0.5, 1.5, 1);
     s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
     s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
