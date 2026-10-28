@@ -54,7 +54,10 @@ watchdog.unref();
 async function close(app) {
   await within(app.close(), 30_000, 'closing the app').catch((e) => {
     console.log(`  ${e.message}: killing it`);
-    try { app.process().kill(); } catch { /* already gone */ }
+    const proc = app.process();
+    try { proc.kill(); } catch { /* already gone */ }
+    // Let it actually exit before anything touches its profile folder (Windows keeps open files locked).
+    return proc.exitCode === null ? within(new Promise((res) => proc.once('exit', res)), 10_000, 'waiting for it to exit').catch(() => {}) : undefined;
   });
   openApp = null;
 }
@@ -154,6 +157,11 @@ await close(app);
 
 const all = [...errors1, ...errors];
 check('no page errors', all.length === 0, all.slice(0, 3).join(' | '));
-fs.rmSync(userData, { recursive: true, force: true });
+// Tidying the temp profile is not a check: Electron's helper processes can hold its files a moment longer on Windows.
+try {
+  fs.rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+} catch (e) {
+  console.log(`  (left the temp profile behind: ${e.code ?? e.message})`);
+}
 console.log(failed ? `${failed} check(s) failed` : 'All desktop checks passed');
 process.exit(failed ? 1 : 0);
