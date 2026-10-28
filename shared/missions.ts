@@ -7,6 +7,13 @@ import { DEFAULT_LOOK } from './protocol';
 /** courier: on foot to a point in time; rooftop: rings on foot through the city; escort: walk a townsperson to safety; skyrace: rings in the sky, flown in the Dandu Monara. */
 export type MissionType = 'hunt' | 'relics' | 'race' | 'delivery' | FestivalKind | 'courier' | 'rooftop' | 'escort' | 'regatta' | 'investigate' | 'photo' | 'skyrace';
 
+/** How each kind of mission is labelled in the journal (playtest: the raw ids showed, untranslated). */
+export const MISSION_TYPE_NAMES: Record<MissionType, string> = {
+  hunt: 'Hunt', relics: 'Relics', race: 'Race', delivery: 'Delivery', courier: 'Courier', rooftop: 'Rooftops', escort: 'Escort',
+  regatta: 'Regatta', investigate: 'Investigation', photo: 'Photography', skyrace: 'Sky race',
+  vesak: 'Vesak', perahera: 'Perahera', obon: 'Obon', tanabata: 'Tanabata', chuseok: 'Chuseok', yeondeung: 'Lantern festival', defend: 'Defend the village', caravan: 'Caravan',
+};
+
 export interface MissionDef {
   id: string;
   type: MissionType;

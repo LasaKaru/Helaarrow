@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { disposeTree } from '../render/dispose';
 import type { Festivals } from './Festivals';
-import { MISSIONS, type MissionDef, type NpcDef } from '../../shared/missions';
+import { MISSION_TYPE_NAMES, MISSIONS, type MissionDef, type NpcDef } from '../../shared/missions';
 import { ITEMS } from '../../shared/items';
 import { EnemyKind } from '../../shared/rules';
 import { terrainHeight, type ZoneId } from '../../shared/terrain';
@@ -936,11 +936,11 @@ export class Missions {
       const item = r.def.reward.item ? ITEMS[r.def.reward.item] : undefined;
       const giver = this.npcs.find((n) => n.def.mission === r.def.id)?.def.name ?? '';
       return {
-        title: r.def.title,
+        title: t(r.def.title),
         detail: r.status === 'done' ? t(r.def.done) : r.status === 'active' ? t(r.def.objective) : `${giver}: “${t(r.def.pitch)}”`,
         state: r.status === 'done' ? 'done' : r.status === 'active' ? 'active' : 'open',
-        kind: r.def.type,
-        reward: `${r.def.reward.shards} ◆${item ? ` + ${item.name}` : ''}`,
+        kind: t(MISSION_TYPE_NAMES[r.def.type] ?? r.def.type),
+        reward: `${r.def.reward.shards} ◆${item ? ` + ${t(item.name)}` : ''}`,
       };
     });
   }

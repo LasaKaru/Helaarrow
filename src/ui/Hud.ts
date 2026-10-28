@@ -136,7 +136,7 @@ export class Hud {
     INKS.forEach((ink, i) => {
       const el = h('div', { class: 'slot', style: `--ink-hud:${ink.hud}` },
         h('span', { class: 'slot-key', text: String(i + 1) }),
-        h('span', { class: 'slot-name', text: ink.name }),
+        h('span', { class: 'slot-name', text: tr(ink.name) }),
         h('span', { class: 'slot-cost', text: ink.cost ? String(ink.cost) : '∞' }));
       this.slots.push(el);
       slotRow.append(el);
@@ -433,10 +433,10 @@ export class Hud {
   /** Small weather chip under the minimap. */
   setWeather(icon: string | null, name = '', tip = ''): void {
     this.weatherChip.classList.toggle('hidden', icon === null);
-    const text = `${icon ?? ''} ${name}`;
+    const text = `${icon ?? ''} ${tr(name)}`;
     if (this.weatherChip.textContent !== text) {
       this.weatherChip.textContent = text;
-      this.weatherChip.title = tip;
+      this.weatherChip.title = tr(tip);
     }
   }
 
@@ -478,7 +478,7 @@ export class Hud {
   /** Brief "saved" quill in the corner. */
   saving(): void {
     if (!this.saveEl) {
-      this.saveEl = h('div', { class: 'save-ind', text: '✎ Saved' });
+      this.saveEl = h('div', { class: 'save-ind', text: `✎ ${tr('Saved')}` });
       this.root.append(this.saveEl);
     }
     this.saveEl.classList.add('on');
@@ -505,13 +505,13 @@ export class Hud {
   }
 
   /** Tutorial goal card (left side). */
-  setTutorial(html: string | null, step: number, total: number): void {
+  setTutorial(html: string | null, step: number, total: number, skipKey = 'Esc'): void {
     if (!this.tutorialEl) {
       this.tutorialEl = h('div', { class: 'tutorial hidden' });
       this.root.append(this.tutorialEl);
     }
     this.tutorialEl.classList.toggle('hidden', !html);
-    if (html) this.tutorialEl.innerHTML = `<div class="tut-step">Tutorial ${step} / ${total} · Esc → Skip tutorial</div>${html}`;
+    if (html) this.tutorialEl.innerHTML = `<div class="tut-step">${tr('Tutorial')} ${step} / ${total} · ${skipKey} → ${tr('Skip tutorial')}</div>${html}`;
   }
 
   private hintEl: HTMLDivElement | null = null;

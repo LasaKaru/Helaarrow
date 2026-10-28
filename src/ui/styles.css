@@ -236,6 +236,26 @@ html, body {
 .stack { display: grid; gap: 10px; justify-items: start; }
 .stack.row-end { grid-auto-flow: column; justify-content: end; margin-top: 18px; }
 .footnote { font-size: 13px; opacity: 0.75; margin-top: 20px; }
+.title-more { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 6px 8px; margin-top: 10px; }
+.title-more .btn { min-width: 0; font-size: 15px; padding: 6px 14px 7px; }
+.title-links { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-top: 6px; }
+.title-links .btn { font-size: 14px; padding: 4px 10px; }
+/* Short screens (720p, Steam Deck, phones): a smaller logo so the menu fits. */
+@media (max-height: 820px) {
+  .title-screen .logo { font-size: clamp(44px, 8vw, 104px); }
+  .title-screen .tagline { margin: 4px 0 12px; }
+  .title-screen .stack { gap: 7px; }
+  .title-screen .footnote { margin-top: 8px; }
+}
+@media (max-height: 460px) {
+  .title-screen { padding: 10px 16px; }
+  .title-screen .logo { font-size: 36px; }
+  .title-screen .tagline, .title-screen .footnote, .title-screen .title-studio, .title-screen .streak-line { display: none; }
+  .title-screen .stack { grid-template-columns: repeat(2, max-content); gap: 6px 8px; }
+  .title-screen .stack .btn { min-width: 0; font-size: 16px; padding: 6px 14px 7px; }
+  .title-more { grid-template-columns: repeat(3, max-content); margin-top: 6px; }
+  .title-more .btn { font-size: 13px; padding: 4px 10px 5px; }
+}
 .btn {
   pointer-events: auto; cursor: pointer; font-family: var(--brush); font-size: 22px; letter-spacing: 0.06em; color: var(--ink);
   background: #fff; border: 2px solid var(--ink); padding: 6px 22px; min-width: 260px; text-align: left;
@@ -545,7 +565,7 @@ body.sub-backdrop .cine-line-text { background: rgba(14, 12, 10, 0.72); padding:
 .compass { scale: var(--ui-scale); transform-origin: top center; }
 .chat-log, .chat-entry, .tutorial { scale: var(--ui-scale); transform-origin: left center; }
 .dialog, .captions { scale: var(--ui-scale); transform-origin: bottom center; }
-.menu .panel { scale: min(var(--ui-scale), 1.25); }
+.menu .panel { scale: min(var(--ui-scale), 1.25); max-height: calc((100vh - 32px) / min(var(--ui-scale), 1.25)); }
 body.readable-font { --hand: 'Atkinson Hyperlegible', Verdana, system-ui, sans-serif; --brush: 'Trebuchet MS', Verdana, system-ui, sans-serif; }
 body.readable-font .logo, body.readable-font .tut-title, body.readable-font .zone-name { letter-spacing: 0.02em; }
 body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; }

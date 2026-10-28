@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { t } from '../i18n';
 import { studioPresents } from './brand';
 
 /**
@@ -152,6 +153,9 @@ export class CinematicOverlay {
   }
 
   slam(): void {
+    // Built before the language loads: word it now (playtest: the slam line stayed English).
+    const line = this.title.querySelector('.tagline');
+    if (line) line.textContent = t('Draw the line. Loose the arrow. Become the crow.');
     this.title.classList.remove('slam');
     void this.title.offsetWidth;
     this.title.classList.add('slam');
@@ -160,6 +164,9 @@ export class CinematicOverlay {
   showSkip(on: boolean): void {
     this.skip.classList.toggle('visible', on);
     this.skip.classList.remove('hold');
+    // The intro's own hint (a cutscene's "hold to skip" may have been left here), in the player's language.
+    const text = t('Press any key to skip');
+    if (on && this.skipText.textContent !== text) this.skipText.textContent = text;
   }
 
   /** Hold-to-skip (cutscenes, J1): the hint and how far the hold has got (0..1). */

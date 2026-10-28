@@ -259,7 +259,7 @@ export class Story {
   }
 
   /** HUD objective: text and a world target to point at. */
-  objective(sites: { x: number; z: number; open: boolean }[]): { text: string; target: [number, number] | null } | null {
+  objective(sites: { x: number; z: number; open: boolean; active?: boolean }[]): { text: string; target: [number, number] | null } | null {
     const ch = this.chapter;
     if (!ch) return null;
     const step = ch.steps[this.progress.step];
@@ -286,7 +286,10 @@ export class Story {
     else if (g.kind === 'banners') {
       const p = this.host.playerPos();
       let best = Infinity;
-      for (const s of sites) {
+      // A banner under siege comes first: that is the fight to win (playtest: the marker pointed away from it).
+      const held = sites.find((s) => s.active);
+      if (held) target = [held.x, held.z];
+      else for (const s of sites) {
         const d = Math.hypot(s.x - p.x, s.z - p.z);
         if (s.open && d < best) {
           best = d;

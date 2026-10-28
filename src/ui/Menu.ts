@@ -310,21 +310,24 @@ export class Menu {
         this.button('Tutorial', () => this.actions.tutorial()),
         this.button('Endless Siege', () => this.actions.play('endless', this.selectedZone)),
         this.button('Co-op Online', () => this.show('coop')),
+        this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
+      ),
+      // Playtest: fourteen big buttons ran off the bottom of a 720p screen. The rest sit in a compact grid.
+      h('div', { class: 'title-more' },
         this.button('Heroes & Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
         this.button('Hero Skills', () => this.actions.skills()),
         this.button('Challenges', () => this.actions.challenges()),
         this.button('Achievements & Codex', () => this.actions.codex()),
         this.button('Map Editor & Workshop', () => this.actions.editor()),
-        this.button('Settings', () => { this.returnTo = 'title'; this.show('settings'); }),
-        this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); }),
+        this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); })),
+      h('div', { class: 'title-links' },
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
         this.button("What's new", () => this.showWhatsNew(CHANGELOG, false), 'ghost'),
         this.button('Credits', () => this.show('credits'), 'ghost'),
-        this.actions.quitApp ? this.button('Quit to desktop', () => this.actions.quitApp?.(), 'ghost') : null,
-      ),
+        this.actions.quitApp ? this.button('Quit to desktop', () => this.actions.quitApp?.(), 'ghost') : null),
       this.settings.telemetryAsked ? null : this.consent(),
       studioMark('title-mark'),
-      h('p', { class: 'footnote', html: 'WASD move · Mouse aim · <b>Hold LMB</b> draw, release to loose · <b>1–4</b> inks · <b>Q</b> crow · <b>E</b> plant banner' }),
+      h('p', { class: 'footnote', html: `${t('WASD move')} · ${t('Mouse aim')} · <b>${t('Hold LMB')}</b> ${t('draw, release to loose')} · <b>1–4</b> ${t('inks')} · <b>Q</b> ${t('crow')} · <b>E</b> ${t('plant banner')}` }),
     );
   }
 
@@ -374,8 +377,14 @@ export class Menu {
   private slotsScreen(): HTMLElement {
     const cards = this.actions.slots().map((s, i) => {
       if (!s) {
-        return h('button', { class: 'slot-card empty', onclick: () => { this.actions.click(); this.pendingSlot = i; this.show('zones'); } },
-          h('span', { class: 'slot-num', text: `Slot ${i + 1}` }), h('span', { class: 'slot-zone', text: 'New game' }), h('span', { class: 'slot-meta', text: 'Choose a zone to begin' }));
+        // Playtest: a newcomer was asked to choose between fifteen lands before playing anything.
+        // A new game starts the story where it begins; another land is a small extra.
+        const other = h('button', { class: 'btn chip ghost', text: 'Start in another land' }) as HTMLButtonElement;
+        other.addEventListener('click', (e) => { e.stopPropagation(); this.actions.click(); this.pendingSlot = i; this.show('zones'); });
+        return h('div', { class: 'slot-card empty' },
+          h('button', { class: 'slot-main', onclick: () => { this.actions.click(); this.selectedZone = ZoneId.Meadows; this.actions.newGame(i, ZoneId.Meadows); } },
+            h('span', { class: 'slot-num', text: `Slot ${i + 1}` }), h('span', { class: 'slot-zone', text: 'New game' }), h('span', { class: 'slot-meta', text: 'Begin the story in the Bone Meadows' })),
+          other);
       }
       let armed = false;
       const del = h('button', { class: 'btn chip ghost', text: 'Delete' }) as HTMLButtonElement;

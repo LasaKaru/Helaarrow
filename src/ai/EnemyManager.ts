@@ -611,8 +611,10 @@ export class EnemyManager {
       const alt = t.pos.y - terrainHeight(t.pos.x, t.pos.z);
       if (t.crow && alt > 4 && e.kind !== EnemyKind.Thrower) continue;
       const dd = hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
-      // Mist: a Yaksha only picks up a new target it can see.
-      if (dd > EnemyManager.weather.sight && e.targetId !== t.id) continue;
+      // Mist: a Yaksha only picks up a new target it can see. Siege attackers always know where the
+      // banner's defenders are (playtest: after a respawn in mist, a wave's last Yaksha idled out of
+      // sight and the wave could never end).
+      if (dd > EnemyManager.weather.sight && e.targetId !== t.id && e.siteId < 0) continue;
       if (dd < best) {
         best = dd;
         target = t;

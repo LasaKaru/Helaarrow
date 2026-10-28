@@ -2039,14 +2039,38 @@ export class Game implements GameContext {
       get player() { return game.player; },
       get stats() { return game.tutStats; },
       key: (a) => game.keyFor(a),
+      device: () => (game.input.usingGamepad ? 'pad' : game.input.touchMode ? 'touch' : 'keys'),
       spawnDummy: (kind, dist) => {
+        // Playtest: straight ahead it could land up a bank or behind a fence, out of reach of a first arrow.
+        // Pick the first spot ahead with a clear, level line from the hero's eyes.
         const f = game.cam.flatForward(new THREE.Vector3());
-        const x = game.player.pos.x + f.x * dist, z = game.player.pos.z + f.z * dist;
+        const P = game.player.pos;
+        const clear = (x: number, z: number): boolean => {
+          const gy = terrainHeight(x, z);
+          if (Math.abs(gy - P.y) > 2) return false;
+          const steps = Math.ceil(Math.hypot(x - P.x, z - P.z));
+          const p = new THREE.Vector3();
+          for (let i = 1; i < steps; i++) {
+            const k = i / steps;
+            p.set(P.x + (x - P.x) * k, P.y + 1.4 + (gy + 1.2 - P.y - 1.4) * k, P.z + (z - P.z) * k);
+            if (terrainHeight(p.x, p.z) > p.y - 0.3 || game.world.colliders.pointInside(p)) return false;
+          }
+          return true;
+        };
+        let x = P.x + f.x * dist, z = P.z + f.z * dist;
+        search: for (const d of [dist, dist * 0.75, dist * 0.5]) {
+          for (const a of [0, 0.4, -0.4, 0.8, -0.8]) {
+            const c = Math.cos(a), s = Math.sin(a);
+            const tx = P.x + (f.x * c - f.z * s) * d, tz = P.z + (f.z * c + f.x * s) * d;
+            if (clear(tx, tz)) { x = tx; z = tz; break search; }
+          }
+        }
         const e = game.enemies.spawn(kind, x, z, -2);
         game.enemies.stun(e.id, 9999);
         game.effects.spawnBeam(e.pos, 40, 1.5, 0xe0102f);
       },
-      show: (html, step, total) => game.hud.setTutorial(html, step, total),
+      // The skip hint names the button this player has: Esc, the pad's Menu button, or the touch menu.
+      show: (html, step, total) => game.hud.setTutorial(html, step, total, game.input.usingGamepad ? game.keyFor('pause') : game.input.touchMode ? '☰' : 'Esc'),
       toast: (t) => game.hud.toast(t),
       reward: (n) => game.inventory.addShards(n),
       ding: () => game.audio.perfectWindow(),
@@ -2774,6 +2798,8 @@ export class Game implements GameContext {
     this.featuresSeen = null;
     this.recapPending = false;
     this.flyoverZone = -1;
+    this.sinceStart = 0;
+    this.dailyPending = false;
     // Yabusame races run on the Yamato track.
     if (mode === 'race') zone = ZoneId.Yamato;
     if (DEMO && !demoAllows(zone)) zone = ZoneId.Meadows;
@@ -2821,8 +2847,9 @@ export class Game implements GameContext {
     this.input.requestPointerLock();
     this.time = 0;
     if (mode === 'campaign') {
-      this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
-      if (slot !== null) this.claimDaily();
+      this.hud.showBanner(t(this.zone.name).toUpperCase(), this.zone.subtitle, 4);
+      // The streak waits until the tutorial and any opening scene are out of the way (playtest: it covered the first tutorial card).
+      this.dailyPending = slot !== null;
     } else if (mode === 'wanted') {
       this.hud.showBanner('WANTED', 'Blend into the crowd · find your target · trust no one', 4.5);
     } else if (mode === 'war') {
@@ -3024,7 +3051,7 @@ export class Game implements GameContext {
     if (typeof w.clock === 'number' && Number.isFinite(w.clock) && Math.abs(w.clock - this.time) > 1) this.time = w.clock;
     if (typeof w.zone === 'number' && w.zone !== this.zone.id && w.zone in ZoneId) {
       this.loadZone(w.zone as ZoneId);
-      this.hud.showBanner(this.zone.name.toUpperCase(), this.zone.subtitle, 4);
+      this.hud.showBanner(t(this.zone.name).toUpperCase(), this.zone.subtitle, 4);
     }
     if (w.mode !== this.siege.mode && GAME_MODES.includes(w.mode as GameMode)) {
       this.siege = this.makeSiege(w.mode as GameMode);
@@ -3919,7 +3946,7 @@ export class Game implements GameContext {
     if (!this.cineOk()) return false;
     const next = ch.steps[step + 1] ?? null;
     let target: [number, number] | null = null;
-    if (next && this.zone.id === ch.zone) target = stepTarget(next, ch.zone) ?? this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0 })))?.target ?? null;
+    if (next && this.zone.id === ch.zone) target = stepTarget(next, ch.zone) ?? this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0, active: s.state === 1 })))?.target ?? null;
     const scene = checkpointScene(ch.steps[step], next, { zone: this.zone.id, hero: [this.player.pos.x, this.player.pos.z], heroYaw: this.player.yaw, target });
     if (!scene) return false;
     this.playScene(scene, done);
@@ -3928,6 +3955,10 @@ export class Game implements GameContext {
 
   /** The land whose first-arrival flyover has been considered this visit (J6). */
   private flyoverZone = -1;
+  /** Seconds since this game or land started (roaming packs hold off at first). */
+  private sinceStart = 0;
+  /** Today's streak reward, held until the moment is calm. */
+  private dailyPending = false;
 
   /** The first time the hero arrives in a land, fly over it before anything else plays (J6). */
   private maybeFlyover(): void {
@@ -5389,11 +5420,11 @@ export class Game implements GameContext {
 
   private siegeJournal(): JournalEntry[] {
     return this.siege.sites.map((s, i): JournalEntry => ({
-      title: `Reclaim ${this.zone.siteNames[i] ?? `site ${i + 1}`}`,
-      detail: s.state === 2 ? 'The banner flies blue again.' : s.state === 1 ? `Siege in progress — wave ${s.wave + 1}` : 'Plant the Blue Banner and hold against the waves.',
+      title: t('Reclaim {0}').replace('{0}', t(this.zone.siteNames[i] ?? `site ${i + 1}`)),
+      detail: s.state === 2 ? t('The banner flies blue again.') : s.state === 1 ? t('Siege in progress — wave {0}').replace('{0}', String(s.wave + 1)) : t('Plant the Blue Banner and hold against the waves.'),
       state: s.state === 2 ? 'done' : s.state === 1 ? 'active' : 'open',
-      kind: 'Siege',
-      reward: 'Merchant unlocked at the banner',
+      kind: t('Siege'),
+      reward: t('Merchant unlocked at the banner'),
     }));
   }
 
@@ -5563,7 +5594,7 @@ export class Game implements GameContext {
     this.inventory.addShards(reward.shards);
     if (reward.item) this.inventory.add(reward.item, reward.count ?? 1);
     const item = reward.item ? ITEMS[reward.item] : undefined;
-    window.setTimeout(() => this.hud.showBanner(`🔥 ${t('DAY')} ${day} ${t('STREAK')}`, `+${reward.shards} ◆${item ? ` · ${item.icon} ${t(item.name)} ×${reward.count ?? 1}` : ''} — ${t('come back tomorrow for more')}`, 4), 4500);
+    this.hud.showBanner(`🔥 ${t('DAY')} ${day} ${t('STREAK')}`, `+${reward.shards} ◆${item ? ` · ${item.icon} ${t(item.name)} ×${reward.count ?? 1}` : ''} — ${t('come back tomorrow for more')}`, 4);
   }
 
   /** The streak line on the title screen (H10). */
@@ -6063,6 +6094,10 @@ export class Game implements GameContext {
     }
     if (playing && !this.cutscene.active) this.updateInteraction(dt);
     if (playing) this.maybeRecap();
+    if (playing && this.dailyPending && !this.tutorial.active && !this.cutscene.active && !this.recapPending && this.sinceStart > 10) {
+      this.dailyPending = false;
+      this.claimDaily();
+    }
     if (playing) this.maybeFlyover();
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
@@ -6215,6 +6250,9 @@ export class Game implements GameContext {
     this.vehicles.update(dt, this.localId, this.world.colliders);
     if (playing) this.updateRamming();
     if (!this.replay.playing) this.enemies.update(dt, this.cam.camera);
+    // Playtest: roaming packs found new players mid-tutorial; give the tutorial, scenes and the first moments of a visit some peace.
+    this.sinceStart += dt;
+    this.siege.calm = this.tutorial.active || this.cutscene.active || (this.siege.mode === 'campaign' && this.sinceStart < 40);
     this.siege.update(dt);
     this.arrows.update(dt, this.cam.camera);
     this.thrown.update(dt);
@@ -6282,7 +6320,11 @@ export class Game implements GameContext {
 
     // Camera.
     if (this.state === 'title') {
-      if (this.intro) this.intro.update(realDt);
+      if (this.intro) {
+        // Playtest: a controller alone (Steam Deck) could not skip the intro.
+        if (this.input.padAny) this.intro.skip();
+        this.intro?.update(realDt);
+      }
       else if (this.editor.active) this.editor.update(realDt, this.input);
       else if (this.attract.active) this.attract.direct(realDt, this.cam.camera, this.menu.current === 'wardrobe');
       else this.updateTitleCamera(realDt);
@@ -6603,6 +6645,29 @@ export class Game implements GameContext {
       p.spawn(spawn.x, spawn.z, p.yaw);
       this.cam.snapTo(p.pivot(new THREE.Vector3()));
       this.effects.shardBurst(p.pos.clone().setY(p.pos.y + 1), 30, 6, 0x1e3bd6);
+      this.clearRespawn();
+    }
+  }
+
+  /**
+   * Playtest: players respawned into the pack that downed them and went down again
+   * in a loop. Coming back now blows the Yakshas near the spot back and stuns them,
+   * with a few seconds of safety to get your bearings.
+   */
+  private clearRespawn(): void {
+    const p = this.player;
+    p.iFrames = Math.max(p.iFrames, 3.5);
+    // Enemies are the host's to move.
+    if (!this.isAuthority) return;
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive || e.kind === EnemyKind.Warden) continue;
+      const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 18) continue;
+      const k = (20 - d) / Math.max(0.5, d);
+      const x = e.pos.x + dx * k, z = e.pos.z + dz * k;
+      if (!this.world.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 1, z))) e.pos.set(x, terrainHeight(x, z), z);
+      this.enemies.stun(e.id, 2.5);
     }
   }
 
@@ -6656,11 +6721,14 @@ export class Game implements GameContext {
       obj = `${t(raid.text)}${raid.target ? ` · ${Math.round(Math.hypot(raid.target[0] - p.pos.x, raid.target[1] - p.pos.z))} m ${this.arrowTo(raid.target[0], raid.target[1])}` : ''}`;
     } else if (this.siege.phase === 'siege' && site) {
       const alive = this.enemies.aliveForSite(site.id) + site.pending.length;
+      // Wandered off mid-siege: say how far the banner is, and which way (playtest).
+      const away = Math.hypot(site.pos.x - p.pos.x, site.pos.z - p.pos.z);
+      const back = away > 25 ? ` · ${Math.round(away)} m ${this.arrowTo(site.pos.x, site.pos.z)}` : '';
       obj = this.siege.mode === 'endless'
-        ? `Endless siege — wave ${site.wave + 1} · ${alive} left`
-        : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left`;
+        ? `Endless siege — wave ${site.wave + 1} · ${alive} left${back}`
+        : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left${back}`;
     } else if (!mission && this.storyOn && this.story.objective([]) && this.siege.phase !== 'boss') {
-      const so = this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0 })))!;
+      const so = this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0, active: s.state === 1 })))!;
       obj = `${t(so.text)}${so.target ? ` · ${Math.round(Math.hypot(so.target[0] - p.pos.x, so.target[1] - p.pos.z))} m ${this.arrowTo(so.target[0], so.target[1])}` : ''}`;
     } else if (mission) {
       obj = `${t(mission.text)}${mission.target ? ` ${this.arrowTo(mission.target[0], mission.target[1])}` : ''}`;

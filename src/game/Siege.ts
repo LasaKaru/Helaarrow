@@ -55,6 +55,8 @@ export class Siege {
   /** The live Warden (J5 casts a stand-in for it). */
   bossId = -1;
   private roamTimer = 8;
+  /** No ambient roaming packs for now (the tutorial, a scene, the first moments of a session). */
+  calm = false;
   private bossAddsAt = [0.75, 0.5, 0.25];
 
   /** Endless Siege curses in play (README §6.4). */
@@ -184,7 +186,7 @@ export class Siege {
       }
     }
     // Ambient roaming packs while exploring.
-    if (this.phase === 'explore' && !quietMode(this.mode)) {
+    if (this.phase === 'explore' && !quietMode(this.mode) && !this.calm) {
       this.roamTimer -= dt;
       if (this.roamTimer <= 0 && targets.length > 0) {
         this.roamTimer = 14 + Math.random() * 10;

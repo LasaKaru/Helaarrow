@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { t } from '../i18n';
 import { ITEMS, RARITY_COLOR, type ItemDef, setProgress } from '../../shared/items';
 import { BAG_SLOTS, type Inventory } from '../game/Inventory';
 import { WEAPONS, WEAPON_ORDER, levelScale, weaponDamage, type WeaponId } from '../../shared/weapons';
@@ -110,7 +111,7 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
     root.innerHTML = '';
     if (tab !== 'bag') {
       root.append(
-        h('div', { class: 'inv-head' }, h('h2', { text: tab === 'forge' ? 'Scribe’s Forge' : tab === 'arsenal' ? 'Arsenal' : 'Crafting' }), h('div', { class: 'shards', text: `${inv.shards} ◆ Ink Shards` })),
+        h('div', { class: 'inv-head' }, h('h2', { text: tab === 'forge' ? 'Scribe’s Forge' : tab === 'arsenal' ? 'Arsenal' : 'Crafting' }), h('div', { class: 'shards', text: `${inv.shards} ◆ ${t('Ink Shards')}` })),
         tabs(), tab === 'forge' ? forge() : tab === 'arsenal' ? arsenal() : craft(),
         h('div', { class: 'stack row-end' }, h('button', { class: 'btn ghost', onclick: () => { actions.click(); actions.close(); } }, '‹ Back to the meadow')));
       return;
@@ -175,7 +176,7 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
         })))
       : null;
     root.append(
-      h('div', { class: 'inv-head' }, h('h2', { text: shopStock ? 'Merchant & Inventory' : 'Inventory' }), h('div', { class: 'shards', text: `${inv.shards} ◆ Ink Shards` })),
+      h('div', { class: 'inv-head' }, h('h2', { text: shopStock ? 'Merchant & Inventory' : 'Inventory' }), h('div', { class: 'shards', text: `${inv.shards} ◆ ${t('Ink Shards')}` })),
       tabs(),
       h('div', { class: 'inv-body' },
         h('div', { class: 'inv-left' },

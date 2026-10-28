@@ -30,7 +30,8 @@ const RIGHT: Btn[] = [
   { action: 'crow', r: 200, b: 98, d: 48, tap: true },
   { action: 'crouch', r: 188, b: 158, d: 42 },
   { action: 'inkNext', r: 134, b: 158, d: 44, tap: true },
-  { action: 'weaponNext', r: 22, b: 204, d: 42, tap: true },
+  // Playtest: up at the corner it sat under the minimap on a phone; above the crouch button it is clear.
+  { action: 'weaponNext', r: 188, b: 210, d: 40, tap: true },
   // Powers along the bottom, left of the thumb cluster.
   { action: 'ability1', r: 432, b: 16, d: 46, tap: true },
   { action: 'ability2', r: 380, b: 16, d: 46, tap: true },

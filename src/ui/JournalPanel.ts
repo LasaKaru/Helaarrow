@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { t } from '../i18n';
 
 export interface JournalEntry {
   title: string;
@@ -22,7 +23,7 @@ export function journalScreen(entries: JournalEntry[], close: () => void, click:
       ...list.map((e) => h('div', { class: `quest ${e.state}` },
         h('div', { class: 'quest-head' }, h('span', { class: 'quest-kind', text: e.kind }), h('span', { class: 'quest-title', text: e.title })),
         h('div', { class: 'quest-detail', text: e.detail }),
-        e.reward ? h('div', { class: 'quest-reward', text: `Reward: ${e.reward}` }) : null,
+        e.reward ? h('div', { class: 'quest-reward', text: `${t('Reward')}: ${e.reward}` }) : null,
         e.replay ? h('button', { class: 'btn ghost small quest-replay', onclick: () => { click(); e.replay!(); } }, '▶ Replay cutscenes')
           : e.replayWhere ? h('div', { class: 'quest-reward small', text: e.replayWhere }) : null)));
   return h('div', { class: 'panel wide journal' },

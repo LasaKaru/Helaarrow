@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Player } from '../player/Player';
 import type { Action } from '../core/Input';
 import { EnemyKind } from '../../shared/rules';
+import { t } from '../i18n';
 
 export const TUTORIAL_KEY = 'helarrow.tutorialDone.v1';
 
@@ -24,6 +25,8 @@ export interface TutorialHost {
   readonly player: Player;
   readonly stats: TutorialStats;
   key(a: Action): string;
+  /** How the player is playing right now: the card's wording follows it. */
+  device(): 'keys' | 'pad' | 'touch';
   /** Spawn a stunned training Yaksha `dist` metres ahead; returns nothing. */
   spawnDummy(kind: EnemyKind, dist: number): void;
   show(html: string | null, step: number, total: number): void;
@@ -40,22 +43,26 @@ interface Step {
 }
 
 const k = (h: TutorialHost, a: Action): string => `<kbd>${h.key(a)}</kbd>`;
+/** A translated line with {0}, {1}… filled in (playtest: the tutorial was English in every language). */
+const tr = (text: string, ...args: string[]): string => args.reduce((s, a, i) => s.split(`{${i}}`).join(a), t(text));
 
 const STEPS: Step[] = [
   {
     title: 'Walk the meadow',
-    text: (h) => `Move with ${k(h, 'forward')}${k(h, 'left')}${k(h, 'back')}${k(h, 'right')} and look with the mouse.`,
+    text: (h) => h.device() === 'pad' ? t('Move with the left stick and look with the right stick.')
+      : h.device() === 'touch' ? t('Move with the stick on the left and look by dragging the right side of the screen.')
+      : tr('Move with {0} and look with the mouse.', `${k(h, 'forward')}${k(h, 'left')}${k(h, 'back')}${k(h, 'right')}`),
     enter: (h, t) => t.mark.copy(h.player.pos),
     done: (h, t) => h.player.pos.distanceTo(t.mark) > 6,
   },
   {
     title: 'Run like the wind',
-    text: (h) => `Hold ${k(h, 'sprint')} to sprint. Stamina is the thin yellow bar.`,
+    text: (h) => tr('Hold {0} to sprint. Stamina is the thin yellow bar.', k(h, 'sprint')),
     done: (h, t, dt) => (h.player.isSprinting ? (t.timer += dt) : t.timer) > 1.2,
   },
   {
     title: 'Jump and glide',
-    text: (h) => `Press ${k(h, 'jump')} to jump. Hold it in the air to glide on your cape.`,
+    text: (h) => tr('Press {0} to jump. Hold it in the air to glide on your cape.', k(h, 'jump')),
     done: (h, t) => {
       if (!h.player.grounded) t.flag = true;
       return t.flag && h.player.grounded;
@@ -63,33 +70,33 @@ const STEPS: Step[] = [
   },
   {
     title: 'Draw the line',
-    text: (h) => `Hold ${k(h, 'draw')} to draw the bow, release to loose. ${k(h, 'aim')} zooms in.`,
+    text: (h) => tr('Hold {0} to draw the bow, release to loose. {1} zooms in.', k(h, 'draw'), k(h, 'aim')),
     done: (h, t) => h.stats.fired > t.snap.fired,
   },
   {
     title: 'The perfect release',
-    text: () => 'Watch the ring around the crosshair. Release the moment it <b>flashes white</b> for a Perfect Shot: more damage and a red ink star.',
+    text: () => t('Watch the ring around the crosshair. Release the moment it <b>flashes white</b> for a Perfect Shot: more damage and a red ink star.'),
     done: (h, t) => h.stats.perfect > t.snap.perfect,
   },
   {
     title: 'Banish a Yaksha',
-    text: () => 'A training Yaksha is stunned ahead of you. Banish it, and aim for the head!',
+    text: () => t('A training Yaksha is stunned ahead of you. Banish it, and aim for the head!'),
     enter: (h) => h.spawnDummy(EnemyKind.Grunt, 16),
     done: (h, t) => h.stats.kills > t.snap.kills,
   },
   {
     title: 'The Four Inks',
-    text: (h) => `Inks change your arrows <i>and the world</i>. ${k(h, 'ink2')} Crimson explodes, ${k(h, 'ink3')} Azure tethers, ${k(h, 'ink4')} Dream heals. Loose an ink arrow.`,
+    text: (h) => tr('Inks change your arrows <i>and the world</i>. {0} Crimson explodes, {1} Azure tethers, {2} Dream heals. Loose an ink arrow.', k(h, 'ink2'), k(h, 'ink3'), k(h, 'ink4')),
     done: (h, t) => h.stats.inkFired > t.snap.inkFired,
   },
   {
     title: 'Roll away',
-    text: (h) => `Press ${k(h, 'dodge')} while moving to dodge-roll through attacks.`,
+    text: (h) => tr('Press {0} while moving to dodge-roll through attacks.', k(h, 'dodge')),
     done: (h) => h.player.dodging,
   },
   {
     title: 'Become the crow',
-    text: (h) => `Press ${k(h, 'crow')} to become the crow. ${k(h, 'sprint')} boosts, ${k(h, 'jump')} climbs. Press ${k(h, 'crow')} again to land with a shockwave.`,
+    text: (h) => tr('Press {0} to become the crow. {1} boosts, {2} climbs. Press {3} again to land with a shockwave.', k(h, 'crow'), k(h, 'sprint'), k(h, 'jump'), k(h, 'crow')),
     done: (h, t, dt) => {
       if (h.player.isCrow) t.timer += dt;
       return t.timer > 2 && !h.player.isCrow;
@@ -97,28 +104,28 @@ const STEPS: Step[] = [
   },
   {
     title: 'Powers',
-    text: (h) => `Cast a power: ${k(h, 'ability1')} ${k(h, 'ability2')} ${k(h, 'ability3')}. Banishing Yakshas charges the ${k(h, 'ultimate')} Thunder Sigil. Or hold ${k(h, 'sigil')} and <i>paint</i> a sigil: V rain, ○ decoy, — wall, △ eagle eye, ∿ swarm, Z thunder.`,
+    text: (h) => tr('Cast a power: {0} {1} {2}. Banishing Yakshas charges the {3} Thunder Sigil. Or hold {4} and <i>paint</i> a sigil: V rain, ○ decoy, — wall, △ eagle eye, ∿ swarm, Z thunder.', k(h, 'ability1'), k(h, 'ability2'), k(h, 'ability3'), k(h, 'ultimate'), k(h, 'sigil')),
     enter: (h) => { h.player.addInk(100); },
     done: (h, t) => h.stats.casts > t.snap.casts,
   },
   {
     title: 'Pack and pouch',
-    text: (h) => `Quick-use a Kothala herb with ${k(h, 'item1')}. ${k(h, 'inventory')} opens your inventory to equip bows, quivers and charms.`,
+    text: (h) => tr('Quick-use a Kothala herb with {0}. {1} opens your inventory to equip bows, quivers and charms.', k(h, 'item1'), k(h, 'inventory')),
     done: (h, t) => h.stats.items > t.snap.items,
   },
   {
     title: 'Read the map',
-    text: (h) => `Open the map with ${k(h, 'map')}. Click to set a waypoint; the compass at the top points the way.`,
+    text: (h) => tr('Open the map with {0}. Click to set a waypoint; the compass at the top points the way.', k(h, 'map')),
     done: (h, t) => h.stats.mapOpened > t.snap.mapOpened,
   },
   {
     title: 'Meet the villagers',
-    text: (h) => `Villagers with a golden <b>!</b> offer missions. Walk up and press ${k(h, 'interact')} to talk. ${k(h, 'journal')} opens your journal.`,
+    text: (h) => tr('Villagers with a golden <b>!</b> offer missions. Walk up and press {0} to talk. {1} opens your journal.', k(h, 'interact'), k(h, 'journal')),
     done: (h, t) => h.stats.talked > t.snap.talked,
   },
   {
     title: 'Raise the Blue Banner',
-    text: (h) => `Red flags on the minimap are banner sites. Stand on one and press ${k(h, 'interact')} to plant the Blue Banner, then hold against the waves. Good luck, archer!`,
+    text: (h) => tr('Red flags on the minimap are banner sites. Stand on one and press {0} to plant the Blue Banner, then hold against the waves. Good luck, archer!', k(h, 'interact')),
     done: (_h, t, dt) => (t.timer += dt) > 9,
   },
 ];
@@ -134,6 +141,7 @@ export class Tutorial {
   readonly mark = new THREE.Vector3();
   snap: TutorialStats;
   private pause = 0;
+  private device = '';
   active = false;
 
   constructor(private readonly host: TutorialHost) {
@@ -165,11 +173,17 @@ export class Tutorial {
 
   private render(): void {
     const s = STEPS[this.index];
-    this.host.show(`<div class="tut-title">${s.title}</div><div class="tut-text">${s.text(this.host)}</div>`, this.index + 1, STEPS.length);
+    this.host.show(`<div class="tut-title">${t(s.title)}</div><div class="tut-text">${s.text(this.host)}</div>`, this.index + 1, STEPS.length);
   }
 
   update(dt: number): void {
     if (!this.active) return;
+    // Picked up a controller (or touched the screen) mid-step: reword the card for it.
+    const device = this.host.device();
+    if (device !== this.device) {
+      this.device = device;
+      if (this.pause <= 0 && this.index >= 0) this.render();
+    }
     if (this.pause > 0) {
       this.pause -= dt;
       if (this.pause <= 0) this.go(this.index + 1);
@@ -182,7 +196,7 @@ export class Tutorial {
         this.finish(true);
         return;
       }
-      this.host.show(`<div class="tut-title tut-ok">✔ ${s.title}</div>`, this.index + 1, STEPS.length);
+      this.host.show(`<div class="tut-title tut-ok">✔ ${t(s.title)}</div>`, this.index + 1, STEPS.length);
       this.pause = 1.1;
     }
   }
