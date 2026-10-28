@@ -1065,4 +1065,6 @@ export const HI: Record<string, string> = {
   'Hold to skip': 'छोड़ने के लिए दबाए रखें',
   // J3: checkpoint scenes
   'Next objective': 'अगला लक्ष्य',
+  // J4: mission scenes
+  'Mission complete': 'मिशन पूरा',
 };

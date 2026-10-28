@@ -1065,4 +1065,6 @@ export const VI: Record<string, string> = {
   'Hold to skip': 'Giữ để bỏ qua',
   // J3: checkpoint scenes
   'Next objective': 'Mục tiêu tiếp theo',
+  // J4: mission scenes
+  'Mission complete': 'Hoàn thành nhiệm vụ',
 };

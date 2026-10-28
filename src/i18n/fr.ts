@@ -1065,4 +1065,6 @@ export const FR: Record<string, string> = {
   'Hold to skip': 'Maintenir pour passer',
   // J3: checkpoint scenes
   'Next objective': 'Objectif suivant',
+  // J4: mission scenes
+  'Mission complete': 'Mission accomplie',
 };

@@ -93,6 +93,8 @@ shared/                 Pure data + logic, shared by client, server and tests
                         hero, act title cards, a triumphant close after a Warden; lines and timings unchanged
                         checkpointScene (J3): a beat for the step just done (talk, arrive, fight, banners, Warden)
                         and an over-the-shoulder reveal of the next objective under its card; stepTarget
+                        briefingScene / missionStartScene / missionDoneScene (J4): every mission's briefing (title
+                        card, the giver telling the pitch), start (reveal of where it leads) and thanks
   story.ts              Twelve-act, 57-chapter campaign: steps (trials, counts such as 'sunrise' and
                         'wreck', viewpoints, assassinations), cutscenes, progress parser with save migration
   barks.ts              Spoken bark lines per situation, voice profiles, range/volume
@@ -317,7 +319,8 @@ src/
     Game.ts             Orchestrator: renderer, loop, GameContext, zone loading, net routing,
                         HUD glue, social (chat/emotes/pings)
     Siege.ts            Encounter director: banner sieges, waves, roaming packs, boss, endless
-    Missions.ts         Mission givers, dialog, beacons, relics, race rings, deliveries
+    Missions.ts         Mission givers, dialog, beacons, relics, race rings, deliveries; plays a mission's briefing
+                        before the accept prompt the first time it is offered (J4)
     Inventory.ts        Bag, equipment, stats, shop, persistence
     Attract.ts          Title-screen attract mode: BotInput, bot heroine, virtual director
     Intro.ts            Cinematic intro: shot list across zones, captions, title slam

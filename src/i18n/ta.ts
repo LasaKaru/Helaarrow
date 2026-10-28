@@ -1065,4 +1065,6 @@ export const TA: Record<string, string> = {
   'Hold to skip': 'தவிர்க்க அழுத்திப் பிடி',
   // J3: checkpoint scenes
   'Next objective': 'அடுத்த இலக்கு',
+  // J4: mission scenes
+  'Mission complete': 'பணி முடிந்தது',
 };

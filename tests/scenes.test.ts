@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, STORY_VERSION, type Cutscene } from '../shared/story';
-import { checkpointScene, cinematize, speakerRole, stepTarget } from '../shared/scenes';
+import { briefingScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, speakerRole, stepTarget } from '../shared/scenes';
 import { Story, type StoryHost } from '../src/game/Story';
 import { MISSIONS } from '../shared/missions';
 import { ZoneId } from '../shared/terrain';
@@ -181,5 +181,45 @@ describe('checkpoint scenes (J3)', () => {
     expect(stepDone).toHaveBeenCalledTimes(1);
     finish!();
     expect(stepDone).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('mission scenes (J4)', () => {
+  const every = Object.values(MISSIONS).flatMap((set, zone) => set.missions.map((m) => ({ m, zone: zone as ZoneId, giver: set.npcs.find((n) => n.mission === m.id) ?? null })));
+
+  it('every mission has a giver to brief it, and the briefing tells the pitch over a title card', () => {
+    expect(every.length).toBeGreaterThan(150);
+    for (const { m, zone, giver } of every) {
+      expect(giver, m.id).not.toBeNull();
+      const s = briefingScene(m, giver!, [giver!.pos[0] + 2, giver!.pos[1] + 2], zone);
+      expect(s.shots[0].card?.title).toBe(m.title);
+      expect(s.shots.flatMap((x) => x.lines ?? []).map((l) => l.text)).toEqual([m.pitch]);
+      expect(s.cast?.find((c) => c.id === 'giver')?.npc).toBe(giver!.id);
+    }
+  });
+
+  it('accepting reveals where the mission leads, unless it starts right there', () => {
+    let reveals = 0;
+    for (const { m, zone, giver } of every) {
+      const s = missionStartScene(m, giver!.pos, zone);
+      if (!s) continue;
+      reveals++;
+      expect(s.shots[0].frame?.kind).toBe('reveal');
+      expect(s.shots[0].card).toEqual({ title: m.title, sub: m.objective });
+    }
+    expect(reveals).toBeGreaterThan(80);
+  });
+
+  it('finishing: face to face with a giver nearby, over the hero when far', () => {
+    for (const { m, zone, giver } of every) {
+      const near = missionDoneScene(m, giver, [giver!.pos[0] + 3, giver!.pos[1]], 0, zone);
+      const far = missionDoneScene(m, giver, [giver!.pos[0] + 300, giver!.pos[1]], 0, zone);
+      expect(near.cast?.some((c) => c.id === 'giver')).toBe(true);
+      expect(far.cast?.some((c) => c.id === 'giver')).toBe(false);
+      for (const s of [near, far]) {
+        expect(s.shots.flatMap((x) => x.lines ?? []).map((l) => l.text)).toEqual([m.done]);
+        expect(s.shots[0].card).toEqual({ title: 'Mission complete', sub: m.title });
+      }
+    }
   });
 });

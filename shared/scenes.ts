@@ -14,11 +14,11 @@
  *    that ends on a Warden closes on the hero, triumphant.
  */
 import { ACTS, type Chapter, type CutLine, type CutShot, type Cutscene, type StoryStep } from './story';
-import { MISSIONS, type NpcDef } from './missions';
+import { MISSIONS, type MissionDef, type NpcDef } from './missions';
 import { ZONES } from './zones';
 import { VILLAINS } from './villains';
 import { HEROES } from './heroes';
-import type { CutActor, Frame } from './cinema';
+import { lineSeconds, type CutActor, type Frame } from './cinema';
 import type { PlayerLook } from './protocol';
 import type { ZoneId } from './terrain';
 
@@ -238,4 +238,61 @@ export function checkpointScene(done: StoryStep, next: StoryStep | null, c: Chec
   }
   if (!shots.length) return null;
   return { zone: c.zone, shots, cast };
+}
+
+/** Hero and quest-giver, face to face at the giver's spot. */
+function meeting(giver: NpcDef, hero: [number, number]): CutActor[] {
+  return [
+    { id: 'hero', kind: 'hero', at: hero, face: 'giver' },
+    { id: 'giver', kind: 'npc', npc: giver.id, name: giver.name, face: 'hero' },
+  ];
+}
+
+/**
+ * A quest-giver's briefing (J4): the mission's title card over the two of
+ * them, then the giver tells it, over the hero's shoulder. The accept prompt
+ * follows when it ends.
+ */
+export function briefingScene(m: MissionDef, giver: NpcDef, hero: [number, number], zone: ZoneId): Cutscene {
+  const line = { speaker: giver.name, text: m.pitch };
+  return {
+    zone, cast: meeting(giver, hero), shots: [
+      { dur: 2.2, frame: { kind: 'two', a: 'hero', b: 'giver', move: 'drift' }, card: { title: m.title, sub: giver.role }, act: [{ id: 'giver', pose: 'wave' }] },
+      { dur: lineSeconds(m.pitch), frame: { kind: 'ots', a: 'giver', b: 'hero', side: 1, move: 'push' }, lines: [line], cut: 'hard' },
+    ],
+  };
+}
+
+/** Accepting a mission (J4): the camera rises behind the hero toward where it leads. Null when it starts right here. */
+export function missionStartScene(m: MissionDef, hero: [number, number], zone: ZoneId): Cutscene | null {
+  const p = m.points[0];
+  if (!p || Math.hypot(p[0] - hero[0], p[1] - hero[1]) < 10 || Math.hypot(p[0], p[1]) > 600) return null;
+  return {
+    zone, cast: [{ id: 'hero', kind: 'hero', at: hero, face: p }], shots: [
+      { dur: 3.4, frame: { kind: 'reveal', a: 'hero', b: [p[0], 4, p[1]] }, card: { title: m.title, sub: m.objective }, cue: 'horn' },
+    ],
+  };
+}
+
+/**
+ * A mission done (J4): the giver's thanks — face to face when they are
+ * close, otherwise over the hero, triumphant — under the mission's card.
+ */
+export function missionDoneScene(m: MissionDef, giver: NpcDef | null, hero: [number, number], heroYaw: number, zone: ZoneId): Cutscene {
+  const line = { speaker: giver?.name ?? '', text: m.done };
+  const card = { title: 'Mission complete', sub: m.title };
+  const near = giver && Math.hypot(giver.pos[0] - hero[0], giver.pos[1] - hero[1]) < 40;
+  if (near) {
+    return {
+      zone, cast: meeting(giver, hero), shots: [
+        { dur: 2, frame: { kind: 'two', a: 'hero', b: 'giver', side: -1 }, card, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cue: 'swell' },
+        { dur: lineSeconds(m.done), frame: { kind: 'ots', a: 'giver', b: 'hero', side: -1, move: 'push' }, lines: [line], cut: 'hard', act: [{ id: 'hero', pose: 'idle', mood: 'happy' }] },
+      ],
+    };
+  }
+  return {
+    zone, cast: [{ id: 'hero', kind: 'hero', at: hero, face: [hero[0] + Math.sin(heroYaw) * 10, hero[1] + Math.cos(heroYaw) * 10] }], shots: [
+      { dur: Math.max(3, lineSeconds(m.done)), frame: { kind: 'orbit', a: 'hero', side: 1 }, card, lines: giver ? [line] : undefined, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cue: 'swell' },
+    ],
+  };
 }

@@ -1065,4 +1065,6 @@ export const JA: Record<string, string> = {
   'Hold to skip': '長押しでスキップ',
   // J3: checkpoint scenes
   'Next objective': '次の目標',
+  // J4: mission scenes
+  'Mission complete': '任務完了',
 };

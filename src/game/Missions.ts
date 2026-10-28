@@ -31,6 +31,10 @@ export interface MissionHost {
   requestSpawn(kind: EnemyKind, x: number, z: number): void;
   /** A mission was completed (co-op partners get a feed line). */
   completed?(id: string): void;
+  /** First talk with a giver whose mission is open (J4): play its briefing and call `done` after; false when none plays. */
+  briefing?(def: MissionDef, giver: NpcDef, done: () => void): boolean;
+  /** A mission was accepted (J4). */
+  accepted?(def: MissionDef): void;
   /** Festival events (Vesak, Perahera). */
   festival: Festivals;
   /** The current season (festivals keep to theirs). */
@@ -237,15 +241,29 @@ export class Missions {
       return run.status === 'available' ? `<b>[${key}]</b> Accept “${run.def.title}” · walk away to decline` : null;
     }
     if (pressed) {
-      this.talkingTo = near;
-      const text = run.status === 'done' ? run.def.done : run.status === 'active' ? `${t(run.def.objective)}. ${t('You can do it!')}` : run.def.pitch;
-      const reward = ITEMS[run.def.reward.item ?? ''];
-      this.host.dialog(`<div class="dlg-name">${near.def.name}<span>${near.def.role}</span></div><p>${text}</p>` +
-        (outOfSeason ? `<div class="dlg-reward">This festival comes in ${['spring', 'summer', 'autumn', 'winter'][due!]}. Come back then — or pin the season in Settings.</div>` : '') +
-        (run.status === 'available' && !outOfSeason ? `<div class="dlg-reward">Reward: ${run.def.reward.shards} ◆${reward ? ` + ${reward.icon} ${reward.name}` : ''}</div>` : ''));
+      // The first time a mission is offered, its giver acts out the briefing before the accept prompt (J4).
+      if (run.status === 'available' && !outOfSeason && !this.briefed.has(run.def.id)) {
+        this.briefed.add(run.def.id);
+        const giver = near;
+        if (this.host.briefing?.(run.def, giver.def, () => this.openTalk(giver, run, false, due))) return null;
+      }
+      this.openTalk(near, run, outOfSeason, due);
       return null;
     }
     return `<b>[${key}]</b> Talk to ${near.def.name}`;
+  }
+
+  /** Missions whose briefing has played this session. */
+  private readonly briefed = new Set<string>();
+
+  /** Open the dialogue with a giver: their line, the reward, and (when open) the accept prompt. */
+  private openTalk(near: Npc, run: Runtime, outOfSeason: boolean, due: number | undefined): void {
+    this.talkingTo = near;
+    const text = run.status === 'done' ? run.def.done : run.status === 'active' ? `${t(run.def.objective)}. ${t('You can do it!')}` : run.def.pitch;
+    const reward = ITEMS[run.def.reward.item ?? ''];
+    this.host.dialog(`<div class="dlg-name">${near.def.name}<span>${near.def.role}</span></div><p>${text}</p>` +
+      (outOfSeason ? `<div class="dlg-reward">This festival comes in ${['spring', 'summer', 'autumn', 'winter'][due!]}. Come back then — or pin the season in Settings.</div>` : '') +
+      (run.status === 'available' && !outOfSeason ? `<div class="dlg-reward">Reward: ${run.def.reward.shards} ◆${reward ? ` + ${reward.icon} ${reward.name}` : ''}</div>` : ''));
   }
 
   private start(run: Runtime): void {
@@ -259,6 +277,7 @@ export class Missions {
     this.activeId = d.id;
     this.host.banner(t(d.title).toUpperCase(), t(d.objective));
     this.host.ctx.audio.horn();
+    this.host.accepted?.(d);
     switch (d.type) {
       case 'hunt': {
         const [x, z] = d.points[0];

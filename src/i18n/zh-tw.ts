@@ -1065,4 +1065,6 @@ export const ZH_TW: Record<string, string> = {
   'Hold to skip': '按住跳過',
   // J3: checkpoint scenes
   'Next objective': '下一個目標',
+  // J4: mission scenes
+  'Mission complete': '任務完成',
 };

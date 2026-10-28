@@ -1065,4 +1065,6 @@ export const KO: Record<string, string> = {
   'Hold to skip': '길게 눌러 건너뛰기',
   // J3: checkpoint scenes
   'Next objective': '다음 목표',
+  // J4: mission scenes
+  'Mission complete': '임무 완료',
 };

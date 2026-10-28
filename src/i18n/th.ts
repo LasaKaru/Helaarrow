@@ -1065,4 +1065,6 @@ export const TH: Record<string, string> = {
   'Hold to skip': 'กดค้างเพื่อข้าม',
   // J3: checkpoint scenes
   'Next objective': 'เป้าหมายถัดไป',
+  // J4: mission scenes
+  'Mission complete': 'ภารกิจสำเร็จ',
 };

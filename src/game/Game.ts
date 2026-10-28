@@ -146,7 +146,7 @@ import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import type { Cue } from '../../shared/cinema';
 import { CHAPTERS, NEW_STORY, storyComplete, type Chapter, type Cutscene } from '../../shared/story';
-import { checkpointScene, cinematize, stepTarget } from '../../shared/scenes';
+import { briefingScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, stepTarget } from '../../shared/scenes';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -208,7 +208,7 @@ import { Tutorial, type TutorialStats } from './Tutorial';
 import { readSlot, writeSlot, deleteSlot, restoredSlots, checkSlots, exportSaves, importSaves, allSlots, completion, formatPlayTime, type SaveData, type ZoneProgress } from './SaveGame';
 import { buildMapBase, mapScreen, type MapMarker, type MapScreenHandle } from '../ui/MapView';
 import { WHEEL_SLOTS } from '../../shared/emotes';
-import { MISSIONS } from '../../shared/missions';
+import { MISSIONS, type MissionDef, type NpcDef } from '../../shared/missions';
 import { clamp, damp, smoothstep, TAU } from '../core/math';
 
 type State = 'title' | 'playing' | 'paused' | 'ended';
@@ -703,7 +703,10 @@ export class Game implements GameContext {
         game.hud.setDialog(html);
       },
       requestSpawn: (kind, x, z) => game.requestSpawn(kind, x, z),
+      briefing: (def, giver, done) => game.missionScene('brief', def, giver, done),
+      accepted: (def) => { game.missionScene('start', def, null); },
       completed: (id) => {
+        game.missionDone(id);
         game.reputation?.earn('mission');
         game.clans?.earn('mission');
         const ally = game.allies?.onMission(id);
@@ -3838,11 +3841,11 @@ export class Game implements GameContext {
   private lastCineEnd = -999;
 
   /** Whether a gameplay cutscene (checkpoint, mission, boss) may take the camera now (J3). */
-  private cineOk(): boolean {
+  private cineOk(cooldown = true): boolean {
     const p = this.player;
     return this.state === 'playing' && this.siege.mode === 'campaign' && !this.customMap && !this.tutorial.active && !this.cutscene.active
       && !this.loading && !p.vehicle && !p.isCrow && !p.swimming && !p.climbing && !p.hanging && !p.downed && p.riding < 0
-      && this.siege.phase !== 'siege' && this.siege.phase !== 'boss' && !this.colossus.active && this.time - this.lastCineEnd > 6;
+      && this.siege.phase !== 'siege' && this.siege.phase !== 'boss' && !this.colossus.active && (!cooldown || this.time - this.lastCineEnd > 6);
   }
 
   /** Play a gameplay cutscene with the hero safe; `done` runs when it ends or is skipped. */
@@ -3853,6 +3856,26 @@ export class Game implements GameContext {
       this.lastCineEnd = this.time;
       done?.();
     });
+  }
+
+  /** A mission's briefing, start or completion scene (J4); false when none plays. */
+  private missionScene(kind: 'brief' | 'start', def: MissionDef, giver: NpcDef | null, done?: () => void): boolean {
+    // The briefing runs straight on from talking, and the start straight on from accepting: no cooldown.
+    if (!this.cineOk(false) || this.net) return false;
+    const hero: [number, number] = [this.player.pos.x, this.player.pos.z];
+    const scene = kind === 'brief' && giver ? briefingScene(def, giver, hero, this.zone.id) : missionStartScene(def, hero, this.zone.id);
+    if (!scene) return false;
+    this.playScene(scene, done);
+    return true;
+  }
+
+  /** A finished mission's scene (J4): the giver's thanks, when the moment is calm. */
+  private missionDone(id: string): void {
+    const set = MISSIONS[this.zone.id];
+    const def = set.missions.find((m) => m.id === id);
+    if (!def || this.net || !this.cineOk() || [...this.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(this.player.pos) < 22)) return;
+    const giver = set.npcs.find((n) => n.mission === id) ?? null;
+    this.playScene(missionDoneScene(def, giver, [this.player.pos.x, this.player.pos.z], this.player.yaw, this.zone.id));
   }
 
   /** A checkpoint's scene (J3): what was just done, then the next objective. */

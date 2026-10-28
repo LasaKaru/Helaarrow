@@ -1065,4 +1065,6 @@ export const SI: Record<string, string> = {
   'Hold to skip': 'මඟ හැරීමට තද කර අල්ලාගන්න',
   // J3: checkpoint scenes
   'Next objective': 'ඊළඟ ඉලක්කය',
+  // J4: mission scenes
+  'Mission complete': 'මෙහෙයුම සම්පූර්ණයි',
 };

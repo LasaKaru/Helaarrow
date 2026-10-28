@@ -1065,4 +1065,6 @@ export const TR: Record<string, string> = {
   'Hold to skip': 'Atlamak için basılı tut',
   // J3: checkpoint scenes
   'Next objective': 'Sıradaki hedef',
+  // J4: mission scenes
+  'Mission complete': 'Görev tamamlandı',
 };
