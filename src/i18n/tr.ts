@@ -1067,4 +1067,18 @@ export const TR: Record<string, string> = {
   'Next objective': 'Sıradaki hedef',
   // J4: mission scenes
   'Mission complete': 'Görev tamamlandı',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'ÖDÜL ALINDI',
+  'THE GREY LADY': 'GRİ LEYDİ',
+  'Hush, archer. The mist is listening.': 'Sus, okçu. Sis dinliyor.',
+  'THE MIST RISES': 'SİS YÜKSELİYOR',
+  'Come out of the grey, my ink. Come and hold them.': 'Grinin içinden çık, mürekkebim. Gel ve onları tut.',
+  'THE LAST SHARD': 'SON PARÇA',
+  'Then I will write the winter on you.': 'O zaman kışı senin üstüne yazarım.',
+  'MINISTER GWAK': 'BAKAN GWAK',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'Diz çök, okçu. Bu krallıktaki her ferman benim elimle yazılır.',
+  'THE ROYAL SEAL': 'KRALİYET MÜHRÜ',
+  'Guards! The seal commands you — seize them!': 'Muhafızlar! Mühür emrediyor — yakalayın onları!',
+  'THE LAST EDICT': 'SON FERMAN',
+  'Then I decree the sky itself against you.': 'O zaman gökyüzünün kendisini sana karşı buyuruyorum.',
 };

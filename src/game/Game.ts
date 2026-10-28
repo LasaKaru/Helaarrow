@@ -146,7 +146,7 @@ import { heroById } from '../../shared/heroes';
 import { CutscenePlayer } from './Cutscene';
 import type { Cue } from '../../shared/cinema';
 import { CHAPTERS, NEW_STORY, storyComplete, type Chapter, type Cutscene } from '../../shared/story';
-import { briefingScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, stepTarget } from '../../shared/scenes';
+import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../../shared/scenes';
 import { COMBO_WINDOW, REACTIONS, type ReactionDef } from '../../shared/reactions';
 import { WEATHER } from '../../shared/weather';
 import { isFestival, NOT_FESTIVALS } from '../../shared/festivals';
@@ -786,6 +786,7 @@ export class Game implements GameContext {
         npc: (who) => this.missions.npcInfo(who),
         hideHero: (on) => this.player.model.setVisible(!on && !this.player.isCrow),
         hideNpc: (id, on) => this.missions.stage(id, on),
+        hideEnemy: (id, on) => this.enemies.enemies.get(id)?.hide(on),
       },
       skipHeld: () => this.input.padAny,
       cue: (c) => this.cineCue(c),
@@ -1141,6 +1142,9 @@ export class Game implements GameContext {
     this.contracts = new Contracts({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
+      villain: (name, title, line, e) => {
+        if (!self.net && self.cineOk(false) && e.pos.distanceTo(self.player.pos) < 120) self.playScene(villainScene(self.zone.id, name, title, line, [e.pos.x, e.pos.z], [self.player.pos.x, self.player.pos.z], e.id));
+      },
       spawn: (kind, x, z) => {
         const e = self.enemies.spawn(kind, x, z, -1);
         e.setMask(Math.floor(Math.random() * MASKS.length));
@@ -1273,6 +1277,12 @@ export class Game implements GameContext {
         self.gainXp(XP.mission * 2);
       },
       discover: (id) => self.profile.discover(id),
+      intro: (d, e) => {
+        if (!self.net && self.cineOk()) self.playScene(championScene(self.zone.id, d.name, d.title, [e.pos.x, e.pos.z], [self.player.pos.x, self.player.pos.z], e.id));
+      },
+      claimed: (d) => {
+        if (!self.net && self.cineOk(false) && ![...self.enemies.enemies.values()].some((x) => x.alive && x.pos.distanceTo(self.player.pos) < 18)) self.playScene(championClaimedScene(self.zone.id, d.name, [self.player.pos.x, self.player.pos.z], self.player.yaw));
+      },
     });
     this.champions.load(this.zone.id);
     this.crafts = new Crafts({
@@ -3531,9 +3541,15 @@ export class Game implements GameContext {
   }
 
   private onBossSpawn(): void {
+    this.syncBanners();
+    // The Warden's entrance (J5); the banner when it is skipped or not shown.
+    const boss = this.enemies.enemies.get(this.siege.bossId);
+    if (boss && !this.net && this.siege.mode === 'campaign' && this.cineOk(false, true)) {
+      this.playScene(wardenRevealScene(this.zone.id, [boss.pos.x, boss.pos.z], [this.player.pos.x, this.player.pos.z], boss.id));
+      return;
+    }
     this.hud.showBanner(this.zone.bossName.split(',')[0].toUpperCase(), 'The Zone Warden descends', 4);
     this.audio.horn();
-    this.syncBanners();
   }
 
   private onVictory(): void {
@@ -3545,8 +3561,15 @@ export class Game implements GameContext {
     }
     this.profile.add('warden');
     this.audio.victory();
-    this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
     this.saveNow();
+    // A closing scene (J5), unless the story's own outro is about to take the moment.
+    const g = this.storyOn ? this.story.chapter?.steps[this.story.progress.step]?.goal : undefined;
+    const outro = g?.kind === 'warden' && this.story.chapter?.zone === this.zone.id;
+    let endDelay = 3500;
+    if (!outro && !this.net && this.siege.mode === 'campaign' && this.cineOk(false, true)) {
+      this.playScene(victoryScene(this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw));
+      endDelay = 6800;
+    } else this.hud.showBanner('VICTORY', `${this.zone.name} is free`, 4);
     window.setTimeout(() => {
       if (this.state !== 'playing') return;
       this.state = 'ended';
@@ -3563,7 +3586,7 @@ export class Game implements GameContext {
         this.input.enabled = true;
         this.input.requestPointerLock();
       });
-    }, 3500);
+    }, endDelay);
   }
 
   private syncBanners(): void {
@@ -3841,11 +3864,11 @@ export class Game implements GameContext {
   private lastCineEnd = -999;
 
   /** Whether a gameplay cutscene (checkpoint, mission, boss) may take the camera now (J3). */
-  private cineOk(cooldown = true): boolean {
+  private cineOk(cooldown = true, boss = false): boolean {
     const p = this.player;
     return this.state === 'playing' && this.siege.mode === 'campaign' && !this.customMap && !this.tutorial.active && !this.cutscene.active
       && !this.loading && !p.vehicle && !p.isCrow && !p.swimming && !p.climbing && !p.hanging && !p.downed && p.riding < 0
-      && this.siege.phase !== 'siege' && this.siege.phase !== 'boss' && !this.colossus.active && (!cooldown || this.time - this.lastCineEnd > 6);
+      && this.siege.phase !== 'siege' && (boss || this.siege.phase !== 'boss') && !this.colossus.active && (!cooldown || this.time - this.lastCineEnd > 6);
   }
 
   /** Play a gameplay cutscene with the hero safe; `done` runs when it ends or is skipped. */

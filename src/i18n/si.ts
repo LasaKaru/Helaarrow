@@ -1067,4 +1067,18 @@ export const SI: Record<string, string> = {
   'Next objective': 'ඊළඟ ඉලක්කය',
   // J4: mission scenes
   'Mission complete': 'මෙහෙයුම සම්පූර්ණයි',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'ත්‍යාගය ලැබුණා',
+  'THE GREY LADY': 'අළු ආර්යාව',
+  'Hush, archer. The mist is listening.': 'නිශ්ශබ්ද වෙන්න, දුනුවාය. මීදුම සවන් දෙනවා.',
+  'THE MIST RISES': 'මීදුම නැඟෙයි',
+  'Come out of the grey, my ink. Come and hold them.': 'අළු පාටින් එළියට එන්න, මගේ තීන්ත. ඇවිත් උන්ව අල්ලාගන්න.',
+  'THE LAST SHARD': 'අවසාන කැබැල්ල',
+  'Then I will write the winter on you.': 'එහෙනම් මම ඔයා මත ශීත ඍතුව ලියනවා.',
+  'MINISTER GWAK': 'ග්වාක් ඇමතිවරයා',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'දණ ගහන්න, දුනුවාය. මේ රාජ්‍යයේ හැම නියෝගයක්ම ලියවෙන්නේ මගේ අතින්.',
+  'THE ROYAL SEAL': 'රාජකීය මුද්‍රාව',
+  'Guards! The seal commands you — seize them!': 'මුරකරුවනි! මුද්‍රාව අණ කරනවා — උන්ව අල්ලගන්න!',
+  'THE LAST EDICT': 'අවසාන නියෝගය',
+  'Then I decree the sky itself against you.': 'එහෙනම් මම අහසටම ඔයාට විරුද්ධව නියෝග කරනවා.',
 };

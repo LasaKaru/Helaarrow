@@ -1067,4 +1067,18 @@ export const TH: Record<string, string> = {
   'Next objective': 'เป้าหมายถัดไป',
   // J4: mission scenes
   'Mission complete': 'ภารกิจสำเร็จ',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'รับค่าหัวแล้ว',
+  'THE GREY LADY': 'สตรีชุดเทา',
+  'Hush, archer. The mist is listening.': 'เงียบเสีย นักธนู หมอกกำลังฟังอยู่',
+  'THE MIST RISES': 'หมอกลอยขึ้น',
+  'Come out of the grey, my ink. Come and hold them.': 'ออกมาจากความเทาเถิด หมึกของข้า มาจับพวกมันไว้',
+  'THE LAST SHARD': 'เศษชิ้นสุดท้าย',
+  'Then I will write the winter on you.': 'งั้นข้าจะเขียนฤดูหนาวลงบนตัวเจ้า',
+  'MINISTER GWAK': 'อำมาตย์กวัก',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'คุกเข่าลง นักธนู ทุกพระราชโองการในแผ่นดินนี้เขียนด้วยมือข้า',
+  'THE ROYAL SEAL': 'ตราพระราชลัญจกร',
+  'Guards! The seal commands you — seize them!': 'ทหาร! ตราประทับสั่งพวกเจ้า — จับพวกมันไว้!',
+  'THE LAST EDICT': 'พระราชโองการสุดท้าย',
+  'Then I decree the sky itself against you.': 'งั้นข้าขอบัญชาให้ท้องฟ้าเองเป็นศัตรูกับเจ้า',
 };

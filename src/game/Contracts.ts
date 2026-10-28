@@ -28,6 +28,8 @@ export interface ContractHost {
   send(e: GameEvent): void;
   /** Co-op: find an enemy by id (partners mirror the host's target). */
   enemy(id: number): Yaksha | undefined;
+  /** A Red Quill duel begins (J5): the villain's entrance. */
+  villain?(name: string, title: string, line: string, e: Yaksha): void;
 }
 
 interface Rain {
@@ -171,7 +173,9 @@ export class Contracts {
       // The final duel: Ashgrave hunts you from the start.
       t.aware = true;
       t.alert = 1;
-      this.host.banner(phasesFor(this.name)[0].title, phasesFor(this.name)[0].line);
+      const first = phasesFor(this.name)[0];
+      this.host.banner(first.title, first.line);
+      this.host.villain?.(this.name, first.title, first.line, t);
     }
     this.guards = [];
     for (let i = 0; i < g.guards; i++) {

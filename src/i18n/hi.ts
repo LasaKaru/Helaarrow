@@ -1067,4 +1067,18 @@ export const HI: Record<string, string> = {
   'Next objective': 'अगला लक्ष्य',
   // J4: mission scenes
   'Mission complete': 'मिशन पूरा',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'इनाम मिला',
+  'THE GREY LADY': 'धूसर महिला',
+  'Hush, archer. The mist is listening.': 'चुप, धनुर्धर। धुंध सुन रही है।',
+  'THE MIST RISES': 'धुंध उठती है',
+  'Come out of the grey, my ink. Come and hold them.': 'धूसर से निकल आओ, मेरी स्याही। आओ और उन्हें जकड़ लो।',
+  'THE LAST SHARD': 'आख़िरी टुकड़ा',
+  'Then I will write the winter on you.': 'तो मैं तुम पर सर्दी लिख दूँगी।',
+  'MINISTER GWAK': 'मंत्री ग्वाक',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'घुटने टेको, धनुर्धर। इस राज्य का हर फ़रमान मेरे हाथ से लिखा जाता है।',
+  'THE ROYAL SEAL': 'राजमुद्रा',
+  'Guards! The seal commands you — seize them!': 'पहरेदारो! मुहर तुम्हें आदेश देती है — उन्हें पकड़ लो!',
+  'THE LAST EDICT': 'आख़िरी फ़रमान',
+  'Then I decree the sky itself against you.': 'तो मैं आकाश को ही तुम्हारे विरुद्ध आदेश देता हूँ।',
 };

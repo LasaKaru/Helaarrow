@@ -1067,4 +1067,18 @@ export const ZH_TW: Record<string, string> = {
   'Next objective': '下一個目標',
   // J4: mission scenes
   'Mission complete': '任務完成',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': '賞金到手',
+  'THE GREY LADY': '灰衣夫人',
+  'Hush, archer. The mist is listening.': '噓，弓手。霧在聽著。',
+  'THE MIST RISES': '霧氣升騰',
+  'Come out of the grey, my ink. Come and hold them.': '從灰色中出來吧，我的墨。來纏住他們。',
+  'THE LAST SHARD': '最後的碎片',
+  'Then I will write the winter on you.': '那我就把寒冬寫在你身上。',
+  'MINISTER GWAK': '郭大臣',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': '跪下，弓手。這個王國的每一道詔令都出自我手。',
+  'THE ROYAL SEAL': '王室玉璽',
+  'Guards! The seal commands you — seize them!': '衛兵！玉璽命令你們——拿下他們！',
+  'THE LAST EDICT': '最後的詔令',
+  'Then I decree the sky itself against you.': '那我便下令，讓天空本身與你為敵。',
 };

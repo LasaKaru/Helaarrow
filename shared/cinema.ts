@@ -41,6 +41,8 @@ export interface CutActor {
   mood?: Mood;
   /** Size multiplier (a Warden looming larger in its reveal). */
   scale?: number;
+  /** The live enemy this stand-in plays (hidden while the scene runs). */
+  replaces?: number;
 }
 
 /** A direction for an actor at the start of a shot. */
@@ -138,9 +140,12 @@ export function frameShot(f: Frame, A: Stance, B: Stance | null, k: number): Cam
       const ux = dx / len, uz = dz / len;
       // Right of the shoulder relative to the over-shoulder person facing the subject.
       const sx = uz * side, sz = -ux * side;
-      const back = 1.05 * (f.dist ?? 1) * Math.max(1, O.h / 1.6) * push;
-      const eye = O.y + O.h + 0.12;
-      return { pos: [O.x - ux * back + sx * (0.55 + drift * 0.3), eye, O.z - uz * back + sz * (0.55 + drift * 0.3)], look: [head[0], head[1] - 0.05, head[2]], fov: 38 };
+      // A big shoulder (a Warden's) needs the camera further out to the side and a little lower.
+      const big = Math.max(1, O.h / 1.6);
+      const back = 1.05 * (f.dist ?? 1) * big * push;
+      const eye = O.y + O.h * (big > 1 ? 0.8 : 1) + 0.12;
+      const out = (0.55 + drift * 0.3) * big;
+      return { pos: [O.x - ux * back + sx * out, eye, O.z - uz * back + sz * out], look: [head[0], head[1] - 0.05, head[2]], fov: 38 };
     }
     case 'two': {
       // Side-on to the pair, both in frame.

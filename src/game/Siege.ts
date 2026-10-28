@@ -52,7 +52,8 @@ export class Siege {
   phase: Phase = 'explore';
   kills = 0;
   boss = 0;
-  private bossId = -1;
+  /** The live Warden (J5 casts a stand-in for it). */
+  bossId = -1;
   private roamTimer = 8;
   private bossAddsAt = [0.75, 0.5, 0.25];
 

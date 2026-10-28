@@ -1067,4 +1067,18 @@ export const VI: Record<string, string> = {
   'Next objective': 'Mục tiêu tiếp theo',
   // J4: mission scenes
   'Mission complete': 'Hoàn thành nhiệm vụ',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'ĐÃ NHẬN TIỀN THƯỞNG',
+  'THE GREY LADY': 'PHU NHÂN XÁM',
+  'Hush, archer. The mist is listening.': 'Im lặng, cung thủ. Màn sương đang lắng nghe.',
+  'THE MIST RISES': 'SƯƠNG MÙ DÂNG LÊN',
+  'Come out of the grey, my ink. Come and hold them.': 'Ra khỏi màu xám đi, mực của ta. Đến mà giữ chân chúng.',
+  'THE LAST SHARD': 'MẢNH CUỐI CÙNG',
+  'Then I will write the winter on you.': 'Vậy thì ta sẽ viết mùa đông lên ngươi.',
+  'MINISTER GWAK': 'ĐẠI THẦN GWAK',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'Quỳ xuống, cung thủ. Mọi chiếu chỉ trong vương quốc này đều do tay ta viết.',
+  'THE ROYAL SEAL': 'NGỰ ẤN',
+  'Guards! The seal commands you — seize them!': 'Lính canh! Ngự ấn ra lệnh — bắt lấy chúng!',
+  'THE LAST EDICT': 'CHIẾU CHỈ CUỐI CÙNG',
+  'Then I decree the sky itself against you.': 'Vậy thì ta ban chiếu cho chính bầu trời chống lại ngươi.',
 };

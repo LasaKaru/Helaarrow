@@ -21,6 +21,8 @@ export interface CastHost {
   /** Hide (or show again) the live hero and live NPCs while their stand-ins act. */
   hideHero(on: boolean): void;
   hideNpc(id: string, on: boolean): void;
+  /** Hide (or show again) a live enemy a stand-in is playing. */
+  hideEnemy?(id: number, on: boolean): void;
 }
 
 interface Actor {
@@ -64,6 +66,7 @@ export class CutsceneCast {
   private anchored = false;
   private hidHero = false;
   private readonly hidNpcs = new Set<string>();
+  private readonly hidEnemies = new Set<number>();
 
   constructor(private readonly host: CastHost) {}
 
@@ -136,6 +139,10 @@ export class CutsceneCast {
       if (def.mood) hero.mood = def.mood as FaceMood;
     }
     if (yaksha) this.host.scene.add(yaksha.root);
+    if (def.replaces !== undefined && this.host.hideEnemy) {
+      this.host.hideEnemy(def.replaces, true);
+      this.hidEnemies.add(def.replaces);
+    }
     const pos = new THREE.Vector3(at[0], this.host.ground(at[0], at[1]), at[1]);
     const actor: Actor = {
       id: def.id, name, hero, yaksha, anim: defaultAnimInput((x, z) => this.host.ground(x, z)), pos, yaw, face: null, walkTo: null, run: false,
@@ -309,5 +316,7 @@ export class CutsceneCast {
     this.hidHero = false;
     for (const id of this.hidNpcs) this.host.hideNpc(id, false);
     this.hidNpcs.clear();
+    for (const id of this.hidEnemies) this.host.hideEnemy?.(id, false);
+    this.hidEnemies.clear();
   }
 }

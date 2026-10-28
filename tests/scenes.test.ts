@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, STORY_VERSION, type Cutscene } from '../shared/story';
-import { briefingScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, speakerRole, stepTarget } from '../shared/scenes';
+import { briefingScene, championClaimedScene, championScene, checkpointScene, cinematize, missionDoneScene, missionStartScene, nameCard, speakerRole, stepTarget, victoryScene, villainScene, wardenRevealScene } from '../shared/scenes';
+import { ZONES } from '../shared/zones';
+import { CHAMPIONS } from '../shared/champions';
+import { VILLAINS, phasesFor } from '../shared/villains';
 import { Story, type StoryHost } from '../src/game/Story';
 import { MISSIONS } from '../shared/missions';
 import { ZoneId } from '../shared/terrain';
@@ -220,6 +223,55 @@ describe('mission scenes (J4)', () => {
         expect(s.shots.flatMap((x) => x.lines ?? []).map((l) => l.text)).toEqual([m.done]);
         expect(s.shots[0].card).toEqual({ title: 'Mission complete', sub: m.title });
       }
+    }
+  });
+});
+
+describe('boss scenes (J5)', () => {
+  const valid = (s: Cutscene, label: string): void => {
+    const ids = new Set((s.cast ?? []).map((c) => c.id));
+    for (const sh of s.shots) {
+      if (sh.frame) expect(ids.has(sh.frame.a), label).toBe(true);
+      if (typeof sh.frame?.b === 'string') expect(ids.has(sh.frame.b), label).toBe(true);
+      for (const a of sh.act ?? []) expect(ids.has(a.id), label).toBe(true);
+    }
+  };
+
+  it('every Warden descends under its own name, and the real one waits, hidden', () => {
+    for (const z of Object.keys(ZONES).map(Number) as ZoneId[]) {
+      const s = wardenRevealScene(z, ZONES[z].boss, [0, 0], 77);
+      valid(s, ZONES[z].name);
+      expect(s.cast?.find((c) => c.kind === 'warden')?.replaces).toBe(77);
+      expect(s.shots.find((x) => x.card)?.card?.title).toBe(nameCard(ZONES[z].bossName).title);
+      // World time all but stops through the reveal.
+      for (const sh of s.shots) expect(sh.slowmo).toBeLessThan(0.1);
+      const v = victoryScene(z, [0, 0], 0);
+      valid(v, ZONES[z].name);
+      expect(v.shots.at(-1)?.card).toEqual({ title: 'VICTORY', sub: ZONES[z].name });
+    }
+    expect(nameCard('Lunu Yakinni, the Salt Witch')).toEqual({ title: 'Lunu Yakinni', sub: 'the Salt Witch' });
+    expect(nameCard('The Ash Gladiator')).toEqual({ title: 'The Ash Gladiator' });
+  });
+
+  it('every champion squares up under its name and title', () => {
+    expect(CHAMPIONS.length).toBeGreaterThanOrEqual(10);
+    for (const c of CHAMPIONS) {
+      const s = championScene(c.zone, c.name, c.title, c.home, [0, 0], 5);
+      valid(s, c.id);
+      expect(s.shots[0].card).toEqual({ title: c.name, sub: c.title });
+      valid(championClaimedScene(c.zone, c.name, [0, 0], 0), c.id);
+    }
+  });
+
+  it('the Red Quill villains step out in their own looks and say their first line', () => {
+    for (const name of ['Lord Ashgrave', 'Morwen, the Grey Lady', 'Minister Gwak']) {
+      const first = phasesFor(name)[0];
+      const s = villainScene(ZoneId.Meadows, name, first.title, first.line, [10, 10], [0, 0], 9);
+      valid(s, name);
+      const v = s.cast!.find((c) => c.id === 'villain')!;
+      expect(v.look).toBe(VILLAINS[name].look);
+      expect(v.replaces).toBe(9);
+      expect(s.shots.flatMap((x) => x.lines ?? [])).toEqual([{ speaker: name, text: first.line }]);
     }
   });
 });

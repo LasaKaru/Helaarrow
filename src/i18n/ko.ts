@@ -1067,4 +1067,18 @@ export const KO: Record<string, string> = {
   'Next objective': '다음 목표',
   // J4: mission scenes
   'Mission complete': '임무 완료',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': '현상금 획득',
+  'THE GREY LADY': '회색 귀부인',
+  'Hush, archer. The mist is listening.': '쉿, 궁수여. 안개가 듣고 있어.',
+  'THE MIST RISES': '안개가 피어오른다',
+  'Come out of the grey, my ink. Come and hold them.': '회색에서 나오너라, 나의 먹이여. 와서 그들을 붙잡아라.',
+  'THE LAST SHARD': '마지막 조각',
+  'Then I will write the winter on you.': '그렇다면 네게 겨울을 써 주마.',
+  'MINISTER GWAK': '곽 대감',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': '무릎 꿇어라, 궁수여. 이 왕국의 모든 칙령은 내 손으로 쓰인다.',
+  'THE ROYAL SEAL': '어보',
+  'Guards! The seal commands you — seize them!': '호위병들! 어보가 명한다 — 저들을 잡아라!',
+  'THE LAST EDICT': '마지막 칙령',
+  'Then I decree the sky itself against you.': '그렇다면 하늘 그 자체에 너를 치라 명하노라.',
 };

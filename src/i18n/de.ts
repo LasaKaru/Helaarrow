@@ -1067,4 +1067,18 @@ export const DE: Record<string, string> = {
   'Next objective': 'Nächstes Ziel',
   // J4: mission scenes
   'Mission complete': 'Mission erfüllt',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'KOPFGELD KASSIERT',
+  'THE GREY LADY': 'DIE GRAUE DAME',
+  'Hush, archer. The mist is listening.': 'Still, Bogenschütze. Der Nebel lauscht.',
+  'THE MIST RISES': 'DER NEBEL STEIGT',
+  'Come out of the grey, my ink. Come and hold them.': 'Komm aus dem Grau, meine Tinte. Komm und halte sie fest.',
+  'THE LAST SHARD': 'DER LETZTE SPLITTER',
+  'Then I will write the winter on you.': 'Dann schreibe ich dir den Winter auf den Leib.',
+  'MINISTER GWAK': 'MINISTER GWAK',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'Knie nieder, Bogenschütze. Jedes Edikt in diesem Königreich schreibt meine Hand.',
+  'THE ROYAL SEAL': 'DAS KÖNIGSSIEGEL',
+  'Guards! The seal commands you — seize them!': 'Wachen! Das Siegel befiehlt euch – ergreift sie!',
+  'THE LAST EDICT': 'DAS LETZTE EDIKT',
+  'Then I decree the sky itself against you.': 'Dann befehle ich den Himmel selbst gegen dich.',
 };

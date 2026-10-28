@@ -214,7 +214,7 @@ export function checkpointScene(done: StoryStep, next: StoryStep | null, c: Chec
       }
       break;
     }
-    case 'reach': case 'viewpoint':
+    case 'reach': case 'viewpoint': case 'assassinate':
       shots.push({ dur: 2.6, frame: { kind: 'orbit', a: 'hero', side: 1 }, act: [{ id: 'hero', pose: 'lookout' }], cue: 'whoosh' });
       break;
     case 'banish': case 'count': case 'trial':
@@ -293,6 +293,82 @@ export function missionDoneScene(m: MissionDef, giver: NpcDef | null, hero: [num
   return {
     zone, cast: [{ id: 'hero', kind: 'hero', at: hero, face: [hero[0] + Math.sin(heroYaw) * 10, hero[1] + Math.cos(heroYaw) * 10] }], shots: [
       { dur: Math.max(3, lineSeconds(m.done)), frame: { kind: 'orbit', a: 'hero', side: 1 }, card, lines: giver ? [line] : undefined, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cue: 'swell' },
+    ],
+  };
+}
+
+/** A boss's name card: the name, and its epithet after the comma. */
+export function nameCard(full: string): { title: string; sub?: string } {
+  const i = full.indexOf(',');
+  return i < 0 ? { title: full } : { title: full.slice(0, i).trim(), sub: full.slice(i + 1).trim() };
+}
+
+/** World time all but stops during a reveal: the real boss waits while its stand-in performs. */
+const HOLD = 0.02;
+
+/**
+ * A Warden descends (J5): the arena from above in thunder, the Warden
+ * roaring from below under its name card, then the hero drawing over its
+ * shoulder. `replaces` is the live Warden, hidden while its stand-in acts.
+ */
+export function wardenRevealScene(zone: ZoneId, boss: [number, number], hero: [number, number], replaces?: number): Cutscene {
+  return {
+    zone, music: 'tension', cast: [
+      { id: 'warden', kind: 'warden', at: boss, face: 'hero', replaces },
+      { id: 'hero', kind: 'hero', at: hero, face: 'warden', mood: 'focus' },
+    ], shots: [
+      { dur: 2.4, frame: { kind: 'aerial', a: 'warden', side: 1, dist: 0.8 }, cut: 'black', cue: 'thunder', slowmo: HOLD },
+      { dur: 3, frame: { kind: 'low', a: 'warden', side: -1, move: 'push' }, card: nameCard(ZONES[zone].bossName), act: [{ id: 'warden', pose: 'roar' }], cue: 'roar', shake: 0.05, cut: 'hard', slowmo: HOLD },
+      { dur: 2.4, frame: { kind: 'ots', a: 'hero', b: 'warden', side: 1, move: 'push' }, act: [{ id: 'hero', pose: 'draw' }], cue: 'drum', cut: 'hard', slowmo: HOLD },
+    ],
+  };
+}
+
+/** A land won back (J5): the hero, triumphant, as world time slows. */
+export function victoryScene(zone: ZoneId, hero: [number, number], heroYaw: number): Cutscene {
+  const ahead: [number, number] = [hero[0] + Math.sin(heroYaw) * 10, hero[1] + Math.cos(heroYaw) * 10];
+  return {
+    zone, music: 'swell', cast: [{ id: 'hero', kind: 'hero', at: hero, face: ahead }], shots: [
+      { dur: 2.6, frame: { kind: 'low', a: 'hero', side: 1, move: 'push' }, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cue: 'swell', slowmo: 0.3 },
+      { dur: 3.2, frame: { kind: 'aerial', a: 'hero', side: -1, move: 'pull' }, card: { title: 'VICTORY', sub: ZONES[zone].name }, cut: 'white', act: [{ id: 'hero', pose: 'rest' }] },
+    ],
+  };
+}
+
+/** A wanted champion squares up (J5): a low roar under its name and title, the hero ready. */
+export function championScene(zone: ZoneId, name: string, title: string, pos: [number, number], hero: [number, number], replaces?: number): Cutscene {
+  return {
+    zone, music: 'tension', cast: [
+      { id: 'champion', kind: 'brute', at: pos, face: 'hero', replaces, scale: 1.1 },
+      { id: 'hero', kind: 'hero', at: hero, face: 'champion', mood: 'focus' },
+    ], shots: [
+      { dur: 2.8, frame: { kind: 'low', a: 'champion', side: 1, move: 'push' }, card: { title: name, sub: title }, act: [{ id: 'champion', pose: 'roar' }], cue: 'roar', cut: 'black', slowmo: HOLD },
+      { dur: 2, frame: { kind: 'ots', a: 'hero', b: 'champion', side: -1 }, act: [{ id: 'hero', pose: 'draw' }], cut: 'hard', slowmo: HOLD },
+    ],
+  };
+}
+
+/** A champion's bounty claimed (J5). */
+export function championClaimedScene(zone: ZoneId, name: string, hero: [number, number], heroYaw: number): Cutscene {
+  const ahead: [number, number] = [hero[0] + Math.sin(heroYaw) * 10, hero[1] + Math.cos(heroYaw) * 10];
+  return {
+    zone, cast: [{ id: 'hero', kind: 'hero', at: hero, face: ahead }], shots: [
+      { dur: 3, frame: { kind: 'orbit', a: 'hero', side: 1 }, card: { title: 'BOUNTY CLAIMED', sub: name }, act: [{ id: 'hero', pose: 'cheer', mood: 'happy' }], cue: 'swell', slowmo: 0.4 },
+    ],
+  };
+}
+
+/** A Red Quill villain steps out for the duel (J5): their phase title, their taunt, the hero ready. */
+export function villainScene(zone: ZoneId, name: string, title: string, line: string, pos: [number, number], hero: [number, number], replaces?: number): Cutscene {
+  const v = VILLAINS[name];
+  return {
+    zone, music: 'tension', cast: [
+      { id: 'villain', kind: 'npc', look: v?.look, scale: v?.scale, name, at: pos, face: 'hero', mood: 'fierce', replaces },
+      { id: 'hero', kind: 'hero', at: hero, face: 'villain', mood: 'focus' },
+    ], shots: [
+      { dur: 2.4, frame: { kind: 'low', a: 'villain', side: 1, move: 'push' }, card: title.toLowerCase() === name.toLowerCase() ? { title } : { title, sub: name }, act: [{ id: 'villain', pose: 'point' }], cue: 'drum', cut: 'black', slowmo: HOLD },
+      { dur: Math.max(2.6, lineSeconds(line)), frame: { kind: 'ots', a: 'villain', b: 'hero', side: -1 }, lines: line ? [{ speaker: name, text: line }] : undefined, cut: 'hard', slowmo: HOLD },
+      { dur: 1.8, frame: { kind: 'close', a: 'hero', side: 1, move: 'push' }, act: [{ id: 'hero', pose: 'draw' }], cut: 'hard', slowmo: HOLD },
     ],
   };
 }

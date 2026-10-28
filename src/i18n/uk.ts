@@ -1067,4 +1067,18 @@ export const UK: Record<string, string> = {
   'Next objective': 'Наступна мета',
   // J4: mission scenes
   'Mission complete': 'Завдання виконано',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'НАГОРОДУ ОТРИМАНО',
+  'THE GREY LADY': 'СІРА ПАНІ',
+  'Hush, archer. The mist is listening.': 'Тихше, лучнику. Туман слухає.',
+  'THE MIST RISES': 'ТУМАН ЗДІЙМАЄТЬСЯ',
+  'Come out of the grey, my ink. Come and hold them.': 'Вийди із сірого, моє чорнило. Прийди й затримай їх.',
+  'THE LAST SHARD': 'ОСТАННІЙ УЛАМОК',
+  'Then I will write the winter on you.': 'Тоді я напишу на тобі зиму.',
+  'MINISTER GWAK': 'МІНІСТР КВАК',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'На коліна, лучнику. Кожен указ у цьому королівстві написаний моєю рукою.',
+  'THE ROYAL SEAL': 'КОРОЛІВСЬКА ПЕЧАТКА',
+  'Guards! The seal commands you — seize them!': 'Варто! Печатка наказує вам — схопити їх!',
+  'THE LAST EDICT': 'ОСТАННІЙ УКАЗ',
+  'Then I decree the sky itself against you.': 'Тоді я наказую самому небу повстати проти тебе.',
 };

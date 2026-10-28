@@ -107,6 +107,19 @@ export class Yaksha {
   routeI = 0;
   /** Human body (Red Quill lieutenants) drawn instead of the ogre. */
   private human: HeroModel | null = null;
+  /** A cutscene stand-in is playing this Yaksha (J5): it is not drawn. */
+  private cineHidden = false;
+
+  /** Hide while a cutscene's stand-in plays this Yaksha, or show again. */
+  hide(on: boolean): void {
+    this.cineHidden = on;
+    this.model.root.visible = !on && !this.human;
+    if (this.human) {
+      this.human.root.visible = !on;
+      this.human.cape.mesh.visible = !on;
+    }
+    if (on) this.bar.visible = false;
+  }
   private readonly sceneRef: THREE.Object3D;
   /** Directional hit tilt in body space (decays). */
   private tiltX = 0;
@@ -371,7 +384,7 @@ export class Yaksha {
 
     // Health bar.
     this.hitShowT = Math.max(0, this.hitShowT - dt);
-    this.bar.visible = this.alive && (d.elite || this.mask >= 0 || this.hitShowT > 0) && this.state !== AIState.Spawn;
+    this.bar.visible = !this.cineHidden && this.alive && (d.elite || this.mask >= 0 || this.hitShowT > 0) && this.state !== AIState.Spawn;
     if (this.bar.visible) {
       this.bar.position.copy(this.pos);
       this.bar.position.y += this.human ? 2.25 * this.human.root.scale.x : 2.35 * d.scale + 0.15;

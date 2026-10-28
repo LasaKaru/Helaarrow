@@ -15,6 +15,10 @@ export interface ChampionHost {
   toast(text: string): void;
   reward(shards: number, item: string): void;
   discover(id: string): void;
+  /** The champion squares up as you close in (J5). */
+  intro?(def: ChampionDef, e: Yaksha): void;
+  /** Its bounty was claimed (J5). */
+  claimed?(def: ChampionDef): void;
 }
 
 const KEY = 'helarrow.champions.v1';
@@ -29,6 +33,8 @@ export class Champions {
   private e: Yaksha | null = null;
   private beaten: Record<string, number> = {};
   private announced = false;
+  /** The hero has met this appearance of the champion (its entrance played). */
+  private met = false;
   private summonT = 10;
   private lastHp = 0;
   private quietT = 0;
@@ -70,6 +76,7 @@ export class Champions {
       e.maxHp *= d.hp;
       e.hp = e.maxHp;
       this.e = e;
+      this.met = false;
       this.lastHp = e.hp;
       this.summonT = 5;
       if (!this.announced) {
@@ -83,6 +90,11 @@ export class Champions {
     if (dist > 280) {
       this.clear();
       return;
+    }
+    // Close enough to meet it: its entrance (once per appearance).
+    if (!this.met && e.pos.distanceTo(p) < 40) {
+      this.met = true;
+      this.host.intro?.(d, e);
     }
     if (d.extra === 'summoner') {
       this.summonT -= dt;
@@ -112,6 +124,7 @@ export class Champions {
     this.host.reward(d.reward.shards, d.reward.item);
     this.host.banner('BOUNTY CLAIMED', `${d.name}, ${d.title} · +${d.reward.shards} ◆`);
     this.host.discover(`champion-${d.id}`);
+    this.host.claimed?.(d);
     this.e = null;
   }
 

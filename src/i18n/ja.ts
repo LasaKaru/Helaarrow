@@ -1067,4 +1067,18 @@ export const JA: Record<string, string> = {
   'Next objective': '次の目標',
   // J4: mission scenes
   'Mission complete': '任務完了',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': '賞金獲得',
+  'THE GREY LADY': '灰色の貴婦人',
+  'Hush, archer. The mist is listening.': '静かに、射手よ。霧が聞いている。',
+  'THE MIST RISES': '霧が立ちのぼる',
+  'Come out of the grey, my ink. Come and hold them.': '灰色から出ておいで、わたしの墨よ。彼らを捕らえなさい。',
+  'THE LAST SHARD': '最後の欠片',
+  'Then I will write the winter on you.': 'ならば、おまえに冬を書きつけてやろう。',
+  'MINISTER GWAK': '郭大臣',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'ひざまずけ、射手よ。この国の勅令はすべて我が手で書かれる。',
+  'THE ROYAL SEAL': '王の印璽',
+  'Guards! The seal commands you — seize them!': '衛兵！印璽の命である——捕らえよ！',
+  'THE LAST EDICT': '最後の勅令',
+  'Then I decree the sky itself against you.': 'ならば、天そのものにおまえを討てと命じよう。',
 };

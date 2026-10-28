@@ -1067,4 +1067,18 @@ export const TA: Record<string, string> = {
   'Next objective': 'அடுத்த இலக்கு',
   // J4: mission scenes
   'Mission complete': 'பணி முடிந்தது',
+  // J5: boss scenes and Red Quill duels
+  'BOUNTY CLAIMED': 'வெகுமதி பெறப்பட்டது',
+  'THE GREY LADY': 'சாம்பல் சீமாட்டி',
+  'Hush, archer. The mist is listening.': 'அமைதி, வில்லாளனே. மூடுபனி கேட்டுக்கொண்டிருக்கிறது.',
+  'THE MIST RISES': 'மூடுபனி எழுகிறது',
+  'Come out of the grey, my ink. Come and hold them.': 'சாம்பலிலிருந்து வெளியே வா, என் மையே. வந்து அவர்களைப் பிடித்துக்கொள்.',
+  'THE LAST SHARD': 'கடைசித் துண்டு',
+  'Then I will write the winter on you.': 'அப்படியானால் உன் மேல் குளிர்காலத்தை எழுதுவேன்.',
+  'MINISTER GWAK': 'அமைச்சர் க்வாக்',
+  'Kneel, archer. Every edict in this kingdom is written by my hand.': 'மண்டியிடு, வில்லாளனே. இந்த இராச்சியத்தின் ஒவ்வொரு ஆணையும் என் கையால் எழுதப்படுகிறது.',
+  'THE ROYAL SEAL': 'அரச முத்திரை',
+  'Guards! The seal commands you — seize them!': 'காவலர்களே! முத்திரை கட்டளையிடுகிறது — அவர்களைப் பிடியுங்கள்!',
+  'THE LAST EDICT': 'கடைசி ஆணை',
+  'Then I decree the sky itself against you.': 'அப்படியானால் வானத்தையே உனக்கு எதிராக ஆணையிடுகிறேன்.',
 };
