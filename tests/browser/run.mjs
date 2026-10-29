@@ -3,6 +3,8 @@
  *   1. GPU/CPU terrain parity for every zone (grass vs physics agree).
  *   2. Boot + start every zone + a scripted burst of gameplay with no page errors.
  *   3. The optional WebGPU renderer boots and plays a zone (on its WebGL2 backend).
+ *   4–5. Graphics detection, Steam co-op relay, gyro and the arrow cam.
+ *   6. The narrated intro: every caption and the tagline spoken from recorded takes.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -185,6 +187,35 @@ try {
   if (ares.phases.join('>') === 'flight>impact>idle' && ares.slow < 0.7 && ares.near < 3 && !aerr.length) ok(`arrow cam rides a 40 m headshot (world at ${ares.slow.toFixed(2)}×, camera ${ares.near.toFixed(1)} m behind the arrow) and holds on the hit${ares.dead ? ' and the kill' : ''}`);
   else fail(`arrow cam: ${JSON.stringify(ares)} ${aerr.slice(0, 3).join(' | ')}`);
   await ap.close();
+
+  // 6. The narrated intro (V1): the Scribe reads every caption and the tagline from recorded takes, and shots wait for him.
+  const np = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  np.setDefaultTimeout(240000);
+  const nerr = [];
+  np.on('pageerror', (e) => nerr.push(e.message));
+  await np.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false })); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await np.goto('http://localhost:5199/?syncload');
+  await np.waitForFunction(() => window.helarrow !== undefined);
+  await np.waitForFunction(() => window.helarrow.voice.clips.seconds('en', 'v126f189e') !== null);
+  const nres = await np.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    g.audio.init();
+    const said = [];
+    const take = g.voice.take.bind(g.voice);
+    g.voice.take = (speaker, text, lang) => { const s = take(speaker, text, lang); said.push({ speaker, s, t: g.intro?.t ?? 0 }); return s; };
+    g.playIntro();
+    let frames = 0, longest = 0;
+    while (g.intro && frames < 60 * 120) {
+      g.update(1 / 60);
+      frames++;
+      if (g.intro) longest = Math.max(longest, g.intro.t);
+    }
+    return { lines: said.length, voiced: said.filter((l) => l.speaker === 'The Scribe' && l.s > 0).length, longest, ended: !g.intro, playing: g.voice.clips.active };
+  });
+  if (nres.lines === 11 && nres.voiced === 11 && nres.longest > 8.5 && nres.ended && !nres.playing && !nerr.length) ok(`intro narrated: ${nres.voiced} takes by the Scribe, the last shot held to ${nres.longest.toFixed(1)} s for the tagline`);
+  else fail(`intro narration: ${JSON.stringify(nres)} ${nerr.slice(0, 3).join(' | ')}`);
+  await np.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

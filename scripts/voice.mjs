@@ -1,11 +1,15 @@
 // Voice-acting pipeline (G27).
 //   npx tsx scripts/voice.mjs script   → voice/script/<lang>.csv (one per language) and
 //                                        voice/script/actors/<speaker>.csv (English, per actor)
+//   npx tsx scripts/voice.mjs jobs [--all] > jobs.json
+//                                      → the English lines still without a take, each with its
+//                                        cast voice (shared/casting.ts), for scripts/voice-gen.py
 //   npx tsx scripts/voice.mjs check    → reads public/voice/<lang>/<id>.ogg|wav, measures each take,
 //                                        writes public/voice/<lang>/manifest.json, reports coverage
 // Barks are recorded in English for every language (they aren't translated yet).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { coverage, voiceScript } from '../shared/voicescript.ts';
+import { castFor } from '../shared/casting.ts';
 const root = new URL('../', import.meta.url);
 // English plus every language with a story translation (src/i18n/index.ts needs Vite to load).
 const LANGUAGES = [{ id: 'en' }, ...readdirSync(new URL('src/i18n/story/', root)).filter((f) => f.endsWith('.json')).map((f) => ({ id: f.slice(0, -5) }))];
@@ -25,7 +29,7 @@ function writeScripts() {
   for (const { id: lang } of LANGUAGES) {
     const tr = storyText(lang);
     const rows = script
-      .filter((l) => lang === 'en' || l.kind === 'cutscene')
+      .filter((l) => lang === 'en' || l.kind !== 'bark')
       .map((l) => [l.id, l.kind, l.speaker, l.voice, l.context, l.seconds, tr[l.text] ?? l.text, l.text]);
     writeFileSync(new URL(`${lang}.csv`, dir), [cols.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n') + '\n');
   }
@@ -35,7 +39,7 @@ function writeScripts() {
     const file = speaker.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'unknown';
     writeFileSync(new URL(`actors/${file}.csv`, dir), [cols.slice(0, 7).join(','), ...lines.map((l) => [l.id, l.kind, l.speaker, l.voice, l.context, l.seconds, l.text].map(esc).join(','))].join('\n') + '\n');
   }
-  const cut = script.filter((l) => l.kind === 'cutscene').length;
+  const cut = script.filter((l) => l.kind !== 'bark').length;
   console.log(`${script.length} lines (${cut} cutscene, ${script.length - cut} bark takes), ${bySpeaker.size} speakers → voice/script/`);
 }
 
@@ -83,7 +87,7 @@ function check() {
       else console.warn(`  ${lang}/${f}: could not read its length, skipped`);
     }
     writeFileSync(new URL('manifest.json', dir), JSON.stringify({ lang, clips }, null, 1) + '\n');
-    const lines = script.filter((l) => lang === 'en' || l.kind === 'cutscene');
+    const lines = script.filter((l) => lang === 'en' || l.kind !== 'bark');
     const c = coverage(lines, { lang, clips });
     console.log(`${lang}: ${c.recorded}/${c.total} recorded (${Math.round((100 * c.recorded) / c.total)}%)` +
       (c.stale.length ? `, ${c.stale.length} out of date (the line changed: ${c.stale.slice(0, 3).join(' ')})` : '') +
@@ -92,7 +96,16 @@ function check() {
   if (!any) console.log('No recordings yet: put takes in public/voice/<lang>/<id>.ogg (ids are in voice/script/<lang>.csv).');
 }
 
+/** The neural-voice jobs (V1): every English line without a take (or every line, with --all). */
+function jobs(all) {
+  const dir = new URL('public/voice/en/', root);
+  const have = existsSync(dir) ? new Set(readdirSync(dir).map((f) => f.replace(/\.\w+$/, ''))) : new Set();
+  const out = script.filter((l) => all || !have.has(l.id)).map((l) => ({ id: l.id, speaker: l.speaker, text: l.text, ...castFor(l.speaker) }));
+  process.stdout.write(JSON.stringify(out, null, 1) + '\n');
+}
+
 const cmd = process.argv[2];
 if (cmd === 'script') writeScripts();
 else if (cmd === 'check') check();
-else console.log('usage: npx tsx scripts/voice.mjs script|check');
+else if (cmd === 'jobs') jobs(process.argv.includes('--all'));
+else console.log('usage: npx tsx scripts/voice.mjs script|check|jobs [--all]');

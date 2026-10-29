@@ -1249,4 +1249,10 @@ export const TR: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'DualSense, DualShock 4 ve Switch Pro kumandalarla jiroskopla nişan',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': 'Yayı hisset: titreşim gerdikçe artar, bırakınca vurur, kusursuz atışta daha güçlü',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'Ok kamerası: uzak kafa vuruşları ve dalgayı bitiren atışlar ağır çekimde okla birlikte uçar',
+  // V1: What's new 0.10.1
+  'A voice for the story': 'Hikâyeye bir ses',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'Girişte artık anlatıcı var: Kâtip hikâyeyi derin, doğal bir sesle anlatıyor ve başlık belirdiğinde sloganı söylüyor',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'Her ara sahne, görev brifingi, özet ve kötü karakter tehdidi seslendirildi, her karakter kendi sesiyle',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'Sahneler bir repliğin bitmesini bekliyor ve biri konuşurken müzik kısılıyor',
+  'In other languages you hear the English voices with your subtitles': 'Diğer dillerde İngilizce sesleri kendi dilindeki altyazılarla duyarsın',
 };

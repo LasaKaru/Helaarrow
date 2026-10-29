@@ -107,6 +107,7 @@ import { NOTORIETY } from '../../shared/notoriety';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { lineSeconds, speakerVoice } from '../../shared/voices';
+import { NARRATOR } from '../../shared/casting';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
@@ -779,10 +780,14 @@ export class Game implements GameContext {
     this.cutscene = new CutscenePlayer(this.overlay, this.cam.camera, () => this.player.pos);
     // Cutscene dialogue is spoken in the player's language, and the speaker's mouth moves.
     this.cutscene.onLine = (speaker, text) => {
-      const tag = LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
-      const dur = this.voice.line(t(text), speakerVoice(speaker), tag, speaker, text);
+      const dur = this.voice.line(t(text), speakerVoice(speaker), this.voiceTag(), speaker, text);
       if (!this.cutscene.lip(speaker, dur)) this.lipSync(speaker, dur);
+      // A recorded take (V1): the score dips under it and the shot waits for it to finish.
+      if (!this.voice.recorded) return;
+      this.audio.duckMusic(dur);
+      return dur;
     };
+    this.cutscene.onPlay = (sc) => this.voice.prefetch(sc.shots.flatMap((s) => s.lines ?? []), this.voiceTag());
     this.cutscene.onStop = () => this.voice.stop();
     // The cutscene stage (J1): stand-ins for the hero and NPCs, sound cues, slow motion and a camera that stays out of walls.
     this.cutscene.attach({
@@ -1153,6 +1158,10 @@ export class Game implements GameContext {
     this.contracts = new Contracts({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
+      taunt: (name, line) => {
+        const secs = self.voice.take(name, line, self.voiceTag());
+        if (secs !== null) self.audio.duckMusic(secs);
+      },
       villain: (name, title, line, e) => {
         if (!self.net && self.cineOk(false) && e.pos.distanceTo(self.player.pos) < 120) self.playScene(villainScene(self.zone.id, name, title, line, [e.pos.x, e.pos.z], [self.player.pos.x, self.player.pos.z], e.id));
       },
@@ -2269,6 +2278,11 @@ export class Game implements GameContext {
     void bridge.status().then(apply, () => {});
   }
 
+  /** The player's language as a BCP 47 tag, for voices. */
+  private voiceTag(): string {
+    return LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
+  }
+
   /** Play the cinematic intro (first visit, or "Watch intro" on the title screen). */
   playIntro(): void {
     if (this.state !== 'title' || this.intro) return;
@@ -2288,6 +2302,15 @@ export class Game implements GameContext {
       flash: (a) => { game.flash = Math.max(game.flash, a); },
       slamSound: () => game.audio.titleSlam(),
       music: (level) => { game.introMusic = level; },
+      narrate: (text) => {
+        // The Scribe tells the intro (V1): only a recorded take, never the robotic synthesiser.
+        const secs = game.voice.take(NARRATOR, text, game.voiceTag());
+        if (secs === null) return 0;
+        game.audio.duckMusic(secs);
+        return secs;
+      },
+      prefetch: (lines) => game.voice.prefetch(lines.map((text) => ({ speaker: NARRATOR, text })), game.voiceTag()),
+      hush: () => game.voice.stop(),
       done: () => {
         game.intro = null;
         game.titleFade = 1;

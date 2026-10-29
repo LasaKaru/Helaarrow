@@ -107,8 +107,20 @@ export class GameAudio {
   private applyVolumes(): void {
     if (!this.ctx) return;
     this.master.gain.value = this.volumes.master;
+    this.music.gain.cancelScheduledValues(this.ctx.currentTime);
     this.music.gain.value = this.volumes.music * 0.6;
     this.sfx.gain.value = this.volumes.sfx * this.duck;
+  }
+
+  /** Lower the score under a spoken line of `seconds` (V1), then bring it back up. */
+  duckMusic(seconds: number): void {
+    if (!this.ctx) return;
+    const g = this.music.gain, now = this.ctx.currentTime, full = this.volumes.music * 0.6;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(full * 0.4, now + 0.25);
+    g.setValueAtTime(full * 0.4, now + Math.max(0.3, seconds));
+    g.linearRampToValueAtTime(full, now + seconds + 0.9);
   }
 
   /** Scale sound effects (quieter battle behind the title menu). */

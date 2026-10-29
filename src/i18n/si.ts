@@ -1249,4 +1249,10 @@ export const SI: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'DualSense, DualShock 4 සහ Switch Pro පාලක සමඟ ජයිරෝ ඉලක්කය',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': 'දුන්න දැනෙන්න: අදින විට කම්පනය වැඩි වී මුදා හරින විට ගසයි, පරිපූර්ණ වෙඩිල්ලකදී වඩා තදින්',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'ඊතල කැමරාව: දුර හිස් වෙඩි සහ රැල්ල අවසන් කරන වෙඩි මන්දගාමීව ඊතලය සමඟ යයි',
+  // V1: What's new 0.10.1
+  'A voice for the story': 'කතාවට හඬක්',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'ආරම්භයට දැන් කථකයෙක් ඇත: ලේඛකයා ගැඹුරු, ස්වභාවික හඬින් කතාව කියයි, මාතෘකාව පැමිණෙන විට පාඨයද කියයි',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'සෑම දර්ශනයක්ම, මෙහෙයුම් විස්තරයක්ම, සාරාංශයක්ම සහ දුෂ්ටයාගේ තර්ජනයක්ම දැන් හඬින් කියැවේ, සෑම චරිතයකටම තමන්ගේම හඬක්',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'කෙනෙක් කතා කර අවසන් වන තුරු දර්ශන රැඳී සිටී, කතා කරන අතරතුර සංගීතය අඩු වේ',
+  'In other languages you hear the English voices with your subtitles': 'වෙනත් භාෂාවලින් ඔබට ඔබේ උපසිරැසි සමඟ ඉංග්‍රීසි හඬ ඇසේ',
 };

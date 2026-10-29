@@ -11,10 +11,15 @@
 import { CHAPTERS } from './story';
 import { BARKS, type BarkKey, type VoiceKind } from './barks';
 import { lineSeconds, speakerVoice } from './voices';
+import { MISSIONS } from './missions';
+import { ASHGRAVE_PHASES, GWAK_PHASES, MORWEN_PHASES } from './villains';
+import { NARRATOR } from './casting';
+import { INTRO_NARRATION, TAGLINE } from './narration';
 
 export interface VoiceLine {
   id: string;
-  kind: 'cutscene' | 'bark';
+  /** Story cutscenes, the title intro's narration, mission briefings and thanks, the recap, villains' taunts; or barks. */
+  kind: 'cutscene' | 'narration' | 'mission' | 'recap' | 'villain' | 'bark';
   /** Who says it: a character's name, or `bark:<voice>` for generic barks. */
   speaker: string;
   voice: VoiceKind;
@@ -54,7 +59,10 @@ export const BARK_VOICES: Record<BarkKey, readonly VoiceKind[]> = {
   cheer: ['ally'], rescue: ['man', 'woman', 'elder'], flee: ['man'], body: ['man', 'woman'], lure: ['man', 'woman'], herald: ['man'],
 };
 
-/** Every line that can be spoken, cutscenes first (story order), then barks. */
+/** The villains who duel the hero, with their phase lines (the first opens their scene, the rest come mid-fight). */
+const DUELS: [string, readonly { line: string }[]][] = [['Lord Ashgrave', ASHGRAVE_PHASES], ['Morwen, the Grey Lady', MORWEN_PHASES], ['Minister Gwak', GWAK_PHASES]];
+
+/** Every line that can be spoken: the intro, cutscenes (story order), missions, recaps, villains, then barks. */
 export function voiceScript(): VoiceLine[] {
   const out: VoiceLine[] = [];
   const seen = new Set<string>();
@@ -64,6 +72,8 @@ export function voiceScript(): VoiceLine[] {
     seen.add(id);
     out.push({ ...l, id, seconds: Math.round(lineSeconds(l.text) * 10) / 10 });
   };
+  INTRO_NARRATION.forEach((text, i) => add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text, context: `title intro · shot ${i + 1}` }));
+  add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text: TAGLINE, context: 'title intro · the title slams in' });
   for (const ch of CHAPTERS) {
     for (const [part, scene] of [['intro', ch.intro], ['outro', ch.outro]] as const) {
       scene?.shots.forEach((shot, i) => {
@@ -72,6 +82,18 @@ export function voiceScript(): VoiceLine[] {
         }
       });
     }
+  }
+  for (const { npcs, missions } of Object.values(MISSIONS)) {
+    for (const m of missions) {
+      const giver = npcs.find((n) => n.mission === m.id);
+      if (!giver) continue;
+      add({ kind: 'mission', speaker: giver.name, voice: speakerVoice(giver.name), text: m.pitch, context: `mission ${m.title} · briefing` });
+      add({ kind: 'mission', speaker: giver.name, voice: speakerVoice(giver.name), text: m.done, context: `mission ${m.title} · done` });
+    }
+  }
+  for (const ch of CHAPTERS) add({ kind: 'recap', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text: ch.synopsis, context: `${ch.numeral} ${ch.title} · "Previously…"` });
+  for (const [name, phases] of DUELS) {
+    phases.forEach((p, i) => add({ kind: 'villain', speaker: name, voice: speakerVoice(name), text: p.line, context: `${name} · duel phase ${i + 1}` }));
   }
   for (const key of Object.keys(BARKS) as BarkKey[]) {
     for (const voice of BARK_VOICES[key]) {

@@ -1249,4 +1249,10 @@ export const VI: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'Ngắm bằng con quay với tay cầm DualSense, DualShock 4 và Switch Pro',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': 'Cảm nhận cây cung: rung tăng dần khi kéo dây và giật khi buông, mạnh hơn ở phát hoàn hảo',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'Camera mũi tên: cú bắn đầu xa và phát kết thúc đợt bay theo mũi tên quay chậm',
+  // V1: What's new 0.10.1
+  'A voice for the story': 'Giọng kể cho câu chuyện',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'Phần mở đầu giờ có người kể: Người Chép Sử kể chuyện bằng giọng trầm, tự nhiên và đọc khẩu hiệu khi tựa game hiện ra',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'Mọi đoạn phim, lời giao nhiệm vụ, phần tóm tắt và lời khiêu khích của phản diện đều được lồng tiếng, mỗi nhân vật một giọng riêng',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'Các cảnh chờ câu thoại nói xong, và nhạc nhỏ lại khi có người nói',
+  'In other languages you hear the English voices with your subtitles': 'Ở các ngôn ngữ khác, bạn nghe giọng tiếng Anh kèm phụ đề ngôn ngữ của mình',
 };

@@ -1249,4 +1249,10 @@ export const TA: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'DualSense, DualShock 4, Switch Pro கட்டுப்படுத்திகளுடன் கைரோ குறி',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': 'வில்லை உணருங்கள்: இழுக்கும்போது அதிர்வு கூடி, விடும்போது உதைக்கும்; சரியான ஷாட்டில் இன்னும் வலுவாக',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'அம்பு கேமரா: தொலைதூர தலை ஷாட்களும் அலையை முடிக்கும் ஷாட்களும் மெதுவான இயக்கத்தில் அம்புடன் பறக்கின்றன',
+  // V1: What's new 0.10.1
+  'A voice for the story': 'கதைக்கு ஒரு குரல்',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'தொடக்கக் காட்சிக்கு இப்போது கதைசொல்லி உண்டு: எழுத்தர் ஆழ்ந்த, இயல்பான குரலில் கதை சொல்கிறார், தலைப்பு தோன்றும்போது முழக்கத்தைச் சொல்கிறார்',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'ஒவ்வொரு காட்சி, பணி விளக்கம், முன்கதைச் சுருக்கம், வில்லனின் சவால் அனைத்தும் குரலுடன், ஒவ்வொரு கதாபாத்திரத்துக்கும் தனிக் குரல்',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'வசனம் முடியும் வரை காட்சிகள் காத்திருக்கின்றன, யாராவது பேசும்போது இசை குறைகிறது',
+  'In other languages you hear the English voices with your subtitles': 'மற்ற மொழிகளில் உங்கள் மொழி வசனங்களுடன் ஆங்கிலக் குரல்களைக் கேட்பீர்கள்',
 };

@@ -109,21 +109,34 @@ export class Voice {
     return this.voices.some((v) => v.lang.toLowerCase().startsWith(l));
   }
 
+  /** The last cutscene line played a recorded (or neural) take, so its length is exact. */
+  recorded = false;
+
+  /**
+   * Play the recorded take of a line (G27, V1): in the player's language,
+   * else the English take under translated subtitles. Returns its length,
+   * or null when there is none (or voices are off).
+   */
+  take(speaker: string, english: string, lang: string): number | null {
+    const id = voiceId(speaker, english);
+    const code = this.clips.seconds(langCode(lang), id) !== null ? langCode(lang) : 'en';
+    const take = this.clips.seconds(code, id);
+    this.recorded = false;
+    if (!this.enabled || take === null || !this.clips.play(code, id, Math.min(1, this.volume))) return null;
+    this.synth?.cancel();
+    this.busyUntil = performance.now() / 1000 + take;
+    this.priorityNow = 3;
+    this.recorded = true;
+    return take;
+  }
+
   /**
    * Speak a cutscene line in the player's language (README §21.3). Cuts off
    * whatever was playing. Returns how long the line will take.
    */
   line(text: string, voice: VoiceKind, lang: string, speaker = '', english = text): number {
-    // A recorded take in this language (G27): its real length times the subtitles and the mouth.
-    const code = langCode(lang);
-    const id = voiceId(speaker, english);
-    const take = this.clips.seconds(code, id);
-    if (this.enabled && take !== null && this.clips.play(code, id, Math.min(1, this.volume))) {
-      this.synth?.cancel();
-      this.busyUntil = performance.now() / 1000 + take;
-      this.priorityNow = 3;
-      return take;
-    }
+    const take = this.take(speaker, english, lang);
+    if (take !== null) return take;
     const dur = 0.6 + text.length * 0.06;
     this.busyUntil = performance.now() / 1000 + dur;
     this.priorityNow = 3;
@@ -142,6 +155,15 @@ export class Voice {
     this.synth.speak(u);
     if (prof.growl > 0) this.host.growl(prof.growl, 0.3 * this.volume);
     return dur;
+  }
+
+  /** Start fetching the takes of lines about to be spoken (a cutscene's, the intro's), so none starts late. */
+  prefetch(lines: readonly { speaker: string; text: string }[], lang: string): void {
+    if (!this.enabled) return;
+    for (const l of lines) {
+      const id = voiceId(l.speaker, l.text);
+      this.clips.prefetch(this.clips.seconds(langCode(lang), id) !== null ? langCode(lang) : 'en', id);
+    }
   }
 
   stop(): void {

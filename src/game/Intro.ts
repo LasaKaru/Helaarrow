@@ -3,6 +3,7 @@ import { ZoneId, terrainHeight } from '../../shared/terrain';
 import { EnemyKind } from '../../shared/rules';
 import { clamp, smoothstep } from '../core/math';
 import { t } from '../i18n';
+import { INTRO_NARRATION, TAGLINE } from '../../shared/narration';
 import type { CinematicOverlay } from '../ui/Cinematic';
 import type { Attract } from './Attract';
 import type { Player } from '../player/Player';
@@ -21,6 +22,12 @@ export interface IntroHost {
   slamSound(): void;
   /** Music intensity 0..1 while the intro plays. */
   music(level: number): void;
+  /** The Scribe speaks a caption (V1); returns the take's length, 0 when there is none. */
+  narrate?(text: string): number;
+  /** Fetch the narration ahead of time. */
+  prefetch?(lines: readonly string[]): void;
+  /** Silence the narration (skipped or over). */
+  hush?(): void;
   done(): void;
 }
 
@@ -59,12 +66,12 @@ const STUDIO_CARD = 3.4;
 const SHOTS: Shot[] = [
   {
     zone: ZoneId.Meadows, dur: 6,
-    caption: 'Long ago, the scribes of Hela drew the world in ink.',
+    caption: INTRO_NARRATION[0],
     cam: (k) => ({ pos: mix(g(4, -40, 1.1), g(4, -46, 11), k), target: mix(g(-30, 300, 18), g(-40, 470, 40), k), fov: 48 }),
   },
   {
     zone: ZoneId.Meadows, dur: 6,
-    caption: 'Then the Yakshas woke — and the colour bled out of the land.',
+    caption: INTRO_NARRATION[1],
     enter: (h) => {
       h.clearEnemies();
       const spots: [EnemyKind, number, number][] = [[EnemyKind.Brute, 34, 26], [EnemyKind.Grunt, 27, 20], [EnemyKind.Grunt, 41, 19], [EnemyKind.Thrower, 30, 33], [EnemyKind.Grunt, 39, 31]];
@@ -74,17 +81,17 @@ const SHOTS: Shot[] = [
   },
   {
     zone: ZoneId.Lanka, dur: 6.5,
-    caption: 'From the Lion Rock of Sigiriya…',
+    caption: INTRO_NARRATION[2],
     cam: (k) => ({ pos: mix(new THREE.Vector3(-160, 38, -70), new THREE.Vector3(-115, 46, -15), k), target: new THREE.Vector3(0, 62, 205), fov: 46 }),
   },
   {
     zone: ZoneId.Lanka, dur: 6,
-    caption: '…to the Nine Arches of Ella, every banner fell red.',
+    caption: INTRO_NARRATION[3],
     cam: (k) => ({ pos: mix(new THREE.Vector3(-36, 9, -146), new THREE.Vector3(-46, 11, -170), k), target: new THREE.Vector3(-100, -5, -143), fov: 50 }),
   },
   {
     zone: ZoneId.Wonders, dur: 6.5,
-    caption: 'Even the wonders of the far world fell silent.',
+    caption: INTRO_NARRATION[4],
     cam: (k) => {
       const a = 0.55 + ease(k) * 0.55;
       const pos = g(Math.sin(a) * 88, 150 + Math.cos(a) * 88, 24);
@@ -98,23 +105,23 @@ const SHOTS: Shot[] = [
   // The newer lands (J7): the East, the jungle temples, Ravana's kingdom.
   {
     zone: ZoneId.Yamato, dur: 5,
-    caption: 'Across the eastern sea, the shrine lanterns guttered out…',
+    caption: INTRO_NARRATION[5],
     cam: landmark(-128, 52, 2.4, 95, 62, 34, 18, 10),
   },
   {
     zone: ZoneId.Angkor, dur: 5,
-    caption: '…the jungle swallowed the temple-mountains…',
+    caption: INTRO_NARRATION[6],
     cam: landmark(40, 140, 3.6, 120, 80, 40, 22, 18),
   },
   {
     zone: ZoneId.Lankapura, dur: 5.5,
-    caption: '…and in Ravana’s kingdom, something old stirred.',
+    caption: INTRO_NARRATION[7],
     cam: landmark(10, 150, 0.4, 80, 52, 26, 14, 10),
   },
   {
     // A choreographed fight: the demo heroine takes on a pack on the spot, the camera circling her.
     zone: 'home', dur: 7,
-    caption: 'They came for the last banner.',
+    caption: INTRO_NARRATION[8],
     enter: (h) => {
       h.clearEnemies();
       const P = h.player.pos, yaw = h.player.yaw;
@@ -131,7 +138,7 @@ const SHOTS: Shot[] = [
   },
   {
     zone: 'home', dur: 8.5,
-    caption: 'But one archer still carries the Blue Banner.',
+    caption: INTRO_NARRATION[9],
     enter: (h) => {
       h.clearEnemies();
       const a = h.attract;
@@ -171,6 +178,10 @@ export class Intro {
   private elapsed = 0;
   private slammed = false;
   private studio = STUDIO_CARD;
+  /** The shot whose caption has been narrated, and how long the shot must now last for the voice to finish. */
+  private narrated = -1;
+  private holdUntil = 0;
+  private taglineSaid = false;
   private readonly onKey = (e: Event): void => {
     if (e instanceof KeyboardEvent && (e.repeat || e.code === 'F12')) return;
     this.skip();
@@ -187,6 +198,7 @@ export class Intro {
     window.addEventListener('keydown', this.onKey);
     window.addEventListener('pointerdown', this.onKey);
     this.host.overlay.studio(true);
+    this.host.prefetch?.([...INTRO_NARRATION, TAGLINE]);
     // The first location loads behind the studio card.
     this.enter(0);
   }
@@ -217,6 +229,7 @@ export class Intro {
   private enter(i: number): void {
     this.index = i;
     this.t = 0;
+    this.holdUntil = 0;
     const shot = SHOTS[i];
     const zone = this.shotZone(i);
     if (zone !== this.host.zoneId()) this.host.loadZone(zone);
@@ -252,8 +265,7 @@ export class Intro {
     }
 
     this.t += dt;
-    const shot = SHOTS[this.index];
-    if (this.t >= shot.dur) {
+    if (this.t >= this.dur()) {
       if (this.index + 1 >= SHOTS.length) {
         this.finish();
         return;
@@ -262,17 +274,23 @@ export class Intro {
     }
     const cur = SHOTS[this.index];
     cur.update?.(this.t, this.host);
+    const dur = this.dur();
 
     // Fades: in from white when a location starts, out to white before a location change.
     const zoneChangeNext = this.index + 1 < SHOTS.length && this.shotZone(this.index + 1) !== this.shotZone(this.index);
     const isLast = this.index === SHOTS.length - 1;
     const prevSame = this.index > 0 && this.shotZone(this.index - 1) === this.shotZone(this.index);
     let fade = prevSame ? 0 : 1 - smoothstep(0, 0.9, this.t);
-    if (zoneChangeNext || isLast) fade = Math.max(fade, smoothstep(cur.dur - 0.6, cur.dur, this.t));
+    if (zoneChangeNext || isLast) fade = Math.max(fade, smoothstep(dur - 0.6, dur, this.t));
     o.fade(fade);
 
-    const showCaption = cur.caption && this.t > 0.5 && this.t < cur.dur - 0.5;
+    const showCaption = cur.caption && this.t > 0.5 && this.t < dur - 0.5 && !(isLast && this.slammed);
     o.setCaption(showCaption ? t(cur.caption!) : '');
+    // The Scribe reads each caption as it appears.
+    if (cur.caption && showCaption && this.narrated !== this.index) {
+      this.narrated = this.index;
+      this.holdFor(this.host.narrate?.(cur.caption) ?? 0);
+    }
 
     if (isLast && !this.slammed && this.t >= SLAM_AT) {
       this.slammed = true;
@@ -281,8 +299,23 @@ export class Intro {
       this.host.flash(0.9);
       this.host.slamSound();
     }
+    // …and the tagline, once the slam has rung out.
+    if (isLast && this.slammed && !this.taglineSaid && this.t >= SLAM_AT + 0.9) {
+      this.taglineSaid = true;
+      this.holdFor(this.host.narrate?.(TAGLINE) ?? 0);
+    }
     this.host.music(isLast ? 0.9 : 0.25 + this.index * 0.08);
     this.placeCamera(dt);
+  }
+
+  /** This shot's length: as authored, or longer while the narration finishes (the camera holds its last pose). */
+  private dur(): number {
+    return Math.max(SHOTS[this.index].dur, this.holdUntil);
+  }
+
+  /** The narration just started runs `seconds`: keep the shot going until it ends, with a breath after. */
+  private holdFor(seconds: number): void {
+    if (seconds > 0) this.holdUntil = Math.max(this.holdUntil, this.t + seconds + 0.6);
   }
 
   private placeCamera(_dt: number): void {
@@ -315,6 +348,7 @@ export class Intro {
   }
 
   private cleanup(): void {
+    this.host.hush?.();
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('pointerdown', this.onKey);
     this.host.overlay.show(false);

@@ -1249,4 +1249,10 @@ export const HI: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'DualSense, DualShock 4 और Switch Pro कंट्रोलर से जायरो निशाना',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': 'धनुष महसूस करें: खींचते समय कंपन बढ़ता है और छोड़ते ही झटका, परफ़ेक्ट शॉट पर और तेज़',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'तीर कैमरा: दूर के हेडशॉट और लहर ख़त्म करने वाले शॉट स्लो मोशन में तीर के साथ उड़ते हैं',
+  // V1: What's new 0.10.1
+  'A voice for the story': 'कहानी को एक आवाज़',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'इंट्रो में अब कथावाचक है: लिपिक गहरी, स्वाभाविक आवाज़ में कहानी सुनाता है और शीर्षक आते ही टैगलाइन बोलता है',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'हर कटसीन, मिशन ब्रीफ़िंग, पिछली कहानी और खलनायक की ललकार अब आवाज़ में है, हर किरदार की अपनी आवाज़ के साथ',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'दृश्य संवाद पूरा होने तक रुकते हैं, और किसी के बोलते समय संगीत धीमा हो जाता है',
+  'In other languages you hear the English voices with your subtitles': 'दूसरी भाषाओं में आप अंग्रेज़ी आवाज़ें अपनी भाषा के उपशीर्षकों के साथ सुनते हैं',
 };

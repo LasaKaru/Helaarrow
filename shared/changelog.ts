@@ -14,6 +14,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.10.1',
+    date: '2026-10-29',
+    title: 'A voice for the story',
+    items: [
+      'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands',
+      'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice',
+      'Scenes wait for a line to finish, and the music dips while someone speaks',
+      'In other languages you hear the English voices with your subtitles',
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-10-28',
     title: 'Steam co-op, gyro aim and the arrow cam',

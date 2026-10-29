@@ -1249,4 +1249,10 @@ export const TH: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'เล็งด้วยไจโรกับจอย DualSense, DualShock 4 และ Switch Pro',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': 'สัมผัสคันธนู: การสั่นแรงขึ้นตอนน้าว และกระแทกตอนปล่อย แรงขึ้นอีกเมื่อยิงเพอร์เฟกต์',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'กล้องลูกธนู: เฮดช็อตระยะไกลและช็อตปิดคลื่นจะตามลูกธนูแบบสโลว์โมชัน',
+  // V1: What's new 0.10.1
+  'A voice for the story': 'เสียงให้กับเรื่องราว',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'ฉากเปิดตอนนี้มีผู้บรรยายแล้ว อาลักษณ์เล่าเรื่องด้วยเสียงทุ้มที่เป็นธรรมชาติ และกล่าวคำขวัญเมื่อชื่อเกมปรากฏ',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'ทุกฉากคัตซีน การบรีฟภารกิจ เรื่องย่อ และคำท้าทายของวายร้ายมีเสียงพากย์ ตัวละครแต่ละตัวมีเสียงของตัวเอง',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'ฉากจะรอจนบทพูดจบ และเพลงจะเบาลงขณะที่มีคนพูด',
+  'In other languages you hear the English voices with your subtitles': 'ในภาษาอื่น คุณจะได้ยินเสียงภาษาอังกฤษพร้อมคำบรรยายในภาษาของคุณ',
 };

@@ -25,7 +25,9 @@ shared/                 Pure data + logic, shared by client, server and tests
   savesync.ts           Steam Cloud sync decisions (G29): local/cloud/same/conflict from the last agreed stamp
   onboarding.ts         The first hour (G28): which story chapter opens events, patrols, hunting, taming and disasters; field-guide cards
   balance.ts            Repeat rules (G26): repeatPay() decays with clears per day (RepeatLog); arena kills at REPEAT.arenaKill
-  voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (cutscenes + bark takes), manifests, coverage
+  voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (intro, cutscenes, missions, recaps, duels, barks), manifests, coverage
+  casting.ts            Neural voice casting (V1): castFor(speaker) → Kokoro voice/blend, speed, pitch; the narrator
+  narration.ts          The title intro's narration lines and the tagline (V1)
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
@@ -127,7 +129,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   restoration.ts        City restoration projects, perks and coffer income
   harbour.ts            Galle harbour raid: waves, boat health, cannon arc helpers
   villains.ts           Red Quill lieutenants' looks and weapons, boss phases, guard looks
-  voices.ts             Speaker → voice profile for cutscene lines, line timing
+  voices.ts             Speaker → voice profile and sex (speakerGender) for cutscene lines, line timing
   hints.ts              Field-guide hint definitions (one-time stealth tips)
   maps.ts               Map editor props, HLM1 map codes
   twitch.ts             IRC parsing, chat polls and stream effects

@@ -30,6 +30,8 @@ export interface ContractHost {
   enemy(id: number): Yaksha | undefined;
   /** A Red Quill duel begins (J5): the villain's entrance. */
   villain?(name: string, title: string, line: string, e: Yaksha): void;
+  /** A villain calls out a new phase's line mid-fight (V1: spoken when it has a take). */
+  taunt?(name: string, line: string): void;
 }
 
 interface Rain {
@@ -237,6 +239,7 @@ export class Contracts {
       this.phase = ph;
       const def = phasesFor(this.name)[ph];
       this.host.banner(def.title, def.line);
+      this.host.taunt?.(this.name, def.line);
       this.host.sound('phase');
       for (let i = 0; i < def.summons; i++) {
         const a = (i / def.summons) * Math.PI * 2;

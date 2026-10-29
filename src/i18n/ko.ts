@@ -1249,4 +1249,10 @@ export const KO: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'DualSense, DualShock 4, Switch Pro 컨트롤러로 자이로 조준',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': '활을 느껴 보세요: 당길수록 진동이 커지고 쏘는 순간 튀며, 완벽한 사격엔 더 강하게',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': '화살 카메라: 원거리 헤드샷과 웨이브를 끝내는 사격은 슬로모션으로 화살을 따라갑니다',
+  // V1: What's new 0.10.1
+  'A voice for the story': '이야기에 목소리를',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': '인트로에 내레이션이 생겼습니다. 서기관이 깊고 자연스러운 목소리로 이야기를 들려주고, 타이틀이 뜰 때 문구를 읊습니다',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': '모든 컷신, 임무 브리핑, 지난 이야기, 악당의 도발에 음성이 들어가며, 캐릭터마다 고유한 목소리를 냅니다',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': '장면은 대사가 끝날 때까지 기다리고, 누군가 말하는 동안 음악이 작아집니다',
+  'In other languages you hear the English voices with your subtitles': '다른 언어에서는 영어 음성과 함께 해당 언어 자막이 표시됩니다',
 };

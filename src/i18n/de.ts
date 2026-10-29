@@ -1249,4 +1249,10 @@ export const DE: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'Gyro-Zielen mit DualSense-, DualShock-4- und Switch-Pro-Controllern',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': 'Spür den Bogen: Die Vibration wächst beim Spannen und schlägt beim Lösen aus, stärker bei einem perfekten Schuss',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'Pfeilkamera: Lange Kopftreffer und Wellen-Finisher fliegen in Zeitlupe mit dem Pfeil',
+  // V1: What's new 0.10.1
+  'A voice for the story': 'Eine Stimme für die Geschichte',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'Das Intro wird jetzt erzählt: Der Schreiber erzählt die Geschichte mit tiefer, natürlicher Stimme und spricht den Leitspruch, wenn der Titel erscheint',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'Jede Zwischensequenz, jedes Missionsbriefing, jede Rückblende und jede Drohung der Schurken ist vertont, jede Figur mit eigener Stimme',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'Szenen warten, bis ein Satz zu Ende gesprochen ist, und die Musik wird leiser, während jemand spricht',
+  'In other languages you hear the English voices with your subtitles': 'In anderen Sprachen hörst du die englischen Stimmen mit Untertiteln in deiner Sprache',
 };

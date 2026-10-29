@@ -1249,4 +1249,10 @@ export const JA: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': 'DualSense、DualShock 4、Switch Proコントローラーでジャイロエイム',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': '弓を感じる：引くほど振動が強まり、放つと反動、パーフェクトショットではさらに強く',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': 'アローカム：遠距離ヘッドショットやウェーブを締める一射は、スローモーションで矢と一緒に飛ぶ',
+  // V1: What's new 0.10.1
+  'A voice for the story': '物語に声を',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': 'イントロにナレーションが付きました。書記が深く自然な声で物語を語り、タイトルが現れるとキャッチコピーを告げます',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'すべてのカットシーン、ミッション説明、あらすじ、悪役の挑発に声が付き、キャラクターごとに固有の声で話します',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': 'シーンはセリフが終わるまで待ち、誰かが話している間は音楽が小さくなります',
+  'In other languages you hear the English voices with your subtitles': 'ほかの言語では英語音声に自分の言語の字幕が付きます',
 };

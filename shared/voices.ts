@@ -29,14 +29,40 @@ const SPEAKERS: Record<string, VoiceKind> = {
   'The Cailleach, Winter Warden': 'warden',
 };
 
-const FEMALE = /\b(lady|widow|queen|sister|mother|archivist rhea|nalini|gwen|farah|agnes|elspeth|amaya|nila|dilani|hester|morwen)\b/i;
+/** Women's titles and words for women. */
+const FEMALE_WORD = /\b(lady|widow|queen|princess|sister|mother|grandmother|mrs|miss|maiden|boatwoman|fisherwoman|hostess|okami|apsara|witch|yakinni|nona|amma|daw|ma)\b/i;
+
+/**
+ * Women's names in the cast (story, quest-givers and townsfolk): matched
+ * as whole words, so "Kumari the Fisherwoman" and "Kumari the Tracker" both
+ * count. Monks are always men, whatever the name ("Bhikkhu Sumana").
+ */
+const FEMALE_NAMES = new Set([
+  'rhea', 'leela', 'ada', 'hester', 'isla', 'morwen', 'agnes', 'elspeth', 'gwen', 'farah', 'nalini', 'amaya', 'nila', 'dilani', 'margo',
+  'nimali', 'kumari', 'ayesha', 'mala', 'ama', 'padma', 'menaka', 'malini', 'chitra', 'kamala', 'ratna', 'kanthi', 'chamari', 'devika',
+  'siriyawathi', 'dulani', 'senani', 'menike', 'tomoe', 'akane', 'hana', 'sayo', 'oyuki', 'fumi', 'chiyo', 'natsu', 'orihime', 'rin',
+  'seo-yeon', 'seo-ah', 'ha-eun', 'gyeong-ja', 'bok-sun', 'soon-ja', 'aigerim', 'farida', 'nilufar', 'shirin', 'gulnara', 'chenda',
+  'srey', 'bopha', 'nary', 'drolma', 'pema', 'dolma', 'chimi', 'thiri', 'mya', 'hla', 'ei', 'lin',
+]);
+
+const MEN_ONLY = /\b(monk|bhikkhu|thero|lama|brother|lord|sir|king|master|captain|father)\b/i;
+
+/** A speaker's sex, for casting a voice: 'f' for the women of the cast, else 'm'. */
+export function speakerGender(name: string): 'f' | 'm' {
+  const known = SPEAKERS[name];
+  if (known === 'woman') return 'f';
+  if (MEN_ONLY.test(name)) return 'm';
+  if (FEMALE_WORD.test(name)) return 'f';
+  const words = name.toLowerCase().split(/[\s,’']+/);
+  return words.some((w) => FEMALE_NAMES.has(w)) ? 'f' : 'm';
+}
 
 export function speakerVoice(name: string): VoiceKind {
   const known = SPEAKERS[name];
   if (known) return known;
   if (/warden|yaksha|demon/i.test(name)) return 'warden';
   if (/^old\b|elder|grand/i.test(name)) return 'elder';
-  return FEMALE.test(name) ? 'woman' : 'man';
+  return speakerGender(name) === 'f' ? 'woman' : 'man';
 }
 
 /** Seconds a line takes to say at normal pace (subtitles and lip movement). */

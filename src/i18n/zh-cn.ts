@@ -1249,4 +1249,10 @@ export const ZH_CN: Record<string, string> = {
   'Gyro aiming with DualSense, DualShock 4 and Switch Pro controllers': '支持 DualSense、DualShock 4 和 Switch Pro 手柄的体感瞄准',
   'Feel the bow: rumble builds as you draw and kicks on release, harder on a perfect shot': '感受弓弦：拉弓时震动渐强，放箭时一震，完美射击更强烈',
   'Arrow cam: long headshots and wave-ending shots ride the arrow in slow motion': '箭矢镜头：远距离爆头和终结一波的射击会以慢动作跟随箭矢',
+  // V1: What's new 0.10.1
+  'A voice for the story': '为故事配上声音',
+  'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands': '开场动画现在有旁白了：书记官用低沉自然的嗓音讲述故事，并在标题出现时念出标语',
+  'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': '所有过场动画、任务简报、前情回顾和反派挑衅都有配音，每个角色都有自己的声音',
+  'Scenes wait for a line to finish, and the music dips while someone speaks': '场景会等台词说完，有人说话时音乐会自动调低',
+  'In other languages you hear the English voices with your subtitles': '在其他语言下，你会听到英语配音并看到本地字幕',
 };
