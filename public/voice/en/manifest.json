@@ -1,0 +1,661 @@
+{
+ "lang": "en",
+ "clips": {
+  "v01c17d9e": {
+   "file": "v01c17d9e.ogg",
+   "seconds": 5.75
+  },
+  "v05c84b94": {
+   "file": "v05c84b94.ogg",
+   "seconds": 3.37
+  },
+  "v063822b0": {
+   "file": "v063822b0.ogg",
+   "seconds": 4.92
+  },
+  "v06459f39": {
+   "file": "v06459f39.ogg",
+   "seconds": 4.58
+  },
+  "v08b8fd72": {
+   "file": "v08b8fd72.ogg",
+   "seconds": 8.71
+  },
+  "v0a9aae69": {
+   "file": "v0a9aae69.ogg",
+   "seconds": 4.47
+  },
+  "v0ba931d1": {
+   "file": "v0ba931d1.ogg",
+   "seconds": 3.41
+  },
+  "v0c96c712": {
+   "file": "v0c96c712.ogg",
+   "seconds": 6.16
+  },
+  "v0e8ebc82": {
+   "file": "v0e8ebc82.ogg",
+   "seconds": 3.98
+  },
+  "v0efe87e7": {
+   "file": "v0efe87e7.ogg",
+   "seconds": 5.3
+  },
+  "v10119c2b": {
+   "file": "v10119c2b.ogg",
+   "seconds": 5.33
+  },
+  "v1213f91a": {
+   "file": "v1213f91a.ogg",
+   "seconds": 5.94
+  },
+  "v126f189e": {
+   "file": "v126f189e.ogg",
+   "seconds": 3.68
+  },
+  "v15b72b8f": {
+   "file": "v15b72b8f.ogg",
+   "seconds": 6.32
+  },
+  "v166a9beb": {
+   "file": "v166a9beb.ogg",
+   "seconds": 3.04
+  },
+  "v17a3a8c9": {
+   "file": "v17a3a8c9.ogg",
+   "seconds": 4.01
+  },
+  "v18129f4e": {
+   "file": "v18129f4e.ogg",
+   "seconds": 4.88
+  },
+  "v1832ad74": {
+   "file": "v1832ad74.ogg",
+   "seconds": 4.11
+  },
+  "v183aaf5c": {
+   "file": "v183aaf5c.ogg",
+   "seconds": 7.14
+  },
+  "v189d7b04": {
+   "file": "v189d7b04.ogg",
+   "seconds": 4.37
+  },
+  "v18b2fc23": {
+   "file": "v18b2fc23.ogg",
+   "seconds": 4.83
+  },
+  "v1a196396": {
+   "file": "v1a196396.ogg",
+   "seconds": 6.41
+  },
+  "v1abeb7e2": {
+   "file": "v1abeb7e2.ogg",
+   "seconds": 2.59
+  },
+  "v1ae5656c": {
+   "file": "v1ae5656c.ogg",
+   "seconds": 4.66
+  },
+  "v1c63c1af": {
+   "file": "v1c63c1af.ogg",
+   "seconds": 7.84
+  },
+  "v1c782bd4": {
+   "file": "v1c782bd4.ogg",
+   "seconds": 5.17
+  },
+  "v1db5ab68": {
+   "file": "v1db5ab68.ogg",
+   "seconds": 7.16
+  },
+  "v1ed8d2f9": {
+   "file": "v1ed8d2f9.ogg",
+   "seconds": 6.27
+  },
+  "v207d2a37": {
+   "file": "v207d2a37.ogg",
+   "seconds": 5.9
+  },
+  "v20b73118": {
+   "file": "v20b73118.ogg",
+   "seconds": 8.57
+  },
+  "v215bb84e": {
+   "file": "v215bb84e.ogg",
+   "seconds": 3.38
+  },
+  "v21b45f0c": {
+   "file": "v21b45f0c.ogg",
+   "seconds": 5.26
+  },
+  "v2488da0a": {
+   "file": "v2488da0a.ogg",
+   "seconds": 3.43
+  },
+  "v24f4125f": {
+   "file": "v24f4125f.ogg",
+   "seconds": 7.51
+  },
+  "v2627e525": {
+   "file": "v2627e525.ogg",
+   "seconds": 3.75
+  },
+  "v2dfd0776": {
+   "file": "v2dfd0776.ogg",
+   "seconds": 3.7
+  },
+  "v2ff94e51": {
+   "file": "v2ff94e51.ogg",
+   "seconds": 5.13
+  },
+  "v3109abf2": {
+   "file": "v3109abf2.ogg",
+   "seconds": 4.52
+  },
+  "v3119ae2a": {
+   "file": "v3119ae2a.ogg",
+   "seconds": 4.56
+  },
+  "v32301237": {
+   "file": "v32301237.ogg",
+   "seconds": 4.1
+  },
+  "v349f746e": {
+   "file": "v349f746e.ogg",
+   "seconds": 6.5
+  },
+  "v35a42ad4": {
+   "file": "v35a42ad4.ogg",
+   "seconds": 3.9
+  },
+  "v39e3846b": {
+   "file": "v39e3846b.ogg",
+   "seconds": 4.83
+  },
+  "v3a06058b": {
+   "file": "v3a06058b.ogg",
+   "seconds": 7.29
+  },
+  "v3b57f369": {
+   "file": "v3b57f369.ogg",
+   "seconds": 6.71
+  },
+  "v3e75e8f7": {
+   "file": "v3e75e8f7.ogg",
+   "seconds": 5.43
+  },
+  "v3f42d860": {
+   "file": "v3f42d860.ogg",
+   "seconds": 5.34
+  },
+  "v41ae93d6": {
+   "file": "v41ae93d6.ogg",
+   "seconds": 4.13
+  },
+  "v41afa564": {
+   "file": "v41afa564.ogg",
+   "seconds": 4.3
+  },
+  "v42264762": {
+   "file": "v42264762.ogg",
+   "seconds": 5.63
+  },
+  "v4379b630": {
+   "file": "v4379b630.ogg",
+   "seconds": 7.55
+  },
+  "v45db7c27": {
+   "file": "v45db7c27.ogg",
+   "seconds": 6.22
+  },
+  "v49e1c4ac": {
+   "file": "v49e1c4ac.ogg",
+   "seconds": 4.75
+  },
+  "v4caa7075": {
+   "file": "v4caa7075.ogg",
+   "seconds": 7.74
+  },
+  "v4cce7406": {
+   "file": "v4cce7406.ogg",
+   "seconds": 4.96
+  },
+  "v512c2e62": {
+   "file": "v512c2e62.ogg",
+   "seconds": 5.13
+  },
+  "v51a59de8": {
+   "file": "v51a59de8.ogg",
+   "seconds": 3.3
+  },
+  "v52a60d82": {
+   "file": "v52a60d82.ogg",
+   "seconds": 6.01
+  },
+  "v55866b2b": {
+   "file": "v55866b2b.ogg",
+   "seconds": 5.73
+  },
+  "v5722c1a9": {
+   "file": "v5722c1a9.ogg",
+   "seconds": 6.31
+  },
+  "v5914aa47": {
+   "file": "v5914aa47.ogg",
+   "seconds": 5.01
+  },
+  "v5c982e61": {
+   "file": "v5c982e61.ogg",
+   "seconds": 6.79
+  },
+  "v5fdb4dd6": {
+   "file": "v5fdb4dd6.ogg",
+   "seconds": 7.59
+  },
+  "v60705266": {
+   "file": "v60705266.ogg",
+   "seconds": 5.88
+  },
+  "v61aa93d4": {
+   "file": "v61aa93d4.ogg",
+   "seconds": 6.29
+  },
+  "v63086cc2": {
+   "file": "v63086cc2.ogg",
+   "seconds": 3.29
+  },
+  "v65546592": {
+   "file": "v65546592.ogg",
+   "seconds": 5.75
+  },
+  "v67e1dfd1": {
+   "file": "v67e1dfd1.ogg",
+   "seconds": 7.99
+  },
+  "v6bece87e": {
+   "file": "v6bece87e.ogg",
+   "seconds": 6.88
+  },
+  "v6c1fe88c": {
+   "file": "v6c1fe88c.ogg",
+   "seconds": 7.52
+  },
+  "v6e0f33a3": {
+   "file": "v6e0f33a3.ogg",
+   "seconds": 4.88
+  },
+  "v6f5bddcd": {
+   "file": "v6f5bddcd.ogg",
+   "seconds": 7.76
+  },
+  "v6f724f23": {
+   "file": "v6f724f23.ogg",
+   "seconds": 8.18
+  },
+  "v72699b33": {
+   "file": "v72699b33.ogg",
+   "seconds": 4.9
+  },
+  "v72c8df12": {
+   "file": "v72c8df12.ogg",
+   "seconds": 7.22
+  },
+  "v7447b02b": {
+   "file": "v7447b02b.ogg",
+   "seconds": 7.39
+  },
+  "v7587d4b0": {
+   "file": "v7587d4b0.ogg",
+   "seconds": 6.75
+  },
+  "v75bcd4ec": {
+   "file": "v75bcd4ec.ogg",
+   "seconds": 4.54
+  },
+  "v75c1c935": {
+   "file": "v75c1c935.ogg",
+   "seconds": 7.65
+  },
+  "v7b1b9167": {
+   "file": "v7b1b9167.ogg",
+   "seconds": 3.96
+  },
+  "v8058992a": {
+   "file": "v8058992a.ogg",
+   "seconds": 7.63
+  },
+  "v8287dd1c": {
+   "file": "v8287dd1c.ogg",
+   "seconds": 3.36
+  },
+  "v835fca85": {
+   "file": "v835fca85.ogg",
+   "seconds": 7.85
+  },
+  "v8388ea0a": {
+   "file": "v8388ea0a.ogg",
+   "seconds": 5.22
+  },
+  "v85e4e628": {
+   "file": "v85e4e628.ogg",
+   "seconds": 4.86
+  },
+  "v86282437": {
+   "file": "v86282437.ogg",
+   "seconds": 6.14
+  },
+  "v863a39c2": {
+   "file": "v863a39c2.ogg",
+   "seconds": 5.43
+  },
+  "v884858dd": {
+   "file": "v884858dd.ogg",
+   "seconds": 6.75
+  },
+  "v8b53eacd": {
+   "file": "v8b53eacd.ogg",
+   "seconds": 2.51
+  },
+  "v8bf87ded": {
+   "file": "v8bf87ded.ogg",
+   "seconds": 7.39
+  },
+  "v8d41381f": {
+   "file": "v8d41381f.ogg",
+   "seconds": 5.26
+  },
+  "v8dbc1431": {
+   "file": "v8dbc1431.ogg",
+   "seconds": 6.67
+  },
+  "v92545002": {
+   "file": "v92545002.ogg",
+   "seconds": 4.15
+  },
+  "v927f7199": {
+   "file": "v927f7199.ogg",
+   "seconds": 5.77
+  },
+  "v92db4df4": {
+   "file": "v92db4df4.ogg",
+   "seconds": 3.84
+  },
+  "v93b176a5": {
+   "file": "v93b176a5.ogg",
+   "seconds": 5.6
+  },
+  "v940a2e09": {
+   "file": "v940a2e09.ogg",
+   "seconds": 7.43
+  },
+  "v94e6c804": {
+   "file": "v94e6c804.ogg",
+   "seconds": 3.76
+  },
+  "v94e85ce8": {
+   "file": "v94e85ce8.ogg",
+   "seconds": 8.54
+  },
+  "v96adb4b5": {
+   "file": "v96adb4b5.ogg",
+   "seconds": 9.63
+  },
+  "v9a41fed4": {
+   "file": "v9a41fed4.ogg",
+   "seconds": 2.62
+  },
+  "v9b6e5930": {
+   "file": "v9b6e5930.ogg",
+   "seconds": 5.52
+  },
+  "v9d16555c": {
+   "file": "v9d16555c.ogg",
+   "seconds": 3.37
+  },
+  "v9fc0f70e": {
+   "file": "v9fc0f70e.ogg",
+   "seconds": 2.64
+  },
+  "va114483e": {
+   "file": "va114483e.ogg",
+   "seconds": 2.02
+  },
+  "va4604617": {
+   "file": "va4604617.ogg",
+   "seconds": 4.83
+  },
+  "va5384622": {
+   "file": "va5384622.ogg",
+   "seconds": 2.26
+  },
+  "va679d7a6": {
+   "file": "va679d7a6.ogg",
+   "seconds": 3.98
+  },
+  "va6950614": {
+   "file": "va6950614.ogg",
+   "seconds": 3.59
+  },
+  "va894fd6a": {
+   "file": "va894fd6a.ogg",
+   "seconds": 5.05
+  },
+  "vab2e578c": {
+   "file": "vab2e578c.ogg",
+   "seconds": 6.97
+  },
+  "vac47ad49": {
+   "file": "vac47ad49.ogg",
+   "seconds": 6.19
+  },
+  "vad375589": {
+   "file": "vad375589.ogg",
+   "seconds": 5.6
+  },
+  "vad851dda": {
+   "file": "vad851dda.ogg",
+   "seconds": 2.23
+  },
+  "vafbec5cd": {
+   "file": "vafbec5cd.ogg",
+   "seconds": 4.66
+  },
+  "vafd2dc95": {
+   "file": "vafd2dc95.ogg",
+   "seconds": 6.67
+  },
+  "vb35feb60": {
+   "file": "vb35feb60.ogg",
+   "seconds": 4.47
+  },
+  "vb47c3307": {
+   "file": "vb47c3307.ogg",
+   "seconds": 7.99
+  },
+  "vb74c6c91": {
+   "file": "vb74c6c91.ogg",
+   "seconds": 4.91
+  },
+  "vb7cc3050": {
+   "file": "vb7cc3050.ogg",
+   "seconds": 6.93
+  },
+  "vba82a7bb": {
+   "file": "vba82a7bb.ogg",
+   "seconds": 9.6
+  },
+  "vbb6fbdc5": {
+   "file": "vbb6fbdc5.ogg",
+   "seconds": 5.42
+  },
+  "vbc2ecaff": {
+   "file": "vbc2ecaff.ogg",
+   "seconds": 2.57
+  },
+  "vbd744050": {
+   "file": "vbd744050.ogg",
+   "seconds": 1.74
+  },
+  "vbef70ab6": {
+   "file": "vbef70ab6.ogg",
+   "seconds": 4.86
+  },
+  "vbff8d8c7": {
+   "file": "vbff8d8c7.ogg",
+   "seconds": 6.43
+  },
+  "vc0f9c8fd": {
+   "file": "vc0f9c8fd.ogg",
+   "seconds": 2.66
+  },
+  "vc29dfa25": {
+   "file": "vc29dfa25.ogg",
+   "seconds": 2.77
+  },
+  "vc2f87e64": {
+   "file": "vc2f87e64.ogg",
+   "seconds": 3.42
+  },
+  "vc3165275": {
+   "file": "vc3165275.ogg",
+   "seconds": 5.11
+  },
+  "vc4116706": {
+   "file": "vc4116706.ogg",
+   "seconds": 7.3
+  },
+  "vc56fe5ba": {
+   "file": "vc56fe5ba.ogg",
+   "seconds": 5.08
+  },
+  "vc5d4c68e": {
+   "file": "vc5d4c68e.ogg",
+   "seconds": 3.11
+  },
+  "vc634fe3b": {
+   "file": "vc634fe3b.ogg",
+   "seconds": 1.63
+  },
+  "vc8711028": {
+   "file": "vc8711028.ogg",
+   "seconds": 6.11
+  },
+  "vcbe34586": {
+   "file": "vcbe34586.ogg",
+   "seconds": 6.96
+  },
+  "vcd241e6b": {
+   "file": "vcd241e6b.ogg",
+   "seconds": 8.65
+  },
+  "vce670caf": {
+   "file": "vce670caf.ogg",
+   "seconds": 5.17
+  },
+  "vce83db1c": {
+   "file": "vce83db1c.ogg",
+   "seconds": 2.87
+  },
+  "vcee478ad": {
+   "file": "vcee478ad.ogg",
+   "seconds": 7.16
+  },
+  "vcf0cb226": {
+   "file": "vcf0cb226.ogg",
+   "seconds": 1.68
+  },
+  "vd4dd607b": {
+   "file": "vd4dd607b.ogg",
+   "seconds": 5.59
+  },
+  "vd5df4130": {
+   "file": "vd5df4130.ogg",
+   "seconds": 3.45
+  },
+  "vda2ae160": {
+   "file": "vda2ae160.ogg",
+   "seconds": 5.29
+  },
+  "vdd69d993": {
+   "file": "vdd69d993.ogg",
+   "seconds": 8.5
+  },
+  "vddedad1c": {
+   "file": "vddedad1c.ogg",
+   "seconds": 4.69
+  },
+  "ve10fdf4b": {
+   "file": "ve10fdf4b.ogg",
+   "seconds": 6.19
+  },
+  "ve54cb4ca": {
+   "file": "ve54cb4ca.ogg",
+   "seconds": 2.36
+  },
+  "ve91488eb": {
+   "file": "ve91488eb.ogg",
+   "seconds": 5.37
+  },
+  "ve9300baf": {
+   "file": "ve9300baf.ogg",
+   "seconds": 6.15
+  },
+  "veb634f4a": {
+   "file": "veb634f4a.ogg",
+   "seconds": 5.15
+  },
+  "vecdef6c5": {
+   "file": "vecdef6c5.ogg",
+   "seconds": 5.69
+  },
+  "veee9255d": {
+   "file": "veee9255d.ogg",
+   "seconds": 7.1
+  },
+  "vef41c115": {
+   "file": "vef41c115.ogg",
+   "seconds": 5.82
+  },
+  "vf15692a9": {
+   "file": "vf15692a9.ogg",
+   "seconds": 6.41
+  },
+  "vf21ec74c": {
+   "file": "vf21ec74c.ogg",
+   "seconds": 6.65
+  },
+  "vf37e17fe": {
+   "file": "vf37e17fe.ogg",
+   "seconds": 3.45
+  },
+  "vf47d6394": {
+   "file": "vf47d6394.ogg",
+   "seconds": 4.66
+  },
+  "vf5bce3ad": {
+   "file": "vf5bce3ad.ogg",
+   "seconds": 3.81
+  },
+  "vf5f5df0c": {
+   "file": "vf5f5df0c.ogg",
+   "seconds": 4.66
+  },
+  "vfb42f94f": {
+   "file": "vfb42f94f.ogg",
+   "seconds": 7.55
+  },
+  "vfc5436a5": {
+   "file": "vfc5436a5.ogg",
+   "seconds": 5.38
+  },
+  "vfc72cf3a": {
+   "file": "vfc72cf3a.ogg",
+   "seconds": 8.93
+  },
+  "vff434bfe": {
+   "file": "vff434bfe.ogg",
+   "seconds": 4.96
+  }
+ }
+}
