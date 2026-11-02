@@ -109,6 +109,7 @@ import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { lineSeconds, speakerVoice } from '../../shared/voices';
 import { NARRATOR } from '../../shared/casting';
 import { surfaceAt } from '../../shared/soundscape';
+import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
@@ -609,6 +610,7 @@ export class Game implements GameContext {
       this.profile.discover(`mask-${MASKS[e.mask].key}`);
     };
     this.enemies.onBossPhase = (phase, b) => this.onBossPhase(phase, b.pos);
+    this.enemies.onBossEvent = (kind, b) => this.onBossMoment(kind, b.pos);
     this.arrows = new Arrows(() => this.world.colliders, {
       raycastEnemies: (a, b, ig) => {
         const e = this.enemies.raycast(a, b, ig);
@@ -3406,9 +3408,72 @@ export class Game implements GameContext {
   }
 
   /** Warden phase change: banner, letterbox beat, camera turns to the boss. */
+  /** Set pieces (D2): a gale across the arena and a fall of darkness while the Warden lives. */
+  private bossWind = new THREE.Vector3();
+  private bossDark = 0;
+  private bossWatchT = 0;
+  private bossAnnounced = false;
+
+  /** Watch for a Warden fight: name its weak point when it starts, and calm the arena when it ends. */
+  private watchBoss(dt: number): void {
+    this.bossWatchT -= dt;
+    if (this.bossWatchT > 0) return;
+    this.bossWatchT = 0.5;
+    const boss = [...this.enemies.enemies.values()].find((e) => e.kind === EnemyKind.Warden && e.alive);
+    if (!boss) {
+      this.bossWind.set(0, 0, 0);
+      this.bossDark = 0;
+      this.bossAnnounced = false;
+      return;
+    }
+    if (!this.bossAnnounced && this.state === 'playing' && boss.pos.distanceTo(this.player.pos) < 70) {
+      this.bossAnnounced = true;
+      this.hud.toast(`◎ ${t(WEAK_TEXT[weakPointFor(this.zone.id, phaseOf(boss.hp01))])}`);
+    }
+  }
+
+  /** The Warden kneels for the finishing blow, rises, or is finished with a flourish (D2). */
+  private onBossMoment(kind: 'kneel' | 'rise' | 'finale', pos: THREE.Vector3): void {
+    if (kind === 'kneel') {
+      this.hud.showBanner('FINISH IT', 'A headshot or a blade — before it rises', 4);
+      this.audio.horn();
+      this.audio.stinger('phase');
+      this.focusT = 1.2;
+      this.focusPos.copy(pos);
+      if (!this.net) this.slowMoT = Math.max(this.slowMoT, 0.8);
+      return;
+    }
+    if (kind === 'rise') {
+      this.hud.toast(t('It rises again!'));
+      this.audio.growl(0.5);
+      this.shake(0.4);
+      return;
+    }
+    this.hud.showBanner(t('FINISHED'), t(setPieceFor(this.zone.id).finale), 5);
+    this.flash = Math.max(this.flash, 0.9);
+    this.shake(0.9);
+    this.effects.shardBurst(pos.clone().setY(pos.y + 3), 80, 14, 0x1e3bd6);
+    this.effects.ring(pos, 9, 0x1e3bd6, 0.8);
+    this.audio.titleSlam();
+    if (!this.net) this.slowMoT = Math.max(this.slowMoT, 2.6);
+    this.focusT = 2.5;
+    this.focusPos.copy(pos);
+  }
+
   private onBossPhase(phase: number, pos: THREE.Vector3): void {
     const roman = ['', 'I', 'II', 'III'][phase] ?? String(phase);
     this.hud.showBanner(`PHASE ${roman}`, PHASE_LINES[this.zone.id][phase - 1] ?? '', 3);
+    // The arena turns, and the weak point moves (D2).
+    const ev = arenaFor(this.zone.id, phase);
+    if (ev === 'gale') {
+      const a = Math.random() * Math.PI * 2;
+      this.bossWind.set(Math.sin(a) * 9, 0, Math.cos(a) * 9);
+    } else this.bossWind.set(0, 0, 0);
+    this.bossDark = ev === 'dark' ? 0.8 : 0;
+    window.setTimeout(() => {
+      this.hud.toast(`◎ ${t(WEAK_TEXT[weakPointFor(this.zone.id, phase)])}`);
+      if (ev) this.hud.toast(`⚠ ${t(ARENA_TEXT[ev])}`);
+    }, 1800);
     this.audio.stinger('phase');
     this.audio.horn();
     this.shake(0.5);
@@ -3421,12 +3486,14 @@ export class Game implements GameContext {
   }
 
   private handleFx(f: FxKind, p: THREE.Vector3, c: number | undefined, by: string): void {
-    if (f === 'bwave' || f === 'bbone' || f === 'bpool' || f === 'bline' || f === 'bleap') {
+    if (f === 'bwave' || f === 'bbone' || f === 'bpool' || f === 'bline' || f === 'bleap' || f === 'bring') {
       this.enemies.hazards.add(f, p, c ?? 0, false);
       return;
     }
     if (f === 'bphase') {
-      this.onBossPhase(c ?? 2, p);
+      // 2–3: a new phase; 4: kneeling for the finishing blow, 5: finished, 6: risen again (D2).
+      if ((c ?? 2) >= 4) this.onBossMoment(c === 4 ? 'kneel' : c === 5 ? 'finale' : 'rise', p);
+      else this.onBossPhase(c ?? 2, p);
       return;
     }
     if (f === 'storm') {
@@ -6238,7 +6305,7 @@ export class Game implements GameContext {
     const sk = this.state === 'title' ? 0 : this.world.sketchAt(this.player.pos.x, this.player.pos.y, this.player.pos.z);
     this.palette.sketch += (sk - this.palette.sketch) * Math.min(1, realDt * 1.5);
     const dark = Math.max(night, this.state !== 'title' ? this.festivals.night : 0,
-      this.activeCurses().includes('nightfall') ? 0.8 : 0, this.underground, this.pilgrimage.night);
+      this.activeCurses().includes('nightfall') ? 0.8 : 0, this.underground, this.pilgrimage.night, this.state === 'title' ? 0 : this.bossDark);
     const sunrise = this.pilgrimage.update(realDt, {
       zone: this.state === 'title' ? ZoneId.Meadows : this.zone.id, pos: this.player.pos, sky: this.sky, dark,
       wantNight: this.storyOn && this.story.chapter?.id === 'sri-pada',
@@ -6281,7 +6348,7 @@ export class Game implements GameContext {
     this.hud.setOmens(curses.length ? `${curses.map((id) => CURSES.find((c) => c.id === id)?.icon ?? '').join(' ')} ×${scoreMultiplier(curses).toFixed(2)}` : null,
       curses.map((id) => CURSES.find((c) => c.id === id)?.name).join(', '));
     this.weather.arrowWind(Arrows.wind);
-    Arrows.wind.add(this.disasterWind);
+    Arrows.wind.add(this.disasterWind).add(this.bossWind);
     this.audio.setWeather(wx.rain, wx.wind);
     const wd = this.weather.def;
     this.hud.setWeather(this.weather.kind === 'clear' && wx.rain + wx.mist + wx.dust < 0.05 ? null : wd.icon, wd.name, wd.effects);
@@ -7110,6 +7177,7 @@ export class Game implements GameContext {
     }
     this.hud.setSpeed(v ? Math.round(v.speed * 3.6) : null, v?.drifting ?? false);
     this.updateSoundscape(dt);
+    this.watchBoss(dt);
     this.audio.update(dt, this.palette.uniforms.uWind.value);
   }
 

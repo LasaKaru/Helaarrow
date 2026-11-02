@@ -13,6 +13,7 @@ import { segmentCapsule, segmentSphere, clamp, damp } from '../core/math';
 import { ALARM_RADIUS, ALERT_DECAY, LOSE_TIME, SIGHT_RANGE, SPRINT_HEAR, detectRate, facingCos } from '../../shared/stealth';
 import { toon } from '../render/Materials';
 import { hypot } from '../../shared/fastmath';
+import { phaseOf, weakPointFor } from '../../shared/setpiece';
 import { PACK_READY, REGROUP_HEAL, RETREAT_TIME, assignSlots, coverScore, doctrineFor, flankSlots, leadAim, shouldRetreat, type Doctrine } from '../../shared/squad';
 
 export interface DeathInfo {
@@ -103,9 +104,12 @@ export class EnemyManager {
   /** An ink reaction went off (authority): visuals, network and the combo meter. */
   onReaction: (r: ReactionDef, at: THREE.Vector3, by: string) => void = () => undefined;
   onBossPhase: (phase: number, boss: Yaksha) => void = () => undefined;
+  /** The Warden kneels for the finishing blow, rises again, or is finished (D2). */
+  onBossEvent: (kind: 'kneel' | 'rise' | 'finale', boss: Yaksha) => void = () => undefined;
 
   private makeBoss(e: Yaksha): void {
     this.boss = new BossDirector(this.ctx, this.hazards, this.bossZone ?? this.zoneId, (p, b) => this.onBossPhase(p, b));
+    this.boss.onEvent = (k, b) => this.onBossEvent(k, b);
     this.boss.phase = e.hp01 < 0.33 ? 3 : e.hp01 < 0.66 ? 2 : 1;
   }
 
@@ -310,13 +314,21 @@ export class EnemyManager {
       return;
     }
     if (e.kind === EnemyKind.Warden && this.boss) {
-      const k = this.boss.damageScale();
-      if (k === 0) {
+      // Set pieces (D2): this phase's weak point, and the kneel for the finishing blow.
+      const fwd = Math.sin(e.yaw) * dir.x + Math.cos(e.yaw) * dir.z;
+      const flat = Math.hypot(dir.x, dir.z) || 1;
+      const r = this.boss.hit(e, dmg, { head, fromBehind: fwd / flat > 0.35, ink });
+      if (r.dmg <= 0) {
         e.hitShowT = 3;
         this.ctx.effects.ring(e.pos, 3, 0xe0102f, 0.25);
         return;
       }
-      dmg *= k;
+      dmg = r.dmg;
+      if (r.finale) {
+        e.hp = 0;
+        this.kill(e, by);
+        return;
+      }
     }
     // A warded rival shrugs off part of every arrow (F31).
     if (e.warded && ink <= 3) dmg *= 0.7;
@@ -501,7 +513,11 @@ export class EnemyManager {
     for (let i = this.zones.length - 1; i >= 0; i--) if (this.zones[i].until < now) this.zones.splice(i, 1);
     for (let i = this.walls.length - 1; i >= 0; i--) if (this.walls[i].until < now) this.walls.splice(i, 1);
     this.hazards.update(dt);
-    if (this.boss && ![...this.enemies.values()].some((e) => e.kind === EnemyKind.Warden && e.alive)) this.boss = null;
+    if (this.boss && ![...this.enemies.values()].some((e) => e.kind === EnemyKind.Warden && e.alive)) {
+      this.boss = null;
+      // The arena calms when the Warden falls: the fire ring and floods go out (D2).
+      this.hazards.clear();
+    }
     if (this.ctx.isAuthority) {
       const targets = this.ctx.targets();
       this.trackTargets(dt, targets);
@@ -521,6 +537,8 @@ export class EnemyManager {
       const far = e.pos.distanceToSquared(cam) > 75 * 75 && e.state !== AIState.Dead;
       if (far && (this.frame + e.id) % 3 !== 0) continue;
       e.animate(far ? dt * 3 : dt, camera);
+      // The weak point glows on the Warden (D2): brightest while its heart shows.
+      if (e.kind === EnemyKind.Warden && e.alive) e.showWeakPoint(weakPointFor(this.bossZone ?? this.zoneId, phaseOf(e.hp01)), this.boss ? (this.boss.exposed || this.boss.finishT > 0 ? 1 : 0.55) : 0.7, dt);
       // Ink marks: Azure drips, Dream petals.
       if (e.soak > 0 && Math.random() < dt * 10) this.ctx.effects.confetti.spawn(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, (1 + Math.random()) * e.def.scale, (Math.random() - 0.5) * 0.7)), new THREE.Vector3(0, -1, 0), 0.07, 0.6, 0x1e3bd6, 0);
       if (e.seed > 0 && Math.random() < dt * 8) this.ctx.effects.confetti.spawn(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, (0.6 + Math.random() * 1.4) * e.def.scale, (Math.random() - 0.5) * 0.8)), new THREE.Vector3(0, 0.6, 0), 0.09, 0.9, 0xf2c22e, 4);

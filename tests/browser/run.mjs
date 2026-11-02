@@ -7,6 +7,7 @@
  *   6. The narrated intro: every caption and the tagline spoken from recorded takes.
  *   7. The soundscape: land ambience, ground underfoot, pause / down / reborn muffling.
  *   8. Squad tactics: a warband spreads round the player.
+ *   9. Warden set piece: arena turns, weak points, the kneel and the finishing headshot.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -288,6 +289,48 @@ try {
   if (qres.slots >= 2 && qres.spread > 2 && !qerr.length) ok(`squad tactics: ${qres.slots} Yakshas took flanking slots, the warband spread ${qres.spread.toFixed(1)} rad round the player`);
   else fail(`squad tactics: ${JSON.stringify(qres)} ${qerr.slice(0, 3).join(' | ')}`);
   await qp.close();
+
+  // 9. Warden set piece (D2): the arena turns at each phase, the Warden kneels, and a headshot finishes it.
+  const bp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  bp.setDefaultTimeout(180000);
+  const berr = [];
+  bp.on('pageerror', (e) => berr.push(e.message));
+  await bp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await bp.goto('http://localhost:5199/?syncload&nointro');
+  await bp.waitForFunction(() => window.helarrow !== undefined);
+  const bres = await bp.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.player.iFrames = 99; g.player.health = g.player.maxHealth; g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 0);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos;
+    const w = g.enemies.spawn(3, p.x, p.z + 20, -1);
+    step(90);
+    const em = g.enemies;
+    const front = new p.constructor(0, 0, -1);
+    const out = { phases: [], kneel: false, glance: false, finished: false, ring: false, hazards: 0 };
+    // Wear it down with body shots into phase three; each phase waits out the roar.
+    for (let i = 0; i < 400 && w.alive && !em.boss?.finishT; i++) {
+      em.applyDamage(w.id, 120, 0, false, front, 'local');
+      step(4);
+      if (em.boss && !out.phases.includes(em.boss.phase)) out.phases.push(em.boss.phase);
+      out.hazards = Math.max(out.hazards, em.hazards.list.length);
+      if (em.hazards.list.some((h) => h.kind === 'bring')) out.ring = true;
+    }
+    out.kneel = !!em.boss && em.boss.finishT > 0;
+    const hp = w.hp;
+    em.applyDamage(w.id, 500, 1, false, front, 'local');
+    out.glance = w.hp === hp && w.alive;
+    em.applyDamage(w.id, 10, 0, true, front, 'local');
+    out.finished = !w.alive;
+    step(10);
+    return out;
+  });
+  if (bres.phases.includes(3) && bres.ring && bres.kneel && bres.glance && bres.finished && !berr.length) ok(`Warden set piece: phases ${bres.phases.join('→')}, the arena turned (fire ring, ${bres.hazards} hazards), it knelt, shrugged off a body shot and fell to a headshot`);
+  else fail(`Warden set piece: ${JSON.stringify(bres)} ${berr.slice(0, 3).join(' | ')}`);
+  await bp.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

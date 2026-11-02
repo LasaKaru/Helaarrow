@@ -41,6 +41,7 @@ const teleMat = (opacity: number): THREE.MeshBasicMaterial => new THREE.MeshBasi
   color: 0xe0102f, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4,
 });
 const AREA_MAT = teleMat(0.16);
+const WEAK_GEO = new THREE.SphereGeometry(1, 16, 12);
 const FILL_MAT = teleMat(0.42);
 
 export class Yaksha {
@@ -420,6 +421,27 @@ export class Yaksha {
 
   faceToward(x: number, z: number, dt: number, rate = 8): void {
     this.yaw = dampAngle(this.yaw, Math.atan2(x - this.pos.x, z - this.pos.z), rate, dt);
+  }
+
+  /** The glowing weak point on a Warden (D2), made on first use. */
+  private weak: THREE.Mesh | null = null;
+  private weakPulse = 0;
+
+  /** Show this phase's weak point: on the head, in a crack down the back, or the ink heart in its chest. */
+  showWeakPoint(w: 'head' | 'back' | 'core', glow: number, dt: number): void {
+    if (!this.weak) {
+      this.weak = new THREE.Mesh(WEAK_GEO, new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.weak.renderOrder = 4;
+      this.model.root.add(this.weak);
+    }
+    const s = this.def.scale;
+    const at = w === 'head' ? [0, 1.78, 0.16] : w === 'back' ? [0, 1.2, -0.34] : [0, 1.12, 0.32];
+    this.weak.position.set(at[0] * s, at[1] * s, at[2] * s);
+    this.weakPulse += dt * (glow > 0.9 ? 9 : 4);
+    const k = glow * (0.75 + 0.25 * Math.sin(this.weakPulse));
+    (this.weak.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.55 * k;
+    this.weak.scale.setScalar((w === 'core' ? 0.3 : 0.22) * s * (0.8 + 0.4 * k));
+    this.weak.visible = !this.cineHidden;
   }
 
   dispose(scene: THREE.Object3D): void {
