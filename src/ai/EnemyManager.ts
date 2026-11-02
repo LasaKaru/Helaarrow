@@ -13,6 +13,7 @@ import { segmentCapsule, segmentSphere, clamp, damp } from '../core/math';
 import { ALARM_RADIUS, ALERT_DECAY, LOSE_TIME, SIGHT_RANGE, SPRINT_HEAR, detectRate, facingCos } from '../../shared/stealth';
 import { toon } from '../render/Materials';
 import { hypot } from '../../shared/fastmath';
+import { PACK_READY, REGROUP_HEAL, RETREAT_TIME, assignSlots, coverScore, doctrineFor, flankSlots, leadAim, shouldRetreat, type Doctrine } from '../../shared/squad';
 
 export interface DeathInfo {
   enemy: Yaksha;
@@ -47,6 +48,7 @@ export interface FlowerZone {
 }
 
 const MAX_ATTACKERS = 2;
+const ZERO = new THREE.Vector3();
 
 /**
  * Owns every Yaksha. On the authority it runs the AI (README §11.2): target
@@ -486,7 +488,7 @@ export class EnemyManager {
     let set = this.tokens.get(targetId);
     if (!set) this.tokens.set(targetId, (set = new Set()));
     if (set.has(e.id)) return true;
-    const limit = e.kind === EnemyKind.Warden ? 99 : MAX_ATTACKERS;
+    const limit = e.kind === EnemyKind.Warden ? 99 : this.packReady.has(targetId) ? PACK_READY + 1 : this.doctrine(e).attackers || MAX_ATTACKERS;
     if (set.size >= limit) return false;
     set.add(e.id);
     e.hasToken = true;
@@ -502,6 +504,12 @@ export class EnemyManager {
     if (this.boss && ![...this.enemies.values()].some((e) => e.kind === EnemyKind.Warden && e.alive)) this.boss = null;
     if (this.ctx.isAuthority) {
       const targets = this.ctx.targets();
+      this.trackTargets(dt, targets);
+      this.squadT -= dt;
+      if (this.squadT <= 0) {
+        this.squadT = 0.4;
+        this.planSquads(targets);
+      }
       for (const e of this.enemies.values()) this.think(e, dt, targets);
     } else {
       for (const e of this.enemies.values()) e.interpolate(dt);
@@ -530,6 +538,121 @@ export class EnemyManager {
       }
     }
     this.updateRocks(dt);
+  }
+
+  // --- Squad tactics (D1) -------------------------------------------------------------------
+  private squadT = 0;
+  private readonly targetVel = new Map<string, THREE.Vector3>();
+  private readonly targetPrev = new Map<string, THREE.Vector3>();
+  /** Targets a pack has ringed: everyone in the ring may pounce. */
+  private readonly packReady = new Set<string>();
+  private readonly squadCalled = new Map<string, number>();
+
+  /** A Yaksha's fighting doctrine: its family's, or the Sanni warband's. */
+  private doctrine(e: Yaksha): Doctrine {
+    return doctrineFor(e.family?.id ?? null);
+  }
+
+  /** How fast each target is moving, smoothed (throwers lead their shots with it). */
+  private trackTargets(dt: number, targets: TargetInfo[]): void {
+    if (dt <= 0) return;
+    for (const t of targets) {
+      const prev = this.targetPrev.get(t.id);
+      let v = this.targetVel.get(t.id);
+      if (!v) this.targetVel.set(t.id, (v = new THREE.Vector3()));
+      if (prev) {
+        const k = Math.min(1, dt * 6);
+        const jump = prev.distanceToSquared(t.pos) > 400;
+        if (jump) v.set(0, 0, 0);
+        else {
+          v.x += ((t.pos.x - prev.x) / dt - v.x) * k;
+          v.y += ((t.pos.y - prev.y) / dt - v.y) * k;
+          v.z += ((t.pos.z - prev.z) / dt - v.z) * k;
+        }
+        prev.copy(t.pos);
+      } else this.targetPrev.set(t.id, t.pos.clone());
+    }
+  }
+
+  /**
+   * Group the Yakshas fighting each target into a squad: the token holders
+   * press in, the rest take flanking (or ring, or line) slots by doctrine.
+   */
+  private planSquads(targets: TargetInfo[]): void {
+    const squads = new Map<string, Yaksha[]>();
+    for (const e of this.enemies.values()) {
+      e.squadSlot = null;
+      if (!e.alive || !e.targetId || e.kind === EnemyKind.Warden || e.kind === EnemyKind.Thrower || e.fleeTo || e.retreatT > 0 || (e.sentry && !e.aware) || e.stun > 0) continue;
+      let list = squads.get(e.targetId);
+      if (!list) squads.set(e.targetId, (list = []));
+      list.push(e);
+    }
+    this.packReady.clear();
+    for (const [id, members] of squads) {
+      const t = targets.find((x) => x.id === id);
+      if (!t || members.length < 2) continue;
+      const doc = this.doctrine(members[0]);
+      let cx = 0, cz = 0;
+      for (const m of members) {
+        cx += m.pos.x;
+        cz += m.pos.z;
+      }
+      const front = Math.atan2(cx / members.length - t.pos.x, cz / members.length - t.pos.z);
+      const free = members.filter((m) => !m.hasToken && m.backoffT <= 0);
+      const n = doc.advance === 'line' ? free.length : Math.round(free.length * doc.flank);
+      if (n <= 0) continue;
+      // The ones furthest round the side already go first.
+      const bearing = (m: Yaksha): number => Math.atan2(m.pos.x - t.pos.x, m.pos.z - t.pos.z) - front;
+      const chosen = free.sort((a, b) => Math.abs(Math.sin(bearing(b))) - Math.abs(Math.sin(bearing(a)))).slice(0, n);
+      const slots = flankSlots(chosen.length, doc);
+      const pick = assignSlots(chosen.map(bearing), slots);
+      let ready = 0;
+      chosen.forEach((m, i) => {
+        const a = front + slots[pick[i]];
+        const r = m.def.reach + (doc.advance === 'pack' ? 5 : doc.advance === 'line' ? 1.5 : 2.4);
+        m.squadSlot = new THREE.Vector3(t.pos.x + Math.sin(a) * r, t.pos.y, t.pos.z + Math.cos(a) * r);
+        if (hypot(m.pos.x - m.squadSlot.x, m.pos.z - m.squadSlot.z) < 2.5) ready++;
+      });
+      if (doc.advance === 'pack' && ready >= Math.min(PACK_READY, chosen.length)) this.packReady.add(id);
+      // Someone calls the move, now and then.
+      if (chosen.length >= 2 && this.ctx.time - (this.squadCalled.get(id) ?? -99) > 14) {
+        this.squadCalled.set(id, this.ctx.time);
+        this.voiceOf(chosen[0], 'squad', 2);
+      }
+    }
+  }
+
+  /** Line of sight from a spot (at chest height) to a target. */
+  private clearShot(from: THREE.Vector3, eye: number, to: THREE.Vector3): boolean {
+    const eyeY = from.y + eye;
+    const dx = to.x - from.x, dy = to.y + 1.2 - eyeY, dz = to.z - from.z;
+    const n = Math.min(24, Math.floor(hypot(dx, dz) / 1.4));
+    const p = this._probe;
+    for (let i = 1; i < n; i++) {
+      const k = i / n;
+      p.set(from.x + dx * k, eyeY + dy * k, from.z + dz * k);
+      if (this.ctx.world.colliders.pointInside(p)) return false;
+    }
+    return true;
+  }
+  private readonly _probe = new THREE.Vector3();
+
+  /** A thrower looks for somewhere to hide from its target, at throwing range. */
+  private findCover(e: Yaksha, tp: THREE.Vector3): void {
+    let best: THREE.Vector3 | null = null, bs = -Infinity;
+    const eye = 1.4 * e.def.scale;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + Math.random() * 0.4, r = 4 + (i % 2) * 5;
+      const x = e.pos.x + Math.sin(a) * r, z = e.pos.z + Math.cos(a) * r;
+      const p = new THREE.Vector3(x, this.ctx.world.groundAt(x, z, e.pos.y + 2), z);
+      if (this.ctx.world.colliders.pointInside(p.clone().setY(p.y + 0.8))) continue;
+      const score = coverScore(hypot(x - tp.x, z - tp.z), !this.clearShot(p, eye, tp), r);
+      if (score > bs) {
+        bs = score;
+        best = p;
+      }
+    }
+    e.coverAt = best;
   }
 
   private readonly _want = new THREE.Vector3();
@@ -682,6 +805,30 @@ export class EnemyManager {
     const want = this._want.set(0, 0, 0);
     const tp = target?.pos;
     const dist = best;
+    const doc = this.doctrine(e);
+    // Badly hurt: fall back to regroup, bind wounds, then return (D1).
+    if (tp && e.kind !== EnemyKind.Warden && shouldRetreat(e.hp01, doc, e.kind === EnemyKind.Brute, e.retreated) && (e.state === AIState.Chase || e.state === AIState.Circle)) {
+      e.retreated = true;
+      e.retreatT = RETREAT_TIME;
+      this.releaseToken(e);
+      this.voiceOf(e, 'retreat', 2);
+    }
+    e.backoffT = Math.max(0, e.backoffT - dt);
+    if (tp && (e.retreatT > 0 || e.backoffT > 0) && (e.state === AIState.Chase || e.state === AIState.Circle)) {
+      const away = this._to.set(e.pos.x - tp.x, 0, e.pos.z - tp.z).normalize();
+      // Toward a healthy friend if there is one nearby, else straight away.
+      if (e.retreatT > 0) {
+        e.retreatT -= dt;
+        e.hp = Math.min(e.maxHp, e.hp + (e.maxHp * REGROUP_HEAL / RETREAT_TIME) * dt);
+        if (Math.random() < dt * 2) this.ctx.effects.ring(e.pos, 0.9 * d.scale, 0x8a8a92, 0.3);
+      }
+      want.copy(away).multiplyScalar(d.runSpeed * (dist > 22 ? 0.2 : 1));
+      e.state = AIState.Chase;
+      e.faceToward(e.pos.x + away.x, e.pos.z + away.z, dt, 6);
+      if (e.retreatT <= 0 && e.backoffT <= 0) e.circleDir = -e.circleDir;
+      this.steer(e, want, dt, slow);
+      return;
+    }
 
     switch (e.state) {
       case AIState.Spawn:
@@ -698,11 +845,31 @@ export class EnemyManager {
         const to = this._to.set(tp.x - e.pos.x, 0, tp.z - e.pos.z);
         const toN = this._toN.copy(to).normalize();
         if (e.kind === EnemyKind.Thrower) {
-          // Keep range, lob rocks.
-          if (dist < 13) want.copy(toN).multiplyScalar(-d.walkSpeed);
+          // Line of sight, a few times a second.
+          e.shotT -= dt;
+          if (e.shotT <= 0) {
+            e.shotT = 0.3;
+            e.shotClear = this.clearShot(e.pos, 1.4 * d.scale, tp);
+          }
+          // Between throws a covering doctrine ducks out of sight; to throw it steps out again (D1).
+          const hide = doc.cover && !e.archer && e.cooldown > 0.5;
+          if (doc.cover && !e.archer) {
+            e.coverT -= dt;
+            if (e.coverT <= 0) {
+              e.coverT = 2.5 + Math.random();
+              this.findCover(e, tp);
+            }
+          }
+          const cover = e.coverAt;
+          if (hide && cover && hypot(cover.x - e.pos.x, cover.z - e.pos.z) > 1) {
+            want.set(cover.x - e.pos.x, 0, cover.z - e.pos.z).normalize().multiplyScalar(d.runSpeed);
+          } else if (!hide && !e.shotClear && dist < 34) {
+            // Peek: edge sideways and in until the target is in view.
+            want.set(-toN.z * e.circleDir, 0, toN.x * e.circleDir).multiplyScalar(d.walkSpeed).addScaledVector(toN, d.walkSpeed * 0.6);
+          } else if (dist < 13) want.copy(toN).multiplyScalar(-d.walkSpeed);
           else if (dist > 26) want.copy(toN).multiplyScalar(d.runSpeed);
-          else want.set(-toN.z, 0, toN.x).multiplyScalar(d.walkSpeed * 0.5 * e.circleDir);
-          if (dist < 34 && e.cooldown <= 0 && e.stateT > 0.6) {
+          else if (!hide) want.set(-toN.z, 0, toN.x).multiplyScalar(d.walkSpeed * 0.5 * e.circleDir);
+          if (dist < 34 && e.cooldown <= 0 && e.stateT > 0.6 && e.shotClear) {
             e.setState(AIState.Windup);
             this.ctx.audio.telegraph(0.6);
           }
@@ -710,6 +877,24 @@ export class EnemyManager {
           break;
         }
         const reach = d.reach;
+        // A flanker heads for its slot round the side, and closes in when an attack frees up (D1).
+        const slot = e.squadSlot;
+        if (slot && !e.hasToken) {
+          const sx = slot.x - e.pos.x, sz = slot.z - e.pos.z, sd = hypot(sx, sz);
+          if (sd > 1.2) want.set(sx / sd, 0, sz / sd).multiplyScalar(sd > 6 ? d.runSpeed : d.walkSpeed * 1.1);
+          // Dokkaebi blink straight to their slot.
+          if (e.family?.trait === 'blink' && sd > 6 && e.blinkT <= 0) {
+            e.blinkT = FT.blinkEvery;
+            this.ctx.effects.bubbleBurst(e.pos.clone().setY(e.pos.y + d.scale), 10, 0.5 * d.scale);
+            e.pos.x = slot.x;
+            e.pos.z = slot.z;
+            this.ctx.effects.ring(e.pos, 1.8 * d.scale, 0x6a8a3a, 0.4);
+          }
+          const pounce = doc.advance !== 'pack' || this.packReady.has(target.id);
+          if (pounce && sd < 3 && this.requestToken(e, target.id)) e.state = AIState.Chase;
+          e.faceToward(tp.x, tp.z, dt, 6);
+          break;
+        }
         if (dist < reach * 0.95) {
           if (this.requestToken(e, target.id)) {
             e.setState(AIState.Windup);
@@ -728,7 +913,9 @@ export class EnemyManager {
           want.copy(tangent).multiplyScalar(d.walkSpeed * 0.8).addScaledVector(toN, radial * d.walkSpeed);
           if (this.requestToken(e, target.id)) e.state = AIState.Chase;
         } else {
-          const speed = (dist > 12 ? d.runSpeed : d.walkSpeed * 1.2) * (e.kind === EnemyKind.Warden && this.boss ? this.boss.rage : 1);
+          // A shield wall walks; berserkers always run (D1).
+          const pace = doc.advance === 'rush' ? d.runSpeed : doc.advance === 'line' && dist < 30 ? d.walkSpeed : dist > 12 ? d.runSpeed : d.walkSpeed * 1.2;
+          const speed = pace * (e.kind === EnemyKind.Warden && this.boss ? this.boss.rage : 1);
           want.copy(toN).multiplyScalar(speed);
         }
         e.faceToward(tp.x, tp.z, dt, 6);
@@ -754,6 +941,8 @@ export class EnemyManager {
         if (e.stateT >= d.recover) {
           this.releaseToken(e);
           e.cooldown = e.archer ? 1.1 + Math.random() * 0.6 : e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
+          // Hit and run: melt back after a blow (D1).
+          if (doc.advance === 'harass' && e.kind === EnemyKind.Grunt) e.backoffT = 2.2;
           e.setState(AIState.Chase);
           e.circleDir = Math.random() < 0.5 ? 1 : -1;
         }
@@ -763,6 +952,14 @@ export class EnemyManager {
         break;
     }
 
+    const moving = e.state === AIState.Chase || e.state === AIState.Circle || e.state === AIState.Idle;
+    if (!moving) want.set(0, 0, 0);
+    this.steer(e, want, dt, slow);
+  }
+
+  /** Crowd separation, movement, walls and ground for one Yaksha. */
+  private steer(e: Yaksha, want: THREE.Vector3, dt: number, slow: number): void {
+    const d = e.def;
     // Separation from neighbours (crowd steering).
     for (const o of this.enemies.values()) {
       if (o === e || !o.alive) continue;
@@ -776,8 +973,6 @@ export class EnemyManager {
       }
     }
 
-    const moving = e.state === AIState.Chase || e.state === AIState.Circle || e.state === AIState.Idle;
-    if (!moving) want.set(0, 0, 0);
     want.multiplyScalar(slow);
     e.vel.x = damp(e.vel.x, want.x, 6, dt);
     e.vel.z = damp(e.vel.z, want.z, 6, dt);
@@ -892,15 +1087,23 @@ export class EnemyManager {
     if (e.archer) {
       // A rival archer looses a fast, nearly flat arrow.
       const from = e.pos.clone().setY(e.pos.y + 1.5 * e.def.scale);
+      const vel = this.targetVel.get(target.id);
+      if (vel) {
+        const lead = leadAim(from, aim, vel, (dd) => clamp(dd / 42, 0.15, 1.2), 0.9);
+        aim.set(lead.x, lead.y, lead.z);
+      }
       const T = clamp(from.distanceTo(aim) / 42, 0.15, 1.2);
       const v = new THREE.Vector3((aim.x - from.x) / T, (aim.y - from.y + 0.5 * 9.81 * T * T) / T, (aim.z - from.z) / T);
       this.spawnRock(from, v, true, e.archer.damage);
       this.ctx.audio.release(1, false);
       return;
     }
-    // Lead slightly and lob with a fixed flight time.
+    // Lead the target: aim where it will be when the rock lands (D1); throwers miss a little on purpose.
+    const flight = (dd: number): number => clamp(dd / 16, 0.6, 1.8);
+    const lead = leadAim(hand, aim, this.targetVel.get(target.id) ?? ZERO, flight, 0.75 + Math.random() * 0.25);
+    aim.set(lead.x, lead.y, lead.z);
     const dist = hand.distanceTo(aim);
-    const T = clamp(dist / 16, 0.6, 1.8);
+    const T = flight(dist);
     const g = 9.81;
     const v = new THREE.Vector3((aim.x - hand.x) / T, (aim.y - hand.y + 0.5 * g * T * T) / T, (aim.z - hand.z) / T);
     this.spawnRock(hand, v, true);

@@ -9,7 +9,8 @@ export type VoiceKind = 'yaksha' | 'brute' | 'warden' | 'man' | 'woman' | 'elder
 export type BarkKey =
   | 'spot' | 'search' | 'lost' | 'attack' | 'hurt' | 'death' | 'alarm' | 'taunt'
   | 'greet' | 'panic' | 'thanks' | 'cower' | 'merchant' | 'gossip'
-  | 'cheer' | 'rescue' | 'flee' | 'body' | 'lure' | 'herald';
+  | 'cheer' | 'rescue' | 'flee' | 'body' | 'lure' | 'herald'
+  | 'squad' | 'retreat';
 
 export const BARKS: Record<BarkKey, readonly string[]> = {
   spot: ['Halt, you wretched worm!', 'Hey, you!', 'Stop right there!', 'There! The archer!', 'Intruder!', 'I see you, little scribe!', 'You’ll go no further!', 'Fresh ink to spill!'],
@@ -32,6 +33,8 @@ export const BARKS: Record<BarkKey, readonly string[]> = {
   body: ['Who did this?!', 'Someone has been here…', 'Ink on the cobbles — the archer!', 'Find them! They cannot be far!'],
   lure: ['What was that?', 'Who’s there?', 'Hm? Over there…', 'I heard something.'],
   flee: ['You will never take me alive!', 'Guards! Guards!', 'Not today, archer!', 'The Quill must hear of this!', 'Hold them off, you fools!'],
+  squad: ['Surround them!', 'Go round — cut them off!', 'Flank the archer!', 'Together, now!', 'Close the circle!'],
+  retreat: ['Fall back!', 'Pull back, pull back!', 'Regroup!', 'I need ink…'],
 };
 
 /** Who says which keys (picked at random from the matching list). */

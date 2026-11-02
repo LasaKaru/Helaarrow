@@ -6,6 +6,7 @@
  *   4–5. Graphics detection, Steam co-op relay, gyro and the arrow cam.
  *   6. The narrated intro: every caption and the tagline spoken from recorded takes.
  *   7. The soundscape: land ambience, ground underfoot, pause / down / reborn muffling.
+ *   8. Squad tactics: a warband spreads round the player.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -250,6 +251,43 @@ try {
   if (sres.surf > 0 && sres.surface && sres.pausedTarget && sres.downed && sres.reborn && !serr.length) ok(`soundscape: the Southern Shore's surf (${sres.surf.toFixed(2)}), ${sres.surface} underfoot, paused / down / reborn muffling`);
   else fail(`soundscape: ${JSON.stringify(sres)} ${serr.slice(0, 3).join(' | ')}`);
   await sp.close();
+
+  // 8. Squad tactics (D1): a Yaksha warband spreads round the player instead of queueing in front.
+  const qp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  qp.setDefaultTimeout(180000);
+  const qerr = [];
+  qp.on('pageerror', (e) => qerr.push(e.message));
+  await qp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await qp.goto('http://localhost:5199/?syncload&nointro');
+  await qp.waitForFunction(() => window.helarrow !== undefined);
+  const qres = await qp.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 1);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos;
+    const squad = [];
+    for (let i = 0; i < 6; i++) squad.push(g.enemies.spawn(0, p.x + (i - 2.5) * 1.5, p.z + 22, -1));
+    let slots = 0, spread = 0;
+    for (let f = 0; f < 480; f++) {
+      g.player.iFrames = 99;
+      g.player.health = g.player.maxHealth;
+      step(1);
+      slots = Math.max(slots, squad.filter((e) => e.squadSlot).length);
+      const b = squad.filter((e) => e.alive).map((e) => Math.atan2(e.pos.x - p.x, e.pos.z - p.z));
+      if (b.length) {
+        let lo = Infinity, hi = -Infinity;
+        for (const a of b) { lo = Math.min(lo, a); hi = Math.max(hi, a); }
+        spread = Math.max(spread, hi - lo);
+      }
+    }
+    return { slots, spread };
+  });
+  if (qres.slots >= 2 && qres.spread > 2 && !qerr.length) ok(`squad tactics: ${qres.slots} Yakshas took flanking slots, the warband spread ${qres.spread.toFixed(1)} rad round the player`);
+  else fail(`squad tactics: ${JSON.stringify(qres)} ${qerr.slice(0, 3).join(' | ')}`);
+  await qp.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

@@ -57,6 +57,7 @@ export const BARK_VOICES: Record<BarkKey, readonly VoiceKind[]> = {
   greet: ['man', 'woman', 'elder'], panic: ['man', 'woman', 'elder', 'child'], thanks: ['man', 'woman', 'elder', 'child'],
   cower: ['man', 'woman', 'elder', 'child'], merchant: ['man', 'woman'], gossip: ['man', 'woman', 'elder'],
   cheer: ['ally'], rescue: ['man', 'woman', 'elder'], flee: ['man'], body: ['man', 'woman'], lure: ['man', 'woman'], herald: ['man'],
+  squad: ['yaksha', 'brute'], retreat: ['yaksha'],
 };
 
 /** The villains who duel the hero, with their phase lines (the first opens their scene, the rest come mid-fight). */

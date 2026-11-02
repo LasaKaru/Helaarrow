@@ -145,6 +145,17 @@ export class Yaksha {
   /** Family trait state: blink cooldown, skin shed. */
   blinkT = 3 + Math.random() * 3;
   shed = false;
+  /** Squad tactics (D1): the flanking slot to hold (null: press straight in), falling back, cover. */
+  squadSlot: THREE.Vector3 | null = null;
+  retreatT = 0;
+  retreated = false;
+  /** Hit-and-run doctrines back off after a blow. */
+  backoffT = 0;
+  coverAt: THREE.Vector3 | null = null;
+  coverT = Math.random() * 2;
+  /** A thrower's line of sight to its target (checked a few times a second). */
+  shotClear = true;
+  shotT = 0;
   /** Rival archer (F31): looses arrows instead of rocks; resists arrows; leaps away when crowded. */
   archer: { damage: number } | null = null;
   warded = false;
