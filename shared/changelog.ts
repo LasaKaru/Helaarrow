@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.11.0',
+    date: '2026-11-02',
+    title: 'Deeper fights, sharper archery, choices that matter',
+    items: [
+      'Yakshas fight as squads: they flank you, packs ring and pounce, throwers duck behind cover and aim where you are going, and the badly hurt fall back — each family in its own way',
+      'Wardens are set pieces: a weak point that moves each phase, an arena that turns against you, and a kneeling finish — land a headshot or a blade before it rises',
+      'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge',
+      'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings',
+      'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end',
+    ],
+  },
+  {
     version: '0.10.2',
     date: '2026-11-02',
     title: 'The sounds of every land',

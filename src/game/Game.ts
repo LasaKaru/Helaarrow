@@ -111,6 +111,7 @@ import { NARRATOR } from '../../shared/casting';
 import { surfaceAt } from '../../shared/soundscape';
 import { fortune, worldState, type CityFate } from '../../shared/consequences';
 import { endingFor, endingScene } from '../../shared/endings';
+import { Tales } from './Tales';
 import { TRICKS, LONG_SHOT, PIN_REACH, SPLIT_FAN, STRONG_DRAW, TIER_NAMES, WIND_SHOT, focusMul, tierCrossed, trickById, type Trick } from '../../shared/trickshots';
 import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
 import { MASKS } from '../../shared/masks';
@@ -459,6 +460,8 @@ export class Game implements GameContext {
   tower!: Tower;
   rival!: Rival;
   sides!: SideStories;
+  /** Hand-written side stories in the secret cities (D5). */
+  tales!: Tales;
   lore!: LorePages;
   home!: Home;
   economy!: Economy;
@@ -1834,6 +1837,43 @@ export class Game implements GameContext {
         if (item) self.inventory.add(item, 1);
       },
     });
+    this.tales = new Tales({
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      allowed: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.net && !self.tutorial.active,
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (text) => self.hud.toast(text),
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+        self.gainXp(XP.chapter);
+        self.audio.victory('achievement');
+      },
+      spawn: (x, z, count, brute) => {
+        const ids: number[] = [];
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2, r = 3 + (i % 2) * 3;
+          const kind = brute && i === 0 ? EnemyKind.Brute : i % 3 === 2 ? EnemyKind.Thrower : EnemyKind.Grunt;
+          ids.push(self.enemies.spawn(kind, x + Math.sin(a) * r, z + Math.cos(a) * r, -1).id);
+        }
+        return ids;
+      },
+      alive: (id) => !!self.enemies.enemies.get(id)?.alive,
+      choose: (c, pick) => {
+        self.input.exitPointerLock();
+        self.choicePanel.show(c, (o) => {
+          pick(o as Parameters<typeof pick>[0]);
+          if (self.state === 'playing') self.input.requestPointerLock();
+        });
+      },
+      t: (text) => t(text),
+    });
+    this.scene.add(this.tales.group);
+    this.tales.load(this.zone.id);
     this.tactics = new Tactics({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -4199,6 +4239,7 @@ export class Game implements GameContext {
     this.siege.sites.forEach((s, i) => out.push({ kind: s.state === 2 ? 'site-blue' : s.state === 1 ? 'site-siege' : 'site-red', x: s.pos.x, z: s.pos.z, label: this.zone.siteNames[i] }));
     for (const v of this.vehicles.vehicles) if (near(v.pos.x, v.pos.z) && v !== this.player.vehicle) out.push({ kind: 'vehicle', x: v.pos.x, z: v.pos.z });
     for (const m of this.missions.markers()) out.push({ kind: m.kind, x: m.x, z: m.z, label: m.label });
+    for (const m of this.tales.markers()) out.push({ kind: m.kind, x: m.x, z: m.z, label: m.label });
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive) continue;
       const kind = e.kind === EnemyKind.Warden ? 'boss' : e.kind === EnemyKind.Brute ? 'brute' : 'enemy';
@@ -5139,6 +5180,8 @@ export class Game implements GameContext {
     this.festivalCrowd.clear();
     this.militia.setStyle(this.world.city.def.style);
     this.regulars.load(this.world.city, this.zone.id * 131 + 17, this.storyOn ? fate?.lost ?? [] : []);
+    // (Called once before the tales exist, while the game is being built.)
+    this.tales?.load(this.zone.id);
     this.militiaPhase = 'explore';
     this.festivalCrowd.setStyle(this.world.city.def.style);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
@@ -6632,6 +6675,7 @@ export class Game implements GameContext {
     }
     this.guard.system('allies', () => this.allies.update(dt));
     if (this.state === 'playing') this.sides.update();
+    this.tales.update(dt);
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, outfit: r.petOutfit, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
@@ -6944,6 +6988,7 @@ export class Game implements GameContext {
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.trading.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.guildHall.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.tales.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
@@ -7198,7 +7243,7 @@ export class Game implements GameContext {
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
     const contest = this.taming.objective() ?? this.vault.objective() ?? this.disasters.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
-    if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
+    if (!contest && !this.missions.active) { const side = this.tales.objective() ?? this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.duel) obj = this.duelObjective();

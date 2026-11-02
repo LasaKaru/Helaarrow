@@ -9,6 +9,7 @@
  *   8. Squad tactics: a warband spreads round the player.
  *   9. Warden set piece: arena turns, weak points, the kneel and the finishing headshot.
  *  10. Trick shots: a ricochet off a wall and a Yakka pinned to the wall behind it.
+ *  11. Tales: clear places for every tale, and one played to its ending.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -372,6 +373,59 @@ try {
   if (tres.bounced >= 1 && tres.pinned && tres.dead && !terr.length) ok(`trick shots: an arrow glanced off the wall, and a full-draw headshot pinned a Yakka to the wall behind it`);
   else fail(`trick shots: ${JSON.stringify(tres)} ${terr.slice(0, 3).join(' | ')}`);
   await tp.close();
+
+  // 11. Tales (D5): every tale's places are on dry, open ground; one tale plays from the giver to its ending.
+  const lp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  lp.setDefaultTimeout(240000);
+  const lerr = [];
+  lp.on('pageerror', (e) => lerr.push(e.message));
+  await lp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); localStorage.removeItem('helarrow.tales.v1'); });
+  await lp.goto('http://localhost:5199/?syncload&nointro');
+  await lp.waitForFunction(() => window.helarrow !== undefined);
+  const lres = await lp.evaluate(async () => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const { TALES } = await import('/shared/tales.ts');
+    const step = (n) => { for (let i = 0; i < n; i++) { g.player.iFrames = 99; g.player.health = g.player.maxHealth; g.update(1 / 60); g.input.endFrame(); if (g.cutscene.active) g.cutscene.abort(); if (g.choicePanel?.open) g.choicePanel.pick(0); } };
+    const bad = [];
+    for (const tale of TALES) {
+      g.startGame('campaign', tale.zone);
+      step(10);
+      const pts = [...tale.cast.map((c) => [c.name, c.at]), ...tale.steps.filter((s) => 'at' in s.goal).map((s) => [s.objective, s.goal.at])];
+      for (const [what, [x, z]] of pts) {
+        const y = g.world.groundAt(x, z, 999);
+        if (g.world.waterAt(x, z) !== null) bad.push(`${tale.id}: ${what} in water`);
+        else if (g.world.colliders.pointInside(new g.player.pos.constructor(x, y + 1, z))) bad.push(`${tale.id}: ${what} inside a wall`);
+      }
+    }
+    // Play “Two Wells” through.
+    const tale = TALES.find((t) => t.id === 'two-wells');
+    g.startGame('campaign', tale.zone);
+    step(20);
+    const go = (x, z) => { g.player.pos.set(x, g.world.groundAt(x, z, 999), z); step(3); };
+    const press = () => { g.input.pressed = (a) => a === 'interact'; step(1); g.input.pressed = g.input.constructor.prototype.pressed; step(1); };
+    const marks = g.mapMarkers().filter((m) => m.label?.includes('Davron')).length;
+    go(tale.cast[0].at[0] + 1, tale.cast[0].at[1]);
+    press(); press();
+    const started = g.tales.state('two-wells')?.step === 0;
+    go(tale.cast[1].at[0] + 1, tale.cast[1].at[1]);
+    press();
+    const g2 = tale.steps[1].goal.at;
+    go(g2[0], g2[1]);
+    step(5);
+    const a = tale.steps[2].goal.at;
+    go(a[0], a[1]);
+    step(10);
+    for (let k = 0; k < 30 && g.tales.state('two-wells').step === 2; k++) {
+      for (const e of [...g.enemies.enemies.values()]) if (e.alive) g.damageEnemy(e.id, 1e6, 9, false, new g.player.pos.constructor(0, 0, 1));
+      step(30);
+    }
+    step(700);
+    return { bad, marks, started, final: g.tales.state('two-wells'), told: g.tales.told().map((x) => x.id) };
+  });
+  if (!lres.bad.length && lres.marks >= 1 && lres.started && lres.told.includes('two-wells') && lres.final?.ending && !lerr.length) ok(`tales: every tale's places are clear; “Two Wells” played from the giver to its ending (${lres.final.ending})`);
+  else fail(`tales: ${JSON.stringify(lres)} ${lerr.slice(0, 3).join(' | ')}`);
+  await lp.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

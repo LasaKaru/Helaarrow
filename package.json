@@ -1,6 +1,6 @@
 {
   "name": "helarrow",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "private": true,
   "description": "HELARROW - ink-and-paper action archery game built with Three.js",
   "type": "module",
