@@ -1255,4 +1255,11 @@ export const HI: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'हर कटसीन, मिशन ब्रीफ़िंग, पिछली कहानी और खलनायक की ललकार अब आवाज़ में है, हर किरदार की अपनी आवाज़ के साथ',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'दृश्य संवाद पूरा होने तक रुकते हैं, और किसी के बोलते समय संगीत धीमा हो जाता है',
   'In other languages you hear the English voices with your subtitles': 'दूसरी भाषाओं में आप अंग्रेज़ी आवाज़ें अपनी भाषा के उपशीर्षकों के साथ सुनते हैं',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'हर भूमि की आवाज़ें',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'हर भूमि का अपना माहौल है: लंका में कोयल और झींगुर, यामातो में घंटी झींगुर, जोसॉन में मैगपाई, दक्षिणी तट पर लहरें और समुद्री पक्षी, हिमालय में गरजती हवा',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'क़दमों की आहट ज़मीन के साथ बदलती है: घास, पत्थर, रेत, बर्फ़, लकड़ी, बजरी और पानी',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'तैरना, गोता लगाना, छपाक और ग्लाइडिंग असली लगते हैं, और पानी के नीचे दुनिया दबी-दबी सुनाई देती है',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'रोकने, गिरने, फिर उठने और चेकपॉइंट पर पहुँचने पर नई आवाज़ें',
+  'Calmer music while you explore, ringing in a soft hall': 'खोजते समय और शांत संगीत, हल्की गूँज के साथ',
 };

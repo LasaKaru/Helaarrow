@@ -27,6 +27,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   balance.ts            Repeat rules (G26): repeatPay() decays with clears per day (RepeatLog); arena kills at REPEAT.arenaKill
   voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (intro, cutscenes, missions, recaps, duels, barks), manifests, coverage
   casting.ts            Neural voice casting (V1): castFor(speaker) → Kokoro voice/blend, speed, pitch; the narrator
+  soundscape.ts         Soundscape rules (A1): each land's ambience, ground surfaces, footstep recipes, ambience mix, muffle
   narration.ts          The title intro's narration lines and the tagline (V1)
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
@@ -436,6 +437,7 @@ src/
     Leaderboard.ts      Leaderboard API client
     Twitch.ts           Anonymous Twitch IRC (justinfan) over WebSocket
   audio/
+    Soundscape.ts       Land ambience (A1): birds, insects, frogs, water, surf, paper, drips; flight wind, swimming, splashes
     VoiceClips.ts       Recorded voice takes (G27): per-language manifests, Web Audio playback, loudness for lip sync
     Audio.ts            Procedural SFX, weather beds, city ambience and bells, pet calls,
                         crowd murmur and cheering, market calls, laughter, gongs, fireworks (G6–G7),

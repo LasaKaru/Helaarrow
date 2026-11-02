@@ -5,6 +5,7 @@
  *   3. The optional WebGPU renderer boots and plays a zone (on its WebGL2 backend).
  *   4–5. Graphics detection, Steam co-op relay, gyro and the arrow cam.
  *   6. The narrated intro: every caption and the tagline spoken from recorded takes.
+ *   7. The soundscape: land ambience, ground underfoot, pause / down / reborn muffling.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -216,6 +217,39 @@ try {
   if (nres.lines === 11 && nres.voiced === 11 && nres.longest > 8.5 && nres.ended && !nres.playing && !nerr.length) ok(`intro narrated: ${nres.voiced} takes by the Scribe, the last shot held to ${nres.longest.toFixed(1)} s for the tagline`);
   else fail(`intro narration: ${JSON.stringify(nres)} ${nerr.slice(0, 3).join(' | ')}`);
   await np.close();
+
+  // 7. The soundscape (A1): the land's ambience, the ground underfoot, and pause / down / reborn muffling.
+  const sp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  sp.setDefaultTimeout(180000);
+  const serr = [];
+  sp.on('pageerror', (e) => serr.push(e.message));
+  await sp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await sp.goto('http://localhost:5199/?syncload&nointro');
+  await sp.waitForFunction(() => window.helarrow !== undefined);
+  const sres = await sp.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    g.audio.init();
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 14);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    step(60);
+    const mix = g.audio.soundscape.current;
+    const surface = g.audio.surface;
+    const muffle = () => Math.round(g.audio.muffle.frequency.value);
+    g.audio.pause(true);
+    const pausedTarget = g.audio.muffleState.paused;
+    g.audio.pause(false);
+    g.player.downed = true;
+    step(2);
+    const downed = g.audio.muffleState.downed;
+    g.player.downed = false;
+    step(2);
+    return { surf: mix?.surf ?? 0, surface, pausedTarget, downed, reborn: !g.audio.muffleState.downed, muffle: muffle() };
+  });
+  if (sres.surf > 0 && sres.surface && sres.pausedTarget && sres.downed && sres.reborn && !serr.length) ok(`soundscape: the Southern Shore's surf (${sres.surf.toFixed(2)}), ${sres.surface} underfoot, paused / down / reborn muffling`);
+  else fail(`soundscape: ${JSON.stringify(sres)} ${serr.slice(0, 3).join(' | ')}`);
+  await sp.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

@@ -659,7 +659,7 @@ export class Player {
       this.stepDist += this.speed * dt;
       if (this.stepDist > (this.sprinting ? 1.6 : 1.1)) {
         this.stepDist = 0;
-        this.ctx.audio.footstep();
+        this.ctx.audio.footstep(this.sprinting ? 1.35 : this.crouching ? 0.5 : 1);
         if (this.sprinting) this.ctx.effects.dust(new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z), 3, 1.1);
       }
     }
@@ -700,6 +700,7 @@ export class Player {
     if (this.pos.y <= ground || (wasGrounded && this.vel.y <= 0.01 && this.pos.y - ground < 0.35)) {
       if (!wasGrounded && this.vel.y < -12) this.ctx.shake(0.15);
       if (!wasGrounded) this.land(-this.vel.y);
+      if (!wasGrounded && this.vel.y < -5 && !this.isCrow) this.ctx.audio.land(-this.vel.y);
       if (!wasGrounded && this.vel.y < -7) {
         const feet = new THREE.Vector3(this.pos.x, ground, this.pos.z);
         this.ctx.effects.dust(feet, Math.min(18, Math.round(-this.vel.y)), 2.2);

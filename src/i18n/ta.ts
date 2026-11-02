@@ -1255,4 +1255,11 @@ export const TA: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'ஒவ்வொரு காட்சி, பணி விளக்கம், முன்கதைச் சுருக்கம், வில்லனின் சவால் அனைத்தும் குரலுடன், ஒவ்வொரு கதாபாத்திரத்துக்கும் தனிக் குரல்',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'வசனம் முடியும் வரை காட்சிகள் காத்திருக்கின்றன, யாராவது பேசும்போது இசை குறைகிறது',
   'In other languages you hear the English voices with your subtitles': 'மற்ற மொழிகளில் உங்கள் மொழி வசனங்களுடன் ஆங்கிலக் குரல்களைக் கேட்பீர்கள்',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'ஒவ்வொரு நிலத்தின் ஒலிகள்',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'ஒவ்வொரு நிலத்துக்கும் தனிச் சூழல்: லங்காவில் குயில்களும் சிள்வண்டுகளும், யமாட்டோவில் மணிச் சிள்வண்டுகள், ஜோசானில் மாக்பைகள், தென் கரையில் அலைகளும் கடற்காகங்களும், இமயமலையில் ஊளையிடும் காற்று',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'தரைக்கு ஏற்ப காலடி ஒலி மாறுகிறது: புல், கல், மணல், பனி, மரம், சரளை, நீர்',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'நீச்சல், மூழ்குதல், தெறிப்பு, சறுக்கல் ஒலிகள் உண்மையாகக் கேட்கின்றன, நீருக்கடியில் உலகம் மங்கலாக ஒலிக்கிறது',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'இடைநிறுத்தம், வீழ்ச்சி, மீண்டும் எழுதல், சோதனைச் சாவடி அடைதல் ஆகியவற்றுக்குப் புதிய ஒலிகள்',
+  'Calmer music while you explore, ringing in a soft hall': 'ஆராயும்போது இன்னும் அமைதியான இசை, மென்மையான எதிரொலியுடன்',
 };

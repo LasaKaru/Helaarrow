@@ -1255,4 +1255,11 @@ export const TR: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'Her ara sahne, görev brifingi, özet ve kötü karakter tehdidi seslendirildi, her karakter kendi sesiyle',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'Sahneler bir repliğin bitmesini bekliyor ve biri konuşurken müzik kısılıyor',
   'In other languages you hear the English voices with your subtitles': 'Diğer dillerde İngilizce sesleri kendi dilindeki altyazılarla duyarsın',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'Her diyarın sesleri',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'Her diyarın kendi havası var: Lanka’da koeller ve ağustosböcekleri, Yamato’da çan cırcırları, Joseon’da saksağanlar, güney kıyısında dalgalar ve martılar, Himalaya’da uluyan rüzgâr',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'Ayak sesleri zemine göre değişiyor: çimen, taş, kum, kar, ahşap, çakıl ve su',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'Yüzme, dalma, su sıçratma ve süzülme gerçekçi duyuluyor, su altında dünya boğuklaşıyor',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'Duraklatırken, düşerken, yeniden kalkarken ve kontrol noktasına ulaşırken yeni sesler',
+  'Calmer music while you explore, ringing in a soft hall': 'Keşfederken daha sakin müzik, yumuşak bir yankıyla',
 };

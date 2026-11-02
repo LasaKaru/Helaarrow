@@ -1255,4 +1255,11 @@ export const UK: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'Усі ролики, брифінги завдань, переказ подій і погрози лиходіїв озвучено, кожен персонаж має власний голос',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'Сцени чекають, доки репліка закінчиться, а музика стихає, коли хтось говорить',
   'In other languages you hear the English voices with your subtitles': 'Іншими мовами звучать англійські голоси із субтитрами вашою мовою',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'Звуки кожного краю',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'Кожен край має свою атмосферу: коелі й цикади в Ланці, цвіркуни-дзвіночки в Ямато, сороки в Чосоні, прибій і чайки на південному березі, виття вітру в Гімалаях',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'Кроки звучать по-різному: трава, камінь, пісок, сніг, дерево, гравій і вода',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'Плавання, пірнання, сплески й ширяння звучать реалістично, а під водою світ приглушений',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'Нові звуки під час паузи, падіння, відродження й досягнення контрольної точки',
+  'Calmer music while you explore, ringing in a soft hall': 'Спокійніша музика під час дослідження, з м’якою реверберацією',
 };

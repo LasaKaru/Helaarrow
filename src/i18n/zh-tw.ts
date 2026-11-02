@@ -1255,4 +1255,11 @@ export const ZH_TW: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': '所有過場動畫、任務簡報、前情回顧和反派挑釁都有配音，每個角色都有自己的聲音',
   'Scenes wait for a line to finish, and the music dips while someone speaks': '場景會等台詞說完，有人說話時音樂會自動調低',
   'In other languages you hear the English voices with your subtitles': '在其他語言下，你會聽到英語配音並看到本地字幕',
+  // A1: What's new 0.10.2
+  'The sounds of every land': '每片土地的聲音',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': '每片土地都有自己的環境聲：蘭卡的噪鵑與蟬、大和的鈴蟲、朝鮮的喜鵲、南方海岸的浪濤與海鷗、喜馬拉雅的呼嘯狂風',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': '腳步聲隨地面而變：草地、石頭、沙地、雪地、木頭、碎石和水',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': '游泳、潛水、濺水和滑翔的聲音更真實，水下的世界聲音變得沉悶',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': '暫停、倒下、重生和到達檢查點時有了新音效',
+  'Calmer music while you explore, ringing in a soft hall': '探索時的音樂更加舒緩，帶有柔和的混響',
 };

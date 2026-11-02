@@ -1255,4 +1255,11 @@ export const VI: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'Mọi đoạn phim, lời giao nhiệm vụ, phần tóm tắt và lời khiêu khích của phản diện đều được lồng tiếng, mỗi nhân vật một giọng riêng',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'Các cảnh chờ câu thoại nói xong, và nhạc nhỏ lại khi có người nói',
   'In other languages you hear the English voices with your subtitles': 'Ở các ngôn ngữ khác, bạn nghe giọng tiếng Anh kèm phụ đề ngôn ngữ của mình',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'Âm thanh của mọi vùng đất',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'Mỗi vùng đất có không khí riêng: chim tu hú và ve sầu ở Lanka, dế chuông ở Yamato, chim ác là ở Joseon, sóng biển và hải âu ở bờ nam, gió hú trên Himalaya',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'Tiếng bước chân thay đổi theo mặt đất: cỏ, đá, cát, tuyết, gỗ, sỏi và nước',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'Bơi, lặn, té nước và lượn nghe chân thực, và thế giới trở nên mờ đục dưới nước',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'Âm thanh mới khi tạm dừng, gục ngã, hồi sinh và đến điểm kiểm tra',
+  'Calmer music while you explore, ringing in a soft hall': 'Nhạc êm dịu hơn khi khám phá, với độ vang nhẹ nhàng',
 };

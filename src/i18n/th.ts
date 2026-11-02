@@ -1255,4 +1255,11 @@ export const TH: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'ทุกฉากคัตซีน การบรีฟภารกิจ เรื่องย่อ และคำท้าทายของวายร้ายมีเสียงพากย์ ตัวละครแต่ละตัวมีเสียงของตัวเอง',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'ฉากจะรอจนบทพูดจบ และเพลงจะเบาลงขณะที่มีคนพูด',
   'In other languages you hear the English voices with your subtitles': 'ในภาษาอื่น คุณจะได้ยินเสียงภาษาอังกฤษพร้อมคำบรรยายในภาษาของคุณ',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'เสียงของทุกดินแดน',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'ทุกดินแดนมีบรรยากาศของตัวเอง นกกาเหว่าและจักจั่นในลังกา จิ้งหรีดกระดิ่งในยามาโตะ นกกางเขนในโชซอน คลื่นและนกนางนวลที่ชายฝั่งใต้ ลมหวีดหวิวบนเทือกเขาหิมาลัย',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'เสียงฝีเท้าเปลี่ยนไปตามพื้น หญ้า หิน ทราย หิมะ ไม้ กรวด และน้ำ',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'เสียงว่ายน้ำ ดำน้ำ น้ำกระเซ็น และร่อน สมจริงขึ้น และโลกจะเสียงอู้อี้เมื่ออยู่ใต้น้ำ',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'เสียงใหม่เมื่อหยุดเกม ล้มลง ฟื้นคืน และถึงจุดเช็กพอยต์',
+  'Calmer music while you explore, ringing in a soft hall': 'เพลงที่สงบขึ้นขณะสำรวจ พร้อมเสียงก้องนุ่มนวล',
 };

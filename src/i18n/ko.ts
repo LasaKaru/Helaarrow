@@ -1255,4 +1255,11 @@ export const KO: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': '모든 컷신, 임무 브리핑, 지난 이야기, 악당의 도발에 음성이 들어가며, 캐릭터마다 고유한 목소리를 냅니다',
   'Scenes wait for a line to finish, and the music dips while someone speaks': '장면은 대사가 끝날 때까지 기다리고, 누군가 말하는 동안 음악이 작아집니다',
   'In other languages you hear the English voices with your subtitles': '다른 언어에서는 영어 음성과 함께 해당 언어 자막이 표시됩니다',
+  // A1: What's new 0.10.2
+  'The sounds of every land': '모든 땅의 소리',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': '모든 땅에 고유한 분위기가 있습니다. 랑카의 뻐꾸기와 매미, 야마토의 방울벌레, 조선의 까치, 남쪽 해안의 파도와 갈매기, 히말라야의 울부짖는 바람',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': '발소리가 땅에 따라 달라집니다: 풀, 돌, 모래, 눈, 나무, 자갈, 물',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': '수영, 잠수, 물보라, 활공 소리가 실감 나고, 물속에서는 세상 소리가 먹먹해집니다',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': '일시정지, 쓰러짐, 부활, 체크포인트 도달 시 새로운 효과음',
+  'Calmer music while you explore, ringing in a soft hall': '탐험할 때 더 잔잔한 음악이 부드러운 잔향과 함께 흐릅니다',
 };

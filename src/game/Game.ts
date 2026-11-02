@@ -11,7 +11,7 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, PLAY_RADIUS, ROADS, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
+import { CITIES, PLAY_RADIUS, ROAD_HALF_WIDTH, ROADS, roadDistance, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
 import { SafeTrail, StuckWatch, spiral } from '../../shared/stuck';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
@@ -108,6 +108,7 @@ import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { lineSeconds, speakerVoice } from '../../shared/voices';
 import { NARRATOR } from '../../shared/casting';
+import { surfaceAt } from '../../shared/soundscape';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
@@ -4247,6 +4248,7 @@ export class Game implements GameContext {
     if (this.world.colliders.pointInside(new THREE.Vector3(x, this.world.heightAt(x, z) + 0.5, z)) || this.world.waterAt(x, z) !== null) return;
     this.checkpoint = { x, z, label };
     this.hud.toast(`✓ Checkpoint — ${label}`);
+    this.audio.checkpoint();
   }
 
   /** Field-guide triggers (README §8.6), sampled a few times a second. */
@@ -4306,7 +4308,6 @@ export class Game implements GameContext {
     } else if (dc > cd.r + 25) this.cityCheckpointed = false;
     this.audio.setCity(1 - Math.max(0, Math.min(1, (dc - cd.r * 0.7) / 30)));
     this.bellT -= dt;
-    this.audio.birds = this.palette.night < 0.4;
     if (this.bellT <= 0) {
       // The spire / clock rings the hour (roughly every minute of play).
       this.bellT = 60;
@@ -7108,7 +7109,50 @@ export class Game implements GameContext {
       }
     }
     this.hud.setSpeed(v ? Math.round(v.speed * 3.6) : null, v?.drifting ?? false);
+    this.updateSoundscape(dt);
     this.audio.update(dt, this.palette.uniforms.uWind.value);
+  }
+
+  private soundScanT = 0;
+  private soundDowned = false;
+
+  /** The soundscape (A1): ground underfoot, water nearby, the body's motion, and the big moments. */
+  private updateSoundscape(dt: number): void {
+    const p = this.player;
+    const playing = this.state === 'playing' || this.state === 'paused';
+    this.audio.pause(this.state === 'paused');
+    // Going down and coming back: a toll and a muffled world, then the rush of ink.
+    const down = playing && p.downed;
+    if (down && !this.soundDowned) this.audio.downed();
+    else if (!down && this.soundDowned) this.audio.reborn();
+    this.soundDowned = down;
+    this.audio.setMotion({
+      speed: Math.hypot(p.vel.x, p.vel.y, p.vel.z), vy: p.vel.y, airborne: playing && !p.grounded && !p.vehicle,
+      gliding: playing && p.isGliding, crow: playing && p.isCrow, swimming: playing && p.swimming, underwater: playing && p.underwater, breath: p.breath,
+    });
+    this.soundScanT -= dt;
+    if (this.soundScanT > 0) return;
+    this.soundScanT = 0.25;
+    const x = p.pos.x, z = p.pos.z;
+    const water = this.world.waterAt(x, z);
+    const ground = terrainHeight(x, z);
+    const onProp = p.grounded && p.pos.y > ground + 0.25;
+    const city = this.world.city.def;
+    this.audio.setSurface(surfaceAt({
+      zone: this.zone.id, onProp, bridge: onProp && this.world.paint.bridgeHeight(x, z, p.pos.y) >= p.pos.y - 0.3,
+      inCity: Math.hypot(x - city.x, z - city.z) < city.r - 4, wading: water !== null || p.swimming,
+      snow: Math.max(this.palette.snowCover, this.weather.mix.snow), road: roadDistance(x, z) < ROAD_HALF_WIDTH,
+    }));
+    // Open water within earshot: sample a ring around the player.
+    let near = water !== null ? 1 : 0;
+    for (let i = 0; i < 8 && near < 1; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      for (const r of [12, 28, 50]) if (this.world.waterAt(x + Math.sin(a) * r, z + Math.cos(a) * r) !== null) near = Math.max(near, 1 - r / 60);
+    }
+    this.audio.setEnvironment({
+      night: Math.max(this.palette.night, this.festivals.night), water: this.state === 'title' ? near * 0.5 : near, season: climateOf(this.zone.id) === 'none' ? null : this.season,
+      cave: playing && !!this.world.caveAt(x, p.pos.y, z), underwater: playing && p.underwater,
+    });
   }
 
   render(): void {

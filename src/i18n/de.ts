@@ -1255,4 +1255,11 @@ export const DE: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'Jede Zwischensequenz, jedes Missionsbriefing, jede Rückblende und jede Drohung der Schurken ist vertont, jede Figur mit eigener Stimme',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'Szenen warten, bis ein Satz zu Ende gesprochen ist, und die Musik wird leiser, während jemand spricht',
   'In other languages you hear the English voices with your subtitles': 'In anderen Sprachen hörst du die englischen Stimmen mit Untertiteln in deiner Sprache',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'Die Klänge jedes Landes',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'Jedes Land hat seine eigene Atmosphäre: Koels und Zikaden in Lanka, Glockengrillen in Yamato, Elstern in Joseon, Brandung und Möwen an der Südküste, heulender Wind im Himalaya',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'Schritte klingen je nach Boden anders: Gras, Stein, Sand, Schnee, Holz, Kies und Wasser',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'Schwimmen, Tauchen, Platschen und Gleiten klingen echt, und unter Wasser wird die Welt gedämpft',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'Neue Klänge beim Pausieren, wenn du fällst, wieder aufstehst und einen Kontrollpunkt erreichst',
+  'Calmer music while you explore, ringing in a soft hall': 'Ruhigere Musik beim Erkunden, mit sanftem Hall',
 };

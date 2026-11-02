@@ -1255,4 +1255,11 @@ export const SI: Record<string, string> = {
   'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice': 'සෑම දර්ශනයක්ම, මෙහෙයුම් විස්තරයක්ම, සාරාංශයක්ම සහ දුෂ්ටයාගේ තර්ජනයක්ම දැන් හඬින් කියැවේ, සෑම චරිතයකටම තමන්ගේම හඬක්',
   'Scenes wait for a line to finish, and the music dips while someone speaks': 'කෙනෙක් කතා කර අවසන් වන තුරු දර්ශන රැඳී සිටී, කතා කරන අතරතුර සංගීතය අඩු වේ',
   'In other languages you hear the English voices with your subtitles': 'වෙනත් භාෂාවලින් ඔබට ඔබේ උපසිරැසි සමඟ ඉංග්‍රීසි හඬ ඇසේ',
+  // A1: What's new 0.10.2
+  'The sounds of every land': 'සෑම දේශයකම ශබ්ද',
+  'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya': 'සෑම දේශයකටම තමන්ගේම වාතාවරණයක්: ලංකාවේ කොහොලන් හා රැහැයියන්, යමාටෝහි සීනු රැහැයියන්, ජොසොන්හි මැග්පයි කුරුල්ලන්, දකුණු වෙරළේ රළ හා මුහුදු ලිහිණියන්, හිමාලයේ ගොරවන සුළඟ',
+  'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water': 'පොළොව අනුව පියවර හඬ වෙනස් වේ: තණකොළ, ගල්, වැලි, හිම, ලී, බොරළු සහ ජලය',
+  'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water': 'පිහිනීම, කිමිදීම, ජලය විසිරීම සහ ගුවනේ ලිස්සීම සැබෑ ලෙස ඇසේ, ජලය යට ලෝකය මන්දනාද වේ',
+  'New sounds when you pause, go down, rise again and reach a checkpoint': 'විරාම කිරීම, ඇද වැටීම, නැවත නැගිටීම සහ පිරික්සුම් ලක්ෂ්‍යයට පැමිණීම සඳහා නව ශබ්ද',
+  'Calmer music while you explore, ringing in a soft hall': 'ගවේෂණය කරන අතරතුර වඩාත් සන්සුන් සංගීතය, මෘදු දෝංකාරයක් සමඟ',
 };

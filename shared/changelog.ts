@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.10.2',
+    date: '2026-11-02',
+    title: 'The sounds of every land',
+    items: [
+      'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya',
+      'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water',
+      'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water',
+      'New sounds when you pause, go down, rise again and reach a checkpoint',
+      'Calmer music while you explore, ringing in a soft hall',
+    ],
+  },
+  {
     version: '0.10.1',
     date: '2026-10-29',
     title: 'A voice for the story',
