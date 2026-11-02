@@ -5,6 +5,7 @@ import { terrainHeight } from '../../shared/terrain';
 import { ARROW_GRAVITY, arrowSpeed, solveLaunchAngle } from '../../shared/rules';
 import { inkById } from '../../shared/inks';
 import type { ColliderGrid } from '../world/Colliders';
+import { RICOCHET, reflect, ricochets } from '../../shared/trickshots';
 
 export interface ArrowHitQuery {
   /** First enemy hit along p0→p1; returns null if none. */
@@ -26,6 +27,11 @@ export interface ImpactInfo {
   pierced: boolean;
   /** Paint shot (crouch + Azure/Dream): paints the world instead of its usual effect. */
   paint: boolean;
+  /** Trick shots (D3): the arrow glanced off stone first; how far it flew; its tag ('split'); which shot it was. */
+  ricochet?: boolean;
+  flight?: number;
+  tag?: string;
+  shot?: number;
 }
 
 const TRAIL_POINTS = 12;
@@ -49,6 +55,11 @@ interface Arrow {
   stuckLife: number;
   pierce: number;
   hitIds: Set<number>;
+  /** Trick shots (D3). */
+  origin: THREE.Vector3;
+  bounces: number;
+  tag: string;
+  shot: number;
   /** Removed (spent or stuck long enough). */
   gone: boolean;
 }
@@ -59,6 +70,8 @@ export interface ArrowHandle {
   readonly vel: THREE.Vector3;
   readonly stuck: boolean;
   readonly gone: boolean;
+  /** Trick tag ('split'), set by the shooter (D3). */
+  tag: string;
 }
 
 /** Where an arrow will strike, if nothing moves (L3). */
@@ -122,7 +135,11 @@ export class Arrows {
     return out.set((dx / horiz) * c * speed, Math.sin(angle) * speed, (dz / horiz) * c * speed);
   }
 
-  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false, owner = ''): ArrowHandle {
+  /** A glancing ricochet happened here (sparks and a ping, D3). */
+  static onRicochet: (pos: THREE.Vector3, local: boolean) => void = () => undefined;
+  private shots = 0;
+
+  fire(origin: THREE.Vector3, vel: THREE.Vector3, ink: number, draw: number, perfect: boolean, local: boolean, paint = false, owner = '', tag = ''): ArrowHandle {
     let kit = this.spare.pop();
     if (!kit) {
       this.built++;
@@ -146,6 +163,7 @@ export class Arrows {
     const arrow: Arrow = {
       mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local, paint, owner,
       life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(), gone: false,
+      origin: origin.clone(), bounces: 0, tag, shot: ++this.shots,
     };
     this.arrows.push(arrow);
     return arrow;
@@ -267,6 +285,7 @@ export class Arrows {
       this.onImpact({
         pos: p, dir: dir.clone().normalize(), ink: a.ink, draw: a.draw, perfect: a.perfect,
         enemyId: hit.id, head: hit.head, local: a.local, surface: false, pierced, paint: a.paint,
+        ricochet: a.bounces > 0, flight: p.distanceTo(a.origin), tag: a.tag, shot: a.shot,
       });
       if (pierced) {
         a.pierce--;
@@ -281,7 +300,20 @@ export class Arrows {
     for (let s = 1; s <= steps; s++) {
       const p = this._p.copy(a.prev).lerp(a.pos, s / steps);
       if (this.colliders().pointInside(p)) {
-        this.impactSurface(a, p.clone(), dir.clone().normalize());
+        // A shallow, strong shot glances off instead of sticking (D3).
+        const prev = s === 1 ? a.prev : this._q.copy(a.prev).lerp(a.pos, (s - 1) / steps);
+        const n = this.normalAt(prev, p);
+        const d = dir.clone().normalize();
+        if (n && !a.paint && ricochets(d.dot(n), a.draw, a.bounces)) {
+          const r = reflect(a.vel, n);
+          a.vel.set(r.x, r.y, r.z).multiplyScalar(RICOCHET.keep);
+          a.pos.copy(prev).addScaledVector(n, 0.08);
+          a.bounces++;
+          a.hitIds.clear();
+          Arrows.onRicochet(a.pos.clone(), a.local);
+          return;
+        }
+        this.impactSurface(a, p.clone(), d);
         return;
       }
     }
@@ -298,8 +330,30 @@ export class Arrows {
     }
   }
 
+  private readonly _q = new THREE.Vector3();
+
+  /**
+   * The face of a prop the arrow went into, from its last point outside
+   * (`out`) and its first point inside (`inside`): the axis whose step
+   * crossed the surface. Props are boxes, so this is exact for them.
+   */
+  private normalAt(out: THREE.Vector3, inside: THREE.Vector3): THREE.Vector3 | null {
+    const c = this.colliders();
+    const probe = this._p.clone();
+    for (const axis of ['x', 'y', 'z'] as const) {
+      probe.copy(inside);
+      probe[axis] = out[axis];
+      if (!c.pointInside(probe)) {
+        const n = new THREE.Vector3();
+        n[axis] = Math.sign(out[axis] - inside[axis]) || 1;
+        return n;
+      }
+    }
+    return null;
+  }
+
   private impactSurface(a: Arrow, p: THREE.Vector3, dir: THREE.Vector3): void {
-    this.onImpact({ pos: p, dir, ink: a.ink, draw: a.draw, perfect: a.perfect, enemyId: null, head: false, local: a.local, surface: true, pierced: false, paint: a.paint });
+    this.onImpact({ pos: p, dir, ink: a.ink, draw: a.draw, perfect: a.perfect, enemyId: null, head: false, local: a.local, surface: true, pierced: false, paint: a.paint, flight: p.distanceTo(a.origin), tag: a.tag, shot: a.shot });
     this.stick(a, p, null);
   }
 

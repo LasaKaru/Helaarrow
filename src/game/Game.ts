@@ -109,6 +109,7 @@ import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { lineSeconds, speakerVoice } from '../../shared/voices';
 import { NARRATOR } from '../../shared/casting';
 import { surfaceAt } from '../../shared/soundscape';
+import { TRICKS, LONG_SHOT, PIN_REACH, SPLIT_FAN, STRONG_DRAW, TIER_NAMES, WIND_SHOT, focusMul, tierCrossed, trickById, type Trick } from '../../shared/trickshots';
 import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
@@ -619,6 +620,11 @@ export class Game implements GameContext {
       },
     }, (i) => this.onImpact(i));
     this.scene.add(this.arrows.group);
+    Arrows.onRicochet = (p, local) => {
+      this.effects.shardBurst(p, 8, 4, 0xd8d0c0);
+      this.audio.ricochet();
+      if (local) this.effects.ring(p, 0.5, 0xf2c22e, 0.2);
+    };
     this.thrown = new Thrown({
       groundAt: (x, z) => this.world.heightAt(x, z),
       enemies: () => this.enemies.enemies.values(),
@@ -3337,6 +3343,16 @@ export class Game implements GameContext {
     const shot = this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true, paint);
     this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v.x, v.y, v.z], i: r.ink });
     if (!paint) this.considerArrowCam(r.origin, v, shot);
+    // Split shot (D3): a perfect, full-draw release in mid-air splits into three.
+    if (r.perfect && r.draw >= STRONG_DRAW && !paint && !this.player.grounded && !this.player.swimming && !this.player.vehicle) {
+      for (const k of [-1, 1]) {
+        const vs = v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), SPLIT_FAN * k);
+        this.arrows.fire(r.origin, vs, r.ink, r.draw, false, true, false, '', 'split');
+        this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [vs.x, vs.y, vs.z], i: r.ink });
+      }
+      shot.tag = 'split';
+      this.effects.ring(r.origin, 0.8, 0xf2c22e, 0.25);
+    }
     // Twin Volley (hero skill): a perfect release looses a second arrow, slightly fanned.
     if (r.perfect && this.player.skills.volley && !paint) {
       const v2 = v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.035);
@@ -3362,7 +3378,13 @@ export class Game implements GameContext {
     if (i.enemyId !== null) {
       if (i.local) {
         const crit = Math.random() < BASE_CRIT + this.player.skills.crit + this.mastery.weaponCrit.bow;
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum());
+        // Trick shots and Focus (D3).
+        const tricks = this.tricksOf(i);
+        const focus = focusMul(this.focusStreak);
+        this.focusStreak = i.head ? this.focusStreak + 1 : 0;
+        if (this.focusStreak >= 2) tricks.push('streak');
+        const bonus = tricks.reduce((m, k) => m * trickById(k).bonus, 1) * focus;
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * bonus);
         this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
         const struck = this.enemies.enemies.get(i.enemyId);
         if (struck) this.allies?.focus(struck);
@@ -3375,6 +3397,7 @@ export class Game implements GameContext {
           this.profile.add('headshot');
         }
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
+        this.afterTrickHit(i, struck ?? null, tricks);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined, crit);
         this.audio.hit(i.head);
         if (i.head || i.perfect) this.hitStop(i.perfect ? 0.07 : 0.045);
@@ -3386,6 +3409,11 @@ export class Game implements GameContext {
     } else {
       this.audio.thud();
       this.effects.bubbleBurst(i.pos, 4, 0.2);
+      // A miss breaks your Focus (D3).
+      if (i.local && !i.paint && this.focusStreak > 0) {
+        if (this.focusStreak >= 3) this.hud.toast(t('Focus lost'));
+        this.focusStreak = 0;
+      }
     }
     if (!i.local) return;
     this.festivals.inkImpact(i.pos, i.ink);
@@ -3404,6 +3432,70 @@ export class Game implements GameContext {
       this.send({ k: 'fx', f: 'flowers', p: [i.pos.x, i.pos.y, i.pos.z] });
     } else if (i.ink === 2 && i.surface) {
       this.player.startGrapple(i.pos);
+    }
+  }
+
+  // --- Trick shots (D3) ----------------------------------------------------------------------
+  /** Headshots in a row without a miss. */
+  private focusStreak = 0;
+  /** Banishes per arrow (skewers). */
+  private readonly shotKills = new Map<number, number>();
+
+  /** The tricks an arrow pulled off on the way to its target. */
+  private tricksOf(i: ImpactInfo): Trick[] {
+    const out: Trick[] = [];
+    if (i.ricochet) out.push('ricochet');
+    if (i.tag === 'split') out.push('split');
+    if ((i.flight ?? 0) >= LONG_SHOT) out.push('longshot');
+    if (i.head && (i.flight ?? 0) >= WIND_SHOT.dist && Arrows.wind.length() >= WIND_SHOT.wind) out.push('windshot');
+    return out;
+  }
+
+  /** After a hit lands: pin the banished to a wall, count skewers, and celebrate the tricks. */
+  private afterTrickHit(i: ImpactInfo, e: Yaksha | null, tricks: Trick[]): void {
+    if (e && !e.alive && this.authority) {
+      // Pinned: a strong shot banishes a Yakka or thrower with a wall right behind it.
+      if ((e.kind === EnemyKind.Grunt || e.kind === EnemyKind.Thrower) && i.draw >= STRONG_DRAW && !e.pinned) {
+        const p = new THREE.Vector3();
+        for (let d = 0.6; d <= PIN_REACH; d += 0.3) {
+          p.copy(i.pos).addScaledVector(i.dir, d);
+          if (this.world.colliders.pointInside(p)) {
+            e.pinned = true;
+            e.impulse.set(0, 0, 0);
+            e.pos.x = p.x - i.dir.x * 0.45;
+            e.pos.z = p.z - i.dir.z * 0.45;
+            tricks.push('pin');
+            this.effects.inkStar(p, 1.2);
+            this.shake(0.15);
+            break;
+          }
+        }
+      }
+      if (i.shot !== undefined) {
+        const n = (this.shotKills.get(i.shot) ?? 0) + 1;
+        this.shotKills.set(i.shot, n);
+        if (this.shotKills.size > 64) this.shotKills.delete(this.shotKills.keys().next().value!);
+        if (n === 2) tricks.push('skewer');
+      }
+    }
+    if (!tricks.length) return;
+    const names: string[] = [];
+    for (const k of tricks) {
+      const def = trickById(k);
+      const before = this.profile.get(k);
+      this.profile.add(k, k === 'streak' ? this.focusStreak : 1);
+      const tier = tierCrossed(def, before, this.profile.get(k));
+      names.push(k === 'streak' ? `${def.icon} ${t(def.name)} ×${focusMul(this.focusStreak).toFixed(2)}` : `${def.icon} ${t(def.name)}`);
+      if (tier) {
+        this.inventory.addShards(def.reward[tier - 1]);
+        this.hud.showBanner(`${t(TIER_NAMES[tier])} — ${t(def.name)}`, tier === 3 ? `${t('Title earned')}: ${t(def.title)}` : `+${def.reward[tier - 1]} ◆`, 3);
+        this.audio.victory('achievement');
+      }
+    }
+    if (tricks.some((k) => k !== 'streak') || this.focusStreak % 5 === 0) {
+      this.hud.toast(names.join('  ·  '));
+      this.audio.trick();
+      this.gainXp(5 * tricks.length);
     }
   }
 
@@ -5620,7 +5712,7 @@ export class Game implements GameContext {
         roster: this.allies.roster().map((r) => ({ ...r, told: this.sides.told(r.id) })),
         chosen: this.allies.favourite,
         choose: (id) => { this.allies.choose(id); render(); },
-      }, this.reputation.all(), this.seasonPass.title));
+      }, this.reputation.all(), this.seasonPass.title, Object.fromEntries(TRICKS.map((k) => [k.id, this.profile.get(k.id)]))));
     };
     render();
   }
@@ -7019,6 +7111,10 @@ export class Game implements GameContext {
   }
 
   private updateHud(dt: number): void {
+    // Wind gauge while drawing (D3): which way the wind will carry the arrow, relative to the view.
+    const wind = Arrows.wind;
+    const ws = Math.hypot(wind.x, wind.z);
+    this.hud.setWind(this.state === 'playing' && this.player.aiming && ws >= 1 ? Math.atan2(wind.x, wind.z) - this.cam.yaw : null, ws);
     if (this.state === 'title') return;
     const p = this.player;
     this.hud.setVitals((p.health / p.maxHealth) * 100, (p.stamina / p.maxStamina) * 100, (p.ink / p.maxInk) * 100, p.inkId, dt);

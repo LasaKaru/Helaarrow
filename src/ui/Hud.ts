@@ -61,6 +61,8 @@ export class Hud {
   private readonly downed: HTMLDivElement;
   private readonly fps: HTMLDivElement;
   private readonly speedo: HTMLDivElement;
+  /** Wind gauge while aiming (D3): an arrow showing which way the wind pushes your shot, and how hard. */
+  private readonly windEl: HTMLDivElement;
   private readonly quick: HTMLDivElement;
   private readonly dialogEl: HTMLDivElement;
   /** The dialog's source HTML (its DOM holds the translation). */
@@ -153,6 +155,7 @@ export class Hud {
     this.downed = h('div', { class: 'downed hidden' });
     this.fps = h('div', { class: 'fps hidden' });
     this.speedo = h('div', { class: 'speedo hidden' });
+    this.windEl = h('div', { class: 'wind-gauge hidden' });
     this.numberLayer = h('div', { class: 'numbers' });
     this.labels = h('div', { class: 'labels' });
     this.minimap = new Minimap(this.root);
@@ -165,7 +168,7 @@ export class Hud {
     this.root.append(this.streamWidget);
     this.root.append(this.weatherChip, this.comboEl, this.omenChip, this.warBar, this.huntBar);
     this.compass = new Compass(this.root);
-    this.root.append(this.dialogEl, this.speedo, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
+    this.root.append(this.dialogEl, this.speedo, this.windEl, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
   }
 
@@ -554,6 +557,16 @@ export class Hud {
     if (this.quick.innerHTML !== html) this.quick.innerHTML = html;
     const t = `◆ ${shards}`;
     if (this.shards.textContent !== t) this.shards.textContent = t;
+  }
+
+  /** Show the wind against your aim: `angle` relative to the view (0 = blowing away from you, + to the left, as the compass arrows), null to hide. */
+  setWind(angle: number | null, strength: number): void {
+    this.windEl.classList.toggle('hidden', angle === null);
+    if (angle === null) return;
+    const deg = -Math.round((angle * 180) / Math.PI / 5) * 5;
+    const html = `<i style="transform:rotate(${deg}deg)">↑</i><b>${strength.toFixed(1)}</b>`;
+    if (this.windEl.innerHTML !== html) this.windEl.innerHTML = html;
+    this.windEl.classList.toggle('strong', strength >= 3.5);
   }
 
   setSpeed(kmh: number | null, drifting: boolean): void {

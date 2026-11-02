@@ -217,6 +217,9 @@ html, body {
 .speedo b { font-size: 46px; letter-spacing: 0.04em; display: block; line-height: 1; }
 .speedo span { font-size: 14px; letter-spacing: 0.2em; }
 .speedo i { display: block; font-style: normal; color: var(--red); font-size: 22px; animation: pulse 0.3s infinite alternate; }
+.wind-gauge { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; font: 600 13px var(--ui); color: var(--ink); text-shadow: 1px 1px 0 var(--paper), -1px -1px 0 var(--paper); pointer-events: none; opacity: 0.85; }
+.wind-gauge i { font-style: normal; font-size: 18px; display: inline-block; transition: transform 0.2s; }
+.wind-gauge.strong { color: var(--red); }
 .fps { position: absolute; left: 16px; bottom: 12px; font: 600 12px var(--ui); opacity: 0.7; }
 .numbers, .labels { position: absolute; inset: 0; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font-family: var(--brush); font-size: 22px; color: var(--ink); text-shadow: 2px 2px 0 #fff, -1px -1px 0 #fff; will-change: transform; }

@@ -410,6 +410,18 @@ export class GameAudio {
     this.surface = s;
   }
 
+  /** An arrow glancing off stone (D3): a bright ping and a scrape. */
+  ricochet(): void {
+    this.tone(2600 + Math.random() * 600, 0.16, 0.06, 'triangle', 1300);
+    this.noise(0.08, 4200, 1.5, 0.06, 'bandpass', 2000);
+  }
+
+  /** A trick shot landed (D3): two quick rising notes. */
+  trick(): void {
+    this.tone(784, 0.12, 0.05, 'triangle');
+    this.tone(1174.7, 0.22, 0.05, 'triangle', undefined, 0.08);
+  }
+
   /** Landing from a jump or a fall: a thump as heavy as the drop. */
   land(impact: number): void {
     const k = Math.min(1, impact / 22);

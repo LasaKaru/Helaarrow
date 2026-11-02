@@ -8,6 +8,7 @@
  *   7. The soundscape: land ambience, ground underfoot, pause / down / reborn muffling.
  *   8. Squad tactics: a warband spreads round the player.
  *   9. Warden set piece: arena turns, weak points, the kneel and the finishing headshot.
+ *  10. Trick shots: a ricochet off a wall and a Yakka pinned to the wall behind it.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -331,6 +332,46 @@ try {
   if (bres.phases.includes(3) && bres.ring && bres.kneel && bres.glance && bres.finished && !berr.length) ok(`Warden set piece: phases ${bres.phases.join('→')}, the arena turned (fire ring, ${bres.hazards} hazards), it knelt, shrugged off a body shot and fell to a headshot`);
   else fail(`Warden set piece: ${JSON.stringify(bres)} ${berr.slice(0, 3).join(' | ')}`);
   await bp.close();
+
+  // 10. Trick shots (D3): an arrow glances off a wall, and a strong headshot pins a Yakka to the wall behind it.
+  const tp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  tp.setDefaultTimeout(180000);
+  const terr = [];
+  tp.on('pageerror', (e) => terr.push(e.message));
+  await tp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await tp.goto('http://localhost:5199/?syncload&nointro');
+  await tp.waitForFunction(() => window.helarrow !== undefined);
+  const tres = await tp.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.player.iFrames = 99; g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 0);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos.clone();
+    const ground = (x, z) => g.world.heightAt(x, z);
+    const V = p.constructor;
+    // A wall along the line of fire, to glance off.
+    g.world.colliders.add({ kind: 'box', x: p.x + 6, z: p.z + 16, hx: 0.5, hz: 6, yaw: 0, y0: ground(p.x + 6, p.z + 16) - 1, y1: ground(p.x + 6, p.z + 16) + 6 });
+    let bounced = 0;
+    const prev = g.arrows.constructor.onRicochet;
+    g.arrows.constructor.onRicochet = (q, l) => { bounced++; prev(q, l); };
+    const o = new V(p.x, p.y + 1.5, p.z);
+    g.arrows.fire(o, new V(0.34, 0.02, 1).normalize().multiplyScalar(80), 0, 1, false, true);
+    step(90);
+    // A wall right behind a Yakka.
+    g.world.colliders.add({ kind: 'box', x: p.x - 10, z: p.z + 13.6, hx: 4, hz: 0.4, yaw: 0, y0: ground(p.x - 10, p.z + 13.6) - 1, y1: ground(p.x - 10, p.z + 13.6) + 6 });
+    const e = g.enemies.spawn(0, p.x - 10, p.z + 12.2, -1);
+    step(80);
+    g.enemies.stun(e.id, 9999);
+    step(2);
+    g.onFire({ origin: o.clone(), aimPoint: e.headCenter().clone(), draw: 1, perfect: true, ink: 0 });
+    step(60);
+    return { bounced, pinned: e.pinned, dead: !e.alive, pins: g.profile.get('pin'), ricochets: g.profile.get('ricochet') };
+  });
+  if (tres.bounced >= 1 && tres.pinned && tres.dead && !terr.length) ok(`trick shots: an arrow glanced off the wall, and a full-draw headshot pinned a Yakka to the wall behind it`);
+  else fail(`trick shots: ${JSON.stringify(tres)} ${terr.slice(0, 3).join(' | ')}`);
+  await tp.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

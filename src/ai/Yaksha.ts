@@ -148,6 +148,8 @@ export class Yaksha {
   shed = false;
   /** Squad tactics (D1): the flanking slot to hold (null: press straight in), falling back, cover. */
   squadSlot: THREE.Vector3 | null = null;
+  /** Nailed to a wall by a trick shot (D3). */
+  pinned = false;
   retreatT = 0;
   retreated = false;
   /** Hit-and-run doctrines back off after a blow. */
@@ -340,13 +342,14 @@ export class Yaksha {
     }
     this.flinch = damp(this.flinch, 0, 5, dt);
     a.flinch = Math.max(this.flinch, this.state === AIState.Stagger ? 0.8 : 0);
-    a.fall = this.state === AIState.Dead ? clamp(this.stateT / 0.55, 0, 1) : 0;
+    // Pinned to a wall by the arrow that banished it (D3): it sags there instead of falling.
+    a.fall = this.state === AIState.Dead ? clamp(this.stateT / 0.55, 0, this.pinned ? 0.22 : 1) : 0;
     if (this.state === AIState.Dead) {
       // Topple away from the killing blow (body-relative), sliding a little on a heavy hit.
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       const lx = this.lastHitDir.x * fz - this.lastHitDir.z * fx, lz = this.lastHitDir.x * fx + this.lastHitDir.z * fz;
       a.fallDir = Math.atan2(lx, -lz);
-      if (this.stateT < 0.35) this.pos.addScaledVector(this.lastHitDir, dt * (1 - this.stateT / 0.35) * (1.5 + this.lastHitPower * 6) / Math.max(1, this.def.scale));
+      if (this.stateT < 0.35 && !this.pinned) this.pos.addScaledVector(this.lastHitDir, dt * (1 - this.stateT / 0.35) * (1.5 + this.lastHitPower * 6) / Math.max(1, this.def.scale));
     }
     a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
     a.aimPitch = 0;
