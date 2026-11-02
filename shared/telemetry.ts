@@ -13,7 +13,7 @@ export const MAX_BATCH_BYTES = 48_000;
 /** Gameplay events analytics may record (anything else is dropped). */
 export const ANALYTICS_EVENTS = [
   'session_start', 'session_end', 'zone_enter', 'mission_complete', 'chapter_complete', 'banner_reclaimed',
-  'wave_reached', 'boss_defeated', 'player_down', 'level_up', 'achievement', 'mode_start', 'perf_sample', 'settings',
+  'wave_reached', 'boss_defeated', 'player_down', 'level_up', 'achievement', 'mode_start', 'perf_sample', 'settings', 'ending',
 ] as const;
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
 

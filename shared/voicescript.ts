@@ -15,6 +15,7 @@ import { MISSIONS } from './missions';
 import { ASHGRAVE_PHASES, GWAK_PHASES, MORWEN_PHASES } from './villains';
 import { NARRATOR } from './casting';
 import { INTRO_NARRATION, TAGLINE } from './narration';
+import { AFTERWORDS, ENDINGS } from './endings';
 
 export interface VoiceLine {
   id: string;
@@ -92,6 +93,8 @@ export function voiceScript(): VoiceLine[] {
       add({ kind: 'mission', speaker: giver.name, voice: speakerVoice(giver.name), text: m.done, context: `mission ${m.title} · done` });
     }
   }
+  for (const e of ENDINGS) e.lines.forEach((text, i) => add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text, context: `ending ${e.title} · line ${i + 1}` }));
+  for (const [who, text] of Object.entries(AFTERWORDS)) add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text, context: `ending afterword · ${who}` });
   for (const ch of CHAPTERS) add({ kind: 'recap', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text: ch.synopsis, context: `${ch.numeral} ${ch.title} · "Previously…"` });
   for (const [name, phases] of DUELS) {
     phases.forEach((p, i) => add({ kind: 'villain', speaker: name, voice: speakerVoice(name), text: p.line, context: `${name} · duel phase ${i + 1}` }));

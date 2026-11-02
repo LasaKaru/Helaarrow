@@ -103,7 +103,8 @@ export class Regulars {
     try { localStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* private window */ }
   }
 
-  load(city: CityInfo, seed: number): void {
+  /** `lost`: regulars (by index) your story choices cost this city (D4) — they are not there. */
+  load(city: CityInfo, seed: number, lost: readonly number[] = []): void {
     this.clear();
     if (city.nodes.length < 2) return;
     this.city = city;
@@ -123,6 +124,7 @@ export class Regulars {
       return { x: s.x + Math.sin(s.yaw) * fwd + Math.cos(s.yaw) * side, z: s.z + Math.cos(s.yaw) * fwd - Math.sin(s.yaw) * side, yaw: s.yaw };
     };
     regs.forEach((reg, k) => {
+      if (lost.includes(k)) return;
       const { look } = civilianLook(city.def.style, seed * 3 + 4000 + k * 101);
       const model = new HeroModel(look);
       model.rig.cullable = true;

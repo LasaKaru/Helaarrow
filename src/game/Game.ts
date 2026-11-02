@@ -109,6 +109,8 @@ import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { lineSeconds, speakerVoice } from '../../shared/voices';
 import { NARRATOR } from '../../shared/casting';
 import { surfaceAt } from '../../shared/soundscape';
+import { fortune, worldState, type CityFate } from '../../shared/consequences';
+import { endingFor, endingScene } from '../../shared/endings';
 import { TRICKS, LONG_SHOT, PIN_REACH, SPLIT_FAN, STRONG_DRAW, TIER_NAMES, WIND_SHOT, focusMul, tierCrossed, trickById, type Trick } from '../../shared/trickshots';
 import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
 import { MASKS } from '../../shared/masks';
@@ -1614,7 +1616,7 @@ export class Game implements GameContext {
     });
     // Prices follow the market (F37), how this land regards you (F40) and who holds the ground you stand on (G14).
     this.inventory.sellPriceOf = (id) => Math.max(1, Math.round(self.economy.sellPrice(id) * self.reputation.tier().sell / self.territory.priceMul()));
-    this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy * self.territory.priceMul()));
+    this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy * self.territory.priceMul() * fortune(self.cityFate()?.prosper ?? 0).prices));
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
       timerScale: () => self.settings.timerLeniency,
@@ -1859,6 +1861,7 @@ export class Game implements GameContext {
       playerPos: () => self.player.pos,
       city: () => self.world.city,
       cityFound: () => self.cityFound,
+      patrolCut: () => (self.storyOn && self.story ? worldState(self.story.progress.choices ?? {}).patrolCut : [0, 0]),
       shards: () => self.inventory.shards,
       spend: (n) => {
         if (self.inventory.shards < n) return false;
@@ -4463,6 +4466,9 @@ export class Game implements GameContext {
     const dc = Math.hypot(this.player.pos.x - cd.x, this.player.pos.z - cd.z);
     if (dc < cd.r - 10 && !this.cityCheckpointed && this.player.grounded) {
       this.cityCheckpointed = true;
+      // What your choices did to this city, as you walk in (D4).
+      const fate = this.cityFate();
+      if (fate?.why) window.setTimeout(() => this.hud.toast(t(fate.why)), 2500);
       this.cityCheckpoint(this.player.pos.x, this.player.pos.z, cd.name);
     } else if (dc > cd.r + 25) this.cityCheckpointed = false;
     this.audio.setCity(1 - Math.max(0, Math.min(1, (dc - cd.r * 0.7) / 30)));
@@ -5122,7 +5128,9 @@ export class Game implements GameContext {
 
   /** Fill the zone's secret city with its background crowd (G1), sized by the density setting and quality. */
   private loadCrowd(): void {
-    const n = crowdSize(this.settings.crowdDensity, this.settings.quality, CITIES[this.zone.id].r);
+    // A city your choices helped is busier; one they left behind is half empty (D4).
+    const fate = this.cityFate();
+    const n = Math.round(crowdSize(this.settings.crowdDensity, this.settings.quality, CITIES[this.zone.id].r) * fortune(fate?.prosper ?? 0).crowd);
     this.crowd.load(this.world.city, this.zone.id * 211 + 5, n);
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
@@ -5130,13 +5138,19 @@ export class Game implements GameContext {
     this.spectators.setStyle(this.world.city.def.style);
     this.festivalCrowd.clear();
     this.militia.setStyle(this.world.city.def.style);
-    this.regulars.load(this.world.city, this.zone.id * 131 + 17);
+    this.regulars.load(this.world.city, this.zone.id * 131 + 17, this.storyOn ? fate?.lost ?? [] : []);
     this.militiaPhase = 'explore';
     this.festivalCrowd.setStyle(this.world.city.def.style);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
   }
 
   private crowdKey = '';
+
+  /** What the story's choices did to this zone's secret city (D4), or null. */
+  private cityFate(): CityFate | null {
+    if (!this.storyOn || !this.story) return null;
+    return worldState(this.story.progress.choices ?? {}).cities[CITIES[this.zone.id].key] ?? null;
+  }
 
   // --- The Steam demo (F50) --------------------------------------------------------------------
   /** A land outside the demo. */
@@ -5395,10 +5409,24 @@ export class Game implements GameContext {
       this.audio.perfectWindow();
       this.saveNow(true);
       if (this.state === 'playing') this.input.requestPointerLock();
+      // The brush decides it: the Scribe tells the ending your choices earned (D4).
+      if (chapter === 'first-page') window.setTimeout(() => this.playEnding(), 5600);
     });
   }
 
+  /** The ending the save's choices earned, told by the Scribe (D4). */
+  private playEnding(): void {
+    const choices = this.story.progress.choices ?? {};
+    const e = endingFor(choices);
+    this.story.progress.ending = e.id;
+    this.saveNow(true);
+    this.telemetry.track('ending', { ending: e.id });
+    this.playScene(endingScene(choices, this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw));
+  }
+
   private applyChoice(chapter: string, key: string): void {
+    // Choices that change a city show at once if you are in it (D4).
+    if (chapter === 'galle-lanterns' || chapter === 'magistrate') this.loadCrowd();
     if (chapter === 'heron') {
       if (key === 'blade') this.grantWeapon('katana');
       else {

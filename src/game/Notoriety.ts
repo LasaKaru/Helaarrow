@@ -18,6 +18,8 @@ export interface NotorietyHost {
   playerPos(): THREE.Vector3;
   city(): CityInfo;
   cityFound(): boolean;
+  /** Patrols taken away at each level (noticed, wanted) by the story's choices (D4). */
+  patrolCut?(): [number, number];
   shards(): number;
   spend(n: number): boolean;
   toast(text: string): void;
@@ -185,7 +187,8 @@ export class Notoriety {
     const c = this.host.city().def;
     const p = this.host.playerPos();
     const near = Math.hypot(p.x - c.x, p.z - c.z) < c.r + 30;
-    const want = !this.host.authority || !this.host.campaign() || !near || !this.host.cityFound() ? 0 : Math.max(0, [0, 2, 4][this.level] - (this.host.restored('watch') ? 1 : 0));
+    const cut = this.level > 0 ? this.host.patrolCut?.()[this.level - 1] ?? 0 : 0;
+    const want = !this.host.authority || !this.host.campaign() || !near || !this.host.cityFound() ? 0 : Math.max(0, [0, 2, 4][this.level] - (this.host.restored('watch') ? 1 : 0) - cut);
     while (this.patrols.length > want) {
       const e = this.patrols.pop()!;
       if (!e.aware) this.host.despawn(e);
