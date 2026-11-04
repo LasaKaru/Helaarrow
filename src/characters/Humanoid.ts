@@ -89,6 +89,8 @@ export interface AnimInput {
   lookAt?: THREE.Vector3 | null;
   /** Keep to the procedural motion (e.g. a body pinned to a wall). */
   noClip?: boolean;
+  /** Seen from its own eyes: the bow is held out to the left and lower, clear of the sight line. */
+  firstPerson?: boolean;
   /** How this body dies (P2): an authored death, a topple, or a snap/crumple/launch. */
   deathKind?: 'clip' | 'topple' | 'crumple' | 'snap' | 'launch';
   /** Which way the last blow came from, body-relative (0 = from the front, π/2 = from its left). */
@@ -841,9 +843,11 @@ export class Humanoid {
     if (this.bowBlend > 0.001) {
       // Bow arm extended toward the aim, string hand pulled to the cheek.
       const reach = armLen * 0.97;
-      const bowHand = _g.set(0.05, d.shoulderHeight + 0.04, reach);
+      // First person: out to the left and a little lower, so the bow frames the shot instead of blocking it.
+      const fx = inp.firstPerson ? 0.06 : 0, fy = inp.firstPerson ? -0.05 : 0;
+      const bowHand = _g.set(0.05 + fx, d.shoulderHeight + 0.04 + fy, reach);
       const draw = clamp(inp.action, 0, 1);
-      const nock = _h.set(0.02, d.shoulderHeight + 0.05, reach - 0.06);
+      const nock = _h.set(0.02 + fx, d.shoulderHeight + 0.05 + fy, reach - 0.06);
       const anchor = new THREE.Vector3(-0.04, d.shoulderHeight + 0.13, 0.1);
       const stringHand = nock.lerp(anchor, draw);
       tL.lerp(bowHand, this.bowBlend);

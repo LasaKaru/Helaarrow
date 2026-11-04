@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TERRAIN_GLSL } from '../../shared/terrain';
+import { TERRAIN_GLSL, terrainHeight } from '../../shared/terrain';
 import type { Palette } from './Palette';
 import { rng } from '../core/math';
 import { GROUND_DETAIL, WEAR_CELL, WEAR_SIZE, WearMap, decalMix, type GroundDetail } from '../../shared/ground';
@@ -140,13 +140,14 @@ export class Grass {
       uniforms: {
         ...this.shared(o.tile, o.inner),
         uBladeH: { value: o.bladeHeight },
+        uLowCam: this.lowCam,
         uBladeW: { value: o.bladeWidth },
         uGrassBase: u.uGrassBase,
         uGrassTip: u.uGrassTip,
       },
       vertexShader: /* glsl */ `
         ${COMMON_GLSL}
-        uniform float uBladeH, uBladeW;
+        uniform float uBladeH, uBladeW, uLowCam;
         attribute vec2 aOffset;
         attribute vec4 aRand;
         attribute float aT;
@@ -157,6 +158,8 @@ export class Grass {
           vec2 wp = wrapToCamera(aOffset);
           float dist = length(wp - uCam.xz);
           float edgeFade = 1.0 - smoothstep(uTile * 0.3, uTile * 0.48, dist);
+          // Nothing right at the lens: blades beside a low (first-person) camera fade away.
+          edgeFade *= mix(1.0, smoothstep(0.7, 1.9, dist), uLowCam);
           float innerFade = uInner > 0.0 ? smoothstep(uInner * 0.75, uInner, dist) : 1.0;
           float keep = step(aRand.w, grassMask(wp));
           // Worn paths (I10): most blades gone, the rest shorter.
@@ -613,5 +616,10 @@ export class Grass {
 
   update(camera: THREE.Camera): void {
     this.cam.copy(camera.position);
+    // How close the camera is to the ground (1 at eye height in first person, 0 above ~3.5 m).
+    const above = this.cam.y - terrainHeight(this.cam.x, this.cam.z);
+    this.lowCam.value = 1 - THREE.MathUtils.smoothstep(above, 2, 3.5);
   }
+
+  private readonly lowCam = { value: 0 };
 }

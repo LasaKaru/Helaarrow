@@ -12,6 +12,7 @@
  *  11. Tales: clear places for every tale, and one played to its ending.
  *  12. Authored clips: heroes and Yakshas move on baked clips, heads turn, the dead fall on a clip.
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
+ *  14. First person: a steady eye, no carried bow in the way.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -299,17 +300,33 @@ try {
     const hero = g.player.model.rig.clipWeight;
     // A banished Yaksha falls on a death clip (or the old topple, for a third of them).
     // Deaths vary (P2): authored clips, crumples and topples; a headshot snaps the head back.
-    squad.filter((e) => e.alive).forEach((e, i) => g.damageEnemy(e.id, Math.ceil(e.hp) + 1, 0, i === 0, new p.constructor(0, 0, 1)));
+    // Armour soaks some of each blow: keep striking (the first by headshot) until each one falls.
+    squad.filter((e) => e.alive).forEach((e, i) => { for (let k = 0; k < 8 && e.alive; k++) g.damageEnemy(e.id, Math.ceil(e.hp) + 1, 0, i === 0, new p.constructor(0, 0, 1)); });
     step(20);
     const deaths = squad.filter((e) => e.model.rig.clipState === 'death').length;
     const kinds = [...new Set(squad.map((e) => e.deathKind))].sort();
-    return { slots, spread, clipLoco, looked, hero, deaths, kinds };
+    // First person: a steady eye while walking, no carried bow in view, the head never turned away.
+    g.settings.firstPerson = true;
+    g.applySettings();
+    const P = g.input.constructor.prototype;
+    g.input.move = () => ({ x: 0, y: 1 });
+    const rel = [];
+    for (let f = 0; f < 120; f++) { step(1); if (f > 30) rel.push(g.cam.camera.position.y - g.player.pos.y); }
+    g.input.move = P.move;
+    const fp = { bob: Math.max(...rel) - Math.min(...rel), bowHidden: !g.player.model.rig.socketL.visible || g.player.weapon !== 'bow', on: g.player.model.isFirstPerson };
+    g.settings.firstPerson = false;
+    g.applySettings();
+    step(2);
+    fp.restored = g.player.model.rig.socketL.visible === (g.player.weapon === 'bow');
+    return { slots, spread, clipLoco, looked, hero, deaths, kinds, fp };
   });
   if (qres.slots >= 2 && qres.spread > 2 && !qerr.length) ok(`squad tactics: ${qres.slots} Yakshas took flanking slots, the warband spread ${qres.spread.toFixed(1)} rad round the player`);
   else fail(`squad tactics: ${JSON.stringify(qres)} ${qerr.slice(0, 3).join(' | ')}`);
   // 12. Authored clips (P1), checked on the same fight.
   if (qres.clipLoco >= 3 && qres.hero > 0.5 && qres.looked && qres.deaths >= 1 && qres.kinds.includes('snap') && qres.kinds.length >= 3) ok(`authored clips: ${qres.clipLoco} Yakshas and the hero move on baked clips, the hero's head turns to them, ${qres.deaths} fell on a death clip (deaths: ${qres.kinds.join(', ')})`);
   else fail(`authored clips: ${JSON.stringify(qres)}`);
+  if (qres.fp.on && qres.fp.bob < 0.06 && qres.fp.bowHidden && qres.fp.restored) ok(`first person: the eye bobs ${(qres.fp.bob * 100).toFixed(1)} cm while walking, the carried bow is out of view and comes back in third person`);
+  else fail(`first person: ${JSON.stringify(qres.fp)}`);
   await qp.close();
 
   // 9. Warden set piece (D2): the arena turns at each phase, the Warden kneels, and a headshot finishes it.

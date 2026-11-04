@@ -334,11 +334,41 @@ export class Player {
   }
 
   eye(out: THREE.Vector3): THREE.Vector3 {
+    if (!this.eyeReady) return this.rawEye(out);
+    return out.copy(this.pos).add(this.eyeOff);
+  }
+
+  /** The head bone's eye point: it moves with every step, flinch and turn of the animation. */
+  private rawEye(out: THREE.Vector3): THREE.Vector3 {
     this.model.rig.headWorld(out);
     out.y += 0.08;
-    const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
-    return out.addScaledVector(f, 0.12);
+    return out.addScaledVector(this._eyeF.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), 0.12);
   }
+
+  /**
+   * First-person eye (after P1's authored motion): the head bone bobs, sways
+   * and flinches with the clips, which is right on the body but makes a
+   * camera swim. The eye follows it smoothed, relative to the body, so
+   * crouching, climbing and rolling still carry the view while the walk's
+   * bob and sway are filtered out (the camera adds its own gentle bob).
+   */
+  private updateEye(dt: number): void {
+    this.rawEye(this._eyeT).sub(this.pos);
+    if (!this.eyeReady || dt <= 0 || dt > 0.5) {
+      this.eyeOff.copy(this._eyeT);
+      this.eyeReady = true;
+      return;
+    }
+    const k = 1 - Math.exp(-dt * 7);
+    this.eyeOff.x += (this._eyeT.x - this.eyeOff.x) * k;
+    this.eyeOff.z += (this._eyeT.z - this.eyeOff.z) * k;
+    this.eyeOff.y += (this._eyeT.y - this.eyeOff.y) * (1 - Math.exp(-dt * 5));
+  }
+
+  private readonly eyeOff = new THREE.Vector3();
+  private readonly _eyeT = new THREE.Vector3();
+  private readonly _eyeF = new THREE.Vector3();
+  private eyeReady = false;
 
   setInk(id: InkId): void {
     if (id === this.inkId) return;
@@ -1301,8 +1331,9 @@ export class Player {
     }
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;
-    // The head turns toward a nearby threat instead of following the camera.
-    a.lookAt = this.aiming ? null : this.lookTarget;
+    // The head turns toward a nearby threat instead of following the camera (not in first person: you are the head).
+    a.lookAt = this.aiming || this.model.isFirstPerson ? null : this.lookTarget;
+    a.firstPerson = this.model.isFirstPerson;
     if (a.lookAt) a.lookYaw = 0;
     a.roll = this.dodgeT;
     a.fall = this.downed ? Math.min(1, this.downedTime * 2.2) : 0;
@@ -1333,6 +1364,7 @@ export class Player {
     cam.forward(this.aimDir);
     this.model.weaponShown = !this.thrownOut;
     this.model.update(a, this.aimDir, this.drawing);
+    this.updateEye(dt);
 
     // Ink-reactive cape.
     const look = this.model.baseCapeColor;

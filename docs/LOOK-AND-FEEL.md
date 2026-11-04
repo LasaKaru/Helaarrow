@@ -41,6 +41,12 @@ Heroes and Yakshas now move on authored animation clips instead of purely code-d
 
 Bodies animate procedurally until the clips have loaded, so nothing waits on them.
 
+**First person.** The authored motion moves the head a lot, so the first-person view handles it separately:
+- The eye follows the head smoothed, relative to the body. Crouching, climbing and rolling still move the view, but the walk's bob and sway are filtered out (about 3.5 cm of bob remains, plus the camera's own optional head bob).
+- Your own head never turns toward enemies or flinches the view.
+- The bow comes into view only while you aim. It is held out to the left, lower and canted, so it frames the shot instead of blocking the reticle. The drawing hand, which sits at your cheek, is hidden while you draw.
+- Grass blades within about 2 m of a low camera fade out, so nothing sweeps across the lens.
+
 ## P2 · Combat feel (`shared/feel.ts`)
 
 **Each weapon lands in its own way.** Each has its own hit freeze, camera kick, shake and rumble pattern:
