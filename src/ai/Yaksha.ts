@@ -98,6 +98,9 @@ export class Yaksha {
   noTakedown = false;
   /** Running for this point (a fleeing target); `escaped` once there. */
   fleeTo: THREE.Vector3 | null = null;
+  /** Where its head turns (P1), while `looking`. */
+  readonly lookAt = new THREE.Vector3();
+  looking = false;
   escaped = false;
   /** Shielded: hits glance off (boss summon phases). */
   invuln = false;
@@ -354,6 +357,8 @@ export class Yaksha {
     a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
     a.aimPitch = 0;
     a.lookYaw = 0;
+    a.lookAt = this.looking && this.alive ? this.lookAt : null;
+    a.noClip = this.pinned;
     const root = this.model.root;
     root.position.copy(this.pos);
     if (this.state === AIState.Spawn) root.position.y -= (1 - clamp(this.stateT / 0.8, 0, 1)) * 2.2 * d.scale;

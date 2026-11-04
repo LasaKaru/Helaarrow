@@ -70,6 +70,7 @@ interface Npc {
   greeted: boolean;
 }
 
+const LOOK = new THREE.Vector3();
 const ringGeo = new THREE.TorusGeometry(4, 0.35, 8, 32);
 const relicGeo = new THREE.OctahedronGeometry(0.45, 0);
 const clueGeo = new THREE.TorusKnotGeometry(0.28, 0.08, 40, 6);
@@ -590,6 +591,8 @@ export class Missions {
       if (!visible) continue;
       n.anim.dt = dt;
       n.anim.lookYaw = 0;
+      // Villagers watch the player come up to them (P1).
+      n.anim.lookAt = d < 9 ? LOOK.set(p.pos.x, p.pos.y + 1.5, p.pos.z) : null;
       n.model.update(n.anim, new THREE.Vector3(0, 0, 1), false);
     }
     const run = this.active;

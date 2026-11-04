@@ -8,6 +8,7 @@ import { NEW_PROGRESS, cityRegulars, fill, nextBeat, parseProgress, regularSpot,
 import type { CityInfo } from '../world/City';
 import { t } from '../i18n';
 
+const LOOK = new THREE.Vector3();
 const KEY = 'helarrow.regulars.v1';
 
 export interface RegularsHost {
@@ -227,7 +228,7 @@ export class Regulars {
     return null;
   }
 
-  update(dt: number, camera: THREE.Vector3): void {
+  update(dt: number, camera: THREE.Vector3, player: THREE.Vector3 = camera): void {
     const city = this.city;
     if (!city) return;
     const me = this.host.playerPos();
@@ -275,6 +276,8 @@ export class Regulars {
       a.moveZ = 1;
       a.grounded = true;
       a.lookYaw = 0;
+      // They glance at the player passing close (P1).
+      a.lookAt = p.pos.distanceToSquared(player) < 49 ? LOOK.set(player.x, player.y + 1.5, player.z) : null;
       const pose = talking ? POSE.talk : moving ? -1 : want === 'bench' ? POSE.lean : p.reg.def.role === 'musician' ? POSE.cheer : want === 'stall' ? POSE.talk : POSE.lookout;
       if (a.emote !== pose) { a.emote = pose; a.emoteT = 0; } else a.emoteT += dt;
       p.model.root.position.copy(p.pos);

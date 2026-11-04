@@ -66,6 +66,7 @@ export class HeroModel {
 
   constructor(look: PlayerLook) {
     this.look = { ...look };
+    this.rig.clipSet = 'human';
     const m = (c: string | number): THREE.MeshToonMaterial => characterToon(c);
     this.mats = {
       skin: m(look.skin), hair: characterToon(look.hair, { side: THREE.DoubleSide }), top: m(look.top),

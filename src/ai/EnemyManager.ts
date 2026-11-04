@@ -766,6 +766,9 @@ export class EnemyManager {
         target = t;
       }
     }
+    // It watches whoever it is after (P1: the head turns toward them).
+    if (target && best < 30 * 30) e.lookAt.set(target.pos.x, target.pos.y + 1.5, target.pos.z), (e.looking = true);
+    else e.looking = false;
     // A hunting sentry loses you when you hide or get far away.
     if (e.sentry && e.aware && target) {
       if ((target.vis ?? 1) <= 0) e.lostT = LOSE_TIME;

@@ -10,6 +10,7 @@
  *   9. Warden set piece: arena turns, weak points, the kneel and the finishing headshot.
  *  10. Trick shots: a ricochet off a wall and a Yakka pinned to the wall behind it.
  *  11. Tales: clear places for every tale, and one played to its ending.
+ *  12. Authored clips: heroes and Yakshas move on baked clips, heads turn, the dead fall on a clip.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -273,12 +274,14 @@ try {
     const p = g.player.pos;
     const squad = [];
     for (let i = 0; i < 6; i++) squad.push(g.enemies.spawn(0, p.x + (i - 2.5) * 1.5, p.z + 22, -1));
-    let slots = 0, spread = 0;
+    let slots = 0, spread = 0, clipLoco = 0, looked = false;
     for (let f = 0; f < 480; f++) {
       g.player.iFrames = 99;
       g.player.health = g.player.maxHealth;
       step(1);
       slots = Math.max(slots, squad.filter((e) => e.squadSlot).length);
+      clipLoco = Math.max(clipLoco, squad.filter((e) => e.model.rig.clipState === 'loco' && e.model.rig.clipWeight > 0.5).length);
+      looked ||= !!g.player.lookTarget;
       const b = squad.filter((e) => e.alive).map((e) => Math.atan2(e.pos.x - p.x, e.pos.z - p.z));
       if (b.length) {
         let lo = Infinity, hi = -Infinity;
@@ -286,10 +289,18 @@ try {
         spread = Math.max(spread, hi - lo);
       }
     }
-    return { slots, spread };
+    const hero = g.player.model.rig.clipWeight;
+    // A banished Yaksha falls on a death clip (or the old topple, for a third of them).
+    for (const e of squad) if (e.alive) g.damageEnemy(e.id, 1e6, 9, false, new p.constructor(0, 0, 1));
+    step(20);
+    const deaths = squad.filter((e) => e.model.rig.clipState === 'death').length;
+    return { slots, spread, clipLoco, looked, hero, deaths };
   });
   if (qres.slots >= 2 && qres.spread > 2 && !qerr.length) ok(`squad tactics: ${qres.slots} Yakshas took flanking slots, the warband spread ${qres.spread.toFixed(1)} rad round the player`);
   else fail(`squad tactics: ${JSON.stringify(qres)} ${qerr.slice(0, 3).join(' | ')}`);
+  // 12. Authored clips (P1), checked on the same fight.
+  if (qres.clipLoco >= 3 && qres.hero > 0.5 && qres.looked && qres.deaths >= 1) ok(`authored clips: ${qres.clipLoco} Yakshas and the hero move on baked clips, the hero's head turns to them, ${qres.deaths} fell on a death clip`);
+  else fail(`authored clips: ${JSON.stringify(qres)}`);
   await qp.close();
 
   // 9. Warden set piece (D2): the arena turns at each phase, the Warden kneels, and a headshot finishes it.

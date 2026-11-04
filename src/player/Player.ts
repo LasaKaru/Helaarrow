@@ -98,6 +98,8 @@ export class Player {
   isCrow = false;
   /** The vehicle being driven, if any. */
   vehicle: Vehicle | null = null;
+  /** Something nearby worth a glance (P1: set by the game each frame), or null. */
+  lookTarget: THREE.Vector3 | null = null;
   private readonly seatL = new THREE.Vector3();
   private readonly seatR = new THREE.Vector3();
   downed = false;
@@ -1286,6 +1288,9 @@ export class Player {
     }
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;
+    // The head turns toward a nearby threat instead of following the camera.
+    a.lookAt = this.aiming ? null : this.lookTarget;
+    if (a.lookAt) a.lookYaw = 0;
     a.roll = this.dodgeT;
     a.fall = this.downed ? Math.min(1, this.downedTime * 2.2) : 0;
     a.flinch = this.flinch;

@@ -5998,6 +5998,19 @@ export class Game implements GameContext {
   }
 
   /** Watch for falling out of the world, endless falls and wedging; remember safe ground (H4). */
+  private readonly glance = new THREE.Vector3();
+  /** The nearest living Yaksha within 16 m, for the player's head to turn toward (P1). */
+  private glanceAt(): THREE.Vector3 | null {
+    const p = this.player.pos;
+    let best = 16 * 16, hit: Yaksha | null = null;
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive) continue;
+      const d = e.pos.distanceToSquared(p);
+      if (d < best) { best = d; hit = e; }
+    }
+    return hit ? this.glance.set(hit.pos.x, hit.pos.y + 1.4 * hit.def.scale, hit.pos.z) : null;
+  }
+
   private guardStuck(dt: number): void {
     if (this.replay.playing || this.spectating || this.editor.active) return;
     // A cutscene that never ends (a missing callback) must not hold the game: three minutes is far beyond any scene.
@@ -6567,6 +6580,7 @@ export class Game implements GameContext {
     const titleBot = this.state === 'title' && this.attract.active;
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
+    this.player.lookTarget = this.glanceAt();
     if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating && !this.stealth.syncing) || titleBot);
     if (playing) this.guardStuck(dt);
     // Hidden ink seals (H10): placed for this land's opened levels, in the solo campaign.
@@ -6637,7 +6651,7 @@ export class Game implements GameContext {
       this.guard.system('festivalCrowd', () => this.festivalCrowd.update(dt, this.cam.camera.position));
       this.updateCrowdSound(dt);
       this.updateMilitia(dt);
-      this.guard.system('regulars', () => this.regulars.update(dt, this.cam.camera.position));
+      this.guard.system('regulars', () => this.regulars.update(dt, this.cam.camera.position, this.player.pos));
     }
     if (playing) {
       this.stealth.update(dt);
