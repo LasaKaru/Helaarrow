@@ -7,6 +7,25 @@
     <meta name="description" content="HELARROW — an ink-and-paper action archery game. Draw the line. Loose the arrow. Become the crow." />
     <title>HELARROW</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--
+      The boot screen's own styles, inline: the full stylesheet arrives with the game's scripts, which take a
+      few seconds on a first visit (and much longer the first time the dev server prepares its modules).
+      Without these the page shows a giant logo and plain serif text until then. src/ui/styles.css repeats
+      the same rules, so nothing moves when it loads.
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #efede6; color: #111; }
+      #app { position: fixed; inset: 0; }
+      .boot { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; text-align: center; background: #efede6; transition: opacity 0.7s ease; }
+      .boot.gone { opacity: 0; pointer-events: none; }
+      .boot .studio-presents { display: grid; justify-items: center; gap: 2px; margin-bottom: clamp(10px, 2vh, 22px); }
+      .boot .studio-logo { display: block; width: clamp(150px, 20vw, 280px); height: auto; user-select: none; }
+      .boot .studio-presents span { font-family: 'Permanent Marker', 'Comic Sans MS', system-ui, sans-serif; font-size: clamp(14px, 1.6vw, 20px); letter-spacing: 0.32em; text-transform: lowercase; opacity: 0.8; }
+      .boot-logo { font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif; font-size: clamp(48px, 10vw, 120px); letter-spacing: 0.06em; line-height: 1.1; }
+      .boot-sub { font-family: 'Permanent Marker', 'Comic Sans MS', system-ui, sans-serif; opacity: 0.7; animation: boot-breathe 1.6s ease-in-out infinite; }
+      @keyframes boot-breathe { 50% { opacity: 0.35; } }
+      @media (prefers-reduced-motion: reduce) { .boot-sub { animation: none; } }
+    </style>
   </head>
   <body>
     <div id="app">
