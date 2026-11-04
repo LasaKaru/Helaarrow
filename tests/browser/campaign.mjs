@@ -26,8 +26,10 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'],
 });
 let failed = 0;
-const fail = (msg) => { failed++; console.error('✗', msg); };
-const ok = (msg) => console.log('✓', msg);
+// Every check line also goes into the JSON report, for the QA dashboard (Q1).
+const lines = [];
+const fail = (msg) => { failed++; lines.push(`✗ ${msg}`); console.error('✗', msg); };
+const ok = (msg) => { lines.push(`✓ ${msg}`); console.log('✓', msg); };
 const t0 = Date.now();
 try {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
@@ -221,7 +223,7 @@ try {
 
   // Report.
   fs.mkdirSync(report, { recursive: true });
-  fs.writeFileSync(path.join(report, 'campaign.json'), JSON.stringify({ ...result, seconds: secs, errors }, null, 1));
+  fs.writeFileSync(path.join(report, 'campaign.json'), JSON.stringify({ ok: failed === 0, when: new Date().toISOString(), lines, ...result, seconds: secs, errors }, null, 1));
   const rows = L.map((l) => `| ${l.n} | ${l.id} | ${'★'.repeat(l.stars)} | ${l.checkpoints}/${l.steps} | ${(l.ms / 1000).toFixed(1)} s | ${(l.travelMs / 1000).toFixed(1)} s | ${l.heapMB} MB (${l.heapDeltaMB >= 0 ? '+' : ''}${l.heapDeltaMB}) | ${l.geometries} / ${l.textures} | ${l.milestone ? '🏅' : ''} |`);
   fs.writeFileSync(path.join(report, 'campaign.md'), [
     `# Campaign bot (${new Date().toISOString().slice(0, 16)})`, '',

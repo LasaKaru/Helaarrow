@@ -14,6 +14,8 @@ export const MAX_BATCH_BYTES = 48_000;
 export const ANALYTICS_EVENTS = [
   'session_start', 'session_end', 'zone_enter', 'mission_complete', 'chapter_complete', 'banner_reclaimed',
   'wave_reached', 'boss_defeated', 'player_down', 'level_up', 'achievement', 'mode_start', 'perf_sample', 'settings', 'ending',
+  // Q1: the last session ended without closing cleanly (sent at the next start, with where it was).
+  'crash',
 ] as const;
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
 

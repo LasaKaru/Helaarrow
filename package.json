@@ -25,7 +25,9 @@
     "steam:assets": "tsx scripts/steam-assets.mjs",
     "voice:script": "tsx scripts/voice.mjs script",
     "voice:check": "tsx scripts/voice.mjs check",
-    "voice:jobs": "tsx scripts/voice.mjs jobs"
+    "voice:jobs": "tsx scripts/voice.mjs jobs",
+    "dashboard": "tsx scripts/crash-dashboard.mjs",
+    "test:leak": "node tests/browser/leak.mjs"
   },
   "engines": {
     "node": ">=20"

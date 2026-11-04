@@ -1,6 +1,9 @@
-# Nightly QA (I4): the campaign bot plays all 45 levels, the story playthrough
-# runs, and the soak test plays for an hour watching memory, GPU objects and
-# frame time. Reports are attached to the run. Also runs by hand (Run workflow).
+# Nightly QA (I4, Q2): the campaign bot plays all 45 levels, the story
+# playthrough runs, the soak test plays for an hour watching memory, GPU
+# objects and frame time, and the memory-leak run repeats one cycle of
+# everything a player does and compares the cycles. A last job gathers the
+# three reports into one QA dashboard page (attached to the run, and shown
+# in its summary). Also runs by hand (Run workflow).
 name: Nightly QA
 
 on:
@@ -11,6 +14,9 @@ on:
       soak_minutes:
         description: Soak test length in minutes
         default: '60'
+      leak_cycles:
+        description: Memory-leak run cycles
+        default: '8'
 
 permissions:
   contents: read
@@ -73,3 +79,66 @@ jobs:
           name: soak-report
           path: test-results/soak.*
           retention-days: 7
+
+  leak:
+    name: Memory-leak run
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Repeat every activity and compare the cycles
+        run: npm run test:leak
+        env:
+          REPORT: test-results
+          LEAK_CYCLES: ${{ inputs.leak_cycles || '8' }}
+      - name: Report
+        if: always()
+        run: cat test-results/leak.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: leak-report
+          path: test-results/leak.*
+          retention-days: 7
+
+  dashboard:
+    name: QA dashboard
+    needs: [campaign, soak, leak]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: reports
+          merge-multiple: true
+      - name: Build the dashboard
+        run: npm run dashboard -- --qa reports --out reports/dashboard.html --title "HELARROW · Nightly QA"
+      - name: Summary
+        run: |
+          echo "## Nightly QA" >> "$GITHUB_STEP_SUMMARY"
+          for f in campaign soak leak; do
+            if [ -f "reports/$f.json" ]; then
+              node -e "const r=require('./reports/$f.json'); const bad=(r.lines || []).filter(l => l.startsWith('✗')).slice(0, 3); console.log('- ' + (r.ok ? '✓' : '✗') + ' **$f** — ' + (bad.length ? bad.join('; ') : 'all checks passed'))" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- ✗ **$f** — no report (the job did not finish)" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-dashboard
+          path: reports/dashboard.html
+          retention-days: 30

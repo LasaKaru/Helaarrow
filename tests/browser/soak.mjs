@@ -37,8 +37,10 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'],
 });
 let failed = 0;
-const fail = (msg) => { failed++; console.error('✗', msg); };
-const ok = (msg) => console.log('✓', msg);
+// Every check line also goes into the JSON report, for the QA dashboard (Q1).
+const lines = [];
+const fail = (msg) => { failed++; lines.push(`✗ ${msg}`); console.error('✗', msg); };
+const ok = (msg) => { lines.push(`✓ ${msg}`); console.log('✓', msg); };
 
 /** Least-squares slope (y per x). */
 function slope(points) {
@@ -241,7 +243,7 @@ try {
   ok(`${activities.length} activities in ${minutes} min: ${Object.entries(activities.reduce((m, a) => ({ ...m, [a.what]: (m[a.what] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ×${v}`).join(', ')}`);
 
   fs.mkdirSync(report, { recursive: true });
-  fs.writeFileSync(path.join(report, 'soak.json'), JSON.stringify({ minutes, growth, samples, activities, errors }, null, 1));
+  fs.writeFileSync(path.join(report, 'soak.json'), JSON.stringify({ ok: failed === 0, when: new Date().toISOString(), lines, minutes, growth, samples, activities, errors }, null, 1));
   fs.writeFileSync(path.join(report, 'soak.md'), [
     `# Soak test (${new Date().toISOString().slice(0, 16)}, ${minutes} min)`, '',
     `Heap growth ${growth.toFixed(2)} MB/min · frame p95 ${p95a} → ${p95b} ms · ${errors.length} page errors · ${activities.length} activities`, '',
