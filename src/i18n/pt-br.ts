@@ -1303,4 +1303,13 @@ export const PT_BR: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Tiros especiais: ricochetes, pregadas, tiros divididos no ar, tiros longos, tiros no vento e espetos, cada um com bronze, prata e ouro — além de uma sequência de Foco e um medidor de vento',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Escolhas mudam o mundo: três novas decisões, cidades que prosperam ou sofrem, quem sobrevive e cinco finais',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Seis contos escritos à mão nas cidades secretas, cada um com seus personagens, uma reviravolta e uma escolha no final',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Um novo visual e uma nova sensação',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Heróis e Yakshas se movem com movimento real gravado: andar, correr, passos laterais, reações a golpes e mortes, com pés que se ajustam às encostas e cabeças que se viram para você',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Cada golpe acerta mais forte: cada arma tem seu próprio congelamento, tranco de câmera e vibração do controle, os Yakshas morrem de várias formas e as flechas tremem onde acertam',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'Cada terra tem sua própria cor, a névoa se acumula nos vales e a água brilha ao sol',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'De perto, o chão tem musgo, rachaduras e manchas de tinta, as construções exibem musgo e sujeira, e a grama cresce mais densa ao seu redor',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Passos, aterrissagens, impactos e cantos de pássaros gravados sob os sons do próprio jogo',
+  'Character motion': 'Movimento dos personagens',
+  'Recorded sounds': 'Sons gravados',
 };

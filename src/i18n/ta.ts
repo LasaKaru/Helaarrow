@@ -1303,4 +1303,13 @@ export const TA: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'திறமை அம்புகள்: தெறிப்பு, ஆணியடிப்பு, காற்றில் பிளவு அம்பு, தொலை அம்பு, காற்று அம்பு, ஒரே அம்பில் இருவர் — ஒவ்வொன்றுக்கும் வெண்கலம், வெள்ளி, தங்கம்; தலையடிகளுக்குக் கவனத் தொடரும் காற்றுமானியும்',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'தேர்வுகள் உலகை மாற்றுகின்றன: மூன்று புதிய முடிவுகள், செழிக்கும் அல்லது தவிக்கும் நகரங்கள், யார் பிழைக்கிறார்கள், ஐந்து முடிவுகள்',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'ரகசிய நகரங்களில் கையால் எழுதப்பட்ட ஆறு கதைகள், ஒவ்வொன்றுக்கும் தனி மனிதர்கள், ஒரு திருப்பம், இறுதியில் ஒரு தேர்வு',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'புதிய தோற்றமும் உணர்வும்',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'நாயகர்களும் யக்ஷர்களும் உண்மையாகப் பதிவுசெய்த அசைவுகளில் நகர்கின்றனர்: நடை, ஓட்டம், பக்கவாட்டு அடிகள், அடிபடும் எதிர்வினைகள், மரணங்கள் — சரிவுகளில் கால்கள் பதிகின்றன, தலைகள் உங்கள் பக்கம் திரும்புகின்றன',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'ஒவ்வொரு அடியும் வலுவாக இறங்குகிறது: ஒவ்வொரு ஆயுதத்துக்கும் தனி உறைவு, கேமரா உதறல், கட்டுப்படுத்தி அதிர்வு உண்டு; யக்ஷர்கள் பல விதமாக மடிகின்றனர்; அம்புகள் தைத்த இடத்தில் நடுங்குகின்றன',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'ஒவ்வொரு நிலத்துக்கும் தனி நிறம்; பள்ளத்தாக்குகளில் மூடுபனி சேர்கிறது; நீர் வெயிலில் மின்னுகிறது',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'அருகில் பார்த்தால் தரையில் பாசி, விரிசல்கள், மைக்கறைகள்; கட்டடங்களில் பாசியும் அழுக்கும்; உங்களைச் சுற்றி புல் அடர்த்தியாக வளர்கிறது',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'விளையாட்டின் சொந்த ஒலிகளுக்கு அடியில் பதிவுசெய்த காலடிகள், தரையிறக்கங்கள், மோதல்கள், பறவைப் பாடல்கள்',
+  'Character motion': 'கதாபாத்திர அசைவு',
+  'Recorded sounds': 'பதிவுசெய்த ஒலிகள்',
 };

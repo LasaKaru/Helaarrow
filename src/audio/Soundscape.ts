@@ -23,7 +23,7 @@ export interface MotionState {
  * swim strokes, splashes and the hush under the water.
  */
 export class Soundscape {
-  private mix: AmbienceMix | null = null;
+  mix: AmbienceMix | null = null;
   private zone = 0;
   private readonly cicada: { gain: GainNode; pulse: OscillatorNode };
   private readonly lake: GainNode;

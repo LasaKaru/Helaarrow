@@ -1303,4 +1303,13 @@ export const ZH_TW: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': '技巧射擊：跳彈、釘住、空中分裂射擊、遠射、頂風射擊和串刺，各有銅、銀、金三檔——還有爆頭的專注連擊和風向表',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': '抉擇改變世界：三個新決定、興盛或衰落的城市、誰能活下來，以及五種結局',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': '秘密城市中的六個手寫傳說，各有人物、轉折和最後的抉擇',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': '全新的畫面與手感',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': '英雄與夜叉採用真實錄製的動作：行走、奔跑、橫移、受擊反應與倒地，雙腳貼合斜坡，頭部會轉向你',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': '每一擊都更有分量：每種武器都有自己的頓幀、鏡頭震動與手把震動，夜叉的死法各不相同，箭矢射中後還會顫動',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': '每片土地都有自己的色調，霧氣聚在山谷裡，水面在陽光下閃爍',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': '近看時，地面上有苔蘚、裂縫和墨跡，建築上長著苔蘚、留著污漬，你身邊的草也更加茂密',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': '在遊戲原有音效之下，加入真實錄製的腳步聲、落地聲、撞擊聲和鳥鳴',
+  'Character motion': '角色動作',
+  'Recorded sounds': '錄製音效',
 };

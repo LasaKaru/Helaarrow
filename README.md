@@ -281,6 +281,13 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
   - **Choices:** they change which cities thrive, who survives and which of five endings you get.
   - **Tales:** six hand-written stories in the secret cities.
   - See [docs/DEPTH.md](docs/DEPTH.md).
+- **Look and feel (0.12):**
+  - **Recorded motion:** heroes and Yakshas move on clips baked from CC0 hand-animated characters (walk, run, strafe, hit, death), retargeted onto the game's own rig so every custom body keeps its shape. Feet settle on slopes and heads turn toward threats and the player.
+  - **Combat feel:** every weapon has its own hit freeze, camera kick and rumble pattern. Yakshas die in five ways, and stuck arrows quiver.
+  - **Lighting:** a colour grade for each land, valley fog, sun glitter on water and soft shadowing from medium quality up.
+  - **Close-up detail:** moss, cracks and ink stains on the ground, moss (or snow) and grime on buildings, and denser grass around the player.
+  - **Recorded sounds:** CC0 footsteps, landings, impacts and birdsong under the synthesised sounds, with drop-in slots for more.
+  - See [docs/LOOK-AND-FEEL.md](docs/LOOK-AND-FEEL.md).
 - **Sounds of every land:** each land has its own ambience. Koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the Southern Shore, a howling wind in the Himalaya and paper rustling in the Margin, changing with night, rain, winter, caves and nearby water. Footsteps change with the ground. Swimming, diving, gliding and landings have their own sounds, and the world is muffled under water. Pausing, going down ("wasted"), getting back up ("reborn") and reaching checkpoints each have a sound, and the exploring music is calmer, with a soft hall reverb. See [docs/SOUND.md](docs/SOUND.md).
 - **Voice:** Yakshas shout when they spot, lose, attack or hunt you ("Halt, you wretched worm!", "Hey, you!", "Stop right there!"), townsfolk greet, panic and thank you, and allies cheer. Lines are spoken with the browser's speech voices (British English when available), pitched per character, and always shown as speech bubbles. Volume and an on/off switch are in Settings › Audio.
 - **Heroes:** fifteen heroes with perks, deep wardrobe customisation, XP and levels, and skill trees with points to spend. The newest come from the secret cities: Edmund the Ravensmoor Longbowman, Leela the Galle Navigator, Ada the Kingsbridge Detective (sentries notice her 30% slower), Isla MacRae of Dunmarrow, Tomoe of Kyōhana and Seo-yeon of Hanyang. City allies you recruit fight beside you in solo play.
@@ -521,6 +528,7 @@ Every binding can be remapped in **Controls**, and gamepad prompts follow the co
 | Balance pass: repeats pay less each day, arena foes are worth a fraction, sigils once a day | ✅ |
 | Voice acting pipeline: line ids, per-language and per-actor scripts, take checks, recorded clips with synth fallback | ✅ |
 | Depth of play (D1–D5): squad tactics per family, Warden set pieces, trick shots and Focus, consequences and five endings, six tales | ✅ |
+| Look and feel (P1–P5): authored motion clips, head look-at and foot slope, per-weapon hit feel and varied deaths, land grades and valley fog, ground decals and weathering, recorded CC0 sounds | ✅ |
 | Soundscape (A1): land ambience, surface footsteps, swim/dive/flight sounds, pause / down / reborn / checkpoint sounds, calmer music with reverb | ✅ |
 | Neural voices (V1): narrated intro, every cutscene, briefing, recap and duel line voiced (Kokoro-82M, offline), shots wait for voice, music ducking | ✅ |
 | Better first hour: open-world systems open with the story, each with a field-guide card | ✅ |

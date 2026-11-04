@@ -1182,7 +1182,10 @@ export class Menu {
         line('Published by', STUDIO),
         line('Made in', 'Sri Lanka'),
         line('Built with', 'Three.js, TypeScript, Vite and Electron'),
-        line('Fonts', 'Bangers, Permanent Marker and Noto Sans')),
+        line('Fonts', 'Bangers, Permanent Marker and Noto Sans'),
+        line('Character motion', 'Quaternius (CC0)'),
+        line('Recorded sounds', 'Kenney (CC0)'),
+        line('Voices', 'Kokoro-82M')),
       h('p', { class: 'small', text: 'Thank you for playing. Ayubowan!' }),
       h('p', { class: 'small', text: `© ${new Date().getFullYear()} ${STUDIO}. All rights reserved.` }),
       h('div', { class: 'stack row-end' }, this.back('title')));

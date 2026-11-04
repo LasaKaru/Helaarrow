@@ -1303,4 +1303,13 @@ export const TH: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'ลูกยิงพิเศษ: กระดอน ตรึงติด ลูกแยกสายกลางอากาศ ยิงไกล ยิงฝ่าลม และเสียบทะลุ แต่ละแบบมีทองแดง เงิน ทอง — พร้อมสมาธิต่อเนื่องสำหรับการยิงหัวและมาตรวัดลม',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'ทางเลือกเปลี่ยนโลก: สามการตัดสินใจใหม่ เมืองที่รุ่งเรืองหรือลำบาก ใครรอดชีวิต และห้าตอนจบ',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'นิทานเขียนมือหกเรื่องในเมืองลับ แต่ละเรื่องมีตัวละคร จุดหักมุม และทางเลือกตอนจบ',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'รูปลักษณ์และสัมผัสใหม่',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'ฮีโร่และยักษ์เคลื่อนไหวด้วยท่าทางที่บันทึกจากของจริง: เดิน วิ่ง ก้าวข้าง ปฏิกิริยาเมื่อโดนโจมตี และการล้มตาย เท้าวางรับกับทางลาด และหันศีรษะมาทางคุณ',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'ทุกการโจมตีหนักแน่นขึ้น: อาวุธแต่ละชนิดมีจังหวะหยุดภาพ การกระตุกกล้อง และการสั่นของจอยเป็นของตัวเอง ยักษ์ตายได้หลายแบบ และลูกธนูสั่นไหวตรงที่ปักลงไป',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'ดินแดนแต่ละแห่งมีโทนสีของตัวเอง หมอกลอยต่ำในหุบเขา และผืนน้ำระยิบระยับต้องแสงแดด',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'เมื่อมองใกล้ พื้นมีตะไคร่ รอยแตก และรอยหมึก อาคารมีตะไคร่และคราบสกปรก และหญ้ารอบตัวคุณขึ้นหนาแน่นกว่าเดิม',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'เสียงฝีเท้า การลงพื้น แรงกระแทก และเสียงนกที่บันทึกจริง ผสานใต้เสียงของเกม',
+  'Character motion': 'การเคลื่อนไหวของตัวละคร',
+  'Recorded sounds': 'เสียงที่บันทึก',
 };

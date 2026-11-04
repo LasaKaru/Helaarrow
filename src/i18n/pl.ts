@@ -1303,4 +1303,13 @@ export const PL: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Strzały popisowe: rykoszety, przybicia, rozszczepione strzały w powietrzu, dalekie strzały, strzały pod wiatr i nadziania, każde z brązem, srebrem i złotem — do tego seria Skupienia i wskaźnik wiatru',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Wybory zmieniają świat: trzy nowe decyzje, miasta, które kwitną lub podupadają, kto przeżyje, i pięć zakończeń',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Sześć ręcznie napisanych opowieści w tajemnych miastach, każda z własnymi postaciami, zwrotem akcji i wyborem na końcu',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Nowy wygląd i nowe wrażenia',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Bohaterowie i Yakshe poruszają się według prawdziwie nagranego ruchu: chód, bieg, kroki w bok, reakcje na trafienia i śmierć, ze stopami, które układają się na zboczach, i głowami, które obracają się w twoją stronę',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Każde trafienie uderza mocniej: każda broń ma własne zamrożenie, szarpnięcie kamery i wibracje kontrolera, Yakshe giną na wiele sposobów, a strzały drżą tam, gdzie się wbiją',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'Każda kraina ma własne barwy, mgła zbiera się w dolinach, a woda lśni w słońcu',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'Z bliska ziemia ma mech, pęknięcia i plamy tuszu, budynki pokrywa mech i brud, a trawa rośnie gęściej wokół ciebie',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Nagrane kroki, lądowania, uderzenia i śpiew ptaków pod własnymi dźwiękami gry',
+  'Character motion': 'Ruch postaci',
+  'Recorded sounds': 'Nagrane dźwięki',
 };

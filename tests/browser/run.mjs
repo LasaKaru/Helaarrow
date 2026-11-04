@@ -11,6 +11,7 @@
  *  10. Trick shots: a ricochet off a wall and a Yakka pinned to the wall behind it.
  *  11. Tales: clear places for every tale, and one played to its ending.
  *  12. Authored clips: heroes and Yakshas move on baked clips, heads turn, the dead fall on a clip.
+ *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -231,10 +232,14 @@ try {
   await sp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
   await sp.goto('http://localhost:5199/?syncload&nointro');
   await sp.waitForFunction(() => window.helarrow !== undefined);
-  const sres = await sp.evaluate(() => {
+  const sres = await sp.evaluate(async () => {
     const g = window.helarrow;
     g.renderer.setAnimationLoop(null);
     g.audio.init();
+    // The recorded layer (P5) decodes and plays.
+    await g.audio.samples.load();
+    const counts = g.audio.samples.counts();
+    const played = g.audio.samples.play('step', { gain: 0.1 });
     const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
     g.startGame('campaign', 14);
     for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
@@ -250,10 +255,12 @@ try {
     const downed = g.audio.muffleState.downed;
     g.player.downed = false;
     step(2);
-    return { surf: mix?.surf ?? 0, surface, pausedTarget, downed, reborn: !g.audio.muffleState.downed, muffle: muffle() };
+    return { surf: mix?.surf ?? 0, surface, pausedTarget, downed, reborn: !g.audio.muffleState.downed, muffle: muffle(), counts, played, birdLoop: g.audio.birdLoop };
   });
   if (sres.surf > 0 && sres.surface && sres.pausedTarget && sres.downed && sres.reborn && !serr.length) ok(`soundscape: the Southern Shore's surf (${sres.surf.toFixed(2)}), ${sres.surface} underfoot, paused / down / reborn muffling`);
   else fail(`soundscape: ${JSON.stringify(sres)} ${serr.slice(0, 3).join(' | ')}`);
+  if (sres.counts.step === 8 && sres.counts.impact === 1 && sres.counts.birds === 1 && sres.played && sres.birdLoop) ok(`recorded sounds: ${Object.entries(sres.counts).filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(', ')} decoded; steps play, birdsong loops by day`);
+  else fail(`recorded sounds: ${JSON.stringify(sres)}`);
   await sp.close();
 
   // 8. Squad tactics (D1): a Yaksha warband spreads round the player instead of queueing in front.
@@ -292,7 +299,7 @@ try {
     const hero = g.player.model.rig.clipWeight;
     // A banished Yaksha falls on a death clip (or the old topple, for a third of them).
     // Deaths vary (P2): authored clips, crumples and topples; a headshot snaps the head back.
-    squad.forEach((e, i) => { if (e.alive) g.damageEnemy(e.id, Math.ceil(e.hp) + 1, 0, i === 0, new p.constructor(0, 0, 1)); });
+    squad.filter((e) => e.alive).forEach((e, i) => g.damageEnemy(e.id, Math.ceil(e.hp) + 1, 0, i === 0, new p.constructor(0, 0, 1)));
     step(20);
     const deaths = squad.filter((e) => e.model.rig.clipState === 'death').length;
     const kinds = [...new Set(squad.map((e) => e.deathKind))].sort();

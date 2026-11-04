@@ -118,6 +118,7 @@ import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
 import { hitFeel, rumbleSchedule, type RumblePattern } from '../../shared/feel';
+import { NEUTRAL, gradeFor, mixGrade, valleyStrength, valleyTop, type Grade } from '../../shared/grade';
 import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swing, type WeaponDef, type WeaponId } from '../../shared/weapons';
 import { MAX_EVENT_DMG } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from './context';
@@ -145,7 +146,8 @@ import { StreamMode } from './StreamMode';
 import { native, type SteamJoin } from '../platform/Native';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
-import { GROUND_DETAIL } from '../../shared/ground';
+import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
+import { weathering } from '../render/Materials';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -6487,6 +6489,7 @@ export class Game implements GameContext {
     }
     this.time += dt;
     this.flash = Math.max(0, this.flash - realDt * 3);
+    this.updateGrade(realDt);
 
     // Day / night cycle (README §8.3).
     const night = this.settings.dayCycle && this.state !== 'title'
@@ -7500,6 +7503,55 @@ export class Game implements GameContext {
     if (this.lastStep.size > 200) this.lastStep.clear();
   }
 
+  // --- Per-land grade and valley fog (P3) ---------------------------------------------------
+  private grade: Grade = NEUTRAL;
+  private gradeZone = -1;
+  private valleyT = 0;
+  private valleyAt = -1e4;
+  private readonly valleyCol = new THREE.Color();
+
+  private applyGrade(u: Record<string, THREE.IUniform>, wx: { dust: number; mist: number }, sunY: number, inside: boolean): void {
+    if (!u.uGrade) return;
+    const gr = this.grade;
+    // Softer at night, under the ink's own colour changes, and in the title's painted backdrop.
+    u.uGrade.value = this.settings.lightFx ? 1 - this.palette.night * 0.5 : 0;
+    u.uGradeLift.value.set(gr.lift[0], gr.lift[1], gr.lift[2]);
+    u.uGradeGain.value.set(gr.gain[0], gr.gain[1], gr.gain[2]);
+    u.uGradeContrast.value = gr.contrast;
+    u.uGradeSat.value = gr.saturation;
+    u.uValleyTop.value = this.valleyAt;
+    u.uValley.value = this.settings.lightFx ? valleyStrength(gr.valley, sunY, wx.dust, inside) * (1 - wx.mist * 0.6) : 0;
+    this.valleyCol.copy(this.palette.current.colors.fog).lerp(this.fxPaper.setRGB(gr.valleyTint[0], gr.valleyTint[1], gr.valleyTint[2]), 0.6);
+    u.uValleyColor.value.copy(this.valleyCol);
+    // Moss (or snow) and grime on this land's buildings (P4); none on low quality.
+    const wt = WEATHERING[this.zone.id] ?? WEATHERING[0];
+    const on = this.settings.quality !== 'low' ? 1 : 0;
+    weathering.moss.value = wt.moss * on;
+    weathering.grime.value = wt.grime * on;
+    weathering.mossColor.value.set(wt.snow ? 0xf4f6f8 : 0x4f6b32);
+  }
+
+  private valleyTarget = 0;
+
+  /** Ease into a new land's look, and re-survey where valley fog lies (every 2 s). */
+  private updateGrade(dt: number): void {
+    if (this.gradeZone !== this.zone.id) {
+      this.gradeZone = this.zone.id;
+      this.valleyT = 0;
+      this.valleyAt = -1e4;
+    }
+    this.grade = mixGrade(this.grade, gradeFor(this.zone.id), 1 - Math.exp(-dt * 1.5));
+    this.valleyT -= dt;
+    if (this.valleyT <= 0) {
+      this.valleyT = 2;
+      const p = this.player.pos, hs: number[] = [];
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) hs.push(this.world.heightAt(p.x + i * 45, p.z + j * 45));
+      this.valleyTarget = valleyTop(hs);
+      if (this.valleyAt < -1e3) this.valleyAt = this.valleyTarget;
+    }
+    this.valleyAt = damp(this.valleyAt, this.valleyTarget, 0.5, dt);
+  }
+  private readonly fxPaper = new THREE.Color();
   private readonly fxSun = new THREE.Vector3();
   private readonly fxGold = new THREE.Color(0xffe0a3);
   private readonly fxFwd = new THREE.Vector3();
@@ -7542,6 +7594,7 @@ export class Game implements GameContext {
     }
     u.uReflect.value = fx.reflect;
     u.uReflectSteps.value = fx.reflectSteps;
+    this.applyGrade(u, wx, sunDir.y, inside);
     // Depth of field: cutscenes only, focused on what the shot looks at.
     const dofOn = fx.dof && this.cutscene.active ? 1 : 0;
     u.uDof.value = damp(u.uDof.value, dofOn, 4, 1 / 60);

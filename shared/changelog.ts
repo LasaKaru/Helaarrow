@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.12.0',
+    date: '2026-11-04',
+    title: 'A new look and feel',
+    items: [
+      'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you',
+      'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike',
+      'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun',
+      'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you',
+      'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds',
+    ],
+  },
+  {
     version: '0.11.0',
     date: '2026-11-02',
     title: 'Deeper fights, sharper archery, choices that matter',

@@ -482,6 +482,8 @@ export class EnemyManager {
   }
 
   private kill(e: Yaksha, by: string): void {
+    // Kills that skip a blow (takedowns, reactions, hazards) still vary how the body goes down (P2).
+    e.deathKind ??= deathStyle({ head: false, power: 0.3, seed: (e.id * 0.618034) % 1, pinned: e.pinned });
     if (Math.random() < 0.3) this.voiceOf(e, 'death', 1);
     if ((e.maskDef?.trait === 'deathburst' || (EnemyManager.curse.volatile && e.kind !== EnemyKind.Warden)) && this.ctx.isAuthority) {
       this.hazards.add('bwave', e.pos, 10, true);

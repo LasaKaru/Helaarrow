@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ElephantModel } from './ElephantModel';
-import { toonUnique, flat } from '../render/Materials';
+import { flat, toonUniqueClean } from '../render/Materials';
 import { PET_OUTFITS, type PetId, type PetOutfit } from '../../shared/pets';
 
 export type PetPose = 'stand' | 'walk' | 'run' | 'sit' | 'alert' | 'happy';
@@ -148,7 +148,7 @@ export class PetModel {
   }
 
   private mat(c: number, side: THREE.Side = THREE.FrontSide): THREE.Material {
-    const m = toonUnique(c, { side });
+    const m = toonUniqueClean(c, { side });
     this.mats.push(m);
     return m;
   }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HorseModel } from '../characters/HorseModel';
 import { OxModel } from '../characters/OxModel';
-import { toonUnique } from '../render/Materials';
+import { toonUniqueClean } from '../render/Materials';
 import { mergeStatic } from '../render/merge';
 import { Figures, lowerShape } from './Figures';
 import { FLEE_RADIUS, civilianLook, outFraction, rng } from '../../shared/civilians';
@@ -149,7 +149,7 @@ export class Traffic {
     const strap = (z: number): THREE.BufferGeometry => new THREE.CylinderGeometry(0.01, 0.01, 0.35, 3).translate(0.2, 1.3, z);
     const geo = mergeGeometries([pole, basket(0.72), basket(-0.72), strap(0.72), strap(-0.72)], false);
     [pole, basket(0), strap(0)].forEach((g) => g.dispose());
-    const pingos = new THREE.InstancedMesh(geo, this.mat(toonUnique(0xa8844e)), n);
+    const pingos = new THREE.InstancedMesh(geo, this.mat(toonUniqueClean(0xa8844e)), n);
     pingos.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     pingos.frustumCulled = false;
     for (let i = 0; i < n; i++) pingos.setMatrixAt(i, _zero);
@@ -180,10 +180,10 @@ export class Traffic {
     const rig: Rig = { group, horses: [], ox: null, wheels: [], yaws: [] };
     this.group.add(group);
     const coats = [0x6a4024, 0x8a6a4a, 0x2a1a12, 0xd8d0c0, 0x5a3a2a];
-    const bales = [0xc8a070, 0x8a3a2a, 0x2a5aa8, 0xe8c02a].map((c) => this.mat(toonUnique(c)));
+    const bales = [0xc8a070, 0x8a3a2a, 0x2a5aa8, 0xe8c02a].map((c) => this.mat(toonUniqueClean(c)));
     if (kind === 'cart') {
       // A bullock cart: plank bed, big spoked wheels, a curved thatch hood, shafts to the yoke.
-      const wood = this.mat(toonUnique(0x7a5634)), dark = this.mat(toonUnique(0x4a3220)), thatch = this.mat(toonUnique(i % 2 ? 0xb89a5a : 0x9a7e46));
+      const wood = this.mat(toonUniqueClean(0x7a5634)), dark = this.mat(toonUniqueClean(0x4a3220)), thatch = this.mat(toonUniqueClean(i % 2 ? 0xb89a5a : 0x9a7e46));
       this.box(group, wood, 0, 0.95, 0, 1.3, 0.12, 2.3);
       for (const sx of [-1, 1]) this.box(group, dark, sx * 0.62, 1.15, 0, 0.06, 0.3, 2.3);
       this.box(group, dark, 0, 1.15, -1.12, 1.3, 0.3, 0.06);

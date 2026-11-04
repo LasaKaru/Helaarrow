@@ -1303,4 +1303,13 @@ export const TR: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Hüner atışları: sekmeler, çivilemeler, havada bölünen atışlar, uzak atışlar, rüzgâr atışları ve şişler; her biri bronz, gümüş ve altınla — ayrıca kafa atışları için Odak serisi ve rüzgâr göstergesi',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Seçimler dünyayı değiştiriyor: üç yeni karar, gelişen ya da zorlanan şehirler, kimin hayatta kaldığı ve beş son',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Gizli şehirlerde elle yazılmış altı hikâye; her birinin kendi insanları, bir sürprizi ve sonunda bir seçimi var',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Yeni bir görünüm ve his',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Kahramanlar ve Yakshalar gerçek kaydedilmiş hareketlerle hareket ediyor: yürüyüş, koşu, yan adımlar, darbe tepkileri ve ölümler; ayaklar yokuşlara oturuyor, başlar sana dönüyor',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Her vuruş daha sert iniyor: her silahın kendi donma anı, kamera sarsıntısı ve kumanda titreşimi var, Yakshalar pek çok şekilde ölüyor ve oklar saplandıkları yerde titriyor',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'Her diyarın kendi rengi var, vadilerde sis toplanıyor ve su güneşte parıldıyor',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'Yakından bakınca zeminde yosun, çatlaklar ve mürekkep lekeleri var, binalarda yosun ve kir birikmiş, çimen etrafında daha gür büyüyor',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Oyunun kendi seslerinin altında kaydedilmiş ayak sesleri, inişler, darbeler ve kuş cıvıltıları',
+  'Character motion': 'Karakter hareketi',
+  'Recorded sounds': 'Kaydedilmiş sesler',
 };

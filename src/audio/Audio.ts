@@ -11,6 +11,8 @@ import { MusicDirector } from './Music';
 import { Soundscape, type MotionState } from './Soundscape';
 import { STEPS, muffleFor, type AmbienceState, type Surface } from '../../shared/soundscape';
 import { landSound } from '../../shared/soundscape';
+import { stepLayer } from '../../shared/samples';
+import { Samples } from './Samples';
 import { pickCue, type MusicState, type Stinger } from '../../shared/music';
 import type { CityStyle } from '../../shared/terrain';
 
@@ -29,6 +31,10 @@ export class GameAudio {
   /** Ambient calls: dry to the effects bus, and a little into the hall. */
   private air!: GainNode;
   soundscape: Soundscape | null = null;
+  /** Recorded CC0 layer under the synthesis (P5). */
+  samples: Samples | null = null;
+  private birdBed: GainNode | null = null;
+  private birdLoop = false;
   /** What the ground under the player sounds like. */
   private surface: Surface = 'grass';
   private env: Omit<AmbienceState, 'rain' | 'city'> = { zone: 0, night: 0, water: 0, season: null, cave: false, underwater: false };
@@ -126,6 +132,11 @@ export class GameAudio {
     this.soundscape = new Soundscape(ctx, this.sfx, this.air, this.noiseBuf);
     this.soundscape.setZone(this.zone);
     this.soundscape.onCaption = (text) => this.onCue?.(text);
+    this.samples = new Samples(ctx, this.sfx);
+    this.birdBed = ctx.createGain();
+    this.birdBed.gain.value = 0;
+    this.birdBed.connect(this.sfx);
+    void this.samples.load();
 
     this.music_ = new MusicDirector(ctx, this.music, this.noiseBuf);
     this.music_.setZone(this.zone);
@@ -297,18 +308,23 @@ export class GameAudio {
   }
 
   release(power: number, perfect: boolean): void {
+    this.samples?.play('bow', { gain: 0.4 + power * 0.5, rate: 0.95 + Math.random() * 0.1 });
     this.tone(110 + power * 40, 0.25, 0.35, 'triangle', 55);
     this.noise(0.25, 1800, 1.2, 0.25 * power, 'bandpass', 600);
     if (perfect) this.tone(880, 0.3, 0.12, 'sine', 1760);
   }
 
   hit(head: boolean): void {
+    // The recorded weight under the synthesised crack (P5).
+    if (!this.samples?.play('arrowHit', { gain: 0.5, rate: 0.95 + Math.random() * 0.1 })) this.samples?.play('impact', { gain: head ? 0.32 : 0.42, rate: (head ? 1.45 : 1.2) + Math.random() * 0.15, cutoff: 1800 });
     this.noise(0.12, 900, 0.8, 0.5, 'lowpass', 200);
     this.tone(head ? 520 : 180, 0.12, 0.3, 'square', head ? 260 : 90);
     if (head) this.tone(1400, 0.15, 0.1, 'sine', 2100, 0.03);
   }
 
   thud(): void {
+    // An arrow striking the world: a short wooden knock (P5).
+    this.samples?.play('wood', { gain: 0.16, rate: 1.5 + Math.random() * 0.3, cutoff: 3500 });
     this.noise(0.1, 600, 1, 0.25, 'lowpass', 150);
   }
 
@@ -360,11 +376,13 @@ export class GameAudio {
   }
 
   swing(): void {
+    this.samples?.play('whoosh', { gain: 0.45, rate: 0.9 + Math.random() * 0.2 });
     this.noise(0.3, 400, 1.5, 0.3, 'bandpass', 1500);
   }
 
   slam(): void {
     this.onCue?.('[Ground slam]');
+    this.samples?.play('impact', { gain: 0.7, rate: 0.72, cutoff: 1400 });
     this.noise(0.5, 300, 0.7, 0.8, 'lowpass', 60);
     this.tone(55, 0.4, 0.5, 'sine', 30);
   }
@@ -396,6 +414,9 @@ export class GameAudio {
   /** A footstep on whatever is underfoot (A1); `loud` > 1 when sprinting. */
   footstep(loud = 1): void {
     const st = STEPS[this.surface];
+    // A recorded step under the synthesised one: its weight, shaped to the ground (P5).
+    const rec = stepLayer(this.surface);
+    this.samples?.play('step', { gain: rec.gain * 0.5 * loud, rate: rec.rate * (0.94 + Math.random() * 0.12), cutoff: rec.cutoff });
     this.noise(st.dur, st.freq, st.q, st.gain * loud, st.filter, st.freq * 0.6);
     if (st.thump) this.tone(st.thump * (0.85 + Math.random() * 0.3), 0.05, 0.025 * loud, 'triangle');
     // Crunch: snow, gravel, sand and leaves crackle under the weight.
@@ -430,6 +451,8 @@ export class GameAudio {
       return;
     }
     const st = STEPS[this.surface];
+    this.samples?.play('land', { gain: 0.25 + 0.5 * k, rate: 0.85 - k * 0.15, cutoff: 2500 });
+    if (k > 0.55) this.samples?.play('impact', { gain: (k - 0.5) * 0.6, rate: 0.7, cutoff: 900 });
     this.noise(0.12 + k * 0.15, st.freq * 0.5, 0.7, 0.05 + 0.12 * k, 'lowpass', 200);
     this.tone(70 + (1 - k) * 40, 0.12 + k * 0.1, 0.06 + 0.12 * k, 'sine', 45);
     for (let i = 0; i < st.grains; i++) this.noise(0.03, st.freq * (1 + Math.random()), 2, st.gain * 0.6, 'bandpass');
@@ -915,6 +938,13 @@ export class GameAudio {
     this.cheerGain.gain.setTargetAtTime(this.cheer * 0.12, ctx.currentTime, this.cheer > 0.05 ? 0.25 : 0.9);
     // The land's own ambience: birds, insects, frogs, water, surf (A1).
     this.soundscape?.update(dt, { ...this.env, rain: this.rain, city: this.city });
+    // Recorded birdsong under the synthesised calls, by day in the open (P5).
+    if (this.birdBed && this.samples) {
+      if (!this.birdLoop) this.birdLoop = this.samples.loop('birds', this.birdBed);
+      const birds = this.soundscape?.mix?.birds ?? 0;
+      const day = (this.env.night ?? 0) < 0.5 ? 1 : 0;
+      this.birdBed.gain.setTargetAtTime(birds * day * 0.5, ctx.currentTime, 2);
+    }
     this.music_?.update(dt);
   }
 }

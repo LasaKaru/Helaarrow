@@ -1303,4 +1303,13 @@ export const RU: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Трюковые выстрелы: рикошеты, пригвождение, расщеплённые выстрелы в прыжке, дальние выстрелы, выстрелы по ветру и нанизывание, у каждого бронза, серебро и золото — а ещё серия Сосредоточенности и указатель ветра',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Выборы меняют мир: три новых решения, города, которые процветают или бедствуют, кто выживет, и пять концовок',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Шесть написанных вручную преданий в тайных городах, у каждого свои герои, поворот и выбор в конце',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Новый облик и новые ощущения',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Герои и якши двигаются по-настоящему записанной анимации: ходьба, бег, шаги вбок, реакции на удары и смерти; ноги встают на склоны, а головы поворачиваются к вам',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Каждый удар ощущается сильнее: у каждого оружия своя заморозка кадра, толчок камеры и вибрация геймпада, якши погибают по-разному, а стрелы дрожат там, куда вонзились',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'У каждой земли свой цвет, в долинах собирается туман, а вода сверкает на солнце',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'Вблизи на земле видны мох, трещины и чернильные пятна, на зданиях — мох и грязь, а трава вокруг вас растёт гуще',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Записанные шаги, приземления, удары и пение птиц под собственными звуками игры',
+  'Character motion': 'Анимация персонажей',
+  'Recorded sounds': 'Записанные звуки',
 };

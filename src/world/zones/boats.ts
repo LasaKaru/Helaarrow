@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight, JOSEON, YAMATO, ANGKOR } from '../../../shared/terrain';
-import { toonUnique } from '../../render/Materials';
+import { toonUniqueClean } from '../../render/Materials';
 import { GeoBatch } from '../GeoBatch';
 import { TAU } from '../../core/math';
 import type { ZoneKit } from './kit';
@@ -38,8 +38,8 @@ export function buildHanFerry(k: ZoneKit): void {
   const level = JOSEON.riverLevel;
   const cx = JOSEON.riverX + JOSEON.riverAmp * Math.sin(z * JOSEON.riverFreq);
   const [l, r] = banks(cx, z, level);
-  const wood = k.palette.blend(toonUnique(0x7a5a3a), 0x7a5a3a, 'stone', 0.12);
-  const dark = k.palette.blend(toonUnique(0x4a2e1a), 0x4a2e1a, 'stone', 0.08);
+  const wood = k.palette.blend(toonUniqueClean(0x7a5a3a), 0x7a5a3a, 'stone', 0.12);
+  const dark = k.palette.blend(toonUniqueClean(0x4a2e1a), 0x4a2e1a, 'stone', 0.08);
   const deck = level + 0.6;
   pier(k, wood, l - 4, l + 5, z, deck);
   pier(k, wood, r - 5, r + 4, z, deck);
@@ -50,7 +50,7 @@ export function buildHanFerry(k: ZoneKit): void {
   for (const s of [-1, 1]) b.add(BOX, dark, 0, 0.6, s * 1.9, 0, 0, 0, 6, 0.08, 0.08);
   for (const [px, pz] of [[-2.9, -1.9], [2.9, -1.9], [-2.9, 1.9], [2.9, 1.9]]) b.add(CYL, dark, px, 0.4, pz, 0, 0, 0, 0.1, 0.7, 0.1);
   b.add(CYL, wood, 2.4, 2.2, -1.2, 0.35, 0, 0, 0.1, 5, 0.1);
-  b.add(eaveRoof(2.2, 1.6, 0.6, 0.3, 0.3, 2), k.palette.blend(toonUnique(0xb8a070), 0xb8a070, 'stone', 0.1), -1.6, 2, 0.6);
+  b.add(eaveRoof(2.2, 1.6, 0.6, 0.3, 0.3, 2), k.palette.blend(toonUniqueClean(0xb8a070), 0xb8a070, 'stone', 0.1), -1.6, 2, 0.6);
   for (const [px, pz] of [[-2.6, -0.1], [-0.6, -0.1], [-2.6, 1.3], [-0.6, 1.3]]) b.add(CYL, dark, px, 1, pz, 0, 0, 0, 0.08, 2, 0.08);
   const raft = b.build(true, true);
   k.group.add(raft);
@@ -86,7 +86,7 @@ export function buildLakeBarge(k: ZoneKit): void {
   const [cx, cz] = [YAMATO.lake[0] + 5, YAMATO.lake[1] + 5];
   const rx = 50, rz = 24;
   const level = YAMATO.lakeLevel;
-  const t = (c: number, bl = 0.1): THREE.MeshToonMaterial => k.palette.blend(toonUnique(c), c, 'stone', bl);
+  const t = (c: number, bl = 0.1): THREE.MeshToonMaterial => k.palette.blend(toonUniqueClean(c), c, 'stone', bl);
   const wood = t(0x6a4a2a), dark = t(0x2a1e16, 0.05), red = t(0xc8321e, 0.05), tile = t(0x3a3f48, 0.15), paper = t(0xf4ecd8, 0.08);
   const b = new GeoBatch();
   b.add(BOX, wood, 0, 0, 0, 0, 0, 0, 3.6, 0.5, 11);
@@ -132,7 +132,7 @@ export function buildLakeBarge(k: ZoneKit): void {
  */
 export function buildRaceBoats(k: ZoneKit): void {
   const [lx, lz] = ANGKOR.lake;
-  const t = (c: number): THREE.MeshToonMaterial => k.palette.blend(toonUnique(c), c, 'stone', 0.08);
+  const t = (c: number): THREE.MeshToonMaterial => k.palette.blend(toonUniqueClean(c), c, 'stone', 0.08);
   const hull = [t(0xc8321e), t(0x2a5aa8), t(0xe8b02a)], gold = k.mats.gold;
   for (let i = 0; i < 3; i++) {
     const a = -0.5 + i * 0.22, x = lx + Math.sin(a + Math.PI) * (ANGKOR.lakeA + 4), z = lz + Math.cos(a + Math.PI) * (ANGKOR.lakeB + 4);

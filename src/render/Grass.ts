@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TERRAIN_GLSL } from '../../shared/terrain';
 import type { Palette } from './Palette';
 import { rng } from '../core/math';
-import { GROUND_DETAIL, WEAR_CELL, WEAR_SIZE, WearMap, type GroundDetail } from '../../shared/ground';
+import { GROUND_DETAIL, WEAR_CELL, WEAR_SIZE, WearMap, decalMix, type GroundDetail } from '../../shared/ground';
 
 export const MAX_PUSHERS = 8;
 
@@ -63,7 +63,10 @@ export class Grass {
     this.wearTex.needsUpdate = true;
     this.group.add(this.makeLayer({ count: nearCount, tile: 96, inner: 0, bladeHeight: 0.78, bladeWidth: 0.05, segments: 4, seed: 11 }));
     this.group.add(this.makeLayer({ count: farCount, tile: 300, inner: 38, bladeHeight: 0.85, bladeWidth: 0.11, segments: 2, seed: 23 }));
+    // Dense, short grass right around the player, thinning out by ~13 m (P4).
+    if (detail.close > 0) this.group.add(this.makeLayer({ count: detail.close, tile: 28, inner: 0, bladeHeight: 0.6, bladeWidth: 0.045, segments: 3, seed: 61 }));
     this.group.add(this.makePetals(1600, 80, 37));
+    if (detail.decals > 0) this.group.add(this.makeDecals(detail.decals, 64, 71));
     if (detail.pebbles > 0) this.group.add(this.makePebbles(detail.pebbles, 56, 41));
     if (detail.flowers > 0) this.group.add(this.makeFlowers(detail.flowers, 72, 53));
   }
@@ -294,6 +297,117 @@ export class Grass {
       `,
       side: THREE.DoubleSide,
     });
+    this.materials.push(mat);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+
+  /**
+   * Ground decals (P4): moss patches, cracks in dry earth and ink stains,
+   * lying on the terrain around the camera. Each land has its own mix.
+   */
+  private makeDecals(count: number, tile: number, seed: number): THREE.Mesh {
+    const base = new THREE.PlaneGeometry(2, 2, 4, 4).rotateX(-Math.PI / 2);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = base.index;
+    geo.setAttribute('position', base.getAttribute('position'));
+    const r = rng(seed);
+    const offsets = new Float32Array(count * 2);
+    const rands = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      offsets[i * 2] = r() * tile;
+      offsets[i * 2 + 1] = r() * tile;
+      for (let k = 0; k < 4; k++) rands[i * 4 + k] = r();
+    }
+    geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 2));
+    geo.setAttribute('aRand', new THREE.InstancedBufferAttribute(rands, 4));
+    geo.instanceCount = count;
+    const mixes = Array.from({ length: 15 }, (_, z) => new THREE.Vector3(...decalMix(z)));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...this.shared(tile), uDecalMix: { value: mixes }, uGrassBase: this.palette.uniforms.uGrassBase },
+      vertexShader: /* glsl */ `
+        ${COMMON_GLSL}
+        uniform vec3 uDecalMix[15];
+        attribute vec2 aOffset;
+        attribute vec4 aRand;
+        varying vec2 vLocal;
+        varying float vType, vFade, vSeed, vFogDepth;
+        void main() {
+          vec2 wp = wrapToCamera(aOffset);
+          float dist = length(wp - uCam.xz);
+          vec3 m = uDecalMix[int(clamp(uZone, 0.0, 14.0) + 0.5)];
+          float type = aRand.w < m.x ? 0.0 : (aRand.w < m.x + m.y ? 1.0 : 2.0);
+          // Cracks only in bare ground, moss and ink anywhere.
+          float keep = type > 0.5 && type < 1.5 ? step(grassMask(wp), 0.55) : 1.0;
+          float size = mix(0.45, 1.5, aRand.x) * (type > 0.5 && type < 1.5 ? 1.35 : 1.0) * keep;
+          float yaw = aRand.y * 6.2831853;
+          vec2 lp = vec2(position.x * cos(yaw) - position.z * sin(yaw), position.x * sin(yaw) + position.z * cos(yaw)) * size;
+          vec2 vp = wp + lp;
+          vec3 p = vec3(vp.x, terrainHeight(vp) + 0.035, vp.y);
+          vLocal = position.xz;
+          vType = type;
+          vFade = 1.0 - smoothstep(uTile * 0.3, uTile * 0.48, dist);
+          vSeed = aRand.z;
+          vec4 mv = viewMatrix * vec4(p, 1.0);
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uGrassBase, uFog;
+        uniform float uFogNear, uFogFar;
+        varying vec2 vLocal;
+        varying float vType, vFade, vSeed, vFogDepth;
+        float dh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float dn(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(dh(i), dh(i + vec2(1.0, 0.0)), u.x), mix(dh(i + vec2(0.0, 1.0)), dh(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        void main() {
+          vec2 uv = vLocal;
+          float r = length(uv);
+          vec3 c;
+          float a;
+          if (vType < 0.5) {
+            // Moss: a soft, ragged cushion with lighter specks.
+            float n = dn(uv * 2.5 + vSeed * 17.0) * 0.65 + dn(uv * 6.0 + vSeed * 5.0) * 0.35;
+            a = smoothstep(0.85, 0.55, r + (n - 0.5) * 0.7) * 0.8;
+            vec3 moss = mix(vec3(0.24, 0.36, 0.14), uGrassBase * 0.8, 0.35);
+            c = mix(moss * 0.75, moss * 1.2, dn(uv * 14.0 + vSeed * 31.0));
+          } else if (vType < 1.5) {
+            // Cracks: thin branching dark lines through dry ground.
+            vec2 q = uv * 3.0 + vSeed * 13.0;
+            float n1 = abs(dn(q) - 0.5), n2 = abs(dn(q * 2.1 + 5.0) - 0.5);
+            float line = 1.0 - smoothstep(0.0, 0.03, min(n1, n2 * 1.4));
+            a = line * smoothstep(1.0, 0.35, r) * 0.65;
+            c = vec3(0.16, 0.13, 0.11);
+          } else {
+            // Ink stain: a blot with a few spattered drops.
+            float n = dn(uv * 3.0 + vSeed * 23.0);
+            float blob = smoothstep(0.6, 0.47, r + (n - 0.5) * 0.5);
+            vec2 g = uv * 5.0 + vSeed * 7.0;
+            vec2 cell = floor(g);
+            float drop = step(0.8, dh(cell)) * smoothstep(0.22, 0.12, length(fract(g) - 0.5)) * smoothstep(1.0, 0.5, r);
+            a = max(blob, drop) * 0.78;
+            c = vec3(0.07, 0.065, 0.08);
+          }
+          a *= vFade;
+          if (a < 0.02) discard;
+          float sketch = smoothstep(14.0, 60.0, vFogDepth) * 0.6;
+          float fog = max(smoothstep(uFogNear, uFogFar, vFogDepth), sketch);
+          gl_FragColor = vec4(mix(c, uFog, fog), a * (1.0 - fog * 0.6));
+          #include <colorspace_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    base.dispose();
     this.materials.push(mat);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;

@@ -53,6 +53,29 @@ Going down and getting back up also show sound captions when the captions settin
 
 The adaptive score (`shared/music.ts`, `src/audio/Music.ts`) plays each land's own scale and moves between cues as the game changes. Exploring is now calmer: 74 bpm, sparser, with a warmer pad, and nights are quieter still. The score and distant birdsong ring in a soft generated hall (`hallImpulse` in `src/audio/Audio.ts`), so music and birdsong sound open rather than dry.
 
+## Recorded layer (0.12)
+
+Real recordings now sit under the synthesised sounds (`shared/samples.ts`, `src/audio/Samples.ts`). Synthesis keeps the variety and the character of each surface. The recordings add weight.
+
+| Slot | Recording | Used for |
+| --- | --- | --- |
+| `step` | 8 footsteps cut from a walking recording | Every footstep, shaped to the ground: loud on stone and wood, low and muffled under grass, sand and snow, none in water |
+| `land` | A landing thud | Landings, heavier and lower the further you fall |
+| `impact` | A heavy impact, low-passed | The body of arrow hits, slams and hard landings |
+| `wood` | A wooden crack | Arrows striking the world |
+| `birds` | Birdsong (high-passed out of an outdoor bed) | A looping daytime bed in the open, under the synthesised calls; it fades at night, in rain, in cities and caves |
+| `bow`, `arrowHit`, `whoosh`, `bodyFall` | Empty | Drop-in slots |
+
+All shipped files are CC0 (Kenney's starter kits). `public/sfx/CREDITS.txt` lists where each came from. They are mono Opus files, about 300 KB together.
+
+**Adding recordings:** put CC0 files in `public/sfx/` and list them in `public/sfx/extra.json`:
+
+```json
+{ "bow": ["bow-1.ogg", "bow-2.ogg"], "arrowHit": ["thunk-1.ogg"], "whoosh": ["swish-1.ogg"] }
+```
+
+They play as soon as they are listed, and the game never plays the same variant twice running. Only plain file names (`.ogg`, `.mp3` or `.wav`) in known slots are accepted.
+
 ## Code
 
 - `shared/soundscape.ts` holds the pure rules: lands, ground surfaces, footstep recipes, the ambience mix and the muffle. They are tested in `tests/soundscape.test.ts`.

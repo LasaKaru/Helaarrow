@@ -1303,4 +1303,13 @@ export const JA: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': '妙技:跳弾、磔、空中の分裂射ち、遠射、風読み、串刺し。それぞれブロンズ・シルバー・ゴールドあり ― さらにヘッドショットの集中連鎖と風向計',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': '選択が世界を変える:三つの新たな決断、栄える街と寂れる街、誰が生き残るか、そして五つのエンディング',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': '秘密の街に、手書きの物語が六つ。それぞれに登場人物とどんでん返し、そして最後の選択',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': '新しい見た目と手ざわり',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': '英雄とヤクシャが実際に収録した動きで動く：歩き、走り、横移動、被弾リアクション、倒れ方。足は斜面に馴染み、頭はこちらを向く',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': '一撃一撃がより重く：武器ごとに異なるヒットストップ、カメラの揺れ、コントローラーの振動。ヤクシャの倒れ方はさまざまで、矢は刺さった場所で震える',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': '土地ごとに独自の色合い。谷には霧がたまり、水面は陽光にきらめく',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': '近くで見ると、地面には苔やひび割れ、墨のしみ。建物には苔と汚れ。足元の草はより濃く茂る',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'ゲーム本来の音に、収録した足音・着地音・衝撃音・鳥のさえずりを重ねて',
+  'Character motion': 'キャラクターモーション',
+  'Recorded sounds': '収録サウンド',
 };

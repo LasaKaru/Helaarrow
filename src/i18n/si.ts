@@ -1303,4 +1303,13 @@ export const SI: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'දක්ෂ ඊතල: ගැටී පනින, ඇණ ගසන, අහසේදී බෙදෙන, දුර, සුළඟ හරහා සහ හරහා විදින ඊතල, එක් එක් ලෝකඩ, රිදී, රන් සමඟ — හිසට විදීම් සඳහා අවධාන පෙළක් සහ සුළං මාපකයක්',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'තීරණ ලෝකය වෙනස් කරයි: නව තීරණ තුනක්, සමෘද්ධිමත් හෝ දුක් විඳින නගර, කවුරුන් දිවි ගලවා ගන්නේද, සහ අවසාන පහක්',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'රහස් නගරවල අතින් ලියූ කතා හයක්, එක් එක් කතාවට තමන්ගේම මිනිසුන්, අනපේක්ෂිත හැරවුමක් සහ අවසානයේ තීරණයක්',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'නව පෙනුමක් සහ හැඟීමක්',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'වීරයන් සහ යක්ෂයන් සැබෑ ලෙස පටිගත කළ චලනයන්ගෙන් චලනය වෙති: ඇවිදීම, දිවීම, පැත්තට පියවර, පහරට ප්‍රතිචාර සහ මරණ — බෑවුම් මත පාද පිහිටන අතර හිස ඔබ දෙසට හැරේ',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'සෑම පහරක්ම වඩා බරයි: සෑම ආයුධයකටම තමන්ගේම නැවතීමක්, කැමරා තල්ලුවක් සහ පාලක කම්පනයක් ඇත, යක්ෂයන් බොහෝ ආකාරවලින් මිය යන අතර ඊතල වැදුණු තැන වෙව්ලයි',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'සෑම දේශයකටම තමන්ගේම වර්ණයක් ඇත, නිම්නවල මීදුම රැස් වන අතර ජලය හිරු එළියේ දිලිසෙයි',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'ළඟින් බලන විට, බිමෙහි පාසි, ඉරිතැලීම් සහ තීන්ත පැල්ලම් ඇත, ගොඩනැගිලිවල පාසි සහ කුණු ඇති අතර ඔබ අවට තණකොළ ඝනව වැඩෙයි',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'ක්‍රීඩාවේම ශබ්ද යටින් පටිගත කළ අඩිපාර, බිමට පතිත වීම්, ගැටීම් සහ කුරුලු ගී',
+  'Character motion': 'චරිත චලනය',
+  'Recorded sounds': 'පටිගත කළ ශබ්ද',
 };

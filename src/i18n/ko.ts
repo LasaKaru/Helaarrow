@@ -1303,4 +1303,13 @@ export const KO: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': '묘기 사격: 도탄, 박제, 공중 분열 사격, 원거리 사격, 바람 사격, 꿰뚫기 — 각각 브론즈·실버·골드 등급, 헤드샷 집중 연속과 바람 게이지도 추가',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': '선택이 세계를 바꿉니다. 새로운 결정 세 가지, 번영하거나 쇠락하는 도시, 누가 살아남는지, 그리고 다섯 가지 결말',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': '비밀 도시에 손수 쓴 이야기 여섯 편, 저마다의 인물과 반전, 그리고 마지막 선택',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': '새로운 모습과 손맛',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': '영웅과 야크샤가 실제로 녹화된 움직임으로 움직입니다: 걷기, 달리기, 옆걸음, 피격 반응과 쓰러짐. 발은 경사에 맞춰 디디고 고개는 당신을 향합니다',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': '모든 타격이 더 묵직하게: 무기마다 고유한 정지 프레임, 카메라 반동, 컨트롤러 진동이 있고, 야크샤는 여러 방식으로 쓰러지며, 화살은 박힌 자리에서 떨립니다',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': '땅마다 고유한 색감이 있고, 골짜기에는 안개가 고이며, 물은 햇살에 반짝입니다',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': '가까이서 보면 땅에는 이끼와 균열, 먹물 얼룩이 있고, 건물에는 이끼와 때가 끼었으며, 주변의 풀은 더 빽빽하게 자랍니다',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': '게임 고유의 소리 아래에 녹음된 발소리, 착지음, 타격음, 새소리를 더했습니다',
+  'Character motion': '캐릭터 모션',
+  'Recorded sounds': '녹음된 소리',
 };

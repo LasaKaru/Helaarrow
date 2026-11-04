@@ -1303,4 +1303,13 @@ export const FR: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Tirs d’adresse : ricochets, épinglages, tirs divisés en l’air, tirs lointains, tirs dans le vent et embrochades, chacun en bronze, argent et or — plus une série de Concentration et une jauge de vent',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Les choix changent le monde : trois nouvelles décisions, des villes qui prospèrent ou dépérissent, qui survit, et cinq fins',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Six récits écrits à la main dans les cités secrètes, chacun avec ses personnages, un rebondissement et un choix à la fin',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Un nouveau look, de nouvelles sensations',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Héros et Yakshas bougent avec de vrais mouvements enregistrés : marche, course, pas chassés, réactions aux coups et morts, avec des pieds qui se posent sur les pentes et des têtes qui se tournent vers vous',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Chaque coup frappe plus fort : chaque arme a son propre gel d\'image, son à-coup de caméra et sa vibration de manette, les Yakshas meurent de mille façons et les flèches vibrent là où elles se plantent',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'Chaque terre a sa propre couleur, la brume s\'amasse dans les vallées et l\'eau scintille au soleil',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'De près, le sol se couvre de mousse, de fissures et de taches d\'encre, les bâtiments portent mousse et salissures, et l\'herbe pousse plus dense autour de vous',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Des pas, des réceptions, des impacts et des chants d\'oiseaux enregistrés sous les sons du jeu',
+  'Character motion': 'Mouvements des personnages',
+  'Recorded sounds': 'Sons enregistrés',
 };

@@ -1303,4 +1303,13 @@ export const DE: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Trickschüsse: Abpraller, Festnageln, Splitterschüsse in der Luft, Weitschüsse, Windschüsse und Aufspießen, jeweils mit Bronze, Silber und Gold – dazu eine Fokus-Serie für Kopfschüsse und eine Windanzeige',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Entscheidungen verändern die Welt: drei neue Entscheidungen, Städte, die aufblühen oder darben, wer überlebt, und fünf Enden',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Sechs handgeschriebene Geschichten in den geheimen Städten, jede mit eigenen Figuren, einer Wendung und einer Entscheidung am Ende',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Neuer Look, neues Spielgefühl',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Helden und Yakshas bewegen sich nach echten aufgezeichneten Bewegungen: Gehen, Laufen, Seitwärtsschritte, Trefferreaktionen und Tode – mit Füßen, die sich an Hänge anpassen, und Köpfen, die sich dir zuwenden',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Jeder Treffer sitzt härter: Jede Waffe hat ihr eigenes Einfrieren, ihren Kamerastoß und ihr Controller-Rumpeln, Yakshas sterben auf viele Arten, und Pfeile zittern, wo sie einschlagen',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'Jedes Land hat seine eigene Farbe, Nebel sammelt sich in den Tälern, und Wasser glitzert in der Sonne',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'Aus der Nähe zeigt der Boden Moos, Risse und Tintenflecken, Gebäude tragen Moos und Schmutz, und das Gras wächst dichter um dich herum',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Aufgenommene Schritte, Landungen, Einschläge und Vogelgesang unter den eigenen Klängen des Spiels',
+  'Character motion': 'Charakterbewegung',
+  'Recorded sounds': 'Aufgenommene Klänge',
 };

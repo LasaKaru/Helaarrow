@@ -1303,4 +1303,13 @@ export const IT: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Tiri d’abilità: rimbalzi, inchiodate, tiri divisi in volo, tiri lunghi, tiri nel vento e spiedi, ognuno con bronzo, argento e oro — più una serie di Concentrazione e un indicatore del vento',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Le scelte cambiano il mondo: tre nuove decisioni, città che prosperano o soffrono, chi sopravvive e cinque finali',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Sei racconti scritti a mano nelle città segrete, ognuno con i suoi personaggi, un colpo di scena e una scelta finale',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Un nuovo aspetto e nuove sensazioni',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Eroi e Yaksha si muovono con movimenti reali registrati: camminate, corse, spostamenti laterali, reazioni ai colpi e morti, con piedi che si posano sui pendii e teste che si voltano verso di te',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Ogni colpo arriva più forte: ogni arma ha il suo fermo immagine, il suo scatto di telecamera e la sua vibrazione del controller, gli Yaksha muoiono in molti modi e le frecce vibrano dove si conficcano',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'Ogni terra ha il suo colore, la nebbia si raccoglie nelle valli e l\'acqua scintilla al sole',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'Da vicino, il terreno ha muschio, crepe e macchie d\'inchiostro, gli edifici portano muschio e sporcizia, e l\'erba cresce più fitta intorno a te',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Passi, atterraggi, impatti e canti d\'uccelli registrati sotto i suoni del gioco',
+  'Character motion': 'Movimento dei personaggi',
+  'Recorded sounds': 'Suoni registrati',
 };

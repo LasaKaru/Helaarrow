@@ -1303,4 +1303,13 @@ export const VI: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'Phát bắn kỹ thuật: nảy bật, ghim chặt, tên tách ba trên không, bắn xa, bắn trong gió và xiên một lượt, mỗi loại có đồng, bạc, vàng — thêm chuỗi Tập trung cho phát vào đầu và đồng hồ gió',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'Lựa chọn thay đổi thế giới: ba quyết định mới, thành phố thịnh vượng hay khốn khó, ai sống sót, và năm cái kết',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'Sáu câu chuyện viết tay ở các thành phố bí mật, mỗi chuyện có nhân vật riêng, một bước ngoặt và một lựa chọn ở cuối',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'Diện mạo và cảm giác mới',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'Anh hùng và Yaksha chuyển động theo chuyển động ghi lại thật: đi, chạy, bước ngang, phản ứng khi trúng đòn và cái chết, với bàn chân đặt vững trên dốc và đầu quay về phía bạn',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Mỗi đòn đánh mạnh hơn: mỗi vũ khí có khoảnh khắc khựng, cú giật máy quay và rung tay cầm riêng, Yaksha chết theo nhiều cách, và mũi tên rung lên nơi chúng cắm vào',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'Mỗi vùng đất có sắc màu riêng, sương mù tụ lại trong thung lũng, và mặt nước lấp lánh dưới nắng',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'Nhìn gần, mặt đất có rêu, vết nứt và vết mực, các công trình phủ rêu và bụi bẩn, và cỏ mọc dày hơn quanh bạn',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'Tiếng bước chân, tiếp đất, va chạm và tiếng chim được thu âm thật, hòa dưới âm thanh của trò chơi',
+  'Character motion': 'Chuyển động nhân vật',
+  'Recorded sounds': 'Âm thanh thu âm',
 };

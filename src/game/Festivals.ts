@@ -7,7 +7,7 @@ import { terrainHeight, terrainZone, ROADS, ZoneId, VILLAGES, KANDY } from '../.
 import { PeraheraParade, Route, peraheraState } from '../world/Perahera';
 import { DEFAULT_LOOK, type PlayerLook } from '../../shared/protocol';
 import { EnemyKind } from '../../shared/rules';
-import { toonUnique } from '../render/Materials';
+import { toonUniqueClean } from '../render/Materials';
 import type { GameContext, TargetInfo } from './context';
 import type { FestivalKind } from '../../shared/festivals';
 import type { Collider } from '../world/Colliders';
@@ -135,7 +135,7 @@ export class Festivals {
     const thorana = new THREE.Group();
     const [tx, tz] = [-36, 26];
     const y = terrainHeight(tx, tz);
-    const wood = this.mat(toonUnique(0x8a5a3a));
+    const wood = this.mat(toonUniqueClean(0x8a5a3a));
     const panel = this.mat(new THREE.MeshBasicMaterial({ color: 0xf2c22e }));
     const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, yy: number, z: number): THREE.Mesh => {
       const o = new THREE.Mesh(geo, m);
@@ -162,7 +162,7 @@ export class Festivals {
       g.add(pole);
       const color = LANTERN_COLORS[i % LANTERN_COLORS.length];
       // Vesak koodu: an eight-pointed star of paper with trailing tails.
-      const shell = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), this.mat(toonUnique(0x444444)));
+      const shell = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), this.mat(toonUniqueClean(0x444444)));
       shell.position.y = 4.4;
       g.add(shell);
       for (let k = 0; k < 8; k++) {
@@ -173,7 +173,7 @@ export class Festivals {
         g.add(pt);
       }
       for (let k = 0; k < 4; k++) {
-        const tail = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1.2), this.mat(toonUnique(color, { side: THREE.DoubleSide })));
+        const tail = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1.2), this.mat(toonUniqueClean(color, { side: THREE.DoubleSide })));
         tail.position.set(-0.25 + k * 0.17, 3.4, 0);
         g.add(tail);
       }
@@ -274,14 +274,14 @@ export class Festivals {
     this.s = 0;
     this.hp = 100;
     this.waveT = 12;
-    const bale = [0xc8a070, 0x8a3a2a, 0x2a5aa8, 0xe8c02a].map((c) => this.mat(toonUnique(c)));
+    const bale = [0xc8a070, 0x8a3a2a, 0x2a5aa8, 0xe8c02a].map((c) => this.mat(toonUniqueClean(c)));
     const driver = (offset: number, i: number): void => {
       const model = new HeroModel(dancer({ skin: '#c98e62', top: ['#8a6a3a', '#5a3a2a', '#3a4a5a'][i % 3], skirt: '#5a4a3a', legs: '#3a2a1a', capeStyle: 'none', headgear: 'hat', outfit: 'pants' }));
       model.freeze();
       model.addTo(this.group);
       if (beasts === 'porter') {
         // A jige: an A-frame carrier loaded high with bundles.
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.08), this.mat(toonUnique(0x6a4a2a)));
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.08), this.mat(toonUniqueClean(0x6a4a2a)));
         frame.position.set(0, 1.2, -0.3);
         model.root.add(frame);
         const load = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.5), bale[i % 4]);
@@ -339,7 +339,7 @@ export class Festivals {
     this.centre.set(hx, hy, hz);
     this.lead.set(hx, hy + 1, hz);
     this.leadName = 'Village hearth';
-    const stone = this.mat(toonUnique(0x8e8a82)), fire = this.mat(new THREE.MeshBasicMaterial({ color: 0xf28a2a }));
+    const stone = this.mat(toonUniqueClean(0x8e8a82)), fire = this.mat(new THREE.MeshBasicMaterial({ color: 0xf28a2a }));
     const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
       const o = new THREE.Mesh(geo, m);
       o.position.set(x, y, z);
@@ -380,7 +380,7 @@ export class Festivals {
     this.kits--;
     s.built = true;
     s.marker.visible = false;
-    const wood = this.mat(toonUnique(0x6a4a2a)), iron = this.mat(toonUnique(0x2a2a2a)), fire = this.mat(new THREE.MeshBasicMaterial({ color: 0xf28a2a }));
+    const wood = this.mat(toonUniqueClean(0x6a4a2a)), iron = this.mat(toonUniqueClean(0x2a2a2a)), fire = this.mat(new THREE.MeshBasicMaterial({ color: 0xf28a2a }));
     const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
     if (s.kind === 'palisade') {
       for (let i = -6; i <= 6; i++) {
@@ -505,7 +505,7 @@ export class Festivals {
     this.centre.set(cx, gy, cz);
     this.lead.set(cx, gy + 1.5, cz);
     this.leadName = 'Yagura drum';
-    const wood = this.mat(toonUnique(0x8a6a48)), red = this.mat(toonUnique(0xc8321e)), white = this.mat(toonUnique(0xf4f0e6));
+    const wood = this.mat(toonUniqueClean(0x8a6a48)), red = this.mat(toonUniqueClean(0xc8321e)), white = this.mat(toonUniqueClean(0xf4f0e6));
     const glow = this.mat(new THREE.MeshBasicMaterial({ color: 0xf2a85a }));
     const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
       const o = new THREE.Mesh(geo, m);
@@ -588,12 +588,12 @@ export class Festivals {
     }
     // A bamboo hung with paper wishes by the shore.
     const bx = -218, bz = 44, by = terrainHeight(bx, bz);
-    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 7, 8), this.mat(toonUnique(0x7a9a3a)));
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 7, 8), this.mat(toonUniqueClean(0x7a9a3a)));
     stalk.position.set(bx, by + 3.5, bz);
     this.group.add(stalk);
     const wishColors = [0xe0102f, 0xf2c22e, 0x1e3bd6, 0x2f9a4a, 0xf4f0e6, 0xe0179a];
     for (let i = 0; i < 18; i++) {
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.6), this.mat(toonUnique(wishColors[i % 6], { side: THREE.DoubleSide })));
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.6), this.mat(toonUniqueClean(wishColors[i % 6], { side: THREE.DoubleSide })));
       w.position.set(bx + Math.cos(i * 2.4) * (0.4 + (i % 3) * 0.3), by + 3.5 + (i % 6) * 0.55, bz + Math.sin(i * 2.4) * (0.4 + (i % 3) * 0.3));
       this.group.add(w);
     }
@@ -608,11 +608,11 @@ export class Festivals {
     for (const m of this.rings) m.rotation.x += dt * 0.6;
     if (r && this.host.isCrow() && r.position.distanceTo(this.host.playerPos()) < 5) {
       // A magpie settles where the ring was: the bridge grows.
-      const bird = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 4), this.mat(toonUnique(0x1a1a1e)));
+      const bird = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 4), this.mat(toonUniqueClean(0x1a1a1e)));
       bird.position.copy(r.position);
       bird.rotation.z = Math.PI / 2;
       this.group.add(bird);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 2.4), this.mat(toonUnique(0xf4f0e6)));
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 2.4), this.mat(toonUniqueClean(0xf4f0e6)));
       wing.position.copy(r.position).add(new THREE.Vector3(0, 0.2, 0));
       this.group.add(wing);
       r.visible = false;
@@ -632,8 +632,8 @@ export class Festivals {
     this.night = 0.45;
     const v = VILLAGES[ZoneId.Joseon].find((x) => x.key === 'andong')!;
     this.centre.set(v.x, terrainHeight(v.x, v.z), v.z);
-    const wicker = this.mat(toonUnique(0xb8964e));
-    const fruit = [0xe86a1e, 0xc8321e, 0xe8c02a, 0x9ac86a].map((c) => this.mat(toonUnique(c)));
+    const wicker = this.mat(toonUniqueClean(0xb8964e));
+    const fruit = [0xe86a1e, 0xc8321e, 0xe8c02a, 0x9ac86a].map((c) => this.mat(toonUniqueClean(c)));
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.3, d = 28 + (i % 3) * 8;
       const x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d;
@@ -707,7 +707,7 @@ export class Festivals {
       const model = new HeroModel(dancer({ skin: '#f1d0b5', top: '#f4f0e6', skirt: ['#c8321e', '#2a5aa8', '#e8c02a'][i % 3], legs: '#f4f0e6', capeStyle: 'none', headgear: 'none', hairStyle: i % 2 ? 'long' : 'short', outfit: 'skirt' }));
       model.freeze();
       model.addTo(this.group);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), this.mat(toonUnique(0x6a4a2a)));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), this.mat(toonUniqueClean(0x6a4a2a)));
       pole.position.set(0.3, 1.9, 0.25);
       model.root.add(pole);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.mat(new THREE.MeshBasicMaterial({ color: lotus[i % lotus.length] })));

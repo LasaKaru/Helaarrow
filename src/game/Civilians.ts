@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
-import { toon } from '../render/Materials';
+import { toonClean } from '../render/Materials';
 import { EnemyKind } from '../../shared/rules';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import {
@@ -128,8 +128,8 @@ export class Civilians {
   raidT = 0;
   /** Seconds until a raid may start on the next visit. */
   private raidCool: number = RAID.firstDelay;
-  private readonly cageMat = toon(0x2a2a30);
-  private readonly cageFloor = toon(0x5a4a3a);
+  private readonly cageMat = toonClean(0x2a2a30);
+  private readonly cageFloor = toonClean(0x5a4a3a);
   private readonly glow = new THREE.MeshBasicMaterial({ color: 0xf2c22e, transparent: true, opacity: 0.35, depthWrite: false });
   /** Street-lamp halos and which lamps are lit tonight. */
   private halos: THREE.Mesh[] = [];
@@ -154,8 +154,8 @@ export class Civilians {
   }
   private readonly stickGeo = new THREE.CylinderGeometry(0.014, 0.014, 1, 5);
   private readonly canopyGeo = new THREE.ConeGeometry(0.58, 0.26, 10, 1, true);
-  private readonly canopyMats = [0x1a1a1e, 0x1e2a4a, 0x5a1a22, 0x1e3a2a, 0x3a2a1a].map((c) => { const m = toon(c); m.side = THREE.DoubleSide; return m; });
-  private readonly poleMat = toon(0x3a2a1a);
+  private readonly canopyMats = [0x1a1a1e, 0x1e2a4a, 0x5a1a22, 0x1e3a2a, 0x3a2a1a].map((c) => { const m = toonClean(c); m.side = THREE.DoubleSide; return m; });
+  private readonly poleMat = toonClean(0x3a2a1a);
   private night = 0;
   private rain = 0;
   private day = -1;
@@ -889,7 +889,7 @@ export class Civilians {
       b.position.set((i / n) * W, H / 2, 0);
       door.add(b);
     }
-    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.12), toon(0xb08a2a));
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.12), toonClean(0xb08a2a));
     lock.position.set(W - 0.1, H * 0.5, 0.06);
     door.add(lock);
     g.add(door);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight } from '../../shared/terrain';
-import { toonUnique } from '../render/Materials';
+import { toonUniqueClean } from '../render/Materials';
 
 /**
  * The full Esala Perahera (I13): whip crackers clearing the way, flag
@@ -144,16 +144,16 @@ export class PeraheraParade {
     this.greatBack = tuskers.find((t) => t.great)!.back;
     const nP = people.length, nT = tuskers.length;
     const count = (r: Role): number => people.filter((m) => m.role === r).length;
-    const skin = this.mat(toonUnique(0x8d5a3b));
-    const white = this.mat(toonUnique(0xffffff));
-    const silver = this.mat(toonUnique(0xd8dce4));
-    const gold = this.mat(toonUnique(0xe2a72e));
-    const dark = this.mat(toonUnique(0x2a1a12));
-    const eleSkin = this.mat(toonUnique(0x5e5854));
-    const ivory = this.mat(toonUnique(0xf0e8d6));
+    const skin = this.mat(toonUniqueClean(0x8d5a3b));
+    const white = this.mat(toonUniqueClean(0xffffff));
+    const silver = this.mat(toonUniqueClean(0xd8dce4));
+    const gold = this.mat(toonUniqueClean(0xe2a72e));
+    const dark = this.mat(toonUniqueClean(0x2a1a12));
+    const eleSkin = this.mat(toonUniqueClean(0x5e5854));
+    const ivory = this.mat(toonUniqueClean(0xf0e8d6));
     const flame = this.mat(new THREE.MeshBasicMaterial({ color: 0xffb040 }));
     const lamp = this.mat(new THREE.MeshBasicMaterial({ color: 0xffe08a }));
-    const tinted = (): THREE.MeshToonMaterial => this.mat(toonUnique(0xffffff));
+    const tinted = (): THREE.MeshToonMaterial => this.mat(toonUniqueClean(0xffffff));
     // People.
     this.part('legs', new THREE.CylinderGeometry(0.07, 0.06, 0.85, 6).translate(0, -0.42, 0), skin, nP * 2);
     this.part('torso', new THREE.CylinderGeometry(0.2, 0.17, 0.62, 8), tinted(), nP);
@@ -166,18 +166,18 @@ export class PeraheraParade {
     this.part('drumhead', new THREE.CylinderGeometry(0.205, 0.205, 0.02, 12).rotateZ(Math.PI / 2), white, count('drum') * 2);
     this.part('pole', new THREE.CylinderGeometry(0.025, 0.025, 2.4, 5), dark, count('torch') + count('flag') + count('fire'));
     this.part('flame', new THREE.ConeGeometry(0.14, 0.4, 6), flame, count('torch'));
-    this.part('flag', new THREE.PlaneGeometry(0.9, 0.6).translate(0.45, 0, 0), this.mat(toonUnique(0xffffff, { side: THREE.DoubleSide })), count('flag'));
+    this.part('flag', new THREE.PlaneGeometry(0.9, 0.6).translate(0.45, 0, 0), this.mat(toonUniqueClean(0xffffff, { side: THREE.DoubleSide })), count('flag'));
     this.part('wheel', new THREE.TorusGeometry(0.45, 0.06, 6, 16), flame, count('fire') * 2);
     this.part('whip', new THREE.CylinderGeometry(0.015, 0.008, 2.6, 4).translate(0, 1.3, 0), dark, count('whip'));
     // Tuskers.
     this.part('e-body', new THREE.SphereGeometry(1, 16, 12), eleSkin, nT);
     this.part('e-head', new THREE.SphereGeometry(0.72, 14, 10), eleSkin, nT);
-    this.part('e-ear', new THREE.CircleGeometry(0.62, 14), this.mat(toonUnique(0x5e5854, { side: THREE.DoubleSide })), nT * 2);
+    this.part('e-ear', new THREE.CircleGeometry(0.62, 14), this.mat(toonUniqueClean(0x5e5854, { side: THREE.DoubleSide })), nT * 2);
     this.part('e-trunk', new THREE.CylinderGeometry(0.12, 0.24, 1.9, 8).translate(0, -0.95, 0), eleSkin, nT);
     this.part('e-leg', new THREE.CylinderGeometry(0.34, 0.31, 1.55, 10).translate(0, -0.78, 0), eleSkin, nT * 4);
     this.part('e-tusk', new THREE.ConeGeometry(0.08, 0.95, 8), ivory, nT * 2);
-    this.part('e-cloth', new THREE.CylinderGeometry(1.24, 1.32, 2.6, 18, 1, true, -Math.PI * 0.62, Math.PI * 1.24).rotateX(Math.PI / 2), this.mat(toonUnique(0xffffff, { side: THREE.DoubleSide })), nT);
-    this.part('e-face', new THREE.PlaneGeometry(0.9, 1.1), this.mat(toonUnique(0xffffff, { side: THREE.DoubleSide })), nT);
+    this.part('e-cloth', new THREE.CylinderGeometry(1.24, 1.32, 2.6, 18, 1, true, -Math.PI * 0.62, Math.PI * 1.24).rotateX(Math.PI / 2), this.mat(toonUniqueClean(0xffffff, { side: THREE.DoubleSide })), nT);
+    this.part('e-face', new THREE.PlaneGeometry(0.9, 1.1), this.mat(toonUniqueClean(0xffffff, { side: THREE.DoubleSide })), nT);
     this.part('e-lamps', new THREE.TorusGeometry(1.33, 0.05, 4, 24, Math.PI * 1.24).rotateZ(-Math.PI * 0.12), lamp, nT * 3);
     this.part('e-seat', new THREE.BoxGeometry(0.9, 0.35, 1.1), gold, nT);
     this.part('e-canopy', new THREE.ConeGeometry(0.75, 0.6, 4).rotateY(Math.PI / 4), gold, nT);

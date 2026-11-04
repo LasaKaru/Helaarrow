@@ -101,7 +101,7 @@ export class Arrows {
   readonly group = new THREE.Group();
   private readonly arrows: Arrow[] = [];
   private readonly geo = arrowGeometry();
-  private readonly mat = toon(0x2a2420);
+  private readonly mat = toon(0x2a2420, { clean: true });
   private readonly trailMats = new Map<number, THREE.MeshBasicMaterial>();
   private readonly maxStuck = 60;
   /**

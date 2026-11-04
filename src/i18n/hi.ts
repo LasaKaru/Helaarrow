@@ -1303,4 +1303,13 @@ export const HI: Record<string, string> = {
   'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge': 'करतब तीर: रिकोशे, टाँकना, हवा में विभाजित तीर, दूर के निशाने, हवा में निशाने और दोहरा भेदन, हर एक में कांस्य, रजत, स्वर्ण — साथ में सिर पर निशानों की एकाग्रता लड़ी और हवा का पैमाना',
   'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings': 'फ़ैसले दुनिया बदलते हैं: तीन नए फ़ैसले, फलते या जूझते शहर, कौन बचता है, और पाँच अंत',
   'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end': 'गुप्त शहरों में छह हाथ से लिखी कथाएँ, हर एक के अपने लोग, एक मोड़ और अंत में एक फ़ैसला',
+  // P1–P5: What's new 0.12.0, credits
+  'A new look and feel': 'नया रूप, नया एहसास',
+  'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you': 'नायक और यक्ष असली रिकॉर्ड की गई गतियों से चलते हैं: चलना, दौड़ना, बगल में कदम, चोट पर प्रतिक्रिया और मृत्यु — पैर ढलानों पर टिकते हैं और सिर आपकी ओर मुड़ते हैं',
+  'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'हर वार अब ज़्यादा ज़ोरदार: हर हथियार का अपना ठहराव, कैमरे का झटका और कंट्रोलर कंपन है, यक्ष कई तरह से मरते हैं, और तीर जहाँ लगते हैं वहीं थरथराते हैं',
+  'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun': 'हर भूमि का अपना रंग है, घाटियों में धुंध जमती है, और पानी धूप में झिलमिलाता है',
+  'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you': 'पास से देखने पर ज़मीन पर काई, दरारें और स्याही के धब्बे हैं, इमारतों पर काई और मैल है, और आपके आसपास घास घनी उगती है',
+  'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds': 'खेल की अपनी आवाज़ों के नीचे रिकॉर्ड किए गए क़दमों, उतरने, टकराने और चिड़ियों की चहचहाहट की आवाज़ें',
+  'Character motion': 'पात्रों की गति',
+  'Recorded sounds': 'रिकॉर्ड की गई आवाज़ें',
 };
