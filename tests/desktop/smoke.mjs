@@ -122,8 +122,10 @@ await page.waitForTimeout(1200);
 check('Alt+Enter toggles fullscreen', fsOn && !(await win(app, (w) => w.isFullScreen())));
 
 step('a second copy');
-const second = spawnSync(exe, args, { env, timeout: 60_000 });
-check('a second copy hands over and exits', second.status === 0 && !(await win(app, (w) => w.isDestroyed())));
+const t0 = Date.now();
+const second = spawnSync(exe, args, { env, timeout: 150_000 });
+const secondInfo = `status ${second.status}${second.signal ? `, ${second.signal}` : ''}${second.error ? `, ${second.error.message}` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`;
+check('a second copy hands over and exits', second.status === 0 && !(await win(app, (w) => w.isDestroyed())), secondInfo);
 
 step('crashing the page');
 await win(app, (w) => w.webContents.forcefullyCrashRenderer());

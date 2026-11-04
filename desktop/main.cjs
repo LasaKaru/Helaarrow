@@ -80,8 +80,10 @@ launch.gpuCrashes = 0;
 
 // ---------- Before the app is ready ----------
 if (!app.requestSingleInstanceLock()) {
-  // A second copy: hand over to the first one (see 'second-instance') and leave without starting anything.
-  app.quit();
+  // A second copy: the lock request has already handed our arguments to the first one (see
+  // 'second-instance'), so leave at once. app.quit() before 'ready' would wait for Electron to finish
+  // starting, which can take a minute on a busy machine while the first copy is rendering.
+  app.exit(0);
 } else {
   // Dual-GPU laptops (Windows and macOS) otherwise often render on the slow integrated GPU.
   app.commandLine.appendSwitch('force_high_performance_gpu');
