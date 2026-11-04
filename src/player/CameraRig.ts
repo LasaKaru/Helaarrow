@@ -39,6 +39,8 @@ export class CameraRig {
   private fovPunch = 0;
   private trauma = 0;
   private recoil = 0;
+  /** Sideways kick (P2): knocked away from a blow, pulled along a slash. */
+  private recoilYaw = 0;
   private distance = 3.6;
   private readonly pivot = new THREE.Vector3();
   private readonly tmp = new THREE.Vector3();
@@ -59,9 +61,10 @@ export class CameraRig {
     if (this.shakeEnabled) this.trauma = Math.min(1, this.trauma + amount);
   }
 
-  kick(amount: number, fov = 0): void {
+  kick(amount: number, fov = 0, yaw = 0): void {
     this.recoil += amount;
     this.fovPunch += fov;
+    this.recoilYaw += yaw;
   }
 
   /** Camera forward from yaw/pitch. */
@@ -94,6 +97,7 @@ export class CameraRig {
     this.fovOffset = damp(this.fovOffset, p.fov - this.zoom * 14, 8, dt);
     this.fovPunch = damp(this.fovPunch, 0, 6, dt);
     this.recoil = damp(this.recoil, 0, 9, dt);
+    this.recoilYaw = damp(this.recoilYaw, 0, 10, dt);
 
     const pv = this.spring.update(target, dt);
     this.pivot.copy(pv);
@@ -102,7 +106,7 @@ export class CameraRig {
     // Aim breathing: a slow figure-eight sway while zoomed in.
     const breath = this.zoom * (this.mode === 'aim' ? 1 : 0.4);
     const pitch = this.pitch + this.recoil + Math.sin(this.time * 1.7) * 0.0022 * breath;
-    const yaw = this.yaw + Math.sin(this.time * 0.85) * 0.003 * breath;
+    const yaw = this.yaw + this.recoilYaw + Math.sin(this.time * 0.85) * 0.003 * breath;
     this.forward(this.dir);
     if (pitch !== this.pitch || yaw !== this.yaw) {
       const cp = Math.cos(pitch);

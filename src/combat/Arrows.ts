@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wobble } from '../../shared/feel';
 import { arrowGeometry } from '../characters/parts';
 import { toon } from '../render/Materials';
 import { terrainHeight } from '../../shared/terrain';
@@ -6,6 +7,8 @@ import { ARROW_GRAVITY, arrowSpeed, solveLaunchAngle } from '../../shared/rules'
 import { inkById } from '../../shared/inks';
 import type { ColliderGrid } from '../world/Colliders';
 import { RICOCHET, reflect, ricochets } from '../../shared/trickshots';
+
+const _qv = new THREE.Quaternion(), _qw = new THREE.Quaternion(), _ax = new THREE.Vector3(), _tip = new THREE.Vector3();
 
 export interface ArrowHitQuery {
   /** First enemy hit along p0→p1; returns null if none. */
@@ -53,6 +56,11 @@ interface Arrow {
   life: number;
   stuck: boolean;
   stuckLife: number;
+  /** Seconds since it stuck, and where it sits (parent space) for the quiver (P2). */
+  quiverT: number;
+  quiverPower: number;
+  readonly basePos: THREE.Vector3;
+  readonly baseQuat: THREE.Quaternion;
   pierce: number;
   hitIds: Set<number>;
   /** Trick shots (D3). */
@@ -162,7 +170,7 @@ export class Arrows {
     this.group.add(mesh, trail);
     const arrow: Arrow = {
       mesh, trail, trailPts: pts, pos: origin.clone(), prev: origin.clone(), vel: vel.clone(), ink, draw, perfect, local, paint, owner,
-      life: 6, stuck: false, stuckLife: 15, pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(), gone: false,
+      life: 6, stuck: false, stuckLife: 15, quiverT: -1, quiverPower: 1, basePos: new THREE.Vector3(), baseQuat: new THREE.Quaternion(), pierce: ink === 0 && (draw >= 0.999 || perfect) ? 1 : 0, hitIds: new Set(), gone: false,
       origin: origin.clone(), bounces: 0, tag, shot: ++this.shots,
     };
     this.arrows.push(arrow);
@@ -233,7 +241,11 @@ export class Arrows {
         a.stuckLife -= dt;
         // Fade the trail out once stuck.
         a.trail.visible = a.stuckLife > 14.6;
-        if (a.stuckLife <= 0 || stuckCount > this.maxStuck) this.remove(i);
+        if (a.stuckLife <= 0 || stuckCount > this.maxStuck) {
+          this.remove(i);
+          continue;
+        }
+        if (a.quiverT >= 0) this.quiver(a, dt);
         continue;
       }
       a.life -= dt;
@@ -364,6 +376,31 @@ export class Arrows {
     a.mesh.position.copy(p).addScaledVector(d, -0.55);
     a.mesh.lookAt(p.clone().add(d));
     if (parent) parent.attach(a.mesh);
+    // It quivers where it struck, harder for a strong shot (P2).
+    a.basePos.copy(a.mesh.position);
+    a.baseQuat.copy(a.mesh.quaternion);
+    a.quiverT = 0;
+    a.quiverPower = 0.5 + a.draw * 0.5 + (a.perfect ? 0.3 : 0);
+  }
+
+  /** Swing the shaft about its buried tip, fading out. */
+  private quiver(a: Arrow, dt: number): void {
+    a.quiverT += dt;
+    const ang = wobble(a.quiverT, a.quiverPower);
+    if (a.quiverT > 0.8) {
+      a.mesh.position.copy(a.basePos);
+      a.mesh.quaternion.copy(a.baseQuat);
+      a.quiverT = -1;
+      return;
+    }
+    // Tip (0.55 ahead along the shaft) stays put; the tail swings.
+    const len = 0.55;
+    _qv.setFromAxisAngle(_ax.set(1, 0, 0), ang).premultiply(a.baseQuat);
+    _qw.setFromAxisAngle(_ax.set(0, 1, 0), ang * 0.6);
+    _qv.multiply(_qw);
+    _tip.set(0, 0, len).applyQuaternion(a.baseQuat).add(a.basePos);
+    a.mesh.quaternion.copy(_qv);
+    a.mesh.position.copy(_tip).sub(_ax.set(0, 0, len).applyQuaternion(_qv));
   }
 
   private updateTrail(a: Arrow, camera: THREE.Camera): void {

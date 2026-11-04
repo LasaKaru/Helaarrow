@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { DeathStyle } from '../../shared/feel';
 import { HeroModel } from '../characters/HeroModel';
 import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
@@ -101,6 +102,8 @@ export class Yaksha {
   /** Where its head turns (P1), while `looking`. */
   readonly lookAt = new THREE.Vector3();
   looking = false;
+  /** How it dies (P2), chosen by the killing blow. */
+  deathKind: DeathStyle | undefined = undefined;
   escaped = false;
   /** Shielded: hits glance off (boss summon phases). */
   invuln = false;
@@ -347,20 +350,35 @@ export class Yaksha {
     a.flinch = Math.max(this.flinch, this.state === AIState.Stagger ? 0.8 : 0);
     // Pinned to a wall by the arrow that banished it (D3): it sags there instead of falling.
     a.fall = this.state === AIState.Dead ? clamp(this.stateT / 0.55, 0, this.pinned ? 0.22 : 1) : 0;
+    a.deathKind = this.state === AIState.Dead ? this.deathKind : undefined;
+    // Which way the last blow came from (body-relative), for hit reactions that turn with it.
+    {
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      a.hitDir = Math.atan2(this.lastHitDir.x * fz - this.lastHitDir.z * fx, -(this.lastHitDir.x * fx + this.lastHitDir.z * fz));
+    }
+    let lift = 0;
+    if (this.state === AIState.Dead && this.deathKind === 'crumple' && !this.pinned) {
+      // Sink to the knees, then pitch forward.
+      a.fall = clamp((this.stateT - 0.35) / 0.5, 0, 1);
+      a.crouch = clamp(this.stateT / 0.3, 0, 1);
+    }
+    if (this.state === AIState.Dead && this.deathKind === 'launch' && !this.pinned && this.stateT < 0.6) lift = Math.sin((this.stateT / 0.6) * Math.PI) * 0.7 / Math.max(1, this.def.scale * 0.8);
     if (this.state === AIState.Dead) {
       // Topple away from the killing blow (body-relative), sliding a little on a heavy hit.
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       const lx = this.lastHitDir.x * fz - this.lastHitDir.z * fx, lz = this.lastHitDir.x * fx + this.lastHitDir.z * fz;
-      a.fallDir = Math.atan2(lx, -lz);
+      a.fallDir = this.deathKind === 'crumple' ? Math.PI : Math.atan2(lx, -lz);
+      if (this.deathKind === 'launch' && this.stateT < 0.5 && !this.pinned) this.pos.addScaledVector(this.lastHitDir, dt * 5 * (1 - this.stateT / 0.5) / Math.max(1, this.def.scale));
       if (this.stateT < 0.35 && !this.pinned) this.pos.addScaledVector(this.lastHitDir, dt * (1 - this.stateT / 0.35) * (1.5 + this.lastHitPower * 6) / Math.max(1, this.def.scale));
     }
-    a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
+    if (!(this.state === AIState.Dead && this.deathKind === 'crumple')) a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
     a.aimPitch = 0;
     a.lookYaw = 0;
     a.lookAt = this.looking && this.alive ? this.lookAt : null;
     a.noClip = this.pinned;
     const root = this.model.root;
     root.position.copy(this.pos);
+    root.position.y += lift;
     if (this.state === AIState.Spawn) root.position.y -= (1 - clamp(this.stateT / 0.8, 0, 1)) * 2.2 * d.scale;
     if (this.state === AIState.Dead && this.stateT > 1.6) {
       const k = clamp((this.stateT - 1.6) / 0.6, 0, 1);

@@ -89,6 +89,10 @@ export interface AnimInput {
   lookAt?: THREE.Vector3 | null;
   /** Keep to the procedural motion (e.g. a body pinned to a wall). */
   noClip?: boolean;
+  /** How this body dies (P2): an authored death, a topple, or a snap/crumple/launch. */
+  deathKind?: 'clip' | 'topple' | 'crumple' | 'snap' | 'launch';
+  /** Which way the last blow came from, body-relative (0 = from the front, π/2 = from its left). */
+  hitDir?: number;
 }
 
 export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
@@ -485,7 +489,8 @@ export class Humanoid {
         this.deathT = 0;
         // Deaths vary: this body's own, the other kind's, or the old topple.
         const pick = Math.floor(this.limpSeed * 3) % 3;
-        this.deathTrack = pick === 2 ? null : track(pick === 0 ? set : set === 'human' ? 'ogre' : 'human', 'death');
+        const kind = inp.deathKind;
+        this.deathTrack = kind ? (kind === 'clip' ? track(pick === 1 ? (set === 'human' ? 'ogre' : 'human') : set, 'death') : null) : pick === 2 ? null : track(pick === 0 ? set : set === 'human' ? 'ogre' : 'human', 'death');
         this.deathYaw = 0;
         if (this.deathTrack) {
           // Turn the clip so the body falls the way the blow pushed it (fallDir 0 = backward, π/2 = its left).
@@ -645,6 +650,22 @@ export class Humanoid {
 
   /** Turn the head (and a little of the neck) toward `lookAt`, within what a neck can do. */
   private lookToward(inp: AnimInput): void {
+    // A headshot snaps the head back as the body goes (P2).
+    if (inp.deathKind === 'snap' && inp.fall > 0) {
+      const k = Math.min(1, inp.fall * 4);
+      this.head.rotateX(-0.85 * k);
+      this.neck.rotateX(-0.35 * k);
+      this.neck.updateMatrixWorld(true);
+    }
+    // A blow from the side twists the chest away from it.
+    if (this.hitT >= 0 && inp.hitDir !== undefined && inp.fall < 0.05) {
+      const env = Math.sin(Math.PI * Math.min(1, this.hitT / 0.45));
+      if (env > 0) {
+        this.chest.rotateY(-Math.sin(inp.hitDir) * 0.35 * env);
+        this.chest.rotateX(-Math.cos(inp.hitDir) * 0.12 * env);
+        this.chest.updateMatrixWorld(true);
+      }
+    }
     let yaw = 0, pitch = 0;
     if (inp.lookAt && inp.fall < 0.05) {
       this.head.getWorldPosition(_a);

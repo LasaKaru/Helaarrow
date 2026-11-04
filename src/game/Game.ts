@@ -117,6 +117,7 @@ import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } f
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
+import { hitFeel, rumbleSchedule, type RumblePattern } from '../../shared/feel';
 import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swing, type WeaponDef, type WeaponId } from '../../shared/weapons';
 import { MAX_EVENT_DMG } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from './context';
@@ -3443,7 +3444,11 @@ export class Game implements GameContext {
         this.afterTrickHit(i, struck ?? null, tricks);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined, crit);
         this.audio.hit(i.head);
-        if (i.head || i.perfect) this.hitStop(i.perfect ? 0.07 : 0.045);
+        // Combat feel (P2): the freeze, kick and rumble of a bow hit; a kill holds it longer.
+        const feel = hitFeel('bow', { head: i.head, perfect: i.perfect, kill: !!struck && !struck.alive });
+        if (i.head || i.perfect || (struck && !struck.alive)) this.hitStop(feel.stop);
+        this.cam.kick(feel.kick);
+        this.playRumble(feel.rumble);
         if (i.ink === 2) this.audio.tether();
         this.effects.confettiBurst(i.pos, 4, [0xe0102f, 0x111111]);
       } else {
@@ -3727,17 +3732,24 @@ export class Game implements GameContext {
       this.effects.slash(pos, yaw, sw.reach, sw.arc, color, sw.style === 'overhead' ? 0.9 : 1.1, sw.style === 'overhead' ? 1.1 : 0);
     }
     const level = this.progression.level(this.settings.hero);
-    let hits = 0;
+    let hits = 0, kills = 0;
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive || Math.abs(e.pos.y - pos.y) > 2.5 * e.def.scale) continue;
       if (!inSwing(sw, e.pos.x - pos.x, e.pos.z - pos.z, fwd.x, fwd.z, 0.45 * e.def.scale)) continue;
       this.weaponHit(def, sw, heavy, e, level, new THREE.Vector3(e.pos.x - pos.x, 0, e.pos.z - pos.z).normalize());
       hits++;
+      if (!e.alive) kills++;
     }
     if (hits) {
       this.hud.hitMarker(false, false);
       this.audio.hit(heavy);
-      this.hitStop(heavy ? 0.09 : 0.04);
+      // Each weapon lands its own way (P2): the gada's long thud, the chakram's buzz.
+      const feel = hitFeel(def.id, { heavy, kill: kills > 0 });
+      this.hitStop(feel.stop);
+      this.cam.kick(feel.kick);
+      this.shake(feel.shake);
+      this.playRumble(feel.rumble);
+      this.lastFeel = feel.stop;
     }
     this.send({ k: 'swing', w: WEAPON_ORDER.indexOf(def.id), s: heavy ? -1 : def.combo.indexOf(sw), p: [pos.x, pos.y, pos.z], d: [fwd.x, fwd.z], dmg: weaponDamage({ weapon: def.id, swing: sw, level, crit: false }) });
   }
@@ -5887,6 +5899,10 @@ export class Game implements GameContext {
   // --- Gyro aiming and rumble (L2) ----------------------------------------------------------
   readonly gyro = new GyroReader();
   private rumbleT = 0;
+  /** Rumble pulses still to play (P2): seconds until each, and its motors. */
+  private readonly rumbleQ: { t: number; strong: number; weak: number; ms: number }[] = [];
+  /** The last melee freeze (for tests). */
+  lastFeel = 0;
   private wasDrawing = false;
   private lastDraw = 0;
   private lastPerfect = false;
@@ -5909,10 +5925,23 @@ export class Game implements GameContext {
   }
 
   /** The bow in your hands: a heartbeat as it draws, a kick on release (harder on a perfect shot), a jolt when hit. */
+  /** Queue a weapon's rumble pattern (pulsed patterns play over the next few frames). */
+  playRumble(r: RumblePattern): void {
+    if (this.settings.rumble <= 0 || !this.input.usingGamepad) return;
+    for (const s of rumbleSchedule(r)) this.rumbleQ.push({ t: s.at / 1000, strong: s.strong, weak: s.weak, ms: s.ms });
+  }
+
   private updateRumble(dt: number): void {
     const k = this.settings.rumble;
     const p = this.player;
     if (!p) return;
+    for (let i = this.rumbleQ.length - 1; i >= 0; i--) {
+      const q = this.rumbleQ[i];
+      q.t -= dt;
+      if (q.t > 0) continue;
+      this.input.rumble(q.strong * k, q.weak * k, q.ms);
+      this.rumbleQ.splice(i, 1);
+    }
     const playing = this.state === 'playing' && !this.cutscene.active;
     if (k > 0 && playing && this.input.usingGamepad) {
       if (p.drawing) {

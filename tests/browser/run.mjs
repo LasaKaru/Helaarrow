@@ -291,15 +291,17 @@ try {
     }
     const hero = g.player.model.rig.clipWeight;
     // A banished Yaksha falls on a death clip (or the old topple, for a third of them).
-    for (const e of squad) if (e.alive) g.damageEnemy(e.id, 1e6, 9, false, new p.constructor(0, 0, 1));
+    // Deaths vary (P2): authored clips, crumples and topples; a headshot snaps the head back.
+    squad.forEach((e, i) => { if (e.alive) g.damageEnemy(e.id, Math.ceil(e.hp) + 1, 0, i === 0, new p.constructor(0, 0, 1)); });
     step(20);
     const deaths = squad.filter((e) => e.model.rig.clipState === 'death').length;
-    return { slots, spread, clipLoco, looked, hero, deaths };
+    const kinds = [...new Set(squad.map((e) => e.deathKind))].sort();
+    return { slots, spread, clipLoco, looked, hero, deaths, kinds };
   });
   if (qres.slots >= 2 && qres.spread > 2 && !qerr.length) ok(`squad tactics: ${qres.slots} Yakshas took flanking slots, the warband spread ${qres.spread.toFixed(1)} rad round the player`);
   else fail(`squad tactics: ${JSON.stringify(qres)} ${qerr.slice(0, 3).join(' | ')}`);
   // 12. Authored clips (P1), checked on the same fight.
-  if (qres.clipLoco >= 3 && qres.hero > 0.5 && qres.looked && qres.deaths >= 1) ok(`authored clips: ${qres.clipLoco} Yakshas and the hero move on baked clips, the hero's head turns to them, ${qres.deaths} fell on a death clip`);
+  if (qres.clipLoco >= 3 && qres.hero > 0.5 && qres.looked && qres.deaths >= 1 && qres.kinds.includes('snap') && qres.kinds.length >= 3) ok(`authored clips: ${qres.clipLoco} Yakshas and the hero move on baked clips, the hero's head turns to them, ${qres.deaths} fell on a death clip (deaths: ${qres.kinds.join(', ')})`);
   else fail(`authored clips: ${JSON.stringify(qres)}`);
   await qp.close();
 

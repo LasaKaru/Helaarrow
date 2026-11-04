@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { deathStyle } from '../../shared/feel';
 import { BossDirector, Hazards } from './Boss';
 import { MARK_TIME, react, type ReactionDef } from '../../shared/reactions';
 import { curseEffects } from '../../shared/modifiers';
@@ -388,6 +389,8 @@ export class EnemyManager {
     }
     if (ink === 9) e.impulse.addScaledVector(dir, 7 / e.def.scale);
     if (e.hp <= 0) {
+      // How it dies (P2): a headshot snaps the head back, an overkill or blast launches it.
+      e.deathKind = deathStyle({ head, power: ink === 9 || -e.hp > e.maxHp ? 0.9 : 0.3, seed: (e.id * 0.618034) % 1, pinned: e.pinned });
       // Fall away from the killing blow, with a little slide.
       if (dir.lengthSq() > 0.01 && e.kind !== EnemyKind.Warden) {
         e.yaw = Math.atan2(-dir.x, -dir.z);

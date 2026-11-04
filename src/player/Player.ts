@@ -2,6 +2,7 @@ import { MOUNTED, MOUNTED_SWING, canFightFrom } from '../../shared/mounted';
 import * as THREE from 'three';
 import { weaponById, nextCombo, WEAPON_ORDER, type WeaponDef, type WeaponId, type Swing } from '../../shared/weapons';
 import { HeroModel } from '../characters/HeroModel';
+import { hurtKick, swingKick } from '../../shared/feel';
 import { CrowModel } from '../characters/CrowModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { InputLike } from '../core/Input';
@@ -190,6 +191,8 @@ export class Player {
   /** Damage direction for the HUD/post splat (screen space x,y). */
   readonly hurtDir = new THREE.Vector2();
   hurtPulse = 0;
+  private hurtKickP = 0;
+  private hurtKickY = 0;
   kills = 0;
 
   constructor(
@@ -386,6 +389,10 @@ export class Player {
     // Direction relative to the camera for the damage splat.
     const a = Math.atan2(from.x - this.pos.x, from.z - this.pos.z) - camYaw;
     this.hurtDir.set(-Math.sin(a), Math.cos(a));
+    // The camera is knocked away from the blow (P2).
+    const kick = hurtKick(this.hurtDir.x, this.hurtDir.y, dmg / 40);
+    this.hurtKickP += kick.pitch;
+    this.hurtKickY += kick.yaw;
     this.ctx.audio.hurt();
     this.ctx.shake(0.35 + dmg * 0.01);
     if (this.isCrow) this.setCrow(false);
@@ -991,6 +998,8 @@ export class Player {
         cam.kick(0.02, 3);
       } else {
         this.events.onSwing(def, s, this.swingHeavy, this.pos.clone(), f);
+        const sk = swingKick(s.style, this.swingHeavy);
+        cam.kick(sk.pitch, 0, sk.yaw);
         if (this.swingHeavy) this.ctx.shake(s.style === 'slam' ? 0.35 : 0.15);
       }
     }
@@ -1285,6 +1294,10 @@ export class Player {
         a.action = a.hitAt * (0.4 + 0.5 * this.charge);
       }
       a.twoHanded = this.weapon === 'gada' || this.weapon === 'vel' || !!this.weaponDef.twoHanded;
+    }
+    if (this.hurtKickP || this.hurtKickY) {
+      cam.kick(this.hurtKickP, 0, this.hurtKickY);
+      this.hurtKickP = this.hurtKickY = 0;
     }
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;
