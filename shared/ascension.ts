@@ -24,7 +24,7 @@ export const RULES: AscensionRule[] = [
   { level: 7, name: 'Restless Warbands', text: 'Warbands in Yaksha land come twice as often' },
   { level: 8, name: 'Swift Yakshas', text: 'Yakshas move 12% faster' },
   { level: 9, name: 'No Quarter', text: 'Every march window brings a counterattack' },
-  { level: 10, name: 'The Scribe’s Test', text: 'Falling with no ally to revive you costs a tenth of your shards' },
+  { level: 10, name: 'No Second Draft', text: 'Falling with no ally to revive you costs a tenth of your shards' },
 ];
 
 export interface AscensionMods {

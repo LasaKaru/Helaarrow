@@ -107,3 +107,34 @@ describe('community goals on the server (L1)', () => {
     expect(again.status('obon-2026')!.players).toBe(2);
   });
 });
+
+describe('live events in the game (L1)', () => {
+  it('counts challenges by land, rewards once, queues community contributions and opens the festival', async () => {
+    const { LiveEvents } = await import('../src/game/LiveEvents');
+    const toasts: string[] = [];
+    let shards = 0, banners = 0;
+    const now = D(2026, 8, 14); // Obon (Yamato)
+    const ev = new LiveEvents({ toast: (t) => toasts.push(t), banner: () => { banners++; }, reward: (n) => { shards += n; }, now: () => now });
+    ev.update(0);
+    expect(ev.running.map((r) => r.def.id)).toContain('obon');
+    expect(toasts.some((t) => t.includes('Obon'))).toBe(true);
+    expect(ev.festivalOn('obon')).toBe(true);
+    expect(ev.festivalOn('vesak')).toBe(false);
+    const run = ev.running.find((r) => r.def.id === 'obon')!;
+    // Banishes elsewhere do not count toward "in Yamato"; masks and missions count anywhere.
+    ev.bump('banish', 100, 1);
+    expect(ev.progress(run.run, 'obon-banish')).toBe(0);
+    ev.bump('banish', 200, 4);
+    expect(ev.progress(run.run, 'obon-banish')).toBe(150);
+    ev.bump('mask', 10, 1);
+    expect(shards).toBe(0);
+    ev.bump('mission', 2, 9);
+    expect(shards).toBe(run.def.reward.shards);
+    expect(banners).toBe(1);
+    expect(ev.seals).toContain(run.def.reward.seal);
+    ev.bump('mission', 5, 9);
+    expect(shards).toBe(run.def.reward.shards);
+    // Every banish anywhere goes toward the community goal (waiting to be sent while offline).
+    expect(ev.yourPart(run.run)).toBe(300);
+  });
+});

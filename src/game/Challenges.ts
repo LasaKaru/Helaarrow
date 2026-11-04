@@ -30,6 +30,8 @@ export class Challenges {
   private s: Saved;
   /** Reward and announce a completed challenge. */
   onComplete: (c: ChallengeDef, weekly: boolean) => void = () => undefined;
+  /** Every count, passed on (live events count the same play, L1). */
+  onBump: ((stat: ChallengeStat, n: number) => void) | null = null;
 
   constructor(private readonly clock: () => number = Date.now) {
     let raw: Partial<Saved> = {};
@@ -76,6 +78,7 @@ export class Challenges {
 
   /** Count `n` toward a stat (or set a max for 'wave'). */
   bump(stat: ChallengeStat, n = 1): void {
+    this.onBump?.(stat, n);
     this.roll();
     if (stat === 'banish') this.s.weekBanish += n;
     const lists: [ChallengeDef[], boolean][] = [[dailyFor(this.s.day), false], [weeklyFor(this.s.week), true]];

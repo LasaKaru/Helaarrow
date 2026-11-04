@@ -13,6 +13,7 @@
  *  12. Authored clips: heroes and Yakshas move on baked clips, heads turn, the dead fall on a clip.
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
+ *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -463,6 +464,66 @@ try {
   if (!lres.bad.length && lres.marks >= 1 && lres.started && lres.told.includes('two-wells') && lres.final?.ending && !lerr.length) ok(`tales: every tale's places are clear; “Two Wells” played from the giver to its ending (${lres.final.ending})`);
   else fail(`tales: ${JSON.stringify(lres)} ${lerr.slice(0, 3).join(' | ')}`);
   await lp.close();
+
+  // 15. Long life (L1–L3): the Events screen, the New Game+ remix and Ink Unbound, and the featured photos.
+  const lpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  lpg.setDefaultTimeout(180000);
+  const llerr = [];
+  lpg.on('pageerror', (e) => llerr.push(e.message));
+  await lpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await lpg.goto('http://localhost:5199/?syncload&nointro');
+  await lpg.waitForFunction(() => window.helarrow !== undefined);
+  const llres = await lpg.evaluate(async () => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 0);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    // Events screen.
+    g.openEvents();
+    const events = { open: !!document.querySelector('.events-panel'), upcoming: document.querySelectorAll('.event-next li').length + document.querySelectorAll('.event-card').length };
+    g.resume();
+    step(5);
+    // New Game+ remix: some grunts come as other kinds, from nearby spots.
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const EM = g.enemies.constructor;
+    EM.ngPlus = 2;
+    const p = g.player.pos;
+    const kinds = new Set();
+    let moved = 0, spawned = 0;
+    for (let i = 0; i < 24; i++) {
+      const x = p.x + 30 + (i % 6) * 6, z = p.z + 20 + Math.floor(i / 6) * 6;
+      const e = g.enemies.spawn(0, x, z, -1);
+      kinds.add(e.kind);
+      if (Math.hypot(e.pos.x - x, e.pos.z - z) > 0.5) moved++;
+    }
+    spawned = g.enemies.enemies.size;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    // Ink Unbound: a Warden's fourth phase spills two echoes and its weak point moves.
+    const w = g.enemies.spawn(3, p.x + 20, p.z + 20, -1);
+    step(60);
+    const before = g.enemies.enemies.size;
+    w.hp = w.maxHp * 0.2;
+    step(200);
+    const phase = g.enemies.boss?.phase ?? 0;
+    const echoes = g.enemies.enemies.size - before;
+    const wp1 = g.enemies.boss?.weakPoint;
+    step(60 * 6);
+    const wp2 = g.enemies.boss?.weakPoint;
+    EM.ngPlus = 0;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    // Featured photos (no server in this test: the gallery says it is offline).
+    g.enterPhoto();
+    step(5);
+    await g.showFeatured();
+    const gallery = !!document.querySelector('.photo-gallery');
+    document.querySelector('.photo-gallery')?.remove();
+    g.exitPhoto();
+    return { events, kinds: [...kinds], moved, spawned, phase, echoes, wp1, wp2, gallery };
+  });
+  if (llres.events.open && llres.events.upcoming >= 1 && llres.kinds.length >= 2 && llres.moved >= 4 && llres.spawned > 24 && llres.phase === 4 && llres.echoes >= 2 && llres.wp1 !== llres.wp2 && llres.gallery && !llerr.length) ok(`long life: the Events screen lists ${llres.events.upcoming} events; NG+2 remixed the horde (kinds ${llres.kinds.join('/')}, ${llres.moved} moved, ${llres.spawned - 24} escorts); a Warden reached phase IV with ${llres.echoes} echoes and its weak point moved (${llres.wp1} → ${llres.wp2}); the featured gallery opens`);
+  else fail(`long life: ${JSON.stringify(llres)} ${llerr.slice(0, 3).join(' | ')}`);
+  await lpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

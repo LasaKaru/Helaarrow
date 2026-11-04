@@ -191,6 +191,9 @@ export class Player {
   /** Damage direction for the HUD/post splat (screen space x,y). */
   readonly hurtDir = new THREE.Vector2();
   hurtPulse = 0;
+  /** The Scribe's Test (L2): a narrower perfect-draw window, and no health back out of combat. */
+  perfectScale = 1;
+  regen = true;
   private hurtKickP = 0;
   private hurtKickY = 0;
   kills = 0;
@@ -306,7 +309,7 @@ export class Player {
   }
 
   get inPerfectWindow(): boolean {
-    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW * this.skills.perfectWindow;
+    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW * this.skills.perfectWindow * this.perfectScale;
   }
 
   get dodging(): boolean {
@@ -469,7 +472,7 @@ export class Player {
 
     // Resource regeneration.
     this.ink = Math.min(this.maxInk, this.ink + INK_REGEN * this.stats.inkRegen * dt);
-    if (this.lastHurt > 6 && !this.downed) this.health = Math.min(this.maxHealth, this.health + 4 * dt);
+    if (this.regen && this.lastHurt > 6 && !this.downed) this.health = Math.min(this.maxHealth, this.health + 4 * dt);
 
     if (this.downed) {
       this.downedTime += dt;

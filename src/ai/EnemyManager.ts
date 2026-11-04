@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { deathStyle } from '../../shared/feel';
+import { SCRIBES_TEST, UNBOUND_ECHOES, phaseFor, remixSpawn, spawnSeed } from '../../shared/remix';
 import { BossDirector, Hazards } from './Boss';
 import { MARK_TIME, react, type ReactionDef } from '../../shared/reactions';
 import { curseEffects } from '../../shared/modifiers';
@@ -83,6 +84,11 @@ export class EnemyManager {
   static ngPlus = 0;
   /** Ascension (G16): health, Warden health, speed and extra mask chance. */
   static asc = { hp: 1, wardenHp: 1, speed: 1, mask: 0 };
+  /** The Scribe's Test (L2): Yakshas have more health. */
+  static scribe = false;
+  /** New Game+ remix (L2): spawns seen at each spot this cycle (keeps the remix the same on a retry). */
+  private readonly remixSeen = new Map<string, number>();
+  private remixing = false;
   readonly walls: InkWall[] = [];
   onDeath: (d: DeathInfo) => void = () => undefined;
   onRemoved: (e: Yaksha) => void = () => undefined;
@@ -109,12 +115,39 @@ export class EnemyManager {
   onBossEvent: (kind: 'kneel' | 'rise' | 'finale', boss: Yaksha) => void = () => undefined;
 
   private makeBoss(e: Yaksha): void {
-    this.boss = new BossDirector(this.ctx, this.hazards, this.bossZone ?? this.zoneId, (p, b) => this.onBossPhase(p, b));
+    this.boss = new BossDirector(this.ctx, this.hazards, this.bossZone ?? this.zoneId, (p, b) => this.onBossPhase(p, b), EnemyManager.ngPlus);
     this.boss.onEvent = (k, b) => this.onBossEvent(k, b);
-    this.boss.phase = e.hp01 < 0.33 ? 3 : e.hp01 < 0.66 ? 2 : 1;
+    this.boss.phase = phaseFor(e.hp01, EnemyManager.ngPlus);
+    // Ink Unbound (L2): the fourth phase spills two ink echoes of the Warden.
+    this.boss.onUnbound = (b) => {
+      for (let i = 0; i < UNBOUND_ECHOES; i++) {
+        const a = (i / UNBOUND_ECHOES) * Math.PI * 2 + 0.6;
+        const echo = this.spawn(EnemyKind.Brute, b.pos.x + Math.sin(a) * 6, b.pos.z + Math.cos(a) * 6, b.siteId);
+        echo.maxHp *= 0.6;
+        echo.hp = echo.maxHp;
+      }
+    };
   }
 
   spawn(kind: EnemyKind, x: number, z: number, siteId = -1, mask?: number): Yaksha {
+    // New Game+ remix (L2): a different kind, from a nearby spot, sometimes with an escort.
+    let escorts: { kind: EnemyKind; dx: number; dz: number }[] = [];
+    if (this.ctx.isAuthority && EnemyManager.ngPlus > 0 && kind !== EnemyKind.Warden && !this.remixing) {
+      const key = `${Math.round(x / 4)},${Math.round(z / 4)}`;
+      const n = this.remixSeen.get(key) ?? 0;
+      this.remixSeen.set(key, n + 1);
+      if (this.remixSeen.size > 4000) this.remixSeen.clear();
+      const r = remixSpawn(kind, EnemyManager.ngPlus, spawnSeed(EnemyManager.ngPlus, x, z, n));
+      kind = r.kind;
+      escorts = r.escorts;
+      const nx = x + r.dx, nz = z + r.dz;
+      // Only onto ground fit to stand on: not up a cliff, into a wall or under water.
+      const ok = Math.abs(terrainHeight(nx, nz) - terrainHeight(x, z)) < 2.5 && !this.ctx.world.colliders.pointInside(new THREE.Vector3(nx, terrainHeight(nx, nz) + 1, nz));
+      if (ok) {
+        x = nx;
+        z = nz;
+      }
+    }
     const e = new Yaksha(this.nextId++, kind, this.ctx.scene, familyFor(this.zoneId));
     e.pos.set(x, terrainHeight(x, z), z);
     e.siteId = siteId;
@@ -129,6 +162,18 @@ export class EnemyManager {
     if (this.ctx.isAuthority && EnemyManager.ngPlus > 0) {
       e.maxHp *= 1 + (kind === EnemyKind.Warden ? 0.35 : 0.5) * EnemyManager.ngPlus;
       e.hp = e.maxHp;
+    }
+    if (this.ctx.isAuthority && EnemyManager.scribe && EnemyManager.ngPlus > 0) {
+      e.maxHp *= SCRIBES_TEST.enemyHp;
+      e.hp = e.maxHp;
+    }
+    if (escorts.length) {
+      this.remixing = true;
+      try {
+        for (const es of escorts) this.spawn(es.kind, e.pos.x + es.dx, e.pos.z + es.dz, siteId);
+      } finally {
+        this.remixing = false;
+      }
     }
     if (this.ctx.isAuthority && (EnemyManager.asc.hp !== 1 || EnemyManager.asc.wardenHp !== 1)) {
       e.maxHp *= kind === EnemyKind.Warden ? EnemyManager.asc.wardenHp : EnemyManager.asc.hp;
@@ -543,7 +588,7 @@ export class EnemyManager {
       if (far && (this.frame + e.id) % 3 !== 0) continue;
       e.animate(far ? dt * 3 : dt, camera);
       // The weak point glows on the Warden (D2): brightest while its heart shows.
-      if (e.kind === EnemyKind.Warden && e.alive) e.showWeakPoint(weakPointFor(this.bossZone ?? this.zoneId, phaseOf(e.hp01)), this.boss ? (this.boss.exposed || this.boss.finishT > 0 ? 1 : 0.55) : 0.7, dt);
+      if (e.kind === EnemyKind.Warden && e.alive) e.showWeakPoint(this.boss ? this.boss.weakPoint : weakPointFor(this.bossZone ?? this.zoneId, phaseOf(e.hp01)), this.boss ? (this.boss.exposed || this.boss.finishT > 0 ? 1 : 0.55) : 0.7, dt);
       // Ink marks: Azure drips, Dream petals.
       if (e.soak > 0 && Math.random() < dt * 10) this.ctx.effects.confetti.spawn(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, (1 + Math.random()) * e.def.scale, (Math.random() - 0.5) * 0.7)), new THREE.Vector3(0, -1, 0), 0.07, 0.6, 0x1e3bd6, 0);
       if (e.seed > 0 && Math.random() < dt * 8) this.ctx.effects.confetti.spawn(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, (0.6 + Math.random() * 1.4) * e.def.scale, (Math.random() - 0.5) * 0.8)), new THREE.Vector3(0, 0.6, 0), 0.09, 0.9, 0xf2c22e, 4);

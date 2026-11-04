@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.13.0',
+    date: '2026-11-04',
+    title: 'Festivals on the real calendar, a remixed New Game+',
+    items: [
+      'Live events follow the real calendar: Vesak, Poson, the Esala Perahera, Avurudu, Deepavali, Obon, Chuseok, the Lunar New Year and more, each with limited-time challenges, a seal, and a community goal everyone plays toward (Events in the menu)',
+      'New Game+ is remixed: Yakshas come as different kinds, from new spots, with escorts — and every Warden fights a fourth phase, Ink Unbound',
+      'The Scribe’s Test: an optional New Game+ difficulty with harder hits, a tighter perfect draw and no healing out of combat, for richer rewards and a seal for every Warden',
+      'Photo mode pictures go straight to your Steam screenshots (desktop), and your best of the week can be featured in the game',
+      'Steadier: the game now reports crashes it recovers from (when you share errors), and plays itself every night to catch leaks and slowdowns',
+    ],
+  },
+  {
     version: '0.12.0',
     date: '2026-11-04',
     title: 'A new look and feel',

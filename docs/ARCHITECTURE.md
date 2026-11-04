@@ -35,6 +35,10 @@ shared/                 Pure data + logic, shared by client, server and tests
   tales.ts              Hand-written tales in the secret cities (D5): cast, steps, twists, choices
   soundscape.ts         Soundscape rules (A1): each land's ambience, ground surfaces, footstep recipes, ambience mix, muffle
   narration.ts          The title intro's narration lines and the tagline (V1)
+  crashdash.ts          Crash dashboard (Q1): CrashBook aggregate (builds, GPUs, days, signatures), crash-free rate, renderDashboard HTML, QA reports
+  liveEvents.ts         Live events (L1): twelve real-calendar festivals (lunar dates from the moon), challenges, community goals, rewards
+  remix.ts              New Game+ remix (L2): seeded spawn remix and escorts, phase counts, Ink Unbound, the Scribe's Test modifiers
+  photoshare.ts         Weekly featured photos (L3): submission checks, one per player per week, featured list, pruning
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
@@ -155,12 +159,17 @@ server/
   leaderboard.ts        /api/leaderboard, /api/score
   clans.ts              /api/clan (create, join, leave, points), /api/clans (weekly top), saved to data/clans.json
   maps.ts               Workshop: /api/maps
-  telemetry.ts          /api/telemetry sink + summary
+  telemetry.ts          /api/telemetry sink + summary; /admin/crashes and /api/telemetry/dashboard (Q1)
+  community.ts          Live-event community goals (L1): /api/community, per-install daily cap, data/community.json
+  photos.ts             Weekly featured photos (L3): /api/photos, /api/photos/featured, /admin/photos moderation
 
 desktop/                Electron shell (main/preload), embedded server, optional Steamworks
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+scripts/crash-dashboard.mjs Offline crash + QA dashboard from telemetry files and nightly reports (Q1): npm run dashboard
+tests/browser/leak.mjs      Memory-leak run (Q2): repeated play cycles, heap/GPU/scene/DOM growth per cycle: npm run test:leak
+desktop/screenshots.cjs     Photo mode pictures (L3): PNG to Pictures/HELARROW, Steam screenshot library through koffi
 desktop/updater.cjs         Auto-updater (I2): electron-updater over GitHub Releases, off in dev, under Steam and in
                             portable/unpacked builds; status to the page over IPC (updates:*), install on restart
 shared/changelog.ts         What's new notes per version, compareVersions, newSince (I2)
@@ -403,6 +412,7 @@ src/
     Territory.ts        Yaksha territory (G14): border crossings, warbands in Yaksha land, the counterattack waves and losing a camp (Outposts.lose), the price multiplier the shop applies
     Rebuilding.ts       Village rebuilding (G15): construction sites and finished buildings with colliders, workers in a Figures batch, daily perks, the watchtower lookout markers, the feast
     Ascension.ts        Ascension (G16): the city stele and its panel, the level per save slot; Game.applyAscension feeds EnemyManager.asc, player stats, healing, rewards, territory and the downed penalty
+    LiveEvents.ts       Live events in the game (L1): running events, challenge progress from the challenge counters, seals, community sync
     Vault.ts            Daily Ink Vaults (G17): the portal, the sky chamber (floor and wall-ring colliders added only during a run), waves, champion, chest, falling out; its curse joins Game.activeCurses
     BossRaid.ts         Co-op boss raids (F41) at each zone's gong; the week's featured raid applies its affixes (warded shield, enrage, regrowth, thralls, swift and masked adds) and pays sigils (G18)
     Trading.ts          Player trading (G19): invites, the trade window, trade events addressed to one peer, the swap when both locks match

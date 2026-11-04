@@ -3,7 +3,8 @@ import { terrainHeight, ZoneId } from '../../shared/terrain';
 import type { FxKind } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from '../game/context';
 import { AIState, type Yaksha } from './Yaksha';
-import { EXPOSED_TIME, FINISH_AT, FINISH_RECOVER, FINISH_WINDOW, arenaFor, finisherLands, ringRadius, weakMultiplier, weakPointFor } from '../../shared/setpiece';
+import { EXPOSED_TIME, FINISH_AT, FINISH_RECOVER, FINISH_WINDOW, arenaFor, finisherLands, ringRadius, weakMultiplier, weakPointFor, type WeakPoint } from '../../shared/setpiece';
+import { bossPhaseCount, phaseFor, unboundWeakPoint } from '../../shared/remix';
 
 const TAU = Math.PI * 2;
 const RED = 0xe0102f;
@@ -265,13 +266,29 @@ export class BossDirector {
   finished = false;
   /** Kneeling for the finishing blow, rising again, or the finishing blow itself. */
   onEvent: (kind: 'kneel' | 'rise' | 'finale', boss: Yaksha) => void = () => undefined;
+  /** New Game+ (L2): the fourth phase, Ink Unbound, begins (the manager spills the echoes). */
+  onUnbound: (boss: Yaksha) => void = () => undefined;
+  /** Seconds into phase four (its weak point moves). */
+  private unboundT = 0;
 
   constructor(
     private readonly ctx: GameContext,
     private readonly hazards: Hazards,
     private readonly zone: ZoneId,
     private readonly onPhase: (phase: number, boss: Yaksha) => void,
+    /** New Game+ cycle: from NG+1 the fight has a fourth phase. */
+    private readonly ngPlus = 0,
   ) {}
+
+  /** The last phase (where the Warden kneels instead of dying). */
+  get lastPhase(): number {
+    return bossPhaseCount(this.ngPlus);
+  }
+
+  /** This moment's weak point: the phase's own, or in phase four one that moves every few seconds. */
+  get weakPoint(): WeakPoint {
+    return this.phase >= 4 ? unboundWeakPoint(this.unboundT) : weakPointFor(this.zone, this.phase);
+  }
 
   private fx(f: FxKind, p: THREE.Vector3, c: number): void {
     this.ctx.send({ k: 'fx', f, p: [p.x, p.y, p.z], c });
@@ -309,8 +326,8 @@ export class BossDirector {
     }
     const k = this.damageScale();
     if (k === 0) return { dmg: 0, finale: false };
-    let out = dmg * k * weakMultiplier(weakPointFor(this.zone, this.phase), { head: h.head, fromBehind: h.fromBehind, exposed: this.exposed });
-    if (this.phase === 3 && !this.finished && e.hp - out < e.maxHp * FINISH_AT) {
+    let out = dmg * k * weakMultiplier(this.weakPoint, { head: h.head, fromBehind: h.fromBehind, exposed: this.exposed });
+    if (this.phase === this.lastPhase && !this.finished && e.hp - out < e.maxHp * FINISH_AT) {
       out = Math.max(0, e.hp - e.maxHp * FINISH_AT * 0.98);
       this.kneel(e);
     }
@@ -330,7 +347,15 @@ export class BossDirector {
   /** The arena turns at a new phase: a ring of fire or a flood of ink (gales and darkness are drawn by every client). */
   private turnArena(e: Yaksha, phase: number): void {
     const c = this.center ?? e.pos;
-    const ev = arenaFor(this.zone, phase);
+    // Ink Unbound (phase four): both of the arena's turns at once.
+    if (phase >= 4) {
+      for (const p of [2, 3]) this.turnArenaEvent(c, arenaFor(this.zone, p));
+      return;
+    }
+    this.turnArenaEvent(c, arenaFor(this.zone, phase));
+  }
+
+  private turnArenaEvent(c: THREE.Vector3, ev: ReturnType<typeof arenaFor>): void {
     if (ev === 'ring') this.hazard('bring', c, 60);
     else if (ev === 'flood') {
       for (let i = 0; i < 12; i++) {
@@ -361,16 +386,22 @@ export class BossDirector {
       return true;
     }
     // Phase transitions.
-    const want = e.hp01 < 0.33 ? 3 : e.hp01 < 0.66 ? 2 : 1;
+    const want = phaseFor(e.hp01, this.ngPlus);
+    if (this.phase >= 4) this.unboundT += dt;
     if (want > this.phase) {
       this.phase = want;
       this.turnArena(e, want);
       this.roarT = 2.4;
       this.move = null;
-      this.rage = want === 3 ? 1.3 : 1;
+      this.rage = want >= 4 ? 1.45 : want === 3 ? 1.3 : 1;
+      if (want >= 4) {
+        this.unboundT = 0;
+        this.onUnbound(e);
+      }
       e.setState(AIState.Cast);
       this.onPhase(want, e);
-      this.fx('bphase', e.pos, want);
+      // Phase four goes out as 7 (4–6 already mean kneel, finish and rise).
+      this.fx('bphase', e.pos, want >= 4 ? 7 : want);
     }
     this.vulnerableT = Math.max(0, this.vulnerableT - dt);
     if (this.roarT > 0) {
@@ -389,7 +420,7 @@ export class BossDirector {
     if (this.phase >= 2) {
       this.poolT -= dt;
       if (this.poolT <= 0) {
-        this.poolT = this.phase === 3 ? 7 : 10;
+        this.poolT = this.phase >= 4 ? 5 : this.phase === 3 ? 7 : 10;
         for (const t of targets) {
           if (!t.alive || t.crow) continue;
           const a = Math.random() * TAU, d = 2 + Math.random() * 5;
@@ -407,7 +438,7 @@ export class BossDirector {
       const list = MOVES[this.zone];
       this.move = list[this.moveIndex++ % list.length];
       this.moveT = 0;
-      this.specialT = this.phase === 1 ? 9 : this.phase === 2 ? 7 : 5;
+      this.specialT = this.phase === 1 ? 9 : this.phase === 2 ? 7 : this.phase === 3 ? 5 : 4;
       this.start(e, target, targets);
     }
     this.moveT += dt;
@@ -473,7 +504,7 @@ export class BossDirector {
     switch (this.move) {
       case 'wave':
         if (t >= 1.1) {
-          this.hazard('bwave', e.pos, this.phase === 3 ? 30 : 24);
+          this.hazard('bwave', e.pos, this.phase >= 3 ? 30 : 24);
           this.ctx.audio.slam();
           this.ctx.shake(0.4);
           end();

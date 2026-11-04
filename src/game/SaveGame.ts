@@ -37,6 +37,8 @@ export interface SaveData {
   story?: StoryProgress;
   /** New Game+ cycle (0 = first playthrough). */
   ngPlus?: number;
+  /** This New Game+ cycle is played under the Scribe's Test (L2). */
+  scribe?: boolean;
   inventory: unknown;
   /** Level records, the run in progress and star chests (H9); validated by LevelFlow.load. */
   levels?: unknown;
@@ -90,6 +92,7 @@ export function parseSave(raw: unknown, slot: number): SaveData | null {
     inventory: r.inventory ?? null,
     story: parseStory(r.story),
     ngPlus: isNum(r.ngPlus) ? Math.max(0, Math.min(9, Math.floor(r.ngPlus))) : 0,
+    scribe: r.scribe === true && isNum(r.ngPlus) && r.ngPlus > 0,
     levels: r.levels && typeof r.levels === 'object' ? r.levels : undefined,
   };
 }

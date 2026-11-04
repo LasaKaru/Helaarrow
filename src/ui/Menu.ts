@@ -33,6 +33,8 @@ export interface SlotSummary {
   /** The story is finished: offer New Game+. */
   finished?: boolean;
   ngPlus?: number;
+  /** Played under the Scribe's Test (L2). */
+  scribe?: boolean;
   /** The level being played (H9), while the story runs. */
   level?: number;
 }
@@ -75,6 +77,8 @@ export interface MenuActions {
   journal(): void;
   skills(): void;
   challenges(): void;
+  /** Live events on real-world dates (L1). */
+  events?(): void;
   codex(): void;
   editor(): void;
   /** Stream mode: start reading a Twitch channel's chat (null stops). */
@@ -90,7 +94,7 @@ export interface MenuActions {
   resolveConflict?(slot: number, choice: 'local' | 'cloud' | 'both'): Promise<boolean>;
   newGame(slot: number, zone: ZoneId): void;
   loadSlot(slot: number): void;
-  newGamePlus?(slot: number): void;
+  newGamePlus?(slot: number, scribe?: boolean): void;
   deleteSlot(slot: number): void;
   /** All slots as a portable file (browser backup / another device). */
   exportSaves(): string;
@@ -165,7 +169,7 @@ export interface TroubleActions {
   openLogs: (() => void) | null;
 }
 
-type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'whatsnew' | 'levels' | 'end' | 'none';
+type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'events' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'whatsnew' | 'levels' | 'end' | 'none';
 
 const LOOK_FIELDS: [keyof PlayerLook, string][] = [
   ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
@@ -223,6 +227,7 @@ export class Menu {
       journal: () => h('div'),
       skills: () => h('div'),
       challenges: () => h('div'),
+      events: () => h('div'),
       codex: () => h('div'),
       map: () => h('div'),
     };
@@ -251,7 +256,7 @@ export class Menu {
   }
 
   /** Show an externally built screen (inventory, journal). */
-  showCustom(screen: 'inventory' | 'journal' | 'skills' | 'challenges' | 'codex' | 'map', el: HTMLElement): void {
+  showCustom(screen: 'inventory' | 'journal' | 'skills' | 'challenges' | 'events' | 'codex' | 'map', el: HTMLElement): void {
     this.screen = screen;
     this.root.classList.remove('hidden');
     this.root.classList.add('dim');
@@ -288,7 +293,7 @@ export class Menu {
   /** Gamepad B / Esc in sub-menus: go back one screen. Returns false at the top level. */
   goBack(): boolean {
     if (this.screen === 'title' || this.screen === 'pause' || this.screen === 'none' || this.screen === 'end') return false;
-    if (this.screen === 'inventory' || this.screen === 'journal' || this.screen === 'skills' || this.screen === 'challenges' || this.screen === 'codex' || this.screen === 'map') return false;
+    if (this.screen === 'inventory' || this.screen === 'journal' || this.screen === 'skills' || this.screen === 'challenges' || this.screen === 'events' || this.screen === 'codex' || this.screen === 'map') return false;
     this.show(this.screen === 'zones' || this.screen === 'coop' ? 'title' : this.returnTo);
     return true;
   }
@@ -323,6 +328,7 @@ export class Menu {
         this.button('Heroes & Wardrobe', () => { this.returnTo = 'title'; this.show('wardrobe'); }),
         this.button('Hero Skills', () => this.actions.skills()),
         this.button('Challenges', () => this.actions.challenges()),
+        this.actions.events ? this.button('Events', () => this.actions.events!()) : null,
         this.button('Achievements & Codex', () => this.actions.codex()),
         this.button('Map Editor & Workshop', () => this.actions.editor()),
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); })),
@@ -407,11 +413,12 @@ export class Menu {
       });
       return h('div', { class: 'slot-card' },
         h('button', { class: 'slot-main', onclick: () => { this.actions.click(); this.actions.loadSlot(i); } },
-          h('span', { class: 'slot-num', text: `Slot ${i + 1} · ${s.hero}${s.ngPlus ? ` · NG+${s.ngPlus}` : ''}` }),
+          h('span', { class: 'slot-num', text: `Slot ${i + 1} · ${s.hero}${s.ngPlus ? ` · NG+${s.ngPlus}` : ''}${s.scribe ? ' · ✒ Scribe’s Test' : ''}` }),
           h('span', { class: 'slot-zone', text: ZONES[s.zone].name }),
           h('span', { class: 'slot-meta', text: `${s.percent}% complete · ${s.playTime} · ${new Date(s.updated).toLocaleString()}` }),
           h('span', { class: 'slot-bar' }, h('span', { style: `width:${s.percent}%` }))),
-        s.finished && this.actions.newGamePlus ? h('button', { class: 'btn chip', title: 'Start the story again with your gear, levels and shards. Yakshas hit harder and have more health; rewards are richer.', onclick: (e: Event) => { e.stopPropagation(); this.actions.click(); this.actions.newGamePlus!(i); } }, `New Game+ ${(s.ngPlus ?? 0) + 1}`) : null,
+        s.finished && this.actions.newGamePlus ? h('button', { class: 'btn chip', title: 'Start the story again with your gear, levels and shards. Yakshas come remixed and stronger, Wardens fight a fourth phase; rewards are richer.', onclick: (e: Event) => { e.stopPropagation(); this.actions.click(); this.actions.newGamePlus!(i); } }, `New Game+ ${(s.ngPlus ?? 0) + 1}`) : null,
+        s.finished && this.actions.newGamePlus ? h('button', { class: 'btn chip', title: 'New Game+ under the Scribe’s Test: harder hits, more health, a tighter perfect draw, no healing out of combat, and falling alone spills a tenth of your shards. Rewards ×1.5, and a seal for every Warden.', onclick: (e: Event) => { e.stopPropagation(); this.actions.click(); this.actions.newGamePlus!(i, true); } }, '✒ Scribe’s Test') : null,
         del);
     });
     return h('div', { class: 'panel wide' },
@@ -1055,6 +1062,7 @@ export class Menu {
         this.actions.levelMap ? this.button('Level map', () => { this.returnTo = 'pause'; this.show('levels'); }) : null,
         this.button('Hero Skills', () => this.actions.skills()),
         this.button('Challenges', () => this.actions.challenges()),
+        this.actions.events ? this.button('Events', () => this.actions.events!()) : null,
         this.button('Achievements & Codex', () => this.actions.codex()),
         this.tutorialActive ? this.button('Skip tutorial', () => this.actions.skipTutorial(), 'ghost') : null,
         this.button('Map', () => this.actions.map()),

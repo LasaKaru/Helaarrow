@@ -39,6 +39,8 @@ export interface MissionHost {
   festival: Festivals;
   /** The current season (festivals keep to theirs). */
   season?(): number;
+  /** A live event on real-world dates is running this festival (it plays whatever the season, L1). */
+  eventFestival?(kind: string): boolean;
   /** Are Yakshas within `r` of a point (escorts cower)? */
   threatNear?(pos: THREE.Vector3, r: number): boolean;
 }
@@ -222,7 +224,7 @@ export class Missions {
     if (!near) return null;
     const run = this.runs.get(near.def.mission)!;
     const due = isFestival(run.def.type) ? FESTIVAL_SEASON[run.def.type] : undefined;
-    const outOfSeason = run.status === 'available' && due !== undefined && this.host.season !== undefined && this.host.season() !== due;
+    const outOfSeason = run.status === 'available' && due !== undefined && this.host.season !== undefined && this.host.season() !== due && !this.host.eventFestival?.(run.def.type);
     if (this.talkingTo === near) {
       if (outOfSeason) {
         if (pressed) { this.talkingTo = null; this.host.dialog(null); }

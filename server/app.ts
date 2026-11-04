@@ -10,6 +10,7 @@ import { LeaderboardApi } from './leaderboard';
 import { MapStore } from './maps';
 import { TelemetrySink } from './telemetry';
 import { CommunityGoals } from './community';
+import { PhotoBoard } from './photos';
 import { MAX_MESSAGE_BYTES, type ServerMessage } from '../shared/protocol';
 
 export interface ServerOptions {
@@ -69,11 +70,14 @@ export function startServer(opts: ServerOptions): Promise<RunningServer> {
   // Live-event community goals (L1).
   const community = new CommunityGoals(process.env.COMMUNITY_FILE ?? path.join(dataDir, 'community.json'));
   community.start();
+  // Weekly featured photos (L3).
+  const photos = new PhotoBoard(process.env.PHOTOS_FILE ?? path.join(dataDir, 'photos.json'));
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     // The crash dashboard (Q1): an admin page served by the telemetry sink.
     if (url.pathname === '/admin/crashes' && telemetry.handle(req, res, url)) return;
+    if (url.pathname === '/admin/photos' && photos.handle(req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
       // Server browser and quick match (README §14.10).
       if (url.pathname === '/api/rooms' || url.pathname === '/api/match') {
@@ -86,6 +90,7 @@ export function startServer(opts: ServerOptions): Promise<RunningServer> {
       if (clans.handle(req, res, url)) return;
       if (telemetry.handle(req, res, url)) return;
       if (community.handle(req, res, url)) return;
+      if (photos.handle(req, res, url)) return;
       if (!leaderboards.handle(req, res, url)) res.writeHead(404, { 'content-type': 'application/json' }).end('{"error":"not found"}');
       return;
     }
