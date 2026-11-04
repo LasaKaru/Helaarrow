@@ -51,9 +51,16 @@ describe('Steam screenshots from the desktop build (L3)', () => {
   });
 
   it('finds the Steam API library steamworks.js ships for each platform', () => {
-    expect(shots.steamApiPath('win32', 'x64')).toMatch(/steam_api64\.dll$/);
-    expect(shots.steamApiPath('linux', 'x64')).toMatch(/libsteam_api\.so$/);
-    expect(shots.steamApiPath('linux', 'arm64')).toBeNull();
+    // A fixed folder: the unit-test job does not install the desktop shell's packages.
+    const base = path.join('app', 'resources', 'app.asar', 'node_modules', 'steamworks.js');
+    const win = shots.steamApiPath('win32', 'x64', base);
+    expect(win).toMatch(/steam_api64\.dll$/);
+    // Taken from outside the app archive (asarUnpack), since a DLL cannot load from inside it.
+    expect(win).toContain(`app.asar.unpacked${path.sep}`);
+    expect(shots.steamApiPath('linux', 'x64', base)).toMatch(/libsteam_api\.so$/);
+    expect(shots.steamApiPath('darwin', 'arm64', base)).toMatch(/libsteam_api\.dylib$/);
+    expect(shots.steamApiPath('linux', 'arm64', base)).toBeNull();
+    expect(shots.steamApiPath('win32', 'x64', null)).toBeNull();
   });
 
   it('saves to Pictures/HELARROW and adds to the Steam library when Steam is running', () => {

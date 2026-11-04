@@ -19,15 +19,19 @@ const path = require('node:path');
 const MAX_PNG_BYTES = 40 * 1024 * 1024;
 const PNG_PREFIX = 'data:image/png;base64,';
 
-/** Where steamworks.js keeps the Steam API library for this platform (unpacked from the app archive). */
-function steamApiPath(platform = process.platform, arch = process.arch) {
-  let dir;
+/** The installed steamworks.js package folder, or null. */
+function steamworksDir() {
   try {
-    dir = path.dirname(require.resolve('steamworks.js/package.json'));
+    return path.dirname(require.resolve('steamworks.js/package.json'));
   } catch {
     return null;
   }
-  dir = dir.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
+}
+
+/** Where steamworks.js keeps the Steam API library for this platform (unpacked from the app archive). */
+function steamApiPath(platform = process.platform, arch = process.arch, base = steamworksDir()) {
+  if (!base) return null;
+  const dir = base.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
   if (platform === 'win32') return path.join(dir, 'dist', 'win64', 'steam_api64.dll');
   if (platform === 'darwin') return path.join(dir, 'dist', 'osx', 'libsteam_api.dylib');
   if (platform === 'linux' && arch === 'x64') return path.join(dir, 'dist', 'linux64', 'libsteam_api.so');
