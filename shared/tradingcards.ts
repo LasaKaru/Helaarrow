@@ -53,8 +53,8 @@ export const TRADING_CARDS: readonly TradingCard[] = [
   { id: 'card_chenda', hero: 'chenda', name: 'Chenda', title: 'Apsara of the Temple Walls', shot: pose(ZoneId.Angkor, ANGKOR.bayon, 12, 1.2, 70, 1.6) },
   { id: 'card_aigerim', hero: 'aigerim', name: 'Aigerim', title: 'Falconer of the Steppe', shot: pose(ZoneId.SilkRoad, SILK.citadel, 10, 2.2, 90) },
   { id: 'card_karma', hero: 'karma', name: 'Karma', title: 'Monk of the Great Chorten', shot: pose(ZoneId.Himalaya, HIMAL.chorten, 12, 0.4, 80, 1.7) },
-  { id: 'card_kavi', hero: 'kavi', name: 'Kavi', title: 'Azure Warden', shot: pose(ZoneId.Kandy, KANDY.temple, 8, 3.6, 75) },
-  { id: 'card_edmund', hero: 'edmund', name: 'Edmund', title: 'Ravensmoor Longbowman', shot: pose(ZoneId.Lanka, [CITIES[ZoneId.Lanka].x, CITIES[ZoneId.Lanka].z], 8, 1.0, 80, 1.8) },
+  { id: 'card_kavi', hero: 'kavi', name: 'Kavi', title: 'Azure Warden', shot: pose(ZoneId.Kandy, KANDY.temple, 10, 3.3, 105) },
+  { id: 'card_edmund', hero: 'edmund', name: 'Edmund', title: 'Ravensmoor Longbowman', shot: pose(ZoneId.Meadows, [CITIES[ZoneId.Meadows].x, CITIES[ZoneId.Meadows].z], 14, -Math.PI / 2, 230, 1.8) },
 ];
 
 export interface ProfileBackground { id: string; name: string; shot: StoreShot }
