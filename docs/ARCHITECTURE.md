@@ -311,6 +311,12 @@ src/
                         the Marajoara mound with painted urns, Boiúna's sandbar, and forest and tepuis on the
                         horizon. Manaus uses the 'belle' style (the Victorian plan in pastel stucco with the
                         Teatro Amazonas dome for its tower)
+    zones/rhine.ts      The Rhineland (Phase 8, Act XVI): the Pfalz toll castle on its island, the Lorelei's slate
+                        cliff with a stair up its back and her statue, vineyard rows on the terraces, the Black
+                        Forest castle on its hill, the gingerbread house with its oven and cage, Triberg's giant
+                        cuckoo clock, the Lorelei's meadow and the Rhinegold, and wooded hills and Alps on the
+                        horizon. Cologne uses the 'rhenish' style (the Tudor plan with the cathedral's twin
+                        spires for its tower); its villages the new 'fachwerk' style in Village.ts
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

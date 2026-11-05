@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -183,6 +183,13 @@ const [kapokX, kapokZ] = AMAZON.kapok;
 const [tepuiX, tepuiZ] = AMAZON.tepui;
 const [beachX, beachZ] = AMAZON.field;
 const northBankZ = amazonRiverZ(AMAZON.bridgeX) + AMAZON.riverW + 10;
+const LORELEI = 'Lorelei, the Siren of the Rhine';
+const [pfalzX, pfalzZ] = RHINE.pfalz;
+const [loreX, loreZ] = RHINE.lorelei;
+const [witchX, witchZ] = RHINE.witch;
+const [castleX, castleZ] = RHINE.castle;
+const [meadowX, meadowZ] = RHINE.field;
+const ferryX = rhineRiverX(-20) + RHINE.riverW + 14;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1328,6 +1335,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 4700, item: 'bow-am' },
   },
+  // --- Act XVI: The Siren --------------------------------------------------------------------------------
+  {
+    id: 'toll-castle', act: 16, numeral: 'CHAPTER', title: 'The Toll Castle', zone: ZoneId.Rhine,
+    synopsis: 'Back across the sea, on the Rhine, the castles along the river are fading like old prints and the boatmen have stopped singing. Someone is collecting a toll from the whole land — and the toll is colour.',
+    intro: { zone: ZoneId.Rhine, shots: [
+      { dur: 7, from: [pfalzX + 60, 24, pfalzZ - 60], to: [pfalzX + 30, 12, pfalzZ - 30], look: [pfalzX, 8, pfalzZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Rhineland, archer. A river of castles, every one of them painted by someone who loved it. And every one of them is going grey, one stone at a time.' }] },
+      talk([{ speaker: 'Skipper Anneliese', text: 'Thirty years on this ferry, and I have never seen the river so quiet. No birds. No barges. And last night, from up on the rock — singing.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Rhineland', goal: { kind: 'zone', zone: ZoneId.Rhine } },
+      { text: 'Talk to Skipper Anneliese at the ferry', goal: { kind: 'talk', npc: 'anneliese' } },
+      { text: 'Photograph the Rhine for the skipper', goal: { kind: 'mission', id: 'rh-photo' } },
+      { text: 'Reach the Pfalz on its island', goal: { kind: 'reach', x: pfalzX, z: pfalzZ, radius: 9 } },
+    ],
+    outro: { zone: ZoneId.Rhine, shots: [
+      { dur: 7, from: [loreX + 60, 40, loreZ - 50], to: [loreX + 30, 36, loreZ - 20], look: [loreX, 32, loreZ], lines: [{ speaker: LORELEI, text: 'Row on, little archer. Everyone pays the toll on my river sooner or later. The boatmen pay with their boats. The castles pay with their colours. What will you pay with?' }] },
+      talk([{ speaker: 'Skipper Anneliese', text: 'The Lorelei. My grandmother said she was only a story to keep boys from showing off on the rocks. My grandmother never heard her sing.' }], 7),
+    ] },
+    reward: { shards: 4800, item: 'charm-feather' },
+  },
+  {
+    id: 'gingerbread', act: 16, numeral: 'CHAPTER', title: 'The Gingerbread House', zone: ZoneId.Rhine,
+    synopsis: 'Deep in the Black Forest the chimney of the old gingerbread house is smoking again, and Yakshas are licking the icing off its walls. Old Gretel knows that house better than anyone alive.',
+    intro: { zone: ZoneId.Rhine, shots: [
+      { dur: 6, from: [witchX - 30, 10, witchZ - 30], to: [witchX - 16, 6, witchZ - 18], look: [witchX, 4, witchZ], lines: [{ speaker: 'Old Gretel', text: 'Seventy years since my brother and I pushed her into her own oven. I thought that was the end of it. But sweets do not go stale in this forest, archer, and neither do witches.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Old Gretel in the forest', goal: { kind: 'talk', npc: 'gretel' } },
+      { text: 'Banish the Yakshas at the gingerbread house', goal: { kind: 'mission', id: 'rh-witch' } },
+      { text: 'Reach hero level 37', goal: { kind: 'level', level: 37 } },
+    ],
+    outro: { zone: ZoneId.Rhine, shots: [
+      talk([{ speaker: 'Old Gretel', text: 'The witch is gone, but she was only ever a cook. Somebody has been sending her the children’s laughter — bottled, like jam. The jars all have a little golden hair tied round the lid.' }, { speaker: 'Archivist Rhea', text: 'Golden hair. Then it is the same singer.' }], 9),
+    ] },
+    reward: { shards: 4900, item: 'charm-tusk' },
+  },
+  {
+    id: 'cuckoo', act: 16, numeral: 'CHAPTER', title: 'The Clock Without a Heart', zone: ZoneId.Rhine,
+    synopsis: 'Every clock in the Black Forest has stopped at midnight. Matthias the clockmaker says that if time stops here, the song on the Rhine will never end. The stolen cogs are on the castle hill.',
+    intro: { zone: ZoneId.Rhine, shots: [
+      { dur: 7, from: [castleX - 90, 70, castleZ - 90], to: [castleX - 50, 64, castleZ - 50], look: [castleX, 60, castleZ], lines: [{ speaker: 'Matthias the Clockmaker', text: 'A clock is a promise that tomorrow will come, archer. Somebody has broken every promise in the Black Forest. Bring me the cogs, and climb up to the castle — from the top you can see the whole Rhine to the Lorelei.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Matthias the Clockmaker in Triberg', goal: { kind: 'talk', npc: 'matthias' } },
+      { text: 'Gather the clock’s cogs on the castle hill', goal: { kind: 'mission', id: 'rh-cogs' } },
+      { text: 'Climb to the castle on the hill', goal: { kind: 'reach', x: castleX, z: castleZ, radius: 10 } },
+    ],
+    outro: { zone: ZoneId.Rhine, shots: [
+      talk([{ speaker: 'Matthias the Clockmaker', text: 'Cuckoo! There — time is running again. And look west: the river is glowing gold at the bend below the rock. That is not the sunset.' }, { speaker: 'Archivist Rhea', text: 'The Rhinegold. She is wearing it.' }], 9),
+    ] },
+    reward: { shards: 5000, item: 'charm-lotus' },
+  },
+  {
+    id: 'lorelei', act: 16, numeral: 'CHAPTER', title: 'The Lorelei', zone: ZoneId.Rhine,
+    synopsis: 'In the meadow where the Rhine bends below her rock, the Lorelei sits on the river’s gold, singing the colour out of the land. To stop the song, the archer must listen to it — and keep shooting.',
+    intro: { zone: ZoneId.Rhine, shots: [
+      { dur: 6, from: [meadowX - 60, 26, meadowZ - 60], to: [meadowX - 34, 12, meadowZ - 34], look: [meadowX, 3, meadowZ], lines: [{ speaker: LORELEI, text: 'Do you hear it, little archer? Every boatman who ever lived on this river is in my song. Every castle. Every vine. Why should the land keep its colours, when I can sing them so much better?' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Do not look up, archer. Whatever you hear — keep your eyes on the gold.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in the Rhineland', goal: { kind: 'missions', zone: ZoneId.Rhine, count: 3 } },
+      { text: 'Defeat Lorelei, the Siren of the Rhine', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Rhine, shots: [
+      { dur: 7, from: [ferryX + 40, 14, -60], to: [ferryX + 20, 8, -40], look: [pfalzX, 6, pfalzZ], lines: [{ speaker: 'Skipper Anneliese', text: 'Listen to that — boatmen singing on the river again, out of tune, every one of them. I have never heard anything so beautiful.' }] },
+      talk([{ speaker: LORELEI, text: 'Rivers forget, archer. Sooner or later every song washes out to sea.' }, { speaker: 'Archivist Rhea', text: 'And the people on the banks make up new ones. The Rhineland is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 5100, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1337,7 +1413,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1359,7 +1435,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 12;
+export const STORY_VERSION = 13;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1426,6 +1502,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XV existed travels on to the Green Sea.
   if (r.v === 11 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'two-rivers'), step: 0, count: 0, seen: false, id: 'two-rivers' };
+  }
+  // A story finished before Act XVI existed travels on to the Rhineland.
+  if (r.v === 12 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'toll-castle'), step: 0, count: 0, seen: false, id: 'toll-castle' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

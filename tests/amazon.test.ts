@@ -61,7 +61,7 @@ describe('The Green Sea (Phase 8, Act XV)', () => {
     expect(championIn(ZoneId.Amazon)?.id).toBe('mapinguari');
   });
 
-  it('tells Act XV in four chapters, ending with Boiúna, and gives the Festa Junina a home', () => {
+  it('tells Act XV in four chapters with Boiúna, and gives the Festa Junina a home', () => {
     const act = CHAPTERS.filter((c) => c.zone === ZoneId.Amazon);
     expect(act.map((c) => c.id)).toEqual(['two-rivers', 'kapok', 'tepui', 'boiuna']);
     expect(act.every((c) => c.act === 15)).toBe(true);

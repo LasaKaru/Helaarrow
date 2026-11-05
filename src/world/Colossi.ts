@@ -98,6 +98,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0x3a6a2a, armor: 0x8a5a2a, scale: 130, crown: 2 },
     { body: 0xc8281e, armor: 0x2a5aa8, scale: 120, crown: 6 },
   ],
+  [ZoneId.Rhine]: [
+    // A grey-green river giant wading the Rhine, and a dark forest king crowned with antlers above the firs.
+    { body: 0x5a6a5a, armor: 0x8a8478, scale: 125, crown: 3 },
+    { body: 0x1e2e22, armor: 0x6a5a3a, scale: 130, crown: 5 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },

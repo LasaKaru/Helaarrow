@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) to *Keeper of the Birch Kingdom* (Level 65).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) to *Keeper of the Rhine* (Level 70).
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -49,11 +49,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | XIII · The Middle Kingdom | 58–61 | The Middle Kingdom | Photos on the Li River, the clay army’s pit, the Yellow Mountain above the cloud sea, Nian |
 | XIV · The Deathless | 62–65 | The Birch Kingdom | The island church, Baba Yaga’s fence, diving for the bells of Kitezh, the oak of Buyan, Koschei |
 | XV · The Great Serpent | 66–69 | The Green Sea | The Meeting of the Waters, the kapok’s canopy, the orchids on the tepui, Boiúna |
+| XVI · The Siren | 70–73 | The Rhineland | The Pfalz, the gingerbread house, the cuckoo clock’s cogs and the castle on the hill, the Lorelei |
 
 ## Every level
 
 <!-- levels:start -->
-69 levels plus Training, 224 checkpoints, 207 stars. ⚔ = boss level.
+73 levels plus Training, 236 checkpoints, 219 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -142,4 +143,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 67 | The Kapok Tree | The Green Sea | 3 | 18 min | 1. Talk to Dona Iracema at the kapok<br>2. Banish the Yakshas in the kapok’s canopy<br>3. Reach hero level 35 |  |
 | 68 | The Lost World | The Green Sea | 3 | 12 min | 1. Talk to Professor Bento at the foot of the tepui<br>2. Gather the orchids on top of the tepui<br>3. Climb to the cairn on top of the tepui |  |
 | 69 | Boiúna ⚔ | The Green Sea | 2 | 21 min | 1. Finish missions in the Green Sea<br>2. Defeat Boiúna, the Great Serpent |  |
+| | **Act 16 · The Siren** | | | | | |
+| 70 | The Toll Castle | The Rhineland | 4 | 15 min | 1. Travel to the Rhineland<br>2. Talk to Skipper Anneliese at the ferry<br>3. Photograph the Rhine for the skipper<br>4. Reach the Pfalz on its island | 🏅 Keeper of the Rhine: 1900 ◆ + 🏹 Yew Bow of the Black Forest |
+| 71 | The Gingerbread House | The Rhineland | 3 | 18 min | 1. Talk to Old Gretel in the forest<br>2. Banish the Yakshas at the gingerbread house<br>3. Reach hero level 37 |  |
+| 72 | The Clock Without a Heart | The Rhineland | 3 | 12 min | 1. Talk to Matthias the Clockmaker in Triberg<br>2. Gather the clock’s cogs on the castle hill<br>3. Climb to the castle on the hill |  |
+| 73 | The Lorelei ⚔ | The Rhineland | 2 | 21 min | 1. Finish missions in the Rhineland<br>2. Defeat Lorelei, the Siren of the Rhine |  |
 <!-- levels:end -->

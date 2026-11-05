@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -280,6 +280,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'palm', count: 260, canopy: 0x3a7a2a, trunk: 0x6a5a40, where: (x, z) => amazonDry(x, z) && Math.abs(z - amazonRiverZ(x)) < AMAZON.riverW + 70, scale: [0.9, 1.4] },
     { species: 'bush', count: 460, canopy: 0x2a5a1a, where: amazonDry, scale: [0.6, 1.3] },
   ],
+  [ZoneId.Rhine]: [
+    // The Black Forest's dark firs in the north-east, beech and oak elsewhere, willows along the river.
+    { species: 'pine', count: 520, canopy: 0x1e3a24, trunk: 0x4a3a2a, where: (x, z) => rhineDry(x, z) && blackForest(x, z), scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 220, canopy: 0x4a7a2a, trunk: 0x5a4a3a, where: (x, z) => rhineDry(x, z) && !blackForest(x, z), scale: [0.9, 1.4] },
+    { species: 'broadleaf', count: 90, canopy: 0x7a9a4a, trunk: 0x6a5a44, where: (x, z) => rhineDry(x, z) && Math.abs(x - rhineRiverX(z)) < RHINE.riverW + 50, scale: [0.7, 1.1] },
+    { species: 'bush', count: 340, canopy: 0x3a5a2a, where: rhineDry, scale: [0.5, 1.1] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -353,6 +360,16 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** The Rhineland: off the river, the Lorelei's top, the vineyards, the castle top, the clearing and the meadow. */
+function rhineDry(x: number, z: number): boolean {
+  const R = RHINE;
+  if (Math.abs(x - rhineRiverX(z)) < R.riverW + 2) return false;
+  for (const [cx, cz, r] of [[...R.lorelei, R.loreleiR], [...R.vines, R.vinesR], [...R.castle, 18], [...R.witch, 14], [...R.field, 44], [90, 230, 8]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+/** In the Black Forest. */
+const blackForest = (x: number, z: number): boolean => Math.hypot(x - RHINE.forest[0], z - RHINE.forest[1]) < RHINE.forestR - 30;
+
 /** The Green Sea: off the river and the lagoon, the tepui's walls and top, the kapok's clearing and the beach. */
 function amazonDry(x: number, z: number): boolean {
   const A = AMAZON;

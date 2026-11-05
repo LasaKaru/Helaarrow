@@ -1,4 +1,4 @@
-import { CHINA, RUS, AMAZON, amazonRiverZ, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -366,6 +366,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: AMAZON.waterLevel, x0: -480, x1: 480, z0: AMAZON.riverZ - AMAZON.riverAmp - AMAZON.riverW - 6, z1: AMAZON.lagoon[1] + AMAZON.lagoonR + 4 },
     tint: {
       0: { grassBase: 0x4a8a2a, grassTip: 0x2a5a1a, petalA: 0xe8302a, petalB: 0xf2c22e, stone: 0xa89a8a, fog: 0xe4ece0 },
+    },
+  },
+  [ZoneId.Rhine]: {
+    id: ZoneId.Rhine,
+    key: 'rhine',
+    name: 'The Rhineland',
+    subtitle: 'The Rhine, the Lorelei and the Black Forest',
+    blurb: 'The Rhine running deep and green past the slate cliff of the Lorelei, the white toll castle of the Pfalz moored in mid-river like a ship, vineyards terraced up the bank, the dark hills of the Black Forest with a castle on the highest of them and a gingerbread house in a clearing — and Cologne, under the twin spires of its cathedral.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[60, -60], [200, 60], [-30, 160]],
+    siteNames: ['Old Customs House', 'Charcoal Burners’ Clearing', 'Wayside Chapel'],
+    boss: [RHINE.field[0], RHINE.field[1]],
+    bossName: 'Lorelei, the Siren of the Rhine',
+    pois: [['The Pfalz', RHINE.pfalz[0], RHINE.pfalz[1]], ['The Lorelei', RHINE.lorelei[0], RHINE.lorelei[1]], ['The Vineyards', RHINE.vines[0], RHINE.vines[1]], ['The Castle on the Hill', RHINE.castle[0], RHINE.castle[1]], ['The Gingerbread House', RHINE.witch[0], RHINE.witch[1]], ['The Great Cuckoo Clock', 90, 230], ['Bacharach', -90, 50], ['Rüdesheim', -40, -140], ['Triberg', 60, 230]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['carriage', 16, -182, 0, 0x2a3a5a], ['horse', 4, -184, 0, 0xd8d0c0], ['sampan', rhineRiverX(30) + 12, 30, 0, 0x6a4a2a], ['sampan', rhineRiverX(-120) + 12, -120, 0, 0x5a3a22]],
+    water: { level: RHINE.waterLevel, x0: RHINE.riverX - RHINE.riverAmp - RHINE.riverW - 6, x1: RHINE.riverX + RHINE.riverAmp + RHINE.riverW + 6, z0: -480, z1: 480 },
+    tint: {
+      0: { grassBase: 0x6a8a3a, grassTip: 0x3a5a2a, petalA: 0xf4f0e6, petalB: 0xd8283a, stone: 0x8a8a84, fog: 0xe8eae4 },
     },
   },
 };

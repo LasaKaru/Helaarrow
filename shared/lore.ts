@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -86,6 +86,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'amazon-1', zone: ZoneId.Amazon, near: AMAZON.meeting, title: 'Two Rivers', text: 'The black river is black from the leaves it carries, and the brown is brown from the mountains it has worn away. They run side by side for miles without mixing. I think they are each waiting for the other to give in first.' },
   { id: 'amazon-2', zone: ZoneId.Amazon, near: AMAZON.kapok, title: 'The Oldest Tree', text: 'Iracema says the kapok was old when her grandmother’s grandmother was a girl, and that the dead climb it to reach the sky. I climbed it too. I did not reach the sky, but I could see the river all the way to the edge of the page.' },
   { id: 'amazon-3', zone: ZoneId.Amazon, near: AMAZON.tepui, title: 'The Lost World', text: 'On top of the tepui there are frogs that cannot swim and flowers that grow nowhere else. They have been up here alone so long that they have forgotten there is anything below. I envy them a little.' },
+  // The Rhineland
+  { id: 'rhine-1', zone: ZoneId.Rhine, near: RHINE.lorelei, title: 'Do Not Look Up', text: 'Every boatman says the same thing: keep your eyes on the water at the Lorelei. Not one of them can tell me what the song sounds like. They all say they never heard it. They all say it a little too quickly.' },
+  { id: 'rhine-2', zone: ZoneId.Rhine, near: RHINE.witch, title: 'Pebbles and Breadcrumbs', text: 'Gretel says pebbles are better than breadcrumbs, because the birds do not eat them. She has carried one in her pocket every day for seventy years. I asked her if she was ever lost again. She said only once, and on purpose.' },
+  { id: 'rhine-3', zone: ZoneId.Rhine, near: RHINE.castle, title: 'Six Hundred Years', text: 'They started building Cologne Cathedral, stopped for four hundred years with a crane still standing on the half-built tower, and then finished it. I like a city that is not in a hurry. The page will wait for me too.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

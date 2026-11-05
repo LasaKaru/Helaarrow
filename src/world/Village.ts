@@ -80,7 +80,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const m = {
     thatch: k.mats.thatch, wood: t(0x4a3020, 0.08), woodLight: t(0x8a6a44, 0.1), plaster: t(0xf0e8d8, 0.12), mud: t(0xb89a6a, 0.15),
     tile: t(0x3c4046, 0.15), stone: t(0x9a968e, 0.3), lacquer: t(0xc8321e, 0.06), black: t(0x1e1a18, 0.05), jar: t(0x5a3420, 0.1),
-    pepper: t(0xc8281e, 0.05), green: t(0x4a7a2e, 0.15), water: k.mats.water, paper: t(0xf4f0e6, 0.08),
+    pepper: t(0xc8281e, 0.05), green: t(0x4a7a2e, 0.15), water: k.mats.water, paper: t(0xf4f0e6, 0.08), redTile: t(0xa8452e, 0.15),
   };
   const r = rng(def.key.length * 131 + Math.round(def.x * 7 - def.z * 3));
   const info: VillageInfo = { def, y, spots: [] };
@@ -344,6 +344,25 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
       B.add(aFrame(w + 1.2, d + 1.4, 3.4), i % 3 === 1 ? m.thatch : m.stone, ...pos3(at(0, 0), y + wallH), 0, yaw + Math.PI / 2, 0);
       add(m.plaster, 0, y + wallH + 3.0, d / 2 + 0.75, 0.6, 0.8, 0.06);
       solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + wallH + 3);
+    } else if (def.style === 'fachwerk') {
+      // A half-timbered house: white plaster between dark oak posts and braces, the upper floor jettied out, a steep red tile roof, geraniums at the windows.
+      const w = 6.4, d = 5, f1 = 3, f2 = 2.6;
+      add(m.plaster, 0, y + f1 / 2, 0, w, f1, d);
+      add(m.plaster, 0, y + f1 + f2 / 2, 0, w + 0.5, f2, d + 0.5);
+      for (const [fy, fh, fw, fd] of [[y, f1, w, d], [y + f1, f2, w + 0.5, d + 0.5]] as const) {
+        for (let j = 0; j <= 4; j++) add(m.wood, -fw / 2 + (j * fw) / 4, fy + fh / 2, fd / 2 + 0.03, 0.22, fh, 0.06);
+        add(m.wood, 0, fy + 0.11, fd / 2 + 0.03, fw, 0.22, 0.06);
+        add(m.wood, 0, fy + fh - 0.11, fd / 2 + 0.03, fw, 0.22, 0.06);
+        for (const sx of [-1, 1]) add(m.wood, sx * fw * 0.375, fy + fh / 2, fd / 2 + 0.04, 0.18, fh * 1.1, 0.05);
+      }
+      for (const lx of [-w * 0.28, w * 0.28]) {
+        add(m.paper, lx, y + f1 + f2 / 2, (d + 0.5) / 2 + 0.05, 0.9, 0.9, 0.04);
+        add(m.wood, lx, y + f1 + 0.5, (d + 0.5) / 2 + 0.25, 1.1, 0.25, 0.35);
+        add(m.pepper, lx, y + f1 + 0.72, (d + 0.5) / 2 + 0.25, 1.0, 0.2, 0.3);
+      }
+      add(m.black, 0, y + 1.05, d / 2 + 0.05, 1.0, 2.1, 0.05);
+      B.add(aFrame(w + 1.2, d + 1.6, 4.4), m.redTile, ...pos3(at(0, 0), y + f1 + f2), 0, yaw + Math.PI / 2, 0);
+      solidBox(k, at(0, 0), w / 2 + 0.25, d / 2 + 0.25, yaw, y, y + f1 + f2 + 4.4);
     } else if (def.style === 'gama') {
       // A wattle-and-daub hut: mud walls, a raised front veranda (pila) and a hipped roof of plaited cadjan.
       const w = 6.4, d = 4.6;

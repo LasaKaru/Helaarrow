@@ -221,7 +221,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fixed(12, 20, 1, 3),
   },
   // Festivals of the wider world (W3), for players everywhere. Those with no land of their own yet are kept in every land;
-  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea).
+  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea, the Winter Markets in the Rhineland).
   {
     id: 'chunjie', name: 'Chūn Jié — the Spring Festival', zone: 15,
     blurb: 'Red lanterns, firecrackers and dumplings. The Nian beast hates noise and the colour red, so all of Hela drives it off with both, until the Lantern Festival.',
@@ -274,7 +274,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fixed(6, 22, 6, 29),
   },
   {
-    id: 'wintermarkets', name: 'The Winter Markets',
+    id: 'wintermarkets', zone: 18, name: 'The Winter Markets',
     blurb: 'Christmas market season: mulled cider, carved toys and candle-lit stalls in every city square.',
     challenges: [C('wm-craft', 'craft', 6, 'Craft or upgrade 6 times'), C('wm-banner', 'banner', 2, 'Reclaim 2 banner sites'), C('wm-banish', 'banish', 150, 'Banish 150 Yakshas')],
     community: { stat: 'banish', target: 350_000, text: 'Together: keep the markets safe — banish 350,000 Yakshas' },

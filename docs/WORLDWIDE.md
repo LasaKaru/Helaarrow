@@ -114,7 +114,7 @@ challenges, a community goal and a seal. Dates come from the real calendar:
 Western and Orthodox Easter are computed (`westernEaster`, `orthodoxEaster`),
 like the moon for the lunar festivals, so the calendar never needs
 updating. Festivals whose country has no land of its own yet are kept in
-every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea; Carnaval stays in every land).
+every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea, the Winter Markets in the Rhineland; Carnaval stays in every land).
 
 Every event's name, story, challenges, community goal and seal is now
 translated into all 18 languages (the numbered challenges through templates
@@ -321,7 +321,7 @@ into all 18 languages.
 | **The Middle Kingdom** (ancient China) | XIII · four chapters, levels 58–61 | ✅ |
 | **The Birch Kingdom** (the Slavic forest, old Rus’) | XIV · four chapters, levels 62–65 | ✅ |
 | **The Green Sea** (the Amazon) | XV · four chapters, levels 66–69 | ✅ |
-| The Rhine and the Black Forest | XVI | planned |
+| **The Rhineland** (the Rhine and the Black Forest) | XVI · four chapters, levels 70–73 | ✅ |
 | Anatolia | XVII | planned |
 
 ### The Middle Kingdom (ZoneId.China)
@@ -429,11 +429,57 @@ into all 18 languages.
   35 gate), the Lost World (climb to the cairn on the tepui) and Boiúna,
   whose last chapter gives the Palm-Wood Bow of the Rio Negro. The Manaus
   gear set is that bow, the woven tucum quiver and the Muiraquitã; the
-  champion is the Mapinguari. There is no level-70 milestone yet: it comes
-  with the next act, once there are seventy levels. Saves that had
+  champion is the Mapinguari. The level-70 milestone came with the next act
+  (the Rhineland), once there were seventy levels. Saves that had
   finished the story (story v11) continue into the new act.
 - **Festivals:** the Festa Junina names the Green Sea as its home;
   Carnaval ("the whole of Hela dances") stays in every land.
 - **Tests:** `tests/amazon.test.ts` (river and banks, lagoon, tepui, mound,
   beach, city, villages, missions, act and festival), terrain parity for
   zone 17, and the story and content translation checks.
+
+### The Rhineland (ZoneId.Rhine)
+
+- **Terrain:** the Rhine winding north–south down the west of the land
+  (`rhineRiverX`), wide and deep with dry banks; the Pfalz island just
+  above the water in mid-river; the Lorelei's slate cliff rising sheer from
+  the east bank to 32 m; vineyards stepped up the hill on the east bank
+  with the same smooth `terraceSteps` the Dragon's Backbone uses (2 m a
+  step); the ridged hills of the Black Forest in the north-east and the
+  castle hill, a steep cone flat on top at 54 m; the gingerbread house's
+  clearing and the Lorelei's meadow (the Warden's arena) levelled.
+- **Landmarks:** the Pfalz (a white ship-shaped curtain wall with red
+  coping, the pentagonal keep under its baroque slate cap, corner turrets,
+  a landing stage); the Lorelei (slate columns round the face, a stair of
+  sixty steps up the landward side, her bronze statue with golden hair, a
+  flag and a bench at the lookout); the vineyard rows and press house; the
+  Black Forest castle (curtain wall with a gate, four round towers, a hall
+  and a tall keep); the gingerbread house (icing, sweets, sugar-glass
+  windows, a candy-cane fence, the oven and the iron cage); Triberg's
+  house-sized cuckoo clock; willows and the Rhinegold in the meadow.
+- **Cologne** uses a new city style, `rhenish`: the Tudor plan of
+  Ravensmoor in white and ochre plaster under red tile and slate, with the
+  cathedral (a dark sandstone nave and two openwork spires with a walkway
+  between them) as its climbable tower, the Golden Barrel for its tavern,
+  and Cologne's house names, wardrobe, barrel-organ music and regulars.
+- **Villages:** a new village style, `fachwerk` — two-storey half-timbered
+  houses with a jettied upper floor, dark oak posts and braces, geraniums
+  in window boxes and steep red tile roofs: Bacharach and Rüdesheim on the
+  wine road, Triberg in the Black Forest.
+- **Missions:** photos of the Rhine; the Yakshas at the gingerbread house;
+  the cuckoo clock's cogs on the castle hill; new wine run to Bacharach;
+  the boat race past the Lorelei; the dance at Triberg; Black Forest cake
+  ridden to Cologne; the cathedral's lost plans; the chimney sweep's round
+  over the roofs; Eau de Cologne for the west gate.
+- **Act XVI · The Siren:** the Toll Castle (reach the Pfalz), the
+  Gingerbread House (a hero level 37 gate), the Clock Without a Heart
+  (climb to the castle) and the Lorelei. Level 70 is the milestone,
+  *Keeper of the Rhine*, with the Yew Bow of the Black Forest; the Cologne
+  gear set is that bow, the cuckoo-carved quiver and a thread of
+  Rhinegold; the champion is the Erlking. Saves that had finished the
+  story (story v12) continue into the new act.
+- **Festivals:** the Winter Markets name the Rhineland as their home.
+- **Tests:** `tests/rhine.test.ts` (river and banks, island, cliff,
+  castle hill, terraces, clearing, meadow, city, villages, missions, act,
+  milestone and festival), terrain parity for zone 18, and the story and
+  content translation checks.
