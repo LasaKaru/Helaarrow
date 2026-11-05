@@ -4,7 +4,7 @@
 //   emoticon_<name>_54.png and _18.png                                     — chat emoticons
 //   badge_1..5.png and badge_foil.png (80×80)                              — the badge levels
 // See shared/tradingcards.ts for the set and docs/WORLDWIDE.md (W6) for uploading it.
-// Run: npm run steam:cards -- [cards|backgrounds|emoticons|badges] [--force]   (needs Playwright's Chromium;
+// Run: npm run steam:cards -- [cards|backgrounds|emoticons|badges] [--force] [--id=card_nila]   (needs Playwright's Chromium;
 // pictures already rendered are kept unless --force, so an interrupted run picks up where it stopped)
 import fs from 'node:fs';
 import { createServer } from 'vite';
@@ -19,6 +19,7 @@ const outDir = `${root}desktop/steam/cards`;
 fs.mkdirSync(outDir, { recursive: true });
 const force = process.argv.includes('--force');
 const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
+const onlyId = process.argv.find((a) => a.startsWith('--id='))?.slice(5);
 const want = (k) => !only || only === k;
 const save = (name, dataUrl) => fs.writeFileSync(`${outDir}/${name}`, Buffer.from(dataUrl.split(',')[1], 'base64'));
 
@@ -138,6 +139,7 @@ if (want('cards') || want('backgrounds')) {
   const { w, h } = CARD_SPEC.cardLarge;
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.setDefaultTimeout(900000);
+  page.on('console', (m) => { if (m.text().includes('line of sight')) console.log(m.text()); });
   await page.addInitScript(() => {
     localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'high', dayCycle: false, weather: false, season: 'summer', hints: false }));
     localStorage.setItem('helarrow.tutorialDone.v1', '1');
@@ -154,6 +156,7 @@ if (want('cards') || want('backgrounds')) {
     ...(want('backgrounds') ? PROFILE_BACKGROUNDS.map((b) => ({ kind: 'bg', id: b.id, zone: b.shot.zone, shot: b.shot })) : []),
   ];
   for (const s of shots) {
+    if (onlyId && s.id !== onlyId) continue;
     // Resumable: a picture already on disk is kept unless --force (rendering a land in software takes minutes).
     const out = s.kind === 'bg' ? `${s.id}.jpg` : s.files.large;
     if (!force && fs.existsSync(`${outDir}/${out}`)) continue;
@@ -180,6 +183,46 @@ if (want('cards') || want('backgrounds')) {
         for (let i = 0; i < 40; i++) { g.player.pos.set(...k.hero); g.player.health = g.player.maxHealth; g.update(1 / 60); g.input.endFrame(); }
         const anim = { ...g.player.pose().anim, upper: 'bow', action: 1, actionStage: 0, speed: 0, grounded: true, crouch: 0, emote: -1, roll: -1, fall: 0, flinch: 0, aimPitch: Math.asin(k.aim[1]), lookYaw: 0 };
         for (let i = 0; i < 90; i++) g.player.applyPose(k.hero[0], k.hero[1], k.hero[2], k.heroYaw, anim, k.aim, true, 1 / 60);
+        // Clear the view: hide any tree or rock standing between the camera and the archer, and part the grass along
+        // the line of sight, so the card shows the whole hero (the shot itself stays as composed).
+        const cam = new V(...k.pos);
+        const marks = [0.2, 0.9, 1.6].map((y) => new V(k.hero[0], k.hero[1] + y, k.hero[2]));
+        const M = g.world.group.matrixWorld.constructor;
+        const mx = new M(), c = new V(), d = new V(), q = new V();
+        let hidden = 0;
+        g.world.group.traverse((o) => {
+          if (!o.isInstancedMesh) return;
+          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          const bs = o.geometry.boundingSphere;
+          for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, mx);
+            const sc = Math.max(mx.elements[0] ** 2 + mx.elements[1] ** 2 + mx.elements[2] ** 2, mx.elements[4] ** 2 + mx.elements[5] ** 2 + mx.elements[6] ** 2, mx.elements[8] ** 2 + mx.elements[9] ** 2 + mx.elements[10] ** 2) ** 0.5;
+            if (sc === 0) continue;
+            c.copy(bs.center).applyMatrix4(mx).applyMatrix4(o.matrixWorld);
+            const r = bs.radius * sc * 0.85;
+            for (const t of marks) {
+              d.subVectors(t, cam);
+              const len = d.length();
+              d.divideScalar(len);
+              const along = q.subVectors(c, cam).dot(d);
+              if (along < -r || along > len - 0.8) continue;
+              if (q.sub(d.clone().multiplyScalar(along)).length() < r) {
+                mx.makeScale(0, 0, 0);
+                o.setMatrixAt(i, mx);
+                o.instanceMatrix.needsUpdate = true;
+                hidden++;
+                break;
+              }
+            }
+          }
+        });
+        const push = [];
+        for (let j = 1; j <= 8; j++) {
+          const f = j / 8;
+          push.push({ x: cam.x + (k.hero[0] - cam.x) * f, y: k.hero[1], z: cam.z + (k.hero[2] - cam.z) * f, r: 1.6 });
+        }
+        g.grass?.setPushers(push);
+        console.log(`${s.id}: cleared ${hidden} instances from the line of sight`);
       } else {
         const c = new Function('s', 'height', `return (${shotFn})(s, height);`)(s.shot, height);
         g.player.model.setVisible(false);
