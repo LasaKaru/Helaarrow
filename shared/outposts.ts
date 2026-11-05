@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
+import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -111,6 +111,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Rhine, 'rh-charcoal', 'The Charcoal Kilns', 380, 160, [10, 3, 3, 3], 390, 'herb'),
   camp(ZoneId.Rhine, 'rh-mill', 'The Haunted Mill', -40, 400, [11, 3, 3, 4], 410, 'quiver-well'),
   camp(ZoneId.Rhine, 'rh-quarry', 'The Slate Quarry', 120, -390, [10, 3, 2, 3], 390),
+  camp(ZoneId.Anatolia, 'an-caravan', 'The Raided Caravanserai', 390, -40, [11, 3, 3, 4], 420, 'charm-feather'),
+  camp(ZoneId.Anatolia, 'an-underground', 'The Underground City', 330, 120, [10, 3, 3, 3], 400, 'herb'),
+  camp(ZoneId.Anatolia, 'an-castle', 'Uçhisar Rock', -20, 380, [11, 3, 3, 4], 420, 'quiver-well'),
+  camp(ZoneId.Anatolia, 'an-quarry', 'The Marble Quarry', 140, -380, [10, 3, 2, 3], 400),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -155,6 +159,8 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     while (zone === ZoneId.Amazon && d < 460 && (Math.abs(Math.cos(a) * d - amazonRiverZ(Math.sin(a) * d)) < AMAZON.riverW + 10 || Math.hypot(Math.sin(a) * d - AMAZON.tepui[0], Math.cos(a) * d - AMAZON.tepui[1]) < AMAZON.tepuiR + 10 || Math.hypot(Math.sin(a) * d - AMAZON.lagoon[0], Math.cos(a) * d - AMAZON.lagoon[1]) < AMAZON.lagoonR + 8)) d += 12;
     // The Rhineland: out of the river, off the Lorelei and the castle hill.
     while (zone === ZoneId.Rhine && d < 460 && (Math.abs(Math.sin(a) * d - rhineRiverX(Math.cos(a) * d)) < RHINE.riverW + 10 || Math.hypot(Math.sin(a) * d - RHINE.lorelei[0], Math.cos(a) * d - RHINE.lorelei[1]) < RHINE.loreleiR + 10 || Math.hypot(Math.sin(a) * d - RHINE.castle[0], Math.cos(a) * d - RHINE.castle[1]) < 40)) d += 12;
+    // Anatolia: out of the lake, off Nemrut and the travertine.
+    while (zone === ZoneId.Anatolia && d < 460 && (Math.hypot(Math.sin(a) * d - ANATOLIA.lake[0], Math.cos(a) * d - ANATOLIA.lake[1]) < ANATOLIA.lakeR + 10 || Math.hypot(Math.sin(a) * d - ANATOLIA.nemrut[0], Math.cos(a) * d - ANATOLIA.nemrut[1]) < 70 || Math.hypot(Math.sin(a) * d - ANATOLIA.pamukkale[0], Math.cos(a) * d - ANATOLIA.pamukkale[1]) < ANATOLIA.pamukkaleR + 6)) d += 12;
     while (zone === ZoneId.Kandy && d < 460 && (Math.hypot((Math.sin(a) * d - KANDY.lake[0]) / KANDY.lakeA, (Math.cos(a) * d - KANDY.lake[1]) / KANDY.lakeB) < 1.3 || Math.hypot(Math.sin(a) * d - KANDY.peak[0], Math.cos(a) * d - KANDY.peak[1]) < 60)) d += 12;
     while (zone === ZoneId.Lankapura && d < 460 && ((Math.cos(a) * d < LANKAPURA.pool[1] + 10 && Math.abs(Math.sin(a) * d - lankapuraRiverX(Math.cos(a) * d)) < 24) || Math.hypot(Math.sin(a) * d - LANKAPURA.palace[0], Math.cos(a) * d - LANKAPURA.palace[1]) < 40 || Math.abs(Math.sin(a) * d - LANKAPURA.cliffX + 10) < 16)) d += 12;
     while (zone === ZoneId.Himalaya && d < 460 && (Math.abs(Math.cos(a) * d - himalRiverZ(Math.sin(a) * d)) < 20 || Math.hypot((Math.sin(a) * d - HIMAL.lake[0]) / HIMAL.lakeA, (Math.cos(a) * d - HIMAL.lake[1]) / HIMAL.lakeB) < 1.2)) d += 12;

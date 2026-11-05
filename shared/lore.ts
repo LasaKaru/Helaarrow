@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -90,6 +90,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'rhine-1', zone: ZoneId.Rhine, near: RHINE.lorelei, title: 'Do Not Look Up', text: 'Every boatman says the same thing: keep your eyes on the water at the Lorelei. Not one of them can tell me what the song sounds like. They all say they never heard it. They all say it a little too quickly.' },
   { id: 'rhine-2', zone: ZoneId.Rhine, near: RHINE.witch, title: 'Pebbles and Breadcrumbs', text: 'Gretel says pebbles are better than breadcrumbs, because the birds do not eat them. She has carried one in her pocket every day for seventy years. I asked her if she was ever lost again. She said only once, and on purpose.' },
   { id: 'rhine-3', zone: ZoneId.Rhine, near: RHINE.castle, title: 'Six Hundred Years', text: 'They started building Cologne Cathedral, stopped for four hundred years with a crane still standing on the half-built tower, and then finished it. I like a city that is not in a hurry. The page will wait for me too.' },
+  // Anatolia
+  { id: 'anatolia-1', zone: ZoneId.Anatolia, near: ANATOLIA.valley, title: 'Houses in the Rock', text: 'In Göreme they do not build a house, they carve one. If the family grows, they carve another room. Elif says her kitchen was a church once, and before that a pigeon house. The pigeons still come back to visit.' },
+  { id: 'anatolia-2', zone: ZoneId.Anatolia, near: ANATOLIA.gobekli, title: 'Before Everything', text: 'Halil says the circles were here before the farms, before the towns, before anyone wrote a single word. Somebody carved a fox into a stone so long ago that nobody remembers what a fox meant to them. It still looks like a fox.' },
+  { id: 'anatolia-3', zone: ZoneId.Anatolia, near: ANATOLIA.nemrut, title: 'Facing the Sun', text: 'The king made the gods sit beside him on top of his own mountain, so that he would never have to look at the sunrise alone. The earthquakes knocked all their heads off. I find that I like them better this way.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

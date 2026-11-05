@@ -221,7 +221,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fixed(12, 20, 1, 3),
   },
   // Festivals of the wider world (W3), for players everywhere. Those with no land of their own yet are kept in every land;
-  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea, the Winter Markets in the Rhineland).
+  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea, the Winter Markets in the Rhineland, Hıdrellez in Anatolia).
   {
     id: 'chunjie', name: 'Chūn Jié — the Spring Festival', zone: 15,
     blurb: 'Red lanterns, firecrackers and dumplings. The Nian beast hates noise and the colour red, so all of Hela drives it off with both, until the Lantern Festival.',
@@ -290,7 +290,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fixed(10, 29, 11, 2),
   },
   {
-    id: 'hidrellez', name: 'Hıdrellez',
+    id: 'hidrellez', zone: 19, name: 'Hıdrellez',
     blurb: 'Spring returns: wishes are tied to the rose tree, and everyone leaps over the fire for luck.',
     challenges: [C('hid-parkour', 'parkour', 30, 'Leap, climb and vault 30 times — over the fire'), C('hid-mission', 'mission', 2, 'Complete 2 missions'), C('hid-react', 'reaction', 30, 'Set off 30 ink reactions')],
     community: { stat: 'mission', target: 30_000, text: 'Together: complete 30,000 missions for a good year' },

@@ -155,6 +155,7 @@ export const MILESTONES: readonly Milestone[] = [
   { level: 60, title: 'Keeper of the Middle Kingdom', shards: 1600, item: 'bow-tang' },
   { level: 65, title: 'Keeper of the Birch Kingdom', shards: 1700, item: 'bow-rus' },
   { level: 70, title: 'Keeper of the Rhine', shards: 1900, item: 'bow-rh' },
+  { level: 75, title: 'Keeper of Anatolia', shards: 2000, item: 'bow-an' },
 ];
 
 /** The next milestone after level `n` (for "Next reward at Level 10"). */

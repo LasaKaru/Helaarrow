@@ -1,4 +1,4 @@
-import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -385,6 +385,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: RHINE.waterLevel, x0: RHINE.riverX - RHINE.riverAmp - RHINE.riverW - 6, x1: RHINE.riverX + RHINE.riverAmp + RHINE.riverW + 6, z0: -480, z1: 480 },
     tint: {
       0: { grassBase: 0x6a8a3a, grassTip: 0x3a5a2a, petalA: 0xf4f0e6, petalB: 0xd8283a, stone: 0x8a8a84, fog: 0xe8eae4 },
+    },
+  },
+  [ZoneId.Anatolia]: {
+    id: ZoneId.Anatolia,
+    key: 'anatolia',
+    name: 'Anatolia',
+    subtitle: 'Cappadocia, Pamukkale and Mount Nemrut',
+    blurb: 'The fairy chimneys of Cappadocia with balloons drifting over them at dawn, the white travertine terraces of Pamukkale brimming with blue water, the great stone heads of the gods on the summit of Mount Nemrut, the oldest temple in the world at Göbekli Tepe, the island church of Akdamar on Lake Van — and Istanbul, under its domes and minarets.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[100, -150], [-180, -60], [120, 230]],
+    siteNames: ['Old Caravanserai', 'Apricot Orchards', 'Shepherds’ Fold'],
+    boss: [ANATOLIA.field[0], ANATOLIA.field[1]],
+    bossName: 'Tepegöz, the One-Eyed Giant',
+    pois: [['The Fairy Chimneys', ANATOLIA.valley[0], ANATOLIA.valley[1]], ['Pamukkale', ANATOLIA.pamukkale[0], ANATOLIA.pamukkale[1]], ['Mount Nemrut', ANATOLIA.nemrut[0], ANATOLIA.nemrut[1]], ['Göbekli Tepe', ANATOLIA.gobekli[0], ANATOLIA.gobekli[1]], ['Akdamar', ANATOLIA.akdamar[0], ANATOLIA.akdamar[1]], ['Lake Van', ANATOLIA.lake[0], ANATOLIA.lake[1]], ['Göreme', 40, 40], ['Şirince', -80, -60], ['Tatvan', -120, 60]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['horse', 4, -184, 0, 0xd8d0c0], ['balloon', 60, 20, 0, 0xd8283a], ['sampan', ANATOLIA.lake[0] + ANATOLIA.lakeR - 10, ANATOLIA.lake[1] - 20, Math.PI / 2, 0x6a4a2a], ['sampan', ANATOLIA.lake[0] + ANATOLIA.lakeR - 12, ANATOLIA.lake[1] - 40, Math.PI / 2, 0x5a3a22]],
+    water: { level: ANATOLIA.waterLevel, x0: ANATOLIA.lake[0] - ANATOLIA.lakeR - 6, x1: ANATOLIA.lake[0] + ANATOLIA.lakeR + 6, z0: ANATOLIA.lake[1] - ANATOLIA.lakeR - 6, z1: ANATOLIA.lake[1] + ANATOLIA.lakeR + 6 },
+    tint: {
+      0: { grassBase: 0xa89a5a, grassTip: 0x7a6a3a, petalA: 0xd8283a, petalB: 0xf2c22e, stone: 0xd8ccb0, fog: 0xf0e8dc },
     },
   },
 };

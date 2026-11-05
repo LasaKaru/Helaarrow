@@ -223,6 +223,7 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Rus]: ['wave', 'leap', 'charge'],
   [ZoneId.Amazon]: ['wave', 'charge', 'leap'],
   [ZoneId.Rhine]: ['wave', 'leap', 'charge'],
+  [ZoneId.Anatolia]: ['charge', 'wave', 'leap'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -244,6 +245,7 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Rus]: ['', 'Koschei laughs, and the iron cages swing open', 'Koschei’s armour knits itself back together — strike while his death is in your hand'],
   [ZoneId.Amazon]: ['', 'Boiúna rears out of the river, and the water rises over the sandbar', 'Boiúna coils round her stolen colours — strike the scales that shine'],
   [ZoneId.Rhine]: ['', 'The Lorelei sings, and the river rises over the meadow', 'The Lorelei draws the Rhinegold round her like a cloak — strike while she sings'],
+  [ZoneId.Anatolia]: ['', 'Tepegöz stamps, and the plain cracks open around you', 'Tepegöz shields his eye with his arm — strike when he lowers it'],
   [ZoneId.Kandy]: ['', 'The Lamp-Eater swallows the glade’s last light', 'In the dark, only its stolen lanterns glow inside it'],
 };
 

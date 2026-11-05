@@ -39,6 +39,7 @@ export const SET_PIECES: Record<ZoneId, SetPiece> = {
   [ZoneId.Rus]: { weak: ['core', 'head', 'back'], arena: ['ring', 'flood'], finale: 'The needle snaps, and Koschei the Deathless crumbles into a heap of rusted armour and dry leaves.' },
   [ZoneId.Amazon]: { weak: ['head', 'back', 'core'], arena: ['flood', 'ring'], finale: 'Boiúna lets go of the stolen colours, and they run back up the river into the forest like a flood going home.' },
   [ZoneId.Rhine]: { weak: ['head', 'core', 'back'], arena: ['flood', 'ring'], finale: 'The Lorelei’s song breaks off in the middle of a note, and every colour she sang out of the land comes rushing back up the river like spring.' },
+  [ZoneId.Anatolia]: { weak: ['head', 'back', 'core'], arena: ['ring', 'flood'], finale: 'Tepegöz’s great eye closes at last, and every colour he swallowed spills out of him across the plateau like spring flowers after rain.' },
   [ZoneId.Yala]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'The salt crust shatters, and the sea comes home to the shore.' },
 };
 

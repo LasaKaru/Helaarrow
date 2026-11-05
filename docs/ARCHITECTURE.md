@@ -317,6 +317,12 @@ src/
                         cuckoo clock, the Lorelei's meadow and the Rhinegold, and wooded hills and Alps on the
                         horizon. Cologne uses the 'rhenish' style (the Tudor plan with the cathedral's twin
                         spires for its tower); its villages the new 'fachwerk' style in Village.ts
+    zones/anatolia.ts   Anatolia (Phase 8, Act XVII): the fairy chimneys with cave doors and their balloons,
+                        Pamukkale's travertine pools, the stone heads on Mount Nemrut's terrace, Göbekli Tepe's
+                        carved pillars, the Akdamar church on its island in Lake Van, the giant's stony plain,
+                        and steppe ridges and Ararat on the horizon. Istanbul uses the 'ottoman' style (the oasis
+                        plan in whitewash and lead domes with the Great Dome for its tower); its villages the new
+                        'konak' style in Village.ts
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

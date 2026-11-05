@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -190,6 +190,11 @@ const [witchX, witchZ] = RHINE.witch;
 const [castleX, castleZ] = RHINE.castle;
 const [meadowX, meadowZ] = RHINE.field;
 const ferryX = rhineRiverX(-20) + RHINE.riverW + 14;
+const TEPEGOZ = 'Tepegöz, the One-Eyed Giant';
+const [valX, valZ] = ANATOLIA.valley;
+const [nemX, nemZ] = ANATOLIA.nemrut;
+const [gobX, gobZ] = ANATOLIA.gobekli;
+const [plainX, plainZ] = ANATOLIA.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1404,6 +1409,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 5100, item: 'charm-sun' },
   },
+  // --- Act XVII: The One-Eyed Giant ----------------------------------------------------------------------
+  {
+    id: 'chimneys', act: 17, numeral: 'CHAPTER', title: 'Balloons at Dawn', zone: ZoneId.Anatolia,
+    synopsis: 'Where Europe meets Asia, on the high plateau of Anatolia, the dawn has stopped coming. The balloons over Cappadocia rise into a grey sky, and the shepherds say a giant with one eye has been drinking the colours of the morning.',
+    intro: { zone: ZoneId.Anatolia, shots: [
+      { dur: 7, from: [valX - 90, 60, valZ - 90], to: [valX - 50, 40, valZ - 50], look: [valX, 12, valZ], lines: [{ speaker: 'Archivist Rhea', text: 'Anatolia, archer — where the oldest temple in the world stands, and the sun has risen over more empires than anywhere else on the page. And this morning it did not rise at all.' }] },
+      talk([{ speaker: 'Kerem the Balloon Pilot', text: 'Twenty years I have watched the dawn from the basket. Pink, then gold, then blue. This morning — grey, grey, grey. And something huge walking on the plain, with one eye like a lamp.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to Anatolia', goal: { kind: 'zone', zone: ZoneId.Anatolia } },
+      { text: 'Talk to Kerem the Balloon Pilot', goal: { kind: 'talk', npc: 'kerem' } },
+      { text: 'Photograph Cappadocia for the pilot', goal: { kind: 'mission', id: 'an-photo' } },
+      { text: 'Reach Göreme among the fairy chimneys', goal: { kind: 'reach', x: 40, z: 40, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Anatolia, shots: [
+      { dur: 7, from: [plainX + 70, 30, plainZ - 70], to: [plainX + 40, 18, plainZ - 40], look: [plainX, 8, plainZ], lines: [{ speaker: TEPEGOZ, text: 'Little archer. I have one eye, and it is always hungry. The sunrise was sweet. The balloons were sweeter. I wonder what colour you taste like.' }] },
+      talk([{ speaker: 'Kerem the Balloon Pilot', text: 'Tepegöz. The one-eyed giant from Dede Korkut’s stories. My grandfather said a shepherd blinded him once with a hot spit. It seems he has grown a new eye.' }], 7),
+    ] },
+    reward: { shards: 5200, item: 'charm-feather' },
+  },
+  {
+    id: 'nemrut', act: 17, numeral: 'CHAPTER', title: 'The Gods of the Mountain', zone: ZoneId.Anatolia,
+    synopsis: 'On the summit of Mount Nemrut the great stone heads of the gods have watched every sunrise for two thousand years. Now Yakshas are rolling them down the mountain, and Defne the archaeologist says the gods are the last ones who remember what colour the dawn should be.',
+    intro: { zone: ZoneId.Anatolia, shots: [
+      { dur: 7, from: [nemX - 110, 90, nemZ - 110], to: [nemX - 60, 80, nemZ - 60], look: [nemX, 72, nemZ], lines: [{ speaker: 'Defne the Archaeologist', text: 'Every head on that terrace faces the sunrise. If anyone can remind the dawn what it looks like, it is them. But they cannot do it lying in pieces at the bottom of the mountain.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Defne the Archaeologist', goal: { kind: 'talk', npc: 'defne' } },
+      { text: 'Banish the Yakshas on Nemrut’s summit terrace', goal: { kind: 'mission', id: 'an-heads' } },
+      { text: 'Reach hero level 39', goal: { kind: 'level', level: 39 } },
+    ],
+    outro: { zone: ZoneId.Anatolia, shots: [
+      talk([{ speaker: 'Defne the Archaeologist', text: 'Look east — a line of pink on the horizon! Only a line. But the heads saw it first, and now the mountain remembers.' }, { speaker: 'Archivist Rhea', text: 'Then let us find out where the rest of the morning went.' }], 9),
+    ] },
+    reward: { shards: 5300, item: 'charm-tusk' },
+  },
+  {
+    id: 'gobekli', act: 17, numeral: 'CHAPTER', title: 'The Oldest Temple', zone: ZoneId.Anatolia,
+    synopsis: 'Before writing, before the wheel, someone raised stone circles on a hill and carved them with foxes and cranes. Old Halil says the giant is afraid of only one thing — the oldest story in the world, carved in those stones. But five of them are missing.',
+    intro: { zone: ZoneId.Anatolia, shots: [
+      { dur: 6, from: [gobX - 40, 24, gobZ - 40], to: [gobX - 22, 16, gobZ - 22], look: [gobX, 14, gobZ], lines: [{ speaker: 'Old Halil', text: 'My grandfather said these stones were carved to tell the giants that people had come to stay. Tepegöz knows it too. That is why he took the carved ones — the fox, the boar, the crane, the snake and the vulture.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Old Halil among the stone circles', goal: { kind: 'talk', npc: 'halil' } },
+      { text: 'Gather the carved stones of Göbekli Tepe', goal: { kind: 'mission', id: 'an-pillars' } },
+      { text: 'Stand in the great circle of Göbekli Tepe', goal: { kind: 'reach', x: gobX - 6, z: gobZ - 4, radius: 6 } },
+    ],
+    outro: { zone: ZoneId.Anatolia, shots: [
+      talk([{ speaker: 'Old Halil', text: 'Hear that? Thunder on the plain — but there are no clouds. He knows the circle is whole again, archer. He is coming to see who did it.' }, { speaker: 'Archivist Rhea', text: 'Good. Then we will not have to go looking for him.' }], 9),
+    ] },
+    reward: { shards: 5400, item: 'charm-lotus' },
+  },
+  {
+    id: 'tepegoz', act: 17, numeral: 'CHAPTER', title: 'Tepegöz', zone: ZoneId.Anatolia,
+    synopsis: 'On the stony plain where the shepherds once walled him out, Tepegöz waits with the stolen dawn glowing in his single eye. To bring the morning back to Anatolia, the archer must look the giant in the eye — and not miss.',
+    intro: { zone: ZoneId.Anatolia, shots: [
+      { dur: 6, from: [plainX - 60, 26, plainZ - 60], to: [plainX - 34, 12, plainZ - 34], look: [plainX, 8, plainZ], lines: [{ speaker: TEPEGOZ, text: 'They blinded me once, archer, a shepherd with a hot spit. I grew a new eye, and I filled it with every sunrise I could catch. Look into it. Is it not the most beautiful morning you have ever seen?' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'It is. And it belongs to everyone. Aim for the eye, archer.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in Anatolia', goal: { kind: 'missions', zone: ZoneId.Anatolia, count: 3 } },
+      { text: 'Defeat Tepegöz, the One-Eyed Giant', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Anatolia, shots: [
+      { dur: 7, from: [valX - 70, 50, valZ - 70], to: [valX - 40, 60, valZ - 40], look: [valX, 40, valZ], lines: [{ speaker: 'Kerem the Balloon Pilot', text: 'Pink! Then gold! Then blue! Look at them all going up, archer — every balloon in Cappadocia, and every one of them has a colour again.' }] },
+      talk([{ speaker: TEPEGOZ, text: 'Every morning ends, archer. Every sunrise goes down in the west.' }, { speaker: 'Archivist Rhea', text: 'And comes back again in the east. That is what mornings are for. Anatolia is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 5500, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1413,7 +1487,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1435,7 +1509,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 13;
+export const STORY_VERSION = 14;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1506,6 +1580,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XVI existed travels on to the Rhineland.
   if (r.v === 12 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'toll-castle'), step: 0, count: 0, seen: false, id: 'toll-castle' };
+  }
+  // A story finished before Act XVII existed travels on to Anatolia.
+  if (r.v === 13 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'chimneys'), step: 0, count: 0, seen: false, id: 'chimneys' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

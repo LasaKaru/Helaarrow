@@ -60,6 +60,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Flute and rain-stick', root: 174.61, scale: [0, 2, 4, 5, 7, 9, 11] },
   // The Rhineland: a zither and a horn over a gentle major mode, a waltz in three.
   { name: 'Zither and horn', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 11] },
+  // Anatolia: a ney and a bağlama over a modal scale with its raised second.
+  { name: 'Ney and bağlama', root: 146.83, scale: [0, 1, 4, 5, 7, 8, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -96,6 +98,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   belle: { name: 'Choro and cavaquinho', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 11] },
   // Cologne: a barrel organ and a brass band in the cathedral square.
   rhenish: { name: 'Barrel organ and brass', root: 174.61, scale: [0, 2, 4, 5, 7, 9, 11] },
+  // Istanbul: an oud and a kanun in a coffeehouse by the Bosphorus.
+  ottoman: { name: 'Oud and kanun', root: 164.81, scale: [0, 1, 4, 5, 7, 8, 10] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

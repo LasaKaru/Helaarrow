@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -287,6 +287,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'broadleaf', count: 90, canopy: 0x7a9a4a, trunk: 0x6a5a44, where: (x, z) => rhineDry(x, z) && Math.abs(x - rhineRiverX(z)) < RHINE.riverW + 50, scale: [0.7, 1.1] },
     { species: 'bush', count: 340, canopy: 0x3a5a2a, where: rhineDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Anatolia]: [
+    // A dry plateau: poplars and apricot orchards in the valley and by the villages, scattered pines on the hills, scrub.
+    { species: 'broadleaf', count: 160, canopy: 0x7a8a3a, trunk: 0x6a5a44, where: (x, z) => anatoliaDry(x, z) && Math.hypot(x - ANATOLIA.valley[0], z - ANATOLIA.valley[1]) < ANATOLIA.valleyR + 60, scale: [0.7, 1.1] },
+    { species: 'pine', count: 140, canopy: 0x3a5a2a, trunk: 0x5a4a3a, where: anatoliaDry, scale: [0.8, 1.3], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 90, canopy: 0x8a9a4a, trunk: 0x7a6a50, where: anatoliaDry, scale: [0.6, 1.0] },
+    { species: 'bush', count: 380, canopy: 0x7a7a3a, where: anatoliaDry, scale: [0.4, 0.9] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -360,6 +367,13 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** Anatolia: off the lake and the island, the travertine, Nemrut's summit, the stone circles and the arena. */
+function anatoliaDry(x: number, z: number): boolean {
+  const A = ANATOLIA;
+  for (const [cx, cz, r] of [[...A.lake, A.lakeR + 2], [...A.pamukkale, A.pamukkaleR], [...A.nemrut, 40], [...A.gobekli, 26], [...A.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
 /** The Rhineland: off the river, the Lorelei's top, the vineyards, the castle top, the clearing and the meadow. */
 function rhineDry(x: number, z: number): boolean {
   const R = RHINE;

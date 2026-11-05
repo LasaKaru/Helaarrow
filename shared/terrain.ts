@@ -38,6 +38,7 @@ export enum ZoneId {
   Rus = 16,
   Amazon = 17,
   Rhine = 18,
+  Anatolia = 19,
 }
 
 let zone: ZoneId = ZoneId.Meadows;
@@ -527,6 +528,37 @@ export function rhineRiverX(z: number): number {
   return RHINE.riverX + RHINE.riverAmp * Math.sin(z * RHINE.riverFreq);
 }
 
+/**
+ * Anatolia (Phase 8, Act XVII): Lake Van in the west with the island church of Akdamar; the fairy chimneys of
+ * Cappadocia in their valley; the white travertine terraces of Pamukkale; Mount Nemrut in the north-east with the
+ * great stone heads on its summit terrace; the stone circles of Göbekli Tepe on their hill; Istanbul in the south-east.
+ */
+export const ANATOLIA = {
+  /** Lake Van: round and deep, with the island of Akdamar near its eastern shore. */
+  lake: [-260, 120] as const,
+  lakeR: 100,
+  lakeBed: -7,
+  waterLevel: -1,
+  akdamar: [-205, 140] as const,
+  akdamarR: 18,
+  akdamarH: 3.5,
+  /** The fairy-chimney valley of Cappadocia: a soft tuff basin, a little below the plateau. */
+  valley: [100, 120] as const,
+  valleyR: 90,
+  /** Pamukkale: a white hill of travertine terraces (2.5 m a step). */
+  pamukkale: [150, -60] as const,
+  pamukkaleR: 60,
+  pamukkaleH: 20,
+  /** Mount Nemrut: a lone peak, flat on top for the terrace of the great heads. */
+  nemrut: [210, 330] as const,
+  nemrutTop: 70,
+  /** Göbekli Tepe: a low round hill with its stone circles. */
+  gobekli: [-170, 320] as const,
+  gobekliH: 8,
+  /** The Warden's arena: Tepegöz's stony plain. */
+  field: [-60, 230] as const,
+};
+
 /** Centre line of the Li River at z. */
 export function chinaRiverX(z: number): number {
   return CHINA.riverX + CHINA.riverAmp * Math.sin(z * CHINA.riverFreq);
@@ -559,7 +591,7 @@ export const MARGIN = {
 };
 
 // --- Secret cities (README §12.5): a flat plateau per zone ------------------------------------
-export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese' | 'hela' | 'kandyan' | 'ruhuna' | 'tang' | 'terem' | 'belle' | 'rhenish';
+export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese' | 'hela' | 'kandyan' | 'ruhuna' | 'tang' | 'terem' | 'belle' | 'rhenish' | 'ottoman';
 export interface CityDef {
   key: string;
   name: string;
@@ -590,11 +622,12 @@ export const CITIES: Record<ZoneId, CityDef> = {
   [ZoneId.Rus]: { key: 'novgorod', name: 'Novgorod', style: 'terem', x: 260, z: -250, r: 84 },
   [ZoneId.Amazon]: { key: 'manaus', name: 'Manaus', style: 'belle', x: 260, z: -250, r: 84 },
   [ZoneId.Rhine]: { key: 'cologne', name: 'Cologne', style: 'rhenish', x: 260, z: -250, r: 84 },
+  [ZoneId.Anatolia]: { key: 'istanbul', name: 'Istanbul', style: 'ottoman', x: 260, z: -250, r: 84 },
 };
 
 // --- Villages (README §12.8): small flat sites outside the walls -----------------------------------
 /** gassho: steep A-frame thatch; minka: hipped thatch farmhouses; choga: Korean rounded thatch; giwa: Korean tile-roofed houses; gama: Sri Lankan wattle-and-daub huts; yurt: nomad felt tents; adobe: flat-roofed mud-brick houses; stilt: Khmer houses raised on posts; stone: Himalayan stone houses; tent: black yak-hair nomad tents. */
-export type VillageStyle = 'gassho' | 'minka' | 'choga' | 'giwa' | 'gama' | 'yurt' | 'adobe' | 'stilt' | 'stone' | 'tent' | 'bagan' | 'izba' | 'fachwerk';
+export type VillageStyle = 'gassho' | 'minka' | 'choga' | 'giwa' | 'gama' | 'yurt' | 'adobe' | 'stilt' | 'stone' | 'tent' | 'bagan' | 'izba' | 'fachwerk' | 'konak';
 export interface VillageDef {
   key: string;
   name: string;
@@ -680,6 +713,11 @@ export const VILLAGES: Record<ZoneId, VillageDef[]> = {
     { key: 'ruedesheim', name: 'Rüdesheim', style: 'fachwerk', x: -40, z: -140, r: 20, houses: 7 },
     { key: 'triberg', name: 'Triberg', style: 'fachwerk', x: 60, z: 230, r: 20, houses: 6 },
   ],
+  [ZoneId.Anatolia]: [
+    { key: 'goreme', name: 'Göreme', style: 'konak', x: 40, z: 40, r: 20, houses: 7 },
+    { key: 'sirince', name: 'Şirince', style: 'konak', x: -80, z: -60, r: 20, houses: 7 },
+    { key: 'tatvan', name: 'Tatvan', style: 'konak', x: -120, z: 60, r: 20, houses: 6 },
+  ],
 };
 /** Plateau heights, filled in once the base height functions exist. */
 const VILLAGE_H: Record<string, number> = {};
@@ -754,6 +792,10 @@ function rhine(x: number, z: number): number {
   return city(villages(rhineBase(x, z), x, z, ZoneId.Rhine), x, z, ZoneId.Rhine) + rim(x, z) * 1.2;
 }
 
+function anatolia(x: number, z: number): number {
+  return city(villages(anatoliaBase(x, z), x, z, ZoneId.Anatolia), x, z, ZoneId.Anatolia) + rim(x, z) * 1.2;
+}
+
 function himalaya(x: number, z: number): number {
   return city(villages(himalBase(x, z), x, z, ZoneId.Himalaya), x, z, ZoneId.Himalaya) + rim(x, z) * 2.0;
 }
@@ -772,7 +814,7 @@ function anuradhapura(x: number, z: number): number {
 
 /** Plateau height for each city: the natural ground at its centre, rounded so the GLSL literal matches. */
 const CITY_H: Record<ZoneId, number> = {
-  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0, [ZoneId.Lankapura]: 0, [ZoneId.Kandy]: 0, [ZoneId.Yala]: 0, [ZoneId.China]: 0, [ZoneId.Rus]: 0, [ZoneId.Amazon]: 0, [ZoneId.Rhine]: 0,
+  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0, [ZoneId.Lankapura]: 0, [ZoneId.Kandy]: 0, [ZoneId.Yala]: 0, [ZoneId.China]: 0, [ZoneId.Rus]: 0, [ZoneId.Amazon]: 0, [ZoneId.Rhine]: 0, [ZoneId.Anatolia]: 0,
 };
 
 function city(h: number, x: number, z: number, zn: ZoneId): number {
@@ -1165,6 +1207,31 @@ function rhineBase(x: number, z: number): number {
   return h;
 }
 
+function anatoliaBase(x: number, z: number): number {
+  const A = ANATOLIA;
+  // A dry, rolling plateau.
+  let h = Math.sin(x * 0.006 + 1.1) * Math.cos(z * 0.007 + 0.4) * 4.0
+    + Math.sin(x * 0.019 + 0.3) * Math.sin(z * 0.016 + 0.9) * 1.6 + 7.0;
+  // The fairy-chimney valley: a soft basin with gullies wandering across it.
+  const dv = hypot(x - A.valley[0], z - A.valley[1]);
+  h -= (1.0 - smoothstep(A.valleyR * 0.4, A.valleyR, dv)) * (3.5 + Math.sin(x * 0.07) * Math.cos(z * 0.06) * 1.5);
+  // Pamukkale: a white hill stepped all over with travertine terraces.
+  const dp = hypot(x - A.pamukkale[0], z - A.pamukkale[1]);
+  h += terraceSteps(((1.0 - smoothstep(12, A.pamukkaleR, dp)) * A.pamukkaleH) / 2.5) * 2.5;
+  // Mount Nemrut: a lone peak, flat on top for the terrace of the heads.
+  const dn = hypot(x - A.nemrut[0], z - A.nemrut[1]);
+  h += (1.0 - smoothstep(20, 130, dn)) * 46.0 + (1.0 - smoothstep(10, 40, dn)) * 20.0;
+  h = flatten(h, x, z, A.nemrut[0], A.nemrut[1], 12, 16, A.nemrutTop);
+  // Göbekli Tepe: a low round hill, flat on top for the circles.
+  h += (1.0 - smoothstep(14, 50, hypot(x - A.gobekli[0], z - A.gobekli[1]))) * A.gobekliH;
+  // Lake Van, flat-bedded, and the island of Akdamar.
+  h = mix(h, A.lakeBed, 1.0 - smoothstep(A.lakeR * 0.7, A.lakeR, hypot(x - A.lake[0], z - A.lake[1])));
+  h = mix(h, A.akdamarH, 1.0 - smoothstep(A.akdamarR * 0.6, A.akdamarR, hypot(x - A.akdamar[0], z - A.akdamar[1])));
+  // Tepegöz's stony plain, levelled.
+  h = flatten(h, x, z, A.field[0], A.field[1], 34, 56, 6.0);
+  return h;
+}
+
 function himalBase(x: number, z: number): number {
   const H = HIMAL;
   let h = Math.sin(x * 0.007 + 0.3) * Math.cos(z * 0.009 + 0.6) * 7.0
@@ -1273,6 +1340,8 @@ CITY_H[ZoneId.Amazon] = Math.round(amazonBase(CITIES[ZoneId.Amazon].x, CITIES[Zo
 for (const v of VILLAGES[ZoneId.Amazon]) VILLAGE_H[v.key] = Math.round(amazonBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Rhine] = Math.round(rhineBase(CITIES[ZoneId.Rhine].x, CITIES[ZoneId.Rhine].z) * 10) / 10;
 for (const v of VILLAGES[ZoneId.Rhine]) VILLAGE_H[v.key] = Math.round(rhineBase(v.x, v.z) * 10) / 10;
+CITY_H[ZoneId.Anatolia] = Math.round(anatoliaBase(CITIES[ZoneId.Anatolia].x, CITIES[ZoneId.Anatolia].z) * 10) / 10;
+for (const v of VILLAGES[ZoneId.Anatolia]) VILLAGE_H[v.key] = Math.round(anatoliaBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Angkor] = Math.round(angkorBase(CITIES[ZoneId.Angkor].x, CITIES[ZoneId.Angkor].z) * 10) / 10;
 for (const v of VILLAGES[ZoneId.Angkor]) VILLAGE_H[v.key] = Math.round(angkorBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.SilkRoad] = Math.round(silkBase(CITIES[ZoneId.SilkRoad].x, CITIES[ZoneId.SilkRoad].z) * 10) / 10;
@@ -1304,6 +1373,7 @@ export function terrainHeight(x: number, z: number): number {
   if (zone === ZoneId.Rus) return rus(x, z);
   if (zone === ZoneId.Amazon) return amazon(x, z);
   if (zone === ZoneId.Rhine) return rhine(x, z);
+  if (zone === ZoneId.Anatolia) return anatolia(x, z);
   return meadows(x, z);
 }
 
@@ -1506,6 +1576,16 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[110, 90], [80, 170], [60, 230]],
     [[60, 230], [150, 270], [200, 300]],
   ],
+  [ZoneId.Anatolia]: [
+    [[0, -190], [100, -215], [176, -240]],
+    [[0, -190], [-40, -130], [-80, -60]],
+    [[-80, -60], [-110, 0], [-120, 60]],
+    [[0, -190], [20, -80], [40, 40]],
+    [[40, 40], [90, -20], [150, -60]],
+    [[40, 40], [-20, 140], [-60, 230]],
+    [[-60, 230], [-120, 290], [-170, 320]],
+    [[40, 40], [140, 200], [200, 290]],
+  ],
   [ZoneId.Himalaya]: [
     [[0, -190], [20, -150], [34, -136]],
     [[34, -136], [-20, -110], [-60, -80]],
@@ -1618,6 +1698,14 @@ export function grassDensity(x: number, z: number): number {
     m *= 1.0 - (1.0 - smoothstep(C.terraceR * 0.7, C.terraceR, hypot(x - C.terraces[0], z - C.terraces[1]))) * 0.5;
     m *= smoothstep(30, 60, hypot(x - C.huangshan[0], z - C.huangshan[1]));
     m *= smoothstep(30, 36, hypot(x - C.field[0], z - C.field[1]));
+  } else if (zone === ZoneId.Anatolia) {
+    // Steppe grass: none in the lake, on the white travertine, on Nemrut's bare summit or on the arena; thin in the tuff valley.
+    const A = ANATOLIA;
+    m *= smoothstep(A.lakeR * 0.9, A.lakeR * 1.1, hypot(x - A.lake[0], z - A.lake[1]));
+    m *= smoothstep(A.pamukkaleR * 0.8, A.pamukkaleR + 6, hypot(x - A.pamukkale[0], z - A.pamukkale[1]));
+    m *= smoothstep(30, 60, hypot(x - A.nemrut[0], z - A.nemrut[1]));
+    m *= 1.0 - (1.0 - smoothstep(A.valleyR * 0.5, A.valleyR, hypot(x - A.valley[0], z - A.valley[1]))) * 0.6;
+    m *= smoothstep(30, 36, hypot(x - A.field[0], z - A.field[1]));
   } else if (zone === ZoneId.Rhine) {
     // Meadow grass: none in the river, on the Lorelei's bare slate top or on the arena; thin under the dark firs; the vines are planted rows.
     const R = RHINE;
@@ -1933,6 +2021,23 @@ float tChina(vec2 p) {
   ${villageGlsl(ZoneId.China)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.China].x)}, ${f(CITIES[ZoneId.China].z)}), ${f(CITIES[ZoneId.China].r)}, ${f(CITY_H[ZoneId.China])}) + tRim(p) * 1.4;
 }
+float tAnatolia(vec2 p) {
+  float h = sin(p.x * 0.006 + 1.1) * cos(p.y * 0.007 + 0.4) * 4.0
+    + sin(p.x * 0.019 + 0.3) * sin(p.y * 0.016 + 0.9) * 1.6 + 7.0;
+  float dv = length(p - vec2(${f(ANATOLIA.valley[0])}, ${f(ANATOLIA.valley[1])}));
+  h -= (1.0 - smoothstep(${f(ANATOLIA.valleyR * 0.4)}, ${f(ANATOLIA.valleyR)}, dv)) * (3.5 + sin(p.x * 0.07) * cos(p.y * 0.06) * 1.5);
+  float dp = length(p - vec2(${f(ANATOLIA.pamukkale[0])}, ${f(ANATOLIA.pamukkale[1])}));
+  h += tSteps(((1.0 - smoothstep(12.0, ${f(ANATOLIA.pamukkaleR)}, dp)) * ${f(ANATOLIA.pamukkaleH)}) / 2.5) * 2.5;
+  float dn = length(p - vec2(${f(ANATOLIA.nemrut[0])}, ${f(ANATOLIA.nemrut[1])}));
+  h += (1.0 - smoothstep(20.0, 130.0, dn)) * 46.0 + (1.0 - smoothstep(10.0, 40.0, dn)) * 20.0;
+  h = tFlatten(h, p, vec2(${f(ANATOLIA.nemrut[0])}, ${f(ANATOLIA.nemrut[1])}), 12.0, 16.0, ${f(ANATOLIA.nemrutTop)});
+  h += (1.0 - smoothstep(14.0, 50.0, length(p - vec2(${f(ANATOLIA.gobekli[0])}, ${f(ANATOLIA.gobekli[1])})))) * ${f(ANATOLIA.gobekliH)};
+  h = mix(h, ${f(ANATOLIA.lakeBed)}, 1.0 - smoothstep(${f(ANATOLIA.lakeR * 0.7)}, ${f(ANATOLIA.lakeR)}, length(p - vec2(${f(ANATOLIA.lake[0])}, ${f(ANATOLIA.lake[1])}))));
+  h = mix(h, ${f(ANATOLIA.akdamarH)}, 1.0 - smoothstep(${f(ANATOLIA.akdamarR * 0.6)}, ${f(ANATOLIA.akdamarR)}, length(p - vec2(${f(ANATOLIA.akdamar[0])}, ${f(ANATOLIA.akdamar[1])}))));
+  h = tFlatten(h, p, vec2(${f(ANATOLIA.field[0])}, ${f(ANATOLIA.field[1])}), 34.0, 56.0, 6.0);
+  ${villageGlsl(ZoneId.Anatolia)}
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Anatolia].x)}, ${f(CITIES[ZoneId.Anatolia].z)}), ${f(CITIES[ZoneId.Anatolia].r)}, ${f(CITY_H[ZoneId.Anatolia])}) + tRim(p) * 1.2;
+}
 float tRhine(vec2 p) {
   float h = sin(p.x * 0.007 + 0.8) * cos(p.y * 0.006 + 0.3) * 3.0
     + sin(p.x * 0.018 + 0.4) * sin(p.y * 0.021 + 1.1) * 1.2 + 5.0;
@@ -2079,7 +2184,9 @@ float tSeg(vec2 p, vec2 a, vec2 b) {
 }
 float roadDistance(vec2 p) {
   float d = 1e9;
-  if (uZone > 17.5) {
+  if (uZone > 18.5) {
+    ${roadGlsl(ZoneId.Anatolia)}
+  } else if (uZone > 17.5) {
     ${roadGlsl(ZoneId.Rhine)}
   } else if (uZone > 16.5) {
     ${roadGlsl(ZoneId.Amazon)}
@@ -2121,6 +2228,7 @@ float roadDistance(vec2 p) {
   return d;
 }
 float terrainHeight(vec2 p) {
+  if (uZone > 18.5) return tAnatolia(p);
   if (uZone > 17.5) return tRhine(p);
   if (uZone > 16.5) return tAmazon(p);
   if (uZone > 15.5) return tRus(p);
@@ -2146,10 +2254,17 @@ float grassMask(vec2 p) {
   float m = smoothstep(-0.75, -0.45, n);
   m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
   m *= smoothstep(${f(ROAD_HALF_WIDTH)}, ${f(ROAD_HALF_WIDTH + 1.2)}, roadDistance(p));
-  vec2 cc = uZone > 17.5 ? vec2(${f(CITIES[ZoneId.Rhine].x)}, ${f(CITIES[ZoneId.Rhine].z)}) : uZone > 16.5 ? vec2(${f(CITIES[ZoneId.Amazon].x)}, ${f(CITIES[ZoneId.Amazon].z)}) : uZone > 15.5 ? vec2(${f(CITIES[ZoneId.Rus].x)}, ${f(CITIES[ZoneId.Rus].z)}) : uZone > 14.5 ? vec2(${f(CITIES[ZoneId.China].x)}, ${f(CITIES[ZoneId.China].z)}) : uZone > 13.5 ? vec2(${f(CITIES[ZoneId.Yala].x)}, ${f(CITIES[ZoneId.Yala].z)}) : uZone > 12.5 ? vec2(${f(CITIES[ZoneId.Kandy].x)}, ${f(CITIES[ZoneId.Kandy].z)}) : uZone > 11.5 ? vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}) : uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
-  float cr = uZone > 17.5 ? ${f(CITIES[ZoneId.Rhine].r)} : uZone > 16.5 ? ${f(CITIES[ZoneId.Amazon].r)} : uZone > 15.5 ? ${f(CITIES[ZoneId.Rus].r)} : uZone > 14.5 ? ${f(CITIES[ZoneId.China].r)} : uZone > 13.5 ? ${f(CITIES[ZoneId.Yala].r)} : uZone > 12.5 ? ${f(CITIES[ZoneId.Kandy].r)} : uZone > 11.5 ? ${f(CITIES[ZoneId.Lankapura].r)} : uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
+  vec2 cc = uZone > 18.5 ? vec2(${f(CITIES[ZoneId.Anatolia].x)}, ${f(CITIES[ZoneId.Anatolia].z)}) : uZone > 17.5 ? vec2(${f(CITIES[ZoneId.Rhine].x)}, ${f(CITIES[ZoneId.Rhine].z)}) : uZone > 16.5 ? vec2(${f(CITIES[ZoneId.Amazon].x)}, ${f(CITIES[ZoneId.Amazon].z)}) : uZone > 15.5 ? vec2(${f(CITIES[ZoneId.Rus].x)}, ${f(CITIES[ZoneId.Rus].z)}) : uZone > 14.5 ? vec2(${f(CITIES[ZoneId.China].x)}, ${f(CITIES[ZoneId.China].z)}) : uZone > 13.5 ? vec2(${f(CITIES[ZoneId.Yala].x)}, ${f(CITIES[ZoneId.Yala].z)}) : uZone > 12.5 ? vec2(${f(CITIES[ZoneId.Kandy].x)}, ${f(CITIES[ZoneId.Kandy].z)}) : uZone > 11.5 ? vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}) : uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
+  float cr = uZone > 18.5 ? ${f(CITIES[ZoneId.Anatolia].r)} : uZone > 17.5 ? ${f(CITIES[ZoneId.Rhine].r)} : uZone > 16.5 ? ${f(CITIES[ZoneId.Amazon].r)} : uZone > 15.5 ? ${f(CITIES[ZoneId.Rus].r)} : uZone > 14.5 ? ${f(CITIES[ZoneId.China].r)} : uZone > 13.5 ? ${f(CITIES[ZoneId.Yala].r)} : uZone > 12.5 ? ${f(CITIES[ZoneId.Kandy].r)} : uZone > 11.5 ? ${f(CITIES[ZoneId.Lankapura].r)} : uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
   m *= smoothstep(cr - 4.0, cr + 8.0, length(p - cc));
-  if (uZone > 17.5) {
+  if (uZone > 18.5) {
+    ${villageMaskGlsl(ZoneId.Anatolia)}
+    m *= smoothstep(${f(ANATOLIA.lakeR * 0.9)}, ${f(ANATOLIA.lakeR * 1.1)}, length(p - vec2(${f(ANATOLIA.lake[0])}, ${f(ANATOLIA.lake[1])})));
+    m *= smoothstep(${f(ANATOLIA.pamukkaleR * 0.8)}, ${f(ANATOLIA.pamukkaleR + 6)}, length(p - vec2(${f(ANATOLIA.pamukkale[0])}, ${f(ANATOLIA.pamukkale[1])})));
+    m *= smoothstep(30.0, 60.0, length(p - vec2(${f(ANATOLIA.nemrut[0])}, ${f(ANATOLIA.nemrut[1])})));
+    m *= 1.0 - (1.0 - smoothstep(${f(ANATOLIA.valleyR * 0.5)}, ${f(ANATOLIA.valleyR)}, length(p - vec2(${f(ANATOLIA.valley[0])}, ${f(ANATOLIA.valley[1])})))) * 0.6;
+    m *= smoothstep(30.0, 36.0, length(p - vec2(${f(ANATOLIA.field[0])}, ${f(ANATOLIA.field[1])})));
+  } else if (uZone > 17.5) {
     ${villageMaskGlsl(ZoneId.Rhine)}
     m *= smoothstep(${f(RHINE.riverW * 0.9)}, ${f(RHINE.riverW * 1.2)}, abs(p.x - (${f(RHINE.riverX)} + ${f(RHINE.riverAmp)} * sin(p.y * ${f(RHINE.riverFreq)}))));
     m *= smoothstep(${f(RHINE.loreleiR * 0.5)}, ${f(RHINE.loreleiR + 4)}, length(p - vec2(${f(RHINE.lorelei[0])}, ${f(RHINE.lorelei[1])})));

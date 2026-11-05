@@ -67,6 +67,8 @@ export const GRADES: Record<ZoneId, Grade> = {
   [ZoneId.Amazon]: g([0.0, 0.015, 0.0], [1.02, 1.04, 0.98], 1.05, 1.08, 0.9, [0.92, 0.96, 0.9]),
   // The Rhineland: cool green river light, a little silver mist on the water.
   [ZoneId.Rhine]: g([0.0, 0.005, 0.01], [0.99, 1.02, 1.03], 1.03, 1.06, 0.95, [0.95, 0.98, 1.0]),
+  // Anatolia: warm dry light, apricot and dust, a soft haze over the plateau.
+  [ZoneId.Anatolia]: g([0.015, 0.008, 0.0], [1.04, 1.01, 0.96], 1.04, 1.07, 0.97, [1.02, 0.98, 0.92]),
 };
 
 export const NEUTRAL: Grade = g([0, 0, 0], [1, 1, 1], 1, 1, 0, [1, 1, 1]);

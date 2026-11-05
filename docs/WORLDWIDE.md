@@ -114,7 +114,7 @@ challenges, a community goal and a seal. Dates come from the real calendar:
 Western and Orthodox Easter are computed (`westernEaster`, `orthodoxEaster`),
 like the moon for the lunar festivals, so the calendar never needs
 updating. Festivals whose country has no land of its own yet are kept in
-every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea, the Winter Markets in the Rhineland; Carnaval stays in every land).
+every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea, the Winter Markets in the Rhineland, Hıdrellez in Anatolia; Carnaval stays in every land).
 
 Every event's name, story, challenges, community goal and seal is now
 translated into all 18 languages (the numbered challenges through templates
@@ -322,7 +322,7 @@ into all 18 languages.
 | **The Birch Kingdom** (the Slavic forest, old Rus’) | XIV · four chapters, levels 62–65 | ✅ |
 | **The Green Sea** (the Amazon) | XV · four chapters, levels 66–69 | ✅ |
 | **The Rhineland** (the Rhine and the Black Forest) | XVI · four chapters, levels 70–73 | ✅ |
-| Anatolia | XVII | planned |
+| **Anatolia** (Cappadocia, Lake Van and Istanbul) | XVII · four chapters, levels 74–77 | ✅ |
 
 ### The Middle Kingdom (ZoneId.China)
 
@@ -483,3 +483,51 @@ into all 18 languages.
   castle hill, terraces, clearing, meadow, city, villages, missions, act,
   milestone and festival), terrain parity for zone 18, and the story and
   content translation checks.
+
+### Anatolia (ZoneId.Anatolia)
+
+- **Terrain:** Lake Van fills the west, a round bowl 100 m across with a
+  dry rim, and the island of Akdamar rises 3.5 m out of it; the valley of
+  the fairy chimneys is levelled for Göreme; Pamukkale is a dome of white
+  travertine stepped in 2.5 m terraces with the same smooth `terraceSteps`
+  the Dragon's Backbone uses; Mount Nemrut is a steep cone flat on top at
+  70 m for its terrace of heads; Göbekli Tepe sits on a low hill; the
+  stony plain (the Warden's arena) is levelled in the south.
+- **Landmarks:** the fairy chimneys (tuff cones with dark basalt caps, the
+  bigger ones carved with doors and windows) and balloons drifting above
+  them; the Pamukkale pools (turquoise water on every step, fallen columns
+  in the old spa pool on top); the heads of Nemrut (five seated giants with
+  their heads fallen at their feet, the guardian eagle and lion, the
+  rubble tumulus behind); Göbekli Tepe (rings of T-pillars round two great
+  ones, carved with foxes, boars and birds); the Akdamar church (red
+  sandstone, a conical dome, a frieze of vines, a jetty and almond trees);
+  the giant's plain (tumbled boulders, the bones of his flocks, the ring
+  of standing stones and his cave in the hill); steppe ridges and
+  snow-capped Ararat on the horizon.
+- **Istanbul** uses a new city style, `ottoman`: the oasis plan in
+  whitewash and ochre with timber upper floors, red tile and lead-grey
+  domes, with the Great Dome (a square hall under a dome and half-domes,
+  four pencil minarets) as its climbable tower, the Copper Kettle
+  Coffeehouse for its tavern, and Istanbul's house names, wardrobe,
+  oud-and-kanun music and regulars.
+- **Villages:** a new village style, `konak` — a white stone ground floor,
+  a timber-framed upper floor jettied out on brackets and a shallow hipped
+  roof of red tile: Göreme among the chimneys, Şirince in the olive groves and Tatvan
+  on the lake shore.
+- **Missions:** photos of Cappadocia; the Yakshas on Nemrut's terrace; the
+  carved stones of Göbekli Tepe; the wedding kilim run to Göreme; the boat
+  race round Akdamar (the course keeps clear of the island); defending the
+  caves of Göreme; apricots ridden to the bazaar; the İznik tiles; the
+  Sultan of Cats over the roofs; tea for the west gate.
+- **Act XVII · The One-Eyed Giant:** Balloons at Dawn (reach Göreme), the
+  Gods of the Mountain (a hero level 39 gate), the Oldest Temple (stand
+  in the great circle) and Tepegöz. Level 75 is the milestone, *Keeper of
+  Anatolia*, with the Horn Bow of the Steppe; the Istanbul gear set is
+  that bow, the embroidered tirkeş and the Nazar; the champion is
+  Şahmaran, Queen of Serpents. Saves that had finished the story (story
+  v13) continue into the new act.
+- **Festivals:** Hıdrellez names Anatolia as its home.
+- **Tests:** `tests/anatolia.test.ts` (lake and island, Nemrut, Pamukkale,
+  Göbekli Tepe, the plain, city, villages, missions, act, milestone and
+  festival), terrain parity for zone 19, and the story and content
+  translation checks.

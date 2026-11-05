@@ -363,6 +363,17 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
       add(m.black, 0, y + 1.05, d / 2 + 0.05, 1.0, 2.1, 0.05);
       B.add(aFrame(w + 1.2, d + 1.6, 4.4), m.redTile, ...pos3(at(0, 0), y + f1 + f2), 0, yaw + Math.PI / 2, 0);
       solidBox(k, at(0, 0), w / 2 + 0.25, d / 2 + 0.25, yaw, y, y + f1 + f2 + 4.4);
+    } else if (def.style === 'konak') {
+      // A konak: a white stone ground floor, a timber-framed upper floor jettied out on brackets, a shallow hipped roof of red tile.
+      const w = 6.6, d = 5.2, f1 = 2.8, f2 = 2.6;
+      add(m.plaster, 0, y + f1 / 2, 0, w, f1, d);
+      add(m.mud, 0, y + f1 + f2 / 2, 0.4, w + 0.8, f2, d + 0.8);
+      for (let j = 0; j <= 5; j++) add(m.wood, -(w + 0.8) / 2 + (j * (w + 0.8)) / 5, y + f1 + f2 / 2, (d + 0.8) / 2 + 0.43, 0.18, f2, 0.06);
+      for (const sx of [-1, 0, 1]) add(m.wood, sx * w * 0.35, y + f1 - 0.25, d / 2 + 0.4, 0.2, 0.5, 0.9);
+      for (const lx of [-w * 0.3, 0, w * 0.3]) add(m.paper, lx, y + f1 + f2 / 2, (d + 0.8) / 2 + 0.46, 0.7, 1.1, 0.04);
+      add(m.black, 0, y + 1.05, d / 2 + 0.05, 1.0, 2.1, 0.05);
+      B.add(new THREE.ConeGeometry(Math.hypot(w + 1.6, d + 1.6) / 2, 1.8, 4), m.redTile, ...pos3(at(0, 0.4), y + f1 + f2 + 0.9), 0, yaw + Math.PI / 4, 0);
+      solidBox(k, at(0, 0.2), w / 2 + 0.4, d / 2 + 0.4, yaw, y, y + f1 + f2 + 1.8);
     } else if (def.style === 'gama') {
       // A wattle-and-daub hut: mud walls, a raised front veranda (pila) and a hipped roof of plaited cadjan.
       const w = 6.4, d = 4.6;
