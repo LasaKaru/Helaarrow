@@ -68,6 +68,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     return { ...base, wall: t(0xf0e8d8, 0.12), wall2: t(0xb8321e, 0.08), wall3: t(0xd8b880, 0.18), trim: t(0xc8a02a, 0.08), roof: t(0x4a4e54, 0.15), roof2: t(0x3a3e44, 0.15),
       cityWall: t(0xa89880, 0.3), cloth: t(0xc8a02a, 0.08), cloth2: t(0x2a7a5a, 0.08), timber: t(0x8a2a1a, 0.05) };
   }
+  if (style === 'terem') {
+    // Novgorod: log houses with white carved frames, silver-grey shingle and green roofs, a red-brick kremlin, red and blue cloth.
+    return { ...base, wall: t(0x8a6a44, 0.12), wall2: t(0xf2eee4, 0.12), wall3: t(0xf4f0e6, 0.12), trim: t(0xf4f0e6, 0.1), roof: t(0x4a6a4a, 0.15), roof2: t(0x9aa2a6, 0.18),
+      cityWall: t(0xa8452e, 0.25), cloth: t(0xb8281e, 0.08), cloth2: t(0x2a5a9a, 0.08), timber: t(0x5a3a22, 0.05) };
+  }
   if (style === 'hanok') {
     // Hanyang: whitewashed walls between timber posts, dark tile roofs, dancheong green and red.
     return { ...base, wall: t(0xefe8dc, 0.12), wall2: t(0xd8c8a8, 0.15), wall3: t(0xc4b294, 0.18), trim: t(0x2f7a5a, 0.08), roof: t(0x3c4046, 0.15), roof2: t(0x4a4e54, 0.15),
@@ -175,7 +180,9 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const ruhuna = def0.style === 'ruhuna';
   // Chang'an (Act XIII) is built on the eastern plan of Hanyang, in Tang vermilion and gold, with the Great Wild Goose Pagoda.
   const tang = def0.style === 'tang';
-  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : def0;
+  // Novgorod (Act XIV) is built on the walled plan of Dunmarrow, in log and red brick, with St Sophia's golden domes for its keep.
+  const terem = def0.style === 'terem';
+  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : terem ? { ...def0, style: 'baronial' } : def0;
   const r = rng(def.key.length * 977 + Math.round(def.x * 13 + def.z * 7));
   const cx = def.x, cz = def.z;
   const R = def.r;
@@ -608,6 +615,26 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       if (hela) peacock(B, m.roof2, k.mats.gold, x, top + 5.3, z, yaw, 1.3);
       else B.add(new THREE.ConeGeometry(0.25, 1.4, 6), k.mats.gold, x, top + 6, z);
       summit(hela ? 'The Peacock Tower' : kandyan ? 'The Octagon Tower' : ruhuna ? 'The Lighthouse Tower' : 'Ratnaprasada Tower', x, z, sizes[sizes.length - 1] / 2, top);
+    } else if (terem) {
+      // St Sophia: a white stone church on a square plan, a great golden onion dome on a tall drum and four smaller ones.
+      box(m.wall3, x, y + 10, z, 14, 20, 14);
+      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) box(m.window, x + sd * 7.05, y + 6 + i * 3.6, z, 0.1, 2, 0.9, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        B.add(gableRoof(14, 2.2, 1.4), m.roof2, x + Math.sin(a) * 6, y + 20, z + Math.cos(a) * 6, 0, a + Math.PI / 2, 0);
+      }
+      B.add(new THREE.CylinderGeometry(3.2, 3.2, 7, 16), m.wall3, x, y + 23.5, z);
+      const onion = (r: number, h: number): THREE.BufferGeometry => new THREE.LatheGeometry([[r * 0.78, 0], [r, h * 0.16], [r * 0.98, h * 0.36], [r * 0.76, h * 0.56], [r * 0.42, h * 0.74], [r * 0.16, h * 0.9], [0.02, h]].map(([a, b]) => new THREE.Vector2(a, b)), 18);
+      B.add(onion(3.8, 8), k.mats.gold, x, y + 27, z);
+      B.add(new THREE.BoxGeometry(0.2, 2.4, 0.2), k.mats.gold, x, y + 36.2, z);
+      B.add(new THREE.BoxGeometry(1.4, 0.2, 0.2), k.mats.gold, x, y + 36.6, z);
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        B.add(new THREE.CylinderGeometry(1.5, 1.5, 3.4, 12), m.wall3, x + sx * 4.6, y + 21.7, z + sz * 4.6);
+        B.add(onion(1.9, 4), m.roof2, x + sx * 4.6, y + 23.4, z + sz * 4.6);
+      }
+      solid(x, z, 7, 7, 0, y + 20);
+      k.colliders.add({ kind: 'box', x, z, hx: 7.2, hz: 7.2, yaw: 0, y0: y + 19.9, y1: y + 20.4 });
+      summit('St Sophia’s Domes', x, z, 6.8, y + 20.4);
     } else if (def.style === 'baronial') {
       // Dunmarrow Keep: a granite tower house with corner bartizans and a parapet walk.
       box(m.wall3, x, y + 13, z, 9, 26, 9);
@@ -645,7 +672,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
+    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : terem ? 'The Kvass Cellar' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -1052,6 +1079,7 @@ function houseName(style: CityStyle, i: number): string {
     khmer: ['the Silk Weaver’s', 'the Palm-Sugar Boiler’s', 'the Bronze Caster’s', 'the Rice Merchant’s', 'the Healer’s House', 'the Mask Carver’s'],
     oasis: ['the Carpet Weaver’s', 'the Spice Seller’s', 'the Paper Mill', 'the Silk Dyer’s', 'the Coppersmith’s', 'the Bread Oven'],
     tang: ['the Silk Merchant’s', 'the Tea House', 'the Calligrapher’s', 'the Porcelain Shop', 'the Herbalist’s', 'the Paper Lantern Maker’s'],
+    terem: ['the Icon Painter’s', 'the Bell Founder’s', 'the Fur Trader’s', 'the Birch-Bark Scribe’s', 'the Honey Merchant’s', 'the Samovar Maker’s'],
     ruhuna: ['the Net Mender’s', 'the Curd Potter’s', 'the Batik Dyer’s', 'the Toddy Tapper’s', 'the Salt Raker’s', 'the Boat Builder’s House'],
     kandyan: ['the Brass Worker’s', 'the Mask Carver’s', 'the Drum Maker’s', 'the Lacquer Worker’s', 'the Tea Merchant’s', 'the Dance Master’s House'],
     hela: ['the Physician’s House', 'the Veena Maker’s', 'the Gem Cutter’s', 'the Mask Carver’s', 'the Ola-Leaf Scribe’s', 'the Spice Grinder’s'],

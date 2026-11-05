@@ -326,6 +326,24 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
         const [px, pz] = at(sx * (w / 2 - 0.2), sz * (d / 2 - 0.2));
         k.colliders.add({ kind: 'cyl', x: px, z: pz, r: 0.15, y0: y - 1, y1: y + up });
       }
+    } else if (def.style === 'izba') {
+      // An izba: walls of round logs with notched corners, white carved window frames, a steep shingled gable with a carved horse on the ridge.
+      const w = 7, d = 5.6, wallH = 3;
+      for (let j = 0; j < 9; j++) {
+        const yy = y + 0.17 + j * 0.33;
+        for (const sz of [-1, 1]) add(m.wood, 0, yy, sz * d / 2, w + 0.6, 0.34, 0.34);
+        for (const sx of [-1, 1]) add(m.woodLight, sx * w / 2, yy + 0.16, 0, 0.34, 0.34, d + 0.6);
+      }
+      for (const lx of [-w * 0.27, w * 0.27]) {
+        add(m.paper, lx, y + 1.7, d / 2 + 0.18, 1.0, 1.0, 0.04);
+        add(m.plaster, lx, y + 1.7, d / 2 + 0.2, 1.3, 0.14, 0.05);
+        add(m.plaster, lx, y + 2.3, d / 2 + 0.2, 1.4, 0.34, 0.05);
+        add(m.plaster, lx, y + 1.1, d / 2 + 0.2, 1.3, 0.12, 0.05);
+      }
+      add(m.black, 0, y + 1.05, d / 2 + 0.18, 1.0, 2.1, 0.05);
+      B.add(aFrame(w + 1.2, d + 1.4, 3.4), i % 3 === 1 ? m.thatch : m.stone, ...pos3(at(0, 0), y + wallH), 0, yaw + Math.PI / 2, 0);
+      add(m.plaster, 0, y + wallH + 3.0, d / 2 + 0.75, 0.6, 0.8, 0.06);
+      solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + wallH + 3);
     } else if (def.style === 'gama') {
       // A wattle-and-daub hut: mud walls, a raised front veranda (pila) and a hipped roof of plaited cadjan.
       const w = 6.4, d = 4.6;

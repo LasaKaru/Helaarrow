@@ -221,7 +221,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fixed(12, 20, 1, 3),
   },
   // Festivals of the wider world (W3), for players everywhere. Those with no land of their own yet are kept in every land;
-  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom).
+  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom).
   {
     id: 'chunjie', name: 'Chūn Jié — the Spring Festival', zone: 15,
     blurb: 'Red lanterns, firecrackers and dumplings. The Nian beast hates noise and the colour red, so all of Hela drives it off with both, until the Lantern Festival.',
@@ -240,7 +240,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: lunar('full', [9, 8], [10, 8], 2, 2),
   },
   {
-    id: 'maslenitsa', name: 'Maslenitsa — Butter Week',
+    id: 'maslenitsa', name: 'Maslenitsa — Butter Week', zone: 16,
     blurb: 'A week of blini, sledging and snow forts. On the last day the straw winter burns and spring is let in.',
     challenges: [C('masl-brute', 'brute', 12, 'Banish 12 brutes — storm the snow fort'), C('masl-banish', 'banish', 150, 'Banish 150 Yakshas'), C('masl-parkour', 'parkour', 30, 'Climb, vault and wall-run 30 times')],
     community: { stat: 'banish', target: 300_000, text: 'Together: burn the winter — banish 300,000 Yakshas' },
@@ -249,7 +249,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fromEaster(orthodoxEaster, -55, -49),
   },
   {
-    id: 'kupala', name: 'Kupala Night',
+    id: 'kupala', name: 'Kupala Night', zone: 16,
     blurb: 'On the shortest night, wreaths float down the rivers, the young leap over bonfires, and somewhere in the forest the fern flowers.',
     challenges: [C('kup-parkour', 'parkour', 40, 'Leap, climb and vault 40 times — over the bonfires'), C('kup-react', 'reaction', 40, 'Set off 40 ink reactions'), C('kup-mask', 'mask', 8, 'Shatter 8 Sanni masks')],
     community: { stat: 'reaction', target: 120_000, text: 'Together: light 120,000 ink reactions on the shortest night' },

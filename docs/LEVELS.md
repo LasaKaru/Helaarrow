@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) to *Keeper of the Middle Kingdom* (Level 60).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) to *Keeper of the Birch Kingdom* (Level 65).
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -47,11 +47,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | XI · The Lantern Road | 50–53 | The Hill Country | The full Esala Perahera, Sri Pada by night and the sunrise, the Lamp-Eater |
 | XII · The Salt Witch | 54–57 | The Southern Shore | Safari photos, the coral garden and the wreck dive, the Salt Witch |
 | XIII · The Middle Kingdom | 58–61 | The Middle Kingdom | Photos on the Li River, the clay army’s pit, the Yellow Mountain above the cloud sea, Nian |
+| XIV · The Deathless | 62–65 | The Birch Kingdom | The island church, Baba Yaga’s fence, diving for the bells of Kitezh, the oak of Buyan, Koschei |
 
 ## Every level
 
 <!-- levels:start -->
-61 levels plus Training, 200 checkpoints, 183 stars. ⚔ = boss level.
+65 levels plus Training, 212 checkpoints, 195 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -130,4 +131,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 59 | The Silent Army | The Middle Kingdom | 3 | 18 min | 1. Talk to Keeper Wu at the pit<br>2. Banish the clay-cracked Yakshas in the pit<br>3. Reach hero level 31 |  |
 | 60 | The Sea of Cloud | The Middle Kingdom | 3 | 12 min | 1. Talk to Abbot Huiming below the summit<br>2. Recover the pine cones on the Yellow Mountain<br>3. Climb to the pavilion on the summit of the Yellow Mountain | 🏅 Keeper of the Middle Kingdom: 1600 ◆ + 🏹 Composite Bow of Chang’an |
 | 61 | Nian ⚔ | The Middle Kingdom | 2 | 21 min | 1. Finish missions in the Middle Kingdom<br>2. Defeat Nian, the New Year Beast |  |
+| | **Act 14 · The Deathless** | | | | | |
+| 62 | The Birch Woods | The Birch Kingdom | 4 | 15 min | 1. Travel to the Birch Kingdom<br>2. Talk to Ferryman Grigory at the jetty<br>3. Photograph the island church for the ferryman<br>4. Cross the lake to the church on Kizhi |  |
+| 63 | Baba Yaga | The Birch Kingdom | 3 | 18 min | 1. Talk to Old Marfa at the edge of the wood<br>2. Banish the Yakshas at Baba Yaga’s fence<br>3. Reach hero level 33 |  |
+| 64 | The Bells of Kitezh | The Birch Kingdom | 3 | 12 min | 1. Talk to Fedot the Bell-Ringer on the shore<br>2. Dive for the bells of Kitezh in the lake<br>3. Climb to the great oak on the hill of Buyan |  |
+| 65 | Koschei the Deathless ⚔ | The Birch Kingdom | 2 | 21 min | 1. Finish missions in the Birch Kingdom<br>2. Defeat Koschei the Deathless | 🏅 Keeper of the Birch Kingdom: 1700 ◆ + 🏹 Bow of the Bogatyr |
 <!-- levels:end -->

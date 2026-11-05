@@ -220,6 +220,7 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Kandy]: ['leap', 'wave', 'bone'],
   [ZoneId.Yala]: ['charge', 'wave', 'leap'],
   [ZoneId.China]: ['leap', 'charge', 'wave'],
+  [ZoneId.Rus]: ['wave', 'leap', 'charge'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -238,6 +239,7 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Lankapura]: ['', 'The Shadow splits into ten faces, and every one of them laughs', 'All ten faces scream at once and the court goes dark'],
   [ZoneId.Yala]: ['', 'The Salt Witch drags the sea back from the shore', 'A crust of salt hardens over her — only the cracks will take an arrow'],
   [ZoneId.China]: ['', 'Nian roars, and every lantern in the court gutters out', 'Nian’s hide hardens — only red fire and noise will drive it back'],
+  [ZoneId.Rus]: ['', 'Koschei laughs, and the iron cages swing open', 'Koschei’s armour knits itself back together — strike while his death is in your hand'],
   [ZoneId.Kandy]: ['', 'The Lamp-Eater swallows the glade’s last light', 'In the dark, only its stolen lanterns glow inside it'],
 };
 

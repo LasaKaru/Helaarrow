@@ -88,6 +88,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0x3a7a5a, armor: 0xc8a02a, scale: 135, crown: 4 },
     { body: 0xb8321e, armor: 0x2a2a2a, scale: 125, crown: 6 },
   ],
+  [ZoneId.Rus]: [
+    // A birch-white forest giant striding over the taiga, and a black iron knight the size of a bell tower.
+    { body: 0xe8e4dc, armor: 0x3a5a2a, scale: 130, crown: 3 },
+    { body: 0x2a2a30, armor: 0xc8a02a, scale: 125, crown: 5 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },

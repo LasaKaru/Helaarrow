@@ -114,7 +114,7 @@ challenges, a community goal and a seal. Dates come from the real calendar:
 Western and Orthodox Easter are computed (`westernEaster`, `orthodoxEaster`),
 like the moon for the lunar festivals, so the calendar never needs
 updating. Festivals whose country has no land of its own yet are kept in
-every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom).
+every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom).
 
 Every event's name, story, challenges, community goal and seal is now
 translated into all 18 languages (the numbered challenges through templates
@@ -319,7 +319,7 @@ into all 18 languages.
 | Land | Act | Status |
 |---|---|---|
 | **The Middle Kingdom** (ancient China) | XIII · four chapters, levels 58–61 | ✅ |
-| The Slavic forest (old Rus’) | XIV | planned |
+| **The Birch Kingdom** (the Slavic forest, old Rus’) | XIV · four chapters, levels 62–65 | ✅ |
 | The Amazon | XV | planned |
 | The Rhine and the Black Forest | XVI | planned |
 | Anatolia | XVII | planned |
@@ -357,3 +357,43 @@ into all 18 languages.
   stepped terraces, city and villages on dry ground, the ten missions and
   the act), terrain parity for zone 15 in `tests/browser/run.mjs`, and the
   story and content translation checks.
+
+### The Birch Kingdom (ZoneId.Rus)
+
+- **Terrain:** Lake Svetloyar in the west, round and deep (flat-bedded out
+  to 70% of its radius), with the low island of Kizhi in it and the drowned
+  city of Kitezh on its bed; low rolling woods of pine and birch; Baba
+  Yaga's clearing levelled in the east; the hill of Buyan under its oak in
+  the north-west; Koschei's crag, flat on top for the tower, in the
+  north-east; Koschei's court (the Warden's arena) in the north.
+- **Kizhi:** the Church of the Transfiguration in three log tiers ringed
+  with silver onion domes and a crowning dome, the tent-roofed bell tower,
+  a log fence and a landing stage; the ferry jetty on the east shore.
+  Kitezh's white walls and gold domes stand just under the water, with a
+  bell on the bed beside the great church.
+- **Novgorod** uses a new city style, `terem`: the walled plan of Dunmarrow
+  in log and red brick, with St Sophia (a white church with a golden onion
+  dome and four smaller ones) as its climbable keep, the Kvass Cellar for
+  its tavern, and Novgorod's house names, wardrobe and regulars.
+- **Villages:** a new village style, `izba` — round-log houses with
+  notched corners, white carved window frames and steep shingled gables:
+  Suzdal, Mstyora (icon painters and beekeepers) and Vladimirskoye on the
+  lake shore.
+- **Missions:** photos of the island church; Baba Yaga's fence of bones;
+  diving for the bells of Kitezh; lamp oil for the stone at the crossroads;
+  the Sea King's boat race round Kizhi; defending Suzdal; lime-blossom
+  honey ridden to Novgorod; Novgorod's birch-bark letters; the Firebird's
+  feather over the roofs; blini for the gate in Butter Week.
+- **Act XIV · The Deathless:** the Birch Woods, Baba Yaga (a hero level 33
+  gate), the Bells of Kitezh (diving, then the climb to the oak of Buyan)
+  and Koschei the Deathless, whose death is a needle in an egg in a duck
+  in a hare in a chest up the oak. Level 65 is the milestone, *Keeper of
+  the Birch Kingdom*, with the Bow of the Bogatyr; the Novgorod gear set
+  is the bow, the birch-bark quiver and the Firebird feather; the champion
+  is the Leshy. Saves that had finished the story (story v10) continue
+  into the new act.
+- **Festivals:** Maslenitsa and Kupala Night name the Birch Kingdom as
+  their home.
+- **Tests:** `tests/rus.test.ts` (lake, island, drowned city, jetty, crag,
+  hill, clearing, court, city, villages, missions, act and festivals),
+  terrain parity for zone 16, and the story and content translation checks.

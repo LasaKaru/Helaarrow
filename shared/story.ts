@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -169,6 +169,13 @@ const [pitX, pitZ] = CHINA.pits;
 const [huangX, huangZ] = CHINA.huangshan;
 const [firecrackerX, firecrackerZ] = CHINA.field;
 const raftX = chinaRiverX(-20) + 24, raftZ = -20;
+const KOSCHEI = 'Koschei the Deathless';
+const [kizhiX, kizhiZ] = RUS.kizhi;
+const [hutX, hutZ] = RUS.hut;
+const [kitezhX, kitezhZ] = RUS.kitezh;
+const [oakX, oakZ] = RUS.oak;
+const [koscheiX, koscheiZ] = RUS.field;
+const [jettyX, jettyZ] = RUS.jetty;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1176,16 +1183,85 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 3900, item: 'charm-sun' },
   },
+  // --- Act XIV: The Deathless ----------------------------------------------------------------------------
+  {
+    id: 'birch-woods', act: 14, numeral: 'CHAPTER', title: 'The Birch Woods', zone: ZoneId.Rus,
+    synopsis: 'North of the steppe the birch woods are losing their paths: roads that were there at dusk are gone by morning, and the silver domes of the island church on Lake Svetloyar grow fainter in the mist.',
+    intro: { zone: ZoneId.Rus, shots: [
+      { dur: 7, from: [kizhiX + 90, 26, kizhiZ - 60], to: [kizhiX + 50, 16, kizhiZ - 30], look: [kizhiX, 14, kizhiZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Birch Kingdom, archer. Every story my grandmother told me started here — the hut on hen’s legs, the drowned city, the man who could not die. And the stories are going quiet.' }] },
+      talk([{ speaker: 'Ferryman Grigory', text: 'Forty years I have rowed to the island, and this morning I nearly missed it. The church was there, and then it was mist, and then it was there again.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Birch Kingdom', goal: { kind: 'zone', zone: ZoneId.Rus } },
+      { text: 'Talk to Ferryman Grigory at the jetty', goal: { kind: 'talk', npc: 'grigory' } },
+      { text: 'Photograph the island church for the ferryman', goal: { kind: 'mission', id: 'ru-kizhi' } },
+      { text: 'Cross the lake to the church on Kizhi', goal: { kind: 'reach', x: kizhiX + 10, z: kizhiZ, radius: 12 } },
+    ],
+    outro: { zone: ZoneId.Rus, shots: [
+      { dur: 7, from: [kitezhX + 40, 8, kitezhZ - 40], to: [kitezhX + 22, 4, kitezhZ - 22], look: [kitezhX, -2, kitezhZ], lines: [{ speaker: 'Fedot the Bell-Ringer', text: 'Hush — do you hear it? Under the water. The bells of Kitezh. They have not rung like that since the khan came. Something is waking the drowned city.' }] },
+    ] },
+    reward: { shards: 4000, item: 'charm-feather' },
+  },
+  {
+    id: 'baba-yaga', act: 14, numeral: 'CHAPTER', title: 'Baba Yaga', zone: ZoneId.Rus,
+    synopsis: 'Deep in the wood the hut on hen’s legs has stopped turning, and its fence of bones is full of Yakshas wearing the skulls as masks. Old Marfa says Baba Yaga never lets anyone in — or out.',
+    intro: { zone: ZoneId.Rus, shots: [
+      { dur: 6, from: [hutX - 46, 14, hutZ - 36], to: [hutX - 26, 9, hutZ - 20], look: [hutX, 5, hutZ], lines: [{ speaker: 'Old Marfa the Herbwife', text: 'Her fence lights up at dusk, a skull on every post. Last night every skull was looking the wrong way — at the hut, not at the road. Something has frightened Baba Yaga, archer. I did not know anything could.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Old Marfa at the edge of the wood', goal: { kind: 'talk', npc: 'marfa' } },
+      { text: 'Banish the Yakshas at Baba Yaga’s fence', goal: { kind: 'mission', id: 'ru-hut' } },
+      { text: 'Reach hero level 33', goal: { kind: 'level', level: 33 } },
+    ],
+    outro: { zone: ZoneId.Rus, shots: [
+      { dur: 6, from: [hutX + 40, 12, hutZ + 30], to: [hutX + 22, 8, hutZ + 16], look: [hutX, 5, hutZ], lines: [{ speaker: KOSCHEI, text: 'The old witch was always fond of you heroes. She hid my death from me for a thousand years. Now I have her fence and her wood — and soon I will have the needle back.' }] },
+      talk([{ speaker: 'Old Marfa the Herbwife', text: 'Koschei. The Deathless. His death is hidden in a needle, in an egg, in a duck, in a hare, in an iron chest up the oak on Buyan. If he finds it first, no one will ever be able to end him.' }], 7),
+    ] },
+    reward: { shards: 4100, item: 'charm-tusk' },
+  },
+  {
+    id: 'kitezh', act: 14, numeral: 'CHAPTER', title: 'The Bells of Kitezh', zone: ZoneId.Rus,
+    synopsis: 'Drowned Kitezh rings out of tune beneath Lake Svetloyar. Its bells have been torn loose, and only the bells can show the way to the oak on Buyan before Koschei reaches it.',
+    intro: { zone: ZoneId.Rus, shots: [
+      { dur: 7, from: [kitezhX + 60, 18, kitezhZ - 50], to: [kitezhX + 30, 8, kitezhZ - 26], look: [kitezhX, -3, kitezhZ], lines: [{ speaker: 'Fedot the Bell-Ringer', text: 'When Kitezh sank, its bells went down ringing. They say only the pure in heart can hear them. I am not pure in heart, archer, but I can hear these — and they are calling for help.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Fedot the Bell-Ringer on the shore', goal: { kind: 'talk', npc: 'fedot' } },
+      { text: 'Dive for the bells of Kitezh in the lake', goal: { kind: 'mission', id: 'ru-bells' } },
+      { text: 'Climb to the great oak on the hill of Buyan', goal: { kind: 'reach', x: oakX + 6, z: oakZ - 6, radius: 10 } },
+    ],
+    outro: { zone: ZoneId.Rus, shots: [
+      talk([{ speaker: 'Archivist Rhea', text: 'The chest is still here, hanging in the oak. He has not found it.' }, { speaker: 'Fedot the Bell-Ringer', text: 'But the chain is cut through at the top. Someone has been climbing.' }, { speaker: 'Archivist Rhea', text: 'Then we go to him first, archer — to his court, before he comes back for it.' }], 10),
+    ] },
+    reward: { shards: 4200, item: 'charm-lotus' },
+  },
+  {
+    id: 'koschei', act: 14, numeral: 'CHAPTER', title: 'Koschei the Deathless', zone: ZoneId.Rus,
+    synopsis: 'In his court of iron cages Koschei waits for the hero who will bring him the chest from the oak. He cannot die while his death is hidden — so the archer must carry his death to him.',
+    intro: { zone: ZoneId.Rus, shots: [
+      { dur: 6, from: [koscheiX - 70, 30, koscheiZ - 70], to: [koscheiX - 40, 18, koscheiZ - 40], look: [koscheiX, 6, koscheiZ], lines: [{ speaker: KOSCHEI, text: 'Bring me the chest, little archer. Inside it is the only thing in the world that can end me, and the only thing I fear. Open it here, in front of me. I want to watch.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Then we open it. Carefully.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in the Birch Kingdom', goal: { kind: 'missions', zone: ZoneId.Rus, count: 3 } },
+      { text: 'Defeat Koschei the Deathless', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Rus, shots: [
+      { dur: 7, from: [jettyX - 20, 14, jettyZ - 40], to: [jettyX - 40, 8, jettyZ - 20], look: [kizhiX, 14, kizhiZ], lines: [{ speaker: 'Ferryman Grigory', text: 'The church! Every dome as clear as glass, and the bells of Kitezh ringing in tune under the boat. The woods have their paths back, archer.' }] },
+      talk([{ speaker: KOSCHEI, text: 'A needle. All this for a needle. Break it, then — and see how many stories still need a villain.' }, { speaker: 'Archivist Rhea', text: 'Plenty. But not you. The Birch Kingdom is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 4300, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX', 'XXXI', 'XXXII', 'XXXIII', 'XXXIV', 'XXXV', 'XXXVI', 'XXXVII', 'XXXVIII', 'XXXIX', 'XL', 'XLI', 'XLII', 'XLIII', 'XLIV', 'XLV', 'XLVI', 'XLVII', 'XLVIII', 'XLIX', 'L', 'LI', 'LII', 'LIII', 'LIV', 'LV', 'LVI', 'LVII', 'LVIII', 'LIX', 'LX'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX', 'XXXI', 'XXXII', 'XXXIII', 'XXXIV', 'XXXV', 'XXXVI', 'XXXVII', 'XXXVIII', 'XXXIX', 'XL', 'XLI', 'XLII', 'XLIII', 'XLIV', 'XLV', 'XLVI', 'XLVII', 'XLVIII', 'XLIX', 'L', 'LI', 'LII', 'LIII', 'LIV', 'LV', 'LVI', 'LVII', 'LVIII', 'LIX', 'LX', 'LXI', 'LXII', 'LXIII', 'LXIV', 'LXV', 'LXVI', 'LXVII', 'LXVIII', 'LXIX', 'LXX'];
 CHAPTERS.forEach((c, i) => {
   if (c.numeral !== 'PROLOGUE' && c.numeral !== 'FINALE' && c.numeral !== 'EPILOGUE') (c as { numeral: string }).numeral = `CHAPTER ${ROMAN[i] ?? i}`;
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1207,7 +1283,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 10;
+export const STORY_VERSION = 11;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1266,6 +1342,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XIII existed travels on to the Middle Kingdom.
   if (r.v === 9 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'li-river'), step: 0, count: 0, seen: false, id: 'li-river' };
+  }
+  // A story finished before Act XIV existed travels on to the Birch Kingdom.
+  if (r.v === 10 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'birch-woods'), step: 0, count: 0, seen: false, id: 'birch-woods' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

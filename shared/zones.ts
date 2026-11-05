@@ -1,4 +1,4 @@
-import { CHINA, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -328,6 +328,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: CHINA.waterLevel, x0: -300, x1: -160, z0: -480, z1: 480 },
     tint: {
       0: { grassBase: 0x5a8a3a, grassTip: 0x2a5a2a, petalA: 0xf2a0b4, petalB: 0xc8321e, stone: 0xb8b4ac, fog: 0xe8ece4 },
+    },
+  },
+  [ZoneId.Rus]: {
+    id: ZoneId.Rus,
+    key: 'rus',
+    name: 'The Birch Kingdom',
+    subtitle: 'Lake Svetloyar, Baba Yaga’s wood and Koschei’s tower',
+    blurb: 'Birch and pine woods round Lake Svetloyar, where the twenty-two silver domes of the island church stand over the drowned city of Kitezh; Baba Yaga’s hut on its hen’s legs behind a fence of bones; the stone at the crossroads; the great oak on the hill of Buyan; Koschei’s black tower on its crag — and Novgorod, the city of birch-bark letters.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-60, -10], [130, 160], [-200, -200]],
+    siteNames: ['Woodcutters’ Clearing', 'Charcoal Burners’ Camp', 'Old Watchtower'],
+    boss: [RUS.field[0], RUS.field[1]],
+    bossName: 'Koschei the Deathless',
+    pois: [['Kizhi', RUS.kizhi[0], RUS.kizhi[1]], ['Lake Svetloyar', RUS.lake[0], RUS.lake[1]], ['Drowned Kitezh', RUS.kitezh[0], RUS.kitezh[1]], ['Baba Yaga’s Hut', RUS.hut[0], RUS.hut[1]], ['The Stone at the Crossroads', RUS.stone[0], RUS.stone[1]], ['The Oak of Buyan', RUS.oak[0], RUS.oak[1]], ['Koschei’s Tower', RUS.tower[0], RUS.tower[1]], ['Suzdal', 110, -70], ['Mstyora', -130, -60], ['Vladimirskoye', -100, 200]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['carriage', 16, -182, 0, 0x3a5a8a], ['horse', 4, -184, 0, 0xd8d0c0], ['sampan', RUS.jetty[0] - 12, RUS.jetty[1] - 4, -Math.PI / 2, 0x6a4a2a], ['sampan', RUS.jetty[0] - 12, RUS.jetty[1] + 4, -Math.PI / 2, 0x5a3a22]],
+    water: { level: RUS.waterLevel, x0: RUS.lake[0] - RUS.lakeR - 6, x1: RUS.lake[0] + RUS.lakeR + 6, z0: RUS.lake[1] - RUS.lakeR - 6, z1: RUS.lake[1] + RUS.lakeR + 6 },
+    tint: {
+      0: { grassBase: 0x6a8a3a, grassTip: 0x3a5a2a, petalA: 0xf4f0e6, petalB: 0x2a5aa8, stone: 0xa8a8a4, fog: 0xe4e8ec },
     },
   },
 };

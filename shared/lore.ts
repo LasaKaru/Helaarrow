@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -78,6 +78,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'china-1', zone: ZoneId.China, near: CHINA.buddha, title: 'The Patient One', text: 'They spent ninety years carving him out of the cliff so the river would grow calm. I have never had ninety years for anything. He looks as if he would wait ninety more.' },
   { id: 'china-2', zone: ZoneId.China, near: CHINA.pits, title: 'Eight Thousand Faces', text: 'The Emperor wanted an army for the next world, and every soldier was given a face of his own. Someone looked at each of those men long enough to remember him in clay. That is all a portrait is.' },
   { id: 'china-3', zone: ZoneId.China, near: CHINA.huangshan, title: 'The Sea of Cloud', text: 'On the Yellow Mountain the painters leave half the paper empty and call it cloud. I used to think that was cheating. Now I think it is the bravest stroke there is.' },
+  // The Birch Kingdom
+  { id: 'rus-1', zone: ZoneId.Rus, near: RUS.kizhi, title: 'No Nails', text: 'They built twenty-two domes without one nail, every log notched to hold the next. My grandfather said the master threw his axe in the lake when it was done, so no one could ever build another. I think he just wanted to sit down.' },
+  { id: 'rus-2', zone: ZoneId.Rus, near: RUS.hut, title: 'Hen’s Legs', text: 'Every story here has the same old woman in it — sometimes she eats you, sometimes she gives you a ball of thread to find your way home. I asked Marfa which. She said it depends whether you were polite at the door.' },
+  { id: 'rus-3', zone: ZoneId.Rus, near: RUS.oak, title: 'A Needle in an Egg', text: 'A man who hides his own death in a needle in an egg in a duck in a hare in a chest up a tree on an island is not afraid of dying. He is afraid of being found out. That is a different thing altogether.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

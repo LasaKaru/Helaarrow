@@ -29,11 +29,11 @@ describe('the Living World (R1)', () => {
   });
 
   it('gives every land a ground, with snow only where it belongs', () => {
-    for (let z = 0; z <= 15; z++) {
+    for (let z = 0; z <= 16; z++) {
       const g = groundFor(z as ZoneId);
       for (const c of [g.grass, g.soil, g.rock, g.sand, g.snow]) expect(c).toBeGreaterThanOrEqual(0);
     }
-    expect(Object.keys(GROUND).length).toBe(16);
+    expect(Object.keys(GROUND).length).toBe(17);
     expect(groundFor(ZoneId.Himalaya).snowline).toBeLessThan(groundFor(ZoneId.Lanka).snowline);
     expect(groundFor(ZoneId.Yala).snowline).toBeGreaterThan(5000);
   });

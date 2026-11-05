@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -267,6 +267,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'sakura', count: 50, canopy: 0xf2a0b4, trunk: 0x5a3a2a, where: (x, z) => chinaDry(x, z) && Math.abs(x - chinaRiverX(z)) > 70, scale: [0.8, 1.2] },
     { species: 'bush', count: 320, canopy: 0x4a6a2a, where: chinaDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Rus]: [
+    // Dark pine forest, birch groves along the lake and the roads, a few lime trees round the villages.
+    { species: 'pine', count: 520, canopy: 0x24442a, trunk: 0x4a3a2a, where: rusDry, scale: [0.9, 1.6], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 220, canopy: 0x5a7a2a, trunk: 0xe8e4dc, where: (x, z) => rusDry(x, z) && Math.hypot(x - RUS.lake[0], z - RUS.lake[1]) < RUS.lakeR + 140, scale: [0.7, 1.1] },
+    { species: 'broadleaf', count: 80, canopy: 0x3a6a2a, trunk: 0x5a4a3a, where: rusDry, scale: [0.9, 1.3] },
+    { species: 'bush', count: 360, canopy: 0x3a5a2a, where: rusDry, scale: [0.5, 1.1] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -340,6 +347,14 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** The Birch Kingdom: off the lake, the crag, Baba Yaga's yard, the oak's crown and the court. */
+function rusDry(x: number, z: number): boolean {
+  const R = RUS;
+  if (Math.hypot(x - R.lake[0], z - R.lake[1]) < R.lakeR + 4) return false;
+  for (const [cx, cz, r] of [[...R.tower, 30], [...R.hut, R.hutR], [...R.oak, 14], [...R.field, 44], [...R.stone, 8]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
 /** The Middle Kingdom: off the river, the karst towers, the Buddha's cliff, the pit and mound, the terraces and the court. */
 function chinaDry(x: number, z: number): boolean {
   const C = CHINA;

@@ -54,6 +54,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Rabana and surf', root: 130.81, scale: [0, 2, 4, 5, 7, 9, 10] },
   // The Middle Kingdom: a guqin over the river and a dizi flute, the five-note gong mode.
   { name: 'Guqin and dizi', root: 146.83, scale: [0, 2, 4, 7, 9] },
+  // The Birch Kingdom: a gusli and a wooden flute on a minor mode, slow as a river.
+  { name: 'Gusli and svirel', root: 146.83, scale: [0, 2, 3, 5, 7, 8, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -84,6 +86,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   // Mahagama: the low-country dance of the south and its yak bera drums.
   // Chang'an: a Tang court ensemble, pipa and guzheng on the pentatonic gong mode.
   tang: { name: 'Pipa and guzheng', root: 146.83, scale: [0, 2, 4, 7, 9] },
+  // Novgorod: church bells and a balalaika over the market.
+  terem: { name: 'Bells and balalaika', root: 164.81, scale: [0, 2, 3, 5, 7, 8, 10] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

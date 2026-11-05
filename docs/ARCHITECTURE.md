@@ -298,6 +298,13 @@ src/
                         the Firecracker Court hung with red lanterns (Nian's arena) and karst towers on the horizon.
                         Chang'an uses the 'tang' city style (the hanok plan with Tang materials and the Great Wild
                         Goose Pagoda)
+    zones/rus.ts        The Birch Kingdom (Phase 8, Act XIV): Kizhi (log tiers of lathe-turned onion domes, the
+                        tent-roofed bell tower, fence, landing stage and the ferry jetty), drowned Kitezh under
+                        Lake Svetloyar, Baba Yaga's hut on hen's legs behind a fence of skull lamps, the stone at
+                        the crossroads, the oak of Buyan with its golden chain and Koschei's chest, Koschei's black
+                        tower on its crag and his court of cages, birch groves, and taiga ridges on the horizon.
+                        Novgorod uses the 'terem' style (the baronial plan with St Sophia for its keep); its
+                        villages the new 'izba' style in Village.ts
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

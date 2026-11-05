@@ -80,7 +80,6 @@ describe('The Middle Kingdom (Phase 8, Act XIII)', () => {
     expect(act.map((c) => c.id)).toEqual(['li-river', 'silent-army', 'cloud-sea', 'nian']);
     expect(act.every((c) => c.act === 13)).toBe(true);
     expect(ACTS[13]).toContain('Middle Kingdom');
-    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('nian');
     expect(zone.bossName).toBe('Nian, the New Year Beast');
   });
 });

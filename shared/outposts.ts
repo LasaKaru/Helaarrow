@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
+import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -99,6 +99,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.China, 'cn-kiln', 'The Cold Kiln', 390, 120, [10, 3, 3, 3], 370, 'herb'),
   camp(ZoneId.China, 'cn-beacon', 'Fallen Beacon Camp', 160, 390, [11, 3, 3, 4], 390, 'quiver-well'),
   camp(ZoneId.China, 'cn-tombs', 'Tomb Robbers’ Hollow', -60, -390, [10, 3, 2, 3], 360),
+  camp(ZoneId.Rus, 'ru-robbers', 'Nightingale the Robber’s Nest', -390, -60, [11, 3, 3, 4], 390, 'charm-feather'),
+  camp(ZoneId.Rus, 'ru-kurgan', 'The Old Kurgan', 390, 120, [10, 3, 3, 3], 370, 'herb'),
+  camp(ZoneId.Rus, 'ru-tar', 'Tar Burners’ Camp', 160, 390, [11, 3, 3, 4], 390, 'quiver-well'),
+  camp(ZoneId.Rus, 'ru-wolves', 'Wolf Hollow', -60, -390, [10, 3, 2, 3], 370),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -137,6 +141,8 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     while (zone === ZoneId.Yala && d < 460 && Math.hypot(Math.sin(a) * d - YALA.sithulpawwa[0], Math.cos(a) * d - YALA.sithulpawwa[1]) < 46) d += 12;
     // The Middle Kingdom: out of the Li River and off the karst towers.
     while (zone === ZoneId.China && d < 460 && (Math.abs(Math.sin(a) * d - chinaRiverX(Math.cos(a) * d)) < 30 || CHINA.karsts.some(([kx, kz, kr]) => Math.hypot(Math.sin(a) * d - kx, Math.cos(a) * d - kz) < kr + 6))) d += 12;
+    // The Birch Kingdom: out of Lake Svetloyar.
+    while (zone === ZoneId.Rus && d < 460 && Math.hypot(Math.sin(a) * d - RUS.lake[0], Math.cos(a) * d - RUS.lake[1]) < RUS.lakeR + 10) d += 12;
     while (zone === ZoneId.Kandy && d < 460 && (Math.hypot((Math.sin(a) * d - KANDY.lake[0]) / KANDY.lakeA, (Math.cos(a) * d - KANDY.lake[1]) / KANDY.lakeB) < 1.3 || Math.hypot(Math.sin(a) * d - KANDY.peak[0], Math.cos(a) * d - KANDY.peak[1]) < 60)) d += 12;
     while (zone === ZoneId.Lankapura && d < 460 && ((Math.cos(a) * d < LANKAPURA.pool[1] + 10 && Math.abs(Math.sin(a) * d - lankapuraRiverX(Math.cos(a) * d)) < 24) || Math.hypot(Math.sin(a) * d - LANKAPURA.palace[0], Math.cos(a) * d - LANKAPURA.palace[1]) < 40 || Math.abs(Math.sin(a) * d - LANKAPURA.cliffX + 10) < 16)) d += 12;
     while (zone === ZoneId.Himalaya && d < 460 && (Math.abs(Math.cos(a) * d - himalRiverZ(Math.sin(a) * d)) < 20 || Math.hypot((Math.sin(a) * d - HIMAL.lake[0]) / HIMAL.lakeA, (Math.cos(a) * d - HIMAL.lake[1]) / HIMAL.lakeB) < 1.2)) d += 12;

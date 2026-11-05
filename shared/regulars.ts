@@ -111,6 +111,7 @@ const NAMES: Record<CityStyle, string[]> = {
   burmese: ['Thiri', 'Aung', 'Mya', 'Kyaw', 'Hla', 'Zaw'],
   hela: ['Sandamali', 'Ravindu', 'Menaka', 'Asela', 'Dulani', 'Kasun'],
   tang: ['Mei', 'Jun', 'Lan', 'Wei', 'Xiu', 'Bo'],
+  terem: ['Olga', 'Ivan', 'Darya', 'Mikita', 'Vasilisa', 'Yaroslav'],
   ruhuna: ['Dilini', 'Chaminda', 'Nirosha', 'Ruwan', 'Sandya', 'Kapila'],
   kandyan: ['Nadeesha', 'Tharindu', 'Chamari', 'Lahiru', 'Iresha', 'Sampath'],
   sketch: ['Ink', 'Quill', 'Smudge', 'Margin', 'Folio', 'Blot'],
