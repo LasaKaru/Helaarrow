@@ -182,6 +182,7 @@ scripts/hd-textures.mjs     HD texture pack (R2): picks and downloads CC0 ground
 scripts/look-shots.mjs      The same view in each Living World look (R1), for comparing
 scripts/crash-dashboard.mjs Offline crash + QA dashboard from telemetry files and nightly reports (Q1): npm run dashboard
 tests/browser/leak.mjs      Memory-leak run (Q2): repeated play cycles, heap/GPU/scene/DOM growth per cycle: npm run test:leak
+tests/browser/deck.mjs      Steam Deck legibility (Phase 9): twelve screens at 1280×800, every drawn text ≥ 9 px: npm run test:deck
 desktop/screenshots.cjs     Photo mode pictures (L3): PNG to Pictures/HELARROW, Steam screenshot library through koffi
 desktop/timeline.cjs        Steam game recording markers (W6): ISteamTimeline through koffi (mode, state, events), requests checked again
 desktop/updater.cjs         Auto-updater (I2): electron-updater over GitHub Releases, off in dev, under Steam and in

@@ -14,9 +14,35 @@ Compatibility* › *Request review*).
 | **Input:** a default controller configuration | Valve's gamepad template with gyro while the left trigger is held (docs/STEAM-PUBLISHING.md, step 2) | Set it in Steamworks › Steam Input |
 | **Seamlessness:** no launcher, no warnings | The game starts straight into the title; no launcher, no account, no compatibility pop-ups | ✅ built |
 | **Display:** the Deck's resolution (1280×800 or 1280×720) | The Deck profile renders at native 800p (G24); 16:10 layout | ✅ built |
-| **Display:** text legible at 30 cm | The smallest interface text is 9–10 px at 800p (map legends); **UI scale** up to 150 % in Settings. Valve's guideline is at least 9 px | Check on a Deck; raise UI scale default to 1.1 on the Deck if any screen reads small |
+| **Display:** text legible at 30 cm | Measured by `npm run test:deck` at 1280×800 on twelve screens (title, Settings, Controls, codex, skills, events, challenges, the HUD in play, pause, inventory, journal, map): nothing below Valve's 9 px; the smallest is a 9 px tier mark on the challenge pass, most screens bottom out at 10–12 px. **UI scale** goes up to 150 % in Settings | ✅ measured; still read it at arm's length on a Deck |
 | **System support:** runs on SteamOS | Native Linux build (Electron) or the Windows build through Proton; no anti-cheat, no third-party launchers | Check both on a Deck |
 | **Performance** (not scored, but players notice) | Deck profile: medium detail, 40 FPS cap, dynamic resolution holding the cap, half the draw calls in busy cities (G24) | Check a busy city and a Warden fight hold 40 FPS |
+
+## The legibility pass
+
+```sh
+npm run test:deck                  # MIN=9 by default; SHOTS=dir saves a screenshot of each screen
+```
+
+`tests/browser/deck.mjs` opens each main screen in Chromium at the Deck's
+1280×800 and measures every visible piece of text as it is drawn — the CSS
+font size times any scale on it (UI scale, transforms) — then lists the
+smallest text per screen and anything under the limit. It fails if any
+screen has text below `MIN`. Text painted into a canvas (the minimap, the
+world map's terrain) isn't measured; the map's legend and labels are
+ordinary text and are. Last run:
+
+| Screen | Texts | Smallest |
+|---|---|---|
+| Title | 29 | 12 px |
+| Settings | 50 | 12 px |
+| Controls | 92 | 12 px |
+| Codex | 100 | 12 px |
+| Skills | 104 | 11 px |
+| Events | 24 | 13 px |
+| Challenges | 47 | 9 px (the ✦ pass tier) |
+| HUD in play | 41 | 10 px (a slot's cost) |
+| Pause, inventory, journal, map | 56–70 | 10 px (the HUD behind them) |
 
 ## Checks on a real Deck
 
