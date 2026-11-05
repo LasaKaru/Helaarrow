@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toonUnique } from '../render/Materials';
+import { toonUniqueClean } from '../render/Materials';
 import { LOD, clothLod } from '../render/Lod';
 
 export interface CapeCollider {
@@ -42,7 +42,7 @@ export class Cape {
     this.prev = new Float32Array(n * 3);
     const geo = new THREE.PlaneGeometry(1, 1, cols - 1, rows - 1);
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    this.material = toonUnique(color, { side: THREE.DoubleSide });
+    this.material = toonUniqueClean(color, { side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;

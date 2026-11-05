@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ElephantModel } from '../characters/ElephantModel';
 import { terrainHeight, ZoneId, PLAY_RADIUS } from '../../shared/terrain';
-import { toonUnique, flat } from '../render/Materials';
+import { flat, toonUniqueClean } from '../render/Materials';
 import { rng, TAU } from '../core/math';
 import type { GameContext } from '../game/context';
 import { hypot } from '../../shared/fastmath';
@@ -81,7 +81,7 @@ export class Wildlife {
   }
 
   private mat(c: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial {
-    const m = toonUnique(c, { side });
+    const m = toonUniqueClean(c, { side });
     this.mats.push(m);
     return m;
   }

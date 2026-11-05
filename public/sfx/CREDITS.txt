@@ -1,0 +1,21 @@
+Recorded sounds in this folder (P5)
+
+All files here are CC0 1.0 (public domain dedication): free to use, change
+and ship, with no attribution required. We credit them anyway.
+
+Kenney (https://kenney.nl), from Kenney's open-source Godot starter kits,
+whose READMEs state: "Assets included in this package (2D sprites, 3D models
+and sound effects) are CC0 licensed".
+  step-1..8.ogg   cut from Starter Kit FPS, sounds/walking.ogg
+  land.ogg        Starter Kit FPS, sounds/land.ogg
+  impact.ogg      Starter Kit Racing, audio/impact.ogg (low-passed)
+  wood.ogg        Starter Kit 3D Platformer, sounds/break.ogg
+  birds.ogg       Starter Kit City Builder, sounds/ambience.ogg (high-passed
+                  so only the birdsong remains)
+
+Each was trimmed, faded, loudness-normalised and re-encoded as mono Opus.
+
+Adding more: drop CC0 recordings here and list them in extra.json, e.g.
+  { "bow": ["bow-1.ogg", "bow-2.ogg"], "arrowHit": ["thunk-1.ogg"],
+    "whoosh": ["swish-1.ogg"], "bodyFall": ["fall-1.ogg"] }
+Slots: step, land, impact, wood, birds, bow, arrowHit, whoosh, bodyFall.

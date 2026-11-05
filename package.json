@@ -1,6 +1,6 @@
 {
   "name": "helarrow",
-  "version": "0.10.0",
+  "version": "0.13.0",
   "private": true,
   "description": "HELARROW - ink-and-paper action archery game built with Three.js",
   "type": "module",
@@ -24,7 +24,10 @@
     "steam:achievements": "tsx scripts/steam-achievements.mjs",
     "steam:assets": "tsx scripts/steam-assets.mjs",
     "voice:script": "tsx scripts/voice.mjs script",
-    "voice:check": "tsx scripts/voice.mjs check"
+    "voice:check": "tsx scripts/voice.mjs check",
+    "voice:jobs": "tsx scripts/voice.mjs jobs",
+    "dashboard": "tsx scripts/crash-dashboard.mjs",
+    "test:leak": "node tests/browser/leak.mjs"
   },
   "engines": {
     "node": ">=20"

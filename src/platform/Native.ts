@@ -15,6 +15,8 @@ export interface NativeBridge {
   cloudEnabled?(): Promise<boolean>;
   cloudRead?(file: string): Promise<string | null>;
   cloudWrite?(file: string, text: string): Promise<boolean>;
+  /** Photo mode (L3): save a PNG (data URL) to Pictures/HELARROW and add it to the Steam screenshot library. */
+  savePhoto?(dataUrl: string, location: string): Promise<{ ok: boolean; steam: boolean; path: string; error?: string }>;
   /** True when Steam launched the game on a Steam Deck (G24). */
   steamDeck?(): Promise<boolean>;
   toggleFullscreen(): Promise<void>;

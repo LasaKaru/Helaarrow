@@ -34,19 +34,32 @@ export class VoiceClips {
     return this.manifests.get(lang)?.clips[id]?.seconds ?? null;
   }
 
+  /** The decoded clip (fetched once, a few dozen kept). */
+  private buffer(lang: string, file: string, ctx: AudioContext): Promise<AudioBuffer | null> {
+    const url = `${this.base}voice/${lang}/${file}`;
+    let buf = this.cache.get(url);
+    if (!buf) {
+      buf = fetch(url).then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).catch(() => null);
+      this.cache.set(url, buf);
+      if (this.cache.size > 40) this.cache.delete(this.cache.keys().next().value!);
+    }
+    return buf;
+  }
+
+  /** Fetch and decode a clip ahead of time, so it starts on cue. */
+  prefetch(lang: string, id: string): void {
+    const clip = this.manifests.get(lang)?.clips[id];
+    const out = this.out();
+    if (clip && out) void this.buffer(lang, clip.file, out.ctx);
+  }
+
   /** Play a recording (cutting off the last one). Returns false when it can't play (no clip, no audio yet). */
   play(lang: string, id: string, volume: number): boolean {
     const clip = this.manifests.get(lang)?.clips[id];
     const out = this.out();
     if (!clip || !out) return false;
     this.stop();
-    const url = `${this.base}voice/${lang}/${clip.file}`;
-    let buf = this.cache.get(url);
-    if (!buf) {
-      buf = fetch(url).then((r) => r.arrayBuffer()).then((a) => out.ctx.decodeAudioData(a)).catch(() => null);
-      this.cache.set(url, buf);
-      if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value!);
-    }
+    const buf = this.buffer(lang, clip.file, out.ctx);
     const token = {};
     this.playing = token;
     void buf.then((b) => {

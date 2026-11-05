@@ -98,6 +98,15 @@ export class InkPost implements PostPass {
         uDof: { value: 0 },
         uFocus: { value: 10 },
         uFocusRange: { value: 6 },
+        // Per-land colour grade and valley fog (P3).
+        uGrade: { value: 0 },
+        uGradeLift: { value: new THREE.Vector3() },
+        uGradeGain: { value: new THREE.Vector3(1, 1, 1) },
+        uGradeContrast: { value: 1 },
+        uGradeSat: { value: 1 },
+        uValley: { value: 0 },
+        uValleyTop: { value: -1e4 },
+        uValleyColor: { value: new THREE.Color(0xe8ebe8) },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -127,6 +136,8 @@ export class InkPost implements PostPass {
         uniform float uWaterOn, uWaterLevel, uReflect, uReflectSteps;
         uniform vec4 uWaterRect;
         uniform float uDof, uFocus, uFocusRange;
+        uniform float uGrade, uGradeContrast, uGradeSat, uValley, uValleyTop;
+        uniform vec3 uGradeLift, uGradeGain, uValleyColor;
 
         // Daltonize (Fidaner et al.): simulate the colour-vision deficiency in LMS space and
         // shift the lost contrast into channels the viewer can see.
@@ -248,7 +259,9 @@ export class InkPost implements PostPass {
                   if (su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0) break;
                   float sd = linearDepth(su);
                   if (sd < uFar * 0.95 && clip.w > sd + 0.3 && clip.w - sd < t * 0.5 + 3.0) {
-                    refl = texture2D(tColor, su).rgb;
+                    // Rippled, and faded toward the screen's edge where the reflection runs out (P3).
+                    float edgeF = smoothstep(0.0, 0.08, min(min(su.x, 1.0 - su.x), min(su.y, 1.0 - su.y)));
+                    refl = mix(refl, texture2D(tColor, clamp(su + nrm.xz * 0.012, vec2(0.001), vec2(0.999))).rgb, edgeF);
                     break;
                   }
                   t *= 1.5;
@@ -257,6 +270,9 @@ export class InkPost implements PostPass {
               // A wash, not a mirror: a little greyer and darker than the world above.
               refl = mix(vec3(luma(refl)), refl, 0.8) * 0.92;
               col = mix(col, refl, fres * uReflect);
+              // Sun glitter on the ripples (P3).
+              float glint = pow(max(dot(R, uSunDir), 0.0), 60.0) * step(0.74, noise(wp.xz * 3.0 + uTime * vec2(1.3, 0.9)));
+              col += uSunColor * glint * 0.55 * uReflect * (1.0 - smoothstep(40.0, 220.0, d));
               // Pale ripple strokes drifting on the near water.
               float dash = step(0.8, noise(vec2(wp.x * 0.9 + uTime * 0.6, wp.z * 3.5))) * (1.0 - smoothstep(30.0, 120.0, d));
               col = mix(col, uPaper, dash * 0.3 * uReflect);
@@ -344,6 +360,18 @@ export class InkPost implements PostPass {
             col = mix(col, uHazeColor, clamp(hz, 0.0, 1.0) * uHaze);
           }
 
+          // Valley fog (P3): mist lying in the low ground, drifting slowly.
+          if (uValley > 0.001 && farPx < 0.5) {
+            vec3 vd = viewDir(uv);
+            float tt = d / max(dot(vd, camForward()), 0.05);
+            vec3 fp = uCamPos + vd * tt;
+            float below = clamp((uValleyTop - fp.y) / 6.0, 0.0, 1.0);
+            float camBelow = clamp((uValleyTop - uCamPos.y) / 6.0, 0.0, 1.0);
+            float thick = max(below, camBelow * 0.6) * (1.0 - exp(-tt * 0.012));
+            float drift = 0.7 + 0.3 * noise(fp.xz * 0.02 + uTime * vec2(0.03, 0.017));
+            col = mix(col, uValleyColor, clamp(thick * drift, 0.0, 1.0) * uValley);
+          }
+
           // Sun shafts (I9): rays through the gaps in the skyline, as a pale gold wash.
           if (uShafts > 0.001) {
             vec2 toSun = uSunUv - vUv;
@@ -364,6 +392,14 @@ export class InkPost implements PostPass {
             float disc = smoothstep(0.2, 0.45, col.r - max(col.g, col.b));
             float shaft = clamp(rays * fall * streak, 0.0, 1.0) * uShafts * (1.0 - disc * 0.85);
             col = 1.0 - (1.0 - col) * (1.0 - uSunColor * shaft * 0.75);
+          }
+
+          // This land's colour grade (P3): lift in the shadows, gain in the lights, contrast, saturation.
+          if (uGrade > 0.001) {
+            vec3 gc = col * uGradeGain + uGradeLift * (1.0 - col);
+            gc = (gc - 0.5) * uGradeContrast + 0.5;
+            gc = mix(vec3(luma(gc)), gc, uGradeSat);
+            col = mix(col, clamp(gc, 0.0, 1.0), uGrade);
           }
 
           // Paper: grain + long fibres.

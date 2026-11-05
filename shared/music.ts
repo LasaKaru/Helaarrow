@@ -113,8 +113,9 @@ const Z: CueMix = { bpm: 90, drone: 0, pad: 0, flute: 0, pluck: 0, bass: 0, slap
 export const CUES: Record<MusicCue, CueMix> = {
   silence: { ...Z },
   title: { ...Z, bpm: 76, drone: 0.8, pad: 0.5, flute: 0.7, bell: 0.3, density: 0.35, register: 1 },
-  explore: { ...Z, bpm: 84, drone: 0.7, pad: 0.15, flute: 0.55, pluck: 0.45, bell: 0.15, density: 0.3 },
-  night: { ...Z, bpm: 66, drone: 0.6, pad: 0.7, flute: 0.4, bell: 0.35, density: 0.18, register: 1 },
+  // Calm (A1): slower and sparser, a warm pad under the flute, with room to breathe.
+  explore: { ...Z, bpm: 74, drone: 0.6, pad: 0.4, flute: 0.5, pluck: 0.3, bell: 0.18, density: 0.22 },
+  night: { ...Z, bpm: 62, drone: 0.55, pad: 0.7, flute: 0.35, bell: 0.3, density: 0.14, register: 1 },
   combat: { ...Z, bpm: 112, drone: 0.6, pluck: 0.6, flute: 0.35, bass: 0.8, slap: 0.6, bell: 0.3, density: 0.45 },
   siege: { ...Z, bpm: 120, drone: 0.7, pluck: 0.5, flute: 0.5, bass: 0.9, slap: 0.8, bell: 0.5, density: 0.5 },
   boss: { ...Z, bpm: 132, drone: 0.9, pad: 0.4, flute: 0.6, bass: 1, slap: 1, bell: 0.7, density: 0.6, register: 1 },

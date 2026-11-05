@@ -8,6 +8,11 @@
  * game state changes.
  */
 import { MusicDirector } from './Music';
+import { Soundscape, type MotionState } from './Soundscape';
+import { STEPS, muffleFor, type AmbienceState, type Surface } from '../../shared/soundscape';
+import { landSound } from '../../shared/soundscape';
+import { stepLayer } from '../../shared/samples';
+import { Samples } from './Samples';
 import { pickCue, type MusicState, type Stinger } from '../../shared/music';
 import type { CityStyle } from '../../shared/terrain';
 
@@ -18,14 +23,27 @@ export class GameAudio {
   private music!: GainNode;
   private noiseBuf!: AudioBuffer;
   private windGain!: GainNode;
+  private windFilter!: BiquadFilterNode;
+  /** Lowpass over everything: paused, under the water, or down (A1). */
+  private muffle!: BiquadFilterNode;
+  /** A soft hall the score and the birds ring in (A1). */
+  private reverb!: ConvolverNode;
+  /** Ambient calls: dry to the effects bus, and a little into the hall. */
+  private air!: GainNode;
+  soundscape: Soundscape | null = null;
+  /** Recorded CC0 layer under the synthesis (P5). */
+  samples: Samples | null = null;
+  private birdBed: GainNode | null = null;
+  private birdLoop = false;
+  /** What the ground under the player sounds like. */
+  private surface: Surface = 'grass';
+  private env: Omit<AmbienceState, 'rain' | 'city'> = { zone: 0, night: 0, water: 0, season: null, cave: false, underwater: false };
+  private muffleState = { paused: false, underwater: false, downed: false };
   private rainGain!: GainNode;
   private rain = 0;
   /** Inside a city (0..1): crowd murmur, cobble footsteps, bells. */
   private city = 0;
   private crowdGain: GainNode | null = null;
-  private birdT = 3;
-  /** Daylight and fair weather enable birdsong. */
-  birds = true;
   private gust = 0;
   private drawNode: { src: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
   music_: MusicDirector | null = null;
@@ -50,11 +68,22 @@ export class GameAudio {
     const ctx = new Ctx();
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.connect(ctx.destination);
+    this.muffle = ctx.createBiquadFilter();
+    this.muffle.type = 'lowpass';
+    this.muffle.frequency.value = 20000;
+    this.muffle.Q.value = 0.5;
+    this.master.connect(this.muffle).connect(ctx.destination);
     this.sfx = ctx.createGain();
     this.sfx.connect(this.master);
     this.music = ctx.createGain();
     this.music.connect(this.master);
+    // A generated hall: the calm score and distant birdsong ring out softly in it.
+    this.reverb = ctx.createConvolver();
+    this.reverb.buffer = hallImpulse(ctx, 2.8);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.32;
+    this.reverb.connect(wet).connect(this.master);
+    this.music.connect(this.reverb);
     this.applyVolumes();
 
     const len = ctx.sampleRate * 2;
@@ -70,6 +99,7 @@ export class GameAudio {
     wf.type = 'bandpass';
     wf.frequency.value = 500;
     wf.Q.value = 0.6;
+    this.windFilter = wf;
     this.windGain = ctx.createGain();
     this.windGain.gain.value = 0.05;
     const lfo = ctx.createOscillator();
@@ -94,6 +124,20 @@ export class GameAudio {
     rain.connect(rf).connect(this.rainGain).connect(this.sfx);
     rain.start(0, 0.7);
 
+    this.air = ctx.createGain();
+    this.air.connect(this.sfx);
+    const send = ctx.createGain();
+    send.gain.value = 0.5;
+    this.air.connect(send).connect(this.reverb);
+    this.soundscape = new Soundscape(ctx, this.sfx, this.air, this.noiseBuf);
+    this.soundscape.setZone(this.zone);
+    this.soundscape.onCaption = (text) => this.onCue?.(text);
+    this.samples = new Samples(ctx, this.sfx);
+    this.birdBed = ctx.createGain();
+    this.birdBed.gain.value = 0;
+    this.birdBed.connect(this.sfx);
+    void this.samples.load();
+
     this.music_ = new MusicDirector(ctx, this.music, this.noiseBuf);
     this.music_.setZone(this.zone);
     this.music_.adaptive = this.adaptive;
@@ -107,8 +151,20 @@ export class GameAudio {
   private applyVolumes(): void {
     if (!this.ctx) return;
     this.master.gain.value = this.volumes.master;
+    this.music.gain.cancelScheduledValues(this.ctx.currentTime);
     this.music.gain.value = this.volumes.music * 0.6;
     this.sfx.gain.value = this.volumes.sfx * this.duck;
+  }
+
+  /** Lower the score under a spoken line of `seconds` (V1), then bring it back up. */
+  duckMusic(seconds: number): void {
+    if (!this.ctx) return;
+    const g = this.music.gain, now = this.ctx.currentTime, full = this.volumes.music * 0.6;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(full * 0.4, now + 0.25);
+    g.setValueAtTime(full * 0.4, now + Math.max(0.3, seconds));
+    g.linearRampToValueAtTime(full, now + seconds + 0.9);
   }
 
   /** Scale sound effects (quieter battle behind the title menu). */
@@ -126,6 +182,8 @@ export class GameAudio {
 
   setZone(zone: number): void {
     this.zone = zone;
+    this.env.zone = zone;
+    this.soundscape?.setZone(zone);
     this.music_?.setZone(zone);
   }
 
@@ -151,7 +209,7 @@ export class GameAudio {
     if (!this.ctx) return null;
     if (!this.recordDest) {
       this.recordDest = this.ctx.createMediaStreamDestination();
-      this.master.connect(this.recordDest);
+      this.muffle.connect(this.recordDest);
     }
     return this.recordDest.stream;
   }
@@ -250,18 +308,23 @@ export class GameAudio {
   }
 
   release(power: number, perfect: boolean): void {
+    this.samples?.play('bow', { gain: 0.4 + power * 0.5, rate: 0.95 + Math.random() * 0.1 });
     this.tone(110 + power * 40, 0.25, 0.35, 'triangle', 55);
     this.noise(0.25, 1800, 1.2, 0.25 * power, 'bandpass', 600);
     if (perfect) this.tone(880, 0.3, 0.12, 'sine', 1760);
   }
 
   hit(head: boolean): void {
+    // The recorded weight under the synthesised crack (P5).
+    if (!this.samples?.play('arrowHit', { gain: 0.5, rate: 0.95 + Math.random() * 0.1 })) this.samples?.play('impact', { gain: head ? 0.32 : 0.42, rate: (head ? 1.45 : 1.2) + Math.random() * 0.15, cutoff: 1800 });
     this.noise(0.12, 900, 0.8, 0.5, 'lowpass', 200);
     this.tone(head ? 520 : 180, 0.12, 0.3, 'square', head ? 260 : 90);
     if (head) this.tone(1400, 0.15, 0.1, 'sine', 2100, 0.03);
   }
 
   thud(): void {
+    // An arrow striking the world: a short wooden knock (P5).
+    this.samples?.play('wood', { gain: 0.16, rate: 1.5 + Math.random() * 0.3, cutoff: 3500 });
     this.noise(0.1, 600, 1, 0.25, 'lowpass', 150);
   }
 
@@ -313,11 +376,13 @@ export class GameAudio {
   }
 
   swing(): void {
+    this.samples?.play('whoosh', { gain: 0.45, rate: 0.9 + Math.random() * 0.2 });
     this.noise(0.3, 400, 1.5, 0.3, 'bandpass', 1500);
   }
 
   slam(): void {
     this.onCue?.('[Ground slam]');
+    this.samples?.play('impact', { gain: 0.7, rate: 0.72, cutoff: 1400 });
     this.noise(0.5, 300, 0.7, 0.8, 'lowpass', 60);
     this.tone(55, 0.4, 0.5, 'sine', 30);
   }
@@ -346,14 +411,51 @@ export class GameAudio {
     this.tone(220, 0.4, 0.15, 'triangle', 660);
   }
 
-  footstep(): void {
-    if (this.city > 0.5) {
-      // Cobbles: a short hard click with a little scuff.
-      this.noise(0.05, 3800, 2.5, 0.07, 'bandpass', 2400);
-      this.tone(170 + Math.random() * 40, 0.04, 0.025, 'triangle');
+  /** A footstep on whatever is underfoot (A1); `loud` > 1 when sprinting. */
+  footstep(loud = 1): void {
+    const st = STEPS[this.surface];
+    // A recorded step under the synthesised one: its weight, shaped to the ground (P5).
+    const rec = stepLayer(this.surface);
+    this.samples?.play('step', { gain: rec.gain * 0.5 * loud, rate: rec.rate * (0.94 + Math.random() * 0.12), cutoff: rec.cutoff });
+    this.noise(st.dur, st.freq, st.q, st.gain * loud, st.filter, st.freq * 0.6);
+    if (st.thump) this.tone(st.thump * (0.85 + Math.random() * 0.3), 0.05, 0.025 * loud, 'triangle');
+    // Crunch: snow, gravel, sand and leaves crackle under the weight.
+    for (let i = 0; i < st.grains; i++) {
+      const d = 0.01 + Math.random() * 0.07;
+      window.setTimeout(() => this.noise(0.025, st.freq * (1 + Math.random()), 2, st.gain * 0.5 * loud, 'bandpass'), d * 1000);
+    }
+  }
+
+  /** What the ground underfoot sounds like (the game sets it as you move). */
+  setSurface(s: Surface): void {
+    this.surface = s;
+  }
+
+  /** An arrow glancing off stone (D3): a bright ping and a scrape. */
+  ricochet(): void {
+    this.tone(2600 + Math.random() * 600, 0.16, 0.06, 'triangle', 1300);
+    this.noise(0.08, 4200, 1.5, 0.06, 'bandpass', 2000);
+  }
+
+  /** A trick shot landed (D3): two quick rising notes. */
+  trick(): void {
+    this.tone(784, 0.12, 0.05, 'triangle');
+    this.tone(1174.7, 0.22, 0.05, 'triangle', undefined, 0.08);
+  }
+
+  /** Landing from a jump or a fall: a thump as heavy as the drop. */
+  land(impact: number): void {
+    const k = Math.min(1, impact / 22);
+    if (this.surface === 'water') {
+      this.soundscape?.splash(k * 0.6);
       return;
     }
-    this.noise(0.08, 2600, 0.8, 0.05, 'highpass', 1400);
+    const st = STEPS[this.surface];
+    this.samples?.play('land', { gain: 0.25 + 0.5 * k, rate: 0.85 - k * 0.15, cutoff: 2500 });
+    if (k > 0.55) this.samples?.play('impact', { gain: (k - 0.5) * 0.6, rate: 0.7, cutoff: 900 });
+    this.noise(0.12 + k * 0.15, st.freq * 0.5, 0.7, 0.05 + 0.12 * k, 'lowpass', 200);
+    this.tone(70 + (1 - k) * 40, 0.12 + k * 0.1, 0.06 + 0.12 * k, 'sine', 45);
+    for (let i = 0; i < st.grains; i++) this.noise(0.03, st.freq * (1 + Math.random()), 2, st.gain * 0.6, 'bandpass');
   }
 
   /** How much of the city soundscape to play (0 = open country). */
@@ -487,13 +589,6 @@ export class GameAudio {
       o.start(t);
       o.stop(t + 2.4);
     }
-  }
-
-  /** A songbird phrase: quick chirps sweeping up and down. */
-  private chirp(): void {
-    const n = 2 + Math.floor(Math.random() * 4);
-    const base = 2400 + Math.random() * 1800;
-    for (let i = 0; i < n; i++) this.tone(base * (1 + Math.random() * 0.2), 0.07, 0.012, 'sine', base * (1.25 + Math.random() * 0.3), i * 0.09);
   }
 
   jump(): void {
@@ -688,6 +783,84 @@ export class GameAudio {
     this.tone([392, 330, 494, 587][i] ?? 440, 0.3, 0.07, 'triangle');
   }
 
+  // --- Moments (A1) -------------------------------------------------------------------------
+
+  /** Pausing: the world goes quiet and muffled behind a sheet of paper; resuming lifts it. */
+  pause(on: boolean): void {
+    if (on === this.muffleState.paused) return;
+    this.muffleState.paused = on;
+    this.applyMuffle();
+    if (on) {
+      this.noise(0.35, 2400, 0.7, 0.07, 'bandpass', 900);
+      this.tone(523.25, 0.5, 0.04, 'sine', undefined, 0.02);
+      this.tone(392, 0.7, 0.035, 'sine', undefined, 0.1);
+    } else {
+      this.noise(0.3, 900, 0.7, 0.06, 'bandpass', 2600);
+      this.tone(392, 0.35, 0.035, 'sine');
+      this.tone(587.33, 0.5, 0.04, 'sine', undefined, 0.08);
+    }
+  }
+
+  /** Down ("wasted"): a heavy toll, the world drains to a muffled heartbeat. */
+  downed(): void {
+    if (this.muffleState.downed) return;
+    this.muffleState.downed = true;
+    this.applyMuffle();
+    this.onCue?.('[A heavy toll — you are down]');
+    this.tone(55, 2.4, 0.3, 'sine', 32);
+    this.tone(110, 1.6, 0.12, 'triangle', 60);
+    this.noise(1.8, 1800, 0.6, 0.18, 'lowpass', 80);
+    // Ink bleeding away: a falling, smeared chord.
+    for (const [f, d] of [[392, 0.15], [311.13, 0.3], [233.08, 0.45]] as const) this.tone(f, 1.6, 0.05, 'sawtooth', f * 0.5, d);
+    // A slow heartbeat under it.
+    for (let i = 0; i < 4; i++) {
+      this.tone(60, 0.12, 0.16 - i * 0.03, 'sine', 40, 1.2 + i * 1.1);
+      this.tone(55, 0.1, 0.11 - i * 0.02, 'sine', 38, 1.45 + i * 1.1);
+    }
+  }
+
+  /** Back on your feet ("reborn"): a rising shimmer of ink and a bright swell. */
+  reborn(): void {
+    if (!this.muffleState.downed) return;
+    this.muffleState.downed = false;
+    this.applyMuffle();
+    this.onCue?.('[Ink rushes back — you rise]');
+    this.noise(1.2, 300, 0.6, 0.12, 'bandpass', 5000);
+    const root = 261.63;
+    [0, 4, 7, 12, 16, 19].forEach((st, i) => this.tone(root * Math.pow(2, st / 12), 1.4 - i * 0.12, 0.05, 'triangle', undefined, i * 0.09));
+    this.tone(root * 2, 2.2, 0.05, 'sine', undefined, 0.55);
+    for (let i = 0; i < 8; i++) this.tone(2000 + Math.random() * 2500, 0.15, 0.015, 'sine', undefined, 0.3 + Math.random() * 0.8);
+  }
+
+  /** A checkpoint reached: a temple bell's two clear notes and a stamp of ink. */
+  checkpoint(): void {
+    this.noise(0.08, 500, 1, 0.12, 'lowpass', 120);
+    this.tone(880, 1.8, 0.06, 'sine', undefined, 0.05);
+    this.tone(880 * 2.76, 0.9, 0.015, 'sine', undefined, 0.05);
+    this.tone(1318.5, 2.2, 0.055, 'sine', undefined, 0.3);
+    this.tone(1318.5 * 2.76, 1, 0.012, 'sine', undefined, 0.3);
+  }
+
+  private applyMuffle(): void {
+    if (!this.ctx) return;
+    const f = muffleFor(this.muffleState);
+    this.muffle.frequency.setTargetAtTime(f || 20000, this.ctx.currentTime, f ? 0.12 : 0.35);
+  }
+
+  /** Where the player is, for the land's ambience: night, water nearby, season, caves (A1). */
+  setEnvironment(e: Partial<Omit<AmbienceState, 'rain' | 'city' | 'zone'>>): void {
+    Object.assign(this.env, e);
+  }
+
+  /** What the body is doing: flight wind, swim strokes, splashes, the hush under the water (A1). */
+  setMotion(m: MotionState): void {
+    this.soundscape?.setMotion(m);
+    if (m.underwater !== this.muffleState.underwater) {
+      this.muffleState.underwater = m.underwater;
+      this.applyMuffle();
+    }
+  }
+
   /** Weather beds: rain hiss (0..1) and extra wind (0..1). */
   setWeather(rain: number, gust: number): void {
     this.rain = rain;
@@ -711,7 +884,11 @@ export class GameAudio {
     if (!ctx) return;
     this.rainGain.gain.setTargetAtTime(this.rain * 0.13, ctx.currentTime, 0.8);
     windStrength += this.gust * 1.6;
-    this.windGain.gain.setTargetAtTime(0.03 + windStrength * 0.04, ctx.currentTime, 0.5);
+    // Each land's wind: the moor and the high passes blow hardest, and brighter (A1).
+    const land = landSound(this.zone);
+    const shelter = this.env.cave ? 0.15 : this.env.underwater ? 0 : 1 - this.city * 0.5;
+    this.windGain.gain.setTargetAtTime((0.02 + windStrength * 0.035) * (0.5 + land.wind) * shelter, ctx.currentTime, 0.5);
+    this.windFilter.frequency.setTargetAtTime(300 + land.windTone * 600 + this.gust * 200, ctx.currentTime, 1);
     // City murmur: band-passed noise swelling like distant conversation.
     if (!this.crowdGain) {
       const src = ctx.createBufferSource();
@@ -759,12 +936,32 @@ export class GameAudio {
       src.start(0, 1.1);
     }
     this.cheerGain.gain.setTargetAtTime(this.cheer * 0.12, ctx.currentTime, this.cheer > 0.05 ? 0.25 : 0.9);
-    // Birdsong in fair weather away from the crowds.
-    this.birdT -= dt;
-    if (this.birdT <= 0) {
-      this.birdT = 2 + Math.random() * 5;
-      if (this.birds && this.rain < 0.2 && this.city < 0.6) this.chirp();
+    // The land's own ambience: birds, insects, frogs, water, surf (A1).
+    this.soundscape?.update(dt, { ...this.env, rain: this.rain, city: this.city });
+    // Recorded birdsong under the synthesised calls, by day in the open (P5).
+    if (this.birdBed && this.samples) {
+      if (!this.birdLoop) this.birdLoop = this.samples.loop('birds', this.birdBed);
+      const birds = this.soundscape?.mix?.birds ?? 0;
+      const day = (this.env.night ?? 0) < 0.5 ? 1 : 0;
+      this.birdBed.gain.setTargetAtTime(birds * day * 0.5, ctx.currentTime, 2);
     }
     this.music_?.update(dt);
   }
+}
+
+/** A soft hall's impulse response: stereo noise with an exponential tail and a darker end. */
+function hallImpulse(ctx: AudioContext, seconds: number): AudioBuffer {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / len;
+      // Lowpassing the tail as it decays keeps the hall warm rather than hissy.
+      lp += (Math.random() * 2 - 1 - lp) * (0.6 - 0.5 * t);
+      d[i] = lp * Math.pow(1 - t, 2.6);
+    }
+  }
+  return buf;
 }

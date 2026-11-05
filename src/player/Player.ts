@@ -2,6 +2,7 @@ import { MOUNTED, MOUNTED_SWING, canFightFrom } from '../../shared/mounted';
 import * as THREE from 'three';
 import { weaponById, nextCombo, WEAPON_ORDER, type WeaponDef, type WeaponId, type Swing } from '../../shared/weapons';
 import { HeroModel } from '../characters/HeroModel';
+import { hurtKick, swingKick } from '../../shared/feel';
 import { CrowModel } from '../characters/CrowModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { InputLike } from '../core/Input';
@@ -98,6 +99,8 @@ export class Player {
   isCrow = false;
   /** The vehicle being driven, if any. */
   vehicle: Vehicle | null = null;
+  /** Something nearby worth a glance (P1: set by the game each frame), or null. */
+  lookTarget: THREE.Vector3 | null = null;
   private readonly seatL = new THREE.Vector3();
   private readonly seatR = new THREE.Vector3();
   downed = false;
@@ -188,6 +191,11 @@ export class Player {
   /** Damage direction for the HUD/post splat (screen space x,y). */
   readonly hurtDir = new THREE.Vector2();
   hurtPulse = 0;
+  /** The Scribe's Test (L2): a narrower perfect-draw window, and no health back out of combat. */
+  perfectScale = 1;
+  regen = true;
+  private hurtKickP = 0;
+  private hurtKickY = 0;
   kills = 0;
 
   constructor(
@@ -301,7 +309,7 @@ export class Player {
   }
 
   get inPerfectWindow(): boolean {
-    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW * this.skills.perfectWindow;
+    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW * this.skills.perfectWindow * this.perfectScale;
   }
 
   get dodging(): boolean {
@@ -329,11 +337,41 @@ export class Player {
   }
 
   eye(out: THREE.Vector3): THREE.Vector3 {
+    if (!this.eyeReady) return this.rawEye(out);
+    return out.copy(this.pos).add(this.eyeOff);
+  }
+
+  /** The head bone's eye point: it moves with every step, flinch and turn of the animation. */
+  private rawEye(out: THREE.Vector3): THREE.Vector3 {
     this.model.rig.headWorld(out);
     out.y += 0.08;
-    const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
-    return out.addScaledVector(f, 0.12);
+    return out.addScaledVector(this._eyeF.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), 0.12);
   }
+
+  /**
+   * First-person eye (after P1's authored motion): the head bone bobs, sways
+   * and flinches with the clips, which is right on the body but makes a
+   * camera swim. The eye follows it smoothed, relative to the body, so
+   * crouching, climbing and rolling still carry the view while the walk's
+   * bob and sway are filtered out (the camera adds its own gentle bob).
+   */
+  private updateEye(dt: number): void {
+    this.rawEye(this._eyeT).sub(this.pos);
+    if (!this.eyeReady || dt <= 0 || dt > 0.5) {
+      this.eyeOff.copy(this._eyeT);
+      this.eyeReady = true;
+      return;
+    }
+    const k = 1 - Math.exp(-dt * 7);
+    this.eyeOff.x += (this._eyeT.x - this.eyeOff.x) * k;
+    this.eyeOff.z += (this._eyeT.z - this.eyeOff.z) * k;
+    this.eyeOff.y += (this._eyeT.y - this.eyeOff.y) * (1 - Math.exp(-dt * 5));
+  }
+
+  private readonly eyeOff = new THREE.Vector3();
+  private readonly _eyeT = new THREE.Vector3();
+  private readonly _eyeF = new THREE.Vector3();
+  private eyeReady = false;
 
   setInk(id: InkId): void {
     if (id === this.inkId) return;
@@ -384,6 +422,10 @@ export class Player {
     // Direction relative to the camera for the damage splat.
     const a = Math.atan2(from.x - this.pos.x, from.z - this.pos.z) - camYaw;
     this.hurtDir.set(-Math.sin(a), Math.cos(a));
+    // The camera is knocked away from the blow (P2).
+    const kick = hurtKick(this.hurtDir.x, this.hurtDir.y, dmg / 40);
+    this.hurtKickP += kick.pitch;
+    this.hurtKickY += kick.yaw;
     this.ctx.audio.hurt();
     this.ctx.shake(0.35 + dmg * 0.01);
     if (this.isCrow) this.setCrow(false);
@@ -430,7 +472,7 @@ export class Player {
 
     // Resource regeneration.
     this.ink = Math.min(this.maxInk, this.ink + INK_REGEN * this.stats.inkRegen * dt);
-    if (this.lastHurt > 6 && !this.downed) this.health = Math.min(this.maxHealth, this.health + 4 * dt);
+    if (this.regen && this.lastHurt > 6 && !this.downed) this.health = Math.min(this.maxHealth, this.health + 4 * dt);
 
     if (this.downed) {
       this.downedTime += dt;
@@ -659,7 +701,7 @@ export class Player {
       this.stepDist += this.speed * dt;
       if (this.stepDist > (this.sprinting ? 1.6 : 1.1)) {
         this.stepDist = 0;
-        this.ctx.audio.footstep();
+        this.ctx.audio.footstep(this.sprinting ? 1.35 : this.crouching ? 0.5 : 1);
         if (this.sprinting) this.ctx.effects.dust(new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z), 3, 1.1);
       }
     }
@@ -700,6 +742,7 @@ export class Player {
     if (this.pos.y <= ground || (wasGrounded && this.vel.y <= 0.01 && this.pos.y - ground < 0.35)) {
       if (!wasGrounded && this.vel.y < -12) this.ctx.shake(0.15);
       if (!wasGrounded) this.land(-this.vel.y);
+      if (!wasGrounded && this.vel.y < -5 && !this.isCrow) this.ctx.audio.land(-this.vel.y);
       if (!wasGrounded && this.vel.y < -7) {
         const feet = new THREE.Vector3(this.pos.x, ground, this.pos.z);
         this.ctx.effects.dust(feet, Math.min(18, Math.round(-this.vel.y)), 2.2);
@@ -988,6 +1031,8 @@ export class Player {
         cam.kick(0.02, 3);
       } else {
         this.events.onSwing(def, s, this.swingHeavy, this.pos.clone(), f);
+        const sk = swingKick(s.style, this.swingHeavy);
+        cam.kick(sk.pitch, 0, sk.yaw);
         if (this.swingHeavy) this.ctx.shake(s.style === 'slam' ? 0.35 : 0.15);
       }
     }
@@ -1283,8 +1328,16 @@ export class Player {
       }
       a.twoHanded = this.weapon === 'gada' || this.weapon === 'vel' || !!this.weaponDef.twoHanded;
     }
+    if (this.hurtKickP || this.hurtKickY) {
+      cam.kick(this.hurtKickP, 0, this.hurtKickY);
+      this.hurtKickP = this.hurtKickY = 0;
+    }
     a.aimPitch = cam.pitch;
     a.lookYaw = this.aiming ? 0 : clamp(wrapAngle(cam.yaw - this.yaw), -1, 1) * 0.6;
+    // The head turns toward a nearby threat instead of following the camera (not in first person: you are the head).
+    a.lookAt = this.aiming || this.model.isFirstPerson ? null : this.lookTarget;
+    a.firstPerson = this.model.isFirstPerson;
+    if (a.lookAt) a.lookYaw = 0;
     a.roll = this.dodgeT;
     a.fall = this.downed ? Math.min(1, this.downedTime * 2.2) : 0;
     a.flinch = this.flinch;
@@ -1314,6 +1367,7 @@ export class Player {
     cam.forward(this.aimDir);
     this.model.weaponShown = !this.thrownOut;
     this.model.update(a, this.aimDir, this.drawing);
+    this.updateEye(dt);
 
     // Ink-reactive cape.
     const look = this.model.baseCapeColor;

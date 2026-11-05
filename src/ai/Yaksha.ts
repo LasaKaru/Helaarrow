@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { DeathStyle } from '../../shared/feel';
 import { HeroModel } from '../characters/HeroModel';
 import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
@@ -41,6 +42,7 @@ const teleMat = (opacity: number): THREE.MeshBasicMaterial => new THREE.MeshBasi
   color: 0xe0102f, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4,
 });
 const AREA_MAT = teleMat(0.16);
+const WEAK_GEO = new THREE.SphereGeometry(1, 16, 12);
 const FILL_MAT = teleMat(0.42);
 
 export class Yaksha {
@@ -97,6 +99,11 @@ export class Yaksha {
   noTakedown = false;
   /** Running for this point (a fleeing target); `escaped` once there. */
   fleeTo: THREE.Vector3 | null = null;
+  /** Where its head turns (P1), while `looking`. */
+  readonly lookAt = new THREE.Vector3();
+  looking = false;
+  /** How it dies (P2), chosen by the killing blow. */
+  deathKind: DeathStyle | undefined = undefined;
   escaped = false;
   /** Shielded: hits glance off (boss summon phases). */
   invuln = false;
@@ -145,6 +152,19 @@ export class Yaksha {
   /** Family trait state: blink cooldown, skin shed. */
   blinkT = 3 + Math.random() * 3;
   shed = false;
+  /** Squad tactics (D1): the flanking slot to hold (null: press straight in), falling back, cover. */
+  squadSlot: THREE.Vector3 | null = null;
+  /** Nailed to a wall by a trick shot (D3). */
+  pinned = false;
+  retreatT = 0;
+  retreated = false;
+  /** Hit-and-run doctrines back off after a blow. */
+  backoffT = 0;
+  coverAt: THREE.Vector3 | null = null;
+  coverT = Math.random() * 2;
+  /** A thrower's line of sight to its target (checked a few times a second). */
+  shotClear = true;
+  shotT = 0;
   /** Rival archer (F31): looses arrows instead of rocks; resists arrows; leaps away when crowded. */
   archer: { damage: number } | null = null;
   warded = false;
@@ -328,19 +348,37 @@ export class Yaksha {
     }
     this.flinch = damp(this.flinch, 0, 5, dt);
     a.flinch = Math.max(this.flinch, this.state === AIState.Stagger ? 0.8 : 0);
-    a.fall = this.state === AIState.Dead ? clamp(this.stateT / 0.55, 0, 1) : 0;
+    // Pinned to a wall by the arrow that banished it (D3): it sags there instead of falling.
+    a.fall = this.state === AIState.Dead ? clamp(this.stateT / 0.55, 0, this.pinned ? 0.22 : 1) : 0;
+    a.deathKind = this.state === AIState.Dead ? this.deathKind : undefined;
+    // Which way the last blow came from (body-relative), for hit reactions that turn with it.
+    {
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      a.hitDir = Math.atan2(this.lastHitDir.x * fz - this.lastHitDir.z * fx, -(this.lastHitDir.x * fx + this.lastHitDir.z * fz));
+    }
+    let lift = 0;
+    if (this.state === AIState.Dead && this.deathKind === 'crumple' && !this.pinned) {
+      // Sink to the knees, then pitch forward.
+      a.fall = clamp((this.stateT - 0.35) / 0.5, 0, 1);
+      a.crouch = clamp(this.stateT / 0.3, 0, 1);
+    }
+    if (this.state === AIState.Dead && this.deathKind === 'launch' && !this.pinned && this.stateT < 0.6) lift = Math.sin((this.stateT / 0.6) * Math.PI) * 0.7 / Math.max(1, this.def.scale * 0.8);
     if (this.state === AIState.Dead) {
       // Topple away from the killing blow (body-relative), sliding a little on a heavy hit.
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       const lx = this.lastHitDir.x * fz - this.lastHitDir.z * fx, lz = this.lastHitDir.x * fx + this.lastHitDir.z * fz;
-      a.fallDir = Math.atan2(lx, -lz);
-      if (this.stateT < 0.35) this.pos.addScaledVector(this.lastHitDir, dt * (1 - this.stateT / 0.35) * (1.5 + this.lastHitPower * 6) / Math.max(1, this.def.scale));
+      a.fallDir = this.deathKind === 'crumple' ? Math.PI : Math.atan2(lx, -lz);
+      if (this.deathKind === 'launch' && this.stateT < 0.5 && !this.pinned) this.pos.addScaledVector(this.lastHitDir, dt * 5 * (1 - this.stateT / 0.5) / Math.max(1, this.def.scale));
+      if (this.stateT < 0.35 && !this.pinned) this.pos.addScaledVector(this.lastHitDir, dt * (1 - this.stateT / 0.35) * (1.5 + this.lastHitPower * 6) / Math.max(1, this.def.scale));
     }
-    a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
+    if (!(this.state === AIState.Dead && this.deathKind === 'crumple')) a.crouch = this.state === AIState.Spawn ? 1 - clamp(this.stateT / 1.0, 0, 1) : 0;
     a.aimPitch = 0;
     a.lookYaw = 0;
+    a.lookAt = this.looking && this.alive ? this.lookAt : null;
+    a.noClip = this.pinned;
     const root = this.model.root;
     root.position.copy(this.pos);
+    root.position.y += lift;
     if (this.state === AIState.Spawn) root.position.y -= (1 - clamp(this.stateT / 0.8, 0, 1)) * 2.2 * d.scale;
     if (this.state === AIState.Dead && this.stateT > 1.6) {
       const k = clamp((this.stateT - 1.6) / 0.6, 0, 1);
@@ -409,6 +447,27 @@ export class Yaksha {
 
   faceToward(x: number, z: number, dt: number, rate = 8): void {
     this.yaw = dampAngle(this.yaw, Math.atan2(x - this.pos.x, z - this.pos.z), rate, dt);
+  }
+
+  /** The glowing weak point on a Warden (D2), made on first use. */
+  private weak: THREE.Mesh | null = null;
+  private weakPulse = 0;
+
+  /** Show this phase's weak point: on the head, in a crack down the back, or the ink heart in its chest. */
+  showWeakPoint(w: 'head' | 'back' | 'core', glow: number, dt: number): void {
+    if (!this.weak) {
+      this.weak = new THREE.Mesh(WEAK_GEO, new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.weak.renderOrder = 4;
+      this.model.root.add(this.weak);
+    }
+    const s = this.def.scale;
+    const at = w === 'head' ? [0, 1.78, 0.16] : w === 'back' ? [0, 1.2, -0.34] : [0, 1.12, 0.32];
+    this.weak.position.set(at[0] * s, at[1] * s, at[2] * s);
+    this.weakPulse += dt * (glow > 0.9 ? 9 : 4);
+    const k = glow * (0.75 + 0.25 * Math.sin(this.weakPulse));
+    (this.weak.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.55 * k;
+    this.weak.scale.setScalar((w === 'core' ? 0.3 : 0.22) * s * (0.8 + 0.4 * k));
+    this.weak.visible = !this.cineHidden;
   }
 
   dispose(scene: THREE.Object3D): void {

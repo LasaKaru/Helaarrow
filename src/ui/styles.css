@@ -217,6 +217,9 @@ html, body {
 .speedo b { font-size: 46px; letter-spacing: 0.04em; display: block; line-height: 1; }
 .speedo span { font-size: 14px; letter-spacing: 0.2em; }
 .speedo i { display: block; font-style: normal; color: var(--red); font-size: 22px; animation: pulse 0.3s infinite alternate; }
+.wind-gauge { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; font: 600 13px var(--ui); color: var(--ink); text-shadow: 1px 1px 0 var(--paper), -1px -1px 0 var(--paper); pointer-events: none; opacity: 0.85; }
+.wind-gauge i { font-style: normal; font-size: 18px; display: inline-block; transition: transform 0.2s; }
+.wind-gauge.strong { color: var(--red); }
 .fps { position: absolute; left: 16px; bottom: 12px; font: 600 12px var(--ui); opacity: 0.7; }
 .numbers, .labels { position: absolute; inset: 0; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font-family: var(--brush); font-size: 22px; color: var(--ink); text-shadow: 2px 2px 0 #fff, -1px -1px 0 #fff; will-change: transform; }
@@ -686,6 +689,16 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .chal-bar div { height: 100%; background: #1e3bd6; }
 .chal.done .chal-bar div { background: #2f7a3a; }
 .chal-num { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--brush); }
+/* Live events (L1) */
+.events-panel { max-height: 86vh; overflow-y: auto; }
+.event-card { border: 2px solid var(--ink); padding: 8px 12px 10px; margin: 0 0 12px; background: var(--paper); box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.18); }
+.event-card h3 { margin: 0 0 4px; font-family: var(--brush); letter-spacing: 0.03em; }
+.event-card .chal { margin-bottom: 6px; }
+.event-community { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(17, 17, 17, 0.35); }
+.event-community .chal-bar { grid-column: 1 / span 2; height: 10px; }
+.event-community .chal-bar div { background: var(--red); }
+.event-community .chal-num { grid-column: 1 / span 2; grid-row: auto; font-family: var(--hand); font-size: 13px; }
+.event-next { margin: 4px 0 10px; padding-left: 18px; }
 .board-list { padding-left: 22px; margin: 6px 0; }
 .board-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 2px 0; border-bottom: 1px dashed rgba(17, 17, 17, 0.2); }
 .board-list li.me { font-weight: 700; color: #1e3bd6; }
@@ -921,3 +934,12 @@ body.touch-ui .hud-bc { bottom: auto; top: calc(100% - 132px); left: 34%; }
 .trade-row > span:first-child { flex: 1; }
 .trade-row .btn.small { min-width: 2.4em; padding: 2px 10px; }
 .trade-row b { min-width: 1.6em; text-align: center; }
+
+/* Weekly featured photos (L3) */
+.photo-gallery { position: fixed; inset: 6vh 50% auto auto; transform: translateX(50%); width: min(920px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; z-index: 60; background: var(--paper); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 14px 18px; }
+.photo-gallery h2 { margin: 0 0 6px; font-family: var(--brush); letter-spacing: 0.05em; }
+.photo-gallery h3 { margin: 10px 0 6px; font-family: var(--brush); letter-spacing: 0.04em; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.gallery-grid figure { margin: 0; border: 2px solid var(--ink); background: #fff; }
+.gallery-grid img { display: block; width: 100%; height: auto; }
+.gallery-grid figcaption { padding: 4px 6px; font-family: var(--hand); font-size: 13px; }

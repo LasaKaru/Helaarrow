@@ -8,6 +8,7 @@ import { NEW_PROGRESS, cityRegulars, fill, nextBeat, parseProgress, regularSpot,
 import type { CityInfo } from '../world/City';
 import { t } from '../i18n';
 
+const LOOK = new THREE.Vector3();
 const KEY = 'helarrow.regulars.v1';
 
 export interface RegularsHost {
@@ -103,7 +104,8 @@ export class Regulars {
     try { localStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* private window */ }
   }
 
-  load(city: CityInfo, seed: number): void {
+  /** `lost`: regulars (by index) your story choices cost this city (D4) — they are not there. */
+  load(city: CityInfo, seed: number, lost: readonly number[] = []): void {
     this.clear();
     if (city.nodes.length < 2) return;
     this.city = city;
@@ -123,6 +125,7 @@ export class Regulars {
       return { x: s.x + Math.sin(s.yaw) * fwd + Math.cos(s.yaw) * side, z: s.z + Math.cos(s.yaw) * fwd - Math.sin(s.yaw) * side, yaw: s.yaw };
     };
     regs.forEach((reg, k) => {
+      if (lost.includes(k)) return;
       const { look } = civilianLook(city.def.style, seed * 3 + 4000 + k * 101);
       const model = new HeroModel(look);
       model.rig.cullable = true;
@@ -225,7 +228,7 @@ export class Regulars {
     return null;
   }
 
-  update(dt: number, camera: THREE.Vector3): void {
+  update(dt: number, camera: THREE.Vector3, player: THREE.Vector3 = camera): void {
     const city = this.city;
     if (!city) return;
     const me = this.host.playerPos();
@@ -273,6 +276,8 @@ export class Regulars {
       a.moveZ = 1;
       a.grounded = true;
       a.lookYaw = 0;
+      // They glance at the player passing close (P1).
+      a.lookAt = p.pos.distanceToSquared(player) < 49 ? LOOK.set(player.x, player.y + 1.5, player.z) : null;
       const pose = talking ? POSE.talk : moving ? -1 : want === 'bench' ? POSE.lean : p.reg.def.role === 'musician' ? POSE.cheer : want === 'stall' ? POSE.talk : POSE.lookout;
       if (a.emote !== pose) { a.emote = pose; a.emoteT = 0; } else a.emoteT += dt;
       p.model.root.position.copy(p.pos);

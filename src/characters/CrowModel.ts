@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toon } from '../render/Materials';
+import { toonClean } from '../render/Materials';
 
 /**
  * Ink crow familiar (ref 33–41 s). Body, head, beak, fanned tail and
@@ -16,9 +16,9 @@ export class CrowModel {
   private flapPhase = 0;
 
   constructor() {
-    const black = toon(0x16161a);
-    const grey = toon(0x3a3a44);
-    const beakMat = toon(0x2a2a2a);
+    const black = toonClean(0x16161a);
+    const grey = toonClean(0x3a3a44);
+    const beakMat = toonClean(0x2a2a2a);
     this.root.add(this.body);
     const add = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => {
       const mesh = new THREE.Mesh(g, m);
@@ -34,7 +34,7 @@ export class CrowModel {
     const beak = add(this.body, new THREE.ConeGeometry(0.05, 0.2, 6), beakMat, 0, 0.06, 0.52);
     beak.rotation.x = Math.PI / 2;
     for (const s of [1, -1]) {
-      const eye = add(this.body, new THREE.SphereGeometry(0.018, 6, 6), toon(0xf2d22e), s * 0.07, 0.12, 0.43);
+      const eye = add(this.body, new THREE.SphereGeometry(0.018, 6, 6), toonClean(0xf2d22e), s * 0.07, 0.12, 0.43);
       eye.castShadow = false;
     }
     this.body.add(this.tail);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toonUnique, flat } from '../render/Materials';
+import { flat, toonUniqueClean } from '../render/Materials';
 
 export interface ElephantLook {
   /** Height at the shoulder, metres. */
@@ -30,8 +30,8 @@ export class ElephantModel {
 
   constructor(look: ElephantLook) {
     const s = look.size / 2.6;
-    const skin = this.mat(toonUnique(look.skin));
-    const ivory = this.mat(toonUnique(0xf0e8d6));
+    const skin = this.mat(toonUniqueClean(look.skin));
+    const ivory = this.mat(toonUniqueClean(0xf0e8d6));
     const body = new THREE.Group();
     body.scale.setScalar(s);
     this.root.add(body);
@@ -93,8 +93,8 @@ export class ElephantModel {
     mesh(new THREE.CylinderGeometry(0.04, 0.02, 0.9, 6), skin, this.tail, 0, -0.45, 0);
 
     if (look.caparison !== null) {
-      const cloth = this.mat(toonUnique(look.caparison, { side: THREE.DoubleSide }));
-      const gold = this.mat(toonUnique(0xe2a72e));
+      const cloth = this.mat(toonUniqueClean(look.caparison, { side: THREE.DoubleSide }));
+      const gold = this.mat(toonUniqueClean(0xe2a72e));
       // Draped body cloth and a head piece.
       mesh(new THREE.CylinderGeometry(1.22, 1.3, 2.6, 20, 1, true, -Math.PI * 0.62, Math.PI * 1.24), cloth, body, 0, 1.95, -0.1).rotation.set(Math.PI / 2, 0, 0);
       mesh(new THREE.TorusGeometry(1.25, 0.05, 6, 30, Math.PI * 1.24), gold, body, 0, 1.95, 1.15).rotation.set(0, 0, -Math.PI * 0.12);

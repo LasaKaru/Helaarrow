@@ -216,3 +216,14 @@ export function cutsceneAllowed(setting: CutsceneSetting, kind: 'story' | 'extra
 export function lineSeconds(text: string): number {
   return Math.max(2.6, Math.min(9, 1.2 + text.length / 17));
 }
+
+/**
+ * How fast a shot runs while a voiced line plays (V1): `left` shot seconds
+ * remain in the line's slot and the take lasts `seconds`. Full speed when it
+ * fits; otherwise slowed so the voice finishes with a breath to spare, but
+ * never below a third (a very long take simply runs on into the next line).
+ */
+export function linePace(left: number, seconds: number): number {
+  const need = seconds + 0.45;
+  return need <= left ? 1 : Math.max(0.33, left / need);
+}

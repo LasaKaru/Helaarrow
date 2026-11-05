@@ -66,6 +66,7 @@ export class HeroModel {
 
   constructor(look: PlayerLook) {
     this.look = { ...look };
+    this.rig.clipSet = 'human';
     const m = (c: string | number): THREE.MeshToonMaterial => characterToon(c);
     this.mats = {
       skin: m(look.skin), hair: characterToon(look.hair, { side: THREE.DoubleSide }), top: m(look.top),
@@ -293,8 +294,14 @@ export class HeroModel {
   }
 
   setFirstPerson(on: boolean): void {
+    if (on === this.firstPerson) return;
     this.firstPerson = on;
     for (const m of this.rig.headMeshes) m.visible = !on;
+    if (!on) {
+      // Back to third person: the bow and the drawing hand show again.
+      this.rig.socketL.visible = this.weapon === 'bow';
+      this.rig.foreArmR.visible = true;
+    }
   }
 
   get isFirstPerson(): boolean {
@@ -434,8 +441,9 @@ export class HeroModel {
     r.chestForward(this._f);
     if (aiming) {
       r.chestUp(this._u);
-      // Slight cant of the bow like a real archer.
-      this._u.applyAxisAngle(aimDir, -0.12).normalize();
+      // Slight cant of the bow like a real archer; in first person a stronger cant (the arm holds it out
+      // to the left, see Humanoid), so the limb frames the shot instead of standing in it.
+      this._u.applyAxisAngle(aimDir, this.firstPerson ? -0.5 : -0.12).normalize();
       this._f.copy(aimDir);
     } else {
       // Carried diagonally, tips forward-up, limbs curving outward.
@@ -444,6 +452,12 @@ export class HeroModel {
       this._f.set(1, 0, 0).applyQuaternion(this._q);
     }
     r.orientSocket(r.socketL, this._p, this._u, this._f);
+    if (this.firstPerson) {
+      // First person: the bow only comes up to aim (carried, it is a pole at the edge of the view), and the
+      // drawing hand sits at your cheek, out of sight.
+      if (this.weapon === 'bow') r.socketL.visible = aiming;
+      r.foreArmR.visible = !(aiming && this.weapon === 'bow');
+    }
     if (this.weapon !== 'bow') {
       this.orientWeapon(input);
       const m = this.weaponModels.get(this.weapon);

@@ -36,6 +36,8 @@ export class YakshaModel {
 
   constructor(look: YakshaLook) {
     this.rig = new Humanoid({ ...YAKSHA_DIMS, scale: look.scale });
+    // Heavy, wide-stanced motion from the ogre clips (P1).
+    this.rig.clipSet = 'ogre';
     const r = this.rig;
     const mat = (c: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial => {
       const m = characterToon(c, { side });

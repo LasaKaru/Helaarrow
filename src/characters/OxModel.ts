@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { flat, toonUnique } from '../render/Materials';
+import { flat, toonUniqueClean } from '../render/Materials';
 
 /**
  * A humped zebu ox built from code (G3): deep body, shoulder hump, dewlap,
@@ -16,10 +16,10 @@ export class OxModel {
   private t = Math.random() * 10;
 
   constructor(coat: number, horn = 0xd8ccb0) {
-    const hide = this.mat(toonUnique(coat));
-    const dark = this.mat(toonUnique(new THREE.Color(coat).multiplyScalar(0.6).getHex()));
-    const hornM = this.mat(toonUnique(horn));
-    const wood = this.mat(toonUnique(0x6a4a2a));
+    const hide = this.mat(toonUniqueClean(coat));
+    const dark = this.mat(toonUniqueClean(new THREE.Color(coat).multiplyScalar(0.6).getHex()));
+    const hornM = this.mat(toonUniqueClean(horn));
+    const wood = this.mat(toonUniqueClean(0x6a4a2a));
     const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, x = 0, y = 0, z = 0): THREE.Mesh => {
       const o = new THREE.Mesh(geo, m);
       o.position.set(x, y, z);

@@ -1,7 +1,9 @@
 /**
- * Story choices (F34). At three moments the campaign stops and asks you to
- * decide, and the decision stays with the save: Lord Kurogane's fate, what
- * to do about Akane, and what becomes of the Scribe's brush.
+ * Story choices (F34, D4). At six moments the campaign stops and asks you
+ * to decide, and the decision stays with the save: the harbour fire in
+ * Galle, which city gets the last militia, Lord Ashgrave's fate, Lord
+ * Kurogane's, what to do about Akane, and what becomes of the Scribe's
+ * brush. They change the world (shared/consequences.ts) and the ending.
  */
 export interface ChoiceOption {
   key: string;
@@ -21,6 +23,27 @@ export interface StoryChoice {
 }
 
 export const CHOICES: readonly StoryChoice[] = [
+  {
+    chapter: 'galle-lanterns', title: 'The Harbour Fire', prompt: 'The Quill’s lanterns have set Galle’s harbour alight. You can lead the harbour folk out through the smoke, or hold the fire back from the spice stores the whole city lives on.',
+    options: [
+      { key: 'people', label: 'Lead the people out', effect: 'Everyone lives; the stores burn and Galle’s prices rise for a while', line: 'The harbour folk walk out of the smoke behind you. Behind them, a year of cinnamon goes up in flames.' },
+      { key: 'stores', label: 'Save the spice stores', effect: 'Galle prospers and its prices fall, but not everyone gets out', line: 'The stores stand. When the smoke clears, the harbour counts its people, and comes up short.' },
+    ],
+  },
+  {
+    chapter: 'magistrate', title: 'The Last Militia', prompt: 'The magistrate has bows enough to hold one city through the winter, not two. Ravensmoor or Kingsbridge — he will send them where you say.',
+    options: [
+      { key: 'ravensmoor', label: 'Send them to Ravensmoor', effect: 'Ravensmoor thrives; Kingsbridge struggles through the winter', line: 'The carts roll north to Ravensmoor. Kingsbridge watches them go and bolts its doors.' },
+      { key: 'kingsbridge', label: 'Keep them in Kingsbridge', effect: 'Kingsbridge thrives; Ravensmoor struggles through the winter', line: 'The bows stay on Kingsbridge’s walls. Far to the north, Ravensmoor lights fewer lamps.' },
+    ],
+  },
+  {
+    chapter: 'finale', title: 'Lord Ashgrave', prompt: 'Ashgrave lies in the ink of his own last page, the Red Quill broken in his hand. He asks for nothing. The city is watching you.',
+    options: [
+      { key: 'execute', label: 'End him', effect: 'The Red Quill scatters in fear: fewer cultists walk the cities', line: 'You end it. Across Hela, men in red masks take them off and slip away.' },
+      { key: 'redeem', label: 'Let him unwrite it', effect: 'Ashgrave lives to undo his work; the cult splits and many stand down', line: '“Then give me a blank page,” he says, “and I will spend my life unwriting the last one.”' },
+    ],
+  },
   {
     chapter: 'heron', title: 'Lord Kurogane', prompt: 'Kurogane kneels in the courtyard, his inkstone split. Tomoe waits to see what you will do.',
     options: [

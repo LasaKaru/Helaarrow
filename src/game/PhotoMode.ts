@@ -16,6 +16,9 @@ export interface PhotoHost {
   capture(watermark: boolean): void;
   /** Open the trailer camera (keyframed moves + recording). */
   trailer(): void;
+  /** Weekly featured photos (L3): submit your best of the week, and see the featured ones. */
+  submitBest?(): void;
+  featured?(): void;
   click(): void;
   exit(): void;
 }
@@ -104,6 +107,12 @@ export class PhotoMode {
         h('button', { class: 'btn', onclick: () => { this.host.click(); this.host.trailer(); } }, '🎬 Trailer camera'),
         h('button', { class: 'btn primary', onclick: () => { this.host.click(); this.host.capture(this.watermark); } }, '📷 Capture')),
     );
+    // Weekly featured photos (L3).
+    if (this.host.featured) {
+      p.append(h('div', { class: 'stack row-end' },
+        h('button', { class: 'btn chip', title: 'Send your best photo of this week’s contest to the featured board', onclick: () => { this.host.click(); this.host.submitBest?.(); } }, '🏆 Submit my best'),
+        h('button', { class: 'btn chip', onclick: () => { this.host.click(); this.host.featured?.(); } }, '🖼 Featured photos')));
+    }
     translateTree(p);
   }
 

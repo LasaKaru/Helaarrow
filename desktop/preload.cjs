@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('helarrowNative', {
   cloudEnabled: () => ipcRenderer.invoke('steam:cloud'),
   cloudRead: (file) => ipcRenderer.invoke('steam:cloud-read', String(file)),
   cloudWrite: (file, text) => ipcRenderer.invoke('steam:cloud-write', String(file), String(text)),
+  // Photo mode (L3): a captured picture to Pictures/HELARROW and the Steam screenshot library.
+  savePhoto: (dataUrl, location) => ipcRenderer.invoke('photo:save', String(dataUrl), String(location ?? '')),
   steamDeck: () => ipcRenderer.invoke('app:deck'),
   toggleFullscreen: () => ipcRenderer.invoke('app:fullscreen'),
   quit: () => ipcRenderer.invoke('app:quit'),

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LOD, camDist2 } from '../render/Lod';
 import { CULLED_LAYER } from '../render/PropCull';
 import { aimBoneWorld, solveTwoBone, clamp, damp, lerp, smoothstep } from '../core/math';
+import { F, addPose, blendPose, clipDrift, clipsReady, fixQuats, newPose, restPose, sampleAt, sampleTime, track, type ClipSetId, type Track } from './Clips';
 
 /**
  * Procedural humanoid rig (README §5, §19).
@@ -84,6 +85,16 @@ export interface AnimInput {
   fallDir?: number;
   /** On a wall or vine (feet find holds), as opposed to hanging from a rope or ledge. */
   wall?: boolean;
+  /** Something to turn the head toward (world space), or null (P1). */
+  lookAt?: THREE.Vector3 | null;
+  /** Keep to the procedural motion (e.g. a body pinned to a wall). */
+  noClip?: boolean;
+  /** Seen from its own eyes: the bow is held out to the left and lower, clear of the sight line. */
+  firstPerson?: boolean;
+  /** How this body dies (P2): an authored death, a topple, or a snap/crumple/launch. */
+  deathKind?: 'clip' | 'topple' | 'crumple' | 'snap' | 'launch';
+  /** Which way the last blow came from, body-relative (0 = from the front, π/2 = from its left). */
+  hitDir?: number;
 }
 
 export function defaultAnimInput(groundAt: (x: number, z: number) => number): AnimInput {
@@ -98,6 +109,8 @@ const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _g = V(), _h =
 const _up = new THREE.Vector3(0, 1, 0);
 const _down = new THREE.Vector3(0, -1, 0);
 const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _q3 = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 
 export class Humanoid {
@@ -143,6 +156,33 @@ export class Humanoid {
   private readonly rollPivot: number;
   /** World-space foot locks for planted feet (reduces sliding). */
   readonly footWorld = [new THREE.Vector3(), new THREE.Vector3()];
+
+  // --- Authored clips (P1) -----------------------------------------------------------------
+  /** Baked clips this body follows ('human', 'ogre'), or null for procedural motion only. */
+  clipSet: ClipSetId | null = null;
+  /** The clip pose this frame, the set's rest pose, and scratch poses for blending. */
+  private readonly cpose = newPose();
+  private readonly crest = newPose();
+  private readonly cA = newPose();
+  private readonly cB = newPose();
+  private readonly cC = newPose();
+  private crestOk = false;
+  /** How much the clip drives the body (fades in and out with the mode). */
+  private clipW = 0;
+  /** Scales the clip's foot travel so its stride matches the speed (no foot sliding). */
+  private clipStride = 1;
+  private lastStride = 0.62;
+  private strafeX = 0;
+  private clipMode: 'none' | 'loco' | 'death' = 'none';
+  private hitT = -1;
+  private hitName = 'hit';
+  private lastFlinch = 0;
+  private deathT = -1;
+  private deathTrack: Track | null = null;
+  private deathYaw = 0;
+  /** Head turned toward something (smoothed). */
+  private lookYawS = 0;
+  private lookPitchS = 0;
 
   constructor(readonly dims: RigDims) {
     this.dims = { ...dims };
@@ -298,6 +338,7 @@ export class Humanoid {
     const runF = smoothstep(1.5, 4.5, sp);
     const sprintF = smoothstep(5, 8, sp);
     const stride = lerp(0.62, 1.05, runF) + sprintF * 0.35;
+    this.lastStride = stride;
     if (inp.grounded) this.phase += (Math.PI * sp) / Math.max(stride, 0.1) * dt;
     const moving = smoothstep(0.15, 0.8, sp);
 
@@ -400,17 +441,253 @@ export class Humanoid {
     this.chest.rotation.set(this.lean * 0.5 - pitch * 0.55 + bow * 0.5 * eb, -this.hips.rotation.y * 0.5 + inp.lookYaw * 0.25 + chestYaw * eb, 0);
     this.neck.rotation.set(-pitch * 0.1 - this.lean * 0.4, inp.lookYaw * 0.35, 0);
     this.head.rotation.set(-inp.aimPitch * (1 - this.bowBlend) * 0.4 + inp.flinch * 0.2 + headPitch * eb, inp.lookYaw * 0.4, headRoll * eb);
+    // Authored clips (P1): the hips, chest and head follow the clip, blended over the procedural pose.
+    this.computeClip(inp, moving, runF, eb);
+    this.clipW = damp(this.clipW, this.clipMode === 'none' ? 0 : 1, this.clipMode === 'death' ? 14 : 8, dt);
+    const deathClip = this.clipMode === 'death' && this.clipW > 0.01;
+    if (deathClip) {
+      this.fallRoot.rotation.set(0, this.deathYaw, 0);
+      this.fallRoot.position.y = 0;
+    }
+    if (this.clipW > 0.001) this.applyClipBody(deathClip ? 0 : Math.max(minFoot, -0.25) * (1 - this.airBlend), deathClip);
     this.updateBones();
 
     // --- Legs ---------------------------------------------------------------------------------
     if (inp.seated) this.solveSeatedLegs();
     else if (em === 6 && eb > 0.35 && inp.fall < 0.05) this.solveSeatedLegs(0.03, 0.44);
+    else if (deathClip) this.solveClipLimbs(true);
     else if (inp.fall < 0.05) this.solveLegs(inp, stride, runF, moving);
     else this.relaxLegs(inp.fall);
 
     // --- Arms ---------------------------------------------------------------------------------
-    if (inp.fall < 0.05) this.solveArms(inp, runF, moving);
+    if (deathClip) this.solveClipLimbs(false);
+    else if (inp.fall < 0.05) this.solveArms(inp, runF, moving);
     else this.relaxArms(inp.fall);
+
+    // --- Head turns toward what it is looking at (P1) ------------------------------------------
+    this.lookToward(inp);
+  }
+
+  /** How much authored clips drive the body right now (0..1), and in which mode. */
+  get clipWeight(): number {
+    return this.clipW;
+  }
+
+  get clipState(): 'none' | 'loco' | 'death' {
+    return this.clipMode;
+  }
+
+  /** Choose and sample this frame's clip pose: a death, or walking/running/strafing (with hit reactions over it). */
+  private computeClip(inp: AnimInput, moving: number, runF: number, eb: number): void {
+    const set = this.clipSet;
+    this.clipMode = 'none';
+    if (!set || inp.noClip || !clipsReady(set)) return;
+    if (!this.crestOk) this.crestOk = !!restPose(set, this.crest);
+    const dt = inp.dt;
+    if (inp.fall <= 0.001) {
+      this.deathT = -1;
+    } else {
+      if (this.deathT < 0) {
+        this.deathT = 0;
+        // Deaths vary: this body's own, the other kind's, or the old topple.
+        const pick = Math.floor(this.limpSeed * 3) % 3;
+        const kind = inp.deathKind;
+        this.deathTrack = kind ? (kind === 'clip' ? track(pick === 1 ? (set === 'human' ? 'ogre' : 'human') : set, 'death') : null) : pick === 2 ? null : track(pick === 0 ? set : set === 'human' ? 'ogre' : 'human', 'death');
+        this.deathYaw = 0;
+        if (this.deathTrack) {
+          // Turn the clip so the body falls the way the blow pushed it (fallDir 0 = backward, π/2 = its left).
+          const drift = clipDrift(this.deathTrack);
+          const fd = inp.fallDir ?? 0;
+          if (Math.hypot(drift.x, drift.z) > 0.05) this.deathYaw = Math.atan2(Math.sin(fd), -Math.cos(fd)) - Math.atan2(drift.x, drift.z);
+        }
+      }
+      this.deathT += dt;
+      if (this.deathTrack) {
+        sampleTime(this.deathTrack, this.deathT * 1.1, false, this.cpose);
+        this.clipMode = 'death';
+      }
+      return;
+    }
+    const loco = inp.grounded && !inp.seated && inp.roll < 0 && inp.upper !== 'climb' && inp.upper !== 'glide' && (inp.dive ?? 0) < 0.05 && eb < 0.05;
+    if (!loco) return;
+    const idle = track(set, 'idle')!, walk = track(set, 'walk'), run = track(set, 'run');
+    this.clipStride = 1;
+    this.strafeX = 0;
+    sampleTime(idle, this.time, true, this.cpose);
+    if (moving > 0.001 && walk && run) {
+      const u = this.phase / (Math.PI * 2);
+      sampleAt(walk, u, true, this.cA);
+      sampleAt(run, u, true, this.cB);
+      const amp = lerp(walk.amp, run.amp, runF) * this.dims.hipHeight;
+      this.clipStride = amp > 0.02 ? clamp((this.lastStride * 0.5) / amp, 0.35, 1.25) : 1;
+      blendPose(this.cA, this.cA, this.cB, runF);
+      // Strafing and backing off: the sideways and backward runs.
+      const back = track(set, 'runBack'), left = track(set, 'runLeft'), right = track(set, 'runRight');
+      const mx = inp.moveX, mz = inp.moveZ;
+      if (back && left && right && mz < 0.92) {
+        const wf = Math.max(0, mz), wb = Math.max(0, -mz), wl = Math.max(0, mx), wr = Math.max(0, -mx);
+        this.strafeX = (wl + wr) / (wf + wb + wl + wr || 1);
+        const sum = wf + wb + wl + wr || 1;
+        this.cB.fill(0);
+        addPose(this.cB, this.cA, wf / sum);
+        if (wb > 0) addPose(this.cB, sampleAt(back, u, true, this.cC), wb / sum);
+        if (wl > 0) addPose(this.cB, sampleAt(left, u, true, this.cC), wl / sum);
+        if (wr > 0) addPose(this.cB, sampleAt(right, u, true, this.cC), wr / sum);
+        fixQuats(this.cB);
+        this.cA.set(this.cB);
+      }
+      blendPose(this.cpose, this.cpose, this.cA, moving);
+    }
+    // A blow lands: a hit reaction over the upper body.
+    if ((inp.flinch > this.lastFlinch + 0.25 && inp.flinch > 0.3) || (this.hitT < 0 && inp.flinch > 0.6)) {
+      this.hitT = 0;
+      this.hitName = Math.random() < 0.5 || !track(set, 'hit2') ? 'hit' : 'hit2';
+    }
+    this.lastFlinch = inp.flinch;
+    if (this.hitT >= 0) {
+      const h = track(set, this.hitName);
+      this.hitT += dt;
+      if (!h || this.hitT >= h.dur) this.hitT = -1;
+      else {
+        sampleTime(h, this.hitT, false, this.cA);
+        const w = Math.sin(Math.PI * Math.min(1, this.hitT / h.dur)) * 0.9;
+        // Upper body only: hips' turn, chest, head, arms.
+        for (const q of [F.qHips, F.qChest, F.qHead]) {
+          _q.fromArray(this.cpose, q).slerp(_q2.fromArray(this.cA, q), w).toArray(this.cpose, q);
+        }
+        for (let j = F.handL; j < F.handL + 12; j++) this.cpose[j] += (this.cA[j] - this.cpose[j]) * w;
+      }
+    }
+    this.clipMode = 'loco';
+  }
+
+  /** Hips height and offset, and the turns of hips, chest and head, from the clip pose. */
+  private applyClipBody(slope: number, death: boolean): void {
+    const d = this.dims, P = this.cpose, R = this.crest, W = this.clipW;
+    const k = d.hipHeight;
+    let hy = d.hipHeight * (P[F.hips + 1] / Math.max(0.2, R[F.hips + 1])) - this.rollPivot + (death ? 0 : slope - this.smoothCrouch * 0.32);
+    // Never higher than the legs can reach the ground from (the procedural hips know the stride).
+    if (!death) hy = Math.min(hy, this.hips.position.y + 0.03);
+    this.hips.position.y = lerp(this.hips.position.y, hy, W);
+    this.hips.position.x += (P[F.hips] - R[F.hips]) * k * W;
+    this.hips.position.z = lerp(this.hips.position.z, (P[F.hips + 2] - R[F.hips + 2]) * k, W);
+    // Hips: the clip's turn (relative to the frame the body stands in).
+    _q.fromArray(P, F.qHips);
+    this.hips.quaternion.slerp(_q, W);
+    // Chest and head: their turns in the body's frame, less while aiming (the bow needs the spine).
+    const aim = 1 - this.bowBlend * 0.85;
+    _q2.copy(this.hips.quaternion).multiply(this.spine.quaternion).invert();
+    _q3.fromArray(P, F.qChest);
+    this.chest.quaternion.slerp(_q2.multiply(_q3), W * aim);
+    _q2.copy(this.hips.quaternion).multiply(this.spine.quaternion).multiply(this.chest.quaternion).multiply(this.neck.quaternion).invert();
+    _q3.fromArray(P, F.qHead);
+    this.head.quaternion.slerp(_q2.multiply(_q3), W * aim * 0.8);
+  }
+
+  /** A clip's foot (frame space): our rest stance moved by the clip's change from its own rest. */
+  private clipFoot(i: number, out: THREE.Vector3): THREE.Vector3 {
+    const d = this.dims, P = this.cpose, R = this.crest, k = d.hipHeight;
+    const o = i === 0 ? F.footL : F.footR;
+    const sign = i === 0 ? 1 : -1;
+    const f = this.clipMode === 'loco' ? this.clipStride : 1;
+    // Sideways runs cross the feet a long way: keep a strafe compact.
+    const fx = f * (1 - 0.5 * Math.abs(this.strafeX));
+    return out.set(sign * d.hipWidth + (P[o] - R[o]) * k * fx, Math.max(0, P[o + 1]) * k * Math.min(1, f * 1.2), 0.02 + (P[o + 2] - R[o + 2]) * k * f);
+  }
+
+  private clipKnee(i: number, out: THREE.Vector3): THREE.Vector3 {
+    const d = this.dims, P = this.cpose, R = this.crest, k = d.hipHeight;
+    const o = i === 0 ? F.kneeL : F.kneeR;
+    const sign = i === 0 ? 1 : -1;
+    return out.set(sign * d.hipWidth * 1.3 + (P[o] - R[o]) * k, d.shin + (P[o + 1] - R[o + 1]) * k, 0.25 + (P[o + 2] - R[o + 2]) * k);
+  }
+
+  /**
+   * Hand target and elbow pole (chest space) from the clip: our relaxed hang
+   * moved by the clip's change from its rest, turned into the chest's frame.
+   */
+  private clipHand(i: number, hand: THREE.Vector3, pole: THREE.Vector3): void {
+    const d = this.dims, P = this.cpose, R = this.crest;
+    const armLen = d.upperArm + d.foreArm;
+    const sign = i === 0 ? 1 : -1;
+    const oh = i === 0 ? F.handL : F.handR, oe = i === 0 ? F.elbowL : F.elbowR;
+    // The chest's turn within the body frame (fallRoot): the clip's deltas are in that frame.
+    this.fallRoot.getWorldQuaternion(_q);
+    this.chest.getWorldQuaternion(_q2);
+    _q3.copy(_q2).invert().multiply(_q);
+    _e.set((P[oh] - R[oh]) * armLen, (P[oh + 1] - R[oh + 1]) * armLen, (P[oh + 2] - R[oh + 2]) * armLen).applyQuaternion(_q3);
+    hand.set(sign * (d.shoulderWidth + 0.07), d.shoulderHeight - armLen * 0.92, 0.04).add(_e);
+    _e.set((P[oe] - R[oe]) * 2, (P[oe + 1] - R[oe + 1]) * 2, (P[oe + 2] - R[oe + 2]) * 2).applyQuaternion(_q3);
+    pole.set(sign * 0.4, -0.2, -0.8).add(_e);
+  }
+
+  /** Death clip: legs reach the clip's feet (no ground snapping), arms follow its hands. */
+  private solveClipLimbs(legs: boolean): void {
+    const d = this.dims, s = d.scale;
+    if (legs) {
+      this.fallRoot.getWorldDirection(_g);
+      for (let i = 0; i < 2; i++) {
+        const thigh = i === 0 ? this.thighL : this.thighR;
+        const shin = i === 0 ? this.shinL : this.shinR;
+        const foot = i === 0 ? this.footL : this.footR;
+        this.clipFoot(i, _a);
+        _a.y += d.ankle;
+        this.fallRoot.localToWorld(_a);
+        thigh.getWorldPosition(_b);
+        this.clipKnee(i, _c);
+        this.fallRoot.localToWorld(_c);
+        solveTwoBone(_b, _a, _c, d.thigh * s, d.shin * s, _h);
+        aimBoneWorld(thigh, _f.subVectors(_h, _b), _g);
+        aimBoneWorld(shin, _f.subVectors(_a, _h), _g);
+        aimBoneWorld(foot, _down, _g);
+      }
+      return;
+    }
+    const tL = new THREE.Vector3(), tR = new THREE.Vector3(), pL = new THREE.Vector3(), pR = new THREE.Vector3();
+    this.clipHand(0, tL, pL);
+    this.clipHand(1, tR, pR);
+    this.solveArm(this.upperArmL, this.foreArmL, tL, pL);
+    this.solveArm(this.upperArmR, this.foreArmR, tR, pR);
+  }
+
+  /** Turn the head (and a little of the neck) toward `lookAt`, within what a neck can do. */
+  private lookToward(inp: AnimInput): void {
+    // A headshot snaps the head back as the body goes (P2).
+    if (inp.deathKind === 'snap' && inp.fall > 0) {
+      const k = Math.min(1, inp.fall * 4);
+      this.head.rotateX(-0.85 * k);
+      this.neck.rotateX(-0.35 * k);
+      this.neck.updateMatrixWorld(true);
+    }
+    // A blow from the side twists the chest away from it.
+    if (this.hitT >= 0 && inp.hitDir !== undefined && inp.fall < 0.05) {
+      const env = Math.sin(Math.PI * Math.min(1, this.hitT / 0.45));
+      if (env > 0) {
+        this.chest.rotateY(-Math.sin(inp.hitDir) * 0.35 * env);
+        this.chest.rotateX(-Math.cos(inp.hitDir) * 0.12 * env);
+        this.chest.updateMatrixWorld(true);
+      }
+    }
+    let yaw = 0, pitch = 0;
+    if (inp.lookAt && inp.fall < 0.05) {
+      this.head.getWorldPosition(_a);
+      _b.copy(inp.lookAt).sub(_a);
+      this.chest.getWorldQuaternion(_q).invert();
+      _b.applyQuaternion(_q);
+      if (_b.lengthSq() > 0.04) {
+        yaw = clamp(Math.atan2(_b.x, _b.z), -1.15, 1.15);
+        pitch = clamp(Math.atan2(_b.y, Math.hypot(_b.x, _b.z)), -0.5, 0.45);
+        // Nothing behind the shoulder: let it go rather than snapping round.
+        if (Math.abs(Math.atan2(_b.x, _b.z)) > 2) yaw = pitch = 0;
+      }
+    }
+    this.lookYawS = damp(this.lookYawS, yaw, 6, inp.dt);
+    this.lookPitchS = damp(this.lookPitchS, pitch, 6, inp.dt);
+    if (Math.abs(this.lookYawS) + Math.abs(this.lookPitchS) < 0.002) return;
+    this.neck.rotateY(this.lookYawS * 0.35);
+    this.head.rotateY(this.lookYawS * 0.65);
+    this.head.rotateX(-this.lookPitchS * 0.8);
+    this.neck.updateMatrixWorld(true);
   }
 
   private solveLegs(inp: AnimInput, stride: number, runF: number, moving: number): void {
@@ -445,11 +722,19 @@ export class Humanoid {
         ty = 0;
       }
       if (inp.roll >= 0) ty += Math.sin(inp.roll * Math.PI) * 0.25;
+      // Authored stride (P1): the clip's foot, still put down on the real ground.
+      let upNow = up;
+      if (this.clipMode === 'loco' && this.clipW > 0.001) {
+        this.clipFoot(i, _e);
+        tx = lerp(tx, _e.x, this.clipW);
+        tz = lerp(tz, _e.z, this.clipW);
+        upNow = lerp(up, _e.y, this.clipW);
+      }
       // World foot position with terrain height.
       _a.set(tx, 0, tz);
       this.root.localToWorld(_a);
       const ground = inp.groundAt(_a.x, _a.z);
-      const footY = ground + (d.ankle + up + ty) * s;
+      const footY = ground + (d.ankle + upNow + ty) * s;
       _a.y = this.airBlend > 0.5 ? this.root.position.y + (d.ankle + ty) * s : lerp(footY, this.root.position.y + (d.ankle + ty) * s, this.airBlend);
       if (inp.upper === 'climb' && inp.wall) {
         // Climbing: toes on the wall, stepping up opposite to the reaching hand.
@@ -460,12 +745,25 @@ export class Humanoid {
       this.footWorld[i].copy(_a);
 
       thigh.getWorldPosition(_b);
-      // Knee points forward and slightly outward.
+      // Knee points forward and slightly outward (or where the clip's knee goes).
       _c.copy(_b).addScaledVector(_g, 1).add(_d.set(sign * 0.15, 0, 0).applyQuaternion(this.root.quaternion));
+      if (this.clipMode === 'loco' && this.clipW > 0.001) {
+        this.clipKnee(i, _d);
+        this.root.localToWorld(_d).addScaledVector(_g, 0.4);
+        _c.lerp(_d, this.clipW);
+      }
       solveTwoBone(_b, _a, _c, d.thigh * s, d.shin * s, _h);
       aimBoneWorld(thigh, _f.subVectors(_h, _b), _g);
       aimBoneWorld(shin, _f.subVectors(_a, _h), _g);
-      aimBoneWorld(foot, _down, _g);
+      // Feet lie along the slope they stand on (P1); close up only, as it costs two ground probes.
+      if (this.lodLevel === 0 && this.airBlend < 0.5 && inp.upper !== 'climb') {
+        const toe = inp.groundAt(_a.x + _g.x * 0.18 * s, _a.z + _g.z * 0.18 * s);
+        const heel = inp.groundAt(_a.x - _g.x * 0.1 * s, _a.z - _g.z * 0.1 * s);
+        const tilt = clamp(Math.atan2(toe - heel, 0.28 * s), -0.6, 0.6);
+        _f.copy(_g).multiplyScalar(Math.cos(tilt)).add(_d.set(0, Math.sin(tilt), 0));
+        _e.copy(_f).cross(_up).cross(_f).normalize();
+        aimBoneWorld(foot, _e.lengthSq() > 0.5 ? _e : _down, _f);
+      } else aimBoneWorld(foot, _down, _g);
     }
   }
 
@@ -530,13 +828,26 @@ export class Humanoid {
     let poleR = _d.set(-0.4, -0.2, -0.8);
     const tL = _e.copy(relaxL);
     const tR = _f.copy(relaxR);
+    // Authored arm swing (P1) for the relaxed arms; actions below take over as before.
+    if (this.clipMode === 'loco' && this.clipW > 0.001) {
+      const cl = this.clipTmp[0], cr = this.clipTmp[1], pl = this.clipTmp[2], pr = this.clipTmp[3];
+      this.clipHand(0, cl, pl);
+      this.clipHand(1, cr, pr);
+      const w = this.clipW * (1 - this.bowBlend) * (1 - this.glideBlend);
+      tL.lerp(cl, w);
+      tR.lerp(cr, w);
+      poleL = poleL.lerp(pl, w);
+      poleR = poleR.lerp(pr, w);
+    }
 
     if (this.bowBlend > 0.001) {
       // Bow arm extended toward the aim, string hand pulled to the cheek.
       const reach = armLen * 0.97;
-      const bowHand = _g.set(0.05, d.shoulderHeight + 0.04, reach);
+      // First person: out to the left and a little lower, so the bow frames the shot instead of blocking it.
+      const fx = inp.firstPerson ? 0.06 : 0, fy = inp.firstPerson ? -0.05 : 0;
+      const bowHand = _g.set(0.05 + fx, d.shoulderHeight + 0.04 + fy, reach);
       const draw = clamp(inp.action, 0, 1);
-      const nock = _h.set(0.02, d.shoulderHeight + 0.05, reach - 0.06);
+      const nock = _h.set(0.02 + fx, d.shoulderHeight + 0.05 + fy, reach - 0.06);
       const anchor = new THREE.Vector3(-0.04, d.shoulderHeight + 0.13, 0.1);
       const stringHand = nock.lerp(anchor, draw);
       tL.lerp(bowHand, this.bowBlend);
@@ -692,6 +1003,7 @@ export class Humanoid {
     this.solveArm(this.upperArmR, this.foreArmR, tR, poleR);
   }
 
+  private readonly clipTmp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private readonly _sh = new THREE.Vector3();
   private readonly _tw = new THREE.Vector3();
   private readonly _pw = new THREE.Vector3();

@@ -22,13 +22,17 @@ export interface GroundDetail {
   flowers: number;
   /** Footsteps flatten the grass and wear paths. */
   wear: boolean;
+  /** Ground decals around the camera: moss, cracks, ink stains (P4). */
+  decals: number;
+  /** Extra-dense short grass right around the player, thinning out by ~13 m (P4). */
+  close: number;
 }
 
 export const GROUND_DETAIL: Record<Quality, GroundDetail> = {
-  low: { pebbles: 500, flowers: 0, wear: true },
-  medium: { pebbles: 1200, flowers: 1400, wear: true },
-  high: { pebbles: 2000, flowers: 2600, wear: true },
-  ultra: { pebbles: 3200, flowers: 4000, wear: true },
+  low: { pebbles: 500, flowers: 0, wear: true, decals: 0, close: 0 },
+  medium: { pebbles: 1200, flowers: 1400, wear: true, decals: 220, close: 5000 },
+  high: { pebbles: 2000, flowers: 2600, wear: true, decals: 380, close: 9000 },
+  ultra: { pebbles: 3200, flowers: 4000, wear: true, decals: 560, close: 14000 },
 };
 
 /** Metres per wear cell, and cells per side (covers a 1024 m square: every land). */
@@ -111,4 +115,66 @@ export class WearMap {
       this.dirty = true;
     }
   }
+}
+
+/**
+ * Close-up detail per land (P4). Ground decals: how the decals split between
+ * moss, cracks and ink stains (damp lands grow moss, dry lands crack, the
+ * Margin is spattered with ink). Weathering on buildings and props: moss on
+ * what faces the sky (snow in the Himalaya), grime streaking down walls.
+ * Indexed by zone id.
+ */
+export const DECAL_MIX: [number, number, number][] = [
+  [0.3, 0.3, 0.4], // Bone Meadows
+  [0.65, 0.15, 0.2], // Lanka Highlands
+  [0.15, 0.6, 0.25], // Atlas of Wonders
+  [0.6, 0.2, 0.2], // Northern Highlands
+  [0.55, 0.2, 0.25], // Yamato
+  [0.5, 0.25, 0.25], // Joseon
+  [0.2, 0.6, 0.2], // Anuradhapura
+  [0.0, 0.85, 0.15], // Silk Road
+  [0.75, 0.1, 0.15], // Angkor
+  [0.1, 0.7, 0.2], // Himalaya
+  [0.1, 0.2, 0.7], // The Margin
+  [0.15, 0.65, 0.2], // Bagan
+  [0.2, 0.45, 0.35], // Ravana's Kingdom
+  [0.7, 0.1, 0.2], // Kandy
+  [0.35, 0.35, 0.3], // Southern Shore
+];
+
+export interface Weathering {
+  moss: number;
+  grime: number;
+  /** Snow settles on top instead of moss. */
+  snow: boolean;
+}
+
+export const WEATHERING: Weathering[] = [
+  { moss: 0.35, grime: 0.6, snow: false },
+  { moss: 0.8, grime: 0.6, snow: false },
+  { moss: 0.25, grime: 0.5, snow: false },
+  { moss: 0.7, grime: 0.7, snow: false },
+  { moss: 0.6, grime: 0.5, snow: false },
+  { moss: 0.55, grime: 0.55, snow: false },
+  { moss: 0.35, grime: 0.7, snow: false },
+  { moss: 0.0, grime: 0.8, snow: false },
+  { moss: 1.0, grime: 0.7, snow: false },
+  { moss: 0.7, grime: 0.4, snow: true },
+  { moss: 0.15, grime: 0.3, snow: false },
+  { moss: 0.3, grime: 0.75, snow: false },
+  { moss: 0.4, grime: 0.9, snow: false },
+  { moss: 0.85, grime: 0.6, snow: false },
+  { moss: 0.5, grime: 0.6, snow: false },
+];
+
+/** The decal mix for a land, normalised to sum to 1. */
+export function decalMix(zone: number): [number, number, number] {
+  const m = DECAL_MIX[zone] ?? DECAL_MIX[0];
+  const t = m[0] + m[1] + m[2] || 1;
+  return [m[0] / t, m[1] / t, m[2] / t];
+}
+
+/** Which decal a random number picks from a mix: 0 moss, 1 crack, 2 ink (matches the shader). */
+export function decalKind(mix: [number, number, number], r: number): 0 | 1 | 2 {
+  return r < mix[0] ? 0 : r < mix[0] + mix[1] ? 1 : 2;
 }

@@ -3,6 +3,17 @@
  *   1. GPU/CPU terrain parity for every zone (grass vs physics agree).
  *   2. Boot + start every zone + a scripted burst of gameplay with no page errors.
  *   3. The optional WebGPU renderer boots and plays a zone (on its WebGL2 backend).
+ *   4–5. Graphics detection, Steam co-op relay, gyro and the arrow cam.
+ *   6. The narrated intro: every caption and the tagline spoken from recorded takes.
+ *   7. The soundscape: land ambience, ground underfoot, pause / down / reborn muffling.
+ *   8. Squad tactics: a warband spreads round the player.
+ *   9. Warden set piece: arena turns, weak points, the kneel and the finishing headshot.
+ *  10. Trick shots: a ricochet off a wall and a Yakka pinned to the wall behind it.
+ *  11. Tales: clear places for every tale, and one played to its ending.
+ *  12. Authored clips: heroes and Yakshas move on baked clips, heads turn, the dead fall on a clip.
+ *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
+ *  14. First person: a steady eye, no carried bow in the way.
+ *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -185,6 +196,334 @@ try {
   if (ares.phases.join('>') === 'flight>impact>idle' && ares.slow < 0.7 && ares.near < 3 && !aerr.length) ok(`arrow cam rides a 40 m headshot (world at ${ares.slow.toFixed(2)}×, camera ${ares.near.toFixed(1)} m behind the arrow) and holds on the hit${ares.dead ? ' and the kill' : ''}`);
   else fail(`arrow cam: ${JSON.stringify(ares)} ${aerr.slice(0, 3).join(' | ')}`);
   await ap.close();
+
+  // 6. The narrated intro (V1): the Scribe reads every caption and the tagline from recorded takes, and shots wait for him.
+  const np = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  np.setDefaultTimeout(240000);
+  const nerr = [];
+  np.on('pageerror', (e) => nerr.push(e.message));
+  await np.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false })); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await np.goto('http://localhost:5199/?syncload');
+  await np.waitForFunction(() => window.helarrow !== undefined);
+  await np.waitForFunction(() => window.helarrow.voice.clips.seconds('en', 'v126f189e') !== null);
+  const nres = await np.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    g.audio.init();
+    const said = [];
+    const take = g.voice.take.bind(g.voice);
+    g.voice.take = (speaker, text, lang) => { const s = take(speaker, text, lang); said.push({ speaker, s, t: g.intro?.t ?? 0 }); return s; };
+    g.playIntro();
+    let frames = 0, longest = 0;
+    while (g.intro && frames < 60 * 120) {
+      g.update(1 / 60);
+      frames++;
+      if (g.intro) longest = Math.max(longest, g.intro.t);
+    }
+    return { lines: said.length, voiced: said.filter((l) => l.speaker === 'The Scribe' && l.s > 0).length, longest, ended: !g.intro, playing: g.voice.clips.active };
+  });
+  if (nres.lines === 11 && nres.voiced === 11 && nres.longest > 8.5 && nres.ended && !nres.playing && !nerr.length) ok(`intro narrated: ${nres.voiced} takes by the Scribe, the last shot held to ${nres.longest.toFixed(1)} s for the tagline`);
+  else fail(`intro narration: ${JSON.stringify(nres)} ${nerr.slice(0, 3).join(' | ')}`);
+  await np.close();
+
+  // 7. The soundscape (A1): the land's ambience, the ground underfoot, and pause / down / reborn muffling.
+  const sp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  sp.setDefaultTimeout(180000);
+  const serr = [];
+  sp.on('pageerror', (e) => serr.push(e.message));
+  await sp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await sp.goto('http://localhost:5199/?syncload&nointro');
+  await sp.waitForFunction(() => window.helarrow !== undefined);
+  const sres = await sp.evaluate(async () => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    g.audio.init();
+    // The recorded layer (P5) decodes and plays.
+    await g.audio.samples.load();
+    const counts = g.audio.samples.counts();
+    const played = g.audio.samples.play('step', { gain: 0.1 });
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 14);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    step(60);
+    const mix = g.audio.soundscape.current;
+    const surface = g.audio.surface;
+    const muffle = () => Math.round(g.audio.muffle.frequency.value);
+    g.audio.pause(true);
+    const pausedTarget = g.audio.muffleState.paused;
+    g.audio.pause(false);
+    g.player.downed = true;
+    step(2);
+    const downed = g.audio.muffleState.downed;
+    g.player.downed = false;
+    step(2);
+    return { surf: mix?.surf ?? 0, surface, pausedTarget, downed, reborn: !g.audio.muffleState.downed, muffle: muffle(), counts, played, birdLoop: g.audio.birdLoop };
+  });
+  if (sres.surf > 0 && sres.surface && sres.pausedTarget && sres.downed && sres.reborn && !serr.length) ok(`soundscape: the Southern Shore's surf (${sres.surf.toFixed(2)}), ${sres.surface} underfoot, paused / down / reborn muffling`);
+  else fail(`soundscape: ${JSON.stringify(sres)} ${serr.slice(0, 3).join(' | ')}`);
+  if (sres.counts.step === 8 && sres.counts.impact === 1 && sres.counts.birds === 1 && sres.played && sres.birdLoop) ok(`recorded sounds: ${Object.entries(sres.counts).filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(', ')} decoded; steps play, birdsong loops by day`);
+  else fail(`recorded sounds: ${JSON.stringify(sres)}`);
+  await sp.close();
+
+  // 8. Squad tactics (D1): a Yaksha warband spreads round the player instead of queueing in front.
+  const qp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  qp.setDefaultTimeout(180000);
+  const qerr = [];
+  qp.on('pageerror', (e) => qerr.push(e.message));
+  await qp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await qp.goto('http://localhost:5199/?syncload&nointro');
+  await qp.waitForFunction(() => window.helarrow !== undefined);
+  const qres = await qp.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 1);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos;
+    const squad = [];
+    for (let i = 0; i < 6; i++) squad.push(g.enemies.spawn(0, p.x + (i - 2.5) * 1.5, p.z + 22, -1));
+    let slots = 0, spread = 0, clipLoco = 0, looked = false;
+    for (let f = 0; f < 480; f++) {
+      g.player.iFrames = 99;
+      g.player.health = g.player.maxHealth;
+      step(1);
+      slots = Math.max(slots, squad.filter((e) => e.squadSlot).length);
+      clipLoco = Math.max(clipLoco, squad.filter((e) => e.model.rig.clipState === 'loco' && e.model.rig.clipWeight > 0.5).length);
+      looked ||= !!g.player.lookTarget;
+      const b = squad.filter((e) => e.alive).map((e) => Math.atan2(e.pos.x - p.x, e.pos.z - p.z));
+      if (b.length) {
+        let lo = Infinity, hi = -Infinity;
+        for (const a of b) { lo = Math.min(lo, a); hi = Math.max(hi, a); }
+        spread = Math.max(spread, hi - lo);
+      }
+    }
+    const hero = g.player.model.rig.clipWeight;
+    // A banished Yaksha falls on a death clip (or the old topple, for a third of them).
+    // Deaths vary (P2): authored clips, crumples and topples; a headshot snaps the head back.
+    // Armour soaks some of each blow: keep striking (the first by headshot) until each one falls.
+    squad.filter((e) => e.alive).forEach((e, i) => { for (let k = 0; k < 8 && e.alive; k++) g.damageEnemy(e.id, Math.ceil(e.hp) + 1, 0, i === 0, new p.constructor(0, 0, 1)); });
+    step(20);
+    const deaths = squad.filter((e) => e.model.rig.clipState === 'death').length;
+    const kinds = [...new Set(squad.map((e) => e.deathKind))].sort();
+    // First person: a steady eye while walking, no carried bow in view, the head never turned away.
+    g.settings.firstPerson = true;
+    g.applySettings();
+    const P = g.input.constructor.prototype;
+    g.input.move = () => ({ x: 0, y: 1 });
+    const rel = [];
+    for (let f = 0; f < 120; f++) { step(1); if (f > 30) rel.push(g.cam.camera.position.y - g.player.pos.y); }
+    g.input.move = P.move;
+    const fp = { bob: Math.max(...rel) - Math.min(...rel), bowHidden: !g.player.model.rig.socketL.visible || g.player.weapon !== 'bow', on: g.player.model.isFirstPerson };
+    g.settings.firstPerson = false;
+    g.applySettings();
+    step(2);
+    fp.restored = g.player.model.rig.socketL.visible === (g.player.weapon === 'bow');
+    return { slots, spread, clipLoco, looked, hero, deaths, kinds, fp };
+  });
+  if (qres.slots >= 2 && qres.spread > 2 && !qerr.length) ok(`squad tactics: ${qres.slots} Yakshas took flanking slots, the warband spread ${qres.spread.toFixed(1)} rad round the player`);
+  else fail(`squad tactics: ${JSON.stringify(qres)} ${qerr.slice(0, 3).join(' | ')}`);
+  // 12. Authored clips (P1), checked on the same fight.
+  if (qres.clipLoco >= 3 && qres.hero > 0.5 && qres.looked && qres.deaths >= 1 && qres.kinds.includes('snap') && qres.kinds.length >= 3) ok(`authored clips: ${qres.clipLoco} Yakshas and the hero move on baked clips, the hero's head turns to them, ${qres.deaths} fell on a death clip (deaths: ${qres.kinds.join(', ')})`);
+  else fail(`authored clips: ${JSON.stringify(qres)}`);
+  if (qres.fp.on && qres.fp.bob < 0.06 && qres.fp.bowHidden && qres.fp.restored) ok(`first person: the eye bobs ${(qres.fp.bob * 100).toFixed(1)} cm while walking, the carried bow is out of view and comes back in third person`);
+  else fail(`first person: ${JSON.stringify(qres.fp)}`);
+  await qp.close();
+
+  // 9. Warden set piece (D2): the arena turns at each phase, the Warden kneels, and a headshot finishes it.
+  const bp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  bp.setDefaultTimeout(180000);
+  const berr = [];
+  bp.on('pageerror', (e) => berr.push(e.message));
+  await bp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await bp.goto('http://localhost:5199/?syncload&nointro');
+  await bp.waitForFunction(() => window.helarrow !== undefined);
+  const bres = await bp.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.player.iFrames = 99; g.player.health = g.player.maxHealth; g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 0);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos;
+    const w = g.enemies.spawn(3, p.x, p.z + 20, -1);
+    step(90);
+    const em = g.enemies;
+    const front = new p.constructor(0, 0, -1);
+    const out = { phases: [], kneel: false, glance: false, finished: false, ring: false, hazards: 0 };
+    // Wear it down with body shots into phase three; each phase waits out the roar.
+    for (let i = 0; i < 400 && w.alive && !em.boss?.finishT; i++) {
+      em.applyDamage(w.id, 120, 0, false, front, 'local');
+      step(4);
+      if (em.boss && !out.phases.includes(em.boss.phase)) out.phases.push(em.boss.phase);
+      out.hazards = Math.max(out.hazards, em.hazards.list.length);
+      if (em.hazards.list.some((h) => h.kind === 'bring')) out.ring = true;
+    }
+    out.kneel = !!em.boss && em.boss.finishT > 0;
+    const hp = w.hp;
+    em.applyDamage(w.id, 500, 1, false, front, 'local');
+    out.glance = w.hp === hp && w.alive;
+    em.applyDamage(w.id, 10, 0, true, front, 'local');
+    out.finished = !w.alive;
+    step(10);
+    return out;
+  });
+  if (bres.phases.includes(3) && bres.ring && bres.kneel && bres.glance && bres.finished && !berr.length) ok(`Warden set piece: phases ${bres.phases.join('→')}, the arena turned (fire ring, ${bres.hazards} hazards), it knelt, shrugged off a body shot and fell to a headshot`);
+  else fail(`Warden set piece: ${JSON.stringify(bres)} ${berr.slice(0, 3).join(' | ')}`);
+  await bp.close();
+
+  // 10. Trick shots (D3): an arrow glances off a wall, and a strong headshot pins a Yakka to the wall behind it.
+  const tp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  tp.setDefaultTimeout(180000);
+  const terr = [];
+  tp.on('pageerror', (e) => terr.push(e.message));
+  await tp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await tp.goto('http://localhost:5199/?syncload&nointro');
+  await tp.waitForFunction(() => window.helarrow !== undefined);
+  const tres = await tp.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.player.iFrames = 99; g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 0);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos.clone();
+    const ground = (x, z) => g.world.heightAt(x, z);
+    const V = p.constructor;
+    // A wall along the line of fire, to glance off.
+    g.world.colliders.add({ kind: 'box', x: p.x + 6, z: p.z + 16, hx: 0.5, hz: 6, yaw: 0, y0: ground(p.x + 6, p.z + 16) - 1, y1: ground(p.x + 6, p.z + 16) + 6 });
+    let bounced = 0;
+    const prev = g.arrows.constructor.onRicochet;
+    g.arrows.constructor.onRicochet = (q, l) => { bounced++; prev(q, l); };
+    const o = new V(p.x, p.y + 1.5, p.z);
+    g.arrows.fire(o, new V(0.34, 0.02, 1).normalize().multiplyScalar(80), 0, 1, false, true);
+    step(90);
+    // A wall right behind a Yakka.
+    g.world.colliders.add({ kind: 'box', x: p.x - 10, z: p.z + 13.6, hx: 4, hz: 0.4, yaw: 0, y0: ground(p.x - 10, p.z + 13.6) - 1, y1: ground(p.x - 10, p.z + 13.6) + 6 });
+    const e = g.enemies.spawn(0, p.x - 10, p.z + 12.2, -1);
+    step(80);
+    g.enemies.stun(e.id, 9999);
+    step(2);
+    g.onFire({ origin: o.clone(), aimPoint: e.headCenter().clone(), draw: 1, perfect: true, ink: 0 });
+    step(60);
+    return { bounced, pinned: e.pinned, dead: !e.alive, pins: g.profile.get('pin'), ricochets: g.profile.get('ricochet') };
+  });
+  if (tres.bounced >= 1 && tres.pinned && tres.dead && !terr.length) ok(`trick shots: an arrow glanced off the wall, and a full-draw headshot pinned a Yakka to the wall behind it`);
+  else fail(`trick shots: ${JSON.stringify(tres)} ${terr.slice(0, 3).join(' | ')}`);
+  await tp.close();
+
+  // 11. Tales (D5): every tale's places are on dry, open ground; one tale plays from the giver to its ending.
+  const lp = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  lp.setDefaultTimeout(240000);
+  const lerr = [];
+  lp.on('pageerror', (e) => lerr.push(e.message));
+  await lp.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); localStorage.removeItem('helarrow.tales.v1'); });
+  await lp.goto('http://localhost:5199/?syncload&nointro');
+  await lp.waitForFunction(() => window.helarrow !== undefined);
+  const lres = await lp.evaluate(async () => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const { TALES } = await import('/shared/tales.ts');
+    const step = (n) => { for (let i = 0; i < n; i++) { g.player.iFrames = 99; g.player.health = g.player.maxHealth; g.update(1 / 60); g.input.endFrame(); if (g.cutscene.active) g.cutscene.abort(); if (g.choicePanel?.open) g.choicePanel.pick(0); } };
+    const bad = [];
+    for (const tale of TALES) {
+      g.startGame('campaign', tale.zone);
+      step(10);
+      const pts = [...tale.cast.map((c) => [c.name, c.at]), ...tale.steps.filter((s) => 'at' in s.goal).map((s) => [s.objective, s.goal.at])];
+      for (const [what, [x, z]] of pts) {
+        const y = g.world.groundAt(x, z, 999);
+        if (g.world.waterAt(x, z) !== null) bad.push(`${tale.id}: ${what} in water`);
+        else if (g.world.colliders.pointInside(new g.player.pos.constructor(x, y + 1, z))) bad.push(`${tale.id}: ${what} inside a wall`);
+      }
+    }
+    // Play “Two Wells” through.
+    const tale = TALES.find((t) => t.id === 'two-wells');
+    g.startGame('campaign', tale.zone);
+    step(20);
+    const go = (x, z) => { g.player.pos.set(x, g.world.groundAt(x, z, 999), z); step(3); };
+    const press = () => { g.input.pressed = (a) => a === 'interact'; step(1); g.input.pressed = g.input.constructor.prototype.pressed; step(1); };
+    const marks = g.mapMarkers().filter((m) => m.label?.includes('Davron')).length;
+    go(tale.cast[0].at[0] + 1, tale.cast[0].at[1]);
+    press(); press();
+    const started = g.tales.state('two-wells')?.step === 0;
+    go(tale.cast[1].at[0] + 1, tale.cast[1].at[1]);
+    press();
+    const g2 = tale.steps[1].goal.at;
+    go(g2[0], g2[1]);
+    step(5);
+    const a = tale.steps[2].goal.at;
+    go(a[0], a[1]);
+    step(10);
+    for (let k = 0; k < 30 && g.tales.state('two-wells').step === 2; k++) {
+      for (const e of [...g.enemies.enemies.values()]) if (e.alive) g.damageEnemy(e.id, 1e6, 9, false, new g.player.pos.constructor(0, 0, 1));
+      step(30);
+    }
+    step(700);
+    return { bad, marks, started, final: g.tales.state('two-wells'), told: g.tales.told().map((x) => x.id) };
+  });
+  if (!lres.bad.length && lres.marks >= 1 && lres.started && lres.told.includes('two-wells') && lres.final?.ending && !lerr.length) ok(`tales: every tale's places are clear; “Two Wells” played from the giver to its ending (${lres.final.ending})`);
+  else fail(`tales: ${JSON.stringify(lres)} ${lerr.slice(0, 3).join(' | ')}`);
+  await lp.close();
+
+  // 15. Long life (L1–L3): the Events screen, the New Game+ remix and Ink Unbound, and the featured photos.
+  const lpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  lpg.setDefaultTimeout(180000);
+  const llerr = [];
+  lpg.on('pageerror', (e) => llerr.push(e.message));
+  await lpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await lpg.goto('http://localhost:5199/?syncload&nointro');
+  await lpg.waitForFunction(() => window.helarrow !== undefined);
+  const llres = await lpg.evaluate(async () => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('endless', 0);
+    for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
+    // Events screen.
+    g.openEvents();
+    const events = { open: !!document.querySelector('.events-panel'), upcoming: document.querySelectorAll('.event-next li').length + document.querySelectorAll('.event-card').length };
+    g.resume();
+    step(5);
+    // New Game+ remix: some grunts come as other kinds, from nearby spots.
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const EM = g.enemies.constructor;
+    EM.ngPlus = 2;
+    const p = g.player.pos;
+    const kinds = new Set();
+    let moved = 0, spawned = 0;
+    for (let i = 0; i < 24; i++) {
+      const x = p.x + 30 + (i % 6) * 6, z = p.z + 20 + Math.floor(i / 6) * 6;
+      const e = g.enemies.spawn(0, x, z, -1);
+      kinds.add(e.kind);
+      if (Math.hypot(e.pos.x - x, e.pos.z - z) > 0.5) moved++;
+    }
+    spawned = g.enemies.enemies.size;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    // Ink Unbound: a Warden's fourth phase spills two echoes and its weak point moves.
+    const w = g.enemies.spawn(3, p.x + 20, p.z + 20, -1);
+    step(60);
+    const before = g.enemies.enemies.size;
+    w.hp = w.maxHp * 0.2;
+    step(200);
+    const phase = g.enemies.boss?.phase ?? 0;
+    const echoes = g.enemies.enemies.size - before;
+    const wp1 = g.enemies.boss?.weakPoint;
+    step(60 * 6);
+    const wp2 = g.enemies.boss?.weakPoint;
+    EM.ngPlus = 0;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    // Featured photos (no server in this test: the gallery says it is offline).
+    g.enterPhoto();
+    step(5);
+    await g.showFeatured();
+    const gallery = !!document.querySelector('.photo-gallery');
+    document.querySelector('.photo-gallery')?.remove();
+    g.exitPhoto();
+    return { events, kinds: [...kinds], moved, spawned, phase, echoes, wp1, wp2, gallery };
+  });
+  if (llres.events.open && llres.events.upcoming >= 1 && llres.kinds.length >= 2 && llres.moved >= 4 && llres.spawned > 24 && llres.phase === 4 && llres.echoes >= 2 && llres.wp1 !== llres.wp2 && llres.gallery && !llerr.length) ok(`long life: the Events screen lists ${llres.events.upcoming} events; NG+2 remixed the horde (kinds ${llres.kinds.join('/')}, ${llres.moved} moved, ${llres.spawned - 24} escorts); a Warden reached phase IV with ${llres.echoes} echoes and its weak point moved (${llres.wp1} → ${llres.wp2}); the featured gallery opens`);
+  else fail(`long life: ${JSON.stringify(llres)} ${llerr.slice(0, 3).join(' | ')}`);
+  await lpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

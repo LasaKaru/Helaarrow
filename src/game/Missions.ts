@@ -39,6 +39,8 @@ export interface MissionHost {
   festival: Festivals;
   /** The current season (festivals keep to theirs). */
   season?(): number;
+  /** A live event on real-world dates is running this festival (it plays whatever the season, L1). */
+  eventFestival?(kind: string): boolean;
   /** Are Yakshas within `r` of a point (escorts cower)? */
   threatNear?(pos: THREE.Vector3, r: number): boolean;
 }
@@ -70,6 +72,7 @@ interface Npc {
   greeted: boolean;
 }
 
+const LOOK = new THREE.Vector3();
 const ringGeo = new THREE.TorusGeometry(4, 0.35, 8, 32);
 const relicGeo = new THREE.OctahedronGeometry(0.45, 0);
 const clueGeo = new THREE.TorusKnotGeometry(0.28, 0.08, 40, 6);
@@ -221,7 +224,7 @@ export class Missions {
     if (!near) return null;
     const run = this.runs.get(near.def.mission)!;
     const due = isFestival(run.def.type) ? FESTIVAL_SEASON[run.def.type] : undefined;
-    const outOfSeason = run.status === 'available' && due !== undefined && this.host.season !== undefined && this.host.season() !== due;
+    const outOfSeason = run.status === 'available' && due !== undefined && this.host.season !== undefined && this.host.season() !== due && !this.host.eventFestival?.(run.def.type);
     if (this.talkingTo === near) {
       if (outOfSeason) {
         if (pressed) { this.talkingTo = null; this.host.dialog(null); }
@@ -590,6 +593,8 @@ export class Missions {
       if (!visible) continue;
       n.anim.dt = dt;
       n.anim.lookYaw = 0;
+      // Villagers watch the player come up to them (P1).
+      n.anim.lookAt = d < 9 ? LOOK.set(p.pos.x, p.pos.y + 1.5, p.pos.z) : null;
       n.model.update(n.anim, new THREE.Vector3(0, 0, 1), false);
     }
     const run = this.active;

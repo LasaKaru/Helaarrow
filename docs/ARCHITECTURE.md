@@ -25,7 +25,20 @@ shared/                 Pure data + logic, shared by client, server and tests
   savesync.ts           Steam Cloud sync decisions (G29): local/cloud/same/conflict from the last agreed stamp
   onboarding.ts         The first hour (G28): which story chapter opens events, patrols, hunting, taming and disasters; field-guide cards
   balance.ts            Repeat rules (G26): repeatPay() decays with clears per day (RepeatLog); arena kills at REPEAT.arenaKill
-  voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (cutscenes + bark takes), manifests, coverage
+  voicescript.ts        Voice acting (G27): voiceId(speaker, text), voiceScript() (intro, cutscenes, missions, recaps, duels, barks), manifests, coverage
+  casting.ts            Neural voice casting (V1): castFor(speaker) → Kokoro voice/blend, speed, pitch; the narrator
+  squad.ts              Squad tactics (D1): family doctrines, flank slots, leading aim, retreat, cover
+  setpiece.ts           Warden set pieces (D2): weak points per phase, arena turns, the finishing blow
+  trickshots.ts         Trick shots (D3): ricochet, pin, split, long/wind shots, skewer, Focus, tiers
+  consequences.ts       What choices do to the world (D4): city fortunes, the lost, Red Quill patrols, survivors
+  endings.ts            Five endings and afterwords (D4), as a Scribe-narrated cutscene
+  tales.ts              Hand-written tales in the secret cities (D5): cast, steps, twists, choices
+  soundscape.ts         Soundscape rules (A1): each land's ambience, ground surfaces, footstep recipes, ambience mix, muffle
+  narration.ts          The title intro's narration lines and the tagline (V1)
+  crashdash.ts          Crash dashboard (Q1): CrashBook aggregate (builds, GPUs, days, signatures), crash-free rate, renderDashboard HTML, QA reports
+  liveEvents.ts         Live events (L1): twelve real-calendar festivals (lunar dates from the moon), challenges, community goals, rewards
+  remix.ts              New Game+ remix (L2): seeded spawn remix and escorts, phase counts, Ink Unbound, the Scribe's Test modifiers
+  photoshare.ts         Weekly featured photos (L3): submission checks, one per player per week, featured list, pruning
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
@@ -127,7 +140,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   restoration.ts        City restoration projects, perks and coffer income
   harbour.ts            Galle harbour raid: waves, boat health, cannon arc helpers
   villains.ts           Red Quill lieutenants' looks and weapons, boss phases, guard looks
-  voices.ts             Speaker → voice profile for cutscene lines, line timing
+  voices.ts             Speaker → voice profile and sex (speakerGender) for cutscene lines, line timing
   hints.ts              Field-guide hint definitions (one-time stealth tips)
   maps.ts               Map editor props, HLM1 map codes
   twitch.ts             IRC parsing, chat polls and stream effects
@@ -146,12 +159,17 @@ server/
   leaderboard.ts        /api/leaderboard, /api/score
   clans.ts              /api/clan (create, join, leave, points), /api/clans (weekly top), saved to data/clans.json
   maps.ts               Workshop: /api/maps
-  telemetry.ts          /api/telemetry sink + summary
+  telemetry.ts          /api/telemetry sink + summary; /admin/crashes and /api/telemetry/dashboard (Q1)
+  community.ts          Live-event community goals (L1): /api/community, per-install daily cap, data/community.json
+  photos.ts             Weekly featured photos (L3): /api/photos, /api/photos/featured, /admin/photos moderation
 
 desktop/                Electron shell (main/preload), embedded server, optional Steamworks
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+scripts/crash-dashboard.mjs Offline crash + QA dashboard from telemetry files and nightly reports (Q1): npm run dashboard
+tests/browser/leak.mjs      Memory-leak run (Q2): repeated play cycles, heap/GPU/scene/DOM growth per cycle: npm run test:leak
+desktop/screenshots.cjs     Photo mode pictures (L3): PNG to Pictures/HELARROW, Steam screenshot library through koffi
 desktop/updater.cjs         Auto-updater (I2): electron-updater over GitHub Releases, off in dev, under Steam and in
                             portable/unpacked builds; status to the page over IPC (updates:*), install on restart
 shared/changelog.ts         What's new notes per version, compareVersions, newSince (I2)
@@ -394,6 +412,7 @@ src/
     Territory.ts        Yaksha territory (G14): border crossings, warbands in Yaksha land, the counterattack waves and losing a camp (Outposts.lose), the price multiplier the shop applies
     Rebuilding.ts       Village rebuilding (G15): construction sites and finished buildings with colliders, workers in a Figures batch, daily perks, the watchtower lookout markers, the feast
     Ascension.ts        Ascension (G16): the city stele and its panel, the level per save slot; Game.applyAscension feeds EnemyManager.asc, player stats, healing, rewards, territory and the downed penalty
+    LiveEvents.ts       Live events in the game (L1): running events, challenge progress from the challenge counters, seals, community sync
     Vault.ts            Daily Ink Vaults (G17): the portal, the sky chamber (floor and wall-ring colliders added only during a run), waves, champion, chest, falling out; its curse joins Game.activeCurses
     BossRaid.ts         Co-op boss raids (F41) at each zone's gong; the week's featured raid applies its affixes (warded shield, enrage, regrowth, thralls, swift and masked adds) and pays sigils (G18)
     Trading.ts          Player trading (G19): invites, the trade window, trade events addressed to one peer, the swap when both locks match
@@ -434,6 +453,8 @@ src/
     Leaderboard.ts      Leaderboard API client
     Twitch.ts           Anonymous Twitch IRC (justinfan) over WebSocket
   audio/
+    (game) Tales.ts     Runs the tales (D5): tellers, steps, finds, ambushes, the closing choice
+    Soundscape.ts       Land ambience (A1): birds, insects, frogs, water, surf, paper, drips; flight wind, swimming, splashes
     VoiceClips.ts       Recorded voice takes (G27): per-language manifests, Web Audio playback, loudness for lip sync
     Audio.ts            Procedural SFX, weather beds, city ambience and bells, pet calls,
                         crowd murmur and cheering, market calls, laughter, gongs, fireworks (G6–G7),

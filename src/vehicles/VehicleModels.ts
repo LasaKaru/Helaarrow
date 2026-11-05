@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toonUnique, flat } from '../render/Materials';
+import { flat, toonUniqueClean } from '../render/Materials';
 import { HorseModel } from '../characters/HorseModel';
 import { ElephantModel } from '../characters/ElephantModel';
 
@@ -146,11 +146,11 @@ function wheel(parent: THREE.Object3D, r: number, width: number, tyre: THREE.Mat
  */
 export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
   const spec = SPECS[kind];
-  const paint = toonUnique(color ?? spec.color);
-  const dark = toonUnique(0x1a1a1e);
-  const chrome = toonUnique(0xcfd2d6);
-  const seatMat = toonUnique(0x7a1f2a);
-  const yellow = toonUnique(0xf2c22e);
+  const paint = toonUniqueClean(color ?? spec.color);
+  const dark = toonUniqueClean(0x1a1a1e);
+  const chrome = toonUniqueClean(0xcfd2d6);
+  const seatMat = toonUniqueClean(0x7a1f2a);
+  const yellow = toonUniqueClean(0xf2c22e);
   const glass = new THREE.MeshBasicMaterial({ color: 0xbfd8e0, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -164,11 +164,11 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
   if (kind === 'monara') {
     // The Dandu Monara: King Ravana's peacock chariot. A peacock-blue body with a gilded throne on its back,
     // two great wings that beat, and a fan of eyed tail feathers that folds back in flight and opens on the ground.
-    const gold = toonUnique(0xe2b23a);
-    const green = toonUnique(0x1f7a5a);
-    const eye = toonUnique(0x16285a);
-    const bronze = toonUnique(0x9a6a2a);
-    const red = toonUnique(0xa8222a);
+    const gold = toonUniqueClean(0xe2b23a);
+    const green = toonUniqueClean(0x1f7a5a);
+    const eye = toonUniqueClean(0x16285a);
+    const bronze = toonUniqueClean(0x9a6a2a);
+    const red = toonUniqueClean(0xa8222a);
     extra.push(gold, green, eye, bronze, red);
     add(body, new THREE.SphereGeometry(1, 18, 12), paint, 0, 1.45, 0.1, 0.95, 0.8, 1.55);
     add(body, new THREE.SphereGeometry(1, 14, 10), green, 0, 1.35, -0.9, 0.75, 0.55, 0.8);
@@ -233,7 +233,7 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
     }
   } else if (kind === 'sloop') {
     // Planked hull with a pointed bow, deck, mast and lateen sail, a tiller and a bow ink cannon.
-    const wood = toonUnique(0x6a4428);
+    const wood = toonUniqueClean(0x6a4428);
     const hull = new THREE.Shape();
     hull.moveTo(0, 2.6);
     hull.quadraticCurveTo(1.15, 1.2, 1.05, -1.6);
@@ -245,7 +245,7 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
     hg.rotateX(Math.PI / 2);
     add(body, hg, wood, 0, 0.85, 0);
     add(body, BOX, paint, 0, 0.68, -0.1, 1.95, 0.12, 3.6);
-    add(body, BOX, toonUnique(0xc8a87a), 0, 0.86, -0.1, 1.8, 0.04, 3.9);
+    add(body, BOX, toonUniqueClean(0xc8a87a), 0, 0.86, -0.1, 1.8, 0.04, 3.9);
     const mast = add(body, new THREE.CylinderGeometry(0.06, 0.08, 4.6, 8), wood, 0, 3.1, 0.5);
     mast.name = 'mast';
     const sailShape = new THREE.Shape();
@@ -253,7 +253,7 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
     sailShape.lineTo(0, 3.6);
     sailShape.lineTo(-2.4, 0.2);
     sailShape.lineTo(0, 0);
-    const sail = add(body, new THREE.ShapeGeometry(sailShape), toonUnique(0xf2ead8, { side: THREE.DoubleSide }), 0, 1.3, 0.5);
+    const sail = add(body, new THREE.ShapeGeometry(sailShape), toonUniqueClean(0xf2ead8, { side: THREE.DoubleSide }), 0, 1.3, 0.5);
     sail.rotation.y = Math.PI / 2;
     sail.name = 'sail';
     add(body, BOX, wood, 0, 1.3, -0.4, 0.05, 0.05, 2.0);
@@ -291,10 +291,10 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
     body.add(cab);
     add(cab, BOX, paint, 0, 1.45, -1.55, 1.45, 1.3, 1.7);
     add(cab, BOX, dark, 0, 2.15, -1.55, 1.55, 0.1, 1.85);
-    add(cab, BOX, toonUnique(0xc8a040), 0, 2.24, -1.55, 0.5, 0.08, 0.5);
+    add(cab, BOX, toonUniqueClean(0xc8a040), 0, 2.24, -1.55, 0.5, 0.08, 0.5);
     for (const sx of [0.73, -0.73]) {
       add(cab, BOX, glass, sx, 1.65, -1.55, 0.02, 0.5, 0.75);
-      add(cab, BOX, toonUnique(0xc8a040), sx, 1.25, -1.55, 0.03, 0.05, 1.6);
+      add(cab, BOX, toonUniqueClean(0xc8a040), sx, 1.25, -1.55, 0.03, 0.05, 1.6);
       // Carriage lamps.
       add(cab, new THREE.BoxGeometry(0.12, 0.2, 0.12), flat(0xffe08a), sx * 1.05, 1.95, -0.72);
     }
@@ -307,7 +307,7 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
       const g = new THREE.Group();
       g.position.set(p[0], spec.wheelRadius, p[2]);
       body.add(g);
-      wheels.push(wheel(g, spec.wheelRadius, 0.1, toonUnique(0x2a1a10), toonUnique(0xc8a040)));
+      wheels.push(wheel(g, spec.wheelRadius, 0.1, toonUniqueClean(0x2a1a10), toonUniqueClean(0xc8a040)));
       if (i < 2) steer.push(g);
     }
   } else if (kind === 'bike') {
@@ -343,26 +343,26 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
     hull.rotateX(Math.PI / 2);
     hull.rotateZ(Math.PI);
     add(body, hull, paint, 0, 0.42, 0);
-    for (const sx of [1, -1]) add(body, BOX, toonUnique(0x5a3a22), sx * 0.4, 0.55, 0, 0.06, 0.25, 4.0);
+    for (const sx of [1, -1]) add(body, BOX, toonUniqueClean(0x5a3a22), sx * 0.4, 0.55, 0, 0.06, 0.25, 4.0);
     for (const z of [1.1, -1.1]) {
       const boom = new THREE.CylinderGeometry(0.04, 0.04, 1.8, 6);
       boom.rotateZ(Math.PI / 2);
-      add(body, boom, toonUnique(0x8a6a4a), 0.85, 0.65, z);
+      add(body, boom, toonUniqueClean(0x8a6a4a), 0.85, 0.65, z);
     }
     const float = new THREE.CylinderGeometry(0.13, 0.13, 3, 8);
     float.rotateX(Math.PI / 2);
-    add(body, float, toonUnique(0x6a4a2a), 1.6, 0.28, 0);
-    add(body, BOX, toonUnique(0x8a6a4a), 0, 0.95, 0.4, 0.05, 1.3, 0.05).rotation.z = 0.5;
+    add(body, float, toonUniqueClean(0x6a4a2a), 1.6, 0.28, 0);
+    add(body, BOX, toonUniqueClean(0x8a6a4a), 0, 0.95, 0.4, 0.05, 1.3, 0.05).rotation.z = 0.5;
   } else if (kind === 'sampan') {
     // Flat-bottomed river boat: planked hull with a raised bow, a woven-mat canopy amidships and a sculling oar at the stern.
-    const wood = toonUnique(0x8a6a48);
+    const wood = toonUniqueClean(0x8a6a48);
     add(body, BOX, paint, 0, 0.32, -0.2, 1.5, 0.4, 4.2);
     add(body, BOX, paint, 0, 0.42, 2.15, 1.1, 0.4, 0.6).rotation.x = -0.35;
     for (const sx of [1, -1]) add(body, BOX, wood, sx * 0.76, 0.58, -0.1, 0.08, 0.2, 4.4);
     add(body, BOX, wood, 0, 0.53, -0.2, 1.4, 0.04, 3.9);
     const mat = new THREE.CylinderGeometry(0.85, 0.85, 1.8, 14, 1, true, -Math.PI / 2, Math.PI);
     mat.rotateX(Math.PI / 2);
-    const canopy = add(body, mat, toonUnique(0xb8a070), 0, 0.6, 0.2);
+    const canopy = add(body, mat, toonUniqueClean(0xb8a070), 0, 0.6, 0.2);
     (canopy.material as THREE.MeshToonMaterial).side = THREE.DoubleSide;
     for (const z of [-0.65, 0.2, 1.05]) add(body, new THREE.TorusGeometry(0.86, 0.03, 4, 12, Math.PI), wood, 0, 0.6, z);
     const oar = add(body, BOX, wood, 0.1, 0.8, -2.6, 0.06, 0.06, 2.6);
@@ -373,7 +373,7 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
     add(body, new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2a85a }), 0, 0.62, 1.9, 1, 1.3, 1);
   } else if (kind === 'balloon') {
     // Striped envelope, ropes, wicker basket and a burner that flares.
-    const stripes = [paint, yellow, toonUnique(0x1e3bd6), yellow];
+    const stripes = [paint, yellow, toonUniqueClean(0x1e3bd6), yellow];
     const prof = [[0.2, 0], [1.2, 0.6], [3.4, 2.6], [4.2, 4.6], [4.0, 6.2], [3.0, 7.6], [1.4, 8.4], [0, 8.6]].map(([r, y]) => new THREE.Vector2(r, y));
     const gores = 12;
     for (let i = 0; i < gores; i++) {
@@ -381,8 +381,8 @@ export function buildVehicle(kind: VehicleKind, color?: number): VehicleRig {
       const m = add(body, g, stripes[i % stripes.length], 0, 3.2, 0);
       (m.material as THREE.MeshToonMaterial).side = THREE.DoubleSide;
     }
-    add(body, BOX, toonUnique(0x8a6a3a), 0, 0.45, 0, 1.4, 0.9, 1.4);
-    add(body, BOX, toonUnique(0x6a4a2a), 0, 0.92, 0, 1.5, 0.08, 1.5);
+    add(body, BOX, toonUniqueClean(0x8a6a3a), 0, 0.45, 0, 1.4, 0.9, 1.4);
+    add(body, BOX, toonUniqueClean(0x6a4a2a), 0, 0.92, 0, 1.5, 0.08, 1.5);
     for (const [x, z] of [[0.65, 0.65], [-0.65, 0.65], [0.65, -0.65], [-0.65, -0.65]]) {
       const rope = new THREE.CylinderGeometry(0.015, 0.015, 2.5, 4);
       const r = add(body, rope, dark, x * 0.9, 2.15, z * 0.9);

@@ -34,7 +34,7 @@ export interface LightFx {
 
 export const LIGHT_FX: Record<Quality, LightFx> = {
   low: { shafts: 0, shaftSamples: 0, ao: 0, aoSamples: 0, reflect: 0.35, reflectSteps: 0, dof: false },
-  medium: { shafts: 0.55, shaftSamples: 12, ao: 0, aoSamples: 0, reflect: 0.75, reflectSteps: 10, dof: true },
+  medium: { shafts: 0.55, shaftSamples: 12, ao: 0.35, aoSamples: 6, reflect: 0.75, reflectSteps: 10, dof: true },
   high: { shafts: 0.75, shaftSamples: 18, ao: 0.5, aoSamples: 8, reflect: 0.85, reflectSteps: 14, dof: true },
   ultra: { shafts: 0.9, shaftSamples: 24, ao: 0.65, aoSamples: 12, reflect: 1, reflectSteps: 20, dof: true },
 };

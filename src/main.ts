@@ -17,6 +17,7 @@ import { restoreMirror, startMirror } from './platform/StorageMirror';
 import { fontsFor } from './ui/fonts';
 import { detectGpu } from './render/detectGpu';
 import { gpuProfile, type GpuInfo } from '../shared/gpuTier';
+import { loadClips } from './characters/Clips';
 
 function webgl2Available(): boolean {
   try {
@@ -78,7 +79,11 @@ async function boot(): Promise<void> {
   telemetry.errors = settings.shareErrors;
   telemetry.analytics = settings.shareAnalytics;
   telemetry.install();
+  // The last session crashed (Q1): say where, for the crash dashboard (sent only with analytics opted in).
+  if (guard.choice !== 'normal' && guard.previous) telemetry.track('crash', { phase: guard.previous.phase || '?', build: guard.previous.build || BUILD, safe: guard.previous.safe, auto: guard.choice === 'auto-safe' });
   // Only the chosen language's text is downloaded, before the first menu is built.
+  // Authored animation clips (P1) load alongside; bodies animate procedurally until they arrive.
+  void loadClips();
   await Promise.all([loadLanguage(settings.language), fontsFor(settings.language)]);
   setLanguage(settings.language);
   // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.

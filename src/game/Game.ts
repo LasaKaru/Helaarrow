@@ -11,7 +11,7 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, PLAY_RADIUS, ROADS, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
+import { CITIES, PLAY_RADIUS, ROAD_HALF_WIDTH, ROADS, roadDistance, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
 import { SafeTrail, StuckWatch, spiral } from '../../shared/stuck';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
@@ -51,7 +51,8 @@ import { PropCull } from '../render/PropCull';
 import { LOD } from '../render/Lod';
 import { saveSettings, holdSettings, DEFAULT_SETTINGS, QUALITY_PRESETS, SEASON_SETTINGS, type Settings } from './Settings';
 import { DYN_SCALE_FLOOR, LagWatch, internalScale, nextLighter, stepsToFix } from '../../shared/lagguard';
-import { setLanguage, language, t, LANGUAGES, onLanguageLoaded } from '../i18n';
+import { setLanguage, language, t, LANGUAGES, onLanguageLoaded, translateTree } from '../i18n';
+import { h } from '../ui/dom';
 import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { CrashGuard } from '../platform/CrashGuard';
@@ -107,9 +108,18 @@ import { NOTORIETY } from '../../shared/notoriety';
 import { Voice } from '../audio/Voice';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
 import { lineSeconds, speakerVoice } from '../../shared/voices';
+import { NARRATOR } from '../../shared/casting';
+import { surfaceAt } from '../../shared/soundscape';
+import { fortune, worldState, type CityFate } from '../../shared/consequences';
+import { endingFor, endingScene } from '../../shared/endings';
+import { Tales } from './Tales';
+import { TRICKS, LONG_SHOT, PIN_REACH, SPLIT_FAN, STRONG_DRAW, TIER_NAMES, WIND_SHOT, focusMul, tierCrossed, trickById, type Trick } from '../../shared/trickshots';
+import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
 import type { Yaksha } from '../ai/Yaksha';
+import { hitFeel, rumbleSchedule, type RumblePattern } from '../../shared/feel';
+import { NEUTRAL, gradeFor, mixGrade, valleyStrength, valleyTop, type Grade } from '../../shared/grade';
 import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swing, type WeaponDef, type WeaponId } from '../../shared/weapons';
 import { MAX_EVENT_DMG } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from './context';
@@ -124,6 +134,11 @@ import { buildSkillsPanel } from '../ui/SkillsPanel';
 import { XP } from '../../shared/skills';
 import { rollMaterials } from '../../shared/crafting';
 import { Challenges } from './Challenges';
+import { LiveEvents } from './LiveEvents';
+import { fetchFeatured, submitPhoto } from '../net/Photos';
+import { newInstallId } from '../../shared/telemetry';
+import { SCRIBES_TEST, SCRIBE_SEAL } from '../../shared/remix';
+import { buildEventsPanel } from '../ui/EventsPanel';
 import { Profile } from './Profile';
 import { buildCodexPanel } from '../ui/CodexPanel';
 import { placeId } from '../../shared/codex';
@@ -137,7 +152,8 @@ import { StreamMode } from './StreamMode';
 import { native, type SteamJoin } from '../platform/Native';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
-import { GROUND_DETAIL } from '../../shared/ground';
+import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
+import { weathering } from '../render/Materials';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -281,6 +297,12 @@ export class Game implements GameContext {
   private caveName: string | null = null;
   readonly progression = new Progression();
   readonly challenges = new Challenges();
+  /** Live events on real-world dates (L1). */
+  readonly liveEvents = new LiveEvents({
+    toast: (text) => this.hud?.toast(text),
+    banner: (title, sub) => { this.hud?.showBanner(title, sub, 4); this.audio?.victory(); },
+    reward: (shards) => this.inventory?.addShards(shards),
+  });
   readonly profile = new Profile();
   /** Weapon and ink mastery bonuses (F25), and the weapon or ink that last struck each Yaksha. */
   mastery = masteryEffects(this.profile.mastery);
@@ -453,6 +475,8 @@ export class Game implements GameContext {
   tower!: Tower;
   rival!: Rival;
   sides!: SideStories;
+  /** Hand-written side stories in the secret cities (D5). */
+  tales!: Tales;
   lore!: LorePages;
   home!: Home;
   economy!: Economy;
@@ -607,6 +631,7 @@ export class Game implements GameContext {
       this.profile.discover(`mask-${MASKS[e.mask].key}`);
     };
     this.enemies.onBossPhase = (phase, b) => this.onBossPhase(phase, b.pos);
+    this.enemies.onBossEvent = (kind, b) => this.onBossMoment(kind, b.pos);
     this.arrows = new Arrows(() => this.world.colliders, {
       raycastEnemies: (a, b, ig) => {
         const e = this.enemies.raycast(a, b, ig);
@@ -615,6 +640,11 @@ export class Game implements GameContext {
       },
     }, (i) => this.onImpact(i));
     this.scene.add(this.arrows.group);
+    Arrows.onRicochet = (p, local) => {
+      this.effects.shardBurst(p, 8, 4, 0xd8d0c0);
+      this.audio.ricochet();
+      if (local) this.effects.ring(p, 0.5, 0xf2c22e, 0.2);
+    };
     this.thrown = new Thrown({
       groundAt: (x, z) => this.world.heightAt(x, z),
       enemies: () => this.enemies.enemies.values(),
@@ -639,12 +669,13 @@ export class Game implements GameContext {
       onDowned: () => {
         if (this.storyOn && this.remotes.size === 0) this.levels.onBanished(this.story.chapter);
         this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last checkpoint…');
-        // Ascension 10: falling with no one to revive you costs a tenth of your shards.
-        const loss = this.ascension?.mods().downedLoss ?? 0;
+        // Ascension 10 (No Second Draft) and the Scribe's Test: falling with no one to revive you costs a tenth of your shards.
+        const ascLoss = this.ascension?.mods().downedLoss ?? 0;
+        const loss = Math.max(ascLoss, this.scribe ? SCRIBES_TEST.downedLoss : 0);
         if (loss > 0 && this.remotes.size === 0 && this.inventory.shards > 0) {
           const n = Math.ceil(this.inventory.shards * loss);
           this.inventory.addShards(-n);
-          this.hud.toast(`The Scribe’s Test: −${n} ◆`);
+          this.hud.toast(`${this.scribe ? 'The Scribe’s Test' : 'No Second Draft'}: −${n} ◆`);
         }
       },
       onMessage: (t) => this.hud.toast(t),
@@ -697,6 +728,7 @@ export class Game implements GameContext {
     this.missions = new Missions({
       timerScale: () => this.settings.timerLeniency,
       season: () => game.season,
+      eventFestival: (kind) => game.liveEvents?.festivalOn(kind) ?? false,
       get festival() { return game.festivals; },
       threatNear: (pos, r) => [...game.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
       get ctx() { return game; },
@@ -779,10 +811,14 @@ export class Game implements GameContext {
     this.cutscene = new CutscenePlayer(this.overlay, this.cam.camera, () => this.player.pos);
     // Cutscene dialogue is spoken in the player's language, and the speaker's mouth moves.
     this.cutscene.onLine = (speaker, text) => {
-      const tag = LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
-      const dur = this.voice.line(t(text), speakerVoice(speaker), tag, speaker, text);
+      const dur = this.voice.line(t(text), speakerVoice(speaker), this.voiceTag(), speaker, text);
       if (!this.cutscene.lip(speaker, dur)) this.lipSync(speaker, dur);
+      // A recorded take (V1): the score dips under it and the shot waits for it to finish.
+      if (!this.voice.recorded) return;
+      this.audio.duckMusic(dur);
+      return dur;
     };
+    this.cutscene.onPlay = (sc) => this.voice.prefetch(sc.shots.flatMap((s) => s.lines ?? []), this.voiceTag());
     this.cutscene.onStop = () => this.voice.stop();
     // The cutscene stage (J1): stand-ins for the hero and NPCs, sound cues, slow motion and a camera that stays out of walls.
     this.cutscene.attach({
@@ -1153,6 +1189,10 @@ export class Game implements GameContext {
     this.contracts = new Contracts({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
+      taunt: (name, line) => {
+        const secs = self.voice.take(name, line, self.voiceTag());
+        if (secs !== null) self.audio.duckMusic(secs);
+      },
       villain: (name, title, line, e) => {
         if (!self.net && self.cineOk(false) && e.pos.distanceTo(self.player.pos) < 120) self.playScene(villainScene(self.zone.id, name, title, line, [e.pos.x, e.pos.z], [self.player.pos.x, self.player.pos.z], e.id));
       },
@@ -1596,7 +1636,7 @@ export class Game implements GameContext {
     });
     // Prices follow the market (F37), how this land regards you (F40) and who holds the ground you stand on (G14).
     this.inventory.sellPriceOf = (id) => Math.max(1, Math.round(self.economy.sellPrice(id) * self.reputation.tier().sell / self.territory.priceMul()));
-    this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy * self.territory.priceMul()));
+    this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy * self.territory.priceMul() * fortune(self.cityFate()?.prosper ?? 0).prices));
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
       timerScale: () => self.settings.timerLeniency,
@@ -1814,6 +1854,43 @@ export class Game implements GameContext {
         if (item) self.inventory.add(item, 1);
       },
     });
+    this.tales = new Tales({
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      allowed: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.net && !self.tutorial.active,
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      toast: (text) => self.hud.toast(text),
+      reward: (shards, item) => {
+        if (shards) self.inventory.addShards(shards);
+        if (item) self.inventory.add(item, 1);
+        self.gainXp(XP.chapter);
+        self.audio.victory('achievement');
+      },
+      spawn: (x, z, count, brute) => {
+        const ids: number[] = [];
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2, r = 3 + (i % 2) * 3;
+          const kind = brute && i === 0 ? EnemyKind.Brute : i % 3 === 2 ? EnemyKind.Thrower : EnemyKind.Grunt;
+          ids.push(self.enemies.spawn(kind, x + Math.sin(a) * r, z + Math.cos(a) * r, -1).id);
+        }
+        return ids;
+      },
+      alive: (id) => !!self.enemies.enemies.get(id)?.alive,
+      choose: (c, pick) => {
+        self.input.exitPointerLock();
+        self.choicePanel.show(c, (o) => {
+          pick(o as Parameters<typeof pick>[0]);
+          if (self.state === 'playing') self.input.requestPointerLock();
+        });
+      },
+      t: (text) => t(text),
+    });
+    this.scene.add(this.tales.group);
+    this.tales.load(this.zone.id);
     this.tactics = new Tactics({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -1841,6 +1918,7 @@ export class Game implements GameContext {
       playerPos: () => self.player.pos,
       city: () => self.world.city,
       cityFound: () => self.cityFound,
+      patrolCut: () => (self.storyOn && self.story ? worldState(self.story.progress.choices ?? {}).patrolCut : [0, 0]),
       shards: () => self.inventory.shards,
       spend: (n) => {
         if (self.inventory.shards < n) return false;
@@ -2012,6 +2090,8 @@ export class Game implements GameContext {
       },
       capture: (wm) => game.capturePhoto(wm),
       trailer: () => game.enterTrailer(),
+      submitBest: () => void game.submitBestPhoto(),
+      featured: () => void game.showFeatured(),
       click: () => game.audio.ui(),
       exit: () => game.exitPhoto(),
     });
@@ -2119,6 +2199,7 @@ export class Game implements GameContext {
       journal: () => this.openJournal(),
       skills: () => this.openSkills(),
       challenges: () => this.openChallenges(),
+      events: () => this.openEvents(),
       codex: () => this.openCodex(),
       editor: () => this.openEditor(),
       quitApp: native() ? () => void native()!.quit() : null,
@@ -2168,7 +2249,7 @@ export class Game implements GameContext {
         }
         return ok;
       },
-      newGamePlus: (slot) => this.newGamePlus(slot),
+      newGamePlus: (slot, scribe) => this.newGamePlus(slot, scribe),
       newGame: (slot, zone) => this.newGame(slot, zone),
       loadSlot: (slot) => this.loadSlot(slot),
       deleteSlot: (slot) => {
@@ -2269,6 +2350,11 @@ export class Game implements GameContext {
     void bridge.status().then(apply, () => {});
   }
 
+  /** The player's language as a BCP 47 tag, for voices. */
+  private voiceTag(): string {
+    return LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
+  }
+
   /** Play the cinematic intro (first visit, or "Watch intro" on the title screen). */
   playIntro(): void {
     if (this.state !== 'title' || this.intro) return;
@@ -2288,6 +2374,15 @@ export class Game implements GameContext {
       flash: (a) => { game.flash = Math.max(game.flash, a); },
       slamSound: () => game.audio.titleSlam(),
       music: (level) => { game.introMusic = level; },
+      narrate: (text) => {
+        // The Scribe tells the intro (V1): only a recorded take, never the robotic synthesiser.
+        const secs = game.voice.take(NARRATOR, text, game.voiceTag());
+        if (secs === null) return 0;
+        game.audio.duckMusic(secs);
+        return secs;
+      },
+      prefetch: (lines) => game.voice.prefetch(lines.map((text) => ({ speaker: NARRATOR, text })), game.voiceTag()),
+      hush: () => game.voice.stop(),
       done: () => {
         game.intro = null;
         game.titleFade = 1;
@@ -2341,7 +2436,7 @@ export class Game implements GameContext {
   }
 
   /** New Game+ (F21): the story again from the start, keeping gear, shards and look; tougher Yakshas, richer rewards. */
-  private newGamePlus(slot: number): void {
+  private newGamePlus(slot: number, scribe = false): void {
     const data = readSlot(slot);
     if (!data) return;
     this.slotZones = {};
@@ -2352,6 +2447,7 @@ export class Game implements GameContext {
     this.inventory.fromJSON(data.inventory);
     this.story.load(NEW_STORY);
     this.setNgPlus((data.ngPlus ?? 0) + 1);
+    this.setScribe(scribe);
     this.settings.look = data.look;
     this.settings.hero = data.hero;
     if (data.loadout.length) this.settings.loadout = data.loadout;
@@ -2359,12 +2455,26 @@ export class Game implements GameContext {
     this.applySettings();
     this.startGame('campaign', ZoneId.Meadows, false, slot, () => {
       this.saveNow(true);
-      this.hud.showBanner(`NEW GAME+ ${this.ngPlus}`, 'The Yakshas have grown stronger — and so have their rewards', 5);
+      this.hud.showBanner(this.scribe ? `NEW GAME+ ${this.ngPlus} · THE SCRIBE’S TEST` : `NEW GAME+ ${this.ngPlus}`, this.scribe ? 'Every line you write must be your best' : 'The Yakshas come remixed and stronger, and the Wardens hold a fourth phase', 5);
     });
   }
 
   /** New Game+ cycle of the slot being played (0 = first playthrough). */
   ngPlus = 0;
+  /** This cycle is played under the Scribe's Test (L2). */
+  scribe = false;
+  private setScribe(on: boolean): void {
+    this.scribe = on && this.ngPlus > 0;
+    EnemyManager.scribe = this.scribe;
+    if (this.player) {
+      this.player.perfectScale = this.scribe ? SCRIBES_TEST.perfectWindow : 1;
+      this.player.regen = !this.scribe;
+    }
+  }
+  /** Rewards under the Scribe's Test (in the campaign only). */
+  private scribeReward(): number {
+    return this.scribe && this.siege.mode === 'campaign' ? SCRIBES_TEST.reward : 1;
+  }
   private setNgPlus(n: number): void {
     this.ngPlus = n;
     EnemyManager.ngPlus = n;
@@ -2382,6 +2492,7 @@ export class Game implements GameContext {
     const data = readSlot(slot);
     if (!data) return;
     this.setNgPlus(data.ngPlus ?? 0);
+    this.setScribe(data.scribe ?? false);
     this.slotZones = data.zones;
     this.slotCreated = data.created;
     this.playTime = data.playTime;
@@ -2436,7 +2547,7 @@ export class Game implements GameContext {
       v: 1, slot: this.slot, created: this.slotCreated || Date.now(), updated: Date.now(), playTime: this.playTime,
       zone: this.zone.id, pos: [p.pos.x, p.yaw, p.pos.z], kills: p.kills, ult: this.ultCharge,
       look: this.settings.look, hero: this.settings.hero, loadout: this.settings.loadout as SaveData['loadout'],
-      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress, ngPlus: this.ngPlus, levels: this.levels.toJSON(),
+      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress, ngPlus: this.ngPlus, scribe: this.scribe, levels: this.levels.toJSON(),
     });
     this.saveT = 60;
     if (ok) {
@@ -2492,7 +2603,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
-    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage : 1) * this.settings.damageScale, from, this.cam.yaw);
+    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage * (this.scribe ? SCRIBES_TEST.enemyDamage : 1) : 1) * this.settings.damageScale, from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
 
@@ -2843,7 +2954,10 @@ export class Game implements GameContext {
     this.tutorial.stop();
     this.slot = mode === 'campaign' ? slot : null;
     // New Game+ toughness only applies to the slot's campaign.
-    if (this.slot === null) this.ngPlus = 0;
+    if (this.slot === null) {
+      this.ngPlus = 0;
+      this.setScribe(false);
+    }
     EnemyManager.ngPlus = this.ngPlus;
     this.colossus.reset();
     this.colossusT = -1;
@@ -3311,6 +3425,16 @@ export class Game implements GameContext {
     const shot = this.arrows.fire(r.origin, v, r.ink, r.draw, r.perfect, true, paint);
     this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [v.x, v.y, v.z], i: r.ink });
     if (!paint) this.considerArrowCam(r.origin, v, shot);
+    // Split shot (D3): a perfect, full-draw release in mid-air splits into three.
+    if (r.perfect && r.draw >= STRONG_DRAW && !paint && !this.player.grounded && !this.player.swimming && !this.player.vehicle) {
+      for (const k of [-1, 1]) {
+        const vs = v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), SPLIT_FAN * k);
+        this.arrows.fire(r.origin, vs, r.ink, r.draw, false, true, false, '', 'split');
+        this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [vs.x, vs.y, vs.z], i: r.ink });
+      }
+      shot.tag = 'split';
+      this.effects.ring(r.origin, 0.8, 0xf2c22e, 0.25);
+    }
     // Twin Volley (hero skill): a perfect release looses a second arrow, slightly fanned.
     if (r.perfect && this.player.skills.volley && !paint) {
       const v2 = v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.035);
@@ -3336,7 +3460,13 @@ export class Game implements GameContext {
     if (i.enemyId !== null) {
       if (i.local) {
         const crit = Math.random() < BASE_CRIT + this.player.skills.crit + this.mastery.weaponCrit.bow;
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum());
+        // Trick shots and Focus (D3).
+        const tricks = this.tricksOf(i);
+        const focus = focusMul(this.focusStreak);
+        this.focusStreak = i.head ? this.focusStreak + 1 : 0;
+        if (this.focusStreak >= 2) tricks.push('streak');
+        const bonus = tricks.reduce((m, k) => m * trickById(k).bonus, 1) * focus;
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * bonus);
         this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
         const struck = this.enemies.enemies.get(i.enemyId);
         if (struck) this.allies?.focus(struck);
@@ -3349,9 +3479,14 @@ export class Game implements GameContext {
           this.profile.add('headshot');
         }
         this.damageEnemy(i.enemyId, dmg, i.ink, i.head, i.dir);
+        this.afterTrickHit(i, struck ?? null, tricks);
         this.hud.damageNumber(i.pos, dmg, i.head, i.perfect ? '#e0102f' : undefined, crit);
         this.audio.hit(i.head);
-        if (i.head || i.perfect) this.hitStop(i.perfect ? 0.07 : 0.045);
+        // Combat feel (P2): the freeze, kick and rumble of a bow hit; a kill holds it longer.
+        const feel = hitFeel('bow', { head: i.head, perfect: i.perfect, kill: !!struck && !struck.alive });
+        if (i.head || i.perfect || (struck && !struck.alive)) this.hitStop(feel.stop);
+        this.cam.kick(feel.kick);
+        this.playRumble(feel.rumble);
         if (i.ink === 2) this.audio.tether();
         this.effects.confettiBurst(i.pos, 4, [0xe0102f, 0x111111]);
       } else {
@@ -3360,6 +3495,11 @@ export class Game implements GameContext {
     } else {
       this.audio.thud();
       this.effects.bubbleBurst(i.pos, 4, 0.2);
+      // A miss breaks your Focus (D3).
+      if (i.local && !i.paint && this.focusStreak > 0) {
+        if (this.focusStreak >= 3) this.hud.toast(t('Focus lost'));
+        this.focusStreak = 0;
+      }
     }
     if (!i.local) return;
     this.festivals.inkImpact(i.pos, i.ink);
@@ -3381,10 +3521,142 @@ export class Game implements GameContext {
     }
   }
 
+  // --- Trick shots (D3) ----------------------------------------------------------------------
+  /** Headshots in a row without a miss. */
+  private focusStreak = 0;
+  /** Banishes per arrow (skewers). */
+  private readonly shotKills = new Map<number, number>();
+
+  /** The tricks an arrow pulled off on the way to its target. */
+  private tricksOf(i: ImpactInfo): Trick[] {
+    const out: Trick[] = [];
+    if (i.ricochet) out.push('ricochet');
+    if (i.tag === 'split') out.push('split');
+    if ((i.flight ?? 0) >= LONG_SHOT) out.push('longshot');
+    if (i.head && (i.flight ?? 0) >= WIND_SHOT.dist && Arrows.wind.length() >= WIND_SHOT.wind) out.push('windshot');
+    return out;
+  }
+
+  /** After a hit lands: pin the banished to a wall, count skewers, and celebrate the tricks. */
+  private afterTrickHit(i: ImpactInfo, e: Yaksha | null, tricks: Trick[]): void {
+    if (e && !e.alive && this.authority) {
+      // Pinned: a strong shot banishes a Yakka or thrower with a wall right behind it.
+      if ((e.kind === EnemyKind.Grunt || e.kind === EnemyKind.Thrower) && i.draw >= STRONG_DRAW && !e.pinned) {
+        const p = new THREE.Vector3();
+        for (let d = 0.6; d <= PIN_REACH; d += 0.3) {
+          p.copy(i.pos).addScaledVector(i.dir, d);
+          if (this.world.colliders.pointInside(p)) {
+            e.pinned = true;
+            e.impulse.set(0, 0, 0);
+            e.pos.x = p.x - i.dir.x * 0.45;
+            e.pos.z = p.z - i.dir.z * 0.45;
+            tricks.push('pin');
+            this.effects.inkStar(p, 1.2);
+            this.shake(0.15);
+            break;
+          }
+        }
+      }
+      if (i.shot !== undefined) {
+        const n = (this.shotKills.get(i.shot) ?? 0) + 1;
+        this.shotKills.set(i.shot, n);
+        if (this.shotKills.size > 64) this.shotKills.delete(this.shotKills.keys().next().value!);
+        if (n === 2) tricks.push('skewer');
+      }
+    }
+    if (!tricks.length) return;
+    const names: string[] = [];
+    for (const k of tricks) {
+      const def = trickById(k);
+      const before = this.profile.get(k);
+      this.profile.add(k, k === 'streak' ? this.focusStreak : 1);
+      const tier = tierCrossed(def, before, this.profile.get(k));
+      names.push(k === 'streak' ? `${def.icon} ${t(def.name)} ×${focusMul(this.focusStreak).toFixed(2)}` : `${def.icon} ${t(def.name)}`);
+      if (tier) {
+        this.inventory.addShards(def.reward[tier - 1]);
+        this.hud.showBanner(`${t(TIER_NAMES[tier])} — ${t(def.name)}`, tier === 3 ? `${t('Title earned')}: ${t(def.title)}` : `+${def.reward[tier - 1]} ◆`, 3);
+        this.audio.victory('achievement');
+      }
+    }
+    if (tricks.some((k) => k !== 'streak') || this.focusStreak % 5 === 0) {
+      this.hud.toast(names.join('  ·  '));
+      this.audio.trick();
+      this.gainXp(5 * tricks.length);
+    }
+  }
+
   /** Warden phase change: banner, letterbox beat, camera turns to the boss. */
+  /** Set pieces (D2): a gale across the arena and a fall of darkness while the Warden lives. */
+  private bossWind = new THREE.Vector3();
+  private bossDark = 0;
+  private bossWatchT = 0;
+  private bossAnnounced = false;
+
+  /** Watch for a Warden fight: name its weak point when it starts, and calm the arena when it ends. */
+  private watchBoss(dt: number): void {
+    this.bossWatchT -= dt;
+    if (this.bossWatchT > 0) return;
+    this.bossWatchT = 0.5;
+    const boss = [...this.enemies.enemies.values()].find((e) => e.kind === EnemyKind.Warden && e.alive);
+    if (!boss) {
+      this.bossWind.set(0, 0, 0);
+      this.bossDark = 0;
+      this.bossAnnounced = false;
+      return;
+    }
+    if (!this.bossAnnounced && this.state === 'playing' && boss.pos.distanceTo(this.player.pos) < 70) {
+      this.bossAnnounced = true;
+      this.hud.toast(`◎ ${t(WEAK_TEXT[weakPointFor(this.zone.id, phaseOf(boss.hp01))])}`);
+    }
+  }
+
+  /** The Warden kneels for the finishing blow, rises, or is finished with a flourish (D2). */
+  private onBossMoment(kind: 'kneel' | 'rise' | 'finale', pos: THREE.Vector3): void {
+    if (kind === 'kneel') {
+      this.hud.showBanner('FINISH IT', 'A headshot or a blade — before it rises', 4);
+      this.audio.horn();
+      this.audio.stinger('phase');
+      this.focusT = 1.2;
+      this.focusPos.copy(pos);
+      if (!this.net) this.slowMoT = Math.max(this.slowMoT, 0.8);
+      return;
+    }
+    // Beating a Warden under the Scribe's Test earns that land's seal (L2).
+    if (kind === 'finale' && this.scribe && this.siege.mode === 'campaign') {
+      const seal = `${SCRIBE_SEAL}: ${this.zone.name}`;
+      if (this.liveEvents.addSeal(seal)) window.setTimeout(() => this.hud.showBanner('SEAL EARNED', seal, 4), 2600);
+    }
+    if (kind === 'rise') {
+      this.hud.toast(t('It rises again!'));
+      this.audio.growl(0.5);
+      this.shake(0.4);
+      return;
+    }
+    this.hud.showBanner(t('FINISHED'), t(setPieceFor(this.zone.id).finale), 5);
+    this.flash = Math.max(this.flash, 0.9);
+    this.shake(0.9);
+    this.effects.shardBurst(pos.clone().setY(pos.y + 3), 80, 14, 0x1e3bd6);
+    this.effects.ring(pos, 9, 0x1e3bd6, 0.8);
+    this.audio.titleSlam();
+    if (!this.net) this.slowMoT = Math.max(this.slowMoT, 2.6);
+    this.focusT = 2.5;
+    this.focusPos.copy(pos);
+  }
+
   private onBossPhase(phase: number, pos: THREE.Vector3): void {
-    const roman = ['', 'I', 'II', 'III'][phase] ?? String(phase);
-    this.hud.showBanner(`PHASE ${roman}`, PHASE_LINES[this.zone.id][phase - 1] ?? '', 3);
+    const roman = ['', 'I', 'II', 'III', 'IV'][phase] ?? String(phase);
+    this.hud.showBanner(phase >= 4 ? 'PHASE IV · INK UNBOUND' : `PHASE ${roman}`, phase >= 4 ? 'It spills its ink — two echoes rise, and its weak point will not keep still' : PHASE_LINES[this.zone.id][phase - 1] ?? '', 3);
+    // The arena turns, and the weak point moves (D2). Ink Unbound (L2): both turns at once.
+    const evs = phase >= 4 ? [arenaFor(this.zone.id, 2), arenaFor(this.zone.id, 3)] : [arenaFor(this.zone.id, phase)];
+    if (evs.includes('gale')) {
+      const a = Math.random() * Math.PI * 2;
+      this.bossWind.set(Math.sin(a) * 9, 0, Math.cos(a) * 9);
+    } else this.bossWind.set(0, 0, 0);
+    this.bossDark = evs.includes('dark') ? 0.8 : 0;
+    window.setTimeout(() => {
+      this.hud.toast(phase >= 4 ? `◎ ${t('Its weak point moves: head, back, heart — follow the glow')}` : `◎ ${t(WEAK_TEXT[weakPointFor(this.zone.id, phase)])}`);
+      for (const e of evs) if (e) this.hud.toast(`⚠ ${t(ARENA_TEXT[e])}`);
+    }, 1800);
     this.audio.stinger('phase');
     this.audio.horn();
     this.shake(0.5);
@@ -3397,12 +3669,15 @@ export class Game implements GameContext {
   }
 
   private handleFx(f: FxKind, p: THREE.Vector3, c: number | undefined, by: string): void {
-    if (f === 'bwave' || f === 'bbone' || f === 'bpool' || f === 'bline' || f === 'bleap') {
+    if (f === 'bwave' || f === 'bbone' || f === 'bpool' || f === 'bline' || f === 'bleap' || f === 'bring') {
       this.enemies.hazards.add(f, p, c ?? 0, false);
       return;
     }
     if (f === 'bphase') {
-      this.onBossPhase(c ?? 2, p);
+      // 2–3: a new phase; 4: kneeling for the finishing blow, 5: finished, 6: risen again (D2).
+      if (c === 7) this.onBossPhase(4, p);
+      else if ((c ?? 2) >= 4) this.onBossMoment(c === 4 ? 'kneel' : c === 5 ? 'finale' : 'rise', p);
+      else this.onBossPhase(c ?? 2, p);
       return;
     }
     if (f === 'storm') {
@@ -3501,17 +3776,24 @@ export class Game implements GameContext {
       this.effects.slash(pos, yaw, sw.reach, sw.arc, color, sw.style === 'overhead' ? 0.9 : 1.1, sw.style === 'overhead' ? 1.1 : 0);
     }
     const level = this.progression.level(this.settings.hero);
-    let hits = 0;
+    let hits = 0, kills = 0;
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive || Math.abs(e.pos.y - pos.y) > 2.5 * e.def.scale) continue;
       if (!inSwing(sw, e.pos.x - pos.x, e.pos.z - pos.z, fwd.x, fwd.z, 0.45 * e.def.scale)) continue;
       this.weaponHit(def, sw, heavy, e, level, new THREE.Vector3(e.pos.x - pos.x, 0, e.pos.z - pos.z).normalize());
       hits++;
+      if (!e.alive) kills++;
     }
     if (hits) {
       this.hud.hitMarker(false, false);
       this.audio.hit(heavy);
-      this.hitStop(heavy ? 0.09 : 0.04);
+      // Each weapon lands its own way (P2): the gada's long thud, the chakram's buzz.
+      const feel = hitFeel(def.id, { heavy, kill: kills > 0 });
+      this.hitStop(feel.stop);
+      this.cam.kick(feel.kick);
+      this.shake(feel.shake);
+      this.playRumble(feel.rumble);
+      this.lastFeel = feel.stop;
     }
     this.send({ k: 'swing', w: WEAPON_ORDER.indexOf(def.id), s: heavy ? -1 : def.combo.indexOf(sw), p: [pos.x, pos.y, pos.z], d: [fwd.x, fwd.z], dmg: weaponDamage({ weapon: def.id, swing: sw, level, crit: false }) });
   }
@@ -3698,7 +3980,7 @@ export class Game implements GameContext {
     if (!this.tutorial.active && drops) {
       for (const [m, n] of rollMaterials(e.kind, (e.mask ?? -1) >= 0, Math.random)) this.gainMaterial(m, n, e.pos);
     }
-    this.inventory.addShards(Math.round(([4, 15, 5, 150][e.kind] ?? 4) * (1 + 0.25 * (this.siege.mode === 'campaign' ? this.ngPlus : 0)) * this.ascension.mods().reward * scale));
+    this.inventory.addShards(Math.round(([4, 15, 5, 150][e.kind] ?? 4) * (1 + 0.25 * (this.siege.mode === 'campaign' ? this.ngPlus : 0)) * this.ascension.mods().reward * this.scribeReward() * scale));
     if (e.kind === EnemyKind.Warden && this.authority) this.ascension.onWarden();
     this.ultCharge = Math.min(ULT_KILLS, this.ultCharge + (e.kind === EnemyKind.Brute ? 3 : 1));
     this.missions.onEnemyDeath(e.kind, e.pos);
@@ -4013,6 +4295,7 @@ export class Game implements GameContext {
     this.siege.sites.forEach((s, i) => out.push({ kind: s.state === 2 ? 'site-blue' : s.state === 1 ? 'site-siege' : 'site-red', x: s.pos.x, z: s.pos.z, label: this.zone.siteNames[i] }));
     for (const v of this.vehicles.vehicles) if (near(v.pos.x, v.pos.z) && v !== this.player.vehicle) out.push({ kind: 'vehicle', x: v.pos.x, z: v.pos.z });
     for (const m of this.missions.markers()) out.push({ kind: m.kind, x: m.x, z: m.z, label: m.label });
+    for (const m of this.tales.markers()) out.push({ kind: m.kind, x: m.x, z: m.z, label: m.label });
     for (const e of this.enemies.enemies.values()) {
       if (!e.alive) continue;
       const kind = e.kind === EnemyKind.Warden ? 'boss' : e.kind === EnemyKind.Brute ? 'brute' : 'enemy';
@@ -4224,6 +4507,7 @@ export class Game implements GameContext {
     if (this.world.colliders.pointInside(new THREE.Vector3(x, this.world.heightAt(x, z) + 0.5, z)) || this.world.waterAt(x, z) !== null) return;
     this.checkpoint = { x, z, label };
     this.hud.toast(`✓ Checkpoint — ${label}`);
+    this.audio.checkpoint();
   }
 
   /** Field-guide triggers (README §8.6), sampled a few times a second. */
@@ -4279,11 +4563,13 @@ export class Game implements GameContext {
     const dc = Math.hypot(this.player.pos.x - cd.x, this.player.pos.z - cd.z);
     if (dc < cd.r - 10 && !this.cityCheckpointed && this.player.grounded) {
       this.cityCheckpointed = true;
+      // What your choices did to this city, as you walk in (D4).
+      const fate = this.cityFate();
+      if (fate?.why) window.setTimeout(() => this.hud.toast(t(fate.why)), 2500);
       this.cityCheckpoint(this.player.pos.x, this.player.pos.z, cd.name);
     } else if (dc > cd.r + 25) this.cityCheckpointed = false;
     this.audio.setCity(1 - Math.max(0, Math.min(1, (dc - cd.r * 0.7) / 30)));
     this.bellT -= dt;
-    this.audio.birds = this.palette.night < 0.4;
     if (this.bellT <= 0) {
       // The spire / clock rings the hour (roughly every minute of play).
       this.bellT = 60;
@@ -4477,6 +4763,17 @@ export class Game implements GameContext {
     }
     this.flash = 0.6;
     this.audio.ui();
+    // Desktop (L3): to Pictures/HELARROW and the Steam screenshot library, where Steam shares it.
+    const nat = native();
+    if (nat?.savePhoto) {
+      const url = out.toDataURL('image/png');
+      this.lastPhoto = Math.round(url.length * 0.75);
+      void nat.savePhoto(url, this.zone.name).then((r) => {
+        if (!r?.ok) this.hud.toast(t('Could not save the photo'));
+        else this.hud.toast(r.steam ? t('📷 Added to your Steam screenshots — share it from Steam (Shift+Tab › Screenshots)') : `📷 ${t('Saved to Pictures/HELARROW')}`);
+      });
+      return;
+    }
     out.toBlob((blob) => {
       if (!blob) return;
       this.lastPhoto = blob.size;
@@ -4491,6 +4788,37 @@ export class Game implements GameContext {
 
   /** Size of the last captured photo in bytes (tests). */
   lastPhoto = 0;
+
+  /** Send this week's best contest photo to the featured board (L3). */
+  async submitBestPhoto(): Promise<void> {
+    const best = this.photoContest.best();
+    if (!best) {
+      this.hud.toast(t('Take a picture that scores in this week’s contest first'));
+      return;
+    }
+    const r = await submitPhoto({ id: photoId(), week: best.week, score: best.score, name: this.player.name, thumb: best.thumb });
+    if (!r) this.hud.toast(t('The photo board is offline — try again later'));
+    else if (!r.ok) this.hud.toast(`${t('The photo board refused it')}: ${r.error ?? ''}`);
+    else this.hud.toast(r.pending ? t('🏆 Sent! It will be featured once a moderator has seen it') : t('🏆 Sent to this week’s featured photos'));
+  }
+
+  /** This week's and last week's featured photos (L3), over photo mode. */
+  async showFeatured(): Promise<void> {
+    document.querySelector('.photo-gallery')?.remove();
+    const box = h('div', { class: 'photo-gallery' }, h('p', { text: t('Loading…') }));
+    document.body.append(box);
+    const close = h('button', { class: 'btn', onclick: () => { this.audio.ui(); box.remove(); } }, t('Close'));
+    const data = await fetchFeatured();
+    box.innerHTML = '';
+    const week = (title: string, theme: string, list: { name: string; score: number; thumb: string }[]): HTMLElement =>
+      h('section', {}, h('h3', { text: `${title} · ${theme}` }), list.length
+        ? h('div', { class: 'gallery-grid' }, ...list.map((p, i) => h('figure', {}, h('img', { src: p.thumb, alt: '' }), h('figcaption', { text: `${i === 0 ? '🥇 ' : ''}${p.name} · ${p.score}` }))))
+        : h('p', { class: 'small', text: t('No featured photos yet — be the first.') }));
+    if (!data) box.append(h('p', { text: t('The photo board is offline — try again later') }));
+    else box.append(h('h2', { text: t('Featured photos') }), week(t('This week'), data.theme, data.featured), week(t('Last week’s winners'), data.last.theme, data.last.featured));
+    box.append(h('div', { class: 'stack row-end' }, close));
+    translateTree(box);
+  }
 
   /** Mission journal: sieges plus side missions. */
   // --- Banner War (README §14.9) ------------------------------------------------------------
@@ -4939,7 +5267,9 @@ export class Game implements GameContext {
 
   /** Fill the zone's secret city with its background crowd (G1), sized by the density setting and quality. */
   private loadCrowd(): void {
-    const n = crowdSize(this.settings.crowdDensity, this.settings.quality, CITIES[this.zone.id].r);
+    // A city your choices helped is busier; one they left behind is half empty (D4).
+    const fate = this.cityFate();
+    const n = Math.round(crowdSize(this.settings.crowdDensity, this.settings.quality, CITIES[this.zone.id].r) * fortune(fate?.prosper ?? 0).crowd);
     this.crowd.load(this.world.city, this.zone.id * 211 + 5, n);
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
@@ -4947,13 +5277,21 @@ export class Game implements GameContext {
     this.spectators.setStyle(this.world.city.def.style);
     this.festivalCrowd.clear();
     this.militia.setStyle(this.world.city.def.style);
-    this.regulars.load(this.world.city, this.zone.id * 131 + 17);
+    this.regulars.load(this.world.city, this.zone.id * 131 + 17, this.storyOn ? fate?.lost ?? [] : []);
+    // (Called once before the tales exist, while the game is being built.)
+    this.tales?.load(this.zone.id);
     this.militiaPhase = 'explore';
     this.festivalCrowd.setStyle(this.world.city.def.style);
     this.crowdKey = `${this.zone.id}|${n}|${t}`;
   }
 
   private crowdKey = '';
+
+  /** What the story's choices did to this zone's secret city (D4), or null. */
+  private cityFate(): CityFate | null {
+    if (!this.storyOn || !this.story) return null;
+    return worldState(this.story.progress.choices ?? {}).cities[CITIES[this.zone.id].key] ?? null;
+  }
 
   // --- The Steam demo (F50) --------------------------------------------------------------------
   /** A land outside the demo. */
@@ -5212,10 +5550,24 @@ export class Game implements GameContext {
       this.audio.perfectWindow();
       this.saveNow(true);
       if (this.state === 'playing') this.input.requestPointerLock();
+      // The brush decides it: the Scribe tells the ending your choices earned (D4).
+      if (chapter === 'first-page') window.setTimeout(() => this.playEnding(), 5600);
     });
   }
 
+  /** The ending the save's choices earned, told by the Scribe (D4). */
+  private playEnding(): void {
+    const choices = this.story.progress.choices ?? {};
+    const e = endingFor(choices);
+    this.story.progress.ending = e.id;
+    this.saveNow(true);
+    this.telemetry.track('ending', { ending: e.id });
+    this.playScene(endingScene(choices, this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw));
+  }
+
   private applyChoice(chapter: string, key: string): void {
+    // Choices that change a city show at once if you are in it (D4).
+    if (chapter === 'galle-lanterns' || chapter === 'magistrate') this.loadCrowd();
     if (chapter === 'heron') {
       if (key === 'blade') this.grantWeapon('katana');
       else {
@@ -5408,6 +5760,16 @@ export class Game implements GameContext {
   }
 
   /** Challenges & leaderboards (README §16.2). */
+  /** Live events (L1): what is on, its challenges and community goal, what is coming. */
+  private openEvents(): void {
+    const fromTitle = this.state === 'title';
+    if (!fromTitle) this.pause();
+    const show = (): void => this.menu.showCustom('events', buildEventsPanel(this.liveEvents, { close: () => (fromTitle ? this.menu.show('title') : this.resume()), click: () => this.audio.ui() }));
+    show();
+    // Fetch the world's totals and redraw once they arrive.
+    void this.liveEvents.sync().then(() => { if (this.menu.current === 'events') show(); });
+  }
+
   private openChallenges(): void {
     const fromTitle = this.state === 'title';
     if (!fromTitle) this.pause();
@@ -5482,6 +5844,8 @@ export class Game implements GameContext {
         this.audio.stinger('discovery');
       }
     };
+    // Live events (L1): the same counters feed the event challenges and community goals, by land.
+    this.challenges.onBump = (stat, n) => this.liveEvents.bump(stat, n, this.zone.id);
     this.challenges.onComplete = (c, weekly) => {
       this.profile.add('challenge');
       this.seasonPass.challenge(weekly);
@@ -5529,7 +5893,7 @@ export class Game implements GameContext {
         roster: this.allies.roster().map((r) => ({ ...r, told: this.sides.told(r.id) })),
         chosen: this.allies.favourite,
         choose: (id) => { this.allies.choose(id); render(); },
-      }, this.reputation.all(), this.seasonPass.title));
+      }, this.reputation.all(), this.seasonPass.title, Object.fromEntries(TRICKS.map((k) => [k.id, this.profile.get(k.id)]))));
     };
     render();
   }
@@ -5545,7 +5909,7 @@ export class Game implements GameContext {
   gainXp(amount: number): void {
     if (amount <= 0 || this.state === 'title' || this.tutorial.active) return;
     if (this.restedT > 0) amount = Math.round(amount * HOME.restedXp);
-    amount = Math.round(amount * (this.ascension?.mods().reward ?? 1));
+    amount = Math.round(amount * (this.ascension?.mods().reward ?? 1) * this.scribeReward());
     this.seasonPass.add(amount);
     const hero = this.settings.hero;
     const gained = this.progression.addXp(hero, amount);
@@ -5633,6 +5997,10 @@ export class Game implements GameContext {
   // --- Gyro aiming and rumble (L2) ----------------------------------------------------------
   readonly gyro = new GyroReader();
   private rumbleT = 0;
+  /** Rumble pulses still to play (P2): seconds until each, and its motors. */
+  private readonly rumbleQ: { t: number; strong: number; weak: number; ms: number }[] = [];
+  /** The last melee freeze (for tests). */
+  lastFeel = 0;
   private wasDrawing = false;
   private lastDraw = 0;
   private lastPerfect = false;
@@ -5655,10 +6023,23 @@ export class Game implements GameContext {
   }
 
   /** The bow in your hands: a heartbeat as it draws, a kick on release (harder on a perfect shot), a jolt when hit. */
+  /** Queue a weapon's rumble pattern (pulsed patterns play over the next few frames). */
+  playRumble(r: RumblePattern): void {
+    if (this.settings.rumble <= 0 || !this.input.usingGamepad) return;
+    for (const s of rumbleSchedule(r)) this.rumbleQ.push({ t: s.at / 1000, strong: s.strong, weak: s.weak, ms: s.ms });
+  }
+
   private updateRumble(dt: number): void {
     const k = this.settings.rumble;
     const p = this.player;
     if (!p) return;
+    for (let i = this.rumbleQ.length - 1; i >= 0; i--) {
+      const q = this.rumbleQ[i];
+      q.t -= dt;
+      if (q.t > 0) continue;
+      this.input.rumble(q.strong * k, q.weak * k, q.ms);
+      this.rumbleQ.splice(i, 1);
+    }
     const playing = this.state === 'playing' && !this.cutscene.active;
     if (k > 0 && playing && this.input.usingGamepad) {
       if (p.drawing) {
@@ -5744,6 +6125,19 @@ export class Game implements GameContext {
   }
 
   /** Watch for falling out of the world, endless falls and wedging; remember safe ground (H4). */
+  private readonly glance = new THREE.Vector3();
+  /** The nearest living Yaksha within 16 m, for the player's head to turn toward (P1). */
+  private glanceAt(): THREE.Vector3 | null {
+    const p = this.player.pos;
+    let best = 16 * 16, hit: Yaksha | null = null;
+    for (const e of this.enemies.enemies.values()) {
+      if (!e.alive) continue;
+      const d = e.pos.distanceToSquared(p);
+      if (d < best) { best = d; hit = e; }
+    }
+    return hit ? this.glance.set(hit.pos.x, hit.pos.y + 1.4 * hit.def.scale, hit.pos.z) : null;
+  }
+
   private guardStuck(dt: number): void {
     if (this.replay.playing || this.spectating || this.editor.active) return;
     // A cutscene that never ends (a missing callback) must not hold the game: three minutes is far beyond any scene.
@@ -6191,6 +6585,8 @@ export class Game implements GameContext {
     }
     this.time += dt;
     this.flash = Math.max(0, this.flash - realDt * 3);
+    this.liveEvents.update(realDt);
+    this.updateGrade(realDt);
 
     // Day / night cycle (README §8.3).
     const night = this.settings.dayCycle && this.state !== 'title'
@@ -6214,7 +6610,7 @@ export class Game implements GameContext {
     const sk = this.state === 'title' ? 0 : this.world.sketchAt(this.player.pos.x, this.player.pos.y, this.player.pos.z);
     this.palette.sketch += (sk - this.palette.sketch) * Math.min(1, realDt * 1.5);
     const dark = Math.max(night, this.state !== 'title' ? this.festivals.night : 0,
-      this.activeCurses().includes('nightfall') ? 0.8 : 0, this.underground, this.pilgrimage.night);
+      this.activeCurses().includes('nightfall') ? 0.8 : 0, this.underground, this.pilgrimage.night, this.state === 'title' ? 0 : this.bossDark);
     const sunrise = this.pilgrimage.update(realDt, {
       zone: this.state === 'title' ? ZoneId.Meadows : this.zone.id, pos: this.player.pos, sky: this.sky, dark,
       wantNight: this.storyOn && this.story.chapter?.id === 'sri-pada',
@@ -6257,7 +6653,7 @@ export class Game implements GameContext {
     this.hud.setOmens(curses.length ? `${curses.map((id) => CURSES.find((c) => c.id === id)?.icon ?? '').join(' ')} ×${scoreMultiplier(curses).toFixed(2)}` : null,
       curses.map((id) => CURSES.find((c) => c.id === id)?.name).join(', '));
     this.weather.arrowWind(Arrows.wind);
-    Arrows.wind.add(this.disasterWind);
+    Arrows.wind.add(this.disasterWind).add(this.bossWind);
     this.audio.setWeather(wx.rain, wx.wind);
     const wd = this.weather.def;
     this.hud.setWeather(this.weather.kind === 'clear' && wx.rain + wx.mist + wx.dust < 0.05 ? null : wd.icon, wd.name, wd.effects);
@@ -6313,6 +6709,7 @@ export class Game implements GameContext {
     const titleBot = this.state === 'title' && this.attract.active;
     if (this.state === 'title' && !this.intro) this.attract.setIdle(this.menu.current === 'wardrobe');
     if (titleBot) this.attract.think(dt);
+    this.player.lookTarget = this.glanceAt();
     if (!this.replay.playing) this.player.update(dt, titleBot ? this.attract.input : this.input, titleBot ? this.attract.rig : this.cam, (playing && !this.social.chatOpen && !this.cutscene.active && !this.spectating && !this.stealth.syncing) || titleBot);
     if (playing) this.guardStuck(dt);
     // Hidden ink seals (H10): placed for this land's opened levels, in the solo campaign.
@@ -6383,7 +6780,7 @@ export class Game implements GameContext {
       this.guard.system('festivalCrowd', () => this.festivalCrowd.update(dt, this.cam.camera.position));
       this.updateCrowdSound(dt);
       this.updateMilitia(dt);
-      this.guard.system('regulars', () => this.regulars.update(dt, this.cam.camera.position));
+      this.guard.system('regulars', () => this.regulars.update(dt, this.cam.camera.position, this.player.pos));
     }
     if (playing) {
       this.stealth.update(dt);
@@ -6421,6 +6818,7 @@ export class Game implements GameContext {
     }
     this.guard.system('allies', () => this.allies.update(dt));
     if (this.state === 'playing') this.sides.update();
+    this.tales.update(dt);
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, outfit: r.petOutfit, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
@@ -6733,6 +7131,7 @@ export class Game implements GameContext {
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.trading.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.guildHall.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.tales.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.sides.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.siege.mode === 'campaign' ? this.home.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' || this.siege.mode === 'endless' ? this.bounties.interact(this.input.pressed('interact'), this.keyFor('interact')) : null) : null;
@@ -6928,6 +7327,10 @@ export class Game implements GameContext {
   }
 
   private updateHud(dt: number): void {
+    // Wind gauge while drawing (D3): which way the wind will carry the arrow, relative to the view.
+    const wind = Arrows.wind;
+    const ws = Math.hypot(wind.x, wind.z);
+    this.hud.setWind(this.state === 'playing' && this.player.aiming && ws >= 1 ? Math.atan2(wind.x, wind.z) - this.cam.yaw : null, ws);
     if (this.state === 'title') return;
     const p = this.player;
     this.hud.setVitals((p.health / p.maxHealth) * 100, (p.stamina / p.maxStamina) * 100, (p.ink / p.maxInk) * 100, p.inkId, dt);
@@ -6983,7 +7386,7 @@ export class Game implements GameContext {
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
     const contest = this.taming.objective() ?? this.vault.objective() ?? this.disasters.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
-    if (!contest && !this.missions.active) { const side = this.sides.objective(); if (side) obj = side; }
+    if (!contest && !this.missions.active) { const side = this.tales.objective() ?? this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.duel) obj = this.duelObjective();
@@ -7085,7 +7488,51 @@ export class Game implements GameContext {
       }
     }
     this.hud.setSpeed(v ? Math.round(v.speed * 3.6) : null, v?.drifting ?? false);
+    this.updateSoundscape(dt);
+    this.watchBoss(dt);
     this.audio.update(dt, this.palette.uniforms.uWind.value);
+  }
+
+  private soundScanT = 0;
+  private soundDowned = false;
+
+  /** The soundscape (A1): ground underfoot, water nearby, the body's motion, and the big moments. */
+  private updateSoundscape(dt: number): void {
+    const p = this.player;
+    const playing = this.state === 'playing' || this.state === 'paused';
+    this.audio.pause(this.state === 'paused');
+    // Going down and coming back: a toll and a muffled world, then the rush of ink.
+    const down = playing && p.downed;
+    if (down && !this.soundDowned) this.audio.downed();
+    else if (!down && this.soundDowned) this.audio.reborn();
+    this.soundDowned = down;
+    this.audio.setMotion({
+      speed: Math.hypot(p.vel.x, p.vel.y, p.vel.z), vy: p.vel.y, airborne: playing && !p.grounded && !p.vehicle,
+      gliding: playing && p.isGliding, crow: playing && p.isCrow, swimming: playing && p.swimming, underwater: playing && p.underwater, breath: p.breath,
+    });
+    this.soundScanT -= dt;
+    if (this.soundScanT > 0) return;
+    this.soundScanT = 0.25;
+    const x = p.pos.x, z = p.pos.z;
+    const water = this.world.waterAt(x, z);
+    const ground = terrainHeight(x, z);
+    const onProp = p.grounded && p.pos.y > ground + 0.25;
+    const city = this.world.city.def;
+    this.audio.setSurface(surfaceAt({
+      zone: this.zone.id, onProp, bridge: onProp && this.world.paint.bridgeHeight(x, z, p.pos.y) >= p.pos.y - 0.3,
+      inCity: Math.hypot(x - city.x, z - city.z) < city.r - 4, wading: water !== null || p.swimming,
+      snow: Math.max(this.palette.snowCover, this.weather.mix.snow), road: roadDistance(x, z) < ROAD_HALF_WIDTH,
+    }));
+    // Open water within earshot: sample a ring around the player.
+    let near = water !== null ? 1 : 0;
+    for (let i = 0; i < 8 && near < 1; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      for (const r of [12, 28, 50]) if (this.world.waterAt(x + Math.sin(a) * r, z + Math.cos(a) * r) !== null) near = Math.max(near, 1 - r / 60);
+    }
+    this.audio.setEnvironment({
+      night: Math.max(this.palette.night, this.festivals.night), water: this.state === 'title' ? near * 0.5 : near, season: climateOf(this.zone.id) === 'none' ? null : this.season,
+      cave: playing && !!this.world.caveAt(x, p.pos.y, z), underwater: playing && p.underwater,
+    });
   }
 
   render(): void {
@@ -7153,6 +7600,55 @@ export class Game implements GameContext {
     if (this.lastStep.size > 200) this.lastStep.clear();
   }
 
+  // --- Per-land grade and valley fog (P3) ---------------------------------------------------
+  private grade: Grade = NEUTRAL;
+  private gradeZone = -1;
+  private valleyT = 0;
+  private valleyAt = -1e4;
+  private readonly valleyCol = new THREE.Color();
+
+  private applyGrade(u: Record<string, THREE.IUniform>, wx: { dust: number; mist: number }, sunY: number, inside: boolean): void {
+    if (!u.uGrade) return;
+    const gr = this.grade;
+    // Softer at night, under the ink's own colour changes, and in the title's painted backdrop.
+    u.uGrade.value = this.settings.lightFx ? 1 - this.palette.night * 0.5 : 0;
+    u.uGradeLift.value.set(gr.lift[0], gr.lift[1], gr.lift[2]);
+    u.uGradeGain.value.set(gr.gain[0], gr.gain[1], gr.gain[2]);
+    u.uGradeContrast.value = gr.contrast;
+    u.uGradeSat.value = gr.saturation;
+    u.uValleyTop.value = this.valleyAt;
+    u.uValley.value = this.settings.lightFx ? valleyStrength(gr.valley, sunY, wx.dust, inside) * (1 - wx.mist * 0.6) : 0;
+    this.valleyCol.copy(this.palette.current.colors.fog).lerp(this.fxPaper.setRGB(gr.valleyTint[0], gr.valleyTint[1], gr.valleyTint[2]), 0.6);
+    u.uValleyColor.value.copy(this.valleyCol);
+    // Moss (or snow) and grime on this land's buildings (P4); none on low quality.
+    const wt = WEATHERING[this.zone.id] ?? WEATHERING[0];
+    const on = this.settings.quality !== 'low' ? 1 : 0;
+    weathering.moss.value = wt.moss * on;
+    weathering.grime.value = wt.grime * on;
+    weathering.mossColor.value.set(wt.snow ? 0xf4f6f8 : 0x4f6b32);
+  }
+
+  private valleyTarget = 0;
+
+  /** Ease into a new land's look, and re-survey where valley fog lies (every 2 s). */
+  private updateGrade(dt: number): void {
+    if (this.gradeZone !== this.zone.id) {
+      this.gradeZone = this.zone.id;
+      this.valleyT = 0;
+      this.valleyAt = -1e4;
+    }
+    this.grade = mixGrade(this.grade, gradeFor(this.zone.id), 1 - Math.exp(-dt * 1.5));
+    this.valleyT -= dt;
+    if (this.valleyT <= 0) {
+      this.valleyT = 2;
+      const p = this.player.pos, hs: number[] = [];
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) hs.push(this.world.heightAt(p.x + i * 45, p.z + j * 45));
+      this.valleyTarget = valleyTop(hs);
+      if (this.valleyAt < -1e3) this.valleyAt = this.valleyTarget;
+    }
+    this.valleyAt = damp(this.valleyAt, this.valleyTarget, 0.5, dt);
+  }
+  private readonly fxPaper = new THREE.Color();
   private readonly fxSun = new THREE.Vector3();
   private readonly fxGold = new THREE.Color(0xffe0a3);
   private readonly fxFwd = new THREE.Vector3();
@@ -7195,6 +7691,7 @@ export class Game implements GameContext {
     }
     u.uReflect.value = fx.reflect;
     u.uReflectSteps.value = fx.reflectSteps;
+    this.applyGrade(u, wx, sunDir.y, inside);
     // Depth of field: cutscenes only, focused on what the shot looks at.
     const dofOn = fx.dof && this.cutscene.active ? 1 : 0;
     u.uDof.value = damp(u.uDof.value, dofOn, 4, 1 / 60);
@@ -7206,4 +7703,17 @@ export class Game implements GameContext {
   }
 }
 
-
+/** An anonymous id for photo submissions (its own, so photos never link to anything else). */
+function photoId(): string {
+  const KEY = 'helarrow.photoId.v1';
+  try {
+    let id = localStorage.getItem(KEY) ?? '';
+    if (!/^[a-z0-9]{16}$/.test(id)) {
+      id = newInstallId();
+      localStorage.setItem(KEY, id);
+    }
+    return id;
+  } catch {
+    return newInstallId();
+  }
+}

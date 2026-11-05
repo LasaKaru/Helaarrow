@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { t } from '../i18n';
 import type { CutShot, Cutscene, ScenePoint } from '../../shared/story';
 import { terrainHeight } from '../../shared/terrain';
-import { frameShot, spotStance, type Cue, type Stance } from '../../shared/cinema';
+import { frameShot, linePace, spotStance, type Cue, type Stance } from '../../shared/cinema';
 import { clamp, smoothstep } from '../core/math';
 import type { CinematicOverlay } from '../ui/Cinematic';
 import { CutsceneCast, type CastHost } from './CutsceneCast';
@@ -60,8 +60,15 @@ export class CutscenePlayer {
 
   /** Last line started (shot index × 100 + line), so each line is voiced once. */
   private lineId = -1;
-  /** A new line begins: voice it and move the speaker's mouth. */
-  onLine: ((speaker: string, text: string) => void) | null = null;
+  /**
+   * A new line begins: voice it and move the speaker's mouth. Return the
+   * length of a recorded take, and the shot slows to let it finish (V1).
+   */
+  onLine: ((speaker: string, text: string) => number | void) | null = null;
+  /** Shot time per real second: below 1 while a voiced line needs longer than its slot. */
+  private pace = 1;
+  /** A cutscene starts (fetch its voice takes). */
+  onPlay: ((scene: Cutscene) => void) | null = null;
   /** The cutscene ended or was skipped (silence the voice). */
   onStop: (() => void) | null = null;
 
@@ -91,9 +98,11 @@ export class CutscenePlayer {
     this.hold = 0;
     this.holding = false;
     this.lineId = -1;
+    this.pace = 1;
     this.started = -1;
     this.speaking = null;
     this.anchor.copy(this.playerPos());
+    this.onPlay?.(scene);
     if (scene.cast?.length && this.cast) this.cast.stage(scene.cast, !!scene.anchored);
     this.hooks?.music?.(scene.music ?? null);
     this.overlay.show(true);
@@ -129,7 +138,7 @@ export class CutscenePlayer {
       else this.place();
       return;
     }
-    this.t += dt;
+    this.t += dt * this.pace;
     let shot = sc.shots[this.index];
     if (this.t >= shot.dur) {
       if (this.index + 1 >= sc.shots.length) {
@@ -138,6 +147,7 @@ export class CutscenePlayer {
       }
       this.index++;
       this.t = 0;
+      this.pace = 1;
       shot = sc.shots[this.index];
     }
     if (this.started !== this.index) this.begin(shot);
@@ -185,7 +195,9 @@ export class CutscenePlayer {
     const id = this.index * 100 + li;
     if (id !== this.lineId && lt > 0.2) {
       this.lineId = id;
-      this.onLine?.(l.speaker, l.text);
+      const said = this.onLine?.(l.speaker, l.text);
+      // The line's slot runs at this pace so the take ends just before it does.
+      this.pace = typeof said === 'number' && said > 0 ? linePace(per - lt, said) : 1;
     }
     // Typed out at a reading pace, finished well before the line ends.
     const text = t(l.text);

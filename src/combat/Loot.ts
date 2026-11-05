@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toon } from '../render/Materials';
+import { toonClean } from '../render/Materials';
 import { terrainHeight } from '../../shared/terrain';
 
 export type LootKind = 'ink' | 'health' | 'item';
@@ -29,11 +29,11 @@ export class Loot {
   private readonly items: Pickup[] = [];
   private readonly geo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
   private readonly mats = {
-    ink: [toon(0x2348e8), toon(0xe0179a), toon(0xf2d22e)],
-    health: [toon(0xe0102f)],
+    ink: [toonClean(0x2348e8), toonClean(0xe0179a), toonClean(0xf2d22e)],
+    health: [toonClean(0xe0102f)],
   };
   private readonly itemGeo = new THREE.OctahedronGeometry(0.34, 0);
-  private readonly itemMat = toon(0xe2a72e, { emissive: 0x3a2a00 });
+  private readonly itemMat = toonClean(0xe2a72e, { emissive: 0x3a2a00 });
 
   /** A golden gear drop (bow, quiver, charm or consumable). */
   dropItem(at: THREE.Vector3, item: string): void {

@@ -7,7 +7,8 @@ export type LifeStat =
   | 'banish' | 'headshot' | 'perfect' | 'reaction' | 'combo' | 'banner' | 'warden' | 'colossus' | 'mask'
   | 'mission' | 'chapter' | 'craft' | 'upgrade' | 'parkour' | 'wallrun' | 'roll' | 'drive' | 'altitude'
   | 'swim' | 'train' | 'photo' | 'sigil' | 'paint' | 'wave' | 'level' | 'heroes' | 'challenge' | 'festival' | 'codex'
-  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city' | 'sink' | 'harbour' | 'mastery' | 'rival';
+  | 'saved' | 'assassinate' | 'sync' | 'leap' | 'city' | 'sink' | 'harbour' | 'mastery' | 'rival'
+  | 'ricochet' | 'pin' | 'split' | 'longshot' | 'windshot' | 'skewer' | 'streak';
 
 export interface AchievementDef {
   id: string;
@@ -76,7 +77,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
 ];
 
 /** Stats that keep their maximum instead of adding up. */
-export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter', 'city', 'mastery', 'rival']);
+export const MAX_STATS: ReadonlySet<LifeStat> = new Set<LifeStat>(['combo', 'upgrade', 'altitude', 'wave', 'level', 'heroes', 'codex', 'chapter', 'city', 'mastery', 'rival', 'streak']);
 
 /** Achievements whose goals are met by `stats` but are not yet in `unlocked`. */
 export function newlyUnlocked(stats: Partial<Record<LifeStat, number>>, unlocked: ReadonlySet<string>): AchievementDef[] {

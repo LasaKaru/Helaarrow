@@ -14,6 +14,65 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.13.0',
+    date: '2026-11-04',
+    title: 'Festivals on the real calendar, a remixed New Game+',
+    items: [
+      'Live events follow the real calendar: Vesak, Poson, the Esala Perahera, Avurudu, Deepavali, Obon, Chuseok, the Lunar New Year and more, each with limited-time challenges, a seal, and a community goal everyone plays toward (Events in the menu)',
+      'New Game+ is remixed: Yakshas come as different kinds, from new spots, with escorts — and every Warden fights a fourth phase, Ink Unbound',
+      'The Scribe’s Test: an optional New Game+ difficulty with harder hits, a tighter perfect draw and no healing out of combat, for richer rewards and a seal for every Warden',
+      'Photo mode pictures go straight to your Steam screenshots (desktop), and your best of the week can be featured in the game',
+      'Steadier: the game now reports crashes it recovers from (when you share errors), and plays itself every night to catch leaks and slowdowns',
+    ],
+  },
+  {
+    version: '0.12.0',
+    date: '2026-11-04',
+    title: 'A new look and feel',
+    items: [
+      'Heroes and Yakshas move on real recorded motion: walks, runs, strafes, hit reactions and deaths, with feet that settle on slopes and heads that turn toward you',
+      'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike',
+      'Each land has its own colour, mist gathers in the valleys, and water glitters in the sun',
+      'Closer up, the ground has moss, cracks and ink stains, buildings carry moss and grime, and the grass grows thicker around you',
+      'Recorded footsteps, landings, impacts and birdsong under the game\'s own sounds',
+    ],
+  },
+  {
+    version: '0.11.0',
+    date: '2026-11-02',
+    title: 'Deeper fights, sharper archery, choices that matter',
+    items: [
+      'Yakshas fight as squads: they flank you, packs ring and pounce, throwers duck behind cover and aim where you are going, and the badly hurt fall back — each family in its own way',
+      'Wardens are set pieces: a weak point that moves each phase, an arena that turns against you, and a kneeling finish — land a headshot or a blade before it rises',
+      'Trick shots: ricochets, pins, mid-air split shots, long shots, wind shots and skewers, each with bronze, silver and gold — plus a Focus streak for headshots and a wind gauge',
+      'Choices change the world: three new decisions, cities that thrive or struggle, who survives, and five endings',
+      'Six hand-written tales in the secret cities, each with its own people, a twist and a choice at the end',
+    ],
+  },
+  {
+    version: '0.10.2',
+    date: '2026-11-02',
+    title: 'The sounds of every land',
+    items: [
+      'Every land has its own ambience: koels and cicadas in Lanka, bell crickets in Yamato, magpies in Joseon, surf and gulls on the southern shore, a howling wind in the Himalaya',
+      'Footsteps change with the ground: grass, stone, sand, snow, wood, gravel and water',
+      'Swimming, diving, splashing and gliding sound real, and the world is muffled under the water',
+      'New sounds when you pause, go down, rise again and reach a checkpoint',
+      'Calmer music while you explore, ringing in a soft hall',
+    ],
+  },
+  {
+    version: '0.10.1',
+    date: '2026-10-29',
+    title: 'A voice for the story',
+    items: [
+      'The intro is now narrated: the Scribe tells the story in a deep, natural voice, and says the tagline as the title lands',
+      'Every cutscene, mission briefing, recap and villain taunt is spoken, each character in their own voice',
+      'Scenes wait for a line to finish, and the music dips while someone speaks',
+      'In other languages you hear the English voices with your subtitles',
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-10-28',
     title: 'Steam co-op, gyro aim and the arrow cam',

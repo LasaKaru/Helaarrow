@@ -4,6 +4,7 @@ import { SKILLS, canPrestige, canRank, levelForXp, pointsFree, xpForLevel, MAX_L
 import type { Progression } from '../game/Progression';
 import { repFraction, repTier, REP_TIERS } from '../../shared/reputation';
 import { ABILITIES, BOND, BOND_MAX, BOND_THRESHOLDS, bondFraction } from '../../shared/companions';
+import { TIER_NAMES, TRICKS, trickTier } from '../../shared/trickshots';
 import { MASTERY_MAX, MASTERY_THRESHOLDS, MASTERY_TRACKS, masteryFraction, masteryRank, masteryTitles } from '../../shared/mastery';
 
 const TREES: [SkillTree, string, string][] = [
@@ -13,7 +14,7 @@ const TREES: [SkillTree, string, string][] = [
 ];
 
 /** Hero skill trees (README §5.7): level, XP bar, points and three trees plus a signature. */
-export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}, companions?: CompanionsInfo, standing?: { name: string; points: number }[], wornTitle?: string | null): HTMLElement {
+export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id: string): void; respec(): void; close(): void; click(): void; prestige?(): void }, mastery: Readonly<Record<string, number>> = {}, companions?: CompanionsInfo, standing?: { name: string; points: number }[], wornTitle?: string | null, tricks?: Readonly<Record<string, number>>): HTMLElement {
   const def = heroById(hero);
   const p = prog.get(hero);
   const level = levelForXp(p.xp);
@@ -51,6 +52,7 @@ export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id
         ...SKILLS.filter((s) => s.tree === tree).map((s) => node(s.id)))),
       sig ? h('div', { class: 'tree sig' }, h('h3', { text: 'Signature' }), h('p', { class: 'small', text: `${def.name} only` }), node(sig.id)) : null),
     masteryBlock(mastery),
+    tricks ? tricksBlock(tricks) : null,
     companions ? companionsBlock(companions, act.click) : null,
     standing ? standingBlock(standing) : null,
     h('p', { class: 'small', text: 'Earn XP by banishing Yakshas, setting off ink reactions, reclaiming banners and finishing missions and chapters. Each hero levels on their own; switch heroes in Heroes & Wardrobe.' }),
@@ -58,6 +60,24 @@ export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id
       canPrestige(p) && act.prestige ? h('button', { class: 'btn', title: `Back to level 1 for a prestige star: +${Math.round(PRESTIGE_BONUS * 100)}% damage and health for good`, onclick: () => { act.click(); act.prestige!(); } }, `Prestige ★ (${(p.prestige ?? 0) + 1}/${MAX_PRESTIGE})`) : null,
       h('button', { class: 'btn ghost', onclick: () => { act.click(); act.respec(); } }, 'Reset points'),
       h('button', { class: 'btn primary', onclick: () => { act.click(); act.close(); } }, 'Done')));
+}
+
+/** Trick shots (D3): three tiers each, with the title for gold. */
+function tricksBlock(counts: Readonly<Record<string, number>>): HTMLElement {
+  const row = (d: (typeof TRICKS)[number]): HTMLElement => {
+    const n = counts[d.id] ?? 0, tier = trickTier(d, n);
+    const next = tier >= 3 ? null : d.tiers[tier];
+    return h('div', { class: `mastery${tier >= 3 ? ' top' : ''}`, title: d.how },
+      h('span', { class: 'skill-icon', text: d.icon }),
+      h('span', { class: 'skill-body' },
+        h('b', { text: d.name }),
+        h('small', { text: next ? `${TIER_NAMES[tier] || '—'} · ${n} / ${next}` : `Gold · ${d.title}` }),
+        h('span', { class: 'mbar' }, h('i', { style: `width:${Math.round(Math.min(1, n / d.tiers[2]) * 100)}%` }))));
+  };
+  return h('div', { class: 'mastery-block' },
+    h('h3', { text: 'Trick shots' }),
+    h('p', { class: 'small', text: 'Ricochets, pins, split shots, long shots, wind shots and skewers. Each has bronze, silver and gold, with shards, and a title for gold. Headshots in a row build your Focus — a miss breaks it.' }),
+    h('div', { class: 'mastery-grid' }, ...TRICKS.map(row)));
 }
 
 /** Weapon and ink mastery (F25): one row per track, shared by every hero. */

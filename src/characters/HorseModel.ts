@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toonUnique, flat } from '../render/Materials';
+import { flat, toonUniqueClean } from '../render/Materials';
 
 export interface HorseLook {
   coat: number;
@@ -40,11 +40,11 @@ export class HorseModel {
   private t = Math.random() * 10;
 
   constructor(look: HorseLook) {
-    const coat = this.mat(toonUnique(look.coat));
-    const mane = this.mat(toonUnique(look.mane));
-    const hoof = this.mat(toonUnique(0x2a2420));
-    const tack = this.mat(toonUnique(look.tackColor));
-    const brass = this.mat(toonUnique(0xc8a040));
+    const coat = this.mat(toonUniqueClean(look.coat));
+    const mane = this.mat(toonUniqueClean(look.mane));
+    const hoof = this.mat(toonUniqueClean(0x2a2420));
+    const tack = this.mat(toonUniqueClean(look.tackColor));
+    const brass = this.mat(toonUniqueClean(0xc8a040));
     const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, x = 0, y = 0, z = 0): THREE.Mesh => {
       const o = new THREE.Mesh(geo, m);
       o.position.set(x, y, z);
@@ -100,7 +100,7 @@ export class HorseModel {
       mesh(new THREE.BoxGeometry(0.62, 0.1, 0.62), tack, this.body, 0, 1.72, 0.02).scale.set(1, 1, 1);
       mesh(new THREE.BoxGeometry(0.5, 0.14, 0.12), tack, this.body, 0, 1.8, 0.28);
       mesh(new THREE.BoxGeometry(0.5, 0.18, 0.1), tack, this.body, 0, 1.82, -0.26);
-      mesh(new THREE.BoxGeometry(0.92, 0.5, 0.02), this.mat(toonUnique(0x1e3bd6)), this.body, 0, 1.52, 0.02).rotation.y = Math.PI / 2;
+      mesh(new THREE.BoxGeometry(0.92, 0.5, 0.02), this.mat(toonUniqueClean(0x1e3bd6)), this.body, 0, 1.52, 0.02).rotation.y = Math.PI / 2;
       for (const sx of [1, -1]) {
         mesh(new THREE.BoxGeometry(0.02, 0.5, 0.03), tack, this.body, sx * 0.34, 1.45, 0.08);
         mesh(new THREE.TorusGeometry(0.05, 0.012, 4, 8), brass, this.body, sx * 0.34, 1.18, 0.08).rotation.y = Math.PI / 2;

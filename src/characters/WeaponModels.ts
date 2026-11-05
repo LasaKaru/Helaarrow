@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toonUnique, flat } from '../render/Materials';
+import { flat, toonUniqueClean } from '../render/Materials';
 import { WEAPONS, type WeaponId } from '../../shared/weapons';
 
 /**
@@ -11,9 +11,9 @@ export function buildWeapon(id: WeaponId): THREE.Group {
   const g = new THREE.Group();
   g.name = `weapon-${id}`;
   const def = WEAPONS[id];
-  const metal = toonUnique(def.metal);
-  const trim = toonUnique(def.trim);
-  const wood = toonUnique(0x4a2e1e);
+  const metal = toonUniqueClean(def.metal);
+  const trim = toonUniqueClean(def.trim);
+  const wood = toonUniqueClean(0x4a2e1e);
   const dark = flat(0x111111);
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => {
     const m = new THREE.Mesh(geo, mat);
@@ -79,7 +79,7 @@ export function buildWeapon(id: WeaponId): THREE.Group {
     add(new THREE.CylinderGeometry(0.02, 0.022, 0.26, 8), dark, 0, -0.05, 0);
     for (let i = 0; i < 5; i++) add(new THREE.TorusGeometry(0.022, 0.004, 4, 8), trim, 0, -0.15 + i * 0.05, 0).rotation.x = Math.PI / 2;
     add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 16), trim, 0, 0.09, 0);
-    add(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 8), toonUnique(0xc8a040), 0, 0.11, 0);
+    add(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 8), toonUniqueClean(0xc8a040), 0, 0.11, 0);
     const shape = new THREE.Shape();
     shape.moveTo(-0.016, 0);
     shape.quadraticCurveTo(-0.01, 0.5, 0.03, 0.92);
@@ -92,7 +92,7 @@ export function buildWeapon(id: WeaponId): THREE.Group {
     add(new THREE.BoxGeometry(0.003, 0.7, 0.012), flat(0xffffff), 0, 0.5, 0.012);
   } else if (id === 'woldo') {
     // A long red-lacquered haft, a dragon-mouth collar and a broad crescent blade.
-    add(new THREE.CylinderGeometry(0.024, 0.026, 1.9, 8), toonUnique(0x7a1a14), 0, 0.3, 0);
+    add(new THREE.CylinderGeometry(0.024, 0.026, 1.9, 8), toonUniqueClean(0x7a1a14), 0, 0.3, 0);
     add(new THREE.CylinderGeometry(0.036, 0.03, 0.1, 8), trim, 0, 1.26, 0);
     const crescent = new THREE.Shape();
     crescent.moveTo(0, 0);
