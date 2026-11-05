@@ -220,9 +220,10 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     reward: { shards: 500, seal: 'Seal of the Butter Lamp' },
     window: fixed(12, 20, 1, 3),
   },
-  // Festivals of the wider world (W3), for players everywhere. Those with no land of their own yet are kept in every land.
+  // Festivals of the wider world (W3), for players everywhere. Those with no land of their own yet are kept in every land;
+  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom).
   {
-    id: 'chunjie', name: 'Chūn Jié — the Spring Festival',
+    id: 'chunjie', name: 'Chūn Jié — the Spring Festival', zone: 15,
     blurb: 'Red lanterns, firecrackers and dumplings. The Nian beast hates noise and the colour red, so all of Hela drives it off with both, until the Lantern Festival.',
     challenges: [C('chun-react', 'reaction', 60, 'Set off 60 ink reactions — firecrackers for the new year'), C('chun-banish', 'banish', 150, 'Banish 150 Yakshas'), C('chun-mission', 'mission', 3, 'Complete 3 missions')],
     community: { stat: 'banish', target: 400_000, text: 'Together: drive off the Nian — banish 400,000 Yakshas' },
@@ -231,7 +232,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: lunar('new', [1, 21], [2, 20], 1, 15),
   },
   {
-    id: 'zhongqiu', name: 'Zhōngqiū — the Mid-Autumn Festival',
+    id: 'zhongqiu', name: 'Zhōngqiū — the Mid-Autumn Festival', zone: 15,
     blurb: 'Mooncakes under the fullest moon. Hou Yi the archer shot nine suns from the sky; tonight every archer looks up at Chang’e.',
     challenges: [C('zq-perfect', 'perfect', 60, 'Loose 60 perfect-draw arrows'), C('zq-head', 'headshot', 40, 'Land 40 headshots'), C('zq-craft', 'craft', 4, 'Craft or upgrade 4 times')],
     community: { stat: 'perfect', target: 200_000, text: 'Together: loose 200,000 perfect arrows, as Hou Yi did' },
