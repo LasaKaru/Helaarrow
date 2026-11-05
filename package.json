@@ -22,6 +22,7 @@
     "qa:windows": "node scripts/qa-windows.mjs desktop/web",
     "desktop:prepare:demo": "npm run build:demo && node scripts/build-desktop.mjs dist-demo",
     "steam:achievements": "tsx scripts/steam-achievements.mjs",
+    "steam:cards": "tsx scripts/trading-cards.mjs",
     "steam:assets": "tsx scripts/steam-assets.mjs",
     "voice:script": "tsx scripts/voice.mjs script",
     "voice:check": "tsx scripts/voice.mjs check",

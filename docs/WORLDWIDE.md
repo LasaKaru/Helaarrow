@@ -279,7 +279,7 @@ players, not a form), and then asks for the art. The set is ready:
 | Badges | 5 levels and a foil | 80×80 | The Blue Banner seal gaining a ring per level; the foil in gold |
 
 ```bash
-node scripts/trading-cards.mjs         # renders all of it into desktop/steam/cards/ (a few minutes)
+npm run steam:cards                     # renders all of it into desktop/steam/cards/ (a few minutes)
 ```
 
 When Steamworks shows **Community › Trading Cards** for the app, upload the
