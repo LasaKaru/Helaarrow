@@ -44,7 +44,7 @@ export interface TradingCard {
  * how far round the camera swings (its sign is ignored).
  */
 const pose = (zone: ZoneId, subject: readonly [number, number], h: number, yaw: number, stand: number, side = 1.9): HeroShot =>
-  ({ zone, subject: [subject[0], subject[1]], h, yaw, stand, back: 5.6, side: -Math.abs(side) * 1.3, up: 1.1, look: 0.7 });
+  ({ zone, subject: [subject[0], subject[1]], h, yaw, stand, back: 4.2, side: -Math.abs(side) * 1.2, up: 1.2, look: 0.7 });
 
 export const TRADING_CARDS: readonly TradingCard[] = [
   { id: 'card_nila', hero: 'nila', name: 'Nila', title: 'The Sigil-Archer', shot: pose(ZoneId.Lanka, LANKA.sigiriya, 26, 2.5, 132) },

@@ -139,7 +139,7 @@ if (want('cards') || want('backgrounds')) {
   const { w, h } = CARD_SPEC.cardLarge;
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.setDefaultTimeout(900000);
-  page.on('console', (m) => { if (m.text().includes('line of sight')) console.log(m.text()); });
+  page.on('console', (m) => { if (m.text().includes('line of sight') || m.text().includes('camera debug')) console.log(m.text()); });
   await page.addInitScript(() => {
     localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'high', dayCycle: false, weather: false, season: 'summer', hints: false }));
     localStorage.setItem('helarrow.tutorialDone.v1', '1');
@@ -168,13 +168,16 @@ if (want('cards') || want('backgrounds')) {
       g.menu.show('none');
       g.hud.show(false);
     }, s.zone);
-    const url = await page.evaluate(({ s, shotFn, heroFn, finishFn, w, h }) => {
+    const url = await page.evaluate(async ({ s, shotFn, heroFn, finishFn, w, h, debug }) => {
       const g = window.helarrow;
       const V = g.player.pos.constructor;
       const height = (x, z) => g.world.heightAt(x, z);
       if (g.pets?.group) g.pets.group.visible = false;
       if (s.hero) {
         const k = new Function('s', 'height', `return (${heroFn})(s, height);`)(s.hero, height);
+        // A card is the hero and a landmark: the countryside clutter (farmsteads, field walls, ruins) stays out of it.
+        const countryside = g.world.group.getObjectByName('countryside');
+        if (countryside) countryside.visible = false;
         if (s.look) g.player.model.applyLook(s.look);
         g.player.model.setVisible(true);
         g.player.pos.set(...k.hero);
@@ -231,9 +234,24 @@ if (want('cards') || want('backgrounds')) {
         for (let i = 0; i < 40; i++) { g.update(1 / 60); g.input.endFrame(); }
       }
       g.render();
+      if (debug) {
+        // --debug: name whatever sits close in front of the camera across the frame.
+        const T = await import(performance.getEntriesByType('resource').map((e) => e.name).find((u) => /\/deps\/three\.js/.test(u)));
+        const ray = new T.Raycaster();
+        const cam = g.cam.camera;
+        const seen = new Map();
+        for (let gx = 0; gx <= 8; gx++) for (let gy = 0; gy <= 4; gy++) {
+          ray.setFromCamera({ x: gx / 4 - 1, y: gy / 2 - 1 }, cam);
+          const hit = ray.intersectObjects(g.scene.children, true).find((i) => i.object.visible && i.distance < 6);
+          if (!hit) continue;
+          const path = []; for (let o = hit.object; o; o = o.parent) path.push(`${o.type}${o.name ? ':' + o.name : ''}`);
+          seen.set(path.join(' < '), (seen.get(path.join(' < ')) ?? 0) + 1);
+        }
+        console.log(`${s.id} camera debug: ${JSON.stringify([...seen])} cam ${cam.position.toArray().map((v) => v.toFixed(1))}`);
+      }
       const finish = new Function(`return (${finishFn})`)();
       return finish(g.renderer.domElement, w, h, s.name ?? '', s.title ?? '').toDataURL('image/jpeg', 0.92);
-    }, { s, shotFn: shotCamera.toString(), heroFn: heroCamera.toString(), finishFn: finishCard.toString(), w, h });
+    }, { s, shotFn: shotCamera.toString(), heroFn: heroCamera.toString(), finishFn: finishCard.toString(), w, h, debug: process.argv.includes('--debug') });
     if (s.kind === 'bg') {
       save(`${s.id}.jpg`, url);
     } else {
