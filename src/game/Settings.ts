@@ -1,5 +1,6 @@
 import { sanitizeFrameCap } from '../../shared/deck';
 import { ARROW_CAMS, type ArrowCamSetting } from '../../shared/arrowcam';
+import { isRegion } from '../../shared/regions';
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
@@ -69,6 +70,8 @@ export interface Settings {
   voiceVolume: number;
   /** Which recordings cutscenes play (W1): the interface language's (when voiced, else English) or always English. */
   voiceLanguage: VoiceLanguage;
+  /** Online region for matchmaking (W4): 'auto' (from the time zone) or a region id. */
+  onlineRegion: string;
   /** Opt-in crash reports and anonymous gameplay stats (README §22). */
   shareErrors: boolean;
   shareAnalytics: boolean;
@@ -188,6 +191,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voices: true,
   voiceVolume: 0.8,
   voiceLanguage: 'auto',
+  onlineRegion: 'auto',
   shareErrors: false,
   shareAnalytics: false,
   telemetryAsked: false,
@@ -282,6 +286,7 @@ export function loadSettings(): Settings {
     if (!GYRO_SETTINGS.includes(s.gyro)) s.gyro = 'auto';
     if (!ARROW_CAMS.includes(s.arrowCam)) s.arrowCam = 'on';
     if (!VOICE_LANGUAGES.includes(s.voiceLanguage)) s.voiceLanguage = 'auto';
+    if (s.onlineRegion !== 'auto' && !isRegion(s.onlineRegion)) s.onlineRegion = 'auto';
     s.gyroSensitivity = clampN(s.gyroSensitivity, 0.25, 3, 1);
     s.rumble = clampN(s.rumble, 0, 1, 0.7);
     s.renderScale = clampN(s.renderScale, 0.5, 1.5, 1);

@@ -1,3 +1,4 @@
+import { regionDistance } from '../shared/regions';
 import {
   MAX_ROOM_PLAYERS, PROTOCOL_VERSION, sanitizeLook, sanitizeMeta, sanitizeName, sanitizeRoom, isAvatarState, isGameEvent,
   type ClientMessage, type PeerInfo, type RoomListing, type RoomMeta, type ServerMessage,
@@ -199,14 +200,19 @@ export class RoomServer {
     for (const r of this.rooms.values()) {
       const players = [...r.members.values()].filter((x) => !x.away).length;
       if (!r.meta.pub || players === 0 || r.members.size >= MAX_ROOM_PLAYERS || (mode && r.meta.mode !== mode)) continue;
-      out.push({ code: r.code, host: r.members.get(r.hostId)?.info.name ?? '?', mode: r.meta.mode, zone: r.meta.zone, players, max: MAX_ROOM_PLAYERS });
+      out.push({ code: r.code, host: r.members.get(r.hostId)?.info.name ?? '?', mode: r.meta.mode, zone: r.meta.zone, players, max: MAX_ROOM_PLAYERS, region: r.meta.region, lang: r.meta.lang });
     }
     return out.sort((a, b) => b.players - a.players).slice(0, 50);
   }
 
-  /** Quick match: the fullest public room of this mode that still has space. */
-  match(mode: string): string | null {
-    return this.list(mode)[0]?.code ?? null;
+  /**
+   * Quick match (W4): a public room of this mode with space, nearest first —
+   * same region, then a neighbouring one, then anywhere — and among those,
+   * one whose host shares the player's language, then the fullest.
+   */
+  match(mode: string, region?: string, lang?: string): string | null {
+    const score = (r: RoomListing): number => regionDistance(region, r.region) * 10 + (lang && r.lang === lang ? 0 : 1);
+    return this.list(mode).sort((a, b) => score(a) - score(b) || b.players - a.players)[0]?.code ?? null;
   }
 
   disconnect(m: Member): void {

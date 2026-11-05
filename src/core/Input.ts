@@ -121,6 +121,16 @@ export class Input implements InputLike {
   private gyroLook = { x: 0, y: 0 };
   /** Index of the gamepad in use (for rumble). */
   private padIndex = -1;
+  /**
+   * A second local player's controller (W4): couch co-op, and Steam Remote
+   * Play Together (a remote friend's controller arrives as a local one).
+   * Player 2 joins from the pause menu ("Add Player 2", then A on their
+   * controller); that controller is then left out of Player 1's input.
+   */
+  p2Index: number | null = null;
+  p2Listening = false;
+  readonly p2 = { mx: 0, my: 0, lx: 0, ly: 0, fire: false, ability: false, revive: false };
+  onP2?: (joined: boolean) => void;
   /** Raw right stick (emote wheel, map panning). */
   readonly padStick = { x: 0, y: 0 };
   /** LB layer currently held. */
@@ -287,8 +297,9 @@ export class Input implements InputLike {
     this.padDown.clear();
     this.padMove.x = this.padMove.y = this.padLook.x = this.padLook.y = 0;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    this.pollP2(pads);
     for (const pad of pads) {
-      if (!pad || !pad.connected) continue;
+      if (!pad || !pad.connected || pad.index === this.p2Index) continue;
       const dz = (v: number): number => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
       const mx = dz(pad.axes[0] ?? 0), my = dz(pad.axes[1] ?? 0);
       const lx = dz(pad.axes[2] ?? 0), ly = dz(pad.axes[3] ?? 0);
@@ -323,6 +334,52 @@ export class Input implements InputLike {
       }
       if (Math.abs(mx) + Math.abs(my) + Math.abs(lx) + Math.abs(ly) > 0 || this.padDown.size > 0) this.usingGamepad = true;
       break;
+    }
+  }
+
+  /** Player 2 (W4): wait for their A, then read their stick and buttons; drop them if the controller goes. */
+  private pollP2(pads: readonly (Gamepad | null)[]): void {
+    const live = pads.filter((p): p is Gamepad => !!p && p.connected);
+    if (this.p2Listening) {
+      for (const pad of live) {
+        // Player 1's own controller can't be taken while another one is plugged in.
+        if (this.usingGamepad && pad.index === this.padIndex && live.length > 1) continue;
+        if (pad.buttons[0]?.pressed) {
+          this.p2Index = pad.index;
+          this.p2Listening = false;
+          this.onP2?.(true);
+          break;
+        }
+      }
+    }
+    const p2 = this.p2;
+    p2.mx = p2.my = p2.lx = p2.ly = 0;
+    p2.fire = p2.ability = p2.revive = false;
+    if (this.p2Index === null) return;
+    const pad = pads[this.p2Index];
+    if (!pad || !pad.connected) {
+      this.p2Index = null;
+      this.onP2?.(false);
+      return;
+    }
+    const dz = (v: number): number => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
+    const held = (i: number): boolean => { const b = pad.buttons[i]; return !!b && (b.pressed || b.value > 0.4); };
+    p2.mx = dz(pad.axes[0] ?? 0);
+    p2.my = -dz(pad.axes[1] ?? 0);
+    p2.lx = dz(pad.axes[2] ?? 0);
+    p2.ly = -dz(pad.axes[3] ?? 0);
+    p2.fire = held(7) || held(5);
+    p2.ability = held(3) || held(4);
+    p2.revive = held(2);
+  }
+
+  /** Player 2 leaves (pause menu); their controller goes back to Player 1. */
+  dropP2(): void {
+    if (this.p2Index === null && !this.p2Listening) return;
+    this.p2Listening = false;
+    if (this.p2Index !== null) {
+      this.p2Index = null;
+      this.onP2?.(false);
     }
   }
 

@@ -38,6 +38,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   crashdash.ts          Crash dashboard (Q1): CrashBook aggregate (builds, GPUs, days, signatures), crash-free rate, renderDashboard HTML, QA reports
   liveEvents.ts         Live events (L1): twelve real-calendar festivals (lunar dates from the moon), challenges, community goals, rewards
   remix.ts              New Game+ remix (L2): seeded spawn remix and escorts, phase counts, Ink Unbound, the Scribe's Test modifiers
+  regions.ts            Online regions (W4): time zone → region, neighbours, server list parsing, picking the closest server
   photoshare.ts         Weekly featured photos (L3): submission checks, one per player per week, featured list, pruning
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)

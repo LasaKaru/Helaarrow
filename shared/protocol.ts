@@ -11,6 +11,7 @@ import { isPetId, isPetOutfit, type PetId, type PetOutfit } from './pets';
 
 import { EMOTES, CHAT_MAX } from './emotes';
 import { ZoneId } from './terrain';
+import { isRegion } from './regions';
 import { sanitizeOffer, type TradeOffer } from './trade';
 
 export const PROTOCOL_VERSION = 1;
@@ -23,6 +24,9 @@ export interface RoomMeta {
   pub: boolean;
   /** The server simulates the Yakshas (dedicated host; campaign/endless only). */
   ded?: boolean;
+  /** Where the host plays from and their interface language (W4): matchmaking prefers players nearby who share it. */
+  region?: string;
+  lang?: string;
 }
 
 export interface RoomListing {
@@ -32,6 +36,8 @@ export interface RoomListing {
   zone: number;
   players: number;
   max: number;
+  region?: string;
+  lang?: string;
 }
 
 export function sanitizeMeta(raw: unknown): RoomMeta | null {
@@ -39,7 +45,10 @@ export function sanitizeMeta(raw: unknown): RoomMeta | null {
   const r = raw as Record<string, unknown>;
   const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war', 'wanted', 'duel', 'race'].includes(r.mode) ? r.mode : null;
   if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || ZoneId[r.zone] === undefined) return null;
-  return { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && (mode === 'campaign' || mode === 'endless') };
+  const out: RoomMeta = { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && (mode === 'campaign' || mode === 'endless') };
+  if (isRegion(r.region)) out.region = r.region;
+  if (typeof r.lang === 'string' && /^[a-z]{2}(-[a-z]{2,4})?$/.test(r.lang)) out.lang = r.lang;
+  return out;
 }
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 

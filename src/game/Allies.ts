@@ -50,7 +50,27 @@ export interface AllyHost {
   level(): number;
   /** The story needs this ally at home right now (a talk step). */
   needed(id: string): boolean;
+  /** Player 2's controller (W4: couch co-op / Remote Play Together), when one has joined. */
+  p2?(): AllyDriver | null;
+  /** Player 2 may play now (solo, in the world, not online). */
+  couch?(): boolean;
+  /** The camera's flat forward (Player 2 moves relative to the shared camera). */
+  viewForward?(out: THREE.Vector3): THREE.Vector3;
 }
+
+/** A second local player's stick and buttons (W4). */
+export interface AllyDriver {
+  mx: number;
+  my: number;
+  lx: number;
+  ly: number;
+  fire: boolean;
+  ability: boolean;
+  revive: boolean;
+}
+
+/** Player 2 stays within this distance of Player 1 (they share one camera). */
+export const P2_LEASH = 26;
 
 interface Companion {
   id: string;
@@ -68,6 +88,9 @@ interface Companion {
   reviveT: number;
   /** Next arrow is a Petal Shot (triple damage). */
   crit: boolean;
+  /** Player 2's fire and ability buttons last frame (for press / release). */
+  fireHeld?: boolean;
+  abilityHeld?: boolean;
 }
 
 /**
@@ -194,7 +217,10 @@ export class Allies {
   update(dt: number): void {
     // The chosen companion follows you everywhere; otherwise each zone's own ally does.
     const fav = this.favourite && this.recruited.has(this.favourite) && !this.host.needed(this.favourite) ? this.favourite : null;
-    const want = this.host.active() ? fav ?? Object.keys(ALLIES).find((k) => ALLIES[k].zone === this.host.zone() && this.recruited.has(k) && !this.host.needed(k)) ?? null : null;
+    let want = this.host.active() ? fav ?? Object.keys(ALLIES).find((k) => ALLIES[k].zone === this.host.zone() && this.recruited.has(k) && !this.host.needed(k)) ?? null : null;
+    // Player 2 (W4) always has someone to play: a recruited ally, else this land's ally, else Edmund.
+    const drive = this.host.couch?.() ? this.host.p2?.() ?? null : null;
+    if (drive && !want) want = fav ?? Object.keys(ALLIES).find((k) => ALLIES[k].zone === this.host.zone() && !this.host.needed(k)) ?? (this.host.needed('edmund') ? 'leela' : 'edmund');
     this.reviveCd = Math.max(0, this.reviveCd - dt);
     if (want !== (this.comp?.id ?? null)) {
       this.dismiss();
@@ -203,6 +229,10 @@ export class Allies {
     const c = this.comp;
     if (!c) return;
     const o = this.host.player();
+    if (drive) {
+      this.driven(c, drive, o, dt);
+      return;
+    }
     // Follow: behind and to the left of the player.
     const gx = o.pos.x - Math.sin(o.yaw) * 3 + Math.cos(o.yaw) * -1.6;
     const gz = o.pos.z - Math.cos(o.yaw) * 3 - Math.sin(o.yaw) * -1.6;
@@ -287,6 +317,116 @@ export class Allies {
     a.moveZ = 1;
     a.sprint = c.speed > 6;
     a.upper = c.target ? 'bow' : 'relaxed';
+    a.action = c.draw;
+    a.aimPitch = 0;
+    c.model.root.position.copy(c.pos);
+    c.model.root.rotation.y = c.yaw;
+    c.model.update(a, new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw)), c.draw > 0.2);
+  }
+
+  /** The name of the ally Player 2 plays (for the join toast), or null. */
+  get playing(): string | null {
+    return this.comp ? ALLIES[this.comp.id].name : null;
+  }
+
+  /** The Yakshas in front of a companion, nearest the middle of its aim first (Player 2's soft aim). */
+  private aimTarget(c: Companion, range = 45, cone = 0.42): Yaksha | null {
+    let best: Yaksha | null = null, bestScore = Infinity;
+    for (const e of this.host.enemies()) {
+      if (!e.alive || e.removed) continue;
+      const dx = e.pos.x - c.pos.x, dz = e.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+      if (d > range || d < 0.5) continue;
+      let off = Math.atan2(dx, dz) - c.yaw;
+      off = Math.atan2(Math.sin(off), Math.cos(off));
+      if (Math.abs(off) > cone) continue;
+      const score = Math.abs(off) * 30 + d;
+      if (score < bestScore) {
+        bestScore = score;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Player 2 drives the companion (W4): the left stick moves relative to the
+   * shared camera, the right stick turns, RT draws and looses on release
+   * (soft aim at the Yaksha in front), Y/LB uses the ally's ability, X held
+   * next to a fallen Player 1 pulls them up. A leash keeps both on screen.
+   */
+  private driven(c: Companion, d: AllyDriver, o: { pos: THREE.Vector3; yaw: number; speed: number; away: boolean }, dt: number): void {
+    const fwd = this.host.viewForward?.(new THREE.Vector3()) ?? new THREE.Vector3(Math.sin(o.yaw), 0, Math.cos(o.yaw));
+    const rx = -fwd.z, rz = fwd.x;
+    const wx = fwd.x * d.my + rx * d.mx, wz = fwd.z * d.my + rz * d.mx;
+    const wish = Math.min(1, Math.hypot(wx, wz));
+    const aimLen = Math.hypot(d.lx, d.ly);
+    // Facing: the right stick when pushed, else where you walk.
+    if (aimLen > 0.3) c.yaw = dampAngle(c.yaw, Math.atan2(fwd.x * d.ly + rx * d.lx, fwd.z * d.ly + rz * d.lx), 14, dt);
+    else if (wish > 0.1) c.yaw = dampAngle(c.yaw, Math.atan2(wx, wz), 12, dt);
+    const drawing = d.fire;
+    const want = wish * (drawing ? 2.4 : 6.2);
+    c.speed += (want - c.speed) * (1 - Math.exp(-10 * dt));
+    if (wish > 0.1) {
+      c.pos.x += (wx / wish) * c.speed * dt;
+      c.pos.z += (wz / wish) * c.speed * dt;
+    }
+    // Leash: never further than P2_LEASH from Player 1 (teleport back when far behind, e.g. after fast travel).
+    const lx = c.pos.x - o.pos.x, lz = c.pos.z - o.pos.z, ld = Math.hypot(lx, lz);
+    if (ld > P2_LEASH * 2.5 && !o.away) c.pos.set(o.pos.x - 2, this.host.groundAt(o.pos.x - 2, o.pos.z, o.pos.y + 1), o.pos.z - 2);
+    else if (ld > P2_LEASH) {
+      c.pos.x = o.pos.x + (lx / ld) * P2_LEASH;
+      c.pos.z = o.pos.z + (lz / ld) * P2_LEASH;
+    }
+    this.host.resolve(c.pos);
+    c.pos.y = this.host.groundAt(c.pos.x, c.pos.z, Math.max(c.pos.y, o.pos.y) + 0.5);
+    // Draw while RT is held; loose on release.
+    if (drawing) c.draw = Math.min(1, c.draw + dt / 0.5);
+    else if (c.fireHeld && c.draw > 0.3) {
+      const t = this.aimTarget(c);
+      const power = 0.5 + c.draw * 0.5;
+      if (t) this.loose(c, t, power);
+      else {
+        // Nothing in front: an arrow straight ahead (for show).
+        const from = c.pos.clone().setY(c.pos.y + 1.45);
+        this.host.arrow(from, new THREE.Vector3(Math.sin(c.yaw) * 55, 3, Math.cos(c.yaw) * 55));
+        c.draw = 0;
+      }
+    } else c.draw = Math.max(0, c.draw - dt * 3);
+    c.fireHeld = drawing;
+    // The ally's ability, on press, every twenty seconds.
+    c.abilityT -= dt;
+    if (d.ability && !c.abilityHeld && c.abilityT <= 0) {
+      const t = this.aimTarget(c, 45, Math.PI) ?? null;
+      if (t) this.ability(c, t);
+    }
+    c.abilityHeld = d.ability;
+    // Revive a fallen Player 1 by holding X next to them.
+    const near = Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 2.6;
+    if (this.host.downed() && near && d.revive) {
+      if ((c.reviveT += dt) >= BOND.reviveTime) {
+        c.reviveT = 0;
+        this.host.revive();
+        this.host.announce('REVIVED', `${ALLIES[c.id].name} pulled you back up`);
+      }
+    } else c.reviveT = 0;
+    // Arrows in flight land after their travel time.
+    for (let i = c.flights.length - 1; i >= 0; i--) {
+      const f = c.flights[i];
+      f.t -= dt;
+      if (f.t > 0) continue;
+      c.flights.splice(i, 1);
+      if (f.e.alive) {
+        this.host.hit(f.e, f.dmg, f.dir, f.ink);
+        if (!f.e.alive) this.addBond(c.id, 1);
+      }
+    }
+    const a = c.anim;
+    a.dt = dt;
+    a.speed = c.speed;
+    a.moveX = 0;
+    a.moveZ = 1;
+    a.sprint = c.speed > 6;
+    a.upper = drawing || c.draw > 0 ? 'bow' : 'relaxed';
     a.action = c.draw;
     a.aimPitch = 0;
     c.model.root.position.copy(c.pos);

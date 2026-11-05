@@ -16,6 +16,7 @@ import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
+import { REGIONS, detectRegion, regionName } from '../../shared/regions';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
@@ -79,6 +80,8 @@ export interface MenuActions {
   challenges(): void;
   /** Live events on real-world dates (L1). */
   events?(): void;
+  /** Couch co-op (W4): add or remove a second player on another controller; null while it can't be used. */
+  player2?: { state(): 'none' | 'waiting' | 'joined'; add(): void; remove(): void } | null;
   codex(): void;
   editor(): void;
   /** Stream mode: start reading a Twitch channel's chat (null stops). */
@@ -284,6 +287,16 @@ export class Menu {
     );
     this.root.append(panel);
     translateTree(panel);
+  }
+
+  /** Pause menu: add or remove Player 2 (couch co-op, Steam Remote Play Together). */
+  private player2Button(): HTMLElement | null {
+    const p2 = this.actions.player2;
+    if (!p2) return null;
+    const st = p2.state();
+    if (st === 'joined') return this.button('Remove Player 2', () => { p2.remove(); this.show('pause'); }, 'ghost');
+    if (st === 'waiting') return this.button('Player 2: press A on your controller… (cancel)', () => { p2.remove(); this.show('pause'); }, 'ghost');
+    return this.button('Add Player 2 (second controller)', () => { p2.add(); this.show('pause'); });
   }
 
   private button(label: string, fn: () => void, cls = ''): HTMLButtonElement {
@@ -534,7 +547,10 @@ export class Menu {
         else if (!rooms.length) list.append(h('p', { class: 'small', text: 'No public rooms right now — host one!' }));
         for (const r of rooms ?? []) {
           list.append(h('button', { class: 'room-row', onclick: () => { saveName(); this.actions.click(); this.actions.join(r.code); } },
-            h('b', { text: r.code }), h('span', { text: `${r.host} · ${MODE_NAMES[r.mode as GameMode] ?? 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }), h('span', { text: `${r.players}/${r.max}` })));
+            h('b', { text: r.code }), h('span', { text: `${r.host} · ${MODE_NAMES[r.mode as GameMode] ?? 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }),
+            // Where the host plays from and their language (W4).
+            h('span', { class: 'small', text: [r.region ? t(regionName(r.region)) : '', r.lang ? LANGUAGES.find((l) => l.id === r.lang)?.name ?? '' : ''].filter(Boolean).join(' · ') }),
+            h('span', { text: `${r.players}/${r.max}` })));
         }
       });
     };
@@ -816,6 +832,14 @@ export class Menu {
       s.touchControls = touchSel.value as TouchSetting;
       changed();
     });
+    // Matchmaking region (W4): automatic (from the time zone) or chosen.
+    const regionSel = h('select', { class: 'field' },
+      h('option', { value: 'auto', text: t(`Automatic (${t(regionName(detectRegion()))})`), selected: s.onlineRegion === 'auto' }),
+      ...REGIONS.map((r) => h('option', { value: r.id, text: t(r.name), selected: s.onlineRegion === r.id }))) as HTMLSelectElement;
+    regionSel.addEventListener('change', () => {
+      s.onlineRegion = regionSel.value;
+      changed();
+    });
     // Cutscene voices (W1): the interface language when it is voiced, or always English.
     const voiceLangSel = h('select', { class: 'field' },
       h('option', { value: 'auto', text: 'Your language (English where not voiced)', selected: s.voiceLanguage === 'auto' }),
@@ -866,6 +890,9 @@ export class Menu {
           slider('Voices', 'voiceVolume', 0, 1, 0.05),
           toggle('Spoken voice lines', 'voices'),
           h('label', { class: 'row' }, h('span', { text: 'Voice language' }), voiceLangSel),
+          h('h3', { text: 'Online' }),
+          h('label', { class: 'row' }, h('span', { text: 'Online region' }), regionSel),
+          h('p', { class: 'small', text: 'Quick match puts you with players near you who share your language.' }),
           toggle('Adaptive soundtrack', 'adaptiveMusic')),
         h('div', {},
           this.updatesBlock(),
@@ -1076,6 +1103,7 @@ export class Menu {
         this.tutorialActive ? this.button('Skip tutorial', () => this.actions.skipTutorial(), 'ghost') : null,
         this.button('Map', () => this.actions.map()),
         this.button('Photo mode', () => this.actions.photo()),
+        this.player2Button(),
         this.actions.trouble?.unstuck ? this.button('Get unstuck', () => { this.actions.trouble?.unstuck?.(); this.actions.resume(); }) : null,
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),

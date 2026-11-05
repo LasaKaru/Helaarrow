@@ -136,6 +136,7 @@ import { rollMaterials } from '../../shared/crafting';
 import { Challenges } from './Challenges';
 import { LiveEvents } from './LiveEvents';
 import { fetchFeatured, submitPhoto } from '../net/Photos';
+import { chooseServer, configuredServers, playerRegion } from '../net/Servers';
 import { newInstallId } from '../../shared/telemetry';
 import { SCRIBES_TEST, SCRIBE_SEAL } from '../../shared/remix';
 import { buildEventsPanel } from '../ui/EventsPanel';
@@ -1833,8 +1834,17 @@ export class Game implements GameContext {
       bark: (pos, key, speaker) => self.bark(key, pos, 'ally', speaker, 1, key === 'spot' ? 14 : 8),
       level: () => self.progression.level(self.settings.hero),
       needed: (id) => self.storyOn && self.story.goalNpc() === id,
+      // Couch co-op (W4): Player 2 plays the companion in solo play.
+      p2: () => (self.input.p2Index !== null ? self.input.p2 : null),
+      couch: () => self.couchOk(),
+      viewForward: (out) => self.cam.flatForward(out),
     });
     this.scene.add(this.allies.group);
+    this.input.onP2 = (joined) => {
+      if (joined) window.setTimeout(() => this.hud.toast(`🎮 Player 2 joined${this.allies.playing ? ` as ${this.allies.playing}` : ''} — RT to shoot, Y ability, X revive`), 50);
+      else this.hud.toast('🎮 Player 2 left');
+      if (this.state === 'paused') this.menu.show('pause');
+    };
     this.sides = new SideStories({
       companion: () => self.allies.companion,
       companionPos: () => self.allies.companionPos,
@@ -2165,16 +2175,20 @@ export class Game implements GameContext {
 
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
-      host: (mode, zone, pub, ded) => this.connect('', mode, zone, pub, ded),
+      // Online play goes to the closest configured server (W4), or this page's own.
+      host: (mode, zone, pub, ded) => void chooseServer(this.region()).then((srv) => this.connect('', mode, zone, pub, ded, srv.ws)),
       quickMatch: (mode, zone) => {
         this.menu.setStatus('Finding a room…');
-        void fetch(`/api/match?mode=${mode}`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((res: { code?: string | null } | null) => {
-          if (res?.code) this.connect(res.code, mode, zone);
-          else this.connect('', mode, zone, true);
-        });
+        void chooseServer(this.region()).then((srv) => fetch(`${srv.http}/api/match?mode=${mode}&region=${this.region()}&lang=${language()}`)
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          .then((res: { code?: string | null } | null) => {
+            if (res?.code) this.connect(res.code, mode, zone, false, false, srv.ws);
+            else this.connect('', mode, zone, true, false, srv.ws);
+          }));
       },
-      browse: () => fetch('/api/rooms').then((r) => (r.ok ? r.json() : null)).then((res: { rooms?: RoomListing[] } | null) => res?.rooms ?? null).catch(() => null),
-      invite: () => (this.net?.room && !this.steamHosting && !this.steamJoined ? `${location.origin}${location.pathname}?join=${this.net.room}` : null),
+      browse: () => chooseServer(this.region()).then((srv) => fetch(`${srv.http}/api/rooms`))
+        .then((r) => (r.ok ? r.json() : null)).then((res: { rooms?: RoomListing[] } | null) => res?.rooms ?? null).catch(() => null),
+      invite: () => (this.net?.room && !this.steamHosting && !this.steamJoined ? `${location.origin}${location.pathname}?join=${this.net.room}${this.netServer ? `&srv=${encodeURIComponent(this.netServer)}` : ''}` : null),
       gyro: {
         status: () => (this.gyro.connected ? `${this.gyro.name}: gyro ready` : this.gyro.supported ? 'No motion controller found' : 'Gyro needs Chrome, Edge or the desktop build'),
         canRequest: () => this.gyro.supported && !this.gyro.connected && !native(),
@@ -2192,7 +2206,8 @@ export class Game implements GameContext {
       join: (code, spectate) => {
         this.spectating = !!spectate;
         this.player.model.setVisible(!spectate);
-        this.connect(code, 'campaign', this.zone.id);
+        // Room codes live on one server: the one the room list came from.
+        void chooseServer(this.region()).then((srv) => this.connect(code, 'campaign', this.zone.id, false, false, srv.ws));
       },
       resume: () => this.resume(),
       inventory: () => this.openInventory(false),
@@ -2200,6 +2215,11 @@ export class Game implements GameContext {
       skills: () => this.openSkills(),
       challenges: () => this.openChallenges(),
       events: () => this.openEvents(),
+      player2: {
+        state: () => (this.input.p2Index !== null ? 'joined' : this.input.p2Listening ? 'waiting' : 'none'),
+        add: () => { this.input.p2Listening = true; },
+        remove: () => this.input.dropP2(),
+      },
       codex: () => this.openCodex(),
       editor: () => this.openEditor(),
       quitApp: native() ? () => void native()!.quit() : null,
@@ -2316,6 +2336,9 @@ export class Game implements GameContext {
     const mapLink = new URLSearchParams(location.search).get('map');
     if (mapLink && /^[a-z0-9]{1,12}$/.test(mapLink)) window.setTimeout(() => void this.editor.fetchMap(mapLink, true), 300);
     const invite = new URLSearchParams(location.search).get('join');
+    // An invite to a room on one of the regional servers (W4): only servers this build lists are trusted.
+    const inviteSrv = new URLSearchParams(location.search).get('srv');
+    const inviteWs = inviteSrv && configuredServers().some((x) => x.url.replace(/^http/, 'ws') + '/ws' === inviteSrv) ? inviteSrv : undefined;
     const resume = CrashGuard.takeResume();
     // What's new after an update (I2): remember the version now, show the notes over the title once.
     const news = whatsNewOnStart();
@@ -2327,7 +2350,7 @@ export class Game implements GameContext {
     } else if (invite && /^[A-Za-z0-9]{4,6}$/.test(invite)) {
       // Invite link: skip the intro and join the party's room.
       this.attract.start();
-      window.setTimeout(() => this.connect(invite.toUpperCase(), 'campaign', this.zone.id), 300);
+      window.setTimeout(() => this.connect(invite.toUpperCase(), 'campaign', this.zone.id, false, false, inviteWs), 300);
     } else if (!introSeen() && !new URLSearchParams(location.search).has('nointro')) this.playIntro();
     else {
       this.attract.start();
@@ -3151,9 +3174,24 @@ export class Game implements GameContext {
     this.steamHosting = false;
   }
 
+  /** The WebSocket URL of the regional server the current room is on ('' = this page's server). */
+  private netServer = '';
+
+  /** Player 2 can play: solo, in the world (not online, not in the editor or the tutorial). */
+  private couchOk(): boolean {
+    return this.state === 'playing' && !this.net && !this.customMap && !this.tutorial.active;
+  }
+
+  /** Where the player plays from (W4): their setting, or a guess from the time zone. */
+  private region(): string {
+    return playerRegion(this.settings.onlineRegion);
+  }
+
   private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false, url?: string): void {
     if (mode === 'race') zone = ZoneId.Yamato;
     if (!url) this.steamJoined = false;
+    // The regional server this room lives on (for invites); Steam links and this page's server need none.
+    this.netServer = url && !url.startsWith('steam:') ? url : '';
     this.roomPub = code ? null : pub;
     this.audio.init();
     this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
@@ -3210,7 +3248,7 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, url, { mode, zone, pub, ded: dedicated && (mode === 'campaign' || mode === 'endless') });
+    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, url, { mode, zone, pub, ded: dedicated && (mode === 'campaign' || mode === 'endless'), region: this.region(), lang: language() });
   }
 
   /** Back in the room after a dropped connection: same game, refreshed roster. */
