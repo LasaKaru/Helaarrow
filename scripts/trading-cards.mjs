@@ -4,7 +4,8 @@
 //   emoticon_<name>_54.png and _18.png                                     — chat emoticons
 //   badge_1..5.png and badge_foil.png (80×80)                              — the badge levels
 // See shared/tradingcards.ts for the set and docs/WORLDWIDE.md (W6) for uploading it.
-// Run: npm run steam:cards -- [cards|backgrounds|emoticons|badges]   (needs Playwright's Chromium)
+// Run: npm run steam:cards -- [cards|backgrounds|emoticons|badges] [--force]   (needs Playwright's Chromium;
+// pictures already rendered are kept unless --force, so an interrupted run picks up where it stopped)
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -16,7 +17,8 @@ import { heroCamera, shotCamera } from '../shared/storeassets.ts';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outDir = `${root}desktop/steam/cards`;
 fs.mkdirSync(outDir, { recursive: true });
-const only = process.argv[2];
+const force = process.argv.includes('--force');
+const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const want = (k) => !only || only === k;
 const save = (name, dataUrl) => fs.writeFileSync(`${outDir}/${name}`, Buffer.from(dataUrl.split(',')[1], 'base64'));
 
@@ -152,6 +154,9 @@ if (want('cards') || want('backgrounds')) {
     ...(want('backgrounds') ? PROFILE_BACKGROUNDS.map((b) => ({ kind: 'bg', id: b.id, zone: b.shot.zone, shot: b.shot })) : []),
   ];
   for (const s of shots) {
+    // Resumable: a picture already on disk is kept unless --force (rendering a land in software takes minutes).
+    const out = s.kind === 'bg' ? `${s.id}.jpg` : s.files.large;
+    if (!force && fs.existsSync(`${outDir}/${out}`)) continue;
     await page.evaluate((zone) => {
       const g = window.helarrow;
       g.renderer.setAnimationLoop(null);

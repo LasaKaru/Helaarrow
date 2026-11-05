@@ -38,8 +38,13 @@ export interface TradingCard {
   shot: HeroShot;
 }
 
-const pose = (zone: ZoneId, subject: readonly [number, number], h: number, yaw: number, stand: number, side = -1.9): HeroShot =>
-  ({ zone, subject: [subject[0], subject[1]], h, yaw, stand, back: 2.8, side, up: 1.4, look: 0.86 });
+/**
+ * A card is a picture of the whole hero, not an over-the-shoulder shot: the camera stands well back, so the archer
+ * fits head to foot in the right third of the frame, clear of the name strip at the bottom left. `side` only sets
+ * how far round the camera swings (its sign is ignored).
+ */
+const pose = (zone: ZoneId, subject: readonly [number, number], h: number, yaw: number, stand: number, side = 1.9): HeroShot =>
+  ({ zone, subject: [subject[0], subject[1]], h, yaw, stand, back: 5.6, side: -Math.abs(side) * 1.3, up: 1.1, look: 0.7 });
 
 export const TRADING_CARDS: readonly TradingCard[] = [
   { id: 'card_nila', hero: 'nila', name: 'Nila', title: 'The Sigil-Archer', shot: pose(ZoneId.Lanka, LANKA.sigiriya, 26, 2.5, 132) },
