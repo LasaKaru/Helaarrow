@@ -19,9 +19,25 @@ const cols = ['id', 'kind', 'speaker', 'voice', 'context', 'max_seconds', 'text'
 
 /** Every translation the game has for a language, merged as the game merges them (UI first, then story and content). */
 const textCache = new Map();
+/** Regional variants hold only their differences over a base language (W2; BASE_LANG in src/i18n/index.ts). */
+const BASE_LANG = { 'es-419': 'es' };
 async function loadText(lang) {
   if (lang === 'en' || textCache.has(lang)) return;
   const out = {};
+  const base = BASE_LANG[lang];
+  if (base) {
+    await loadText(base);
+    // The variant's own lines are read below; anything it doesn't change comes from the base.
+    const own = {};
+    const ui = new URL(`src/i18n/${lang}.ts`, root);
+    if (existsSync(ui)) for (const v of Object.values(await import(ui.href))) if (v && typeof v === 'object') Object.assign(own, v);
+    for (const dir of ['story', 'content']) {
+      const f = new URL(`src/i18n/${dir}/${lang}.json`, root);
+      if (existsSync(f)) Object.assign(own, JSON.parse(readFileSync(f, 'utf8')));
+    }
+    textCache.set(lang, { ...textCache.get(base), ...own });
+    return;
+  }
   const ui = new URL(`src/i18n/${lang}.ts`, root);
   if (existsSync(ui)) for (const v of Object.values(await import(ui.href))) if (v && typeof v === 'object') Object.assign(out, v);
   for (const dir of ['story', 'content']) {

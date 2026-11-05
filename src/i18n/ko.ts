@@ -1423,4 +1423,12 @@ export const KO: Record<string, string> = {
   'Painted': '채색화',
   'Realistic (preview)': '사실적 (미리 보기)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '살아 있는 세계: 먹 두루마리를 그대로 두거나, 세상을 채색화나 실제처럼 바꾸세요. 사실적은 미리 보기입니다.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': '규칙',
+  'Story': '스토리',
+  'Classic': '클래식',
+  'Immersive': '몰입',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': '이야기와 풍경을 위해: 더 부드러운 전투, 강한 조준 보조, 체력이 빠르게 회복됩니다.',
+  'HELARROW as designed.': '설계된 그대로의 HELARROW.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '궁수가 알 수 있는 것만: 미니맵과 표시 없음, 숫자 없음, 끝까지 당겼을 때만 조준선, 조준 보조 없음, 더 강한 피해.',
 };

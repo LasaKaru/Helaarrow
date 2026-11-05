@@ -1423,4 +1423,12 @@ export const RU: Record<string, string> = {
   'Painted': 'Живопись',
   'Realistic (preview)': 'Реалистичный (предпросмотр)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Живой мир: оставьте свиток тушью или позвольте миру стать живописным или настоящим. Реалистичный — предварительная версия.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'Правила',
+  'Story': 'Сюжет',
+  'Classic': 'Классика',
+  'Immersive': 'Погружение',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Ради истории и видов: бои мягче, сильная помощь в прицеливании, здоровье быстро восстанавливается.',
+  'HELARROW as designed.': 'HELARROW таким, каким он задуман.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Только то, что мог бы знать лучник: без мини-карты и меток, без цифр, прицел только при полном натяжении, без помощи в прицеливании, удары сильнее.',
 };

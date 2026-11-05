@@ -36,6 +36,17 @@ describe('SteamPipe scripts (S1)', () => {
     expect(steamConfig({ appId: 5, depots: { windows: 6 } }, {}).appId).toBe(5);
   });
 
+  it('the demo and the Steam Playtest are their own apps with their own depots and no language depots (W6)', () => {
+    const file = JSON.parse(fs.readFileSync(new URL('../desktop/steam/steampipe.json', import.meta.url), 'utf8'));
+    const f = { ...file, appId: 1, depots: { windows: 2, linux: 3 }, voiceDepots: { ja: 9 }, demo: { appId: 10, depots: { windows: 11, linux: 12 } } };
+    expect(steamConfig(f, {}, 'demo')).toMatchObject({ appId: 10, depots: { windows: 11, linux: 12 }, voiceDepots: {} });
+    expect(steamConfig(f, { STEAM_DEMO_APP_ID: '20', STEAM_APP_ID: '30' }, 'demo').appId).toBe(20);
+    expect(steamConfig(f, {}, 'playtest').appId).toBe(0);
+    expect(steamConfig(f, {}).voiceDepots).toEqual({ ja: 9 });
+    expect(file.demo).toBeTruthy();
+    expect(file.playtest).toBeTruthy();
+  });
+
   it('writes Valve-style build scripts: every file, minus the test app id and debug files', () => {
     const depot = depotBuildVdf({ depotId: 3200001, contentRoot: 'C:\\builds\\win-unpacked' });
     expect(depot).toContain('"DepotID" "3200001"');

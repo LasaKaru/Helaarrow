@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Humanoid, YAKSHA_DIMS, type AnimInput } from './Humanoid';
 import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
-import { characterToon, flat } from '../render/Materials';
+import { characterToon, flat, type CharSurface } from '../render/Materials';
 import type { MaskDef } from '../../shared/masks';
 import type { HeadStyle } from '../../shared/families';
 
@@ -39,15 +39,16 @@ export class YakshaModel {
     // Heavy, wide-stanced motion from the ogre clips (P1).
     this.rig.clipSet = 'ogre';
     const r = this.rig;
-    const mat = (c: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial => {
-      const m = characterToon(c, { side });
+    const mat = (c: number, side: THREE.Side = THREE.FrontSide, surface: CharSurface = 'plain'): THREE.MeshToonMaterial => {
+      const m = characterToon(c, { side, surface });
       this.materials.push(m);
       this.baseEmissive.push(m.emissive.clone());
       return m;
     };
-    const body = mat(look.body);
-    const armor = mat(look.armor);
-    const armorDark = mat(new THREE.Color(look.armor).multiplyScalar(0.55).getHex());
+    // Demon hide takes the skin's warm light, armour the metal's shine (R3).
+    const body = mat(look.body, THREE.FrontSide, 'skin');
+    const armor = mat(look.armor, THREE.FrontSide, 'metal');
+    const armorDark = mat(new THREE.Color(look.armor).multiplyScalar(0.55).getHex(), THREE.FrontSide, 'metal');
     const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1): THREE.Mesh => {
       const mesh = new THREE.Mesh(geo, m);
       mesh.position.set(x, y, z);

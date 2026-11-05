@@ -111,8 +111,17 @@ const LOOK_NOISE = `
   float lFbm2(vec3 p) { return 0.6 * lN3(p) + 0.4 * lN3(p * 2.1 + 3.1); }
 `;
 
+/** What a character surface is (R3), for the Living World's character shading. */
+export type CharSurface = 'skin' | 'hair' | 'cloth' | 'metal' | 'plain';
+const CHAR_SURFACE: Record<CharSurface, number> = { plain: 0, skin: 1, hair: 2, cloth: 3, metal: 4 };
+
+/** How far characters are drawn for the Living World (R3): 0 in the ink look, 1 in Realistic. */
+export const charLook = { value: 0 };
+
 export interface ToonOptions {
   side?: THREE.Side;
+  /** For characters (R3): what the surface is made of. */
+  surface?: CharSurface;
   emissive?: THREE.ColorRepresentation;
   transparent?: boolean;
   opacity?: number;
@@ -323,16 +332,50 @@ export const rimLight = { value: 0.65 };
  */
 export function characterToon(color: THREE.ColorRepresentation, opts: ToonOptions = {}): THREE.MeshToonMaterial {
   const m = toonUnique(color, { ...opts, clean: true });
+  const surface = CHAR_SURFACE[opts.surface ?? 'plain'];
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uRim = rimLight;
+    shader.uniforms.uCharLook = charLook;
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uRim;\nvoid main() {')
+      .replace('void main() {', `uniform float uRim;\nuniform float uCharLook;\n#define CHAR_SURFACE ${surface}\nvoid main() {`)
       .replace('#include <opaque_fragment>', `
-        float rimK = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-        float rim = smoothstep(0.58, 0.72, rimK) * uRim;
+        vec3 cV = normalize(vViewPosition);
+        float cNV = clamp(dot(normal, cV), 0.0, 1.0);
+        // The inker's white rim (K4), fading as the world turns real.
+        float rim = smoothstep(0.58, 0.72, 1.0 - cNV) * uRim * (1.0 - uCharLook);
         outgoingLight = mix(outgoingLight, min(diffuseColor.rgb * 1.5 + 0.22, vec3(1.0)), rim);
+        // Living World characters (R3): each surface answers the sun its own way.
+        #if NUM_DIR_LIGHTS > 0 && CHAR_SURFACE > 0
+        if (uCharLook > 0.001) {
+          vec3 cL = directionalLights[0].direction;
+          vec3 cSun = directionalLights[0].color;
+          vec3 cH = normalize(cL + cV);
+          float cNL = dot(normal, cL);
+          float cNH = max(dot(normal, cH), 0.0);
+          vec3 add = vec3(0.0);
+          #if CHAR_SURFACE == 1
+            // Skin: light scatters under it, so the shadow edge glows warm; a soft sheen.
+            float wrap = clamp((cNL + 0.45) / 1.45, 0.0, 1.0) - max(cNL, 0.0);
+            add += diffuseColor.rgb * vec3(1.0, 0.42, 0.32) * max(wrap, 0.0) * 0.55;
+            add += cSun * pow(cNH, 28.0) * 0.07;
+          #elif CHAR_SURFACE == 2
+            // Hair: a bright band and a tinted second one, the way strands catch the sun.
+            add += cSun * pow(cNH, 70.0) * 0.32;
+            add += cSun * diffuseColor.rgb * pow(cNH, 14.0) * 0.18;
+          #elif CHAR_SURFACE == 3
+            // Cloth: a soft sheen at grazing angles (fibres), and the weave catching the light.
+            float weave = 0.5 + 0.5 * sin(gl_FragCoord.x * 1.7) * sin(gl_FragCoord.y * 1.7);
+            add += diffuseColor.rgb * pow(1.0 - cNV, 3.0) * 0.35 * max(cNL, 0.0);
+            outgoingLight *= 1.0 - 0.05 * weave * uCharLook;
+          #elif CHAR_SURFACE == 4
+            // Metal: a sharp highlight tinted by the metal, and some sky in it.
+            add += cSun * diffuseColor.rgb * pow(cNH, 90.0) * 1.4 + diffuseColor.rgb * pow(1.0 - cNV, 2.0) * 0.25;
+          #endif
+          outgoingLight += add * uCharLook;
+        }
+        #endif
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'char-rim';
+  m.customProgramCacheKey = () => `char-rim-${surface}`;
   return m;
 }

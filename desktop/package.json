@@ -31,6 +31,8 @@
       "steam.cjs",
       "steamnet.cjs",
       "screenshots.cjs",
+      "timeline.cjs",
+      "keyboard.cjs",
       "app-server.cjs",
       "web/**/*",
       "build/icon.ico",

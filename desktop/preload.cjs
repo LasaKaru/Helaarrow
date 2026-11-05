@@ -14,6 +14,11 @@ contextBridge.exposeInMainWorld('helarrowNative', {
   cloudWrite: (file, text) => ipcRenderer.invoke('steam:cloud-write', String(file), String(text)),
   // Photo mode (L3): a captured picture to Pictures/HELARROW and the Steam screenshot library.
   savePhoto: (dataUrl, location) => ipcRenderer.invoke('photo:save', String(dataUrl), String(location ?? '')),
+  // Steam game recording markers (W6); checked again in the main process.
+  timeline: (req) => ipcRenderer.send('timeline', req && typeof req === 'object' ? { ...req } : null),
+  // Steam's floating keyboard over a text field on the Deck (Phase 9); checked again in the main process.
+  keyboardWanted: () => ipcRenderer.invoke('keyboard:wanted'),
+  showKeyboard: (req) => ipcRenderer.invoke('keyboard:show', req && typeof req === 'object' ? { ...req } : null),
   steamDeck: () => ipcRenderer.invoke('app:deck'),
   toggleFullscreen: () => ipcRenderer.invoke('app:fullscreen'),
   quit: () => ipcRenderer.invoke('app:quit'),

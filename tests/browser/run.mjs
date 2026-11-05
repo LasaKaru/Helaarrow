@@ -572,6 +572,97 @@ try {
   if (wlres.ink.lines > 0 && wlres.realistic.lines === 0 && wlres.realistic.tone === 1 && wlres.realistic.sky === 1 && wlres.painted.tone > 0 && wlres.back.tone === 0 && green(wlres.realistic.px) && !wlerr.length) ok(`living world: ink → painted → realistic → ink live; realistic drops the ink lines, tone-maps and turns the ground green (${wlres.realistic.px.join(',')} vs ink ${wlres.ink.px.join(',')})`);
   else fail(`living world: ${JSON.stringify(wlres)} ${wlerr.slice(0, 3).join(' | ')}`);
   await wpg.close();
+
+  // 17. Steam game recording markers (W6): with a desktop bridge, the timeline follows menus → playing and marks the big moments.
+  const tpg = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  tpg.setDefaultTimeout(180000);
+  const tlerr = [];
+  tpg.on('pageerror', (e) => tlerr.push(e.message));
+  await tpg.addInitScript(() => {
+    localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false }));
+    localStorage.setItem('helarrow.tutorialDone.v1', '1');
+    localStorage.setItem('helarrow.introSeen.v1', '1');
+    window.__timeline = [];
+    // A desktop shell without Steam features, except the timeline.
+    window.helarrowNative = {
+      platform: 'desktop',
+      steam: async () => false, steamName: async () => '', unlockAchievement: async () => false, setPresence: async () => {},
+      toggleFullscreen: async () => {}, quit: async () => {},
+      timeline: (r) => window.__timeline.push(r),
+    };
+  });
+  await tpg.goto('http://localhost:5199/?syncload&nointro');
+  await tpg.waitForFunction(() => window.helarrow !== undefined);
+  const tlres = await tpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    step(5);
+    g.startGame('campaign', 1);
+    step(30);
+    if (g.cutscene?.active) g.cutscene.abort();
+    step(5);
+    g.profile.add('banner');
+    g.profile.add('banner');
+    g.profile.add('warden');
+    step(2);
+    const t = window.__timeline;
+    return {
+      modes: t.filter((r) => r.kind === 'mode').map((r) => r.mode),
+      state: t.filter((r) => r.kind === 'state').map((r) => r.text).pop() ?? '',
+      events: t.filter((r) => r.kind === 'event').map((r) => `${r.icon}:${r.title}`),
+    };
+  });
+  const tlOk = tlres.modes[0] === 'menus' && tlres.modes.includes('playing') && /Lanka/.test(tlres.state)
+    && tlres.events.filter((e) => e.endsWith('Banner reclaimed')).length === 1 && tlres.events.includes('steam_crown:Warden defeated') && !tlerr.length;
+  if (tlOk) ok(`steam timeline: modes ${tlres.modes.join(' → ')}, “${tlres.state}”, markers ${tlres.events.join(', ')}`);
+  else fail(`steam timeline: ${JSON.stringify(tlres)} ${tlerr.slice(0, 3).join(' | ')}`);
+  await tpg.close();
+
+  // 18. Living World characters (R3) and the rules (R4): realistic skin and hair shaders build; Immersive hides the minimap and markers, hurts more and stops regeneration.
+  const rpg = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  rpg.setDefaultTimeout(180000);
+  const rerr = [];
+  rpg.on('pageerror', (e) => rerr.push(e.message));
+  rpg.on('console', (m) => { if (m.type() === 'error') rerr.push(m.text()); });
+  await rpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await rpg.goto('http://localhost:5199/?syncload&nointro');
+  await rpg.waitForFunction(() => window.helarrow !== undefined);
+  const rres = await rpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 1);
+    step(30);
+    if (g.cutscene?.active) g.cutscene.abort();
+    g.settings.worldLook = 'realistic';
+    g.applySettings();
+    step(2);
+    g.render();
+    const programs = g.renderer.info.programs?.map((p) => p.cacheKey ?? p.name ?? '').join(' ') ?? '';
+    const surfaces = ['char-rim-1', 'char-rim-2', 'char-rim-3'].filter((k) => programs.includes(k));
+    const hurt = (rules) => {
+      g.settings.rules = rules;
+      g.applySettings();
+      g.player.health = g.player.maxHealth;
+      g.player.iFrames = 0;
+      g.damagePlayer?.(g.localId, 10, g.player.pos.clone());
+      const taken = Math.round(g.player.maxHealth - g.player.health);
+      return { taken, minimap: g.hud.minimap.root.style.display !== 'none', regen: g.player.regenRate, fall: g.player.fallScale };
+    };
+    const classic = hurt('classic');
+    const immersive = hurt('immersive');
+    const story = hurt('story');
+    g.settings.rules = 'classic';
+    g.settings.worldLook = 'ink';
+    g.applySettings();
+    return { surfaces, classic, immersive, story };
+  });
+  const r4ok = rres.immersive.minimap === false && rres.classic.minimap && rres.immersive.regen === 0 && rres.story.regen > 1 && rres.immersive.fall > rres.classic.fall
+    && (rres.classic.taken === 0 || (rres.immersive.taken > rres.classic.taken && rres.story.taken < rres.classic.taken));
+  if (rres.surfaces.length >= 2 && r4ok && !rerr.length) ok(`characters and rules: realistic surfaces ${rres.surfaces.join(', ')}; damage taken story/classic/immersive ${rres.story.taken}/${rres.classic.taken}/${rres.immersive.taken}, immersive hides the minimap and stops regeneration`);
+  else fail(`characters and rules: ${JSON.stringify(rres)} ${rerr.slice(0, 3).join(' | ')}`);
+  await rpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

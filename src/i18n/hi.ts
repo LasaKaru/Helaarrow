@@ -1423,4 +1423,12 @@ export const HI: Record<string, string> = {
   'Painted': 'चित्रित',
   'Realistic (preview)': 'यथार्थवादी (पूर्वावलोकन)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'जीवंत दुनिया: स्याही वाला पत्रक रखें, या दुनिया को चित्रित या असली बनने दें। यथार्थवादी अभी पूर्वावलोकन है।',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'नियम',
+  'Story': 'कहानी',
+  'Classic': 'क्लासिक',
+  'Immersive': 'तल्लीन',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'कहानी और नज़ारों के लिए: आसान लड़ाइयाँ, तेज़ निशाना सहायता, स्वास्थ्य जल्दी लौटता है।',
+  'HELARROW as designed.': 'HELARROW जैसा बनाया गया।',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'केवल वही जो तीरंदाज़ जान सकता है: न मिनीमैप, न निशान, न अंक, पूरी खिंचाई पर ही निशाना-चिह्न, कोई निशाना सहायता नहीं, ज़्यादा चोट।',
 };

@@ -18,6 +18,7 @@ import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting }
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { REGIONS, detectRegion, regionName } from '../../shared/regions';
 import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
+import { RULESETS, RULE_HINTS, RULE_NAMES, isRuleset } from '../../shared/ruleset';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
@@ -839,6 +840,14 @@ export class Menu {
       s.worldLook = isLook(lookSel.value) ? lookSel.value : 'ink';
       changed();
     });
+    // Rules (R4): Story, Classic or Immersive, with what each one means under it.
+    const rulesHint = h('p', { class: 'small', text: t(RULE_HINTS[s.rules]) });
+    const rulesSel = h('select', { class: 'field' }, ...RULESETS.map((r) => h('option', { value: r, text: t(RULE_NAMES[r]), selected: s.rules === r }))) as HTMLSelectElement;
+    rulesSel.addEventListener('change', () => {
+      s.rules = isRuleset(rulesSel.value) ? rulesSel.value : 'classic';
+      rulesHint.textContent = t(RULE_HINTS[s.rules]);
+      changed();
+    });
     // Matchmaking region (W4): automatic (from the time zone) or chosen.
     const regionSel = h('select', { class: 'field' },
       h('option', { value: 'auto', text: t(`Automatic (${t(regionName(detectRegion()))})`), selected: s.onlineRegion === 'auto' }),
@@ -950,6 +959,8 @@ export class Menu {
           toggle('Reduced motion (no shake, bob, speed lines, flashes)', 'reducedMotion'),
           toggle('Readable fonts', 'readableFont'),
           h('h3', { text: 'Assists' }),
+          h('label', { class: 'row' }, h('span', { text: 'Rules' }), rulesSel),
+          rulesHint,
           h('p', { class: 'small', text: 'Tune each part of the challenge on its own. None of these touch PvP.' }),
           slider('Aim assist strength', 'aimAssistStrength', 0, 1, 0.05),
           slider('Stealth leniency (slower to be noticed)', 'stealthLeniency', 0.5, 2.5, 0.1),

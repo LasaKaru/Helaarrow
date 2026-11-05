@@ -151,10 +151,12 @@ import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
 import { native, type SteamJoin } from '../platform/Native';
+import { TimelineFeed, timelineMode, type TimelineMoment } from '../../shared/timeline';
+import { RULES, ruleOr, type Rules } from '../../shared/ruleset';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
-import { loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
+import { charLook, loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
 import { LOOK_PARAMS, groundFor } from '../../shared/look';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
@@ -328,6 +330,9 @@ export class Game implements GameContext {
   /** Weather forced by a stream poll until a time. */
   private streamWeather: { kind: WeatherKind; until: number } | null = null;
   private wasDowned = false;
+  /** Steam game recording markers (W6); null outside the desktop build. */
+  private timeline: TimelineFeed | null = null;
+  private timelineDowned = false;
   /** Joined as a spectator: invisible, invulnerable, watching. */
   spectating = false;
   /** Spectate target index among living allies. */
@@ -729,7 +734,7 @@ export class Game implements GameContext {
       },
     });
     this.missions = new Missions({
-      timerScale: () => this.settings.timerLeniency,
+      timerScale: () => this.settings.timerLeniency * this.rules.timing,
       season: () => game.season,
       eventFestival: (kind) => game.liveEvents?.festivalOn(kind) ?? false,
       get festival() { return game.festivals; },
@@ -1369,7 +1374,7 @@ export class Game implements GameContext {
       toast: (t) => self.hud.toast(t),
       hitMarker: (head) => self.hud.hitMarker(head),
       damageNumber: (p, n, head) => self.hud.damageNumber(p, n, head),
-      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.damageTaken(), from, self.cam.yaw),
       xp: (n) => self.gainXp(n),
       get audio() { return self.audio; },
       get effects() { return self.effects; },
@@ -1394,7 +1399,7 @@ export class Game implements GameContext {
       ownMount: (id, own) => { if (own) self.vehicles.own.add(id); else self.vehicles.own.delete(id); },
       mount: (v) => self.player.enterVehicle(v),
       dismount: () => self.player.exitVehicle(),
-      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.damageTaken(), from, self.cam.yaw),
       toast: (t) => self.hud.toast(t),
       banner: (title, sub) => self.hud.showBanner(title, sub, 3.2),
       xp: (n) => self.gainXp(n),
@@ -1479,7 +1484,7 @@ export class Game implements GameContext {
       playerYaw: () => self.player.yaw,
       heightAt: (x, z) => self.world.heightAt(x, z),
       blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
-      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.damageTaken(), from, self.cam.yaw),
       enemiesNear: (p, r) => [...self.enemies.enemies.values()].filter((e) => e.alive && e.pos.distanceTo(p) < r).map((e) => ({ id: e.id, pos: e.pos })),
       damageEnemy: (id, dmg, dir) => self.damageEnemy(id, dmg, 0, false, dir),
       spawn: (kind, x, z) => self.enemies.spawn(kind, x, z, -1).id,
@@ -1642,7 +1647,7 @@ export class Game implements GameContext {
     this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy * self.territory.priceMul() * fortune(self.cityFate()?.prosper ?? 0).prices));
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
-      timerScale: () => self.settings.timerLeniency,
+      timerScale: () => self.settings.timerLeniency * self.rules.timing,
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.unlocked('events'),
       busy: () => self.rival.host.busy() || self.rival.active,
       playerPos: () => self.player.pos,
@@ -2061,7 +2066,7 @@ export class Game implements GameContext {
       this.notoriety.add('spotted');
     };
     this.hints = new Hints({
-      enabled: () => self.settings.hints && !self.tutorial.active && !self.customMap,
+      enabled: () => ruleOr(self.rules.prompts, self.settings.hints) && !self.tutorial.active && !self.customMap,
       key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
       show: (title, html) => { self.hud.hint(title, html); self.audio.ui(); },
     });
@@ -2628,7 +2633,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
-    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage * (this.scribe ? SCRIBES_TEST.enemyDamage : 1) : 1) * this.settings.damageScale, from, this.cam.yaw);
+    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage * (this.scribe ? SCRIBES_TEST.enemyDamage : 1) : 1) * this.damageTaken(), from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
 
@@ -4153,6 +4158,7 @@ export class Game implements GameContext {
     lookUniforms.detail.value = cheap ? 0 : lp.detail;
     lookUniforms.spec.value = lp.spec;
     lookUniforms.ground.value = lp.ground;
+    charLook.value = lp.characters;
     const g = groundFor(this.zone.id);
     lookUniforms.grass.value.set(g.grass);
     lookUniforms.soil.value.set(g.soil);
@@ -4180,7 +4186,7 @@ export class Game implements GameContext {
     this.input.bindings = s.bindings;
     this.input.touchMode = s.touchControls === 'on' || (s.touchControls === 'auto' && TouchControls.detect());
     this.input.touchSensitivity = s.touchSensitivity;
-    EnemyManager.stealthLeniency = s.stealthLeniency;
+    EnemyManager.stealthLeniency = s.stealthLeniency * RULES[s.rules].stealth;
     if (this.crowd && this.world && this.crowdKey !== `${this.zone.id}|${crowdSize(s.crowdDensity, s.quality, CITIES[this.zone.id].r)}|${trafficCount(ROADS[this.zone.id], s.crowdDensity, s.quality)}`) this.loadCrowd();
     if (this.player) this.refreshStats();
     this.touch.configure({ scale: s.touchScale, lefty: s.touchLefty, opacity: s.touchOpacity });
@@ -4205,7 +4211,14 @@ export class Game implements GameContext {
     this.cam.firstPerson = s.firstPerson;
     this.player?.model.setFirstPerson(s.firstPerson && this.state === 'playing');
     this.sun.castShadow = s.shadows;
-    this.hud.showDamageNumbers = s.damageNumbers;
+    // Rules (R4): what the HUD shows, and how hard falls and wounds are.
+    const rules = RULES[s.rules];
+    this.hud.showDamageNumbers = ruleOr(rules.damageNumbers, s.damageNumbers);
+    this.hud.minimap.root.style.display = rules.minimap ? '' : 'none';
+    if (this.player) {
+      this.player.regenRate = rules.healthRegen;
+      this.player.fallScale = rules.fallDamage;
+    }
     this.hud.showFps = s.showFps;
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
     this.audio.setAdaptiveMusic(s.adaptiveMusic);
@@ -4314,7 +4327,7 @@ export class Game implements GameContext {
     if (this.siege?.mode === 'endless') applyRunMods(sk, this.runBoons, this.siege.curses);
     else if (this.tower?.active) applyRunMods(sk, this.tower.boons, this.tower.curses);
     // Assist (F49): a wider perfect-draw window, never in PvP.
-    if (!['war', 'wanted', 'duel', 'race'].includes(this.siege?.mode ?? '')) sk.perfectWindow *= this.settings.perfectWindowScale;
+    if (!['war', 'wanted', 'duel', 'race'].includes(this.siege?.mode ?? '')) sk.perfectWindow *= this.settings.perfectWindowScale * this.rules.timing;
     p.skills = sk;
     Powers.cooldownMul = sk.cooldown;
     EnemyManager.skill.markTime = sk.markTime;
@@ -5628,6 +5641,37 @@ export class Game implements GameContext {
     });
   }
 
+  /** The rules being played (R4): Story, Classic or Immersive. */
+  private get rules(): Rules {
+    return RULES[this.settings.rules];
+  }
+
+  /** Damage the player takes, as a multiple: the Damage taken assist, then the rules (R4). */
+  private damageTaken(): number {
+    return this.settings.damageScale * this.rules.damageTaken;
+  }
+
+  /** Mark a moment on Steam's game recording timeline (W6). */
+  private markTimeline(m: TimelineMoment): void {
+    if (this.tutorial.active) return;
+    this.timeline?.moment(m, performance.now() / 1000);
+  }
+
+  /** Keep Steam's timeline told what the game is doing: playing, a cutscene, menus or loading, and where (W6). */
+  private updateTimeline(nb: ReturnType<typeof native>): void {
+    if (!nb?.timeline) return;
+    if (!this.timeline) {
+      const send = nb.timeline.bind(nb);
+      this.timeline = new TimelineFeed((r) => send(r));
+    }
+    const tl = this.timeline;
+    tl.setMode(timelineMode({ state: this.state, loading: this.loading, cutscene: this.cutscene.active }));
+    tl.setState(this.state === 'title' ? '' : this.customMap ? this.customMap.name : `${MODE_NAMES[this.siege.mode]} · ${this.zone.name}`);
+    const downed = this.state === 'playing' && this.player.downed;
+    if (downed && !this.timelineDowned) this.markTimeline({ kind: 'downed', where: this.zone.name });
+    this.timelineDowned = downed;
+  }
+
   /** The ending the save's choices earned, told by the Scribe (D4). */
   private playEnding(): void {
     const choices = this.story.progress.choices ?? {};
@@ -5635,6 +5679,7 @@ export class Game implements GameContext {
     this.story.progress.ending = e.id;
     this.saveNow(true);
     this.telemetry.track('ending', { ending: e.id });
+    this.markTimeline({ kind: 'ending', name: e.title });
     this.playScene(endingScene(choices, this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw));
   }
 
@@ -5891,6 +5936,7 @@ export class Game implements GameContext {
       prevStat(stat, value);
       const name = events[stat];
       if (name) t.track(name, { value, zone: this.zone.key, mode: this.siege.mode });
+      this.markTimeline({ kind: 'stat', stat, value, where: this.zone.name });
     };
     t.track('session_start', { quality: this.settings.quality, lang: language(), dpr: window.devicePixelRatio, touch: matchMedia('(pointer: coarse)').matches });
     const started = performance.now();
@@ -5907,6 +5953,7 @@ export class Game implements GameContext {
     this.profile.onAchievement = (a) => {
       this.hud.achievement(a.icon, a.name, a.text);
       void native()?.unlockAchievement(steamApiName(a.id));
+      this.markTimeline({ kind: 'achievement', name: a.name });
       this.steamStatsT = 0;
       this.telemetry.track('achievement', { id: a.id });
       this.audio.victory('achievement');
@@ -6895,9 +6942,10 @@ export class Game implements GameContext {
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, outfit: r.petOutfit, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
-    // Desktop: Steam rich presence every few seconds.
+    // Desktop: Steam rich presence every few seconds, and the recording timeline's mode and moments (W6).
     this.presenceT -= realDt;
     const nb = native();
+    this.updateTimeline(nb);
     if (nb && this.presenceT <= 0) {
       this.presenceT = 15;
       const what = this.state === 'title' ? 'At the title screen' : this.customMap ? `Playing “${this.customMap.name}”`
@@ -7106,8 +7154,9 @@ export class Game implements GameContext {
    */
   private applyAimAssist(look: { x: number; y: number }, dt: number): void {
     // Pads and touch screens (F49: its strength is a slider).
-    const str = this.settings.aimAssistStrength;
-    if (!this.settings.aimAssist || str <= 0 || !(this.input.usingGamepad || this.input.touchMode) || !this.player.aiming) return;
+    // The rules (R4) may set it (Story: strong, Immersive: off); Classic keeps the player's own.
+    const str = ruleOr(this.rules.aimAssist, this.settings.aimAssist ? this.settings.aimAssistStrength : 0);
+    if (str <= 0 || !(this.input.usingGamepad || this.input.touchMode) || !this.player.aiming) return;
     const cam = this.cam.camera;
     const fwd = cam.getWorldDirection(new THREE.Vector3());
     let best: THREE.Vector3 | null = null;
@@ -7417,7 +7466,8 @@ export class Game implements GameContext {
       this.touch.setInk(INKS[p.inkId]?.hud ?? '#111');
     }
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
-    this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
+    // Immersive rules (R4): the reticle only at full draw.
+    this.hud.setReticle(p.aiming && !this.player.isCrow && (this.rules.reticle === 'aiming' || p.drawAmount >= 0.98), p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {
       this.hud.setNetInfo(`ROOM ${this.settings.hideRoomCodes ? '••••' : this.net.room} · ${this.net.ping} ms${this.authority ? ' · HOST' : ''}`);
     } else this.hud.setNetInfo('');
@@ -7496,8 +7546,9 @@ export class Game implements GameContext {
     this.hud.minimap.setBase(this.zoneMap());
     const range = this.player.isCrow ? 150 : this.player.vehicle ? 110 : 70;
     const markers = this.mapMarkers(range * 1.6);
-    this.hud.minimap.update(dt, pp.x, pp.z, this.cam.yaw, range, markers);
-    this.hud.compass.update(pp.x, pp.z, this.cam.yaw, markers.filter((m) => m.kind === 'target' || m.kind === 'waypoint' || m.kind === 'ping' || m.kind === 'boss' || m.kind === 'site-red' || m.kind === 'site-siege' || m.kind === 'ally'));
+    const rules = this.rules;
+    if (rules.minimap) this.hud.minimap.update(dt, pp.x, pp.z, this.cam.yaw, range, markers);
+    this.hud.compass.update(pp.x, pp.z, this.cam.yaw, !rules.compassMarkers ? [] : markers.filter((m) => m.kind === 'target' || m.kind === 'waypoint' || m.kind === 'ping' || m.kind === 'boss' || m.kind === 'site-red' || m.kind === 'site-siege' || m.kind === 'ally'));
   }
 
   /** Arrow glyph pointing toward a world position relative to the camera. */

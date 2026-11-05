@@ -172,6 +172,25 @@ language:
 A player without a language's pack hears the English takes under
 translated subtitles, so nothing breaks if a depot is not installed.
 
+### The demo and a Steam Playtest (W6, Phase 9)
+
+Both are separate Steam apps with their own App ID and depots, uploaded by
+the same pipeline:
+
+- **Demo** (Next Fest): Steamworks › your app › *Demo* › create it. Put its
+  App ID and depots under `"demo"` in `desktop/steam/steampipe.json` (or the
+  repository variables `STEAM_DEMO_APP_ID`, `STEAM_DEMO_DEPOT_WINDOWS`,
+  `STEAM_DEMO_DEPOT_LINUX`). The demo build is the first two lands and Act I–II
+  (`npm run desktop:prepare:demo`).
+- **Steam Playtest**: Steamworks › your app › *Playtest* › create it. Players
+  press *Request access* on the store page and you let them in in waves
+  (Steamworks › Playtest › *Access*), with no keys to hand out. Put its ids
+  under `"playtest"` (or `STEAM_PLAYTEST_*`). It uploads the full game.
+
+Run **Actions › Steam upload** with *app* set to `demo` or `playtest`, or by
+hand: `node scripts/steampipe.mjs --app demo --windows desktop/dist/win-unpacked --branch beta`.
+Voice packs stay inside the demo and playtest depots (no language depots).
+
 ## 7. Make it live
 
 Steamworks › SteamPipe › Builds: find the build and set it live on
@@ -218,6 +237,6 @@ everything and uploads nothing).
 - [ ] A build uploaded and tested from the Steam library (steps 6–7)
 - [ ] Store page: capsules, at least 5 screenshots, trailer, descriptions, tags, system requirements
 - [ ] Content survey, age ratings (IARC), price (see the pricing advice: US$9.99, or US$7.99–9.99 in Early Access)
-- [ ] Coming Soon at least 2 weeks before release; wishlists from a demo or Next Fest
+- [ ] Coming Soon at least 2 weeks before release; wishlists from a demo or Next Fest (`--app demo`), early players through a Steam Playtest (`--app playtest`)
 - [ ] Build review and store review requested in Steamworks
 - [ ] Release date set; on the day, set the build live on default and press Release

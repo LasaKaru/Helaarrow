@@ -1423,4 +1423,12 @@ export const PL: Record<string, string> = {
   'Painted': 'Malowany',
   'Realistic (preview)': 'Realistyczny (podgląd)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Żywy świat: zostaw zwój malowany tuszem albo pozwól, by świat stał się malowany lub prawdziwy. Realistyczny to podgląd.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'Zasady',
+  'Story': 'Fabuła',
+  'Classic': 'Klasyczne',
+  'Immersive': 'Immersyjne',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Dla opowieści i widoków: łagodniejsze walki, silna pomoc w celowaniu, zdrowie szybko wraca.',
+  'HELARROW as designed.': 'HELARROW tak, jak został pomyślany.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Tylko to, co łucznik mógłby wiedzieć: bez minimapy i znaczników, bez liczb, celownik tylko przy pełnym naciągu, bez pomocy w celowaniu, mocniejsze ciosy.',
 };

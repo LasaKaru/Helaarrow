@@ -48,15 +48,20 @@ describe('localisation', () => {
     expect(t('Play')).toBe('Play');
   });
 
-  it('ships 19 languages and picks one from the browser', async () => {
-    expect(LANGUAGES).toHaveLength(19);
-    expect(Object.keys(await dictionaries())).toHaveLength(18);
+  it('ships 20 languages and picks one from the browser', async () => {
+    expect(LANGUAGES).toHaveLength(20);
+    expect(Object.keys(await dictionaries())).toHaveLength(19);
     expect(detectLanguage(['ja-JP', 'en'])).toBe('ja');
     expect(detectLanguage(['zh-TW'])).toBe('zh-tw');
     expect(detectLanguage(['zh-Hans-CN'])).toBe('zh-cn');
     expect(detectLanguage(['pt-PT'])).toBe('pt-br');
     expect(detectLanguage(['nl-NL', 'de-AT'])).toBe('de');
     expect(detectLanguage(['nl-NL'])).toBe('en');
+    expect(detectLanguage(['es-ES'])).toBe('es');
+    expect(detectLanguage(['es'])).toBe('es');
+    expect(detectLanguage(['es-MX'])).toBe('es-419');
+    expect(detectLanguage(['es-419'])).toBe('es-419');
+    expect(detectLanguage(['es-AR', 'en'])).toBe('es-419');
     setLanguage('ru');
     expect(t('Play')).not.toBe('Play');
   });
@@ -113,3 +118,28 @@ describe('festivals and endings in every language (W1, W3)', () => {
     }
   });
 });
+
+describe('Latin American Spanish (W2)', () => {
+  afterEach(() => setLanguage('en'));
+
+  it('is Spain’s Spanish with its own words for the controls and ustedes', async () => {
+    await loadLanguage('es-419');
+    setLanguage('es-419');
+    await storyLoaded();
+    expect(t('Play')).toBe('Jugar');
+    expect(t('Mouse sensitivity')).toBe('Sensibilidad del mouse');
+    expect(t('Gamepad sensitivity')).toBe('Sensibilidad del control');
+    expect(t('You walked too far apart')).toBe('Se alejaron demasiado');
+    expect(t('Fade, then. Rot, then. Change… and see how you like it.')).toMatch(/^Desvanézcanse/);
+    setLanguage('es');
+    await storyLoaded();
+    expect(t('Mouse sensitivity')).toBe('Sensibilidad del ratón');
+    expect(t('Fade, then. Rot, then. Change… and see how you like it.')).toMatch(/^Desvaneceos/);
+  });
+
+  it('leaves no Spain-only words behind', async () => {
+    const all = await dictionaries();
+    for (const v of Object.values(all['es-419'])) expect(v, v).not.toMatch(/\b(pulsa|Pulsa|ratón|mando|mandos|habéis|os lo)\b/);
+  });
+});
+

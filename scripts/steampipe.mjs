@@ -3,7 +3,9 @@
 // environment instead), and checks the build folders first.
 //
 //   node scripts/steampipe.mjs --windows desktop/dist/win-unpacked [--linux desktop/dist/linux-unpacked]
-//        [--branch beta] [--desc "text"] [--preview] [--out build/steampipe]
+//        [--branch beta] [--desc "text"] [--preview] [--out build/steampipe] [--app main|demo|playtest]
+//   --app demo      the Steam demo (npm run desktop:prepare:demo), its own App ID and depots ("demo" in steampipe.json)
+//   --app playtest  a Steam Playtest app ("playtest" in steampipe.json)
 //
 // Then upload (needs a Steam account with publish rights on the app):
 //   steamcmd +login <builder account> +run_app_build <out>/app_build_<appid>.vdf +quit
@@ -32,17 +34,33 @@ export function validId(v) {
  * The settings for this build: the file, then the environment
  * (STEAM_APP_ID, STEAM_DEPOT_WINDOWS, STEAM_DEPOT_LINUX).
  */
-export function steamConfig(file, env = {}) {
+export function steamConfig(file, env = {}, app = 'main') {
   const num = (v, d) => (v !== undefined && v !== '' ? Number(v) : d);
+  if (app !== 'main') {
+    // The demo (Next Fest) and Steam Playtest are their own Steam apps with their own depots (W6, Phase 9).
+    // Voice packs stay inside their depots: no language depots for them.
+    const sub = file[app] ?? {};
+    const E = `STEAM_${app.toUpperCase()}_`;
+    return {
+      appId: num(env[`${E}APP_ID`], sub.appId ?? 0),
+      depots: { windows: num(env[`${E}DEPOT_WINDOWS`], sub.depots?.windows ?? 0), linux: num(env[`${E}DEPOT_LINUX`], sub.depots?.linux ?? 0) },
+      executables: { windows: file.executables?.windows ?? 'HELARROW.exe', linux: file.executables?.linux ?? 'helarrow' },
+      defaultBranch: sub.defaultBranch ?? file.defaultBranch ?? 'beta',
+      voiceDepots: {},
+    };
+  }
   return {
     appId: num(env.STEAM_APP_ID, file.appId),
     depots: { windows: num(env.STEAM_DEPOT_WINDOWS, file.depots?.windows ?? 0), linux: num(env.STEAM_DEPOT_LINUX, file.depots?.linux ?? 0) },
     executables: { windows: file.executables?.windows ?? 'HELARROW.exe', linux: file.executables?.linux ?? 'helarrow' },
     defaultBranch: file.defaultBranch ?? 'beta',
     // Voice packs as Steam language depots (W5): language id → depot id (0 = still in the main depot).
-    voiceDepots: Object.fromEntries(Object.entries(file.voiceDepots ?? {}).filter(([lang, id]) => /^[a-z]{2}(-[a-z]{2,4})?$/.test(lang) && lang !== 'en' && validId(Number(id))).map(([lang, id]) => [lang, Number(id)])),
+    voiceDepots: Object.fromEntries(Object.entries(file.voiceDepots ?? {}).filter(([lang, id]) => /^[a-z]{2}(-[a-z0-9]{2,4})?$/.test(lang) && lang !== 'en' && validId(Number(id))).map(([lang, id]) => [lang, Number(id)])),
   };
 }
+
+/** The Steam apps a build can go to: the game, its demo, and a Steam Playtest. */
+export const STEAM_APPS = ['main', 'demo', 'playtest'];
 
 /** Where the desktop build keeps each language's recorded voices (unpacked beside app.asar, so Steam can ship them apart). */
 export const VOICE_DIR = 'resources/app.asar.unpacked/web/voice';
@@ -184,7 +202,12 @@ function args(argv) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = args(process.argv.slice(2));
   const file = JSON.parse(fs.readFileSync(path.join(root, 'desktop/steam/steampipe.json'), 'utf8'));
-  const config = steamConfig(file, process.env);
+  const app = a.app ?? 'main';
+  if (!STEAM_APPS.includes(app)) {
+    console.error(`✗ --app must be one of ${STEAM_APPS.join(', ')}`);
+    process.exit(1);
+  }
+  const config = steamConfig(file, process.env, app);
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   const sha = (process.env.GITHUB_SHA ?? '').slice(0, 7);
   const r = prepare({
@@ -192,7 +215,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     windows: a.windows,
     linux: a.linux,
     branch: a.branch ?? config.defaultBranch,
-    desc: a.desc ?? `HELARROW ${version}${sha ? ` (${sha})` : ''}`,
+    desc: a.desc ?? `HELARROW${app === 'main' ? '' : ` ${app}`} ${version}${sha ? ` (${sha})` : ''}`,
     preview: !!a.preview,
     out: path.resolve(a.out ?? path.join(root, 'build/steampipe')),
   });

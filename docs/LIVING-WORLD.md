@@ -69,17 +69,74 @@ before packaging, and on Steam ship it as its own optional depot. The game
 uses the pack whenever `public/hd/manifest.json` is there, and the
 procedural ground otherwise (a missing picture keeps its slot procedural).
 
+## Characters (R3)
+
+Every person and Yaksha shares one character shader per surface, and each
+surface now answers the sun its own way as the world turns real (scaled by
+the look: nothing in Ink, about half in Painted, fully in Realistic):
+
+| Surface | In the Living World |
+|---|---|
+| **Skin** (and Yaksha hide) | Light scatters under it: the edge of the shadow glows warm red instead of cutting off, with a soft sheen. |
+| **Hair** | A bright highlight band and a second one tinted by the hair's colour, the way strands catch the sun. |
+| **Cloth** (tops, skirts, trousers, capes) | A soft fibre sheen at grazing angles and a faint weave. |
+| **Metal** (gold trim, Yaksha armour) | A sharp highlight tinted by the metal, and a little sky in it. |
+
+The inker's white rim around every figure (K4) fades out as the look goes
+real. The shading ramp is the same shared one, so characters get Realistic's
+smooth light too. Five shaders at most for every character in the game
+(`characterToon(color, { surface })`, `charLook` in `src/render/Materials.ts`).
+
+## Rules: Story, Classic, Immersive (R4)
+
+The look changes how Hela looks; **Settings › Assists › Rules** changes how
+it plays. The individual assists still apply on top.
+
+| | Story | Classic | Immersive |
+|---|---|---|---|
+| Minimap | ✓ | ✓ | — (open the map) |
+| Compass markers | ✓ | ✓ | — (the bearing stays) |
+| Damage numbers | your setting | your setting | — |
+| Reticle | while aiming | while aiming | only at full draw |
+| Aim assist (pads, touch) | strong (0.8) | your setting | off |
+| Damage taken | × 0.6 | × 1 | × 1.35 |
+| Health back out of combat | × 1.6 | × 1 | none (rest, food, potions) |
+| Fall damage | × 0.5 | × 1 | × 1.5 |
+| Timers and the perfect-draw window | × 1.4 | × 1 | × 1 |
+| Stealth (how slowly guards notice) | × 1.4 | × 1 | × 0.85 |
+| Pop-up hints | ✓ | your setting | — |
+
+Immersive with the Realistic look is the closest HELARROW comes to a
+simulation: nothing on screen the archer couldn't know. The numbers live in
+`shared/ruleset.ts`; none of them touch PvP.
+
+## Keeping it smooth (R5)
+
+- **The lag guard** (H3) gives up Realistic first: when the game keeps
+  missing its frame budget at the lowest dynamic resolution, the first step
+  is *Look set to Painted*, before quality, crowds, shadows or resolution.
+- **Very low** keeps a look's light and colour but drops the per-pixel
+  surface detail.
+- **Photo mode** has its own *Look* switch: shoot a scene in Ink, Painted or
+  Realistic; your own look comes back when you leave photo mode.
+- **Cutscenes** play in whatever look you chose (they use the same shaders).
+- **No leaks:** the memory-leak run (`npm run test:leak`) switches through all
+  three looks every cycle; the shaders are built once and reused, so the
+  program count stays flat.
+
 ## Not in the preview yet
 
-- **Characters** keep their stylised shading and proportions. Realistic
-  people (skin, hair, eyes, faces) are R3, the biggest part of the work.
+- **Faces** keep their stylised shape; eyes are flat colour. Real faces
+  (eye shading and catchlights, lashes, brows, mouths that shape words) are
+  the next step for characters, with an artist.
 - **Clouds** keep their ink outlines; water, foliage and props that move
   (vehicles, animals) take the new light but not the surface detail.
 - **WebGPU renderer:** the look's light, colour and ink settings apply; the
   sky, aerial perspective and tone mapping are WebGL only for now.
 - **Speed:** the surface detail costs a few noise lookups per pixel. On
   graphics cards below the Realistic target (roughly an RTX 2060 / RX 6600)
-  use Painted. Choosing it automatically per card is R5.
+  use Painted; the lag guard switches to it by itself if Realistic can't
+  hold the frame rate.
 
 ## Tests
 
@@ -91,3 +148,9 @@ procedural ground otherwise (a missing picture keeps its slot procedural).
 - Browser check 16: switches Ink → Painted → Realistic → Ink on a live game;
   the shaders build without errors, Realistic drops the ink lines, tone-maps,
   shows the real sky and turns the ground green, and Ink comes back exactly.
+- `tests/graphics.test.ts`: one character shader per surface, the rim fading
+  with the look. `tests/ruleset.test.ts`: Classic changes nothing, Story is
+  gentler and Immersive harder in every number.
+- Browser check 18: the skin, hair and cloth shaders build in Realistic;
+  Story, Classic and Immersive change the damage a hit does, Immersive hides
+  the minimap and stops regeneration.

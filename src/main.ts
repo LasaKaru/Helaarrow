@@ -10,6 +10,7 @@ import { Game } from './game/Game';
 import { QUALITY_NAMES, holdSettings, loadSettings, saveSettings, type Settings } from './game/Settings';
 import { DECK_PROFILE, looksLikeDeck } from '../shared/deck';
 import { native } from './platform/Native';
+import { watchDeckKeyboard } from './platform/DeckKeyboard';
 import { loadLanguage, setLanguage, t } from './i18n';
 import { BUILD, Telemetry } from './platform/Telemetry';
 import { CrashGuard } from './platform/CrashGuard';
@@ -72,6 +73,8 @@ async function boot(): Promise<void> {
   const guard = new CrashGuard(BUILD);
   const settings = loadSettings();
   const deck = await firstRunDeck(settings);
+  // Text fields open Steam's on-screen keyboard on the Deck (Phase 9, Deck Verified).
+  watchDeckKeyboard(native());
   const card = await checkGpu(settings, deck);
   if (guard.safeMode) holdSettings(guard.applySafeMode(settings));
   // Error capture starts before the game exists; nothing is sent without opt-in.

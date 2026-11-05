@@ -16,9 +16,26 @@
     "zh-tw": 0,
     "ja": 0,
     "es": 0,
+    "es-419": 0,
     "fr": 0,
     "it": 0,
     "pt-br": 0,
     "hi": 0
+  },
+  "//demo": "The Steam demo (W6, Next Fest): its own app in Steamworks › Demo, with its own depots. Upload with --app demo (env STEAM_DEMO_APP_ID, STEAM_DEMO_DEPOT_WINDOWS, STEAM_DEMO_DEPOT_LINUX).",
+  "demo": {
+    "appId": 0,
+    "depots": {
+      "windows": 0,
+      "linux": 0
+    }
+  },
+  "//playtest": "Steam Playtest (Phase 9): its own app in Steamworks › Playtest, players request access from the store page. Upload with --app playtest (env STEAM_PLAYTEST_APP_ID, ...).",
+  "playtest": {
+    "appId": 0,
+    "depots": {
+      "windows": 0,
+      "linux": 0
+    }
   }
 }

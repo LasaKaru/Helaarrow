@@ -27,3 +27,6 @@ steamworks_sdk*/
 
 # The optional HD texture pack (R2), made by scripts/hd-textures.mjs
 public/hd/
+
+# Actor booklets (Phase 9), made by scripts/casting-call.mjs
+voice/casting/roles/

@@ -1423,4 +1423,12 @@ export const ZH_TW: Record<string, string> = {
   'Painted': '彩繪',
   'Realistic (preview)': '寫實（預覽）',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '鮮活的世界：保留水墨卷軸，或讓世界變成彩繪或寫實。寫實為預覽版。',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': '規則',
+  'Story': '劇情',
+  'Classic': '經典',
+  'Immersive': '沉浸',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': '為故事與風景而來：戰鬥更溫和，瞄準輔助更強，生命恢復更快。',
+  'HELARROW as designed.': '依設計原樣的 HELARROW。',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '只有弓箭手能知道的：沒有小地圖和標記，沒有數字，拉滿弓才有準星，沒有瞄準輔助，受傷更重。',
 };

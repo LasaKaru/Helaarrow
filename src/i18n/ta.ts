@@ -1423,4 +1423,12 @@ export const TA: Record<string, string> = {
   'Painted': 'ஓவியம்',
   'Realistic (preview)': 'யதார்த்தம் (முன்னோட்டம்)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'உயிருள்ள உலகம்: மைச் சுருளை வைத்திருங்கள், அல்லது உலகை ஓவியமாகவோ உண்மையாகவோ ஆக்குங்கள். யதார்த்தம் ஒரு முன்னோட்டம்.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'விதிகள்',
+  'Story': 'கதை',
+  'Classic': 'கிளாசிக்',
+  'Immersive': 'மூழ்கும்',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'கதைக்கும் காட்சிகளுக்கும்: மென்மையான சண்டைகள், வலுவான குறி உதவி, உயிர் விரைவில் மீளும்.',
+  'HELARROW as designed.': 'வடிவமைத்தபடியே HELARROW.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'வில்லாளிக்குத் தெரியக்கூடியது மட்டும்: சிறு வரைபடம், குறிகள், எண்கள் இல்லை, முழுதாக இழுத்தபோது மட்டும் குறிக்கோடு, குறி உதவி இல்லை, கடுமையான அடிகள்.',
 };

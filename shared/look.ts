@@ -40,12 +40,14 @@ export interface LookParams {
   aerial: number;
   /** A real sky (blue gradient and sun glow, the painted clouds kept) instead of the paper sky, 0..1. */
   sky: number;
+  /** Characters (R3): skin that glows where light wraps round it, sheen on hair, weave on cloth, shine on metal; the ink rim fades. 0..1. */
+  characters: number;
 }
 
 export const LOOK_PARAMS: Record<Look, LookParams> = {
-  ink: { lines: 1, grain: 1, hatch: 1, saturation: 1, ramp: 'bands', detail: 0, spec: 0, ground: 0, tone: 0, aerial: 0, sky: 0 },
-  painted: { lines: 0.35, grain: 0.2, hatch: 0.3, saturation: 1.08, ramp: 'soft', detail: 0.35, spec: 0.15, ground: 0.7, tone: 0.35, aerial: 0.25, sky: 0.45 },
-  realistic: { lines: 0, grain: 0, hatch: 0, saturation: 1, ramp: 'smooth', detail: 1, spec: 0.6, ground: 1, tone: 1, aerial: 0.5, sky: 1 },
+  ink: { lines: 1, grain: 1, hatch: 1, saturation: 1, ramp: 'bands', detail: 0, spec: 0, ground: 0, tone: 0, aerial: 0, sky: 0, characters: 0 },
+  painted: { lines: 0.35, grain: 0.2, hatch: 0.3, saturation: 1.08, ramp: 'soft', detail: 0.35, spec: 0.15, ground: 0.7, tone: 0.35, aerial: 0.25, sky: 0.45, characters: 0.45 },
+  realistic: { lines: 0, grain: 0, hatch: 0, saturation: 1, ramp: 'smooth', detail: 1, spec: 0.6, ground: 1, tone: 1, aerial: 0.5, sky: 1, characters: 1 },
 };
 
 export function isLook(v: unknown): v is Look {

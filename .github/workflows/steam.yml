@@ -4,7 +4,8 @@
 # or let release.yml call it for version tags when STEAM_AUTO_UPLOAD is true.
 #
 # Repository variables: STEAM_APP_ID, STEAM_DEPOT_WINDOWS, STEAM_DEPOT_LINUX
-# (or the ids in desktop/steam/steampipe.json).
+# (or the ids in desktop/steam/steampipe.json); for the demo and Steam
+# Playtest apps, STEAM_DEMO_* and STEAM_PLAYTEST_* likewise.
 # Repository secrets: STEAM_USERNAME (a builder account, not your own) and
 # STEAM_CONFIG_VDF (that account's Steam Guard login, base64; see the docs).
 name: Steam upload
@@ -26,6 +27,11 @@ on:
         description: Dry run (build and check everything, upload nothing)
         type: boolean
         default: false
+      app:
+        description: Which Steam app (the game, its demo, or a Steam Playtest)
+        type: choice
+        options: [main, demo, playtest]
+        default: main
   workflow_call:
     inputs:
       version:
@@ -40,6 +46,9 @@ on:
       preview:
         type: boolean
         default: false
+      app:
+        type: string
+        default: main
 
 permissions:
   contents: read
@@ -58,6 +67,7 @@ jobs:
       version: ${{ inputs.version || '' }}
       sign: true
       steam: true
+      demo: ${{ inputs.app == 'demo' }}
 
   linux:
     if: inputs.linux
@@ -78,7 +88,7 @@ jobs:
         if: inputs.version != ''
         run: node scripts/set-version.mjs "${{ inputs.version }}"
       - name: Build the game and the desktop shell
-        run: npm run desktop:prepare
+        run: npm run ${{ inputs.app == 'demo' && 'desktop:prepare:demo' || 'desktop:prepare' }}
       - name: Build the Linux game folder
         working-directory: desktop
         run: |
@@ -103,6 +113,12 @@ jobs:
       STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
       STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
       STEAM_DEPOT_LINUX: ${{ vars.STEAM_DEPOT_LINUX }}
+      STEAM_DEMO_APP_ID: ${{ vars.STEAM_DEMO_APP_ID }}
+      STEAM_DEMO_DEPOT_WINDOWS: ${{ vars.STEAM_DEMO_DEPOT_WINDOWS }}
+      STEAM_DEMO_DEPOT_LINUX: ${{ vars.STEAM_DEMO_DEPOT_LINUX }}
+      STEAM_PLAYTEST_APP_ID: ${{ vars.STEAM_PLAYTEST_APP_ID }}
+      STEAM_PLAYTEST_DEPOT_WINDOWS: ${{ vars.STEAM_PLAYTEST_DEPOT_WINDOWS }}
+      STEAM_PLAYTEST_DEPOT_LINUX: ${{ vars.STEAM_PLAYTEST_DEPOT_LINUX }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -128,7 +144,7 @@ jobs:
       - name: Write the SteamPipe scripts
         id: pipe
         run: |
-          args=(--windows content/win-unpacked --branch "${{ inputs.branch }}" --out build/steampipe)
+          args=(--windows content/win-unpacked --branch "${{ inputs.branch }}" --out build/steampipe --app "${{ inputs.app || 'main' }}")
           if [ -d content/linux-unpacked ]; then args+=(--linux content/linux-unpacked); fi
           if [ "${{ inputs.preview }}" = "true" ]; then args+=(--preview); fi
           node scripts/steampipe.mjs "${args[@]}" | tee pipe.txt

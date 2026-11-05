@@ -20,7 +20,7 @@ import { VILLAINS } from './villains';
  * one of the other languages Kokoro speaks (W1). Chinese and Japanese are
  * phonemised with misaki; the rest with espeak-ng.
  */
-export type KokoroLang = 'en-us' | 'en-gb' | 'cmn' | 'ja' | 'es' | 'fr-fr' | 'it' | 'pt-br' | 'hi';
+export type KokoroLang = 'en-us' | 'en-gb' | 'cmn' | 'ja' | 'es' | 'es-419' | 'fr-fr' | 'it' | 'pt-br' | 'hi';
 
 export interface Casting {
   /** A Kokoro voice, or a blend: 'am_michael:0.55+am_onyx:0.45'. */
@@ -105,6 +105,8 @@ export const VOICED_LANGUAGES: Record<string, LangVoices> = {
   'zh-tw': { lang: 'cmn', men: ['zm_yunjian', 'zm_yunxi', 'zm_yunyang', 'zm_yunxia'], women: ['zf_xiaoxiao', 'zf_xiaoyi', 'zf_xiaobei', 'zf_xiaoni'] },
   ja: { lang: 'ja', men: ['jm_kumo'], women: ['jf_alpha', 'jf_gongitsune', 'jf_tebukuro', 'jf_nezumi'] },
   es: { lang: 'es', men: ['em_alex', 'em_santa'], women: ['ef_dora'] },
+  // Latin American Spanish (W2): the same voices, read with espeak's Latin American accent (seseo: "gracias" with an s, not a lisp).
+  'es-419': { lang: 'es-419', men: ['em_alex', 'em_santa'], women: ['ef_dora'] },
   // Kokoro has no French man: men speak French with the English men's voices (the phonemes carry the language).
   fr: { lang: 'fr-fr', men: ['bm_george', 'bm_lewis', 'am_michael'], women: ['ff_siwis'] },
   it: { lang: 'it', men: ['im_nicola'], women: ['if_sara'] },

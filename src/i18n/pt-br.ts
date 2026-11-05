@@ -1423,4 +1423,12 @@ export const PT_BR: Record<string, string> = {
   'Painted': 'Pintado',
   'Realistic (preview)': 'Realista (prévia)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'O mundo vivo: mantenha o pergaminho de tinta ou deixe o mundo ser pintado ou real. Realista é uma prévia.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'Regras',
+  'Story': 'História',
+  'Classic': 'Clássico',
+  'Immersive': 'Imersivo',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Pela história e pelas paisagens: lutas mais leves, ajuda de mira forte e a vida volta rápido.',
+  'HELARROW as designed.': 'HELARROW como foi criado.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Só o que o arqueiro poderia saber: sem minimapa nem marcadores, sem números, mira só com o arco todo puxado, sem ajuda de mira, golpes mais fortes.',
 };

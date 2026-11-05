@@ -1423,4 +1423,12 @@ export const SI: Record<string, string> = {
   'Painted': 'සිතුවම්',
   'Realistic (preview)': 'යථාර්ථවාදී (පෙරදසුන)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'සජීවී ලෝකය: තීන්ත ලියවිල්ල තබා ගන්න, නැතහොත් ලෝකය සිතුවමක් හෝ සැබෑවක් වීමට ඉඩ දෙන්න. යථාර්ථවාදී පෙරදසුනකි.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'නීති',
+  'Story': 'කතාව',
+  'Classic': 'සම්භාව්‍ය',
+  'Immersive': 'ගිලී යන',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'කතාවට සහ දසුන්වලට: මෘදු සටන්, ශක්තිමත් ඉලක්ක උදව්, සෞඛ්‍යය ඉක්මනින් නැවත එයි.',
+  'HELARROW as designed.': 'සැලසුම් කළ පරිදිම HELARROW.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'දුනුවායාට දැනගත හැකි දේ පමණි: කුඩා සිතියමක් හෝ සලකුණු නැත, අංක නැත, සම්පූර්ණයෙන් ඇදි විට පමණක් ඉලක්ක කුරුසය, ඉලක්ක උදව් නැත, දැඩි පහර.',
 };

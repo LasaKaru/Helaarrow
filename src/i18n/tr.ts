@@ -1423,4 +1423,12 @@ export const TR: Record<string, string> = {
   'Painted': 'Boyalı',
   'Realistic (preview)': 'Gerçekçi (önizleme)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Yaşayan Dünya: mürekkep parşömenini koru ya da dünyayı boyalı veya gerçek yap. Gerçekçi bir önizlemedir.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'Kurallar',
+  'Story': 'Hikâye',
+  'Classic': 'Klasik',
+  'Immersive': 'Sürükleyici',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Hikâye ve manzaralar için: daha yumuşak dövüşler, güçlü nişan yardımı, can çabuk yenilenir.',
+  'HELARROW as designed.': 'HELARROW tasarlandığı gibi.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Yalnızca okçunun bilebileceği: mini harita ya da işaret yok, sayı yok, nişangâh yalnızca tam gerildiğinde, nişan yardımı yok, darbeler daha sert.',
 };

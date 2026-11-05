@@ -38,6 +38,11 @@ shared/                 Pure data + logic, shared by client, server and tests
   crashdash.ts          Crash dashboard (Q1): CrashBook aggregate (builds, GPUs, days, signatures), crash-free rate, renderDashboard HTML, QA reports
   liveEvents.ts         Live events (L1): twelve real-calendar festivals (lunar dates from the moon), challenges, community goals, rewards
   remix.ts              New Game+ remix (L2): seeded spawn remix and escorts, phase counts, Ink Unbound, the Scribe's Test modifiers
+  castingcall.ts        Casting human voice actors (Phase 9): roles, plain-word direction, the casting call and per-role booklets
+  timeline.ts           Steam game recording markers (W6): game moments to timeline events, modes, rate limits
+  tradingcards.ts       Steam trading card set (W6): cards (hero key art), backgrounds, emoticons, badges, Steam's sizes
+  rignames.ts           Mocap import (Phase 9): joint names of common skeletons (Mixamo, Unreal, Rigify, BVH), manifest checks
+  ruleset.ts            Rules (R4): Story / Classic / Immersive: HUD, aim help, damage, regeneration, falls, timers, stealth
   look.ts               The Living World (R1): Ink / Painted / Realistic parameters, the shading ramp levels, each land's ground palette
   regions.ts            Online regions (W4): time zone → region, neighbours, server list parsing, picking the closest server
   photoshare.ts         Weekly featured photos (L3): submission checks, one per player per week, featured list, pruning
@@ -169,11 +174,16 @@ desktop/                Electron shell (main/preload), embedded server, optional
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+scripts/anim-bake.mjs       Bakes animation clips onto the rig (P1); --manifest bakes recorded mocap from any common skeleton (Phase 9)
+scripts/casting-call.mjs    The casting call and actor booklets (Phase 9) into voice/casting/
+scripts/store-text.mjs      Steam store text in 17 languages (W6): checks the limits, prints Steam markup to paste
+scripts/trading-cards.mjs   Renders the Steam trading card set (W6): cards, backgrounds, emoticons, badges
 scripts/hd-textures.mjs     HD texture pack (R2): picks and downloads CC0 ground textures from Poly Haven into public/hd/
 scripts/look-shots.mjs      The same view in each Living World look (R1), for comparing
 scripts/crash-dashboard.mjs Offline crash + QA dashboard from telemetry files and nightly reports (Q1): npm run dashboard
 tests/browser/leak.mjs      Memory-leak run (Q2): repeated play cycles, heap/GPU/scene/DOM growth per cycle: npm run test:leak
 desktop/screenshots.cjs     Photo mode pictures (L3): PNG to Pictures/HELARROW, Steam screenshot library through koffi
+desktop/timeline.cjs        Steam game recording markers (W6): ISteamTimeline through koffi (mode, state, events), requests checked again
 desktop/updater.cjs         Auto-updater (I2): electron-updater over GitHub Releases, off in dev, under Steam and in
                             portable/unpacked builds; status to the page over IPC (updates:*), install on restart
 shared/changelog.ts         What's new notes per version, compareVersions, newSince (I2)
@@ -470,7 +480,7 @@ src/
                         most specific {0} pattern (placeholders are translated in turn, so
                         "A {0}" ← "wild {0} horse" ← "bay"), then splits " · " / " + " lists, a
                         leading icon, or "name: text" and translates the pieces (G23)
-    <lang>.ts           18 interface dictionaries (keys = English source strings)
+    <lang>.ts           18 interface dictionaries (keys = English source strings), plus es-419.ts: Latin American Spanish as changes over es.ts (W2)
                         (H11 adds the studio, credits, recovery, Safe Mode, Troubleshooting,
                         unstuck, level flow, milestones, seals and streak text)
     story/<lang>.json   Story text per language (loaded on demand)
@@ -481,6 +491,7 @@ src/
                         shared/contentstrings.ts, checked by tests/content-i18n
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
+    DeckKeyboard.ts     Steam Deck on-screen keyboard over focused text fields (Phase 9, Deck Verified)
     edition.ts          DEMO flag (VITE_DEMO=1, `npm run build:demo`)
     Updates.ts          Desktop updater bridge, status lines for Settings › Updates, What's new after an update (I2)
     CrashGuard.ts       Crash guard (H2): guarded background systems, frame-loop recovery screen, WebGL context loss,
@@ -560,7 +571,7 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - **A new mission:** add an NPC and a `MissionDef` to `shared/missions.ts`. The four mission types need no code.
 - **A new power:** add it to `shared/abilities.ts` and a branch in `combat/Powers.cast` (send an `fx` event for co-op visuals).
 - **A new emote:** add it to `shared/emotes.ts` and a pose in `Humanoid.solveArms` (plus body motion in `Humanoid.update`).
-- **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names.
+- **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names. Regional variants (`es-419.ts`, W2) hold only their differences from their base language (`BASE_LANG`); add a key there only when Latin America says it differently.
 - **New mission, achievement or codex text, or a new item or system name:** add its translation to every `src/i18n/content/<lang>.json` (`tests/content-i18n.test.ts` lists anything missing).
 - **A new music cue or stinger:** add it to `shared/music.ts` (`CUES` mix, `talaFor`, `pickCue` priority or `STINGERS`) and call `audio.stinger(kind)` where it should play.
 - **A new analytics event:** add the name to `ANALYTICS_EVENTS` in `shared/telemetry.ts` (the server drops unknown names) and call `telemetry.track()`.

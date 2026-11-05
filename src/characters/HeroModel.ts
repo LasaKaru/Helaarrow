@@ -67,11 +67,13 @@ export class HeroModel {
   constructor(look: PlayerLook) {
     this.look = { ...look };
     this.rig.clipSet = 'human';
+    // Each surface says what it is made of, for the Living World's character shading (R3).
     const m = (c: string | number): THREE.MeshToonMaterial => characterToon(c);
+    const cloth = (c: string | number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial => characterToon(c, { side, surface: 'cloth' });
     this.mats = {
-      skin: m(look.skin), hair: characterToon(look.hair, { side: THREE.DoubleSide }), top: m(look.top),
-      topDark: m(look.top), skirt: characterToon(look.skirt, { side: THREE.DoubleSide }), legs: m(look.legs),
-      boots: m(0x2a2733), bow: m(look.bow), gold: m(0xe2a72e), scarf: characterToon(look.cape, { side: THREE.DoubleSide }),
+      skin: characterToon(look.skin, { surface: 'skin' }), hair: characterToon(look.hair, { side: THREE.DoubleSide, surface: 'hair' }), top: cloth(look.top),
+      topDark: cloth(look.top), skirt: cloth(look.skirt, THREE.DoubleSide), legs: cloth(look.legs),
+      boots: characterToon(0x2a2733), bow: characterToon(look.bow), gold: characterToon(0xe2a72e, { surface: 'metal' }), scarf: cloth(look.cape, THREE.DoubleSide),
     };
     this.mats.topDark.color.multiplyScalar(0.62);
     const r = this.rig;

@@ -1423,4 +1423,12 @@ export const JA: Record<string, string> = {
   'Painted': '絵画',
   'Realistic (preview)': 'リアル（プレビュー）',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '生きた世界：墨の巻物のままにするか、世界を絵画やリアルにするか。リアルはプレビュー版です。',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'ルール',
+  'Story': 'ストーリー',
+  'Classic': 'クラシック',
+  'Immersive': '没入',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': '物語と景色のために：戦いはやさしく、強いエイムアシスト、体力はすぐに回復。',
+  'HELARROW as designed.': '設計どおりのHELARROW。',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '射手が知りうることだけ：ミニマップもマーカーも数字もなし、照準は引き切ったときだけ、エイムアシストなし、被ダメージ増。',
 };

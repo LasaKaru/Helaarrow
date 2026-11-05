@@ -51,9 +51,32 @@ npm run voice:check                     # measures the takes, writes manifest.js
 - An edited line gets a new id. Generate its take, then delete the stale file that `voice:check` reports.
 - The whole script takes about an hour on a 4-core CPU. It comes to about 17 MB of Opus at 24 kbps.
 
-### Human actors later
+### Human actors (Phase 9)
 
-The ids, scripts and manifest are the same ones the G27 pipeline uses (`npm run voice:script` writes one sheet per actor). A recorded take dropped into `public/voice/<lang>/<id>.ogg` replaces the generated one. A take recorded in another language plays for that language. Kokoro also has French, Spanish, Italian, Portuguese, Hindi, Japanese and Chinese voices, which could voice the story translations the same way.
+The neural voices are a placeholder for actors, and the pipeline is built so
+actors can replace them line by line:
+
+```bash
+npx tsx scripts/casting-call.mjs     # voice/casting/casting-call.md and voice/casting/roles/<role>.md
+```
+
+- **The casting call** (`voice/casting/casting-call.md`, committed): every
+  role with its line count, running time and direction in plain words
+  (from its neural casting: "elder, unhurried, a little low"), the bark sets,
+  audition sides (each main role's three longest lines) and the delivery
+  specification. 232 speaking roles and 8 bark sets, about 92 minutes of
+  audio; the Scribe alone is about 15 minutes. One actor can voice several
+  small roles.
+- **A booklet per role** (`voice/casting/roles/`, regenerated, not
+  committed): the direction, then every line in story order with its file
+  name, where it is heard and its time limit.
+- **Delivery:** one WAV per line named by its id (`v1a2b3c4d.wav`), 48 kHz,
+  24-bit, mono, dry, peaks under −3 dBFS. Convert to Ogg Opus and drop it
+  into `public/voice/<lang>/`; `npm run voice:check` measures it and updates
+  the manifest, and the game plays it instead of the generated take.
+- Translations: the same ids work in every language, so a Japanese actor's
+  take goes into `public/voice/ja/`. `npm run voice:script` writes the
+  translated script sheets per language (`voice/script/<lang>.csv`).
 
 ## Steam
 

@@ -8,22 +8,26 @@ phase makes the game feel at home in all of them.
 | | What | Where |
 |---|---|---|
 | W1 | Cutscenes voiced in eight more languages, and a Voice language setting | `shared/casting.ts`, `scripts/voice.mjs`, `scripts/voice-gen.py`, `public/voice/<lang>/` |
+| W2 | Latin American Spanish, its own language with its own voice accent | `src/i18n/es-419.ts`, `BASE_LANG` in `src/i18n/index.ts` |
 | W3 | Ten festivals of the wider world on their real dates, every event translated | `shared/liveEvents.ts`, `src/ui/EventsPanel.ts` |
 | W4 | Online play by region, regional servers, couch co-op and Remote Play Together | `shared/regions.ts`, `src/net/Servers.ts`, `server/rooms.ts`, `src/game/Allies.ts` |
 | W5 | A Very low preset for older PCs, and voice packs as Steam language depots | `src/game/Settings.ts`, `shared/gpuTier.ts`, `shared/lagguard.ts`, `scripts/steampipe.mjs` |
+| W6 | Steam game recording markers, the store page in 17 languages, a trading card set, a Next Fest demo plan | `shared/timeline.ts`, `desktop/timeline.cjs`, `desktop/steam/store-text/`, `shared/tradingcards.ts` |
+| W7 | Age ratings and regional pricing, prepared | docs/RATINGS-AND-PRICING.md |
 
 ## W1 · Voices in more languages
 
 Every cutscene line (intro, story, briefings, recaps, Warden and villain
 lines, the endings) was voiced only in English. The same open speech model
-(Kokoro-82M, Apache-2.0) now voices the translations in the eight game
-languages it speaks:
+(Kokoro-82M, Apache-2.0) now voices the translations in the nine game
+languages it speaks (counting Latin American Spanish):
 
 | Language | Voices |
 |---|---|
 | Chinese (Simplified and Traditional) | 4 men, 4 women (Mandarin) |
 | Japanese | 1 man, 4 women |
 | Spanish | 2 men, 1 woman |
+| Spanish (Latin America, W2) | the same voices with the Latin American accent |
 | French | 1 woman (men use the English men’s voices with French pronunciation) |
 | Italian | 1 man, 1 woman |
 | Brazilian Portuguese | 2 men, 1 woman |
@@ -65,6 +69,29 @@ npx tsx scripts/voice.mjs check                         # writes each language's
 Lines without a translation are left out (the game plays the English take).
 A line whose English text changes gets a new id, so its old takes are
 reported as out of date by `check`.
+
+## W2 · Latin American Spanish
+
+Most Spanish-speaking players are in Latin America, and Spain's Spanish
+reads foreign to them in a few telling places. **Español (Latinoamérica)**
+is now its own language in Settings, picked automatically for every
+Spanish browser or system outside Spain (`es-MX`, `es-AR`, `es-419`…);
+Spain keeps **Español (España)**.
+
+- **The text** is Spain's Spanish with what differs in Latin America:
+  *presiona* for *pulsa*, *control* for *mando*, *mouse* for *ratón*,
+  *manejar* for *conducir*, and *ustedes* for *vosotros* (the villain's
+  "Desvaneceos… Pudríos…" becomes "Desvanézcanse… Púdranse…"). The variant's
+  files hold only those changes (41 strings); everything else comes from
+  the Spanish files (`BASE_LANG` in `src/i18n/index.ts`), so a fix to the
+  Spanish text reaches both.
+- **The voices** use the same Spanish voices read with espeak-ng's Latin
+  American accent: *gracias* and *cielo* with an *s* (seseo), not the
+  Castilian *θ*. Until its own takes are made, Latin American players hear
+  the Spanish takes, then English (`clipLangs` in `src/audio/Voice.ts`).
+  It ships as its own Steam language depot (`voiceDepots` › `es-419`).
+- **The store page** has its own text for Steam's *Spanish – Latin
+  America* (`desktop/steam/store-text/es-419.json`).
 
 ## W3 · Festivals of the wider world
 
@@ -189,3 +216,92 @@ app archive (`resources/app.asar.unpacked/web/voice/<lang>`), so each can
 ship as a Steam **language depot**: players download only their language's
 voices instead of all nine (see docs/STEAM-PUBLISHING.md, *Voice packs as
 language depots*). A missing pack falls back to English voices.
+
+## W6 · More of Steam
+
+### Game recording markers
+
+Steam records games in the background (Shift+Tab › **Recordings**, Steam
+client 2024 and later). HELARROW marks its big moments on that timeline, so a
+player can jump straight to them and clip them:
+
+| Moment | Marker | Clip suggestion |
+|---|---|---|
+| A Warden or the colossus falls | crown | featured (20 s) |
+| An ending | trophy | featured (30 s) |
+| A chapter finished | trophy | standard |
+| An achievement | achievement | standard |
+| A banner reclaimed | flag | standard |
+| Downed | death | standard |
+| A mission finished, a siege wave | marker / combat | marker only |
+
+The timeline's colour bar shows playing, cutscenes, menus and loading, and
+its description shows the mode and land ("Campaign · Kandy"). A burst of the
+same moment (a run of banners) becomes one marker, and at most twelve
+markers a minute are sent, but a Warden or an ending is never dropped
+(`shared/timeline.ts`).
+
+steamworks.js has no timeline calls, so the desktop shell calls Steam's own
+library through koffi (`desktop/timeline.cjs`, ISteamTimeline v001, the same
+way photo mode adds screenshots). Without Steam, or with a Steam library
+older than SDK 1.60, nothing happens. Nothing to set up in Steamworks.
+
+### The store page in 17 languages
+
+`desktop/steam/store-text/<lang>.json` holds the short description, the
+*About this game* text and the feature list in every Steam store language
+the game supports (English, German, French, Italian, Spanish of Spain and of Latin America, Brazilian
+Portuguese, Polish, Russian, Ukrainian, Turkish, Japanese, Korean,
+Simplified and Traditional Chinese, Thai, Vietnamese).
+
+```bash
+node scripts/store-text.mjs            # checks every language (Steam's 300-character limit, nothing missing)
+node scripts/store-text.mjs ja         # prints the Japanese text in Steam's markup, ready to paste
+node scripts/store-text.mjs --out build/store-text   # one .txt per language
+```
+
+Paste each into Steamworks › **Edit Store Page** › Description, in that
+language's tab. The store also shows screenshots per language: the
+in-game shots are language-free, so the same set works everywhere. A
+localized trailer only needs translated subtitles (the trailer capture mode
+plays the game in any language, `?lang=ja`).
+
+### Trading cards
+
+Steam decides when a game may have trading cards (from its sales and
+players, not a form), and then asks for the art. The set is ready:
+
+| Piece | How many | Size | What |
+|---|---|---|---|
+| Cards | 8 | 1920×1080 and 206×184 | A hero at full draw before a landmark of their land, name and title on a paper strip |
+| Profile backgrounds | 4 | 1920×1080 | Sigiriya, Kyōhana, the Bayon, the Great Chorten |
+| Emoticons | 6 | 54×54 and 18×18 | :helabow: :helabanner: :helalotus: :helabrush: :helaelephant: :helamask: |
+| Badges | 5 levels and a foil | 80×80 | The Blue Banner seal gaining a ring per level; the foil in gold |
+
+```bash
+node scripts/trading-cards.mjs         # renders all of it into desktop/steam/cards/ (a few minutes)
+```
+
+When Steamworks shows **Community › Trading Cards** for the app, upload the
+pictures there; the names come from `shared/tradingcards.ts`.
+
+### Steam Next Fest and the demo
+
+The demo build already exists (F50: the first two lands, the story to the
+end of Act II, then an end card): `npm run build:demo`, then
+`npm run desktop:prepare:demo`. For a Next Fest:
+
+1. Steamworks › your app › **Demo** › create the demo app (its own App ID),
+   with its own depots. Put them under `"demo"` in
+   `desktop/steam/steampipe.json` and upload with **Actions › Steam upload**,
+   *app* = `demo` (it builds the demo itself), or
+   `node scripts/steampipe.mjs --app demo …` (docs/STEAM-PUBLISHING.md).
+2. Register for the next Next Fest on the Steamworks events page (sign-up
+   closes about six weeks before; the demo must pass review before the
+   festival). The store page must be Coming Soon.
+3. During the festival: the store text above, a livestream (the trailer
+   capture mode or a play session), and the live event calendar shows
+   whatever festival falls in that week.
+4. Saves carry over: the demo and the full game share the save format, and
+   Steam Cloud for the demo can use the same file names if you want progress
+   to carry over (Steamworks › Demo › Cloud).

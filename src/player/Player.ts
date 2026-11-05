@@ -194,6 +194,9 @@ export class Player {
   /** The Scribe's Test (L2): a narrower perfect-draw window, and no health back out of combat. */
   perfectScale = 1;
   regen = true;
+  /** Health regained out of combat, and fall damage, as multiples (R4 rules). */
+  regenRate = 1;
+  fallScale = 1;
   private hurtKickP = 0;
   private hurtKickY = 0;
   kills = 0;
@@ -472,7 +475,7 @@ export class Player {
 
     // Resource regeneration.
     this.ink = Math.min(this.maxInk, this.ink + INK_REGEN * this.stats.inkRegen * dt);
-    if (this.regen && this.lastHurt > 6 && !this.downed) this.health = Math.min(this.maxHealth, this.health + 4 * dt);
+    if (this.regen && this.regenRate > 0 && this.lastHurt > 6 && !this.downed) this.health = Math.min(this.maxHealth, this.health + 4 * this.regenRate * dt);
 
     if (this.downed) {
       this.downedTime += dt;
@@ -990,7 +993,7 @@ export class Player {
       this.moves.rolls++;
       return;
     }
-    if (impact > 24 && !this.skills.featherfall) this.takeDamage(Math.min(40, Math.round((impact - 24) * 4)), this.pos.clone().setY(this.pos.y - 1), this.yaw);
+    if (impact > 24 && !this.skills.featherfall) this.takeDamage(Math.min(40 * this.fallScale, Math.round((impact - 24) * 4 * this.fallScale)), this.pos.clone().setY(this.pos.y - 1), this.yaw);
   }
 
   /** Melee combos, heavy charges and throws for the non-bow weapons. */

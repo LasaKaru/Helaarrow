@@ -1423,4 +1423,12 @@ export const VI: Record<string, string> = {
   'Painted': 'Tranh vẽ',
   'Realistic (preview)': 'Chân thực (xem trước)',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Thế giới sống: giữ cuộn giấy mực, hoặc để thế giới thành tranh vẽ hay chân thực. Chân thực là bản xem trước.',
+  // R4: rules (Story / Classic / Immersive)
+  'Rules': 'Luật chơi',
+  'Story': 'Cốt truyện',
+  'Classic': 'Cổ điển',
+  'Immersive': 'Nhập vai',
+  'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Dành cho cốt truyện và cảnh đẹp: giao tranh nhẹ nhàng hơn, hỗ trợ ngắm mạnh, máu hồi nhanh.',
+  'HELARROW as designed.': 'HELARROW đúng như thiết kế.',
+  'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Chỉ những gì cung thủ có thể biết: không bản đồ nhỏ hay điểm đánh dấu, không con số, tâm ngắm chỉ khi kéo căng hết, không hỗ trợ ngắm, đòn đánh nặng hơn.',
 };
