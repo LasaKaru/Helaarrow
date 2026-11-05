@@ -1417,4 +1417,10 @@ export const TA: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'மிகக் குறைவு',
   'Graphics lowered to Very low': 'கிராபிக்ஸ் மிகக் குறைவுக்குக் குறைக்கப்பட்டது',
+  // R1: the Living World look
+  'Look': 'தோற்றம்',
+  'Ink (the scroll)': 'மை (சுருள்)',
+  'Painted': 'ஓவியம்',
+  'Realistic (preview)': 'யதார்த்தம் (முன்னோட்டம்)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'உயிருள்ள உலகம்: மைச் சுருளை வைத்திருங்கள், அல்லது உலகை ஓவியமாகவோ உண்மையாகவோ ஆக்குங்கள். யதார்த்தம் ஒரு முன்னோட்டம்.',
 };

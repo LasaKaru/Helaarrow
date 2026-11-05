@@ -38,6 +38,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   crashdash.ts          Crash dashboard (Q1): CrashBook aggregate (builds, GPUs, days, signatures), crash-free rate, renderDashboard HTML, QA reports
   liveEvents.ts         Live events (L1): twelve real-calendar festivals (lunar dates from the moon), challenges, community goals, rewards
   remix.ts              New Game+ remix (L2): seeded spawn remix and escorts, phase counts, Ink Unbound, the Scribe's Test modifiers
+  look.ts               The Living World (R1): Ink / Painted / Realistic parameters, the shading ramp levels, each land's ground palette
   regions.ts            Online regions (W4): time zone → region, neighbours, server list parsing, picking the closest server
   photoshare.ts         Weekly featured photos (L3): submission checks, one per player per week, featured list, pruning
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
@@ -168,6 +169,8 @@ desktop/                Electron shell (main/preload), embedded server, optional
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+scripts/hd-textures.mjs     HD texture pack (R2): picks and downloads CC0 ground textures from Poly Haven into public/hd/
+scripts/look-shots.mjs      The same view in each Living World look (R1), for comparing
 scripts/crash-dashboard.mjs Offline crash + QA dashboard from telemetry files and nightly reports (Q1): npm run dashboard
 tests/browser/leak.mjs      Memory-leak run (Q2): repeated play cycles, heap/GPU/scene/DOM growth per cycle: npm run test:leak
 desktop/screenshots.cjs     Photo mode pictures (L3): PNG to Pictures/HELARROW, Steam screenshot library through koffi

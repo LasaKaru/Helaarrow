@@ -1,6 +1,7 @@
 import { sanitizeFrameCap } from '../../shared/deck';
 import { ARROW_CAMS, type ArrowCamSetting } from '../../shared/arrowcam';
 import { isRegion } from '../../shared/regions';
+import { isLook, type Look } from '../../shared/look';
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
@@ -128,6 +129,8 @@ export interface Settings {
   touchLefty: boolean;
   /** Renderer (F48): WebGL2 (default) or the experimental WebGPU renderer. Applies on reload. */
   renderer: RendererSetting;
+  /** How the world is drawn (R1, the Living World): the ink scroll, painted, or realistic. */
+  worldLook: Look;
   /** Assists (F49), per system. Aim assist pull for pad and touch (0–1). */
   aimAssistStrength: number;
   /** Stealth leniency: Yakshas notice you this many times slower (0.5–2.5). */
@@ -230,6 +233,7 @@ export const DEFAULT_SETTINGS: Settings = {
   touchSensitivity: 1,
   touchLefty: false,
   renderer: 'webgl',
+  worldLook: 'ink',
   aimAssistStrength: 0.6,
   stealthLeniency: 1,
   damageScale: 1,
@@ -274,6 +278,7 @@ export function loadSettings(): Settings {
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
     if (s.renderer !== 'webgl' && s.renderer !== 'webgpu') s.renderer = 'webgl';
+    if (!isLook(s.worldLook)) s.worldLook = 'ink';
     const clampN = (v: unknown, lo: number, hi: number, d: number): number => Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) ? Number(v) : d));
     s.aimAssistStrength = clampN(s.aimAssistStrength, 0, 1, 0.6);
     s.stealthLeniency = clampN(s.stealthLeniency, 0.5, 2.5, 1);

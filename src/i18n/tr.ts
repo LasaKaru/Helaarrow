@@ -1417,4 +1417,10 @@ export const TR: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'Çok düşük',
   'Graphics lowered to Very low': 'Grafikler Çok düşük seviyesine indirildi',
+  // R1: the Living World look
+  'Look': 'Görünüm',
+  'Ink (the scroll)': 'Mürekkep (parşömen)',
+  'Painted': 'Boyalı',
+  'Realistic (preview)': 'Gerçekçi (önizleme)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Yaşayan Dünya: mürekkep parşömenini koru ya da dünyayı boyalı veya gerçek yap. Gerçekçi bir önizlemedir.',
 };

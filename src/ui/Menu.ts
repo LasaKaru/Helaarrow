@@ -17,6 +17,7 @@ import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { REGIONS, detectRegion, regionName } from '../../shared/regions';
+import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
@@ -832,6 +833,12 @@ export class Menu {
       s.touchControls = touchSel.value as TouchSetting;
       changed();
     });
+    // The Living World (R1): how the world is drawn, switched live.
+    const lookSel = h('select', { class: 'field' }, ...LOOKS.map((l) => h('option', { value: l, text: LOOK_NAMES[l], selected: s.worldLook === l }))) as HTMLSelectElement;
+    lookSel.addEventListener('change', () => {
+      s.worldLook = isLook(lookSel.value) ? lookSel.value : 'ink';
+      changed();
+    });
     // Matchmaking region (W4): automatic (from the time zone) or chosen.
     const regionSel = h('select', { class: 'field' },
       h('option', { value: 'auto', text: t(`Automatic (${t(regionName(detectRegion()))})`), selected: s.onlineRegion === 'auto' }),
@@ -899,6 +906,8 @@ export class Menu {
           this.troubleshooting(),
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
+          h('label', { class: 'row' }, h('span', { text: 'Look' }), lookSel),
+          h('p', { class: 'small', text: 'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.' }),
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
           gpuRow,
           h('div', { class: 'stack row-end' }, gpuBtn),

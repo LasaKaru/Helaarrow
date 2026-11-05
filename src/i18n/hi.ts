@@ -1417,4 +1417,10 @@ export const HI: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'बहुत कम',
   'Graphics lowered to Very low': 'ग्राफ़िक्स बहुत कम पर किए गए',
+  // R1: the Living World look
+  'Look': 'रूप',
+  'Ink (the scroll)': 'स्याही (पत्रक)',
+  'Painted': 'चित्रित',
+  'Realistic (preview)': 'यथार्थवादी (पूर्वावलोकन)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'जीवंत दुनिया: स्याही वाला पत्रक रखें, या दुनिया को चित्रित या असली बनने दें। यथार्थवादी अभी पूर्वावलोकन है।',
 };

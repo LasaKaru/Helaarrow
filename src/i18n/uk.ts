@@ -1417,4 +1417,10 @@ export const UK: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'Дуже низька',
   'Graphics lowered to Very low': 'Графіку знижено до «Дуже низька»',
+  // R1: the Living World look
+  'Look': 'Стиль',
+  'Ink (the scroll)': 'Туш (сувій)',
+  'Painted': 'Живопис',
+  'Realistic (preview)': 'Реалістичний (попередній перегляд)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Живий світ: залиште сувій тушшю або дозвольте світу стати мальованим чи справжнім. Реалістичний — попередня версія.',
 };

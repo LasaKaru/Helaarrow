@@ -1417,4 +1417,10 @@ export const SI: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'ඉතා අඩු',
   'Graphics lowered to Very low': 'ග්‍රැෆික්ස් ඉතා අඩු දක්වා අඩු කළා',
+  // R1: the Living World look
+  'Look': 'පෙනුම',
+  'Ink (the scroll)': 'තීන්ත (ලියවිල්ල)',
+  'Painted': 'සිතුවම්',
+  'Realistic (preview)': 'යථාර්ථවාදී (පෙරදසුන)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'සජීවී ලෝකය: තීන්ත ලියවිල්ල තබා ගන්න, නැතහොත් ලෝකය සිතුවමක් හෝ සැබෑවක් වීමට ඉඩ දෙන්න. යථාර්ථවාදී පෙරදසුනකි.',
 };

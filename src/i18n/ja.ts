@@ -1417,4 +1417,10 @@ export const JA: Record<string, string> = {
   // W5: Very low preset
   'Very low': '最低',
   'Graphics lowered to Very low': 'グラフィックを「最低」に下げました',
+  // R1: the Living World look
+  'Look': '見た目',
+  'Ink (the scroll)': '墨（巻物）',
+  'Painted': '絵画',
+  'Realistic (preview)': 'リアル（プレビュー）',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '生きた世界：墨の巻物のままにするか、世界を絵画やリアルにするか。リアルはプレビュー版です。',
 };

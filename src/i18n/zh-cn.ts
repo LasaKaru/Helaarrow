@@ -1417,4 +1417,10 @@ export const ZH_CN: Record<string, string> = {
   // W5: Very low preset
   'Very low': '极低',
   'Graphics lowered to Very low': '画质已降至极低',
+  // R1: the Living World look
+  'Look': '画风',
+  'Ink (the scroll)': '水墨（卷轴）',
+  'Painted': '彩绘',
+  'Realistic (preview)': '写实（预览）',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '鲜活的世界：保留水墨卷轴，或让世界变成彩绘或写实。写实为预览版。',
 };

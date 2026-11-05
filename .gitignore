@@ -24,3 +24,6 @@ desktop/signing.env
 # SteamPipe scripts and logs (S1); the Steamworks SDK stays out of the repository
 build/steampipe/
 steamworks_sdk*/
+
+# The optional HD texture pack (R2), made by scripts/hd-textures.mjs
+public/hd/

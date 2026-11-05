@@ -1417,4 +1417,10 @@ export const FR: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'Très basse',
   'Graphics lowered to Very low': 'Graphismes abaissés à Très basse',
+  // R1: the Living World look
+  'Look': 'Rendu',
+  'Ink (the scroll)': 'Encre (le rouleau)',
+  'Painted': 'Peint',
+  'Realistic (preview)': 'Réaliste (aperçu)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Le monde vivant : garde le rouleau à l’encre, ou laisse le monde devenir peint ou réel. Réaliste est un aperçu.',
 };

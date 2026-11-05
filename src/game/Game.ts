@@ -154,7 +154,8 @@ import { native, type SteamJoin } from '../platform/Native';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
-import { weathering } from '../render/Materials';
+import { loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
+import { LOOK_PARAMS, groundFor } from '../../shared/look';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -589,6 +590,7 @@ export class Game implements GameContext {
     setTerrainZone(this.zone.id);
     this.audio.setZone(this.zone.id);
     this.palette.setZone(this.zone);
+    this.applyWorldLook();
     this.world = new World(this.palette, this.zone, this.zoneMats);
     this.scene.add(this.world.group);
     this.grass = new Grass(this.palette, q.grassNear, q.grassFar, GROUND_DETAIL[settings.quality]);
@@ -2778,6 +2780,7 @@ export class Game implements GameContext {
     this.audio.setZone(this.zone.id);
     this.telemetry.track('zone_enter', { zone: this.zone.key });
     this.palette.setZone(this.zone);
+    this.applyWorldLook();
     this.scene.remove(this.world.group);
     this.world.dispose();
     return new World(this.palette, this.zone, this.zoneMats, true);
@@ -4134,8 +4137,39 @@ export class Game implements GameContext {
   }
 
   // --- Settings -------------------------------------------------------------------------------
+  /**
+   * The Living World (R1): set the shading ramp, surface detail, highlights
+   * and this land's ground colours for the chosen look. Instant: shader
+   * inputs only, no reload.
+   */
+  private applyWorldLook(): void {
+    const lp = LOOK_PARAMS[this.settings.worldLook];
+    if (this.lookApplied !== lp.ramp) {
+      setRampStyle(lp.ramp);
+      this.lookApplied = lp.ramp;
+    }
+    // Very low keeps the light, colour and tone of a look but skips per-pixel surface detail.
+    const cheap = this.settings.quality === 'verylow';
+    lookUniforms.detail.value = cheap ? 0 : lp.detail;
+    lookUniforms.spec.value = lp.spec;
+    lookUniforms.ground.value = lp.ground;
+    const g = groundFor(this.zone.id);
+    lookUniforms.grass.value.set(g.grass);
+    lookUniforms.soil.value.set(g.soil);
+    lookUniforms.rock.value.set(g.rock);
+    lookUniforms.sand.value.set(g.sand);
+    lookUniforms.snow.value.set(g.snow);
+    lookUniforms.snowline.value = g.snowline;
+    lookUniforms.waterLevel.value = this.zone.water?.level ?? -9999;
+    // The HD texture pack (R2), if this build ships one.
+    if (lp.ground > 0) void loadHdPack();
+  }
+
+  private lookApplied: string | null = null;
+
   private applySettings(): void {
     const s = this.settings;
+    this.applyWorldLook();
     if (this.pets && (this.pets.localPet !== s.pet || this.pets.localOutfit !== s.petOutfit)) {
       this.pets.setLocal(s.pet, this.player.pos, s.petOutfit);
       this.send({ k: 'pet', p: s.pet, ...(s.petOutfit !== 'none' ? { o: s.petOutfit } : {}) });
@@ -7583,13 +7617,17 @@ export class Game implements GameContext {
     u.uFar.value = this.cam.camera.far;
     u.uLine.value.copy(this.palette.current.colors.line);
     const pl = this.photo?.active ? this.photo.look : null;
-    u.uLineStrength.value = s.lineStrength * this.settings.outlines * (pl?.outlines ?? 1);
-    u.uGrain.value = s.grain * this.settings.grain * (pl?.grain ?? 1);
+    const lp = LOOK_PARAMS[this.settings.worldLook];
+    u.uLineStrength.value = s.lineStrength * this.settings.outlines * (pl?.outlines ?? 1) * lp.lines;
+    u.uGrain.value = s.grain * this.settings.grain * (pl?.grain ?? 1) * lp.grain;
+    if (u.uTone) u.uTone.value = lp.tone;
+    if (u.uAerial) u.uAerial.value = lp.aerial;
+    if (u.uRealSky) u.uRealSky.value = lp.sky;
     // Sharpening (K1): the player's amount, up to all of it when the scene is upscaled.
     if (u.uSharpen) u.uSharpen.value = this.settings.sharpness * (0.6 + 0.4 * clamp((1 - internalScale(this.settings.renderScale, this.dynScale)) / 0.35, 0, 1));
     u.uVignette.value = s.vignette * (pl?.vignette ?? 1);
-    u.uHatch.value = s.hatch;
-    u.uSaturation.value = s.saturation * (pl?.saturation ?? 1);
+    u.uHatch.value = s.hatch * lp.hatch;
+    u.uSaturation.value = s.saturation * (pl?.saturation ?? 1) * lp.saturation;
     u.uTime.value = this.time;
     u.uWave.value = this.palette.wave;
     u.uWaveColor.value.set(INKS[this.palette.ink].trail);

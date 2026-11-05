@@ -6,7 +6,7 @@ import { Colossi } from './Colossi';
 import { InkPaint, type Vine } from './InkPaint';
 import type { ZoneDef } from '../../shared/zones';
 import type { Palette } from '../render/Palette';
-import { toonUnique, isSharedToon } from '../render/Materials';
+import { toonUnique, terrainToon, isSharedToon } from '../render/Materials';
 import { addSnowCaps } from '../render/Snow';
 import { GeoBatch } from './GeoBatch';
 import { ColliderGrid } from './Colliders';
@@ -70,7 +70,8 @@ export class World {
    */
   constructor(private readonly palette: Palette, readonly zone: ZoneDef, mats: ZoneMaterials, deferred = false) {
     this.mats = mats;
-    this.terrainMat = palette.bind(toonUnique(0xefede6), 'paper');
+    // The terrain also takes the ground's real colours in the Living World looks (R1).
+    this.terrainMat = palette.bind(terrainToon(0xefede6), 'paper');
     const dynamic = new THREE.Group();
     dynamic.name = 'dynamic';
     this.kit = createKit(palette, this.colliders, dynamic, mats);

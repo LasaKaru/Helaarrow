@@ -1417,4 +1417,10 @@ export const TH: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'ต่ำมาก',
   'Graphics lowered to Very low': 'ลดกราฟิกลงเป็นต่ำมาก',
+  // R1: the Living World look
+  'Look': 'รูปลักษณ์',
+  'Ink (the scroll)': 'หมึก (ม้วนคัมภีร์)',
+  'Painted': 'ภาพวาด',
+  'Realistic (preview)': 'สมจริง (ตัวอย่าง)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'โลกที่มีชีวิต: คงม้วนคัมภีร์หมึกไว้ หรือให้โลกเป็นภาพวาดหรือสมจริง โหมดสมจริงยังเป็นตัวอย่าง',
 };

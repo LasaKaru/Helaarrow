@@ -1417,4 +1417,10 @@ export const VI: Record<string, string> = {
   // W5: Very low preset
   'Very low': 'Rất thấp',
   'Graphics lowered to Very low': 'Đồ họa đã hạ xuống Rất thấp',
+  // R1: the Living World look
+  'Look': 'Phong cách',
+  'Ink (the scroll)': 'Mực (cuộn giấy)',
+  'Painted': 'Tranh vẽ',
+  'Realistic (preview)': 'Chân thực (xem trước)',
+  'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Thế giới sống: giữ cuộn giấy mực, hoặc để thế giới thành tranh vẽ hay chân thực. Chân thực là bản xem trước.',
 };

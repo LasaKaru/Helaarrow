@@ -524,6 +524,54 @@ try {
   if (llres.events.open && llres.events.upcoming >= 1 && llres.kinds.length >= 2 && llres.moved >= 4 && llres.spawned > 24 && llres.phase === 4 && llres.echoes >= 2 && llres.wp1 !== llres.wp2 && llres.gallery && !llerr.length) ok(`long life: the Events screen lists ${llres.events.upcoming} events; NG+2 remixed the horde (kinds ${llres.kinds.join('/')}, ${llres.moved} moved, ${llres.spawned - 24} escorts); a Warden reached phase IV with ${llres.echoes} echoes and its weak point moved (${llres.wp1} → ${llres.wp2}); the featured gallery opens`);
   else fail(`long life: ${JSON.stringify(llres)} ${llerr.slice(0, 3).join(' | ')}`);
   await lpg.close();
+
+  // 16. The Living World (R1): switch the look live; the shaders build, the ground takes its colours, the ink post gives way.
+  const wpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  wpg.setDefaultTimeout(180000);
+  const wlerr = [];
+  wpg.on('pageerror', (e) => wlerr.push(e.message));
+  wpg.on('console', (m) => { if (m.type() === 'error') wlerr.push(m.text()); });
+  await wpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await wpg.goto('http://localhost:5199/?syncload&nointro');
+  await wpg.waitForFunction(() => window.helarrow !== undefined);
+  const wlres = await wpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 1);
+    step(30);
+    if (g.cutscene?.active) g.cutscene.abort();
+    const read = () => {
+      g.render();
+      const u = g.post.material.uniforms;
+      // The ground: a row of points across the lower screen, either side of the archer (who stands in the middle).
+      const gl = g.renderer.getContext();
+      const px = new Uint8Array(4), sum = [0, 0, 0];
+      const xs = [0.1, 0.2, 0.3, 0.7, 0.8, 0.9], ys = [0.12, 0.2];
+      for (const fx of xs) for (const fy of ys) {
+        gl.readPixels(Math.floor(gl.drawingBufferWidth * fx), Math.floor(gl.drawingBufferHeight * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        for (let k = 0; k < 3; k++) sum[k] += px[k];
+      }
+      const n = xs.length * ys.length;
+      return { lines: +u.uLineStrength.value.toFixed(2), tone: u.uTone?.value ?? -1, sky: u.uRealSky?.value ?? -1, px: sum.map((v) => Math.round(v / n)) };
+    };
+    const out = {};
+    for (const look of ['ink', 'painted', 'realistic']) {
+      g.settings.worldLook = look;
+      g.applySettings();
+      step(3);
+      out[look] = read();
+    }
+    g.settings.worldLook = 'ink';
+    g.applySettings();
+    step(2);
+    out.back = read();
+    return out;
+  });
+  const green = (p) => p[1] > p[0] && p[1] > p[2];
+  if (wlres.ink.lines > 0 && wlres.realistic.lines === 0 && wlres.realistic.tone === 1 && wlres.realistic.sky === 1 && wlres.painted.tone > 0 && wlres.back.tone === 0 && green(wlres.realistic.px) && !wlerr.length) ok(`living world: ink → painted → realistic → ink live; realistic drops the ink lines, tone-maps and turns the ground green (${wlres.realistic.px.join(',')} vs ink ${wlres.ink.px.join(',')})`);
+  else fail(`living world: ${JSON.stringify(wlres)} ${wlerr.slice(0, 3).join(' | ')}`);
+  await wpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {
