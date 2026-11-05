@@ -10,6 +10,7 @@
 // welcome. Run it on a machine that can reach polyhaven.com; the game uses
 // the pack when public/hd/manifest.json exists, and the procedural ground
 // otherwise. For Steam, ship public/hd as its own optional depot.
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -78,4 +79,4 @@ async function main() {
   console.log(`\n${Object.keys(manifest.slots).length} textures in ${out}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });
