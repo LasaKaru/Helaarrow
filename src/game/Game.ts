@@ -4139,6 +4139,7 @@ export class Game implements GameContext {
     this.audio.setAdaptiveMusic(s.adaptiveMusic);
     if (this.voice) {
       this.voice.enabled = s.voices;
+      this.voice.voiceLanguage = s.voiceLanguage;
       this.voice.volume = s.voiceVolume * s.masterVolume;
     }
     this.telemetry.errors = s.shareErrors;

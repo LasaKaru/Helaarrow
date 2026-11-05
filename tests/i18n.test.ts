@@ -93,3 +93,23 @@ describe('on-demand dictionaries', () => {
     setLanguage('en');
   });
 });
+
+describe('festivals and endings in every language (W1, W3)', () => {
+  afterEach(() => setLanguage('en'));
+
+  it('translates every live event’s name, story, challenges, goal and seal', async () => {
+    const { LIVE_EVENTS } = await import('../shared/liveEvents');
+    const { ENDINGS, AFTERWORDS } = await import('../shared/endings');
+    const texts = LIVE_EVENTS.flatMap((e) => [e.name, e.blurb, ...e.challenges.map((c) => c.text), e.community.text, e.reward.seal])
+      .concat(ENDINGS.flatMap((e) => [e.title, ...e.lines]), Object.values(AFTERWORDS), ['Ending 3 of 5', 'All of Hela', 'ends in 3 days', 'starts in 5 h']);
+    // Names kept as they are in some languages (Poson, Carnaval, Festa Junina, Hıdrellez...).
+    const same = new Set(['Poson', 'Carnaval', 'Festa Junina', 'Hıdrellez', 'Bonfire Night', 'Vesak', 'Esala Perahera', 'Obon']);
+    for (const l of LANGUAGES.filter((x) => x.id !== 'en')) {
+      await loadLanguage(l.id);
+      setLanguage(l.id);
+      await storyLoaded();
+      const missing = texts.filter((s) => !same.has(s) && t(s) === s);
+      expect(missing, l.id).toEqual([]);
+    }
+  });
+});

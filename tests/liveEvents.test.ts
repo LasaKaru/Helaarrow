@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIVE_EVENTS, activeEvents, communityProgress, counts, eventById, fullMoonsBetween, newMoonsBetween, runsBetween, timeLeft, upcomingEvents } from '../shared/liveEvents';
+import { LIVE_EVENTS, activeEvents, communityProgress, counts, eventById, fullMoonsBetween, newMoonsBetween, orthodoxEaster, runsBetween, timeLeft, upcomingEvents, westernEaster } from '../shared/liveEvents';
 
 const D = (y: number, m: number, d: number, h = 12): number => Date.UTC(y, m - 1, d, h);
 const on = (id: string, y: number, m: number, d: number): boolean => activeEvents(D(y, m, d)).some((r) => r.def.id === id);
@@ -42,9 +42,40 @@ describe('live events calendar (L1)', () => {
         expect(w, `${def.id} ${y}`).not.toBeNull();
         const days = (w![1] - w![0]) / 86_400_000;
         expect(days).toBeGreaterThanOrEqual(3);
-        expect(days).toBeLessThanOrEqual(15);
+        // Up to three weeks: the Spring Festival runs to the Lantern Festival, the winter markets through Advent.
+        expect(days).toBeLessThanOrEqual(24);
       }
     }
+  });
+
+  it('works out Western and Orthodox Easter (W3)', () => {
+    const iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
+    expect([2025, 2026, 2027, 2028, 2030].map((y) => iso(westernEaster(y)))).toEqual(['2025-04-20', '2026-04-05', '2027-03-28', '2028-04-16', '2030-04-21']);
+    expect([2025, 2026, 2027, 2028, 2030].map((y) => iso(orthodoxEaster(y)))).toEqual(['2025-04-20', '2026-04-12', '2027-05-02', '2028-04-16', '2030-04-28']);
+  });
+
+  it('puts the festivals of the wider world on their real dates (W3)', () => {
+    const on = (id: string, y: number, m: number, day: number): boolean => activeEvents(D(y, m, day)).some((r) => r.def.id === id);
+    expect(on('chunjie', 2027, 2, 6)).toBe(true); // Chinese New Year 2027
+    expect(on('chunjie', 2027, 2, 20)).toBe(true); // the Lantern Festival
+    expect(on('zhongqiu', 2027, 9, 15)).toBe(true); // Mid-Autumn 2027
+    expect(on('maslenitsa', 2027, 3, 14)).toBe(true); // Forgiveness Sunday 2027
+    expect(on('maslenitsa', 2027, 3, 15)).toBe(false); // Clean Monday: Lent has begun
+    expect(on('carnaval', 2027, 2, 8)).toBe(true); // Carnival Monday 2027
+    expect(on('carnaval', 2026, 2, 16)).toBe(true); // Carnival Monday 2026
+    expect(on('festajunina', 2027, 6, 24)).toBe(true); // São João
+    expect(on('kupala', 2027, 6, 23)).toBe(true);
+    expect(on('hallows', 2027, 11, 1)).toBe(true);
+    expect(on('bonfire', 2026, 11, 5)).toBe(true);
+    expect(on('wintermarkets', 2026, 12, 6)).toBe(true);
+    expect(on('hidrellez', 2027, 5, 5)).toBe(true);
+  });
+
+  it('lets a festival with no land of its own count everywhere', () => {
+    const carn = eventById('carnaval')!;
+    expect(carn.zone).toBeUndefined();
+    for (const c of carn.challenges) expect(c.zone).toBeUndefined();
+    expect(counts(carn.challenges[2], 'banish', 7)).toBe(true);
   });
 
   it('is never empty for long: something is always coming', () => {

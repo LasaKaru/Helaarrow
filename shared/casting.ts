@@ -15,8 +15,12 @@ import { speakerGender, speakerVoice } from './voices';
 import type { VoiceKind } from './barks';
 import { VILLAINS } from './villains';
 
-/** Kokoro's English voices: a = American, b = British; f/m = female/male. */
-export type KokoroLang = 'en-us' | 'en-gb';
+/**
+ * How Kokoro reads a line: English (a = American, b = British voices), or
+ * one of the other languages Kokoro speaks (W1). Chinese and Japanese are
+ * phonemised with misaki; the rest with espeak-ng.
+ */
+export type KokoroLang = 'en-us' | 'en-gb' | 'cmn' | 'ja' | 'es' | 'fr-fr' | 'it' | 'pt-br' | 'hi';
 
 export interface Casting {
   /** A Kokoro voice, or a blend: 'am_michael:0.55+am_onyx:0.45'. */
@@ -83,8 +87,58 @@ const BARKERS: Record<VoiceKind, Casting> = {
   ally: { voice: 'am_puck', speed: 1.02, pitch: 0, lang: 'en-us' },
 };
 
+/**
+ * Voiced translations (W1): the game languages Kokoro can speak, with that
+ * language's own voices. Where a language has only one or two voices of a
+ * sex, each speaker's native voice is blended with a little of their English
+ * voice (same hash), so a cast of dozens still sounds like different people,
+ * while the native voice carries the accent.
+ */
+interface LangVoices {
+  lang: KokoroLang;
+  men: readonly string[];
+  women: readonly string[];
+}
+
+export const VOICED_LANGUAGES: Record<string, LangVoices> = {
+  'zh-cn': { lang: 'cmn', men: ['zm_yunjian', 'zm_yunxi', 'zm_yunyang', 'zm_yunxia'], women: ['zf_xiaoxiao', 'zf_xiaoyi', 'zf_xiaobei', 'zf_xiaoni'] },
+  'zh-tw': { lang: 'cmn', men: ['zm_yunjian', 'zm_yunxi', 'zm_yunyang', 'zm_yunxia'], women: ['zf_xiaoxiao', 'zf_xiaoyi', 'zf_xiaobei', 'zf_xiaoni'] },
+  ja: { lang: 'ja', men: ['jm_kumo'], women: ['jf_alpha', 'jf_gongitsune', 'jf_tebukuro', 'jf_nezumi'] },
+  es: { lang: 'es', men: ['em_alex', 'em_santa'], women: ['ef_dora'] },
+  // Kokoro has no French man: men speak French with the English men's voices (the phonemes carry the language).
+  fr: { lang: 'fr-fr', men: ['bm_george', 'bm_lewis', 'am_michael'], women: ['ff_siwis'] },
+  it: { lang: 'it', men: ['im_nicola'], women: ['if_sara'] },
+  'pt-br': { lang: 'pt-br', men: ['pm_alex', 'pm_santa'], women: ['pf_dora'] },
+  hi: { lang: 'hi', men: ['hm_omega', 'hm_psi'], women: ['hf_alpha', 'hf_beta'] },
+};
+
+/** The first (or only) voice in a blend spec. */
+const mainVoice = (spec: string): string => spec.split('+')[0].split(':')[0];
+
+/** A speaker's casting in a voiced translation: the same character (sex, age, villainy, pace, pitch) in that language. */
+function castIn(speaker: string, en: Casting, lv: LangVoices): Casting {
+  const female = mainVoice(en.voice)[1] === 'f';
+  const pool = female ? lv.women : lv.men;
+  const h = hash(speaker);
+  let native = pool[h % pool.length];
+  // Deep characters (the narrator, villains, Wardens) take the deepest native voice, with English depth mixed in.
+  const deep = en.pitch <= -1.5 || speaker === NARRATOR;
+  if (deep && !female) native = lv.men[0];
+  const english = mainVoice(en.voice);
+  // Native voice first; a share of the English voice adds character (more when the language has few voices).
+  const share = deep ? 0.35 : pool.length <= 2 ? 0.3 : 0.15;
+  const voice = english === native ? native : `${native}:${(1 - share).toFixed(2)}+${english}:${share.toFixed(2)}`;
+  return { voice, speed: en.speed, pitch: en.pitch, lang: lv.lang };
+}
+
 /** The voice for a speaker. Unknown names still get a stable voice of the right sex. */
-export function castFor(speaker: string): Casting {
+export function castFor(speaker: string, gameLang = 'en'): Casting {
+  const en = castEnglish(speaker);
+  const lv = VOICED_LANGUAGES[gameLang];
+  return lv ? castIn(speaker, en, lv) : en;
+}
+
+function castEnglish(speaker: string): Casting {
   const fixed = FIXED[speaker];
   if (fixed) return fixed;
   if (speaker.startsWith('bark:')) return BARKERS[speaker.slice(5) as VoiceKind] ?? BARKERS.man;

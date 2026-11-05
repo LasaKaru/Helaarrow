@@ -1,6 +1,7 @@
 import { activeEvents, counts, type EventRun } from '../../shared/liveEvents';
 import { newInstallId } from '../../shared/telemetry';
 import type { ChallengeStat } from '../../shared/challenges';
+import { t } from '../i18n';
 
 const KEY = 'helarrow.events.v1';
 
@@ -141,7 +142,8 @@ export class LiveEvents {
         st.claimed = true;
         if (!this.s.seals.includes(r.def.reward.seal)) this.s.seals.push(r.def.reward.seal);
         this.host.reward(r.def.reward.shards);
-        this.host.banner(r.def.name.toUpperCase(), `${r.def.reward.seal} · +${r.def.reward.shards} ◆`);
+        // Translated before upper-casing (the HUD can't match an upper-cased name).
+        this.host.banner(t(r.def.name).toUpperCase(), `${r.def.reward.seal} · +${r.def.reward.shards} ◆`);
       }
       if (r.def.community.stat === stat && stat !== 'wave') {
         st.pending += n;

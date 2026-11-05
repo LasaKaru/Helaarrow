@@ -15,6 +15,10 @@ export const COLOR_BLIND_MODES: ColorBlind[] = ['off', 'protanopia', 'deuteranop
 export const SEASON_SETTINGS = ['auto', 'spring', 'summer', 'autumn', 'winter'] as const;
 export type SeasonSetting = (typeof SEASON_SETTINGS)[number];
 
+/** Cutscene voices (W1): 'auto' = the interface language when it is voiced, else English; 'en' = always English. */
+export const VOICE_LANGUAGES = ['auto', 'en'] as const;
+export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number];
+
 export interface Settings {
   name: string;
   /** Selected roster hero (perks). */
@@ -63,6 +67,8 @@ export interface Settings {
   /** Spoken voice lines (barks) and their volume (README §21.3). */
   voices: boolean;
   voiceVolume: number;
+  /** Which recordings cutscenes play (W1): the interface language's (when voiced, else English) or always English. */
+  voiceLanguage: VoiceLanguage;
   /** Opt-in crash reports and anonymous gameplay stats (README §22). */
   shareErrors: boolean;
   shareAnalytics: boolean;
@@ -181,6 +187,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adaptiveMusic: true,
   voices: true,
   voiceVolume: 0.8,
+  voiceLanguage: 'auto',
   shareErrors: false,
   shareAnalytics: false,
   telemetryAsked: false,
@@ -274,6 +281,7 @@ export function loadSettings(): Settings {
     s.sharpness = clampN(s.sharpness, 0, 1, 0.6);
     if (!GYRO_SETTINGS.includes(s.gyro)) s.gyro = 'auto';
     if (!ARROW_CAMS.includes(s.arrowCam)) s.arrowCam = 'on';
+    if (!VOICE_LANGUAGES.includes(s.voiceLanguage)) s.voiceLanguage = 'auto';
     s.gyroSensitivity = clampN(s.gyroSensitivity, 0.25, 3, 1);
     s.rumble = clampN(s.rumble, 0, 1, 0.7);
     s.renderScale = clampN(s.renderScale, 0.5, 1.5, 1);

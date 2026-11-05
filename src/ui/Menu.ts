@@ -816,6 +816,14 @@ export class Menu {
       s.touchControls = touchSel.value as TouchSetting;
       changed();
     });
+    // Cutscene voices (W1): the interface language when it is voiced, or always English.
+    const voiceLangSel = h('select', { class: 'field' },
+      h('option', { value: 'auto', text: 'Your language (English where not voiced)', selected: s.voiceLanguage === 'auto' }),
+      h('option', { value: 'en', text: 'English', selected: s.voiceLanguage === 'en' })) as HTMLSelectElement;
+    voiceLangSel.addEventListener('change', () => {
+      s.voiceLanguage = voiceLangSel.value === 'en' ? 'en' : 'auto';
+      changed();
+    });
     const lang = h('select', { class: 'field', 'data-no-i18n': '' }, ...LANGUAGES.map((l) =>
       h('option', { value: l.id, text: l.name, selected: s.language === l.id }))) as HTMLSelectElement;
     lang.addEventListener('change', () => {
@@ -857,6 +865,7 @@ export class Menu {
           slider('Effects', 'sfxVolume', 0, 1, 0.05),
           slider('Voices', 'voiceVolume', 0, 1, 0.05),
           toggle('Spoken voice lines', 'voices'),
+          h('label', { class: 'row' }, h('span', { text: 'Voice language' }), voiceLangSel),
           toggle('Adaptive soundtrack', 'adaptiveMusic')),
         h('div', {},
           this.updatesBlock(),
