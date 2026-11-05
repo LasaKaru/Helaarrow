@@ -3,8 +3,8 @@
 The title intro and every cinematic line are spoken by natural-sounding neural voices.
 
 - **The intro:** the Scribe reads each caption in a deep, slow storyteller's voice. When the title slams in, he says the tagline ("Draw the line. Loose the arrow. Become the crow.").
-- **Story cutscenes:** each character has their own voice, the same in every scene. The 196 lines across 42 chapters are all voiced.
-- **Mission briefings and thanks:** about 414 lines, each in the voice of the quest-giver who says it.
+- **Story cutscenes:** each character has their own voice, the same in every scene. The 269 lines across 77 chapters are all voiced.
+- **Mission briefings and thanks:** about 514 lines, each in the voice of the quest-giver who says it.
 - **"Previously…" recaps:** the Scribe again.
 - **Duels:** Lord Ashgrave, Morwen and Minister Gwak speak their opening taunt and each phase line.
 - **Barks:** Yaksha shouts, townsfolk and allies. These play the take when there is one, and the speech synthesiser otherwise.
@@ -64,8 +64,8 @@ npx tsx scripts/casting-call.mjs     # voice/casting/casting-call.md and voice/c
   role with its line count, running time and direction in plain words
   (from its neural casting: "elder, unhurried, a little low"), the bark sets,
   audition sides (each main role's three longest lines) and the delivery
-  specification. 232 speaking roles and 8 bark sets, about 92 minutes of
-  audio; the Scribe alone is about 15 minutes. One actor can voice several
+  specification. 287 speaking roles and 8 bark sets, about 124 minutes of
+  audio; the Scribe alone is about 20 minutes. One actor can voice several
   small roles.
 - **A booklet per role** (`voice/casting/roles/`, regenerated, not
   committed): the direction, then every line in story order with its file
