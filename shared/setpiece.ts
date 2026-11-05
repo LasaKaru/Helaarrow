@@ -37,6 +37,7 @@ export const SET_PIECES: Record<ZoneId, SetPiece> = {
   [ZoneId.Kandy]: { weak: ['back', 'head', 'core'], arena: ['dark', 'flood'], finale: 'The stolen lanterns spill out of the Lamp-Eater, and the glade is lit again.' },
   [ZoneId.China]: { weak: ['head', 'back', 'core'], arena: ['ring', 'gale'], finale: 'The last string of firecrackers bursts, and Nian flees from the red into the old year.' },
   [ZoneId.Rus]: { weak: ['core', 'head', 'back'], arena: ['ring', 'flood'], finale: 'The needle snaps, and Koschei the Deathless crumbles into a heap of rusted armour and dry leaves.' },
+  [ZoneId.Amazon]: { weak: ['head', 'back', 'core'], arena: ['flood', 'ring'], finale: 'Boiúna lets go of the stolen colours, and they run back up the river into the forest like a flood going home.' },
   [ZoneId.Yala]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'The salt crust shatters, and the sea comes home to the shore.' },
 };
 

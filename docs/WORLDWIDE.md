@@ -114,7 +114,7 @@ challenges, a community goal and a seal. Dates come from the real calendar:
 Western and Orthodox Easter are computed (`westernEaster`, `orthodoxEaster`),
 like the moon for the lunar festivals, so the calendar never needs
 updating. Festivals whose country has no land of its own yet are kept in
-every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom).
+every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea; Carnaval stays in every land).
 
 Every event's name, story, challenges, community goal and seal is now
 translated into all 18 languages (the numbered challenges through templates
@@ -320,7 +320,7 @@ into all 18 languages.
 |---|---|---|
 | **The Middle Kingdom** (ancient China) | XIII · four chapters, levels 58–61 | ✅ |
 | **The Birch Kingdom** (the Slavic forest, old Rus’) | XIV · four chapters, levels 62–65 | ✅ |
-| The Amazon | XV | planned |
+| **The Green Sea** (the Amazon) | XV · four chapters, levels 66–69 | ✅ |
 | The Rhine and the Black Forest | XVI | planned |
 | Anatolia | XVII | planned |
 
@@ -397,3 +397,43 @@ into all 18 languages.
 - **Tests:** `tests/rus.test.ts` (lake, island, drowned city, jetty, crag,
   hill, clearing, court, city, villages, missions, act and festivals),
   terrain parity for zone 16, and the story and content translation checks.
+
+### The Green Sea (ZoneId.Amazon)
+
+- **Terrain:** the Amazon winding east–west across the whole land
+  (`amazonRiverZ`), wide and deep with dry banks on both sides; a shallow
+  lily lagoon off the north bank in the east; the tepui in the north-east,
+  sheer-walled and flat on top; the low Marajoara mound in the north-west;
+  the kapok's clearing south of the river; Boiúna's sandbar beach (the
+  Warden's arena) on the north bank.
+- **Landmarks:** the dark Rio Negro band beside the brown at the Meeting
+  of the Waters; a plank bridge on stilts across the river; giant water
+  lilies, a landing and a canoe in the lagoon; the kapok with plank
+  buttresses, a spiral stair (with colliders) up to a platform 30 m up in
+  the canopy, and hanging lianas; the tepui's fluted sandstone walls, its
+  waterfall and plunge pool, and a rock garden and cairn on top; painted
+  urns on the mound; the serpent's track across the beach.
+- **Manaus** uses a new city style, `belle`: the Victorian plan of
+  Kingsbridge in rose, cream and ochre stucco with white cornices and red
+  tile, the Teatro Amazonas (rose walls, white columns, a dome of green,
+  gold and blue tiles) as its climbable tower, the Rubber Barons’ Café for
+  its tavern, and Manaus's house names, wardrobe, choro music and regulars.
+- **Villages:** Parintins and Novo Airão in the stilt style, Tefé of the
+  potters on the north bank.
+- **Missions:** photos of the river; Yakshas in the kapok's canopy; the
+  orchids on the tepui; Marajoara paint run to the mound; the Boi-Bumbá
+  canoe race down the river; the drums of Parintins; açaí ridden to
+  Manaus; the opera's lost score; an escaped macaw over the roofs; cold
+  guaraná for the band.
+- **Act XV · The Great Serpent:** Two Rivers, the Kapok Tree (a hero level
+  35 gate), the Lost World (climb to the cairn on the tepui) and Boiúna,
+  whose last chapter gives the Palm-Wood Bow of the Rio Negro. The Manaus
+  gear set is that bow, the woven tucum quiver and the Muiraquitã; the
+  champion is the Mapinguari. There is no level-70 milestone yet: it comes
+  with the next act, once there are seventy levels. Saves that had
+  finished the story (story v11) continue into the new act.
+- **Festivals:** the Festa Junina names the Green Sea as its home;
+  Carnaval ("the whole of Hela dances") stays in every land.
+- **Tests:** `tests/amazon.test.ts` (river and banks, lagoon, tepui, mound,
+  beach, city, villages, missions, act and festival), terrain parity for
+  zone 17, and the story and content translation checks.

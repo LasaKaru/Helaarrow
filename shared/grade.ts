@@ -63,6 +63,8 @@ export const GRADES: Record<ZoneId, Grade> = {
   [ZoneId.China]: g([-0.005, 0.01, 0.005], [1.03, 1.01, 0.97], 1.02, 1.04, 0.85, [0.9, 0.95, 0.93]),
   // The Birch Kingdom: cool northern light, white birch bark, a touch of gold on the domes.
   [ZoneId.Rus]: g([-0.01, 0.0, 0.015], [1.0, 1.01, 1.03], 1.03, 1.0, 0.95, [0.92, 0.95, 0.98]),
+  // The Green Sea: deep humid greens, warm haze over the water.
+  [ZoneId.Amazon]: g([0.0, 0.015, 0.0], [1.02, 1.04, 0.98], 1.05, 1.08, 0.9, [0.92, 0.96, 0.9]),
 };
 
 export const NEUTRAL: Grade = g([0, 0, 0], [1, 1, 1], 1, 1, 0, [1, 1, 1]);

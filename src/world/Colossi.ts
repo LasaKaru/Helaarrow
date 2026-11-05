@@ -93,6 +93,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xe8e4dc, armor: 0x3a5a2a, scale: 130, crown: 3 },
     { body: 0x2a2a30, armor: 0xc8a02a, scale: 125, crown: 5 },
   ],
+  [ZoneId.Amazon]: [
+    // A moss-green forest giant wading the river, and a scarlet macaw-headed guardian above the canopy.
+    { body: 0x3a6a2a, armor: 0x8a5a2a, scale: 130, crown: 2 },
+    { body: 0xc8281e, armor: 0x2a5aa8, scale: 120, crown: 6 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },

@@ -27,6 +27,7 @@ export const HERDS: Partial<Record<ZoneId, [WildKind, number, number, number][]>
   [ZoneId.Yala]: [['elephant', -90, 90, 3], ['horse', -280, 40, 2]],
   [ZoneId.China]: [['horse', 150, 60, 3], ['horse', -100, -260, 2]],
   [ZoneId.Rus]: [['horse', 120, 160, 3], ['horse', -40, -260, 2]],
+  [ZoneId.Amazon]: [['horse', 160, -60, 2], ['horse', -60, -260, 2]],
 };
 
 /** Coats: [name, colour, weight]. The last of each is rare. */

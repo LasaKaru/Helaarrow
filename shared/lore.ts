@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -82,6 +82,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'rus-1', zone: ZoneId.Rus, near: RUS.kizhi, title: 'No Nails', text: 'They built twenty-two domes without one nail, every log notched to hold the next. My grandfather said the master threw his axe in the lake when it was done, so no one could ever build another. I think he just wanted to sit down.' },
   { id: 'rus-2', zone: ZoneId.Rus, near: RUS.hut, title: 'Hen’s Legs', text: 'Every story here has the same old woman in it — sometimes she eats you, sometimes she gives you a ball of thread to find your way home. I asked Marfa which. She said it depends whether you were polite at the door.' },
   { id: 'rus-3', zone: ZoneId.Rus, near: RUS.oak, title: 'A Needle in an Egg', text: 'A man who hides his own death in a needle in an egg in a duck in a hare in a chest up a tree on an island is not afraid of dying. He is afraid of being found out. That is a different thing altogether.' },
+  // The Green Sea
+  { id: 'amazon-1', zone: ZoneId.Amazon, near: AMAZON.meeting, title: 'Two Rivers', text: 'The black river is black from the leaves it carries, and the brown is brown from the mountains it has worn away. They run side by side for miles without mixing. I think they are each waiting for the other to give in first.' },
+  { id: 'amazon-2', zone: ZoneId.Amazon, near: AMAZON.kapok, title: 'The Oldest Tree', text: 'Iracema says the kapok was old when her grandmother’s grandmother was a girl, and that the dead climb it to reach the sky. I climbed it too. I did not reach the sky, but I could see the river all the way to the edge of the page.' },
+  { id: 'amazon-3', zone: ZoneId.Amazon, near: AMAZON.tepui, title: 'The Lost World', text: 'On top of the tepui there are frogs that cannot swim and flowers that grow nowhere else. They have been up here alone so long that they have forgotten there is anything below. I envy them a little.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

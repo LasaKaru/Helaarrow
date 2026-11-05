@@ -48,11 +48,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | XII · The Salt Witch | 54–57 | The Southern Shore | Safari photos, the coral garden and the wreck dive, the Salt Witch |
 | XIII · The Middle Kingdom | 58–61 | The Middle Kingdom | Photos on the Li River, the clay army’s pit, the Yellow Mountain above the cloud sea, Nian |
 | XIV · The Deathless | 62–65 | The Birch Kingdom | The island church, Baba Yaga’s fence, diving for the bells of Kitezh, the oak of Buyan, Koschei |
+| XV · The Great Serpent | 66–69 | The Green Sea | The Meeting of the Waters, the kapok’s canopy, the orchids on the tepui, Boiúna |
 
 ## Every level
 
 <!-- levels:start -->
-65 levels plus Training, 212 checkpoints, 195 stars. ⚔ = boss level.
+69 levels plus Training, 224 checkpoints, 207 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -136,4 +137,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 63 | Baba Yaga | The Birch Kingdom | 3 | 18 min | 1. Talk to Old Marfa at the edge of the wood<br>2. Banish the Yakshas at Baba Yaga’s fence<br>3. Reach hero level 33 |  |
 | 64 | The Bells of Kitezh | The Birch Kingdom | 3 | 12 min | 1. Talk to Fedot the Bell-Ringer on the shore<br>2. Dive for the bells of Kitezh in the lake<br>3. Climb to the great oak on the hill of Buyan |  |
 | 65 | Koschei the Deathless ⚔ | The Birch Kingdom | 2 | 21 min | 1. Finish missions in the Birch Kingdom<br>2. Defeat Koschei the Deathless | 🏅 Keeper of the Birch Kingdom: 1700 ◆ + 🏹 Bow of the Bogatyr |
+| | **Act 15 · The Great Serpent** | | | | | |
+| 66 | Two Rivers | The Green Sea | 4 | 15 min | 1. Travel to the Green Sea<br>2. Talk to Captain Raimundo on the riverbank<br>3. Photograph the river for the captain<br>4. Cross the plank bridge to the north bank |  |
+| 67 | The Kapok Tree | The Green Sea | 3 | 18 min | 1. Talk to Dona Iracema at the kapok<br>2. Banish the Yakshas in the kapok’s canopy<br>3. Reach hero level 35 |  |
+| 68 | The Lost World | The Green Sea | 3 | 12 min | 1. Talk to Professor Bento at the foot of the tepui<br>2. Gather the orchids on top of the tepui<br>3. Climb to the cairn on top of the tepui |  |
+| 69 | Boiúna ⚔ | The Green Sea | 2 | 21 min | 1. Finish missions in the Green Sea<br>2. Defeat Boiúna, the Great Serpent |  |
 <!-- levels:end -->

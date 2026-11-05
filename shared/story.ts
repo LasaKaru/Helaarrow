@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -176,6 +176,13 @@ const [kitezhX, kitezhZ] = RUS.kitezh;
 const [oakX, oakZ] = RUS.oak;
 const [koscheiX, koscheiZ] = RUS.field;
 const [jettyX, jettyZ] = RUS.jetty;
+const BOIUNA = 'Boiúna, the Great Serpent';
+const [meetX] = AMAZON.meeting;
+const meetZ = amazonRiverZ(meetX);
+const [kapokX, kapokZ] = AMAZON.kapok;
+const [tepuiX, tepuiZ] = AMAZON.tepui;
+const [beachX, beachZ] = AMAZON.field;
+const northBankZ = amazonRiverZ(AMAZON.bridgeX) + AMAZON.riverW + 10;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1252,6 +1259,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 4300, item: 'charm-sun' },
   },
+  // --- Act XV: The Great Serpent -------------------------------------------------------------------------
+  {
+    id: 'two-rivers', act: 15, numeral: 'CHAPTER', title: 'Two Rivers', zone: ZoneId.Amazon,
+    synopsis: 'Far across the ocean, where the Rio Negro meets the Amazon, two rivers have run side by side for a thousand miles without mixing — and now the black water is bleeding into the brown, and the forest’s colours are running with it.',
+    intro: { zone: ZoneId.Amazon, shots: [
+      { dur: 7, from: [meetX - 70, 26, meetZ - 70], to: [meetX - 30, 12, meetZ - 36], look: [meetX + 20, 0, meetZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Green Sea, archer. Half the colours in the world grow here, and the river is carrying them away. Look at the water — even the two rivers are forgetting which one they are.' }] },
+      talk([{ speaker: 'Captain Raimundo', text: 'Forty years I have steered between the black water and the brown. They never touched — the line was as sharp as a knife. Last night it blurred, and the river dolphins went quiet.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Green Sea', goal: { kind: 'zone', zone: ZoneId.Amazon } },
+      { text: 'Talk to Captain Raimundo on the riverbank', goal: { kind: 'talk', npc: 'raimundo' } },
+      { text: 'Photograph the river for the captain', goal: { kind: 'mission', id: 'am-meeting' } },
+      { text: 'Cross the plank bridge to the north bank', goal: { kind: 'reach', x: AMAZON.bridgeX, z: northBankZ, radius: 10 } },
+    ],
+    outro: { zone: ZoneId.Amazon, shots: [
+      { dur: 7, from: [kapokX + 40, 40, kapokZ - 40], to: [kapokX + 20, 34, kapokZ - 20], look: [kapokX, 30, kapokZ], lines: [{ speaker: 'Dona Iracema', text: 'You crossed my river, archer. Good. Now look up at my kapok — something is living in the canopy that was not there yesterday, and every parrot has gone.' }] },
+    ] },
+    reward: { shards: 4400, item: 'charm-feather' },
+  },
+  {
+    id: 'kapok', act: 15, numeral: 'CHAPTER', title: 'The Kapok Tree', zone: ZoneId.Amazon,
+    synopsis: 'The giant kapok is the oldest tree in the forest, and its crown is full of Yakshas tearing down the lianas the monkeys use as roads. Dona Iracema says the forest will not forgive whoever lets it fall.',
+    intro: { zone: ZoneId.Amazon, shots: [
+      { dur: 6, from: [kapokX - 46, 14, kapokZ - 36], to: [kapokX - 26, 22, kapokZ - 20], look: [kapokX, 26, kapokZ], lines: [{ speaker: 'Dona Iracema', text: 'Fifty years I have climbed this tree at dawn. This morning the stair was running with ink, and something up in the crown was singing in a voice like the river.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Dona Iracema at the kapok', goal: { kind: 'talk', npc: 'iracema' } },
+      { text: 'Banish the Yakshas in the kapok’s canopy', goal: { kind: 'mission', id: 'am-kapok' } },
+      { text: 'Reach hero level 35', goal: { kind: 'level', level: 35 } },
+    ],
+    outro: { zone: ZoneId.Amazon, shots: [
+      { dur: 6, from: [meetX + 40, 10, meetZ - 40], to: [meetX + 20, 4, meetZ - 20], look: [meetX, -1, meetZ], lines: [{ speaker: BOIUNA, text: 'The river was here before your forest, little archer, and it will be here after. Every colour that falls into it is mine. I am only taking back what the rain lent the trees.' }] },
+      talk([{ speaker: 'Dona Iracema', text: 'Boiúna. The great serpent of the river. My grandmother said she sleeps under the riverbed, and that her eyes are the lights the fishermen follow to drown.' }], 7),
+    ] },
+    reward: { shards: 4500, item: 'charm-tusk' },
+  },
+  {
+    id: 'tepui', act: 15, numeral: 'CHAPTER', title: 'The Lost World', zone: ZoneId.Amazon,
+    synopsis: 'On top of the tepui grow orchids found nowhere else on earth, and from up there you can see where the serpent sleeps. Professor Bento has been waiting at the foot of the cliff for someone brave enough to climb.',
+    intro: { zone: ZoneId.Amazon, shots: [
+      { dur: 7, from: [tepuiX - 120, 50, tepuiZ - 120], to: [tepuiX - 80, 70, tepuiZ - 80], look: [tepuiX, 70, tepuiZ], lines: [{ speaker: 'Professor Bento', text: 'Up there is a garden older than the river — orchids that have never seen a human face. If the serpent drinks their colour too, there will be nothing left to remember them by. Will you climb? I will hold the ladder.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Professor Bento at the foot of the tepui', goal: { kind: 'talk', npc: 'bento' } },
+      { text: 'Gather the orchids on top of the tepui', goal: { kind: 'mission', id: 'am-orchids' } },
+      { text: 'Climb to the cairn on top of the tepui', goal: { kind: 'reach', x: tepuiX, z: tepuiZ, radius: 8 } },
+    ],
+    outro: { zone: ZoneId.Amazon, shots: [
+      talk([{ speaker: 'Professor Bento', text: 'There — look north, where the river bends. Every fisherman’s light in the Amazon is gathered on that sandbar, and not one of them is a fisherman.' }, { speaker: 'Archivist Rhea', text: 'Then that is where she is, archer.' }], 9),
+    ] },
+    reward: { shards: 4600, item: 'charm-lotus' },
+  },
+  {
+    id: 'boiuna', act: 15, numeral: 'CHAPTER', title: 'Boiúna', zone: ZoneId.Amazon,
+    synopsis: 'On the sandbar where the river bends, Boiúna has gathered every stolen colour of the forest in her coils. To make her give them back, the archer must face the river itself.',
+    intro: { zone: ZoneId.Amazon, shots: [
+      { dur: 6, from: [beachX - 70, 30, beachZ - 70], to: [beachX - 40, 16, beachZ - 40], look: [beachX, 4, beachZ], lines: [{ speaker: BOIUNA, text: 'Look at me, little archer. Every green leaf, every red macaw, every golden frog — all of it, here in my coils. Is it not beautiful? Why should the forest keep it when the river can hold it all?' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Because it was never yours to hold.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in the Green Sea', goal: { kind: 'missions', zone: ZoneId.Amazon, count: 3 } },
+      { text: 'Defeat Boiúna, the Great Serpent', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Amazon, shots: [
+      { dur: 7, from: [meetX - 50, 16, meetZ - 50], to: [meetX - 26, 8, meetZ - 26], look: [meetX + 20, 0, meetZ], lines: [{ speaker: 'Captain Raimundo', text: 'The line is back — black water and brown, sharp as a knife, all the way to the sea. And listen: the river dolphins are laughing again.' }] },
+      talk([{ speaker: BOIUNA, text: 'Rain falls, archer. Leaves fall. Sooner or later every colour comes down to the river.' }, { speaker: 'Archivist Rhea', text: 'And the forest grows them again. That is the whole trick. The Green Sea is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 4700, item: 'bow-am' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1261,7 +1337,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1283,7 +1359,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 11;
+export const STORY_VERSION = 12;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1346,6 +1422,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XIV existed travels on to the Birch Kingdom.
   if (r.v === 10 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'birch-woods'), step: 0, count: 0, seen: false, id: 'birch-woods' };
+  }
+  // A story finished before Act XV existed travels on to the Green Sea.
+  if (r.v === 11 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'two-rivers'), step: 0, count: 0, seen: false, id: 'two-rivers' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

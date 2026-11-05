@@ -221,7 +221,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fixed(12, 20, 1, 3),
   },
   // Festivals of the wider world (W3), for players everywhere. Those with no land of their own yet are kept in every land;
-  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom).
+  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea).
   {
     id: 'chunjie', name: 'Chūn Jié — the Spring Festival', zone: 15,
     blurb: 'Red lanterns, firecrackers and dumplings. The Nian beast hates noise and the colour red, so all of Hela drives it off with both, until the Lantern Festival.',
@@ -266,7 +266,7 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     window: fromEaster(westernEaster, -51, -46),
   },
   {
-    id: 'festajunina', name: 'Festa Junina',
+    id: 'festajunina', zone: 17, name: 'Festa Junina',
     blurb: 'Bonfires, quadrilha dances, paper flags and corn cakes for São João.',
     challenges: [C('jun-craft', 'craft', 5, 'Craft or upgrade 5 times — corn cakes and paper flags'), C('jun-mission', 'mission', 3, 'Complete 3 missions'), C('jun-perfect', 'perfect', 40, 'Loose 40 perfect-draw arrows at the fair')],
     community: { stat: 'mission', target: 40_000, text: 'Together: complete 40,000 missions' },

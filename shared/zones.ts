@@ -1,4 +1,4 @@
-import { CHINA, RUS, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -347,6 +347,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: RUS.waterLevel, x0: RUS.lake[0] - RUS.lakeR - 6, x1: RUS.lake[0] + RUS.lakeR + 6, z0: RUS.lake[1] - RUS.lakeR - 6, z1: RUS.lake[1] + RUS.lakeR + 6 },
     tint: {
       0: { grassBase: 0x6a8a3a, grassTip: 0x3a5a2a, petalA: 0xf4f0e6, petalB: 0x2a5aa8, stone: 0xa8a8a4, fog: 0xe4e8ec },
+    },
+  },
+  [ZoneId.Amazon]: {
+    id: ZoneId.Amazon,
+    key: 'amazon',
+    name: 'The Green Sea',
+    subtitle: 'The Amazon, the tepui and the Teatro Amazonas',
+    blurb: 'The Amazon winding wide and slow through the forest, black Rio Negro water running beside the brown at the Meeting of the Waters, giant water lilies in the lagoon, a kapok tree with a platform in its canopy, a tepui rising sheer out of the trees with its waterfall, the painted urns of the Marajoara mound — and Manaus, with the coloured dome of its opera house.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-60, -40], [160, -40], [-160, 260]],
+    siteNames: ['Rubber Tappers’ Path', 'Brazil-Nut Grove', 'Old Mission Clearing'],
+    boss: [AMAZON.field[0], AMAZON.field[1]],
+    bossName: 'Boiúna, the Great Serpent',
+    pois: [['The Meeting of the Waters', AMAZON.meeting[0], AMAZON.meeting[1]], ['The Lily Lagoon', AMAZON.lagoon[0], AMAZON.lagoon[1]], ['The Kapok Tree', AMAZON.kapok[0], AMAZON.kapok[1]], ['The Tepui', AMAZON.tepui[0], AMAZON.tepui[1]], ['The Marajoara Mound', AMAZON.mound[0], AMAZON.mound[1]], ['The Plank Bridge', AMAZON.bridgeX, amazonRiverZ(AMAZON.bridgeX)], ['Parintins', -120, 50], ['Novo Airão', 130, 50], ['Tefé', -300, 210]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['jeep', 18, -180, 0, 0x4a6a3a], ['sampan', -40, amazonRiverZ(-40) - 20, Math.PI / 2, 0x6a4a2a], ['sampan', 60, amazonRiverZ(60) - 20, Math.PI / 2, 0x5a3a22], ['sampan', 200, AMAZON.lagoon[1] - 8, 0, 0x8a5a3a]],
+    water: { level: AMAZON.waterLevel, x0: -480, x1: 480, z0: AMAZON.riverZ - AMAZON.riverAmp - AMAZON.riverW - 6, z1: AMAZON.lagoon[1] + AMAZON.lagoonR + 4 },
+    tint: {
+      0: { grassBase: 0x4a8a2a, grassTip: 0x2a5a1a, petalA: 0xe8302a, petalB: 0xf2c22e, stone: 0xa89a8a, fog: 0xe4ece0 },
     },
   },
 };

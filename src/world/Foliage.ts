@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -274,6 +274,12 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'broadleaf', count: 80, canopy: 0x3a6a2a, trunk: 0x5a4a3a, where: rusDry, scale: [0.9, 1.3] },
     { species: 'bush', count: 360, canopy: 0x3a5a2a, where: rusDry, scale: [0.5, 1.1] },
   ],
+  [ZoneId.Amazon]: [
+    // Dense rainforest: broadleaf giants, palms along the river, bushes everywhere.
+    { species: 'broadleaf', count: 560, canopy: 0x2a6a2a, trunk: 0x5a4a3a, where: amazonDry, scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'palm', count: 260, canopy: 0x3a7a2a, trunk: 0x6a5a40, where: (x, z) => amazonDry(x, z) && Math.abs(z - amazonRiverZ(x)) < AMAZON.riverW + 70, scale: [0.9, 1.4] },
+    { species: 'bush', count: 460, canopy: 0x2a5a1a, where: amazonDry, scale: [0.6, 1.3] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -347,6 +353,15 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** The Green Sea: off the river and the lagoon, the tepui's walls and top, the kapok's clearing and the beach. */
+function amazonDry(x: number, z: number): boolean {
+  const A = AMAZON;
+  if (Math.abs(z - amazonRiverZ(x)) < A.riverW + 2) return false;
+  for (const [cx, cz, r] of [[...A.lagoon, A.lagoonR + 3], [...A.tepui, A.tepuiR + 8], [...A.kapok, 24], [...A.field, 44], [...A.mound, 14]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  if (Math.abs(x - A.bridgeX) < 6 && Math.abs(z - amazonRiverZ(A.bridgeX)) < A.riverW + 16) return false;
+  return true;
+}
+
 /** The Birch Kingdom: off the lake, the crag, Baba Yaga's yard, the oak's crown and the court. */
 function rusDry(x: number, z: number): boolean {
   const R = RUS;

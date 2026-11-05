@@ -57,6 +57,7 @@ const GROVES: Record<ZoneId, [Species, number, number][]> = {
   [ZoneId.Kandy]: [['broadleaf', 0x2f5a2a, 0x4a3a2a], ['silverOak', 0x5f8a58, 0x8a7a68], ['palm', 0x3f7a3a, 0x7a6248]],
   [ZoneId.China]: [['bamboo', 0x4a8a3a, 0x6a8a4a], ['pine', 0x2a4a2a, 0x4a3a2a], ['broadleaf', 0x3a6a2a, 0x5a4a3a]],
   [ZoneId.Rus]: [['pine', 0x2a4a2a, 0x4a3a2a], ['broadleaf', 0x4a6a2a, 0xe8e4dc], ['pine', 0x24442a, 0x4a3a2a]],
+  [ZoneId.Amazon]: [['broadleaf', 0x2a6a2a, 0x5a4a3a], ['palm', 0x3a7a2a, 0x6a5a40], ['broadleaf', 0x3a7a32, 0x4a3a2a]],
   [ZoneId.Yala]: [['broadleaf', 0x5a6a2a, 0x5a4a3a], ['banyan', 0x4a6a2a, 0x6a5a48], ['palm', 0x4a7a32, 0x7a6248]],
 };
 /** Fruit-tree canopies (orchards) and wildflower colours (meadows). */

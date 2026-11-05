@@ -56,6 +56,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Guqin and dizi', root: 146.83, scale: [0, 2, 4, 7, 9] },
   // The Birch Kingdom: a gusli and a wooden flute on a minor mode, slow as a river.
   { name: 'Gusli and svirel', root: 146.83, scale: [0, 2, 3, 5, 7, 8, 10] },
+  // The Green Sea: a forest of rain-sticks, shakers and a wooden flute over a bright major mode.
+  { name: 'Flute and rain-stick', root: 174.61, scale: [0, 2, 4, 5, 7, 9, 11] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -88,6 +90,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   tang: { name: 'Pipa and guzheng', root: 146.83, scale: [0, 2, 4, 7, 9] },
   // Novgorod: church bells and a balalaika over the market.
   terem: { name: 'Bells and balalaika', root: 164.81, scale: [0, 2, 3, 5, 7, 8, 10] },
+  // Manaus: a café string band and a cavaquinho, choro on the opera house steps.
+  belle: { name: 'Choro and cavaquinho', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 11] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

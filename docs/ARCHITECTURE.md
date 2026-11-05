@@ -305,6 +305,12 @@ src/
                         tower on its crag and his court of cages, birch groves, and taiga ridges on the horizon.
                         Novgorod uses the 'terem' style (the baronial plan with St Sophia for its keep); its
                         villages the new 'izba' style in Village.ts
+    zones/amazon.ts     The Green Sea (Phase 8, Act XV): the dark band of the Rio Negro at the Meeting of the
+                        Waters, the plank bridge on stilts, the lily lagoon with its landing, the kapok tree with
+                        a spiral stair and canopy platform, the tepui's fluted walls, waterfall and rock garden,
+                        the Marajoara mound with painted urns, Boiúna's sandbar, and forest and tepuis on the
+                        horizon. Manaus uses the 'belle' style (the Victorian plan in pastel stucco with the
+                        Teatro Amazonas dome for its tower)
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

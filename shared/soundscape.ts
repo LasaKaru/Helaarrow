@@ -72,6 +72,8 @@ export const LANDS: LandSound[] = [
   { wind: 0.4, windTone: 0.45, day: ['songbird', 'dove', 'songbird', 'crow'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
   // The Birch Kingdom: cuckoos and crows in the birches, owls and wolves at night, the lake lapping.
   { wind: 0.5, windTone: 0.4, day: ['songbird', 'crow', 'songbird', 'dove'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
+  // The Green Sea: parrots and songbirds all day, frogs and nightjars at night, the river always there.
+  { wind: 0.3, windTone: 0.5, day: ['songbird', 'songbird', 'dove', 'crow'], night: ['nightjar', 'owl'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'leaves' },
 ];
 
 export function landSound(zone: number): LandSound {
