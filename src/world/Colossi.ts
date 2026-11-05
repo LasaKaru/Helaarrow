@@ -83,6 +83,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xd8a83a, armor: 0x1e5aa8, scale: 150, crown: 10 },
     { body: 0x3a2a2a, armor: 0xa8222a, scale: 125, crown: 6 },
   ],
+  [ZoneId.China]: [
+    // A jade guardian giant striding through the karsts, and a red lantern-bearer the size of a pagoda.
+    { body: 0x3a7a5a, armor: 0xc8a02a, scale: 135, crown: 4 },
+    { body: 0xb8321e, armor: 0x2a2a2a, scale: 125, crown: 6 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },

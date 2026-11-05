@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) to *Keeper of the Southern Shore* (Level 55).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) to *Keeper of the Middle Kingdom* (Level 60).
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -46,11 +46,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | X · Ravana’s Kingdom | 46–49 | Lankapura | The Dandu Monara and the sky race, the Ten-Faced Shadow |
 | XI · The Lantern Road | 50–53 | The Hill Country | The full Esala Perahera, Sri Pada by night and the sunrise, the Lamp-Eater |
 | XII · The Salt Witch | 54–57 | The Southern Shore | Safari photos, the coral garden and the wreck dive, the Salt Witch |
+| XIII · The Middle Kingdom | 58–61 | The Middle Kingdom | Photos on the Li River, the clay army’s pit, the Yellow Mountain above the cloud sea, Nian |
 
 ## Every level
 
 <!-- levels:start -->
-57 levels plus Training, 188 checkpoints, 171 stars. ⚔ = boss level.
+61 levels plus Training, 200 checkpoints, 183 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -124,4 +125,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 55 | The Drying Waterholes | The Southern Shore | 3 | 18 min | 1. Talk to Kumari the Tracker at the waterhole<br>2. Banish the salt-crusted Yaksha at the waterhole<br>3. Reach hero level 29 | 🏅 Keeper of the Southern Shore: 1400 ◆ + 🏹 Tracker’s Bow |
 | 56 | The Coral Garden | The Southern Shore | 3 | 15 min | 1. Talk to Ayesha the Reef Diver on the beach<br>2. Dive for the pearls on the coral garden<br>3. Dive down to the wreck off Trincomalee |  |
 | 57 | The Salt Witch ⚔ | The Southern Shore | 2 | 21 min | 1. Finish missions on the Southern Shore<br>2. Defeat Lunu Yakinni, the Salt Witch |  |
+| | **Act 13 · The Middle Kingdom** | | | | | |
+| 58 | The Li River | The Middle Kingdom | 4 | 15 min | 1. Travel to the Middle Kingdom<br>2. Talk to Boatman Huang on the Li River<br>3. Photograph the Li River for the boatman<br>4. Climb to the temple above the Giant Buddha |  |
+| 59 | The Silent Army | The Middle Kingdom | 3 | 18 min | 1. Talk to Keeper Wu at the pit<br>2. Banish the clay-cracked Yakshas in the pit<br>3. Reach hero level 31 |  |
+| 60 | The Sea of Cloud | The Middle Kingdom | 3 | 12 min | 1. Talk to Abbot Huiming below the summit<br>2. Recover the pine cones on the Yellow Mountain<br>3. Climb to the pavilion on the summit of the Yellow Mountain | 🏅 Keeper of the Middle Kingdom: 1600 ◆ + 🏹 Composite Bow of Chang’an |
+| 61 | Nian ⚔ | The Middle Kingdom | 2 | 21 min | 1. Finish missions in the Middle Kingdom<br>2. Defeat Nian, the New Year Beast |  |
 <!-- levels:end -->

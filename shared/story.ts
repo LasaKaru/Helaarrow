@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -163,6 +163,12 @@ const [sithX, sithZ] = YALA.sithulpawwa;
 const [holeX, holeZ] = YALA.waterholes[0];
 const [reefX, reefZ] = YALA.reef;
 const [panX, panZ] = YALA.field;
+const NIAN = 'Nian, the New Year Beast';
+const [buddhaX, buddhaZ] = CHINA.buddha;
+const [pitX, pitZ] = CHINA.pits;
+const [huangX, huangZ] = CHINA.huangshan;
+const [firecrackerX, firecrackerZ] = CHINA.field;
+const raftX = chinaRiverX(-20) + 24, raftZ = -20;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1101,6 +1107,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 3500, item: 'charm-sun' },
   },
+  // --- Act XIII: The Middle Kingdom ----------------------------------------------------------------------
+  {
+    id: 'li-river', act: 13, numeral: 'CHAPTER', title: 'The Li River', zone: ZoneId.China,
+    synopsis: 'Far to the north-east, where the Silk Road ends, the Li River is forgetting itself: its karst peaks blur a little more every night, as if someone were washing the ink off the most painted landscape in the world.',
+    intro: { zone: ZoneId.China, shots: [
+      { dur: 7, from: [raftX + 60, 30, raftZ - 60], to: [raftX + 30, 16, raftZ - 30], look: [-315, 40, 90], lines: [{ speaker: 'Archivist Rhea', text: 'The Middle Kingdom, archer. Every painter for two thousand years has drawn these peaks, and every one of them is fading. Someone is washing the most painted country in the world back to a blank page.' }] },
+      talk([{ speaker: 'Boatman Huang', text: 'I have poled this river since I was a boy. Last night I could not find the Nine Horses on the cliff. They have been there since before my grandfather. Now — wet stone.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Middle Kingdom', goal: { kind: 'zone', zone: ZoneId.China } },
+      { text: 'Talk to Boatman Huang on the Li River', goal: { kind: 'talk', npc: 'huang' } },
+      { text: 'Photograph the Li River for the boatman', goal: { kind: 'mission', id: 'cn-karsts' } },
+      { text: 'Climb to the temple above the Giant Buddha', goal: { kind: 'reach', x: buddhaX + 6, z: buddhaZ, radius: 9 } },
+    ],
+    outro: { zone: ZoneId.China, shots: [
+      { dur: 7, from: [buddhaX - 50, 30, buddhaZ - 30], to: [buddhaX - 34, 24, buddhaZ - 14], look: [buddhaX - 20, 18, buddhaZ], lines: [{ speaker: 'Sister Jing', text: 'He has sat here for twelve hundred years, and this morning there was ink on his cheek, running down like a tear. Whatever is washing the river away is not afraid of him.' }] },
+    ] },
+    reward: { shards: 3600, item: 'charm-feather' },
+  },
+  {
+    id: 'silent-army', act: 13, numeral: 'CHAPTER', title: 'The Silent Army', zone: ZoneId.China,
+    synopsis: 'Below the Lishan mound the First Emperor’s clay army has stood for two thousand years. Now the soldiers are turning their heads — and the old keeper swears he heard them march.',
+    intro: { zone: ZoneId.China, shots: [
+      { dur: 6, from: [pitX - 50, 16, pitZ - 40], to: [pitX - 28, 10, pitZ - 22], look: [pitX, 3, pitZ], lines: [{ speaker: 'Keeper Wu of the Clay Army', text: 'Eight thousand faces, and I know every one. Three of them looked at me this morning. Clay does not look at anyone, archer. Something is wearing them.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Keeper Wu at the pit', goal: { kind: 'talk', npc: 'wu' } },
+      { text: 'Banish the clay-cracked Yakshas in the pit', goal: { kind: 'mission', id: 'cn-pits' } },
+      { text: 'Reach hero level 31', goal: { kind: 'level', level: 31 } },
+    ],
+    outro: { zone: ZoneId.China, shots: [
+      { dur: 6, from: [pitX + 40, 14, pitZ + 30], to: [pitX + 22, 9, pitZ + 16], look: [pitX, 3, pitZ], lines: [{ speaker: NIAN, text: 'Every year at the turning of the year I come down from the mountain, and every year they drive me back with red paper and noise. This year there will be no red, little archer. I have taken it all.' }] },
+      talk([{ speaker: 'Keeper Wu of the Clay Army', text: 'Nian. The beast of the old year. My grandmother hung red on the door to keep it away. If it has taken the red — then nothing keeps it out.' }], 6),
+    ] },
+    reward: { shards: 3700, item: 'charm-tusk' },
+  },
+  {
+    id: 'cloud-sea', act: 13, numeral: 'CHAPTER', title: 'The Sea of Cloud', zone: ZoneId.China,
+    synopsis: 'On the Yellow Mountain the welcoming pine has been robbed of its cones, and the sea of cloud that painters leave as empty paper is creeping down into the valleys, swallowing every colour it touches.',
+    intro: { zone: ZoneId.China, shots: [
+      { dur: 7, from: [huangX - 80, 60, huangZ - 80], to: [huangX - 40, 70, huangZ - 40], look: [huangX, 64, huangZ], lines: [{ speaker: 'Abbot Huiming', text: 'The painters leave half the paper empty and call it cloud. But now the cloud is leaving the paper. It is coming down the mountain, and where it passes there is nothing left to paint.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Abbot Huiming below the summit', goal: { kind: 'talk', npc: 'huiming' } },
+      { text: 'Recover the pine cones on the Yellow Mountain', goal: { kind: 'mission', id: 'cn-pines' } },
+      { text: 'Climb to the pavilion on the summit of the Yellow Mountain', goal: { kind: 'reach', x: huangX, z: huangZ, radius: 8 } },
+    ],
+    outro: { zone: ZoneId.China, shots: [
+      talk([{ speaker: 'Abbot Huiming', text: 'From here you can see where the cloud is coming from: the old court in the north, where the village used to set off the New Year firecrackers. There is no red there any more. Only the beast.' }, { speaker: 'Archivist Rhea', text: 'Then we bring the red back, archer.' }], 9),
+    ] },
+    reward: { shards: 3800, item: 'charm-lotus' },
+  },
+  {
+    id: 'nian', act: 13, numeral: 'CHAPTER', title: 'Nian', zone: ZoneId.China,
+    synopsis: 'In the Firecracker Court Nian waits with every red lantern of the Middle Kingdom heaped under its claws. It fears three things — noise, fire and the colour red. Bring all three.',
+    intro: { zone: ZoneId.China, shots: [
+      { dur: 6, from: [firecrackerX - 70, 30, firecrackerZ - 70], to: [firecrackerX - 40, 18, firecrackerZ - 40], look: [firecrackerX, 6, firecrackerZ], lines: [{ speaker: NIAN, text: 'Without red the year never turns. No new year, no new page — just this one, forever, slowly washing white. Is that not peaceful, archer? Nothing will ever be written over again.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Then let us make some noise.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in the Middle Kingdom', goal: { kind: 'missions', zone: ZoneId.China, count: 3 } },
+      { text: 'Defeat Nian, the New Year Beast', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.China, shots: [
+      { dur: 7, from: [raftX + 40, 18, raftZ - 40], to: [raftX + 20, 10, raftZ - 20], look: [-315, 40, 90], lines: [{ speaker: 'Boatman Huang', text: 'There — the Nine Horses on the cliff, every one, sharp as the day they were painted. And listen: firecrackers in Yangshuo. Somebody has found the red.' }] },
+      talk([{ speaker: NIAN, text: 'Next year, then. And the year after that. I am very patient.' }, { speaker: 'Archivist Rhea', text: 'So are we. Happy new year, archer — the whole Middle Kingdom is written in its own colours again.' }], 9),
+    ] },
+    reward: { shards: 3900, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1110,7 +1185,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1132,7 +1207,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 9;
+export const STORY_VERSION = 10;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1187,6 +1262,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XII existed goes down to the southern shore.
   if (r.v === 8 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'leopard-country'), step: 0, count: 0, seen: false, id: 'leopard-country' };
+  }
+  // A story finished before Act XIII existed travels on to the Middle Kingdom.
+  if (r.v === 9 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'li-river'), step: 0, count: 0, seen: false, id: 'li-river' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

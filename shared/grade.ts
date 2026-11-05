@@ -59,6 +59,8 @@ export const GRADES: Record<ZoneId, Grade> = {
   [ZoneId.Kandy]: g([0.0, 0.01, 0.01], [1.0, 1.02, 0.98], 1.0, 1.02, 0.8, [0.9, 0.95, 0.94]),
   // The Southern Shore: bright tropic, cyan shade.
   [ZoneId.Yala]: g([-0.015, 0.01, 0.02], [1.04, 1.02, 0.97], 1.05, 1.12, 0.25, [0.92, 0.96, 0.98]),
+  // The Middle Kingdom: jade-green karsts in river mist, a little warm red in the lights.
+  [ZoneId.China]: g([-0.005, 0.01, 0.005], [1.03, 1.01, 0.97], 1.02, 1.04, 0.85, [0.9, 0.95, 0.93]),
 };
 
 export const NEUTRAL: Grade = g([0, 0, 0], [1, 1, 1], 1, 1, 0, [1, 1, 1]);

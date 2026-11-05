@@ -63,6 +63,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     return { ...base, wall: t(0xf2ede0, 0.12), wall2: t(0x5a3e2a, 0.08), wall3: t(0xd2b88c, 0.18), trim: t(0xb8321e, 0.08), roof: t(0x3a3f48, 0.15), roof2: t(0x2c3036, 0.15),
       cityWall: t(0x8e8a82, 0.3), cloth: t(0x1e2a5a, 0.08), cloth2: t(0xc8321e, 0.08), timber: t(0x3a2618, 0.05) };
   }
+  if (style === 'tang') {
+    // Chang'an: rammed-earth walls washed white and ochre, vermilion columns, grey tile roofs, gold and jade silk.
+    return { ...base, wall: t(0xf0e8d8, 0.12), wall2: t(0xb8321e, 0.08), wall3: t(0xd8b880, 0.18), trim: t(0xc8a02a, 0.08), roof: t(0x4a4e54, 0.15), roof2: t(0x3a3e44, 0.15),
+      cityWall: t(0xa89880, 0.3), cloth: t(0xc8a02a, 0.08), cloth2: t(0x2a7a5a, 0.08), timber: t(0x8a2a1a, 0.05) };
+  }
   if (style === 'hanok') {
     // Hanyang: whitewashed walls between timber posts, dark tile roofs, dancheong green and red.
     return { ...base, wall: t(0xefe8dc, 0.12), wall2: t(0xd8c8a8, 0.15), wall3: t(0xc4b294, 0.18), trim: t(0x2f7a5a, 0.08), roof: t(0x3c4046, 0.15), roof2: t(0x4a4e54, 0.15),
@@ -168,7 +173,9 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const kandyan = def0.style === 'kandyan';
   // Mahagama (Act XII), the old capital of Ruhuna in the south: the Sinhala plan in ochre, whitewash and terracotta.
   const ruhuna = def0.style === 'ruhuna';
-  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : def0;
+  // Chang'an (Act XIII) is built on the eastern plan of Hanyang, in Tang vermilion and gold, with the Great Wild Goose Pagoda.
+  const tang = def0.style === 'tang';
+  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : def0;
   const r = rng(def.key.length * 977 + Math.round(def.x * 13 + def.z * 7));
   const cx = def.x, cz = def.z;
   const R = def.r;
@@ -486,7 +493,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       const p = pagoda(B, { body: def.style === 'edo' ? m.wall : m.wall2, roof: m.roof, trim: m.trim, finial: k.mats.bronze }, x, y, z, 5, 8.4, yaw, def.style === 'edo' ? 0.5 : 0.9, 4.2);
       for (const st of p.storeys) k.colliders.add({ kind: 'box', x, z, hx: st.half, hz: st.half, yaw, y0: st.y0 - 0.2, y1: st.y1 });
       k.colliders.add({ kind: 'box', x, z, hx: 5.2, hz: 5.2, yaw, y0: y - 2, y1: y + 0.8 });
-      summit(def.style === 'edo' ? 'Kyōhana Pagoda' : 'Palsang Pagoda', x, z, p.storeys[p.storeys.length - 1].half, p.top);
+      summit(def.style === 'edo' ? 'Kyōhana Pagoda' : tang ? 'The Great Wild Goose Pagoda' : 'Palsang Pagoda', x, z, p.storeys[p.storeys.length - 1].half, p.top);
     } else if (def.style === 'sketch') {
       // The Inkwell Tower: a squat inkwell of black glass, a white tower rising out of it ringed in ink, and a quill leaning on it.
       B.add(new THREE.CylinderGeometry(6, 6.6, 5, 20), m.timber, x, y + 2.5, z);
@@ -1044,6 +1051,7 @@ function houseName(style: CityStyle, i: number): string {
     dzong: ['the Thangka Painter’s', 'the Incense Maker’s', 'the Silversmith’s', 'the Bow Maker’s', 'the Paper Maker’s', 'the Healer’s House'],
     khmer: ['the Silk Weaver’s', 'the Palm-Sugar Boiler’s', 'the Bronze Caster’s', 'the Rice Merchant’s', 'the Healer’s House', 'the Mask Carver’s'],
     oasis: ['the Carpet Weaver’s', 'the Spice Seller’s', 'the Paper Mill', 'the Silk Dyer’s', 'the Coppersmith’s', 'the Bread Oven'],
+    tang: ['the Silk Merchant’s', 'the Tea House', 'the Calligrapher’s', 'the Porcelain Shop', 'the Herbalist’s', 'the Paper Lantern Maker’s'],
     ruhuna: ['the Net Mender’s', 'the Curd Potter’s', 'the Batik Dyer’s', 'the Toddy Tapper’s', 'the Salt Raker’s', 'the Boat Builder’s House'],
     kandyan: ['the Brass Worker’s', 'the Mask Carver’s', 'the Drum Maker’s', 'the Lacquer Worker’s', 'the Tea Merchant’s', 'the Dance Master’s House'],
     hela: ['the Physician’s House', 'the Veena Maker’s', 'the Gem Cutter’s', 'the Mask Carver’s', 'the Ola-Leaf Scribe’s', 'the Spice Grinder’s'],

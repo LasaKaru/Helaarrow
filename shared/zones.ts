@@ -1,4 +1,4 @@
-import { ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -309,6 +309,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: YALA.waterLevel, x0: 160, x1: 650, z0: -650, z1: 650 },
     tint: {
       0: { grassBase: 0x8a8a4a, grassTip: 0x5a6a2a, petalA: 0xe8a02a, petalB: 0xe8457a, stone: 0xc8b8a0, fog: 0xf0e8d8 },
+    },
+  },
+  [ZoneId.China]: {
+    id: ZoneId.China,
+    key: 'china',
+    name: 'The Middle Kingdom',
+    subtitle: 'The Li River, the Terracotta Army and the Yellow Mountain',
+    blurb: 'Green karst towers standing in the Li River, the Giant Buddha carved into a red cliff above the water, the clay army of the First Emperor in its pit below the Lishan mound, rice terraces climbing the Dragon’s Backbone, the granite Yellow Mountain above its sea of cloud — and Chang’an, the city at the end of the Silk Road.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[-80, -40], [120, 175], [-60, 230]],
+    siteNames: ['Tea Pavilion', 'Mulberry Farm', 'Old Beacon Tower'],
+    boss: [CHINA.field[0], CHINA.field[1]],
+    bossName: 'Nian, the New Year Beast',
+    pois: [['The Giant Buddha', CHINA.buddha[0], CHINA.buddha[1]], ['The Terracotta Army', CHINA.pits[0], CHINA.pits[1]], ['The Lishan Mound', CHINA.mound[0], CHINA.mound[1]], ['The Yellow Mountain', CHINA.huangshan[0], CHINA.huangshan[1]], ['The Dragon’s Backbone', CHINA.terraces[0], CHINA.terraces[1]], ['The Li River', CHINA.riverX, 0], ['The Firecracker Court', CHINA.field[0], CHINA.field[1]], ['Yangshuo', -140, 40], ['Hongcun', 130, -80], ['Longji', 215, 115]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['carriage', 16, -182, 0, 0x8a2a1a], ['horse', 4, -184, 0, 0xd8d0c0], ['sampan', -232, -60, 0, 0x6a4a2a], ['sampan', -208, 120, 0, 0x5a3a22]],
+    water: { level: CHINA.waterLevel, x0: -300, x1: -160, z0: -480, z1: 480 },
+    tint: {
+      0: { grassBase: 0x5a8a3a, grassTip: 0x2a5a2a, petalA: 0xf2a0b4, petalB: 0xc8321e, stone: 0xb8b4ac, fog: 0xe8ece4 },
     },
   },
 };

@@ -52,6 +52,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Hevisi', root: 155.56, scale: [0, 2, 4, 7, 9] },
   // The Southern Shore: the fishermen's baila on a rabana frame drum, bright major with a flat seventh, over the surf.
   { name: 'Rabana and surf', root: 130.81, scale: [0, 2, 4, 5, 7, 9, 10] },
+  // The Middle Kingdom: a guqin over the river and a dizi flute, the five-note gong mode.
+  { name: 'Guqin and dizi', root: 146.83, scale: [0, 2, 4, 7, 9] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -80,6 +82,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   hela: { name: 'Geta bera procession', root: 130.81, scale: [0, 2, 4, 5, 7, 9] },
   // Senkadagala: a Kandyan ves dance, drums and the thammattama.
   // Mahagama: the low-country dance of the south and its yak bera drums.
+  // Chang'an: a Tang court ensemble, pipa and guzheng on the pentatonic gong mode.
+  tang: { name: 'Pipa and guzheng', root: 146.83, scale: [0, 2, 4, 7, 9] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

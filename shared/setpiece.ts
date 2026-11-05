@@ -35,6 +35,7 @@ export const SET_PIECES: Record<ZoneId, SetPiece> = {
   [ZoneId.Bagan]: { weak: ['head', 'back', 'core'], arena: ['ring', 'flood'], finale: 'Bilu Ma’s crown rolls across the temple floor.' },
   [ZoneId.Lankapura]: { weak: ['head', 'core', 'back'], arena: ['dark', 'ring'], finale: 'Nine faces fade. Only the king’s own looks back, at peace.' },
   [ZoneId.Kandy]: { weak: ['back', 'head', 'core'], arena: ['dark', 'flood'], finale: 'The stolen lanterns spill out of the Lamp-Eater, and the glade is lit again.' },
+  [ZoneId.China]: { weak: ['head', 'back', 'core'], arena: ['ring', 'gale'], finale: 'The last string of firecrackers bursts, and Nian flees from the red into the old year.' },
   [ZoneId.Yala]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'The salt crust shatters, and the sea comes home to the shore.' },
 };
 

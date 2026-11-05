@@ -291,6 +291,13 @@ src/
                         Hikkaduwa reef (corals, a bleached patch, sea grass, clams), the Trincomalee wreck
                         (hull built in its own frame, bell, anchor), Swami Rock with its gopuram and stair, and
                         instanced fish schools and turtles. The sea is one water rectangle east of yalaCoastX
+    zones/china.ts      The Middle Kingdom (Phase 8, Act XIII): the Giant Buddha in its red sandstone cliff over the
+                        Li River (chinaRiverX), bamboo rafts, the Terracotta Army in rows in its pit with the Lishan
+                        mound and spirit way, paddy water on the Dragon's Backbone (terraceSteps in the CPU and GLSL
+                        terrain), the stone stair up the Yellow Mountain to the summit pavilion and welcoming pine,
+                        the Firecracker Court hung with red lanterns (Nian's arena) and karst towers on the horizon.
+                        Chang'an uses the 'tang' city style (the hanok plan with Tang materials and the Great Wild
+                        Goose Pagoda)
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

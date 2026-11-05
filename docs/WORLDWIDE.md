@@ -114,7 +114,7 @@ challenges, a community goal and a seal. Dates come from the real calendar:
 Western and Orthodox Easter are computed (`westernEaster`, `orthodoxEaster`),
 like the moon for the lunar festivals, so the calendar never needs
 updating. Festivals whose country has no land of its own yet are kept in
-every land ("All of Hela"); the new lands of Phase 8 will give them a home.
+every land ("All of Hela"); the new lands of Phase 8 give them a home (the Spring and Mid-Autumn festivals now live in the Middle Kingdom).
 
 Every event's name, story, challenges, community goal and seal is now
 translated into all 18 languages (the numbered challenges through templates
@@ -305,3 +305,55 @@ end of Act II, then an end card): `npm run build:demo`, then
 4. Saves carry over: the demo and the full game share the save format, and
    Steam Cloud for the demo can use the same file names if you want progress
    to carry over (Steamworks › Demo › Cloud).
+
+## Phase 8 · New lands for players around the world
+
+The campaign so far lives mostly in Sri Lanka, Japan, Korea and the British
+Isles. Phase 8 adds a land for each of the biggest Steam audiences that does
+not have one yet, one at a time, each as a full act: terrain (CPU and GLSL,
+checked for parity in the browser suite), a secret city, three villages,
+ten missions, a Warden, a champion, bounties, camps, lore pages, codex
+entries, a gear set, music, a festival home and every string translated
+into all 18 languages.
+
+| Land | Act | Status |
+|---|---|---|
+| **The Middle Kingdom** (ancient China) | XIII · four chapters, levels 58–61 | ✅ |
+| The Slavic forest (old Rus’) | XIV | planned |
+| The Amazon | XV | planned |
+| The Rhine and the Black Forest | XVI | planned |
+| Anatolia | XVII | planned |
+
+### The Middle Kingdom (ZoneId.China)
+
+- **Terrain:** the Li River winds down the west (`chinaRiverX`) between ten
+  karst towers; the Giant Buddha's red sandstone cliff stands on its east
+  bank; the Terracotta Army's pit is sunk into a levelled court below the
+  stepped Lishan mound; the Dragon's Backbone is stepped into 3 m rice
+  terraces (`terraceSteps`, a floor plus a smoothstep riser, the same in the
+  CPU terrain and the shader); the granite Yellow Mountain rises to a flat
+  summit for the pavilion above the cloud sea; Nian's arena is the
+  Firecracker Court in the north.
+- **Chang’an** uses a new city style, `tang`: the walled-ward plan of the
+  hanok cities with Tang materials (grey tile, red columns, rammed earth),
+  the Great Wild Goose Pagoda as its landmark, Tang house names, civilians,
+  regulars and a city theme.
+- **Villages:** Yangshuo on the river (the dragon boat), Hongcun by its
+  half-moon pond, Longji on the terraces; eight roads join them.
+- **Missions:** photos on the Li River, the clay army's pit, the welcoming
+  pine's cones, incense up the Buddha's cliff, a dragon-boat regatta on the
+  river, defending the Longji terraces, tea ridden from Hongcun to Chang’an,
+  Li Bai's and Du Fu's scattered poems, a swallow kite over the roofs, and
+  red lanterns for the west gate.
+- **Act XIII · The Middle Kingdom:** the Li River, the Silent Army (a hero
+  level 31 gate), the Sea of Cloud (the level-60 milestone, *Keeper of the
+  Middle Kingdom*, with the Composite Bow of Chang’an) and Nian, the New
+  Year Beast, who stole every red lantern so the year would never turn.
+  Saves that had finished the story (story v9) continue into the new act.
+- **Festivals:** the Spring Festival and the Mid-Autumn Festival now name
+  the Middle Kingdom as their home in the events panel (their challenges
+  still count in every land).
+- **Tests:** `tests/china.test.ts` (river, cliff, pit, mound, mountain,
+  stepped terraces, city and villages on dry ground, the ten missions and
+  the act), terrain parity for zone 15 in `tests/browser/run.mjs`, and the
+  story and content translation checks.
