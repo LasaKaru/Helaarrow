@@ -1414,4 +1414,7 @@ export const SI: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 ක්‍රීඩක 2 {0} ලෙස එක් විය — RT විදීම, Y හැකියාව, X නැගිටුවීම',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 ක්‍රීඩක 2 එක් විය — RT විදීම, Y හැකියාව, X නැගිටුවීම',
   '🎮 Player 2 left': '🎮 ක්‍රීඩක 2 ඉවත් විය',
+  // W5: Very low preset
+  'Very low': 'ඉතා අඩු',
+  'Graphics lowered to Very low': 'ග්‍රැෆික්ස් ඉතා අඩු දක්වා අඩු කළා',
 };

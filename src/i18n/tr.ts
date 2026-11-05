@@ -1414,4 +1414,7 @@ export const TR: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 2. oyuncu {0} olarak katıldı — RT ateş, Y yetenek, X canlandır',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 2. oyuncu katıldı — RT ateş, Y yetenek, X canlandır',
   '🎮 Player 2 left': '🎮 2. oyuncu ayrıldı',
+  // W5: Very low preset
+  'Very low': 'Çok düşük',
+  'Graphics lowered to Very low': 'Grafikler Çok düşük seviyesine indirildi',
 };

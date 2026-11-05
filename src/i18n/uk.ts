@@ -1414,4 +1414,7 @@ export const UK: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 Гравець 2 грає за: {0} — RT постріл, Y уміння, X підняти',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 Гравець 2 приєднався — RT постріл, Y уміння, X підняти',
   '🎮 Player 2 left': '🎮 Гравець 2 вийшов',
+  // W5: Very low preset
+  'Very low': 'Дуже низька',
+  'Graphics lowered to Very low': 'Графіку знижено до «Дуже низька»',
 };

@@ -1414,4 +1414,7 @@ export const TA: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 வீரர் 2 {0} ஆகச் சேர்ந்தார் — RT எய், Y திறன், X எழுப்பு',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 வீரர் 2 சேர்ந்தார் — RT எய், Y திறன், X எழுப்பு',
   '🎮 Player 2 left': '🎮 வீரர் 2 வெளியேறினார்',
+  // W5: Very low preset
+  'Very low': 'மிகக் குறைவு',
+  'Graphics lowered to Very low': 'கிராபிக்ஸ் மிகக் குறைவுக்குக் குறைக்கப்பட்டது',
 };

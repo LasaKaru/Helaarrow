@@ -13,7 +13,7 @@
  * can turn them all off. Pure data and helpers, so tests can check them.
  */
 /** Graphics quality presets (src/game/Settings). */
-export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export type Quality = 'verylow' | 'low' | 'medium' | 'high' | 'ultra';
 
 export interface LightFx {
   /** Sun shaft strength (0 off). */
@@ -33,6 +33,7 @@ export interface LightFx {
 }
 
 export const LIGHT_FX: Record<Quality, LightFx> = {
+  verylow: { shafts: 0, shaftSamples: 0, ao: 0, aoSamples: 0, reflect: 0, reflectSteps: 0, dof: false },
   low: { shafts: 0, shaftSamples: 0, ao: 0, aoSamples: 0, reflect: 0.35, reflectSteps: 0, dof: false },
   medium: { shafts: 0.55, shaftSamples: 12, ao: 0.35, aoSamples: 6, reflect: 0.75, reflectSteps: 10, dof: true },
   high: { shafts: 0.75, shaftSamples: 18, ao: 0.5, aoSamples: 8, reflect: 0.85, reflectSteps: 14, dof: true },

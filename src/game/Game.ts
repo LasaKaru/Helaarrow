@@ -1120,7 +1120,7 @@ export class Game implements GameContext {
         return n[1] > 0.985 && !self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.4, z));
       },
       lamps: () => self.civilians.litLampPositions(),
-    }, this.settings.quality === 'low' ? 'low' : this.settings.quality === 'medium' ? 'medium' : 'high');
+    }, this.settings.quality === 'low' || this.settings.quality === 'verylow' ? 'low' : this.settings.quality === 'medium' ? 'medium' : 'high');
     this.scene.add(this.atmosphere.group);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
@@ -7661,7 +7661,7 @@ export class Game implements GameContext {
     u.uValleyColor.value.copy(this.valleyCol);
     // Moss (or snow) and grime on this land's buildings (P4); none on low quality.
     const wt = WEATHERING[this.zone.id] ?? WEATHERING[0];
-    const on = this.settings.quality !== 'low' ? 1 : 0;
+    const on = this.settings.quality !== 'low' && this.settings.quality !== 'verylow' ? 1 : 0;
     weathering.moss.value = wt.moss * on;
     weathering.grime.value = wt.grime * on;
     weathering.mossColor.value.set(wt.snow ? 0xf4f6f8 : 0x4f6b32);

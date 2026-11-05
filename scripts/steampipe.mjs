@@ -39,16 +39,24 @@ export function steamConfig(file, env = {}) {
     depots: { windows: num(env.STEAM_DEPOT_WINDOWS, file.depots?.windows ?? 0), linux: num(env.STEAM_DEPOT_LINUX, file.depots?.linux ?? 0) },
     executables: { windows: file.executables?.windows ?? 'HELARROW.exe', linux: file.executables?.linux ?? 'helarrow' },
     defaultBranch: file.defaultBranch ?? 'beta',
+    // Voice packs as Steam language depots (W5): language id → depot id (0 = still in the main depot).
+    voiceDepots: Object.fromEntries(Object.entries(file.voiceDepots ?? {}).filter(([lang, id]) => /^[a-z]{2}(-[a-z]{2,4})?$/.test(lang) && lang !== 'en' && validId(Number(id))).map(([lang, id]) => [lang, Number(id)])),
   };
 }
+
+/** Where the desktop build keeps each language's recorded voices (unpacked beside app.asar, so Steam can ship them apart). */
+export const VOICE_DIR = 'resources/app.asar.unpacked/web/voice';
 
 /** Steam's branch names: letters, digits, dashes and underscores; "default" is never set live from a script. */
 export function validBranch(b) {
   return b === '' || (/^[A-Za-z0-9_-]{1,32}$/.test(b) && b.toLowerCase() !== 'default');
 }
 
-/** One depot: everything in its folder, minus development leftovers. */
-export function depotBuildVdf({ depotId, contentRoot }) {
+/**
+ * One depot: everything in its folder, minus development leftovers and
+ * (W5) the voice packs that ship in their own language depots.
+ */
+export function depotBuildVdf({ depotId, contentRoot, exclude = [] }) {
   return [
     '"DepotBuild"',
     '{',
@@ -65,6 +73,30 @@ export function depotBuildVdf({ depotId, contentRoot }) {
     '\t"FileExclusion" "*.pdb"',
     '\t"FileExclusion" "*.blockmap"',
     '\t"FileExclusion" "*.map"',
+    ...exclude.map((x) => `\t"FileExclusion" ${vdfQuote(x)}`),
+    '}',
+    '',
+  ].join('\n');
+}
+
+/**
+ * A language depot (W5): one language's voice pack. Steam installs it only
+ * for players who play in that language; without it the game plays the
+ * English takes under translated subtitles.
+ */
+export function voiceDepotVdf({ depotId, contentRoot, lang }) {
+  const dir = `${VOICE_DIR}/${lang}`;
+  return [
+    '"DepotBuild"',
+    '{',
+    `\t"DepotID" ${vdfQuote(depotId)}`,
+    `\t"ContentRoot" ${vdfQuote(contentRoot)}`,
+    '\t"FileMapping"',
+    '\t{',
+    `\t\t"LocalPath" ${vdfQuote(`${dir}/*`)}`,
+    `\t\t"DepotPath" ${vdfQuote(dir)}`,
+    '\t\t"Recursive" "1"',
+    '\t}',
     '}',
     '',
   ].join('\n');
@@ -116,13 +148,23 @@ export function prepare({ config, windows, linux, branch, desc, preview, out }) 
 
   fs.mkdirSync(out, { recursive: true });
   const depots = [];
+  // Voice packs with a language depot leave the main depots (W5); only those present in the build count.
+  const voiceSource = windows ?? linux;
+  const voiceLangs = Object.entries(config.voiceDepots ?? {}).filter(([lang]) => fs.existsSync(path.join(voiceSource, VOICE_DIR, lang)));
+  const exclude = voiceLangs.map(([lang]) => `${VOICE_DIR}/${lang}/*`);
   for (const [os, dir] of [['windows', windows], ['linux', linux]]) {
     if (!dir) continue;
     const depotId = config.depots[os];
     const script = `depot_build_${depotId}.vdf`;
-    fs.writeFileSync(path.join(out, script), depotBuildVdf({ depotId, contentRoot: path.resolve(dir) }));
+    fs.writeFileSync(path.join(out, script), depotBuildVdf({ depotId, contentRoot: path.resolve(dir), exclude }));
     fs.writeFileSync(path.join(dir, 'steam_build.json'), JSON.stringify({ appId: config.appId, restartViaSteam: true }) + '\n');
     depots.push({ depotId, script, os });
+  }
+  // One language depot per voice pack, from either build (the files are the same on every system).
+  for (const [lang, depotId] of voiceLangs) {
+    const script = `depot_build_${depotId}.vdf`;
+    fs.writeFileSync(path.join(out, script), voiceDepotVdf({ depotId, contentRoot: path.resolve(voiceSource), lang }));
+    depots.push({ depotId, script, os: `voice:${lang}` });
   }
   const appScript = path.join(out, `app_build_${config.appId}.vdf`);
   fs.writeFileSync(appScript, appBuildVdf({ appId: config.appId, desc, depots, branch, preview, buildOutput: path.resolve(out, 'output') }));

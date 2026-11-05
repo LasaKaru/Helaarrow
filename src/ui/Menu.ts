@@ -6,7 +6,7 @@ import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } f
 import { h } from './dom';
 import { STUDIO, studioLogo, studioMark, studioPresents } from './brand';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
-import { COLOR_BLIND_MODES, GYRO_SETTINGS, SEASON_SETTINGS, TOUCH_SETTINGS, type GyroSetting, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
+import { COLOR_BLIND_MODES, GYRO_SETTINGS, QUALITY_NAMES, SEASON_SETTINGS, TOUCH_SETTINGS, type GyroSetting, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
 import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
 import { DEMO } from '../platform/edition';
 import { updateLine, type UpdateStatus } from '../platform/Updates';
@@ -747,8 +747,8 @@ export class Menu {
       });
       return h('label', { class: 'row check' }, inp, h('span', { text: label }));
     };
-    const quality = h('select', { class: 'field' }, ...(['low', 'medium', 'high', 'ultra'] as Quality[]).map((q) =>
-      h('option', { value: q, text: q[0].toUpperCase() + q.slice(1), selected: s.quality === q }))) as HTMLSelectElement;
+    const quality = h('select', { class: 'field' }, ...(['verylow', 'low', 'medium', 'high', 'ultra'] as Quality[]).map((q) =>
+      h('option', { value: q, text: QUALITY_NAMES[q], selected: s.quality === q }))) as HTMLSelectElement;
     quality.addEventListener('change', () => {
       s.quality = quality.value as Quality;
       changed();

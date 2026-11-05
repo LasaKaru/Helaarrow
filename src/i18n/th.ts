@@ -1414,4 +1414,7 @@ export const TH: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 ผู้เล่น 2 เข้าร่วมเป็น {0} — RT ยิง, Y ทักษะ, X ชุบชีวิต',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 ผู้เล่น 2 เข้าร่วมแล้ว — RT ยิง, Y ทักษะ, X ชุบชีวิต',
   '🎮 Player 2 left': '🎮 ผู้เล่น 2 ออกแล้ว',
+  // W5: Very low preset
+  'Very low': 'ต่ำมาก',
+  'Graphics lowered to Very low': 'ลดกราฟิกลงเป็นต่ำมาก',
 };

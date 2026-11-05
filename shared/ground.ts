@@ -13,7 +13,7 @@
  */
 
 /** Graphics quality presets (src/game/Settings). */
-export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export type Quality = 'verylow' | 'low' | 'medium' | 'high' | 'ultra';
 
 export interface GroundDetail {
   /** Pebble instances around the camera. */
@@ -29,6 +29,7 @@ export interface GroundDetail {
 }
 
 export const GROUND_DETAIL: Record<Quality, GroundDetail> = {
+  verylow: { pebbles: 0, flowers: 0, wear: false, decals: 0, close: 0 },
   low: { pebbles: 500, flowers: 0, wear: true, decals: 0, close: 0 },
   medium: { pebbles: 1200, flowers: 1400, wear: true, decals: 220, close: 5000 },
   high: { pebbles: 2000, flowers: 2600, wear: true, decals: 380, close: 9000 },

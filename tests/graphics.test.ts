@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { classifyAdapter, classifyGpu, cleanGpuName, gpuProfile } from '../shared/gpuTier';
+import { isLegacyGpu, classifyAdapter, classifyGpu, cleanGpuName, gpuProfile } from '../shared/gpuTier';
 import { DYN_SCALE_FLOOR, INTERNAL_SCALE_FLOOR, internalScale, nextLighter, type GraphicsKnobs } from '../shared/lagguard';
 import { MeshPool } from '../src/combat/Effects';
 import { characterToon } from '../src/render/Materials';
@@ -98,7 +98,18 @@ describe('starting profile (K2)', () => {
     const fourK = { width: 2560, height: 1440, dpr: 1.5 };
     expect(gpuProfile(classifyGpu('NVIDIA GeForce GTX 1060'), fourK)).toMatchObject({ quality: 'high', renderScale: 0.85 });
     expect(gpuProfile(classifyGpu('NVIDIA GeForce RTX 4080'), fourK).renderScale).toBe(1);
-    expect(gpuProfile(classifyGpu('SwiftShader'), laptop)).toMatchObject({ quality: 'low', renderScale: 0.75, shadows: false, frameCap: 30 });
+    expect(gpuProfile(classifyGpu('SwiftShader'), laptop)).toMatchObject({ quality: 'verylow', renderScale: 0.75, shadows: false, frameCap: 30 });
+  });
+
+  it('starts old graphics on Very low and keeps common laptop chips on Low (W5)', () => {
+    const laptop = { width: 1920, height: 1080, dpr: 1 };
+    for (const old of ['Intel(R) HD Graphics 4000', 'Intel(R) HD Graphics 520', 'AMD Radeon(TM) Vega 8 Graphics', 'AMD Radeon R5 Graphics', 'NVIDIA GeForce GT 730', 'Mali-G52', 'Adreno (TM) 506']) {
+      expect(isLegacyGpu(classifyGpu(old)), old).toBe(true);
+      expect(gpuProfile(classifyGpu(old), laptop), old).toMatchObject({ quality: 'verylow', shadows: false });
+    }
+    for (const fine of ['Intel(R) UHD Graphics 620', 'Intel(R) HD Graphics 620', 'NVIDIA GeForce GTX 750 Ti', 'Adreno (TM) 650', 'AMD Radeon(TM) Graphics', 'NVIDIA GeForce RTX 3060']) {
+      expect(isLegacyGpu(classifyGpu(fine)), fine).toBe(false);
+    }
   });
 });
 

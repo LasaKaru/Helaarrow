@@ -10,6 +10,7 @@ phase makes the game feel at home in all of them.
 | W1 | Cutscenes voiced in eight more languages, and a Voice language setting | `shared/casting.ts`, `scripts/voice.mjs`, `scripts/voice-gen.py`, `public/voice/<lang>/` |
 | W3 | Ten festivals of the wider world on their real dates, every event translated | `shared/liveEvents.ts`, `src/ui/EventsPanel.ts` |
 | W4 | Online play by region, regional servers, couch co-op and Remote Play Together | `shared/regions.ts`, `src/net/Servers.ts`, `server/rooms.ts`, `src/game/Allies.ts` |
+| W5 | A Very low preset for older PCs, and voice packs as Steam language depots | `src/game/Settings.ts`, `shared/gpuTier.ts`, `shared/lagguard.ts`, `scripts/steampipe.mjs` |
 
 ## W1 · Voices in more languages
 
@@ -164,3 +165,27 @@ then counts as a second local one, so the same "Add Player 2" brings them in
 from anywhere. To offer it, mark the game in Steamworks under **Store page ›
 Basic info › Features** as supporting *Shared/Split Screen Co-op* and
 *Remote Play Together*.
+
+## W5 · Older PCs and a smaller download
+
+Many players worldwide (internet cafés, older laptops, the most common
+integrated graphics) can't hold Low. **Very low** sits under it: sparse
+grass and no far grass, no pebbles, flowers or ground wear, no character
+shadows, smaller shadow maps, shorter draw distances, simpler characters at
+range, a quarter of the city crowd and traffic, no light shafts, AO or water
+reflections, and fewer lamp lights.
+
+- **Chosen automatically** for software rendering and for genuinely old
+  graphics (Intel HD before the UHD/Iris generation, older Radeon APUs and
+  Vega 3–8, GeForce GT 7xx and older, old Mali/PowerVR/Adreno 5xx phones),
+  with a slightly smaller render scale and shadows off. Common laptop chips
+  (Intel UHD 620, GTX 750 Ti, Adreno 650) stay on Low.
+- **The lag guard** (H3) can now step down to Very low, after crowds,
+  shadows and weather have gone and before resolution.
+- Settings › Graphics lists it as *Very low*.
+
+**Smaller download on Steam.** The voice packs are now unpacked beside the
+app archive (`resources/app.asar.unpacked/web/voice/<lang>`), so each can
+ship as a Steam **language depot**: players download only their language's
+voices instead of all nine (see docs/STEAM-PUBLISHING.md, *Voice packs as
+language depots*). A missing pack falls back to English voices.

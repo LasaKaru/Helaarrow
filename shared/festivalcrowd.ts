@@ -35,7 +35,7 @@ export const PROCESSIONS: readonly FestivalKind[] = ['perahera', 'yeondeung'];
 /** Festivals that light up the night with fireworks. */
 export const FIREWORKS: readonly FestivalKind[] = ['vesak', 'perahera', 'obon', 'yeondeung', 'tanabata'];
 
-const QUALITY_MUL = { low: 0.4, medium: 0.7, high: 1, ultra: 1.3 } as const;
+const QUALITY_MUL = { verylow: 0.2, low: 0.4, medium: 0.7, high: 1, ultra: 1.3 } as const;
 
 export function festivalCrowdSize(density: number, quality: keyof typeof QUALITY_MUL): number {
   return Math.min(FEST_CROWD.cap, Math.round(FEST_CROWD.base * Math.max(0, Math.min(2, density)) * QUALITY_MUL[quality]));

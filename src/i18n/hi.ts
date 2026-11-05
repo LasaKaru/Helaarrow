@@ -1414,4 +1414,7 @@ export const HI: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 खिलाड़ी 2 {0} बनकर जुड़ा — RT तीर, Y क्षमता, X उठाएँ',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 खिलाड़ी 2 जुड़ गया — RT तीर, Y क्षमता, X उठाएँ',
   '🎮 Player 2 left': '🎮 खिलाड़ी 2 चला गया',
+  // W5: Very low preset
+  'Very low': 'बहुत कम',
+  'Graphics lowered to Very low': 'ग्राफ़िक्स बहुत कम पर किए गए',
 };

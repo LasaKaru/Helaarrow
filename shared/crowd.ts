@@ -24,8 +24,8 @@ export const CROWD = {
   personal: 0.9,
 } as const;
 
-export type CrowdQuality = 'low' | 'medium' | 'high' | 'ultra';
-const QUALITY_MUL: Record<CrowdQuality, number> = { low: 0.45, medium: 0.7, high: 1, ultra: 1.35 };
+export type CrowdQuality = 'verylow' | 'low' | 'medium' | 'high' | 'ultra';
+const QUALITY_MUL: Record<CrowdQuality, number> = { verylow: 0.25, low: 0.45, medium: 0.7, high: 1, ultra: 1.35 };
 
 /** City radius the base crowd was tuned for; bigger cities (H6) get more walkers by area. */
 export const CROWD_BASE_RADIUS = 62;

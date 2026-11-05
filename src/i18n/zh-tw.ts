@@ -1414,4 +1414,7 @@ export const ZH_TW: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 玩家 2 以{0}身分加入——RT 射擊，Y 技能，X 救起',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 玩家 2 已加入——RT 射擊，Y 技能，X 救起',
   '🎮 Player 2 left': '🎮 玩家 2 已離開',
+  // W5: Very low preset
+  'Very low': '極低',
+  'Graphics lowered to Very low': '畫質已降至極低',
 };

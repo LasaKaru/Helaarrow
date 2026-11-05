@@ -9,5 +9,16 @@
     "windows": "HELARROW.exe",
     "linux": "helarrow"
   },
-  "defaultBranch": "beta"
+  "defaultBranch": "beta",
+  "//voiceDepots": "Language depots for the voice packs (W5): one depot per voiced language, set to that language in Steamworks (Depots › Language). 0 or missing = the pack stays in the main depots.",
+  "voiceDepots": {
+    "zh-cn": 0,
+    "zh-tw": 0,
+    "ja": 0,
+    "es": 0,
+    "fr": 0,
+    "it": 0,
+    "pt-br": 0,
+    "hi": 0
+  }
 }

@@ -9,7 +9,7 @@ import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
 import { LANGUAGES, detectLanguage, type Lang } from '../i18n';
 
-export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export type Quality = 'verylow' | 'low' | 'medium' | 'high' | 'ultra';
 export type ColorBlind = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
 export const COLOR_BLIND_MODES: ColorBlind[] = ['off', 'protanopia', 'deuteranopia', 'tritanopia'];
 
@@ -330,7 +330,12 @@ export function saveSettings(s: Settings): void {
  * area around the archer and `rigShadow` how far (m) characters still cast
  * shadows (G24): each character is dozens of small meshes in the shadow pass.
  */
+/** Names for the graphics presets (W5 added Very low). */
+export const QUALITY_NAMES: Record<Quality, string> = { verylow: 'Very low', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+
 export const QUALITY_PRESETS: Record<Quality, { grassNear: number; grassFar: number; shadowSize: number; msaa: number; pixelRatioCap: number; shadowBox: number; rigShadow: number; propPerMetre: number; propFloor: number; unitFloor: number; rigDetail: number; rigCull: number }> = {
+  // Very low (W5): internet cafés, old laptops and integrated graphics: sparse grass, no character shadows, short draw distances.
+  verylow: { grassNear: 5000, grassFar: 0, shadowSize: 512, msaa: 0, pixelRatioCap: 1, shadowBox: 20, rigShadow: 0, propPerMetre: 30, propFloor: 25, unitFloor: 50, rigDetail: 14, rigCull: 45 },
   low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1, shadowBox: 28, rigShadow: 12, propPerMetre: 50, propFloor: 45, unitFloor: 80, rigDetail: 22, rigCull: 70 },
   medium: { grassNear: 30000, grassFar: 12000, shadowSize: 2048, msaa: 2, pixelRatioCap: 1.25, shadowBox: 36, rigShadow: 20, propPerMetre: 70, propFloor: 65, unitFloor: 120, rigDetail: 32, rigCull: 110 },
   high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 1.5, shadowBox: 45, rigShadow: 32, propPerMetre: 100, propFloor: 90, unitFloor: 180, rigDetail: 45, rigCull: 170 },

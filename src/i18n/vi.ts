@@ -1414,4 +1414,7 @@ export const VI: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 Người chơi 2 tham gia với vai {0} — RT bắn, Y kỹ năng, X hồi sinh',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 Người chơi 2 đã tham gia — RT bắn, Y kỹ năng, X hồi sinh',
   '🎮 Player 2 left': '🎮 Người chơi 2 đã rời đi',
+  // W5: Very low preset
+  'Very low': 'Rất thấp',
+  'Graphics lowered to Very low': 'Đồ họa đã hạ xuống Rất thấp',
 };

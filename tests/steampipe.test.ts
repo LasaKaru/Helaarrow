@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 // @ts-expect-error plain ESM script without types
-import { appBuildVdf, depotBuildVdf, prepare, steamConfig, validBranch, vdfQuote } from '../scripts/steampipe.mjs';
+import { VOICE_DIR, appBuildVdf, depotBuildVdf, prepare, steamConfig, validBranch, vdfQuote, voiceDepotVdf } from '../scripts/steampipe.mjs';
 
 // S1: publishing to Steam with SteamPipe.
 
@@ -71,6 +71,30 @@ describe('SteamPipe scripts (S1)', () => {
     expect(fs.readFileSync(r.appScript, 'utf8')).toContain('"3200002" "depot_build_3200002.vdf"');
     expect(fs.existsSync(path.join(out, 'depot_build_3200001.vdf'))).toBe(true);
     expect(JSON.parse(fs.readFileSync(path.join(win, 'steam_build.json'), 'utf8'))).toEqual({ appId: 3200000, restartViaSteam: true });
+  });
+
+  it('ships each voice pack in its own language depot (W5)', () => {
+    const win = gameFolder('HELARROW.exe', 'win');
+    for (const lang of ['en', 'ja', 'fr']) {
+      fs.mkdirSync(path.join(win, VOICE_DIR, lang), { recursive: true });
+      fs.writeFileSync(path.join(win, VOICE_DIR, lang, 'manifest.json'), '{}');
+    }
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'helarrow-out-'));
+    dirs.push(out);
+    // Japanese has a depot; French is not set up yet (stays in the main depot); Korean has no pack in this build.
+    const cfg = steamConfig({ appId: 0, depots: { windows: 0 }, voiceDepots: { ja: 3200010, fr: 0, ko: 3200011, en: 3200012 } }, { STEAM_APP_ID: '3200000', STEAM_DEPOT_WINDOWS: '3200001' });
+    expect(cfg.voiceDepots).toEqual({ ja: 3200010, ko: 3200011 });
+    const r = prepare({ config: cfg, windows: win, branch: 'beta', desc: 'x', preview: false, out });
+    expect(r.ok).toBe(true);
+    expect(r.depots.map((d: { os: string }) => d.os)).toEqual(['windows', 'voice:ja']);
+    const main = fs.readFileSync(path.join(out, 'depot_build_3200001.vdf'), 'utf8');
+    expect(main).toContain(`"FileExclusion" "${VOICE_DIR}/ja/*"`);
+    expect(main).not.toContain('/fr/*');
+    const ja = fs.readFileSync(path.join(out, 'depot_build_3200010.vdf'), 'utf8');
+    expect(ja).toContain(`"LocalPath" "${VOICE_DIR}/ja/*"`);
+    expect(ja).toContain(`"DepotPath" "${VOICE_DIR}/ja"`);
+    expect(fs.readFileSync(r.appScript, 'utf8')).toContain('"3200010" "depot_build_3200010.vdf"');
+    expect(voiceDepotVdf({ depotId: 1, contentRoot: 'x', lang: 'ja' })).toContain('"DepotID" "1"');
   });
 
   it('refuses an upload that would be broken, and says why', () => {

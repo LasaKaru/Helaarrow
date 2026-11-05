@@ -1414,4 +1414,7 @@ export const KO: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 플레이어 2가 {0}(으)로 참가 — RT 사격, Y 능력, X 부활',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 플레이어 2 참가 — RT 사격, Y 능력, X 부활',
   '🎮 Player 2 left': '🎮 플레이어 2가 나갔습니다',
+  // W5: Very low preset
+  'Very low': '매우 낮음',
+  'Graphics lowered to Very low': '그래픽을 \'매우 낮음\'으로 낮췄습니다',
 };

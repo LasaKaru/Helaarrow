@@ -155,7 +155,7 @@ try {
     const c = g.renderer.domElement;
     return { quality: g.settings.quality, scale: g.settings.renderScale, cap: g.settings.frameCap, gpuName: g.settings.gpuName, canvas: c.width, css: c.clientWidth, target: g.post.target?.width ?? 0, saved: JSON.parse(localStorage.getItem('helarrow.settings.v1') ?? '{}').gpuName };
   });
-  if (dres.quality === 'low' && dres.scale === 0.75 && dres.cap === 30 && dres.gpuName && dres.saved === dres.gpuName && dres.canvas >= dres.css && dres.target < dres.canvas && !derr.length) ok(`graphics card detected (${dres.gpuName}): low profile, scene ${dres.target}px upscaled to a ${dres.canvas}px canvas`);
+  if (dres.quality === 'verylow' && dres.scale === 0.75 && dres.cap === 30 && dres.gpuName && dres.saved === dres.gpuName && dres.canvas >= dres.css && dres.target < dres.canvas && !derr.length) ok(`graphics card detected (${dres.gpuName}): very low profile, scene ${dres.target}px upscaled to a ${dres.canvas}px canvas`);
   else fail(`graphics card detection: ${JSON.stringify(dres)} ${derr.slice(0, 3).join(' | ')}`);
   await dp.close();
 

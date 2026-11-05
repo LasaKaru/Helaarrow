@@ -1414,4 +1414,7 @@ export const IT: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 Il giocatore 2 si unisce come {0} — RT per tirare, Y abilità, X rianima',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 Il giocatore 2 si è unito — RT per tirare, Y abilità, X rianima',
   '🎮 Player 2 left': '🎮 Il giocatore 2 è uscito',
+  // W5: Very low preset
+  'Very low': 'Molto bassa',
+  'Graphics lowered to Very low': 'Grafica abbassata a Molto bassa',
 };

@@ -1414,4 +1414,7 @@ export const JA: Record<string, string> = {
   '🎮 Player 2 joined as {0} — RT to shoot, Y ability, X revive': '🎮 プレイヤー2が{0}で参加——RTで射撃、Yでスキル、Xで助け起こす',
   '🎮 Player 2 joined — RT to shoot, Y ability, X revive': '🎮 プレイヤー2が参加——RTで射撃、Yでスキル、Xで助け起こす',
   '🎮 Player 2 left': '🎮 プレイヤー2が抜けた',
+  // W5: Very low preset
+  'Very low': '最低',
+  'Graphics lowered to Very low': 'グラフィックを「最低」に下げました',
 };

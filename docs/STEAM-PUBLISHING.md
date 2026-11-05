@@ -153,6 +153,25 @@ gets `steam_build.json` with your App ID.
 `true` and every release tag (`v1.2.3`, see docs/RELEASING.md) also goes to
 Steam, live on `beta`.
 
+### Voice packs as language depots (optional, W5)
+
+The game ships recorded voices in nine languages (about 14 MB each). By
+default all of them are in the main depots. To download only the player's
+language:
+
+1. In Steamworks › SteamPipe › Depots, add one depot per voiced language
+   (Chinese Simplified, Chinese Traditional, Japanese, Spanish, French,
+   Italian, Portuguese – Brazil, Hindi) and set its **Language** to that
+   language.
+2. Put the depot ids under `voiceDepots` in `desktop/steam/steampipe.json`
+   (`"ja": 3200010`, …; 0 = keep that pack in the main depots).
+3. Upload as usual. `scripts/steampipe.mjs` leaves those packs out of the
+   Windows and Linux depots and writes one language depot each from
+   `resources/app.asar.unpacked/web/voice/<lang>`.
+
+A player without a language's pack hears the English takes under
+translated subtitles, so nothing breaks if a depot is not installed.
+
 ## 7. Make it live
 
 Steamworks › SteamPipe › Builds: find the build and set it live on

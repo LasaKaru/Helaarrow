@@ -7,7 +7,7 @@ import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans-thai/400.css';
 import './ui/styles.css';
 import { Game } from './game/Game';
-import { holdSettings, loadSettings, saveSettings, type Settings } from './game/Settings';
+import { QUALITY_NAMES, holdSettings, loadSettings, saveSettings, type Settings } from './game/Settings';
 import { DECK_PROFILE, looksLikeDeck } from '../shared/deck';
 import { native } from './platform/Native';
 import { loadLanguage, setLanguage, t } from './i18n';
@@ -93,7 +93,7 @@ async function boot(): Promise<void> {
   // Shaders compile behind the boot screen instead of stalling the first frames (G25).
   await game.warmShaders();
   if (deck) game.toast('Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)');
-  else if (card) game.toast(`Graphics card: ${card.label}. Graphics set to ${t(settings.quality[0].toUpperCase() + settings.quality.slice(1))} (Settings → Graphics to change)`);
+  else if (card) game.toast(`Graphics card: ${card.label}. Graphics set to ${t(QUALITY_NAMES[settings.quality])} (Settings → Graphics to change)`);
   guard.bootNotice();
   if (restored) game.toast('Restored your saves and settings from the desktop backup');
   startMirror();
