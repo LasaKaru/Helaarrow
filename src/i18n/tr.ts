@@ -1431,4 +1431,6 @@ export const TR: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Hikâye ve manzaralar için: daha yumuşak dövüşler, güçlü nişan yardımı, can çabuk yenilenir.',
   'HELARROW as designed.': 'HELARROW tasarlandığı gibi.',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Yalnızca okçunun bilebileceği: mini harita ya da işaret yok, sayı yok, nişangâh yalnızca tam gerildiğinde, nişan yardımı yok, darbeler daha sert.',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': 'Görünüm Boyalı olarak ayarlandı',
 };

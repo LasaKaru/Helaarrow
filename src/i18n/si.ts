@@ -1431,4 +1431,6 @@ export const SI: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'කතාවට සහ දසුන්වලට: මෘදු සටන්, ශක්තිමත් ඉලක්ක උදව්, සෞඛ්‍යය ඉක්මනින් නැවත එයි.',
   'HELARROW as designed.': 'සැලසුම් කළ පරිදිම HELARROW.',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'දුනුවායාට දැනගත හැකි දේ පමණි: කුඩා සිතියමක් හෝ සලකුණු නැත, අංක නැත, සම්පූර්ණයෙන් ඇදි විට පමණක් ඉලක්ක කුරුසය, ඉලක්ක උදව් නැත, දැඩි පහර.',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': 'පෙනුම සිතුවම් ලෙස සැකසිණි',
 };

@@ -157,7 +157,7 @@ import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Up
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
 import { charLook, loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
-import { LOOK_PARAMS, groundFor } from '../../shared/look';
+import { LOOK_PARAMS, groundFor, isLook } from '../../shared/look';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -2111,6 +2111,12 @@ export class Game implements GameContext {
       featured: () => void game.showFeatured(),
       click: () => game.audio.ui(),
       exit: () => game.exitPhoto(),
+      worldLook: () => game.settings.worldLook,
+      setWorldLook: (l) => {
+        if (!isLook(l)) return;
+        game.settings.worldLook = l;
+        game.applyWorldLook();
+      },
     });
     this.trailer = new Trailer(container, {
       get camera() { return game.cam.camera; },

@@ -1431,4 +1431,6 @@ export const IT: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Per la storia e i panorami: combattimenti più morbidi, forte aiuto alla mira, la salute torna in fretta.',
   'HELARROW as designed.': 'HELARROW come è stato pensato.',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Solo ciò che l’arciere potrebbe sapere: niente minimappa né indicatori, niente numeri, mirino solo a tensione piena, nessun aiuto alla mira, colpi più duri.',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': 'Aspetto impostato su Dipinto',
 };

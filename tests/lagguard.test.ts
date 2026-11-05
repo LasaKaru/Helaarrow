@@ -51,4 +51,12 @@ describe('lag guard (H3)', () => {
     expect(stepsToFix(1 / 20, 1 / 60)).toBe(5);
     expect(stepsToFix(1, 1 / 60)).toBe(6);
   });
+
+  it('gives up the Realistic look first (R5)', () => {
+    const k = { quality: 'high' as const, renderScale: 1, shadows: true, crowdDensity: 1, weather: true, worldLook: 'realistic' as const };
+    expect(nextLighter(k)).toEqual({ label: 'Look set to Painted', patch: { worldLook: 'painted' } });
+    expect(nextLighter({ ...k, worldLook: 'painted' })?.patch).toEqual({ quality: 'medium' });
+    expect(nextLighter({ ...k, worldLook: 'ink' })?.patch).toEqual({ quality: 'medium' });
+  });
 });
+

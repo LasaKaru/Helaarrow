@@ -653,14 +653,26 @@ try {
     const classic = hurt('classic');
     const immersive = hurt('immersive');
     const story = hurt('story');
+    // R5: photo mode can shoot in another look; the player's own comes back on leaving.
     g.settings.rules = 'classic';
     g.settings.worldLook = 'ink';
     g.applySettings();
-    return { surfaces, classic, immersive, story };
+    g.enterPhoto();
+    step(2);
+    const photoSel = [...document.querySelectorAll('.photo-panel select')].find((s) => [...s.options].some((o) => o.value === 'realistic'));
+    if (photoSel) { photoSel.value = 'realistic'; photoSel.dispatchEvent(new Event('change')); }
+    const inPhoto = g.settings.worldLook;
+    g.exitPhoto();
+    step(2);
+    const photo = { inPhoto, after: g.settings.worldLook, found: !!photoSel };
+    g.settings.worldLook = 'ink';
+    g.applySettings();
+    return { surfaces, classic, immersive, story, photo };
   });
   const r4ok = rres.immersive.minimap === false && rres.classic.minimap && rres.immersive.regen === 0 && rres.story.regen > 1 && rres.immersive.fall > rres.classic.fall
     && (rres.classic.taken === 0 || (rres.immersive.taken > rres.classic.taken && rres.story.taken < rres.classic.taken));
-  if (rres.surfaces.length >= 2 && r4ok && !rerr.length) ok(`characters and rules: realistic surfaces ${rres.surfaces.join(', ')}; damage taken story/classic/immersive ${rres.story.taken}/${rres.classic.taken}/${rres.immersive.taken}, immersive hides the minimap and stops regeneration`);
+  const r5ok = rres.photo.found && rres.photo.inPhoto === 'realistic' && rres.photo.after === 'ink';
+  if (rres.surfaces.length >= 2 && r4ok && r5ok && !rerr.length) ok(`characters and rules: realistic surfaces ${rres.surfaces.join(', ')}; damage taken story/classic/immersive ${rres.story.taken}/${rres.classic.taken}/${rres.immersive.taken}, immersive hides the minimap and stops regeneration; photo mode shot in realistic and gave back ink`);
   else fail(`characters and rules: ${JSON.stringify(rres)} ${rerr.slice(0, 3).join(' | ')}`);
   await rpg.close();
 } catch (e) {

@@ -1431,4 +1431,6 @@ export const TH: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'เพื่อเรื่องราวและทิวทัศน์: การต่อสู้เบาลง ช่วยเล็งมาก พลังชีวิตฟื้นเร็ว',
   'HELARROW as designed.': 'HELARROW ตามที่ออกแบบไว้',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'เฉพาะสิ่งที่นักธนูรู้ได้: ไม่มีแผนที่ย่อหรือเครื่องหมาย ไม่มีตัวเลข เป้าเล็งเฉพาะเมื่อน้าวสุด ไม่มีช่วยเล็ง โดนแรงขึ้น',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': 'เปลี่ยนรูปแบบเป็นภาพวาด',
 };

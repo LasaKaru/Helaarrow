@@ -1431,4 +1431,6 @@ export const TA: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'கதைக்கும் காட்சிகளுக்கும்: மென்மையான சண்டைகள், வலுவான குறி உதவி, உயிர் விரைவில் மீளும்.',
   'HELARROW as designed.': 'வடிவமைத்தபடியே HELARROW.',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'வில்லாளிக்குத் தெரியக்கூடியது மட்டும்: சிறு வரைபடம், குறிகள், எண்கள் இல்லை, முழுதாக இழுத்தபோது மட்டும் குறிக்கோடு, குறி உதவி இல்லை, கடுமையான அடிகள்.',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': 'தோற்றம் ஓவியமாக மாற்றப்பட்டது',
 };

@@ -1431,4 +1431,6 @@ export const VI: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': 'Dành cho cốt truyện và cảnh đẹp: giao tranh nhẹ nhàng hơn, hỗ trợ ngắm mạnh, máu hồi nhanh.',
   'HELARROW as designed.': 'HELARROW đúng như thiết kế.',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Chỉ những gì cung thủ có thể biết: không bản đồ nhỏ hay điểm đánh dấu, không con số, tâm ngắm chỉ khi kéo căng hết, không hỗ trợ ngắm, đòn đánh nặng hơn.',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': 'Đã chuyển giao diện sang Tranh vẽ',
 };

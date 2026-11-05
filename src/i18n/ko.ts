@@ -1431,4 +1431,6 @@ export const KO: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': '이야기와 풍경을 위해: 더 부드러운 전투, 강한 조준 보조, 체력이 빠르게 회복됩니다.',
   'HELARROW as designed.': '설계된 그대로의 HELARROW.',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '궁수가 알 수 있는 것만: 미니맵과 표시 없음, 숫자 없음, 끝까지 당겼을 때만 조준선, 조준 보조 없음, 더 강한 피해.',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': '화풍을 채색화로 변경',
 };

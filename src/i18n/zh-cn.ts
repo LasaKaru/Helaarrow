@@ -1431,4 +1431,6 @@ export const ZH_CN: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': '为故事与风景而来：战斗更温和，瞄准辅助更强，生命恢复更快。',
   'HELARROW as designed.': '按设计原样的 HELARROW。',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '只有弓箭手能知道的：没有小地图和标记，没有数字，拉满弓才有准星，没有瞄准辅助，受伤更重。',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': '画风已改为彩绘',
 };

@@ -1431,4 +1431,6 @@ export const JA: Record<string, string> = {
   'For the tale and the sights: gentler fights, strong aim help, health returns quickly.': '物語と景色のために：戦いはやさしく、強いエイムアシスト、体力はすぐに回復。',
   'HELARROW as designed.': '設計どおりのHELARROW。',
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '射手が知りうることだけ：ミニマップもマーカーも数字もなし、照準は引き切ったときだけ、エイムアシストなし、被ダメージ増。',
+  // R5: lag guard gives up Realistic first
+  'Look set to Painted': '見た目を「絵画」に変更',
 };

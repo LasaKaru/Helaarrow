@@ -13,6 +13,8 @@ export interface GraphicsKnobs {
   shadows: boolean;
   crowdDensity: number;
   weather: boolean;
+  /** The Living World look (R5): Realistic costs the most per pixel, so it gives way to Painted first. */
+  worldLook?: 'ink' | 'painted' | 'realistic';
 }
 
 export interface LagStep {
@@ -32,6 +34,7 @@ const NAME: Record<QualityName, string> = { ultra: 'Ultra', high: 'High', medium
  * 0.6 render scale × 0.6 dynamic resolution, a third of the pixels).
  */
 export function nextLighter(k: GraphicsKnobs): LagStep | null {
+  if (k.worldLook === 'realistic') return { label: 'Look set to Painted', patch: { worldLook: 'painted' } };
   const q = LOWER[k.quality];
   if (q) return { label: `Graphics lowered to ${NAME[q]}`, patch: { quality: q } };
   if (k.crowdDensity > 0.5) return { label: 'City crowds thinned', patch: { crowdDensity: 0.4 } };
