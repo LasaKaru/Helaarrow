@@ -8,7 +8,7 @@ import { MASKS, packMask, unpackMask } from '../../shared/masks';
 import { FAMILY_TUNING as FT, familyFor } from '../../shared/families';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
-import { ROLE_DEFS, humanLook, packHuman, roleWeapon, unpackHuman, type FactionId, type HumanRole } from '../../shared/factions';
+import { ROLE_DEFS, ROLE_TUNING as RT, fromFront, humanLook, packHuman, roleWeapon, unpackHuman, type FactionId, type HumanRole } from '../../shared/factions';
 import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
 import type { EnemyRow } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from '../game/context';
@@ -17,7 +17,7 @@ import { ALARM_RADIUS, ALERT_DECAY, LOSE_TIME, SIGHT_RANGE, SPRINT_HEAR, detectR
 import { toon } from '../render/Materials';
 import { hypot } from '../../shared/fastmath';
 import { phaseOf, weakPointFor } from '../../shared/setpiece';
-import { PACK_READY, REGROUP_HEAL, RETREAT_TIME, assignSlots, coverScore, doctrineFor, flankSlots, leadAim, shouldRetreat, type Doctrine } from '../../shared/squad';
+import { PACK_READY, REGROUP_HEAL, RETREAT_TIME, assignSlots, coverScore, doctrineFor, factionDoctrine, flankSlots, leadAim, shouldRetreat, type Doctrine } from '../../shared/squad';
 
 export interface DeathInfo {
   enemy: Yaksha;
@@ -36,6 +36,17 @@ interface Rock {
   arrow?: number;
   flight: number;
   age: number;
+  /** A fire pot (X2): bursts into burning ground. */
+  fire?: boolean;
+}
+
+/** Burning ground from a fire pot (X2). */
+interface Fire {
+  pos: THREE.Vector3;
+  t: number;
+  tick: number;
+  mesh: THREE.Mesh;
+  authoritative: boolean;
 }
 
 /** Temporary ink wall segment that blocks Yakshas. */
@@ -72,6 +83,10 @@ export class EnemyManager {
   private readonly rockMat = toon(0x9a9890);
   private readonly arrowGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5).rotateX(Math.PI / 2);
   private readonly arrowMat = toon(0xb5121b);
+  private readonly potMat = toon(0x8a4a2a);
+  private readonly fires: Fire[] = [];
+  private readonly fireGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+  private readonly fireMat = new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
   readonly zones: FlowerZone[] = [];
   /** Weather modifiers (README §8.4): burn decay rate and mist sight radius. */
   static weather = { burnDecay: 1, sight: Infinity, wet: false };
@@ -200,6 +215,10 @@ export class EnemyManager {
     e.hp = e.maxHp;
     e.speedMul *= rd.speed;
     if (rd.shot && role !== 'fire') e.archer = { damage: rd.shot };
+    if (role === 'shield') e.shieldHp = RT.shield.hp;
+    if (role === 'crossbow') e.paviseHp = RT.crossbow.paviseHp;
+    e.dodgeT = Math.random() * RT.archer.dodgeEvery;
+    e.callT = RT.captain.callEvery * Math.random();
   }
 
   /** The body only (clients mirroring the host draw it from the code). */
@@ -208,7 +227,28 @@ export class EnemyManager {
     if (!h || e.isHuman) return;
     e.humanCode = code;
     e.family = null;
-    e.setHuman(humanLook(h.faction, h.role, this.zoneId, e.id), roleWeapon(h.role), 1.02);
+    e.role = h.role;
+    // A scout's hound is a dog, not a person (X2).
+    if (h.role === 'hound') {
+      e.setBeast();
+      return;
+    }
+    const look = humanLook(h.faction, h.role, this.zoneId, e.id);
+    e.setHuman(look, roleWeapon(h.role), 1.02);
+    if (h.role === 'shield') e.addShield(look.cape, RT.shield.hp);
+    if (h.role === 'crossbow') e.addPavise(RT.crossbow.paviseHp);
+    if (h.role === 'rider') e.mount([0x6a4024, 0x2a1a12, 0x8a6a4a, 0x3a2418, 0xd8c8b0][e.id % 5]);
+  }
+
+  /** Is a living captain of the same faction close enough to steady this one (X2)? */
+  private rallied(e: Yaksha): boolean {
+    if (!e.humanCode || e.role === 'captain') return false;
+    const f = Math.floor((e.humanCode - 1) / 16);
+    for (const o of this.enemies.values()) {
+      if (o.role !== 'captain' || !o.alive || Math.floor((o.humanCode - 1) / 16) !== f) continue;
+      if (o.pos.distanceToSquared(e.pos) < RT.captain.rally * RT.captain.rally) return true;
+    }
+    return false;
   }
 
   /** Remove an enemy without a death (escaped targets). */
@@ -402,6 +442,26 @@ export class EnemyManager {
     }
     // A warded rival shrugs off part of every arrow (F31).
     if (e.warded && ink <= 3) dmg *= 0.7;
+    // Shields and pavises turn blows from the front (X2): fire ink burns them, a heavy shot smashes them.
+    if (e.role && !head && fromFront(e.yaw, dir)) {
+      const guard = e.hasShield ? 'shield' : e.paviseUp ? 'pavise' : null;
+      if (guard) {
+        const soak = dmg * (1 - (guard === 'shield' ? RT.shield.front : RT.crossbow.pavise));
+        const left = (guard === 'shield' ? e.shieldHp : e.paviseHp) - (ink === 1 ? soak * 3 : ink === 9 ? 999 : soak);
+        if (guard === 'shield') e.shieldHp = left;
+        else e.paviseHp = left;
+        dmg -= soak;
+        this.ctx.effects.ring(e.pos.clone().addScaledVector(dir, -0.6).setY(e.pos.y + 1.2), 0.6, 0xd8c8a8, 0.25);
+        this.ctx.audio.thud();
+        if (left <= 0) {
+          if (guard === 'shield') e.breakShield();
+          else e.breakPavise();
+          this.ctx.effects.inkStar(e.pos.clone().setY(e.pos.y + 1.1), 0.9, 0x6a4a2a);
+        }
+      }
+    }
+    // A captain nearby steadies the band (X2).
+    if (e.humanCode && this.rallied(e)) dmg *= RT.captain.guard;
     // Bilu hide, hardened on the stone they eat, turns body shots (F26, Act IX).
     if (e.family?.trait === 'stonehide' && !head && ink <= 3) dmg *= FT.stonehide;
     // Sanni masks soak headshots until they shatter; unmasked Yakshas take extra damage.
@@ -546,6 +606,7 @@ export class EnemyManager {
 
   /** Bark in this Yaksha's voice. */
   voiceOf(e: Yaksha, key: Parameters<GameContext['bark']>[0], priority = 1): void {
+    if (e.role === 'hound') return;
     const voice = e.humanCode ? 'man' : e.kind === EnemyKind.Warden ? 'warden' : e.kind === EnemyKind.Brute ? 'brute' : 'yaksha';
     this.ctx.bark(key, e.pos.clone().setY(e.pos.y + 2.2 * e.def.scale), voice, `y${e.id}`, priority);
   }
@@ -630,6 +691,7 @@ export class EnemyManager {
       }
     }
     this.updateRocks(dt);
+    this.updateFires(dt);
   }
 
   // --- Squad tactics (D1) -------------------------------------------------------------------
@@ -641,7 +703,16 @@ export class EnemyManager {
   private readonly squadCalled = new Map<string, number>();
 
   /** A Yaksha's fighting doctrine: its family's, or the Sanni warband's. */
+  /** How far its blow reaches: spears further (X2). */
+  private reachOf(e: Yaksha): number {
+    return e.def.reach + (e.role === 'spear' ? RT.spear.reach : 0);
+  }
+
   private doctrine(e: Yaksha): Doctrine {
+    if (e.humanCode) {
+      const h = unpackHuman(e.humanCode);
+      if (h) return factionDoctrine(h.faction);
+    }
     return doctrineFor(e.family?.id ?? null);
   }
 
@@ -762,6 +833,7 @@ export class EnemyManager {
     }
     e.stateT += dt;
     e.cooldown = Math.max(0, e.cooldown - dt);
+    e.braceT = Math.max(0, e.braceT - dt);
     if (e.state === AIState.Dead) {
       e.vel.multiplyScalar(0.9);
       return;
@@ -881,6 +953,25 @@ export class EnemyManager {
         best = hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
       }
     }
+    // Archers who see you draw on them step aside (X2).
+    if ((e.role === 'archer' || e.role === 'crossbow') && target?.aiming && best < RT.archer.dodgeRange && e.alive) {
+      e.dodgeT -= dt;
+      if (e.dodgeT <= 0 && e.state !== AIState.Strike) {
+        e.dodgeT = RT.archer.dodgeEvery * (0.8 + Math.random() * 0.5);
+        const ax = target.pos.x - e.pos.x, az = target.pos.z - e.pos.z, al = hypot(ax, az) || 1;
+        const side = Math.random() < 0.5 ? 1 : -1;
+        e.impulse.x += (-az / al) * side * RT.archer.dodge * 2.2;
+        e.impulse.z += (ax / al) * side * RT.archer.dodge * 2.2;
+      }
+    }
+    // A captain calls the band on (X2).
+    if (e.role === 'captain' && target && e.aware) {
+      e.callT -= dt;
+      if (e.callT <= 0) {
+        e.callT = RT.captain.callEvery * (0.8 + Math.random() * 0.4);
+        this.voiceOf(e, 'squad', 2);
+      }
+    }
     // Dokkaebi vanish and reappear closer (F26).
     if (e.family?.trait === 'blink' && target && e.state === AIState.Chase) {
       e.blinkT -= dt;
@@ -971,7 +1062,19 @@ export class EnemyManager {
           e.faceToward(tp.x, tp.z, dt);
           break;
         }
-        const reach = d.reach;
+        const reach = this.reachOf(e);
+        // A spear braces against someone charging in: a quick, heavy thrust (X2).
+        if (e.role === 'spear' && e.braceT <= 0 && dist < reach + 3) {
+          const tv = this.targetVel.get(target.id);
+          const closing = tv ? -(tv.x * toN.x + tv.z * toN.z) : 0;
+          if (closing > RT.spear.closing && this.requestToken(e, target.id)) {
+            e.bracing = true;
+            e.braceT = 4;
+            e.setState(AIState.Windup);
+            this.ctx.audio.telegraph(RT.spear.windup);
+            break;
+          }
+        }
         // A flanker heads for its slot round the side, and closes in when an attack frees up (D1).
         const slot = e.squadSlot;
         if (slot && !e.hasToken) {
@@ -1018,7 +1121,7 @@ export class EnemyManager {
       }
       case AIState.Windup:
         if (tp) e.faceToward(tp.x, tp.z, dt, 10);
-        if (e.stateT >= d.windup) {
+        if (e.stateT >= (e.bracing ? RT.spear.windup : d.windup)) {
           if (Math.random() < 0.18) this.voiceOf(e, 'attack', 1);
           e.setState(AIState.Strike);
           if (e.kind !== EnemyKind.Thrower) this.ctx.audio.swing();
@@ -1035,7 +1138,10 @@ export class EnemyManager {
       case AIState.Recover:
         if (e.stateT >= d.recover) {
           this.releaseToken(e);
-          e.cooldown = e.archer ? 1.1 + Math.random() * 0.6 : e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
+          e.cooldown = e.role === 'crossbow' ? RT.crossbow.reload + Math.random() * 0.6 : e.role === 'fire' ? RT.fire.reload + Math.random()
+            : e.archer ? RT.archer.reload + Math.random() * 0.6 : e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
+          // A rider strikes in passing and wheels away to come round again (X2).
+          if (e.mounted) e.backoffT = RT.rider.passAway;
           // Hit and run: melt back after a blow (D1).
           if (doc.advance === 'harass' && e.kind === EnemyKind.Grunt) e.backoffT = 2.2;
           e.setState(AIState.Chase);
@@ -1047,7 +1153,12 @@ export class EnemyManager {
         break;
     }
 
-    const moving = e.state === AIState.Chase || e.state === AIState.Circle || e.state === AIState.Idle;
+    let moving = e.state === AIState.Chase || e.state === AIState.Circle || e.state === AIState.Idle;
+    // A mounted rider rides on through its swing (X2).
+    if (e.mounted && tp && (e.state === AIState.Windup || e.state === AIState.Strike)) {
+      want.set(tp.x - e.pos.x, 0, tp.z - e.pos.z).normalize().multiplyScalar(d.runSpeed);
+      moving = true;
+    }
     if (!moving) want.set(0, 0, 0);
     this.steer(e, want, dt, slow);
   }
@@ -1114,7 +1225,8 @@ export class EnemyManager {
         e.losOk = this.lineOfSight(e, t.pos);
         e.losT = 0.25;
       }
-      const rate = detectRate({ dist: dd, facingCos: fc, crouch: !!t.crouch, sprint: !!t.sprint, vis: t.vis ?? 1, night: this.ctx.palette.night, los: e.losOk, maxSight: EnemyManager.weather.sight });
+      const rate = detectRate({ dist: dd, facingCos: fc, crouch: !!t.crouch, sprint: !!t.sprint, vis: t.vis ?? 1, night: this.ctx.palette.night, los: e.losOk, maxSight: EnemyManager.weather.sight })
+        * (e.role === 'scout' || e.role === 'hound' ? RT.scout.detect : 1);
       if (rate > gain) {
         gain = rate;
         seen = t;
@@ -1141,7 +1253,10 @@ export class EnemyManager {
     const d = e.def;
     const fwd = new THREE.Vector3(Math.sin(e.yaw), 0, Math.cos(e.yaw));
     const slam = e.kind === EnemyKind.Brute || e.kind === EnemyKind.Warden;
-    const center = e.pos.clone().addScaledVector(fwd, d.reach * 0.55);
+    const reach = this.reachOf(e);
+    const dmg = d.damage * (e.bracing ? RT.spear.damage : 1);
+    e.bracing = false;
+    const center = e.pos.clone().addScaledVector(fwd, reach * 0.55);
     if (slam) {
       this.ctx.send({ k: 'fx', f: 'slam', p: [center.x, center.y, center.z], c: d.reach });
       this.slamFx(center, d.reach);
@@ -1155,11 +1270,11 @@ export class EnemyManager {
       let landed = false;
       if (slam) {
         if (t.pos.distanceTo(center) < d.reach * 0.85) landed = true;
-      } else if (dist < d.reach + 0.3 && (dx * fwd.x + dz * fwd.z) / Math.max(dist, 1e-3) > 0.35) {
+      } else if (dist < reach + 0.3 && (dx * fwd.x + dz * fwd.z) / Math.max(dist, 1e-3) > 0.35) {
         landed = true;
       }
       if (!landed) continue;
-      this.ctx.damagePlayer(t.id, d.damage, e.pos);
+      this.ctx.damagePlayer(t.id, dmg, e.pos);
       // Ghuls feed on the blows they land (F26).
       if (e.family?.trait === 'hunger' && e.alive) {
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * FT.hunger);
@@ -1193,6 +1308,7 @@ export class EnemyManager {
       this.ctx.audio.release(1, false);
       return;
     }
+    const fire = e.role === 'fire';
     // Lead the target: aim where it will be when the rock lands (D1); throwers miss a little on purpose.
     const flight = (dd: number): number => clamp(dd / 16, 0.6, 1.8);
     const lead = leadAim(hand, aim, this.targetVel.get(target.id) ?? ZERO, flight, 0.75 + Math.random() * 0.25);
@@ -1201,12 +1317,12 @@ export class EnemyManager {
     const T = flight(dist);
     const g = 9.81;
     const v = new THREE.Vector3((aim.x - hand.x) / T, (aim.y - hand.y + 0.5 * g * T * T) / T, (aim.z - hand.z) / T);
-    this.spawnRock(hand, v, true);
-    this.ctx.send({ k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z] });
+    this.spawnRock(hand, v, true, undefined, fire);
+    this.ctx.send(fire ? { k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z], f: 1 } : { k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z] });
   }
 
-  spawnRock(o: THREE.Vector3, v: THREE.Vector3, authoritative: boolean, arrow?: number): void {
-    const mesh = new THREE.Mesh(arrow ? this.arrowGeo : this.rockGeo, arrow ? this.arrowMat : this.rockMat);
+  spawnRock(o: THREE.Vector3, v: THREE.Vector3, authoritative: boolean, arrow?: number, fire = false): void {
+    const mesh = new THREE.Mesh(arrow ? this.arrowGeo : this.rockGeo, arrow ? this.arrowMat : fire ? this.potMat : this.rockMat);
     mesh.castShadow = true;
     mesh.position.copy(o);
     this.ctx.scene.add(mesh);
@@ -1227,7 +1343,43 @@ export class EnemyManager {
     marker.scale.setScalar(0.3);
     marker.renderOrder = 3;
     this.ctx.scene.add(marker);
-    this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 4, authoritative, marker, flight: Math.max(0.2, flight), age: 0 });
+    this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 4, authoritative, marker, flight: Math.max(0.2, flight), age: 0, fire });
+  }
+
+  /** Burning ground where a fire pot burst (X2): hurts players standing in it. */
+  private addFire(at: THREE.Vector3, authoritative: boolean): void {
+    const mesh = new THREE.Mesh(this.fireGeo, this.fireMat);
+    mesh.position.copy(at).setY(at.y + 0.08);
+    mesh.scale.setScalar(RT.fire.radius);
+    mesh.renderOrder = 3;
+    this.ctx.scene.add(mesh);
+    this.fires.push({ pos: at.clone(), t: 0, tick: 0, mesh, authoritative });
+    this.ctx.audio.explosion?.();
+  }
+
+  private updateFires(dt: number): void {
+    if (!this.fires.length) return;
+    const targets = this.ctx.isAuthority ? this.ctx.targets() : [];
+    for (let i = this.fires.length - 1; i >= 0; i--) {
+      const f = this.fires[i];
+      f.t += dt;
+      f.tick -= dt;
+      const k = 1 - f.t / RT.fire.burn;
+      f.mesh.scale.setScalar(RT.fire.radius * (0.7 + 0.3 * Math.min(1, f.t * 4)));
+      (f.mesh.material as THREE.MeshBasicMaterial).opacity = 0.55;
+      if (Math.random() < dt * 14) this.ctx.effects.ember(f.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * RT.fire.radius * 1.6, 0.2, (Math.random() - 0.5) * RT.fire.radius * 1.6)));
+      if (f.authoritative && this.ctx.isAuthority && f.tick <= 0) {
+        f.tick = 0.5;
+        for (const t of targets) {
+          if (!t.alive || t.crow) continue;
+          if (hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) < RT.fire.radius && Math.abs(t.pos.y - f.pos.y) < 2) this.ctx.damagePlayer(t.id, RT.fire.dps * 0.5, f.pos);
+        }
+      }
+      if (k <= 0) {
+        this.ctx.scene.remove(f.mesh);
+        this.fires.splice(i, 1);
+      }
+    }
   }
 
   private updateRocks(dt: number): void {
@@ -1258,9 +1410,11 @@ export class EnemyManager {
       }
       if (r.pos.y < terrainHeight(r.pos.x, r.pos.z)) {
         done = true;
-        this.ctx.effects.inkStar(r.pos.clone().setY(r.pos.y + 0.2), 0.5, 0x6a6a6a);
+        this.ctx.effects.inkStar(r.pos.clone().setY(r.pos.y + 0.2), 0.5, r.fire ? 0xe0601e : 0x6a6a6a);
         this.ctx.audio.thud();
       }
+      // A fire pot bursts into a patch of burning ground wherever it lands, on someone or on the ground (X2).
+      if (done && r.fire && r.life > 0) this.addFire(r.pos.clone().setY(terrainHeight(r.pos.x, r.pos.z)), r.authoritative);
       if (done) {
         if (r.marker) this.ctx.scene.remove(r.marker);
         this.ctx.scene.remove(r.mesh);
@@ -1353,6 +1507,8 @@ export class EnemyManager {
       if (r.marker) this.ctx.scene.remove(r.marker);
     }
     this.rocks.length = 0;
+    for (const f of this.fires) this.ctx.scene.remove(f.mesh);
+    this.fires.length = 0;
     this.zones.length = 0;
   }
 }

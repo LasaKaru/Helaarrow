@@ -7,7 +7,7 @@ own ways of fighting. This page grows with each step of the phase.
 | Step | What | Status |
 |---|---|---|
 | X1 | Factions, fighter roles as bodies and stats, roadside camps | ✅ |
-| X2 | Each role fights its own way (shield walls, bracing spears, riders, crossbows behind pavises, scouts with dogs, fire pots, captains who rally) | planned |
+| X2 | Each role fights its own way (shield walls, bracing spears, riders, crossbows behind pavises, scouts with dogs, fire pots, captains who rally) | ✅ |
 | X3 | Morale, surrender and flight, alarms, torches at night, searching, questioning officers, disguises | planned |
 | X4 | Forts and camps to take, and a human warlord in every land | planned |
 
@@ -34,8 +34,8 @@ Black Fork, the Landsknechts of the Red Banner and the Raiders of the Steppe.
 
 ## Fighter roles (X1)
 
-Each role borrows one of the Yaksha brains for now (X2 gives each its own) and
-has its own health, pace and weapon:
+Each role borrows one of the Yaksha brains (melee, ranged, heavy) and has its
+own health, pace and weapon; X2 below gives each its own way of fighting:
 
 | Role | Brain | Weapon | Health | Pace | Shot |
 |---|---|---|---|---|---|
@@ -46,14 +46,41 @@ has its own health, pace and weapon:
 | Rider | melee | glaive | 1.1× | 1.45× | — |
 | Crossbowman | ranged | bow | 1× | 0.85× | flat bolts, 22 |
 | Scout | melee | sword | 0.65× | 1.3× | — |
-| Fire-thrower | ranged | — | 0.85× | 1× | (pots in X2) |
+| Fire-thrower | ranged | — | 0.85× | 1× | fire pots, 14/s |
 | Captain | heavy | katana | 0.75× of a brute | 1.05× | — |
+| Hound (X2) | melee | teeth | 0.4× | 1.6× | — |
 
 People wear no Sanni masks and have none of a land's Yaksha family powers.
 Their clothes come from the land: outlaws and poachers wear the local
 townsfolk's clothes gone ragged, with scarves and hoods; the Red Quill wears
 its robes and masks; sellswords wear their company's colours; the Black
 Fletchers wear black with gold fletching. They shout in human voices.
+
+## How each role fights (X2)
+
+| Role | What it does | Answer |
+|---|---|---|
+| **Shield-bearer** | A round shield on the forearm turns 80 % of a body blow from the front (within about 70° of its face); it soaks 140 before it splinters | Shoot it from the side or behind, aim for the head, burn the shield with Crimson ink (fire wears it three times as fast) or smash it with a heavy shot |
+| **Spearman** | Reaches 1.3 m further; when someone runs at it, it braces and thrusts after 0.18 s for 1.6× damage (once every 4 s) | Don't charge it — let it come to you, or shoot it |
+| **Rider** | Rides a saddled horse at 1.45× pace, strikes in passing without stopping and wheels away to come round again; below half health the horse bolts and it fights on foot, slower | Sidestep the pass, then punish the turn |
+| **Crossbowman** | Plants a wooden pavise in front while it aims and reloads (2.6 s); the pavise turns 85 % from the front and soaks 120 | Flank it while it reloads, or burn or smash the pavise |
+| **Archer** | Flat, leading arrows; when it sees you draw on it, it steps aside (every few seconds) | Draw from out of its sight, or loose quickly |
+| **Scout** | Notices you 60 % faster and brings a hound | Stay out of the hound's nose; deal with the dog first |
+| **Hound** | A dog: fast, fragile, bites low, notices you as fast as the scout | One arrow |
+| **Fire-thrower** | Lobs clay pots that burst into a patch of burning ground (2.2 m across, 4 s, 14 a second), on you or wherever they land | Keep moving; drop it from range |
+| **Captain** | Members of its faction within 14 m take 15 % less damage; it shouts orders every few seconds | Kill the captain first |
+
+**Faction tactics** (the squad doctrine each faction fights with):
+Highwaymen dart in, cut and fall back, going for your back; the Red Quill
+puts shields at the front and blades round the sides with archers behind
+cover; Sellswords advance abreast as a drilled line; Poachers lie in wait and
+come round behind you; the Black Fletchers keep their distance, take cover and
+send one at a time.
+
+Gear is drawn from the role on every machine (shield, horse, hound, pavise
+while aiming or reloading), so co-op partners see it; the host decides what
+the gear soaks, and a fire pot's burning ground is shown to everyone and
+hurts on the host.
 
 ## Roadside camps (X1)
 
@@ -92,6 +119,8 @@ Fletchers wear black with gold fletching. They shout in human voices.
   putting them away, rewards and map markers.
 - `src/ai/EnemyManager.ts` — `makeHuman` dresses an enemy as a faction member
   and gives it the role's stats; snapshots carry the code.
-- Tests: `tests/factions.test.ts`; browser check 19 in `tests/browser/run.mjs`
-  (a band comes out as people with their codes, scattering pays out and leaves
-  the camp cold).
+- `src/ai/Yaksha.ts` — role gear: shield, horse, hound body, pavise.
+- Tests: `tests/factions.test.ts`; browser checks 19 (a band comes out as
+  people with their codes, scattering pays out and leaves the camp cold) and
+  20 (shield from the front, a rider unhorsed, a hound, a fire pot) in
+  `tests/browser/run.mjs`.

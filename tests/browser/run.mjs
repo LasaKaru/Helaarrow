@@ -14,7 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
- *  16–19. Steam timeline, characters and rules, roadside camps of human factions.
+ *  16–20. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -709,6 +709,48 @@ try {
   if (cres.n >= 3 && cres.human === cres.n && cres.coded === cres.n && cres.paid > 0 && cres.blue >= 1 && cres.left === 0 && !cerr.length) ok(`roadside camps: ${cres.n} ${cres.faction} came out as people, each with its code for co-op; scattering them paid ${cres.paid} ◆ and left the camp cold`);
   else fail(`roadside camps: ${JSON.stringify(cres)} ${cerr.slice(0, 3).join(' | ')}`);
   await cpg.close();
+
+  // 20. Fighting roles (X2): a shield turns a blow from the front, a rider is unhorsed when badly hurt,
+  // a scout's hound is a dog, and a fire pot leaves burning ground.
+  const fpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  fpg.setDefaultTimeout(180000);
+  const ferr = [];
+  fpg.on('pageerror', (e) => ferr.push(e.message));
+  await fpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await fpg.goto('http://localhost:5199/?syncload&nointro');
+  await fpg.waitForFunction(() => window.helarrow !== undefined);
+  const fres = await fpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const V = g.player.pos.constructor;
+    const p = g.player.pos;
+    const make = (kind, role, f, dx) => {
+      const e = g.enemies.spawn(kind, p.x + dx, p.z + 10, -1, -1);
+      g.enemies.makeHuman(e, f, role);
+      return e;
+    };
+    const sh = make(0, 'shield', 'mercs', -4), rd = make(0, 'rider', 'mercs', -2), hd = make(0, 'hound', 'poachers', 2), fr = make(2, 'fire', 'poachers', 4);
+    step(70);
+    sh.yaw = Math.PI;
+    const h0 = sh.hp;
+    g.enemies.applyDamage(sh.id, 40, 0, false, new V(0, 0, 1), g.localId);
+    const front = h0 - sh.hp, h1 = sh.hp;
+    g.enemies.applyDamage(sh.id, 40, 0, false, new V(0, 0, -1), g.localId);
+    const back = h1 - sh.hp;
+    const mounted = rd.mounted;
+    rd.hp = rd.maxHp * 0.4;
+    step(2);
+    let fires = 0;
+    fr.cooldown = 0;
+    for (let i = 0; i < 600 && !fires; i++) { step(1); fires = g.enemies.fires.length; }
+    return { front, back, mounted, unhorsed: !rd.mounted && rd.dismounted, hound: hd.isHuman && hd.role === 'hound', fires };
+  });
+  if (fres.front < fres.back * 0.5 && fres.mounted && fres.unhorsed && fres.hound && fres.fires > 0 && !ferr.length) ok(`fighting roles: a shield took ${fres.front.toFixed(0)} from the front against ${fres.back.toFixed(0)} from behind, a rider was unhorsed, a scout's hound ran as a dog and a fire pot set the ground alight`);
+  else fail(`fighting roles: ${JSON.stringify(fres)} ${ferr.slice(0, 3).join(' | ')}`);
+  await fpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

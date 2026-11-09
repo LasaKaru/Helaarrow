@@ -41,7 +41,18 @@ export const DOCTRINES: Record<string, Doctrine> = {
   bilu: { id: 'bilu', style: 'A shield wall: they advance abreast behind their brutes, slow and steady', advance: 'line', flank: 0, behind: false, retreatAt: 0, attackers: 2, cover: true },
   // Migoi: hit and run — strike, fall back into the snow, strike again.
   migoi: { id: 'migoi', style: 'Hit and run: they strike, melt back into the snow, and strike again', advance: 'harass', flank: 0.6, behind: false, retreatAt: 0.35, attackers: 2, cover: false },
+  // Human factions (X2).
+  'f-bandits': { id: 'f-bandits', style: 'Highwaymen: they dart in, cut and fall back, and only fight while the odds are theirs', advance: 'harass', flank: 0.6, behind: true, retreatAt: 0.35, attackers: 2, cover: true },
+  'f-redquill': { id: 'f-redquill', style: 'The Red Quill: shields at the front, blades round the sides, archers behind cover', advance: 'normal', flank: 0.5, behind: false, retreatAt: 0.2, attackers: 2, cover: true },
+  'f-mercs': { id: 'f-mercs', style: 'Sellswords: a drilled line of shields and spears that advances abreast, crossbows behind', advance: 'line', flank: 0.2, behind: false, retreatAt: 0.25, attackers: 2, cover: true },
+  'f-poachers': { id: 'f-poachers', style: 'Poachers: hunters who lie in wait and come at you from behind while their archers hide', advance: 'ambush', flank: 0.8, behind: true, retreatAt: 0.3, attackers: 2, cover: true },
+  'f-guild': { id: 'f-guild', style: 'The Black Fletchers: archers who keep their distance, take cover and duel you shot for shot', advance: 'normal', flank: 0.4, behind: false, retreatAt: 0.3, attackers: 1, cover: true },
 };
+
+/** A human faction's way of fighting (X2). */
+export function factionDoctrine(faction: string): Doctrine {
+  return DOCTRINES[`f-${faction}`] ?? DOCTRINES.sanni;
+}
 
 export function doctrineFor(family: string | null | undefined): Doctrine {
   return (family && DOCTRINES[family]) || DOCTRINES.sanni;

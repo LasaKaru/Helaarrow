@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FACTIONS, FACTION_IDS, HUMAN_ROLES, MERC_COMPANIES, ROLE_DEFS, WARBAND, factionName, humanLook, inZone, packHuman, unpackHuman, warbandReward, warbandRoles, warbandSpots } from '../shared/factions';
+import { FACTIONS, FACTION_IDS, HUMAN_ROLES, MERC_COMPANIES, ROLE_DEFS, ROLE_TUNING, WARBAND, factionName, fromFront, humanLook, inZone, packHuman, unpackHuman, warbandReward, warbandRoles, warbandSpots } from '../shared/factions';
+import { factionDoctrine } from '../shared/squad';
 import { CITIES, VILLAGES, ZoneId } from '../shared/terrain';
 import { ZONES } from '../shared/zones';
 import { CAPE_STYLES, HAIR_STYLES, HEADGEAR, OUTFITS } from '../shared/protocol';
@@ -43,13 +44,16 @@ describe('human factions (X1)', () => {
   it('a captain leads every band of four or more, and co-op adds fighters', () => {
     for (const f of FACTION_IDS) {
       for (let seed = 0; seed < 40; seed++) {
-        const r = warbandRoles(f, seed);
+        const all = warbandRoles(f, seed);
+        // Hounds come with the scouts, on top of the band (X2).
+        const r = all.filter((x) => x !== 'hound');
+        expect(all.filter((x) => x === 'hound').length).toBe(r.filter((x) => x === 'scout').length);
         const [lo, hi] = FACTIONS[f].size;
         expect(r.length).toBeGreaterThanOrEqual(lo);
         expect(r.length).toBeLessThanOrEqual(hi);
         expect(r.filter((x) => x === 'captain').length).toBe(r.length >= 4 ? 1 : 0);
         for (const role of r) expect(role === 'captain' || FACTIONS[f].roles[role]).toBeTruthy();
-        expect(warbandRoles(f, seed, 3).length).toBe(r.length + 2 * WARBAND.perPlayer);
+        expect(warbandRoles(f, seed, 3).filter((x) => x !== 'hound').length).toBe(r.length + 2 * WARBAND.perPlayer);
       }
     }
   });
@@ -57,13 +61,39 @@ describe('human factions (X1)', () => {
   it('roles borrow a sensible body: ranged roles throw, captains are heavies', () => {
     for (const role of HUMAN_ROLES) {
       const d = ROLE_DEFS[role];
-      expect(d.hp).toBeGreaterThan(0.5);
+      expect(d.hp).toBeGreaterThan(0.35);
       expect(d.speed).toBeGreaterThan(0.7);
       expect(d.kind === EnemyKind.Thrower).toBe(d.shot !== undefined);
     }
     expect(ROLE_DEFS.captain.kind).toBe(EnemyKind.Brute);
     expect(ROLE_DEFS.crossbow.shot!).toBeGreaterThan(ROLE_DEFS.archer.shot!);
     expect(ROLE_DEFS.rider.speed).toBeGreaterThan(ROLE_DEFS.blade.speed);
+  });
+
+  it('shields and pavises cover the front only (X2)', () => {
+    // Facing north (+z): an arrow flying south hits the front; one flying north hits the back.
+    expect(fromFront(0, { x: 0, z: -1 })).toBe(true);
+    expect(fromFront(0, { x: 0, z: 1 })).toBe(false);
+    expect(fromFront(0, { x: 1, z: 0 })).toBe(false);
+    expect(fromFront(0, { x: 0.3, z: -1 })).toBe(true);
+    expect(fromFront(Math.PI / 2, { x: -1, z: 0 })).toBe(true);
+    expect(fromFront(0, { x: 0, z: 0 })).toBe(false);
+    expect(ROLE_TUNING.shield.front).toBeLessThan(0.5);
+    expect(ROLE_TUNING.crossbow.pavise).toBeLessThan(ROLE_TUNING.shield.front);
+    expect(ROLE_TUNING.crossbow.reload).toBeGreaterThan(ROLE_TUNING.archer.reload);
+    expect(ROLE_TUNING.spear.windup).toBeLessThan(0.3);
+    expect(ROLE_TUNING.captain.guard).toBeLessThan(1);
+  });
+
+  it('each faction fights its own way (X2)', () => {
+    expect(factionDoctrine('mercs').advance).toBe('line');
+    expect(factionDoctrine('bandits').advance).toBe('harass');
+    expect(factionDoctrine('poachers').advance).toBe('ambush');
+    expect(factionDoctrine('guild').attackers).toBe(1);
+    for (const f of FACTION_IDS) expect(factionDoctrine(f).id).toBe(`f-${f}`);
+    // A new role keeps the network codes of the old ones.
+    expect(HUMAN_ROLES.indexOf('hound')).toBe(HUMAN_ROLES.length - 1);
+    expect(packHuman('bandits', 'blade')).toBe(1);
   });
 
   it('dresses each faction in valid, land-specific clothes', () => {

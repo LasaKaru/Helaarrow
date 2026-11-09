@@ -2649,7 +2649,7 @@ export class Game implements GameContext {
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
     if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
-      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth * (this.notoriety?.vis() ?? 1), crouch: this.player.isCrouching, sprint: this.player.isSprinting });
+      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth * (this.notoriety?.vis() ?? 1), crouch: this.player.isCrouching, sprint: this.player.isSprinting, aiming: this.player.aiming || this.player.drawing });
     }
     for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
@@ -3406,7 +3406,7 @@ export class Game implements GameContext {
         this.handleFx(e.f, new THREE.Vector3(...e.p), e.c, id);
         break;
       case 'rock':
-        if (!this.authority) this.enemies.spawnRock(new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), false);
+        if (!this.authority) this.enemies.spawnRock(new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), false, undefined, e.f === 1);
         break;
       case 'plant':
         if (this.authority) this.siege.plant(e.site);

@@ -18,6 +18,8 @@ export interface TargetInfo {
   vis?: number;
   crouch?: boolean;
   sprint?: boolean;
+  /** Drawing a bow (X2: archers who see it sidestep). */
+  aiming?: boolean;
 }
 
 /**

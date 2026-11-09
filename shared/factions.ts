@@ -15,10 +15,11 @@ import type { WeaponId } from './weapons';
  */
 
 export type FactionId = 'bandits' | 'redquill' | 'mercs' | 'poachers' | 'guild';
-export type HumanRole = 'blade' | 'archer' | 'shield' | 'spear' | 'rider' | 'crossbow' | 'scout' | 'fire' | 'captain';
+export type HumanRole = 'blade' | 'archer' | 'shield' | 'spear' | 'rider' | 'crossbow' | 'scout' | 'fire' | 'captain' | 'hound';
 
 export const FACTION_IDS: readonly FactionId[] = ['bandits', 'redquill', 'mercs', 'poachers', 'guild'];
-export const HUMAN_ROLES: readonly HumanRole[] = ['blade', 'archer', 'shield', 'spear', 'rider', 'crossbow', 'scout', 'fire', 'captain'];
+// New roles go on the end: the network code is the index.
+export const HUMAN_ROLES: readonly HumanRole[] = ['blade', 'archer', 'shield', 'spear', 'rider', 'crossbow', 'scout', 'fire', 'captain', 'hound'];
 
 export interface RoleDef {
   name: string;
@@ -45,7 +46,41 @@ export const ROLE_DEFS: Record<HumanRole, RoleDef> = {
   scout: { name: 'Scout', kind: EnemyKind.Grunt, weapon: 'kastane', hp: 0.65, speed: 1.3, height: 0.97, build: 0.9 },
   fire: { name: 'Fire-thrower', kind: EnemyKind.Thrower, weapon: null, hp: 0.85, speed: 1, shot: 16, height: 1, build: 1 },
   captain: { name: 'Captain', kind: EnemyKind.Brute, weapon: 'katana', hp: 0.75, speed: 1.05, height: 1.08, build: 1.15 },
+  // A scout's tracking dog (X2): quick, fragile, bites low.
+  hound: { name: 'Hound', kind: EnemyKind.Grunt, weapon: null, hp: 0.4, speed: 1.6, height: 1, build: 1 },
 };
+
+/**
+ * How each role fights (X2). Shields and pavises turn arrows from the front;
+ * spears brace against a charge; riders strike in passing and come down
+ * from the saddle when badly hurt; crossbows reload slowly behind a pavise;
+ * archers sidestep when you draw on them; scouts see further and bring a
+ * hound; fire-throwers lob pots that burn the ground; captains steady
+ * everyone near them.
+ */
+export const ROLE_TUNING = {
+  shield: { front: 0.2, hp: 140, cos: 0.35 },
+  spear: { reach: 1.3, closing: 4.5, windup: 0.18, damage: 1.6 },
+  rider: { dismountAt: 0.5, footSpeed: 0.9, passAway: 1.6, saddle: 1.68 },
+  crossbow: { reload: 2.6, pavise: 0.15, paviseHp: 120 },
+  archer: { reload: 1.1, dodgeEvery: 3.2, dodge: 3.4, dodgeRange: 34 },
+  scout: { detect: 1.6 },
+  fire: { radius: 2.2, burn: 4, dps: 14, reload: 3.4 },
+  captain: { rally: 14, guard: 0.85, callEvery: 7 },
+  hound: { reach: 1.4 },
+} as const;
+
+/**
+ * Whether a blow arriving along `dir` (the way the arrow flies) meets the
+ * front of someone facing `yaw` — what a shield or a pavise covers.
+ */
+export function fromFront(yaw: number, dir: { x: number; z: number }, cosMin: number = ROLE_TUNING.shield.cos): boolean {
+  const len = Math.hypot(dir.x, dir.z);
+  if (len < 1e-6) return false;
+  // The arrow flies toward the face: against the facing direction.
+  const c = -(Math.sin(yaw) * dir.x + Math.cos(yaw) * dir.z) / len;
+  return c > cosMin;
+}
 
 export interface FactionDef {
   id: FactionId;
@@ -279,6 +314,8 @@ export function warbandRoles(f: FactionId, seed: number, players = 1): HumanRole
       if (k <= 0) { out.push(role); break; }
     }
   }
+  // Every scout brings a hound (X2), on top of the band.
+  for (const role of out.slice()) if (role === 'scout') out.push('hound');
   return out;
 }
 
