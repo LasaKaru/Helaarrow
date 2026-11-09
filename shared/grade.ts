@@ -73,6 +73,8 @@ export const GRADES: Record<ZoneId, Grade> = {
   [ZoneId.Poland]: g([0.0, 0.006, 0.012], [1.0, 1.01, 1.03], 1.02, 1.05, 1.0, [0.99, 1.0, 1.03]),
   // France: soft, warm light with a touch of lavender in the shadows.
   [ZoneId.France]: g([0.006, 0.0, 0.012], [1.02, 1.0, 1.01], 1.02, 1.06, 0.99, [1.02, 0.99, 1.02]),
+  // The Valley of Mexico: high, thin, golden light, deep blue shadows.
+  [ZoneId.Mexico]: g([0.01, 0.006, 0.0], [1.03, 1.0, 0.98], 1.05, 1.08, 0.98, [1.03, 1.0, 0.95]),
 };
 
 export const NEUTRAL: Grade = g([0, 0, 0], [1, 1, 1], 1, 1, 0, [1, 1, 1]);

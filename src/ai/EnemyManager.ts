@@ -1163,6 +1163,18 @@ export class EnemyManager {
         best = hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z);
       }
     }
+    // Nahualli pounce like jaguars over the last few metres (X9).
+    if (e.family?.trait === 'pounce' && target && e.state === AIState.Chase) {
+      e.blinkT -= dt;
+      if (e.blinkT <= 0 && best > FT.pounceMin && best < FT.pounceMax) {
+        e.blinkT = FT.pounceEvery * (0.8 + Math.random() * 0.4);
+        const ax = target.pos.x - e.pos.x, az = target.pos.z - e.pos.z, al = hypot(ax, az) || 1;
+        e.impulse.x += (ax / al) * FT.pounce;
+        e.impulse.z += (az / al) * FT.pounce;
+        this.ctx.effects.ring(e.pos, 1.2 * e.def.scale, 0xc8902a, 0.3);
+        this.voiceOf(e, 'attack', 1);
+      }
+    }
     // Scratch vectors, not new ones per Yaksha per frame (K5).
     const want = this._want.set(0, 0, 0);
     const tp = target?.pos;

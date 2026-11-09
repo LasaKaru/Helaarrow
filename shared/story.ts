@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan', 'ACT XX · The Fifth Sun'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -206,6 +206,10 @@ const [parX, parZ] = [CITIES[ZoneId.France].x, CITIES[ZoneId.France].z];
 const [montX, montZ] = FRANCE.mont;
 const [lavX, lavZ] = FRANCE.lavender;
 const [gevX, gevZ] = FRANCE.field;
+const CIPACTLI = 'Cipactli, the Crocodile of the First Sea';
+const [tnoX, tnoZ] = [CITIES[ZoneId.Mexico].x, CITIES[ZoneId.Mexico].z];
+const [sunX, sunZ] = MEXICO.sun;
+const [bcX, bcZ] = MEXICO.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1627,6 +1631,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 6300, item: 'charm-sun' },
   },
+  // --- Act XX: The Fifth Sun (Phase 10, X9) ------------------------------------------------------------------
+  {
+    id: 'fifth-sun', act: 20, numeral: 'CHAPTER', title: 'The Fading Sun', zone: ZoneId.Mexico,
+    synopsis: 'The people of the valley say this is the fifth sun — that four suns came before it and every one was swallowed. This week the sun has risen later and paler every morning, and the sky-watchers on the Templo Mayor say something below the earth is drinking its light.',
+    intro: { zone: ZoneId.Mexico, shots: [
+      { dur: 7, from: [tnoX - 120, 60, tnoZ + 120], to: [tnoX - 70, 44, tnoZ + 70], look: [tnoX, 14, tnoZ], lines: [{ speaker: 'Archivist Rhea', text: 'Tenochtitlan, archer — a city built on a lake because an eagle sat on a cactus there, and grown into the greatest city of its world. They keep careful watch on the sun here. They have noticed something wrong.' }] },
+      talk([{ speaker: 'Mixtli the Sky-Watcher', text: 'Four suns before this one, archer, and each was eaten — by jaguars, by wind, by fire, by flood. I have counted the days of this sun all my life. This morning it rose late, and it rose grey.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Valley of Mexico', goal: { kind: 'zone', zone: ZoneId.Mexico } },
+      { text: 'Talk to Mixtli the Sky-Watcher', goal: { kind: 'talk', npc: 'mixtli' } },
+      { text: 'Run over the roofs of Tenochtitlan before the sun clears the volcanoes', goal: { kind: 'mission', id: 'mx-roofs' } },
+      { text: 'Stand before the Templo Mayor', goal: { kind: 'reach', x: tnoX, z: tnoZ, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Mexico, shots: [
+      { dur: 7, from: [bcX + 60, 30, bcZ - 70], to: [bcX + 34, 20, bcZ - 40], look: [bcX, 10, bcZ], lines: [{ speaker: CIPACTLI, text: 'They tore me apart to make the earth, little archer — my back the mountains, my scales the fields. I have been patient. Now I am swallowing the sun to warm my bones, and then I shall put myself back together.' }] },
+      talk([{ speaker: 'Mixtli the Sky-Watcher', text: 'Cipactli. The crocodile of the first sea, older than the gods. They made the world out of it. It seems the world is being asked for it back.' }], 7),
+    ] },
+    reward: { shards: 6400, item: 'charm-feather' },
+  },
+  {
+    id: 'teotihuacan', act: 20, numeral: 'CHAPTER', title: 'The City of the Gods', zone: ZoneId.Mexico,
+    synopsis: 'At Teotihuacan, a ruin already ancient when Tenochtitlan was young, the people believe the fifth sun was born on top of the great pyramid. Now Yakshas are prising the stones off its terraces, and Nochtli the stonecutter says if the pyramid falls, the sun will have nowhere to come home to.',
+    intro: { zone: ZoneId.Mexico, shots: [
+      { dur: 7, from: [sunX + 80, 40, sunZ - 80], to: [sunX + 50, 34, sunZ - 50], look: [sunX, 24, sunZ], lines: [{ speaker: 'Nochtli the Stonecutter', text: 'A god threw himself into the fire on top of that pyramid, they say, and came out the sun. I only cut the stones. But I would like there to be a pyramid left for the next god who needs one.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Nochtli the Stonecutter', goal: { kind: 'talk', npc: 'nochtli' } },
+      { text: 'Banish the Yakshas on the Pyramid of the Sun', goal: { kind: 'mission', id: 'mx-sun' } },
+      { text: 'Reach hero level 45', goal: { kind: 'level', level: 45 } },
+    ],
+    outro: { zone: ZoneId.Mexico, shots: [
+      talk([{ speaker: 'Nochtli the Stonecutter', text: 'Look — the light on the top terrace. Gold, just for a moment. The pyramid remembers.' }, { speaker: 'Archivist Rhea', text: 'Then the lake next. Something moved under the water this morning.' }], 9),
+    ] },
+    reward: { shards: 6500, item: 'charm-tusk' },
+  },
+  {
+    id: 'chinampas', act: 20, numeral: 'CHAPTER', title: 'The Floating Gardens', zone: ZoneId.Mexico,
+    synopsis: 'Round the shores of Lake Texcoco the farmers of Xochimilco grow maize and flowers on gardens anchored in the water. Yaretzi says the canals have gone still and grey, and every night something huge rolls over under the lake, and the gardens rock like boats.',
+    intro: { zone: ZoneId.Mexico, shots: [
+      { dur: 7, from: [tnoX - 160, 30, tnoZ + 40], to: [tnoX - 120, 22, tnoZ + 20], look: [tnoX - 60, 2, tnoZ], lines: [{ speaker: 'Yaretzi of the Chinampas', text: 'The lake is the crocodile’s skin, my grandmother says, and the gardens are the flowers growing on it. When it wakes, the skin moves. Something has been moving all week.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Yaretzi of the Chinampas', goal: { kind: 'talk', npc: 'yaretzi' } },
+      { text: 'Race the canoe across the lake through the rings', goal: { kind: 'mission', id: 'mx-regatta' } },
+      { text: 'Reach Xochimilco on the lake shore', goal: { kind: 'reach', x: 120, z: -110, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Mexico, shots: [
+      talk([{ speaker: 'Yaretzi of the Chinampas', text: 'It has gone north, archer — up out of the lake and into the hills. I saw the reeds bend all the way to the ball court.' }, { speaker: 'Archivist Rhea', text: 'Then that is where the game will be played.' }], 9),
+    ] },
+    reward: { shards: 6600, item: 'charm-lotus' },
+  },
+  {
+    id: 'cipactli', act: 20, numeral: 'CHAPTER', title: 'Cipactli', zone: ZoneId.Mexico,
+    synopsis: 'In the Great Ball Court among the northern hills, Cipactli lies coiled with the fifth sun glowing faintly in its belly. The gods once tore it apart to make the world. The archer will have to stop it putting itself back together.',
+    intro: { zone: ZoneId.Mexico, shots: [
+      { dur: 6, from: [bcX - 50, 26, bcZ - 60], to: [bcX - 30, 14, bcZ - 34], look: [bcX, 9, bcZ], lines: [{ speaker: CIPACTLI, text: 'A ball court. How fitting. They say whoever wins here wins everything. I have a mouth at every joint, little archer, and every one of them is hungry.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'When it opens its jaws, the sun is right there. Aim inside, archer — and do not get caught when they close.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in the Valley of Mexico', goal: { kind: 'missions', zone: ZoneId.Mexico, count: 3 } },
+      { text: 'Defeat Cipactli, the Crocodile of the First Sea', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Mexico, shots: [
+      { dur: 7, from: [tnoX - 70, 50, tnoZ + 70], to: [tnoX - 40, 40, tnoZ + 40], look: [tnoX, 24, tnoZ], lines: [{ speaker: 'Mixtli the Sky-Watcher', text: 'There it is, archer! Over the volcanoes, gold and enormous and exactly on time. The count goes on — the fifth sun goes on.' }] },
+      talk([{ speaker: CIPACTLI, text: 'Every sun is swallowed in the end, archer. Even this one.' }, { speaker: 'Archivist Rhea', text: 'In the end. Not today. The Valley of Mexico is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 6700, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1636,7 +1709,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX, 17 Act XX (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1658,7 +1731,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 16;
+export const STORY_VERSION = 17;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1741,6 +1814,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XIX existed travels on to France.
   if (r.v === 15 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'bells'), step: 0, count: 0, seen: false, id: 'bells' };
+  }
+  // A story finished before Act XX existed travels on to the Valley of Mexico.
+  if (r.v === 16 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'fifth-sun'), step: 0, count: 0, seen: false, id: 'fifth-sun' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

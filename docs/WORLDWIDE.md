@@ -325,6 +325,7 @@ into all 18 languages.
 | **Anatolia** (Cappadocia, Lake Van and Istanbul) | XVII · four chapters, levels 74–77 | ✅ |
 | **Poland** (Kraków, the Tatras and Wieliczka) | XVIII · four chapters, levels 78–81 (Phase 10, X9) | ✅ |
 | **France** (Paris, Mont-Saint-Michel and Provence) | XIX · four chapters, levels 82–85 (Phase 10, X9) | ✅ |
+| **The Valley of Mexico** (Tenochtitlan, Teotihuacan and Lake Texcoco) | XX · four chapters, levels 86–89 (Phase 10, X9) | ✅ |
 
 ### The Middle Kingdom (ZoneId.China)
 
@@ -634,3 +635,57 @@ into all 18 languages.
   arena, Gévaudan hills, city, villages, missions, family, warlord, act
   and milestone), terrain parity and a siege for zone 21, and the story
   and content translation checks.
+
+### The Valley of Mexico (ZoneId.Mexico, Phase 10, X9)
+
+- **Terrain:** Lake Texcoco fills the valley floor in a ring round the
+  island city (`MEXICO.lakeIn` to `lakeOut`, the bed at `lakeBed` under
+  `waterLevel`), crossed by two raised causeways to the north and west
+  shores; Teotihuacan sits on a raised plain in the north-west, with
+  the Pyramids of the Sun and the Moon stepped into the terrain itself
+  (`stepPyramid` in TypeScript, `tPyramid` in the shader) along the
+  Avenue of the Dead; hills ring the valley, with the Great Ball Court's
+  field levelled among the northern ones for the Warden's arena.
+- **Landmarks:** stone faces over each pyramid terrace, a stair up the
+  face onto the avenue and a little shrine on each summit (red on the
+  Sun, turquoise on the Moon); low stepped platforms down both sides of
+  the Avenue of the Dead; the Great Ball Court (sloping benches, high
+  walls with a red band, a stone ring set in each wall, and end walls);
+  the chinampas, long garden plots of mud, maize and marigolds in the
+  shallows off Xochimilco, with reeds; low walls along the causeways
+  with an opening in the middle for the canoes; mountains round the
+  valley, with Popocatépetl smoking and Iztaccíhuatl asleep to the
+  south-east.
+- **Tenochtitlan** uses a new city style, `aztec`: white stucco houses
+  with flat roofs and red-ochre bands on the oasis plan, the Templo
+  Mayor (four stepped tiers, a double stair, and the twin shrines of
+  Tlaloc and Huitzilopochtli on its summit) as its climbable
+  tower, the House of Chocolate for its tavern, and the city's shops,
+  wardrobe, clay-flute and slit-drum music and regulars.
+- **Villages:** the `adobe` style of flat-roofed mud-brick houses:
+  Xochimilco, Coyoacán and Tepoztlán.
+- **Missions:** the rooftop rings for the sky-watcher; the Yakshas on the
+  Pyramid of the Sun; photos of the valley for the flower seller; the
+  canoe race between the causeways; the jade masks at the Pyramid of the
+  Moon; flowers run from Xochimilco to Coyoacán; defending Coyoacán;
+  cacao ridden from Tepoztlán; quetzal feathers over the rooftops;
+  chocolate for the west gate; and Citlali's masked Yaksha on the north
+  road (she joins as a companion, with her own side story and her
+  Maguey Net).
+- **People and foes:** the nahual family (`pounce`: it covers the last
+  few metres to you in one leap, so keep your distance); the Obsidian
+  Company and Ocelotl the tribute taker in his stockade; chinampa
+  farmers, canoe porters and featherworkers at their trades; the
+  ahuizotl as the champion; four camps (the Raided Salt Works, the
+  Obsidian Mine, the Smugglers’ Canoe Landing, the Basalt Quarry).
+- **Act XX · The Fifth Sun:** the Fading Sun (stand before the Templo
+  Mayor), the City of the Gods (a hero level 45 gate), the Floating
+  Gardens (reach Xochimilco) and Cipactli. There is no milestone at
+  level 89, since milestones fall on every fifth level; the Tenochtitlan
+  gear set is the Bow of the Chichimeca, the Feathered Quiver and a jade
+  bead. Saves that had finished the story (story v16) continue into the
+  new act.
+- **Tests:** `tests/mexico.test.ts` (lake and causeways, pyramids and
+  avenue, ball court, chinampas, city, villages, missions, family,
+  warlord and act), terrain parity and a siege for zone 22, and the
+  story and content translation checks.

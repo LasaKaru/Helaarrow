@@ -4,14 +4,14 @@
  * dokkaebi in Joseon, ghuls on the Silk Road, naga in the Khmer jungle and
  * migoi in the Himalaya — and, since Phase 10, jiangshi in the Middle
  * Kingdom, leshy in the Birch Kingdom, curupira in the Green Sea, kobolds on
- * the Rhine, divs in Anatolia, strzygi in Poland and loups-garous in France. Each family has its own colours and head, its own
+ * the Rhine, divs in Anatolia, strzygi in Poland, loups-garous in France and nahualli in the Valley of Mexico. Each family has its own colours and head, its own
  * names for the grunt, brute and thrower, and one trait that changes how
  * the fight goes. Wardens keep their own look.
  */
 import { ZoneId } from './terrain';
 import { EnemyKind } from './rules';
 
-export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul' | 'pack';
+export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul' | 'pack' | 'pounce';
 export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap' | 'qing' | 'antlers' | 'mane' | 'pointed';
 
 export interface FamilyDef {
@@ -121,6 +121,13 @@ export const FAMILIES: readonly FamilyDef[] = [
     head: 'pointed', trait: 'pack', traitText: 'Hunts in packs: much faster with two of its kind close by — split them up',
     lore: 'Men who wear a wolf’s skin by night, or wolves who wear a man’s face by day; the shepherds of the Gévaudan never agreed which. They never hunt alone, and they never run so fast as when the pack is close.',
   },
+  {
+    id: 'nahual', name: 'Nahual', zone: ZoneId.Mexico,
+    names: ['Nahual', 'Jaguar Nahual', 'Nahual Sorcerer'],
+    looks: [[0xc8902a, 0x2a2a1a], [0xa8701a, 0x1a1a10], [0x5a4a3a, 0x2aa8a0]],
+    head: 'mane', trait: 'pounce', traitText: 'Pounces: leaps the last few metres at you like a jaguar — keep your distance',
+    lore: 'Sorcerers who can step out of their own skins at night and into an animal’s — most often a jaguar’s. By day they look like anyone; by night they hunt the way cats do, slow and low until the very last moment.',
+  },
 ];
 
 /** The enemy family drawn in a zone (null: the Sanni Yakshas of Lanka and the Margin). */
@@ -161,4 +168,6 @@ export const FAMILY_TUNING = {
   twinHp: 0.6,
   /** Loup-garou: this many kin within this range make it this much faster. */
   packKin: 2, packRange: 9, packSpeed: 1.3,
+  /** Nahual: pounces when its target is this far off, this hard, this often. */
+  pounceMin: 4, pounceMax: 11, pounce: 22, pounceEvery: 4,
 } as const;

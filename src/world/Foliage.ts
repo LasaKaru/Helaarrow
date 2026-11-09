@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, CITIES } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -309,6 +309,14 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'olive', count: 110, canopy: 0x7a8a5a, trunk: 0x5a4a3a, where: (x, z) => franceDry(x, z) && z < 120, scale: [0.7, 1.1] },
     { species: 'bush', count: 260, canopy: 0x5a7a3a, where: franceDry, scale: [0.4, 0.9] },
   ],
+  [ZoneId.Mexico]: [
+    // Ahuehuete cypresses by the water, oaks and pines on the hills round the valley, palms and scrub on the valley floor.
+    { species: 'cypress', count: 160, canopy: 0x3a5a2a, trunk: 0x5a4a3a, where: mexicoDry, scale: [1.0, 1.6] },
+    { species: 'pine', count: 200, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: (x, z) => mexicoDry(x, z) && Math.hypot(x, z) > MEXICO.hills0 - 30, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 110, canopy: 0x5a7a2a, trunk: 0x5a4a3a, where: mexicoDry, scale: [0.8, 1.2] },
+    { species: 'palm', count: 70, canopy: 0x5a8a3a, trunk: 0x7a6a4a, where: (x, z) => mexicoDry(x, z) && Math.hypot(x, z) < 260, scale: [0.7, 1.1] },
+    { species: 'bush', count: 300, canopy: 0x6a7a3a, where: mexicoDry, scale: [0.4, 0.9] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -382,6 +390,17 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** The Valley of Mexico: off the lake and its causeways, the avenue and the pyramids, and the ball court. */
+function mexicoDry(x: number, z: number): boolean {
+  const M = MEXICO;
+  const C = CITIES[ZoneId.Mexico];
+  const dc = Math.hypot(x - C.x, z - C.z);
+  if (dc > C.r + M.lakeIn - 4 && dc < C.r + M.lakeOut + 4) return false;
+  if (Math.abs(x - M.avenueX) < 16 && z > M.avenueZ0 - 10 && z < M.avenueZ1 + 10) return false;
+  for (const [cx, cz, r] of [[...M.sun, M.sunHalf * 1.42 + 4], [...M.moon, M.moonHalf * 1.42 + 4], [...M.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
 /** France: off the bay and the Mount, the lavender rows, Chambord's terrace, Carnac's stones and the arena. */
 function franceDry(x: number, z: number): boolean {
   const F = FRANCE;

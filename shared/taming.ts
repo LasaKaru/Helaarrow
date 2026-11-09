@@ -32,6 +32,7 @@ export const HERDS: Partial<Record<ZoneId, [WildKind, number, number, number][]>
   [ZoneId.Anatolia]: [['horse', 120, 20, 4], ['horse', -40, -260, 3]],
   [ZoneId.Poland]: [['horse', 120, 20, 3], ['horse', -40, -260, 3]],
   [ZoneId.France]: [['horse', 120, 20, 4], ['horse', -40, -260, 3]],
+  [ZoneId.Mexico]: [['horse', 120, 20, 3], ['horse', -40, -260, 3]],
 };
 
 /** Coats: [name, colour, weight]. The last of each is rare. */

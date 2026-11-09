@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -102,6 +102,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'france-1', zone: ZoneId.France, near: FRANCE.mont, title: 'Faster Than a Galloping Horse', text: 'The tide in the bay comes in faster than a horse can gallop, the monks say, and pilgrims who misjudge it are never seen again. The monks have been saying it for a thousand years. They have also been charging for the boat for a thousand years.' },
   { id: 'france-2', zone: ZoneId.France, near: FRANCE.carnac, title: 'The Soldiers Turned to Stone', text: 'At Carnac they will tell you the stones were an army of soldiers chasing a saint, and he turned round and turned them all to stone. Three thousand of them, in rows. Nobody has explained why the soldiers lined up so neatly first.' },
   { id: 'france-3', zone: ZoneId.France, near: FRANCE.field, title: 'The Beast', text: 'For three years something killed in the Gévaudan, and the king sent hunters, and the hunters sent back wolves, and still it killed. In the end a farmer shot it. Nobody agreed what it was. The old women of the hills say it was never caught at all — only tired.' },
+  // The Valley of Mexico
+  { id: 'mexico-1', zone: ZoneId.Mexico, near: [260, -250] as const, title: 'The Eagle on the Cactus', text: 'The wanderers were told to build their city where they saw an eagle on a cactus, eating a snake. They found it on a swampy island in a lake. Any sensible people would have kept looking. They built the greatest city in the world there instead.' },
+  { id: 'mexico-2', zone: ZoneId.Mexico, near: MEXICO.sun, title: 'The City Where Gods Were Made', text: 'When the people of Tenochtitlan found Teotihuacan it was already a ruin a thousand years old. They did not know who had built it, so they decided it must have been the gods, and that this was where the sun was born. Nobody has been able to prove them wrong.' },
+  { id: 'mexico-3', zone: ZoneId.Mexico, near: MEXICO.field, title: 'The Rubber Ball', text: 'The ball is solid rubber and as heavy as a newborn child, and you may not touch it with your hands or feet — only hips, knees and elbows. Get it through the stone ring high on the wall and the game is won at once. In a whole lifetime, Xochitl says, she has seen it happen twice.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

@@ -38,6 +38,7 @@ export const LAND_TRADES: Record<ZoneId, { job: Job; name: string }[]> = {
   [ZoneId.Anatolia]: [{ job: 'weave', name: 'Carpet weavers' }, { job: 'rake', name: 'Apricot driers' }, { job: 'pick', name: 'Olive pickers' }],
   [ZoneId.Poland]: [{ job: 'rake', name: 'Hay makers' }, { job: 'chop', name: 'Shingle splitters' }, { job: 'tend', name: 'Sheep herders' }],
   [ZoneId.France]: [{ job: 'pick', name: 'Lavender cutters' }, { job: 'haul', name: 'Barge haulers' }, { job: 'tend', name: 'Goatherds' }],
+  [ZoneId.Mexico]: [{ job: 'plant', name: 'Chinampa farmers' }, { job: 'haul', name: 'Canoe porters' }, { job: 'weave', name: 'Featherworkers' }],
 };
 
 export const TRADE = {

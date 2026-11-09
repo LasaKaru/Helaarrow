@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) and *Keeper of the Rhine* (Level 70) and *Keeper of Anatolia* (Level 75) and *Keeper of Poland* (Level 80) to *Keeper of France* (Level 85).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) and *Keeper of the Rhine* (Level 70) and *Keeper of Anatolia* (Level 75) and *Keeper of Poland* (Level 80) to *Keeper of France* (Level 85). Act XX ends on Level 89, so it has no milestone of its own; the next comes at Level 90.
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -53,11 +53,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | XVII · The One-Eyed Giant | 74–77 | Anatolia | Balloons over the fairy chimneys, the heads on Mount Nemrut, the stones of Göbekli Tepe, Tepegöz |
 | XVIII · The Wawel Dragon | 78–81 | Poland | The trumpeter's broken note, the salt cathedral of Wieliczka, the Sleeping Knight over Morskie Oko, Smok Wawelski |
 | XIX · The Beast of the Gévaudan | 82–85 | France | The silent bells of Notre-Dame, the tide of the Mount, the purple plateau, the Beast of the Gévaudan |
+| XX · The Fifth Sun | 86–89 | The Valley of Mexico | The fading sun over the Templo Mayor, the City of the Gods, the floating gardens, Cipactli |
 
 ## Every level
 
 <!-- levels:start -->
-85 levels plus Training, 272 checkpoints, 255 stars. ⚔ = boss level.
+89 levels plus Training, 284 checkpoints, 267 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -166,4 +167,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 83 | The Tide of the Mount | France | 3 | 18 min | 1. Talk to Sister Yvonne of the Mount<br>2. Banish the Yakshas on Mont-Saint-Michel<br>3. Reach hero level 43 |  |
 | 84 | The Purple Plateau | France | 3 | 12 min | 1. Talk to Mireille the Lavender Grower<br>2. Photograph France for the lavender grower<br>3. Reach Gordes on its hill |  |
 | 85 | The Beast of the Gévaudan ⚔ | France | 2 | 21 min | 1. Finish missions in France<br>2. Defeat the Beast of the Gévaudan | 🏅 Keeper of France: 2200 ◆ + 🏹 Longbow of the Loire |
+| | **Act 20 · The Fifth Sun** | | | | | |
+| 86 | The Fading Sun | The Valley of Mexico | 4 | 15 min | 1. Travel to the Valley of Mexico<br>2. Talk to Mixtli the Sky-Watcher<br>3. Run over the roofs of Tenochtitlan before the sun clears the volcanoes<br>4. Stand before the Templo Mayor |  |
+| 87 | The City of the Gods | The Valley of Mexico | 3 | 18 min | 1. Talk to Nochtli the Stonecutter<br>2. Banish the Yakshas on the Pyramid of the Sun<br>3. Reach hero level 45 |  |
+| 88 | The Floating Gardens | The Valley of Mexico | 3 | 12 min | 1. Talk to Yaretzi of the Chinampas<br>2. Race the canoe across the lake through the rings<br>3. Reach Xochimilco on the lake shore |  |
+| 89 | Cipactli ⚔ | The Valley of Mexico | 2 | 21 min | 1. Finish missions in the Valley of Mexico<br>2. Defeat Cipactli, the Crocodile of the First Sea |  |
 <!-- levels:end -->

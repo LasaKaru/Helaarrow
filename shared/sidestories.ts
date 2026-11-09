@@ -5,7 +5,7 @@
  * are or send you somewhere that matters to them; finishing the last chapter
  * makes their ability come round faster and pays a keepsake.
  */
-import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, ZoneId } from './terrain';
 
 export type SideGoal =
   | { kind: 'banish'; count: number }
@@ -168,6 +168,14 @@ export const SIDE_STORIES: readonly SideStory[] = [
       { title: 'Out of Season', intro: ['The gamekeepers say I take what is not mine.', 'Yakshas are nobody’s. Let us take as many as we like.'], objective: 'Banish Yakshas beside Aurore', goal: { kind: 'banish', count: 40 }, outro: 'Forty, and not a gamekeeper in sight. I shall leave a sprig of lavender on every one.' },
       { title: 'The Double Stair', intro: ['At Chambord there is a staircase where two people can climb and never meet.', 'I have always wanted to go up one side while a gamekeeper goes up the other. Walk me there.'], objective: 'Stand before the château of Chambord', goal: at(ZoneId.France, [FRANCE.chambord[0], FRANCE.chambord[1] - 34], 'Chambord', 12), outro: 'No gamekeepers today. A pity — I had such a good joke ready.' },
       { title: 'The Beast in the Pines', intro: ['The king’s hunters never caught the Beast of the Gévaudan.', 'They were hunters. I am a poacher. France’s Warden falls today.'], objective: 'Defeat the Warden of France with Aurore beside you', goal: { kind: 'warden', zone: ZoneId.France }, outro: 'There. The Beast is tired at last, and so am I. Wake me in the next land — and save me the best deer.' },
+    ],
+  },
+  {
+    ally: 'citlali', title: 'The Star Who Came South', reward: { shards: 660, item: 'charm-sun' },
+    chapters: [
+      { title: 'Wild Archers', intro: ['The lake people call my people wild because we hunt with bows instead of spears.', 'Let us show them how the wild shoot. Count with me.'], objective: 'Banish Yakshas beside Citlali', goal: { kind: 'banish', count: 40 }, outro: 'Forty. In the north we would call that a quiet afternoon. Down here they will write songs.' },
+      { title: 'Where the Sun Was Born', intro: ['They say the sun was born on top of the great pyramid at Teotihuacan.', 'I have never stood anywhere a sun was born. Walk with me to its foot.'], objective: 'Stand before the Pyramid of the Sun', goal: at(ZoneId.Mexico, [MEXICO.sun[0], MEXICO.sun[1] - MEXICO.sunHalf - 10], 'the Pyramid of the Sun', 12), outro: 'It is warm, even the stone. Perhaps they were right about the sun.' },
+      { title: 'The Crocodile', intro: ['Cipactli is the crocodile the gods tore apart to make the earth. It seems it wants to be whole again.', 'The valley’s Warden falls today — one arrow at a time.'], objective: 'Defeat the Warden of the Valley of Mexico with Citlali beside you', goal: { kind: 'warden', zone: ZoneId.Mexico }, outro: 'The sun is climbing again. Where now? Somewhere with a desert, I hope. I miss being thirsty.' },
     ],
   },
 ];

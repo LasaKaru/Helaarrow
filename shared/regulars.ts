@@ -117,6 +117,7 @@ const NAMES: Record<CityStyle, string[]> = {
   ottoman: ['Ayşe', 'Mehmet', 'Fatma', 'Mustafa', 'Leyla', 'Emre'],
   polish: ['Zofia', 'Jan', 'Agnieszka', 'Tomasz', 'Krystyna', 'Wojciech'],
   parisian: ['Camille', 'Julien', 'Sophie', 'Antoine', 'Margaux', 'Lucien'],
+  aztec: ['Xochitl', 'Tenoch', 'Citlali', 'Cuauhtli', 'Itzel', 'Mixtli'],
   ruhuna: ['Dilini', 'Chaminda', 'Nirosha', 'Ruwan', 'Sandya', 'Kapila'],
   kandyan: ['Nadeesha', 'Tharindu', 'Chamari', 'Lahiru', 'Iresha', 'Sampath'],
   sketch: ['Ink', 'Quill', 'Smudge', 'Margin', 'Folio', 'Blot'],

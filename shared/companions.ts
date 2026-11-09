@@ -65,6 +65,7 @@ export const ABILITIES: Record<string, CompanionAbility> = {
   kaya: { name: 'Parthian Volley', kind: 'burst', text: 'Arrows rain round her target as she wheels away' },
   janosik: { name: 'Ciupaga Throw', kind: 'crit', text: 'His shepherd’s axe spins out for triple damage' },
   aurore: { name: 'Lavender Blue', kind: 'mark', text: 'Soaks her target in Azure ink for a reaction' },
+  citlali: { name: 'Maguey Net', kind: 'snare', text: 'Roots every Yaksha near her target' },
 };
 
 /** Clean a stored bond record. */

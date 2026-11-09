@@ -189,6 +189,13 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 1.0, build: 0.96, skin: '#f0d0b0', hair: '#8a4a2a', cape: '#3a4a2a', top: '#6a5a3a', skirt: '#3a3a2a', legs: '#2a2a2a', bow: '#5a3a22', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'long', headgear: 'hood' },
     perks: { moveSpeed: 1.08, stamina: 1.06 },
   },
+  {
+    id: 'citlali', name: 'Citlali', title: 'Archer of the Northern Desert',
+    bio: 'Citlali comes from the Chichimeca of the dry north, whom the lake cities called wild and quietly paid to guard their borders, because nobody could outshoot them. She walked south to see the island city everyone talked about, and stayed because it had better food. Her name means star, and she can hit one.',
+    perkText: '+8% damage, +6% draw speed.',
+    look: { ...base, height: 1.02, build: 1.0, skin: '#a8724a', hair: '#1b1b1b', cape: '#c8902a', top: '#e8d8b0', skirt: '#8a5a3a', legs: '#a8724a', bow: '#5a3a22', hairStyle: 'long', outfit: 'skirt', capeStyle: 'short', headgear: 'circlet' },
+    perks: { damage: 1.08, drawSpeed: 1.06 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {

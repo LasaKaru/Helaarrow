@@ -157,6 +157,7 @@ export const MERC_COMPANIES: Record<ZoneId, { name: string; colours: [string, st
   [ZoneId.Anatolia]: { name: 'The Raiders of the Steppe', colours: ['#2a4a8a', '#e8d8b0'] },
   [ZoneId.Poland]: { name: 'The Black Cross Brethren', colours: ['#f2ede0', '#1a1a1a'] },
   [ZoneId.France]: { name: 'The Free Company of the Black Hound', colours: ['#1a1a2a', '#c8a03a'] },
+  [ZoneId.Mexico]: { name: 'The Obsidian Company', colours: ['#1a1a1a', '#2aa8a0'] },
 };
 
 /** Text the camps show around those names (translated with the content). */

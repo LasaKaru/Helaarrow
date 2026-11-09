@@ -43,6 +43,7 @@ export const WARLORDS: Partial<Record<ZoneId, WarlordDef>> = {
   [ZoneId.Anatolia]: { name: 'Kılıç Bey', title: 'Raider of the Steppe', faction: 'mercs', weapon: 'woldo', lore: 'A horse lord who rides down from the plateau each spring and takes whatever the floods have left. He can loose an arrow backwards at a gallop.' },
   [ZoneId.Poland]: { name: 'Komtur Ulrich', title: 'The Black Cross', faction: 'mercs', weapon: 'gada', lore: 'A knight of a fallen order who still keeps his commandery as if the order had never ended, and taxes every cart on the amber road. His white mantle is spotless; his ledger is not.' },
   [ZoneId.France]: { name: 'Sire Gaston', title: 'The Routier Captain', faction: 'mercs', weapon: 'woldo', lore: 'A captain of the free companies who was paid to leave the war and never did. He sells every village its own safety, and the price goes up each spring.' },
+  [ZoneId.Mexico]: { name: 'Ocelotl', title: 'The Tribute Taker', faction: 'mercs', weapon: 'gada', lore: 'A tribute collector who kept collecting after the empire that sent him had stopped asking. He weighs every village’s cacao on scales of his own, and his scales are never wrong in the village’s favour.' },
 };
 
 export const FORT = {

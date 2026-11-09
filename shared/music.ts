@@ -66,6 +66,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Highland fiddles and pipe', root: 164.81, scale: [0, 2, 4, 6, 7, 9, 10] },
   // France: a hurdy-gurdy and a shawm over a drone, as at a village dance in the Auvergne.
   { name: 'Hurdy-gurdy and shawm', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 10] },
+  // The Valley of Mexico: a conch, a clay whistle and the huehuetl drum.
+  { name: 'Conch and huehuetl', root: 196.0, scale: [0, 3, 5, 7, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -108,6 +110,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   polish: { name: 'Fiddle and cimbalom', root: 146.83, scale: [0, 2, 3, 6, 7, 9, 10] },
   // Paris: an accordion and a guitar in a café on the Left Bank.
   parisian: { name: 'Accordion and guitar', root: 174.61, scale: [0, 2, 3, 5, 7, 8, 11] },
+  // Tenochtitlan: clay flutes, rattles and the slit drum in the market at Tlatelolco.
+  aztec: { name: 'Clay flutes and slit drum', root: 220.0, scale: [0, 2, 4, 7, 9] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

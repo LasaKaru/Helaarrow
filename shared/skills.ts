@@ -128,6 +128,7 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'sig-kaya', tree: 'hero', hero: 'kaya', name: 'Parthian Shot', icon: '🐎', text: '+12% draw speed, perfect-draw window 20% wider', ranks: 1, level: 10, apply: (e) => { e.drawSpeed *= 1.12; e.perfectWindow *= 1.2; } },
   { id: 'sig-janosik', tree: 'hero', hero: 'janosik', name: 'Highwayman’s Luck', icon: '🪓', text: '+10% damage, +6% move speed', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.moveSpeed *= 1.06; } },
   { id: 'sig-aurore', tree: 'hero', hero: 'aurore', name: 'Poacher’s Patience', icon: '🦌', text: '+8% critical chance, +6% draw speed', ranks: 1, level: 10, apply: (e) => { e.crit += 0.08; e.drawSpeed *= 1.06; } },
+  { id: 'sig-citlali', tree: 'hero', hero: 'citlali', name: 'Desert Eyes', icon: '🌵', text: '+10% damage at long range, +6% draw speed', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.drawSpeed *= 1.06; } },
 ];
 
 export const SKILL_BY_ID: Record<string, SkillDef> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));

@@ -338,6 +338,11 @@ src/
                         Chambord's keep, towers and chimneys, the lavender rows, Carnac's alignments, the Beast's
                         clearing, and Mont Blanc on the horizon. Paris uses the 'parisian' style (the Victorian plan
                         in limestone and slate, Notre-Dame's towers and gallery); its villages the new 'mas' style
+    zones/mexico.ts     The Valley of Mexico (Phase 10, X9, Act XX): stone faces, stairs and shrines over the
+                        terrain's stepped Pyramids of the Sun and the Moon, the Avenue of the Dead's platforms,
+                        the Great Ball Court's walls and rings, the chinampas, the causeway walls, and
+                        Popocatépetl and Iztaccíhuatl on the horizon. Tenochtitlan uses the 'aztec' style (the
+                        oasis plan in white stucco, the Templo Mayor's twin shrines); its villages use 'adobe'
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

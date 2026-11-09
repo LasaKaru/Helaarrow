@@ -1,4 +1,4 @@
-import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -442,6 +442,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: FRANCE.waterLevel, x0: FRANCE.bay[0] - FRANCE.bayR - 6, x1: FRANCE.bay[0] + FRANCE.bayR + 6, z0: FRANCE.bay[1] - FRANCE.bayR - 6, z1: FRANCE.bay[1] + FRANCE.bayR + 6 },
     tint: {
       0: { grassBase: 0x6a8a3a, grassTip: 0x9aaa4a, petalA: 0x8a5ac8, petalB: 0xf2c22e, stone: 0xd8ccb0, fog: 0xece8f0 },
+    },
+  },
+  [ZoneId.Mexico]: {
+    id: ZoneId.Mexico,
+    key: 'mexico',
+    name: 'The Valley of Mexico',
+    subtitle: 'Tenochtitlan, Teotihuacan and the floating gardens',
+    blurb: 'Tenochtitlan on its island in Lake Texcoco, joined to the shore by long causeways, with the twin shrines of the Templo Mayor rising over its white walls; the stepped Pyramids of the Sun and the Moon at Teotihuacan, the City of the Gods, on the Avenue of the Dead; the floating gardens of Xochimilco with their flower-decked canoes; the Great Ball Court among the northern hills; and the snow and smoke of the volcanoes over the valley.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[100, -160], [-190, -30], [140, 230]],
+    siteNames: ['The Salt Works', 'The Maize Fields', 'The Maguey Terraces'],
+    boss: [MEXICO.field[0], MEXICO.field[1]],
+    bossName: 'Cipactli, the Crocodile of the First Sea',
+    pois: [['Lake Texcoco', 260, -120], ['The Pyramid of the Sun', MEXICO.sun[0], MEXICO.sun[1]], ['The Pyramid of the Moon', MEXICO.moon[0], MEXICO.moon[1]], ['The Avenue of the Dead', MEXICO.avenueX, (MEXICO.avenueZ0 + MEXICO.avenueZ1) / 2], ['The Great Ball Court', MEXICO.field[0], MEXICO.field[1]], ['Xochimilco', 120, -110], ['Coyoacán', -60, -50], ['Tepoztlán', -150, 60]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['horse', 4, -184, 0, 0xd8c8a8], ['sampan', 170, -140, 0.8, 0xc8281e], ['sampan', 160, -150, 0.8, 0x2aa8a0], ['sampan', 330, -120, -0.6, 0xe8a02a]],
+    water: { level: MEXICO.waterLevel, x0: 260 - 84 - MEXICO.lakeOut - 6, x1: 260 + 84 + MEXICO.lakeOut + 6, z0: -250 - 84 - MEXICO.lakeOut - 6, z1: -250 + 84 + MEXICO.lakeOut + 6 },
+    tint: {
+      0: { grassBase: 0x7a8a3a, grassTip: 0xa8a84a, petalA: 0xe8a02a, petalB: 0xc8281e, stone: 0xd8ccb0, fog: 0xf0ece0 },
     },
   },
 };

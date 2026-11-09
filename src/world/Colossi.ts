@@ -118,6 +118,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xd8ccb0, armor: 0x5a6470, scale: 125, crown: 2 },
     { body: 0x5a5a5a, armor: 0x2a2a2a, scale: 130, crown: 1 },
   ],
+  [ZoneId.Mexico]: [
+    // A giant of black basalt with a crown of feathers, and a stucco-white giant with turquoise armour.
+    { body: 0x3a3a3a, armor: 0x2aa8a0, scale: 125, crown: 4 },
+    { body: 0xe0d8c8, armor: 0xc8281e, scale: 130, crown: 2 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },
