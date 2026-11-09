@@ -52,6 +52,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   protocol.ts           Wire messages, validators, sanitisers, room meta
   masks.ts              Sanni-mask Yaksha variants and traits
   families.ts           eastern enemy families per zone: names, colours, head style, trait tuning
+  factions.ts           human factions (X1): roles, dress per land, sellsword companies, roadside camp spots, network code
   mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
   companions.ts         companion bond levels, stats, abilities and revive tuning
   rival.ts              the rival archer: ranks, adaptive traits, stats, lines
@@ -417,6 +418,7 @@ src/
     LevelFlow.ts        Level flow (H9): timed level runs, checkpoint banners and respawns, banish count, stars, milestones, star chests, HUD strip, level map rows
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
+    Warbands.ts         Roadside camps of human factions (X1): bands come out near a camp, go away when nobody is near, pay out when scattered
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Crowd.ts            Background crowd (G1): ~140 batched walkers per city, full bodies lent up close
     Figures.ts          Batched low-poly people in eight instanced meshes, shared by Crowd and Traffic

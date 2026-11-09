@@ -102,6 +102,7 @@ import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
 import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
 import { duelMarks, rankFor } from '../../shared/duel';
 import { Bounties } from './Bounties';
+import { Warbands } from './Warbands';
 import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
 import { NOTORIETY } from '../../shared/notoriety';
@@ -458,6 +459,7 @@ export class Game implements GameContext {
   contracts!: Contracts;
   /** Co-op contracts from the city contract board (README §12.6). */
   bounties!: Bounties;
+  warbands!: Warbands;
   archery!: Archery;
   shrines!: Shrines;
   champions!: Champions;
@@ -1102,6 +1104,7 @@ export class Game implements GameContext {
     this.loadCrowd();
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
+    this.warbands?.load(this.zone.id);
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
@@ -1279,6 +1282,30 @@ export class Game implements GameContext {
     });
     this.scene.add(this.bounties.group);
     this.bounties.load(this.zone.id);
+    this.warbands = new Warbands({
+      get authority() { return self.authority; },
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active
+        && self.siege.phase === 'explore' && !self.siege.calm && self.unlocked('outlaws'),
+      playerPositions: () => [self.player.pos, ...[...self.remotes.values()].filter((r) => !r.spectator).map((r) => r.pos)],
+      players: () => 1 + [...self.remotes.values()].filter((r) => !r.spectator).length,
+      spawn: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1, -1);
+        self.enemies.makeSentry(e);
+        return e;
+      },
+      dress: (e, f, role) => self.enemies.makeHuman(e, f, role),
+      despawn: (e) => self.enemies.despawn(e.id),
+      blocked: (x, z) => self.world.waterAt(x, z) !== null || self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      sound: () => self.audio.victory('discovery'),
+    });
+    this.scene.add(this.warbands.group);
+    this.warbands.load(this.zone.id);
     this.archery = new Archery({
       playerPos: () => self.player.pos,
       onHorse: () => self.player.vehicle?.spec.kind === 'horse',
@@ -4399,7 +4426,7 @@ export class Game implements GameContext {
       if (o.kind === 'shrine' && !near(o.x, o.z) && !this.stealth.syncedHere) continue;
       out.push(threatened && o.label === threatened.name ? { ...o, kind: 'camp-red', label: `⚔ ${o.label} · under attack` } : o);
     }
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.warbands.markers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -6863,6 +6890,7 @@ export class Game implements GameContext {
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
     if (this.state !== 'title') this.guard.system('bounties', () => this.bounties.update(dt));
+    if (this.state !== 'title') this.guard.system('warbands', () => this.warbands.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
     if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));

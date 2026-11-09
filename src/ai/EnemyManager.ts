@@ -8,6 +8,7 @@ import { MASKS, packMask, unpackMask } from '../../shared/masks';
 import { FAMILY_TUNING as FT, familyFor } from '../../shared/families';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
+import { ROLE_DEFS, humanLook, packHuman, roleWeapon, unpackHuman, type FactionId, type HumanRole } from '../../shared/factions';
 import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
 import type { EnemyRow } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from '../game/context';
@@ -185,6 +186,29 @@ export class EnemyManager {
       e.hp = e.maxHp;
     }
     return e;
+  }
+
+  /**
+   * Dress an enemy as a member of a faction (X1): a human body in the faction's clothes for this land,
+   * the role's health, pace and weapon, flat arrows for archers and crossbowmen. People wear no Sanni
+   * masks and have none of a land's Yaksha family powers.
+   */
+  makeHuman(e: Yaksha, faction: FactionId, role: HumanRole): void {
+    this.dressHuman(e, packHuman(faction, role));
+    const rd = ROLE_DEFS[role];
+    e.maxHp *= rd.hp;
+    e.hp = e.maxHp;
+    e.speedMul *= rd.speed;
+    if (rd.shot && role !== 'fire') e.archer = { damage: rd.shot };
+  }
+
+  /** The body only (clients mirroring the host draw it from the code). */
+  private dressHuman(e: Yaksha, code: number): void {
+    const h = unpackHuman(code);
+    if (!h || e.isHuman) return;
+    e.humanCode = code;
+    e.family = null;
+    e.setHuman(humanLook(h.faction, h.role, this.zoneId, e.id), roleWeapon(h.role), 1.02);
   }
 
   /** Remove an enemy without a death (escaped targets). */
@@ -522,7 +546,7 @@ export class EnemyManager {
 
   /** Bark in this Yaksha's voice. */
   voiceOf(e: Yaksha, key: Parameters<GameContext['bark']>[0], priority = 1): void {
-    const voice = e.kind === EnemyKind.Warden ? 'warden' : e.kind === EnemyKind.Brute ? 'brute' : 'yaksha';
+    const voice = e.humanCode ? 'man' : e.kind === EnemyKind.Warden ? 'warden' : e.kind === EnemyKind.Brute ? 'brute' : 'yaksha';
     this.ctx.bark(key, e.pos.clone().setY(e.pos.y + 2.2 * e.def.scale), voice, `y${e.id}`, priority);
   }
 
@@ -1250,7 +1274,7 @@ export class EnemyManager {
     const rows: EnemyRow[] = [];
     const q = (v: number): number => Math.round(v * 100) / 100;
     for (const e of this.enemies.values()) {
-      rows.push([e.id, e.kind, q(e.pos.x), q(e.pos.y), q(e.pos.z), q(e.yaw), q(e.hp01), e.state, (e.burning > 0 ? 1 : 0) | (e.soak > 0 ? 2 : 0) | (e.seed > 0 ? 4 : 0), e.siteId, packMask(e.mask, e.maskBroken)]);
+      rows.push([e.id, e.kind, q(e.pos.x), q(e.pos.y), q(e.pos.z), q(e.yaw), q(e.hp01), e.state, (e.burning > 0 ? 1 : 0) | (e.soak > 0 ? 2 : 0) | (e.seed > 0 ? 4 : 0), e.siteId, packMask(e.mask, e.maskBroken), e.humanCode]);
     }
     return rows;
   }
@@ -1258,7 +1282,7 @@ export class EnemyManager {
   applySnapshot(rows: EnemyRow[]): void {
     const seen = new Set<number>();
     for (const row of rows) {
-      const [id, kind, x, y, z, yaw, hp01, state, burning, siteId, maskV = -1] = row;
+      const [id, kind, x, y, z, yaw, hp01, state, burning, siteId, maskV = -1, human = 0] = row;
       const mask = unpackMask(maskV);
       seen.add(id);
       let e = this.enemies.get(id);
@@ -1275,6 +1299,7 @@ export class EnemyManager {
         this.nextId = Math.max(this.nextId, id + 1);
         if (mask.id >= 0) e.setMask(mask.id);
       }
+      if (human && !e.isHuman) this.dressHuman(e, human);
       if (mask.broken && !e.maskBroken && e.mask >= 0) {
         e.breakMask();
         this.ctx.effects.shardBurst(e.headCenter(), 22, 7, MASKS[e.mask].face);

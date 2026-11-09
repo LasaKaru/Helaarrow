@@ -14,6 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
+ *  16–19. Steam timeline, characters and rules, roadside camps of human factions.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -675,6 +676,39 @@ try {
   if (rres.surfaces.length >= 2 && r4ok && r5ok && !rerr.length) ok(`characters and rules: realistic surfaces ${rres.surfaces.join(', ')}; damage taken story/classic/immersive ${rres.story.taken}/${rres.classic.taken}/${rres.immersive.taken}, immersive hides the minimap and stops regeneration; photo mode shot in realistic and gave back ink`);
   else fail(`characters and rules: ${JSON.stringify(rres)} ${rerr.slice(0, 3).join(' | ')}`);
   await rpg.close();
+
+  // 19. Roadside camps (X1): a band of faction humans comes out near its camp, carries its code to co-op
+  // clients, and scattering it pays out and leaves the camp cold.
+  const cpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  cpg.setDefaultTimeout(180000);
+  const cerr = [];
+  cpg.on('pageerror', (e) => cerr.push(e.message));
+  await cpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await cpg.goto('http://localhost:5199/?syncload&nointro');
+  await cpg.waitForFunction(() => window.helarrow !== undefined);
+  const cres = await cpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    const spot = g.warbands.spots[0];
+    g.player.pos.set(spot.x + 25, g.world.heightAt(spot.x + 25, spot.z + 25) + 0.1, spot.z + 25);
+    step(20);
+    const members = g.warbands.members;
+    const rows = g.enemies.snapshot().filter((r) => members.some((e) => e.id === r[0]));
+    const coded = rows.filter((r) => (r[11] ?? 0) > 0).length;
+    const shards0 = g.inventory.shards;
+    for (const e of members) g.enemies.applyDamage(e.id, 99999, 0, true, new g.player.pos.constructor(0, 0, 1), g.localId);
+    step(5);
+    const blue = g.warbands.markers().filter((m) => m.kind === 'camp-blue').length;
+    return { faction: spot.faction, n: members.length, human: members.filter((e) => e.isHuman).length, coded, paid: g.inventory.shards - shards0, blue, left: g.warbands.members.length };
+  });
+  if (cres.n >= 3 && cres.human === cres.n && cres.coded === cres.n && cres.paid > 0 && cres.blue >= 1 && cres.left === 0 && !cerr.length) ok(`roadside camps: ${cres.n} ${cres.faction} came out as people, each with its code for co-op; scattering them paid ${cres.paid} ◆ and left the camp cold`);
+  else fail(`roadside camps: ${JSON.stringify(cres)} ${cerr.slice(0, 3).join(' | ')}`);
+  await cpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

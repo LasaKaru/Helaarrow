@@ -7,7 +7,7 @@
  * or 90 minutes on the save opens everything (for players who wander off
  * the story). Pure rules shared by the game and tests.
  */
-export type Feature = 'events' | 'patrols' | 'hunting' | 'taming' | 'disasters';
+export type Feature = 'events' | 'patrols' | 'hunting' | 'taming' | 'disasters' | 'outlaws';
 
 export interface FeatureDef {
   /** Story chapter index (0 = the prologue) the feature opens at. */
@@ -21,6 +21,7 @@ export const FEATURES: Record<Feature, FeatureDef> = {
   patrols: { chapter: 2, title: 'Yaksha warbands', text: 'Land around an unfreed Yaksha camp belongs to its warband, and its patrols hunt archers. Free the camp and the land is yours — prices drop and the patrols stop — but the Yakshas will march to take it back.' },
   hunting: { chapter: 2, title: 'Tracks in the grass', text: 'Fresh prints appear near villages each morning. Follow the trail with the wind in your face, crouch to stay quiet, and dress your kill for meat, hides and trophies.' },
   taming: { chapter: 3, title: 'Wild herds', text: 'Wild horses and elephants roam the open land. Crouch to approach one, hold to soothe it, then climb on and lean against its bucking. Tamed mounts come when you whistle.' },
+  outlaws: { chapter: 3, title: 'Roadside camps', text: 'Not every enemy is a Yaksha. Highwaymen, sellswords, poachers and the Red Quill camp beside the roads: archers who shoot back, shield-bearers, captains. Scatter a camp for shards; someone new moves in later.' },
   disasters: { chapter: 4, title: 'When the land turns', text: 'Wildfires, earthquakes, sandstorms and avalanches strike from time to time. Dream ink puts out fires; stay off the slopes in a quake; get clear of falling snow. Ride one out for a reward.' },
 };
 

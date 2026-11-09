@@ -24,6 +24,7 @@ describe('the first hour (G28)', () => {
   it('introduces each newly opened system once, in story order', () => {
     expect(toIntroduce(p(0), new Set())).toEqual([]);
     expect(toIntroduce(p(2), new Set(['events']))).toEqual(['patrols', 'hunting']);
-    expect(toIntroduce(p(9), parseSeenFeatures(['events', 'patrols', 'hunting', 'taming', 'disasters', 'bogus']))).toEqual([]);
+    expect(toIntroduce(p(9), parseSeenFeatures(['events', 'patrols', 'hunting', 'taming', 'disasters', 'bogus']))).toEqual(['outlaws']);
+    expect(toIntroduce(p(9), parseSeenFeatures(['events', 'patrols', 'hunting', 'taming', 'disasters', 'outlaws']))).toEqual([]);
   });
 });

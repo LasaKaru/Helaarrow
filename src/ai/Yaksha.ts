@@ -167,6 +167,8 @@ export class Yaksha {
   shotT = 0;
   /** Rival archer (F31): looses arrows instead of rocks; resists arrows; leaps away when crowded. */
   archer: { damage: number } | null = null;
+  /** Faction human (X1): packed faction and role (0 = none), sent to co-op clients so they draw the same person. */
+  humanCode = 0;
   warded = false;
   wary = false;
   evadeT = 0;
