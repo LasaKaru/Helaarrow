@@ -11,7 +11,7 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, PLAY_RADIUS, ROAD_HALF_WIDTH, ROADS, roadDistance, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
+import { CITIES, VILLAGES, PLAY_RADIUS, ROAD_HALF_WIDTH, ROADS, roadDistance, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
 import { SafeTrail, StuckWatch, spiral } from '../../shared/stuck';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
@@ -107,6 +107,8 @@ import { Captives } from './Captives';
 import { Forts } from './Forts';
 import { Trades } from './Trades';
 import { fortId } from '../../shared/forts';
+import { Props } from './Props';
+import { slopePlaces, type Place } from '../../shared/props';
 import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
 import { NOTORIETY } from '../../shared/notoriety';
@@ -467,6 +469,7 @@ export class Game implements GameContext {
   warbands!: Warbands;
   captives!: Captives;
   forts!: Forts;
+  props!: Props;
   archery!: Archery;
   shrines!: Shrines;
   champions!: Champions;
@@ -1376,6 +1379,30 @@ export class Game implements GameContext {
       bark: (e, key) => self.enemies.voiceOf(e, key, 3),
     });
     this.scene.add(this.forts.group);
+    this.props = new Props({
+      get authority() { return self.authority; },
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.colliders.blocks(x, z, self.world.heightAt(x, z) + 0.1, 0.6, 1.2),
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      areaDamage: (at, r, dmg, ink) => self.enemies.areaDamage(at, r, dmg, ink, self.localId),
+      stunNear: (at, r, s) => { for (const e of self.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(at) < r) self.enemies.stun(e.id, s); },
+      distract: (at, r) => self.enemies.distract(at, r),
+      reward: (shards) => {
+        self.inventory.addShards(shards);
+        self.hud.toast(`+${shards} ◆`);
+      },
+      herb: () => { self.inventory.add('herb', 1); },
+      effects: this.effects,
+      sound: (k) => {
+        if (k === 'bell') self.audio.bell(2, 20);
+        else if (k === 'burst') self.audio.explosion();
+        else if (k === 'smash' || k === 'roll') self.audio.slam();
+        else self.audio.telegraph(1);
+      },
+      send: (i) => self.send({ k: 'prop', i }),
+    });
+    this.scene.add(this.props.group);
     this.enemies.onYield = () => { if (self.authority) self.hud.toast(t('A fighter yields — question them before they run')); };
     this.archery = new Archery({
       playerPos: () => self.player.pos,
@@ -3145,6 +3172,9 @@ export class Game implements GameContext {
     if (mode === 'campaign' && !this.customMap) {
       this.forts.load(this.zone.id, (zp?.camps ?? []).includes(fortId(this.zone.id)), this.world.fortAt);
     } else this.forts.clear();
+    // Jars, lanterns, hives, bells, logs, crates and pots round the land (X8).
+    if (mode === 'campaign' && !this.customMap) this.loadProps();
+    else this.props.clear();
     this.territory.load(this.zone.id);
     // First campaign run in Bone Meadows starts the guided tutorial.
     const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
@@ -3488,6 +3518,9 @@ export class Game implements GameContext {
       case 'plant':
         if (this.authority) this.siege.plant(e.site);
         break;
+      case 'prop':
+        this.props.remote(e.i);
+        break;
       case 'revive':
         if (e.to === this.localId && this.player.downed) {
           this.player.revive();
@@ -3666,6 +3699,8 @@ export class Game implements GameContext {
     if (i.enemyId === null && this.authority) this.enemies.nearMiss(i.pos, this.player.pos);
     // Fire ink burns a fort's gate; a heavy shot breaks it (X4).
     if (i.enemyId === null && this.authority) this.forts.onImpact(i.pos, i.ink);
+    // Jars, lanterns, hives, bells, logs, crates and pots answer a shot (X8).
+    if (i.enemyId === null) this.props.hit(i.pos);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
       return;
@@ -3877,7 +3912,21 @@ export class Game implements GameContext {
     }
   }
 
+  /** Set the land's props round its square, villages, camps, fort and road slopes (X8). */
+  private loadProps(): void {
+    const z = this.zone.id, city = CITIES[z];
+    const places: Place[] = [{ kind: 'square', x: city.x, z: city.z, r: city.r * 0.4 }];
+    for (const v of VILLAGES[z]) places.push({ kind: 'village', x: v.x, z: v.z, r: v.r });
+    for (const c of this.warbands.spots) places.push({ kind: 'camp', x: c.x, z: c.z, r: 7 });
+    const fort = this.forts.position;
+    if (fort) places.push({ kind: 'fort', x: fort.x, z: fort.z, r: 9 });
+    const busy = (x: number, zz: number): boolean => Math.hypot(x - city.x, zz - city.z) < city.r + 10 || this.world.waterAt(x, zz) !== null;
+    places.push(...slopePlaces(ROADS[z], (x, zz) => this.world.heightAt(x, zz), busy));
+    this.props.load(this.world.city.def.style, places, z * 131 + 7, this.world.city.doors, this.world.city.y + 0.14);
+  }
+
   private onBash(pos: THREE.Vector3, fwd: THREE.Vector3): void {
+    this.props.hit(pos.clone().addScaledVector(fwd, 1.2).setY(this.world.heightAt(pos.x + fwd.x * 1.2, pos.z + fwd.z * 1.2) + 0.5));
     const hits = this.enemies.inFront(pos, fwd, 2.4, 0.3);
     for (const e of hits) {
       const p = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
@@ -6975,6 +7024,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('warbands', () => this.warbands.update(dt));
     if (this.state !== 'title') this.captives.update(dt);
     if (this.state !== 'title') this.guard.system('forts', () => this.forts.update(dt));
+    if (this.state !== 'title') this.guard.system('props', () => this.props.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
     if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));

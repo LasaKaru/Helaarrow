@@ -24,8 +24,8 @@ export interface CityInfo {
   /** Street graph for civilians: node positions (x, z) and edges (index pairs). */
   nodes: [number, number][];
   edges: [number, number][];
-  /** Doorways of enterable buildings (inside point, facing out). */
-  doors: { x: number; z: number; yaw: number; name: string }[];
+  /** Doorways of enterable buildings (inside point, facing out), with the room's width and depth. */
+  doors: { x: number; z: number; yaw: number; name: string; w?: number; d?: number }[];
   /** Benches and stalls civilians can loiter at. */
   spots: { x: number; z: number; yaw: number; kind: 'bench' | 'stall' | 'door' | 'plaza' }[];
   /** Street lamps (x, z) the lamplighter walks to at dusk. */
@@ -1258,7 +1258,7 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
     add(m.wood, -wd / 2 + 0.6, y + 1.1, dp * 0.15, 0.5, 2.2, 1.6);
     B.add(CYL, m.wood, ...withY(f(wd * 0.25, -dp / 2 + 0.8), y + 0.5), 0, 0, 0, 0.7, 1, 0.7);
     const [ix, iz] = f(0, dp / 2 - 1.2);
-    info.doors.push({ x: ix, z: iz, yaw, name });
+    info.doors.push({ x: ix, z: iz, yaw, name, w: wd, d: dp });
     const [ox, oz] = f(0, dp / 2 + 1.5);
     info.spots.push({ x: ox, z: oz, yaw, kind: 'door' });
     if (floors > 1) add(wall, 0, y + fh + (H - fh) / 2, 0, wd, H - fh, dp);

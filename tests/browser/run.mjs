@@ -14,7 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
- *  16–25. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families and heroes, trades.
+ *  16–26. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families and heroes, trades, props.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -964,6 +964,42 @@ try {
   if (tres2.sites >= 2 && tres2.working > 0 && tres2.hiding === 0 && !terr2.length) ok(`trades: ${tres2.sites} sites; ${tres2.working} ${tres2.job === 'chop' ? 'woodcutters' : 'workers'} at work, indoors when a Yaksha came near`);
   else fail(`trades: ${JSON.stringify(tres2)} ${terr2.slice(0, 3).join(' | ')}`);
   await tpg2.close();
+
+  // 26. Props (X8): Yamato's square, villages and houses set with props; an oil jar sets a Yaksha burning, a crate breaks open for shards.
+  const ppg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  ppg.setDefaultTimeout(180000);
+  const perr = [];
+  ppg.on('pageerror', (e) => perr.push(e.message));
+  await ppg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await ppg.goto('http://localhost:5199/?syncload&nointro');
+  await ppg.waitForFunction(() => window.helarrow !== undefined);
+  const pres = await ppg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 4);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const list = g.props.list;
+    const kinds = new Set(list.map((p) => p.kind));
+    const V = g.player.pos.constructor;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const ji = list.findIndex((p) => p.kind === 'jar');
+    const jar = list[ji].pos;
+    const e = g.enemies.spawn(0, jar.x + 1, jar.z + 1, -1, -1);
+    step(80);
+    const hp0 = e.hp;
+    e.pos.set(jar.x + 1, jar.y, jar.z + 1);
+    g.props.hit(new V(jar.x, jar.y + 0.5, jar.z));
+    const fire = g.props.active.length;
+    step(90);
+    const crate = list.find((p) => p.kind === 'crate');
+    const s0 = g.inventory.shards;
+    g.props.hit(new V(crate.pos.x, crate.pos.y + 0.5, crate.pos.z));
+    return { n: list.length, kinds: kinds.size, fire, burnt: hp0 - e.hp, loot: g.inventory.shards - s0, spent: g.props.list[ji].spent };
+  });
+  if (pres.n > 20 && pres.kinds >= 5 && pres.fire === 1 && pres.burnt > 10 && pres.loot > 0 && pres.spent && !perr.length) ok(`props: ${pres.n} props of ${pres.kinds} kinds; an oil jar burnt a Yaksha for ${Math.round(pres.burnt)}, a crate held ${pres.loot} shards`);
+  else fail(`props: ${JSON.stringify(pres)} ${perr.slice(0, 3).join(' | ')}`);
+  await ppg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

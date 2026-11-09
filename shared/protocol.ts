@@ -190,7 +190,9 @@ export type GameEvent =
   /** Duels (F44): 'hi' carries your rating to the host, 'race' your heat score. */
   | { k: 'duel'; s: 'hi' | 'race'; r: number }
   /** Player trading (G19), addressed to one peer: invite, accept, a new offer (o, revision r), a lock against their revision r, or cancel. */
-  | { k: 'trade'; s: 'invite' | 'accept' | 'offer' | 'lock' | 'cancel'; to: string; o?: TradeOffer; r?: number };
+  | { k: 'trade'; s: 'invite' | 'accept' | 'offer' | 'lock' | 'cancel'; to: string; o?: TradeOffer; r?: number }
+  /** Props (X8): a player set off prop i (a jar, lantern, hive, bell, logs, crate or pot). */
+  | { k: 'prop'; i: number };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -335,6 +337,10 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'plant':
       return isNum((e as Record<string, unknown>).site);
+    case 'prop': {
+      const i = (e as Record<string, unknown>).i;
+      return isNum(i) && Number.isInteger(i) && i >= 0 && i < 4096;
+    }
     case 'revive':
       return typeof (e as Record<string, unknown>).to === 'string';
     case 'kill':

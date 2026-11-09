@@ -54,6 +54,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   families.ts           enemy families per zone (eastern lands and, X5, the five newest): names, colours, head style, trait tuning
   factions.ts           human factions (X1): roles, dress per land, sellsword companies, roadside camp spots, network code
   trades.ts             land trades (X7): what each land works at, where, and each job's working pose
+  props.ts              props that answer back (X8): kinds and tuning, where each place gets which, loot, land kits, breakables inside rooms, log slopes
   forts.ts              forts and warlords (X4): a warlord per land, fort tuning, garrisons, phases, ids
   morale.ts             human morale (X3): nerve per faction, breaking into kneeling or flight, questioning, torches
   mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
@@ -423,6 +424,7 @@ src/
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
     Warbands.ts         Roadside camps of human factions (X1): bands come out near a camp, go away when nobody is near, pay out when scattered
     Trades.ts           Workers at each land's trade outside its villages (X7): one batch of figures, work poses and props
+    Props.ts            Shootable and breakable props (X8): jars, lanterns, hives, bells, logs, crates and pots; the host deals their damage, everyone sees them go ({k:'prop'} events)
     Forts.ts            One fort per land (X4): palisade and gate colliders, watchtowers, alarm and reinforcements, a three-phase warlord, taken for good
     Captives.ts         Prisoners (X3): question a kneeling fighter for its purse, the next camp and an outlaw's cloak (a timed disguise)
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
