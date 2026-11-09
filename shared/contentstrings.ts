@@ -22,7 +22,7 @@ import { CURSES } from './modifiers';
 import { CAMPS } from './outposts';
 import { VILLAGES } from './terrain';
 import { ZONES } from './zones';
-import { REGULAR_DEFS } from './regulars';
+import { REGULAR_DEFS, FRIEND_TEXT } from './regulars';
 import { FEATURES } from './onboarding';
 import { FACTIONS, MERC_COMPANIES, ROLE_DEFS, FACTION_TEXT } from './factions';
 import { FORT_TEXT, WARLORDS, fortName } from './forts';
@@ -72,7 +72,8 @@ export function contentStrings(): { missions: string[]; achievements: string[]; 
   for (const m of Object.values(MERC_COMPANIES)) add(m.name);
   for (const r of Object.values(ROLE_DEFS)) add(r.name);
   add(...FACTION_TEXT);
-  add(...FORT_TEXT, 'Forts');
+  add(...FORT_TEXT, 'Forts', 'Workers at their trades');
+  add(...FRIEND_TEXT);
   for (const [z, w] of Object.entries(WARLORDS)) if (w) add(w.name, w.title, w.lore, fortName(Number(z)));
   for (const r of Object.values(REGULAR_DEFS)) {
     add(r.title, r.gift.text);

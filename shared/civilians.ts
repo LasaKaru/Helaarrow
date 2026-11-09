@@ -9,6 +9,8 @@ import type { VoiceKind } from './barks';
  */
 
 export const CIVILIANS_PER_CITY = 20;
+/** Share of townsfolk with freckles and (grown-ups only) an old scar (X7). */
+export const CROWD_FACES = { freckles: 0.14, scar: 0.05 } as const;
 /** Townsfolk run when a Yaksha comes this close… */
 export const FLEE_RADIUS = 16;
 /** …and curl up on the ground when it is right on top of them. */
@@ -163,6 +165,12 @@ export function civilianLook(style: CityStyle, seed: number): CivilianLook {
     headgear: pick(r, w.headgear),
   };
   const voice: VoiceKind = child ? 'child' : elder ? 'elder' : female ? 'woman' : 'man';
+  // More faces in the crowd (X7): freckles on some, an old scar on a few, and a wider spread of builds.
+  // Drawn after everything else so each townsperson keeps the clothes they always had.
+  const f = r();
+  if (f < CROWD_FACES.freckles) look.face = 'freckles';
+  else if (!child && f < CROWD_FACES.freckles + CROWD_FACES.scar) look.face = 'scar';
+  if (!child) look.build = Math.min(1.25, Math.max(0.82, look.build + (r() - 0.5) * 0.2));
   return { look, voice };
 }
 

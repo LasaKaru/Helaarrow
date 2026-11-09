@@ -14,7 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
- *  16–24. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families and heroes.
+ *  16–25. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families and heroes, trades.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -936,6 +936,34 @@ try {
   if (hres.heroes >= 20 && hres.face && hres.marks > 0 && !herr.length) ok(`new heroes: ${hres.heroes} heroes in the wardrobe, a face detail drawn from it (${hres.marks} marks)${hres.npc ? ', Lan Ying waiting in the city' : ''}`);
   else fail(`new heroes: ${JSON.stringify(hres)} ${herr.slice(0, 3).join(' | ')}`);
   await hpg.close();
+
+  // 25. Trades (X7): woodcutters at work outside a Birch Kingdom village, gone indoors when a Yaksha comes near.
+  const tpg2 = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  tpg2.setDefaultTimeout(180000);
+  const terr2 = [];
+  tpg2.on('pageerror', (e) => terr2.push(e.message));
+  await tpg2.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await tpg2.goto('http://localhost:5199/?syncload&nointro');
+  await tpg2.waitForFunction(() => window.helarrow !== undefined);
+  const tres2 = await tpg2.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 16);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const s = g.trades.list[0];
+    const V = g.player.pos.constructor;
+    const cam = new V(s.x + 20, g.world.heightAt(s.x, s.z) + 3, s.z + 20);
+    g.trades.update(0, cam);
+    const working = g.trades.out;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    g.enemies.spawn(0, s.x + 4, s.z + 4, -1, -1);
+    for (let i = 0; i < 25; i++) g.trades.update(1 / 60, cam);
+    return { sites: g.trades.list.length, job: s.job, working, hiding: g.trades.out };
+  });
+  if (tres2.sites >= 2 && tres2.working > 0 && tres2.hiding === 0 && !terr2.length) ok(`trades: ${tres2.sites} sites; ${tres2.working} ${tres2.job === 'chop' ? 'woodcutters' : 'workers'} at work, indoors when a Yaksha came near`);
+  else fail(`trades: ${JSON.stringify(tres2)} ${terr2.slice(0, 3).join(' | ')}`);
+  await tpg2.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

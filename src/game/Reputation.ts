@@ -1,4 +1,4 @@
-import { REP_GAIN, REP_MAX, REP_TIERS, parseRep, repTier, type RepDeed, type RepTier } from '../../shared/reputation';
+import { REP_GAIN, REP_LANDS, REP_MAX, REP_TIERS, parseRep, repTier, type RepDeed, type RepTier } from '../../shared/reputation';
 import { ZONES } from '../../shared/zones';
 import type { ZoneId } from '../../shared/terrain';
 
@@ -17,7 +17,7 @@ const KEY = 'helarrow.reputation.v1';
  * with tier-ups announced and merchant prices following the tier.
  */
 export class Reputation {
-  private points: number[] = new Array<number>(11).fill(0);
+  private points: number[] = new Array<number>(REP_LANDS).fill(0);
 
   constructor(private readonly host: RepHost) {
     try {

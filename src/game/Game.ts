@@ -105,6 +105,7 @@ import { Bounties } from './Bounties';
 import { Warbands } from './Warbands';
 import { Captives } from './Captives';
 import { Forts } from './Forts';
+import { Trades } from './Trades';
 import { fortId } from '../../shared/forts';
 import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
@@ -440,6 +441,7 @@ export class Game implements GameContext {
   villagers!: Villagers;
   /** Farmers, children, washers and fishers filling out every village (G4). */
   villageLife!: VillageLife;
+  trades!: Trades;
   /** Onlookers at fights near towns and at archery rounds (G5). */
   spectators!: Spectators;
   /** Hundreds of festival-goers, parades and fireworks (G6). */
@@ -986,6 +988,14 @@ export class Game implements GameContext {
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
     });
     this.scene.add(this.villageLife.group);
+    this.trades = new Trades({
+      clock: () => self.time,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.waterAt(x, z) !== null || self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)),
+      threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
+      dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
+    });
+    this.scene.add(this.trades.group);
     this.spectators = new Spectators({
       groundAt: (x, z) => self.world.heightAt(x, z),
       threats: (x, z, r) => {
@@ -1033,6 +1043,12 @@ export class Game implements GameContext {
       },
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
       day: () => dayIndex(self.time),
+      has: (item) => self.inventory.count(item) > 0,
+      take: (item) => { self.inventory.remove(item, 1); },
+      befriend: () => {
+        if (self.siege.mode === 'campaign') self.reputation?.earn('gift');
+        self.audio.pickup();
+      },
     });
     this.scene.add(this.regulars.group);
     this.civilians = new Civilians({
@@ -5458,6 +5474,7 @@ export class Game implements GameContext {
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
     this.villageLife.load(this.world.villages, this.settings.crowdDensity, this.settings.quality, this.zone.id * 71 + 9);
+    this.trades.load(this.zone.id);
     this.spectators.setStyle(this.world.city.def.style);
     this.festivalCrowd.clear();
     this.militia.setStyle(this.world.city.def.style);
@@ -6994,6 +7011,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('traffic', () => this.traffic.update(dt, this.cam.camera.position));
     if (this.state !== 'title') this.guard.system('villagers', () => this.villagers.update(dt, this.cam.camera.position));
     if (this.state !== 'title') this.guard.system('villageLife', () => this.villageLife.update(dt, this.cam.camera.position));
+    if (this.state !== 'title') this.guard.system('trades', () => this.trades.update(dt, this.cam.camera.position));
     if (this.state !== 'title') {
       this.updateOnlookers(dt);
       this.guard.system('spectators', () => this.spectators.update(dt, this.cam.camera.position));

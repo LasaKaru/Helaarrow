@@ -4,7 +4,7 @@ import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { civilianLook } from '../../shared/civilians';
 import { POSE } from '../../shared/emotes';
 import { dampAngle } from '../core/math';
-import { NEW_PROGRESS, cityRegulars, fill, nextBeat, parseProgress, regularSpot, type Progress, type Regular, type SpotKind } from '../../shared/regulars';
+import { FRIEND, NEW_PROGRESS, canGift, cityRegulars, fill, nextBeat, parseProgress, regularSpot, type Progress, type Regular, type SpotKind } from '../../shared/regulars';
 import type { CityInfo } from '../world/City';
 import { t } from '../i18n';
 
@@ -21,6 +21,10 @@ export interface RegularsHost {
   reward(shards: number): void;
   dayPhase(): number | null;
   day(): number;
+  /** Friendship (X7): whether the player has a gift to give, taking it, and the land thinking better of you. */
+  has(item: string): boolean;
+  take(item: string): void;
+  befriend(): void;
 }
 
 interface Person {
@@ -189,12 +193,28 @@ export class Regulars {
     if (!near) return null;
     const reg = near.reg, def = reg.def, city = this.city?.def.name ?? '';
     if (this.talking === near) {
+      // While you talk you can give a cup of tea, one a day (X7).
+      const pg = this.prog(reg.id);
+      const gift = canGift(pg, this.host.day(), this.host.has(FRIEND.item));
+      if (pressed && gift) {
+        this.host.take(FRIEND.item);
+        pg.gifts++;
+        pg.giftDay = this.host.day();
+        this.host.befriend();
+        this.host.toast(`${def.icon} ${reg.name} · ${t('Thank you — I won’t forget this')}`);
+        if (pg.gifts >= FRIEND.max) {
+          this.host.reward(FRIEND.reward);
+          this.host.toast(`💛 ${reg.name} · ${t('A true friend')} · +${FRIEND.reward} ◆`);
+        }
+        this.save();
+        return null;
+      }
       if (pressed) {
         this.talking = null;
         this.host.dialog(null);
         return null;
       }
-      return `<b>[${key}]</b> Goodbye · walk away to leave`;
+      return gift ? `<b>[${key}]</b> Give a cup of tea · walk away to leave` : `<b>[${key}]</b> Goodbye · walk away to leave`;
     }
     const pr = this.prog(reg.id);
     const beat = nextBeat(def, pr, this.host.day());
