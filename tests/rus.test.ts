@@ -53,8 +53,8 @@ describe('The Birch Kingdom (Phase 8, Act XIV)', () => {
   it('gives ten folk ten missions: bells to dive for, a race on the lake, everyone on dry land', () => {
     setTerrainZone(ZoneId.Rus);
     const { npcs, missions } = MISSIONS[ZoneId.Rus];
-    expect(npcs.length).toBe(10);
-    expect(missions.length).toBe(10);
+    expect(npcs.length).toBe(11);
+    expect(missions.length).toBe(11);
     const ids = new Set(missions.map((m) => m.id));
     for (const n of npcs) {
       expect(ids.has(n.mission)).toBe(true);

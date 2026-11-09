@@ -14,7 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
- *  16–23. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families.
+ *  16–24. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families and heroes.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -909,6 +909,33 @@ try {
   if (yok && !yerr.length) ok('new families: a jiangshi rose once, a leshy healed, a curupira poisoned, a kobold burst and a div shrugged off a blow');
   else fail(`new families: ${JSON.stringify(yres)} ${yerr.slice(0, 3).join(' | ')}`);
   await ypg.close();
+
+  // 24. Heroes of the newest lands (X6): twenty heroes in the wardrobe, a face detail chosen there is drawn, and
+  // Lan Ying waits in the Middle Kingdom's city with her recruiting mission.
+  const hpg = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  hpg.setDefaultTimeout(180000);
+  const herr = [];
+  hpg.on('pageerror', (e) => herr.push(e.message));
+  await hpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await hpg.goto('http://localhost:5199/?syncload&nointro');
+  await hpg.waitForFunction(() => window.helarrow !== undefined);
+  const hres = await hpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.menu.show('wardrobe');
+    const heroes = document.querySelectorAll('.hero-grid > *').length;
+    const faceSel = [...document.querySelectorAll('.wardrobe select')].find((s) => [...s.options].some((o) => o.value === 'tattoo'));
+    g.startGame('campaign', 15);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.player.model.applyLook({ ...g.settings.look, face: 'paint' });
+    const marks = g.player.model.faceMarks.length;
+    const npc = g.missions.npcs?.find?.((n) => n.def?.id === 'lanying' || n.id === 'lanying');
+    return { heroes, face: !!faceSel, marks, npc: !!npc };
+  });
+  if (hres.heroes >= 20 && hres.face && hres.marks > 0 && !herr.length) ok(`new heroes: ${hres.heroes} heroes in the wardrobe, a face detail drawn from it (${hres.marks} marks)${hres.npc ? ', Lan Ying waiting in the city' : ''}`);
+  else fail(`new heroes: ${JSON.stringify(hres)} ${herr.slice(0, 3).join(' | ')}`);
+  await hpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

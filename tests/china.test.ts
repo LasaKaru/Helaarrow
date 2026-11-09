@@ -61,8 +61,8 @@ describe('The Middle Kingdom (Phase 8, Act XIII)', () => {
   it('gives ten folk ten missions, every giver standing on dry land', () => {
     setTerrainZone(ZoneId.China);
     const { npcs, missions } = MISSIONS[ZoneId.China];
-    expect(npcs.length).toBe(10);
-    expect(missions.length).toBe(10);
+    expect(npcs.length).toBe(11);
+    expect(missions.length).toBe(11);
     const ids = new Set(missions.map((m) => m.id));
     for (const n of npcs) {
       expect(ids.has(n.mission)).toBe(true);

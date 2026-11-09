@@ -22,6 +22,12 @@ export const ALLIES: Record<string, { zone: ZoneId; mission: string; name: strin
   chenda: { zone: ZoneId.Angkor, mission: 'k-hornbill', name: 'Chenda' },
   aigerim: { zone: ZoneId.SilkRoad, mission: 's-eagle', name: 'Aigerim' },
   karma: { zone: ZoneId.Himalaya, mission: 'h2-migoi', name: 'Karma' },
+  // Phase 10 (X6).
+  lanying: { zone: ZoneId.China, mission: 'cn-ally', name: 'Lan Ying' },
+  vasilisa: { zone: ZoneId.Rus, mission: 'ru-ally', name: 'Vasilisa' },
+  jaci: { zone: ZoneId.Amazon, mission: 'am-ally', name: 'Jaci' },
+  ulrich: { zone: ZoneId.Rhine, mission: 'rh-ally', name: 'Ulrich' },
+  kaya: { zone: ZoneId.Anatolia, mission: 'an-ally', name: 'Kaya' },
 };
 
 export interface AllyHost {

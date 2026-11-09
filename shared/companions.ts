@@ -58,6 +58,11 @@ export const ABILITIES: Record<string, CompanionAbility> = {
   chenda: { name: 'Temple Dance', kind: 'burst', text: 'A whirl of arrows that strikes all round her target' },
   aigerim: { name: 'Golden Eagle', kind: 'burst', text: 'Her eagle stoops on the target and everything beside it' },
   karma: { name: 'Mantra of Healing', kind: 'heal', text: 'Restores a third of your health' },
+  lanying: { name: 'Repeating Bolts', kind: 'volley', text: 'Five bolts in a single breath' },
+  vasilisa: { name: 'Wolf Snare', kind: 'snare', text: 'Roots every Yaksha near her target' },
+  jaci: { name: 'Curare Dart', kind: 'crit', text: 'One poisoned dart for triple damage' },
+  ulrich: { name: 'Woodsman’s Flask', kind: 'heal', text: 'Restores a quarter of your health' },
+  kaya: { name: 'Parthian Volley', kind: 'burst', text: 'Arrows rain round her target as she wheels away' },
 };
 
 /** Clean a stored bond record. */

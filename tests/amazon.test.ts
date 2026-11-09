@@ -49,8 +49,8 @@ describe('The Green Sea (Phase 8, Act XV)', () => {
   it('gives ten folk ten missions: a canoe race on the river, everyone on dry land', () => {
     setTerrainZone(ZoneId.Amazon);
     const { npcs, missions } = MISSIONS[ZoneId.Amazon];
-    expect(npcs.length).toBe(10);
-    expect(missions.length).toBe(10);
+    expect(npcs.length).toBe(11);
+    expect(missions.length).toBe(11);
     const ids = new Set(missions.map((m) => m.id));
     for (const n of npcs) {
       expect(ids.has(n.mission)).toBe(true);

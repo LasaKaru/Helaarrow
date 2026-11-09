@@ -5,7 +5,7 @@
  * are or send you somewhere that matters to them; finishing the last chapter
  * makes their ability come round faster and pays a keepsake.
  */
-import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, ZoneId } from './terrain';
 
 export type SideGoal =
   | { kind: 'banish'; count: number }
@@ -111,6 +111,47 @@ export const SIDE_STORIES: readonly SideStory[] = [
       { title: 'A Quiet Mind', intro: ['A quiet mind draws a steady bow. A loud one draws Yakshas.', 'Let us practise. Perfect draws only.'], objective: 'Loose perfect shots with Karma beside you', goal: { kind: 'count', stat: 'perfect', count: 12 }, outro: 'Steady. The lamps would not have flickered once.' },
       { title: 'The Singing Crystal', intro: ['High on the mountain there is a crystal that sings the sutras by itself.', 'Climb with me. It is good for the breath.'], objective: 'Climb to the singing crystal with Karma', goal: at(ZoneId.Himalaya, HIMAL.crystal, 'the singing crystal', 26), outro: 'Hear it? Om… it never stops. Neither should we.' },
       { title: 'Against the Sun', intro: ['The Migoi walked around the chorten against the sun, and the prayers unravelled.', 'Help me set them turning the right way again.'], objective: 'Defeat the Migoi with Karma', goal: { kind: 'warden', zone: ZoneId.Himalaya }, outro: 'The wheels turn sunwise. My lamp will burn for you, archer, wherever you go.' },
+    ],
+  },
+  // Phase 10 (X6): the companions of the five newest lands.
+  {
+    ally: 'lanying', title: 'The Bell and the Bolt', reward: { shards: 600, item: 'charm-sun' },
+    chapters: [
+      { title: 'Grandfather’s Crossbow', intro: ['My grandfather built this crossbow from the timbers of a temple bell.', 'He said it would only shoot straight for someone who never wastes a bolt. Let us find out if I am that someone.'], objective: 'Land perfect draws with Lan Ying at your side', goal: { kind: 'count', stat: 'perfect', count: 20 }, outro: 'Twenty, and not one wasted. He would have grumbled anyway. That was his way of being proud.' },
+      { title: 'The Fading Peaks', intro: ['The painters say the karsts are the oldest picture in the world.', 'I want to stand where they stood and see them with my own eyes before anything else fades.'], objective: 'Stand among the karsts of the Li River', goal: at(ZoneId.China, [CHINA.karsts[0][0] + 30, CHINA.karsts[0][1] + 30], 'the Li River karsts', 30), outro: 'They are still there. A little greyer, perhaps. We will put the colour back.' },
+      { title: 'The Watch Is Never Over', intro: ['A watch officer does not go home until the dawn bell.', 'The Middle Kingdom’s Warden is still out there. Until it falls, my watch is not over.'], objective: 'Defeat the Warden of the Middle Kingdom with Lan Ying beside you', goal: { kind: 'warden', zone: ZoneId.China }, outro: 'Dawn bell. My watch is over — and I would like to start another, beside you.' },
+    ],
+  },
+  {
+    ally: 'vasilisa', title: 'What the Doll Said', reward: { shards: 600, item: 'charm-feather' },
+    chapters: [
+      { title: 'Wolves at the Edge', intro: ['The doll says there are more wolves this winter than last, and that they are not really wolves.', 'Help me thin them before they reach the villages.'], objective: 'Banish Yakshas beside Vasilisa', goal: { kind: 'banish', count: 40 }, outro: 'Forty. The doll says that is enough for now. She also says thank you, which she rarely does.' },
+      { title: 'The Island Church', intro: ['My mother was married in the wooden church on the island, under the twenty-two domes.', 'I would like to see it again, with someone who will keep watch while I look.'], objective: 'Visit the wooden church on the island', goal: at(ZoneId.Rus, [RUS.kizhi[0], RUS.kizhi[1]], 'the island church', 22), outro: 'Not one nail in it, you know. Just wood and patience. Like a good bow.' },
+      { title: 'Koschei’s Needle', intro: ['Every story my grandmother told ended with the Deathless one.', 'The doll says that if we beat the Birch Kingdom’s Warden, the story finally ends properly.'], objective: 'Defeat the Warden of the Birch Kingdom with Vasilisa beside you', goal: { kind: 'warden', zone: ZoneId.Rus }, outro: 'The end. A proper one. Now the doll wants a new story — and she says it should be about you.' },
+    ],
+  },
+  {
+    ally: 'jaci', title: 'The Black Water', reward: { shards: 600, item: 'charm-lotus' },
+    chapters: [
+      { title: 'Moth Wings', intro: ['In the village we learn on moths: a dart through the wing, never the body.', 'Show me you can be that careful with an arrow.'], objective: 'Land headshots with Jaci at your side', goal: { kind: 'count', stat: 'headshot', count: 15 }, outro: 'Careful as a moth-hunter. My grandmother would let you into the longhouse for that.' },
+      { title: 'Where the Rivers Meet', intro: ['The black river and the brown river run side by side for miles and never mix.', 'I want to show you the place. It is where I go to think.'], objective: 'Reach the Meeting of the Waters', goal: at(ZoneId.Amazon, [AMAZON.meeting[0], AMAZON.meeting[1]], 'the Meeting of the Waters', 26), outro: 'Two waters, one river. Like us, I think — different, going the same way.' },
+      { title: 'The Great Serpent', intro: ['Boiúna sleeps in the deep water and wakes when the forest is sick.', 'The Green Sea’s Warden keeps her angry. Let us take its anger away.'], objective: 'Defeat the Warden of the Green Sea with Jaci beside you', goal: { kind: 'warden', zone: ZoneId.Amazon }, outro: 'The river is quiet. I will come with you wherever you go next — but I will always come back here.' },
+    ],
+  },
+  {
+    ally: 'ulrich', title: 'The Champion of Triberg', reward: { shards: 600, item: 'charm-elephant' },
+    chapters: [
+      { title: 'Five Years Running', intro: ['They asked me to stop entering the shooting match. Very politely.', 'So let us have a match of our own: a reaction for every ring I ever won.'], objective: 'Set off ink reactions with Ulrich at your side', goal: { kind: 'count', stat: 'reaction', count: 20 }, outro: 'You win. I think. I lost count somewhere around the cake.' },
+      { title: 'The Cuckoo Clock', intro: ['My uncle carved the great cuckoo clock in Triberg, every last leaf.', 'Walk me there? I promised him I would check it still keeps time.'], objective: 'Visit Triberg’s great cuckoo clock', goal: at(ZoneId.Rhine, [RHINE.witch[0] + 40, RHINE.witch[1] + 60], 'the Black Forest', 34), outro: 'Still keeping time, and still a minute fast. He would be furious. I will not tell him.' },
+      { title: 'The Siren’s Song', intro: ['The boatmen will not sing on the Rhine any more. Something is singing for them.', 'Let us go and make it stop, so they can start again.'], objective: 'Defeat the Warden of the Rhineland with Ulrich beside you', goal: { kind: 'warden', zone: ZoneId.Rhine }, outro: 'Listen — someone is singing on the water. Badly. That is how you know it is a boatman.' },
+    ],
+  },
+  {
+    ally: 'kaya', title: 'Never Look Back', reward: { shards: 600, item: 'charm-sun' },
+    chapters: [
+      { title: 'Three Before the First', intro: ['My mother could loose three arrows before the first one landed. I can do two and a half.', 'Help me practise — every Yaksha is a target.'], objective: 'Banish Yakshas beside Kaya', goal: { kind: 'banish', count: 40 }, outro: 'Three. I did three. Did you see? Do not tell me if you did not see.' },
+      { title: 'The White Terraces', intro: ['The white terraces of Pamukkale look like snow in summer.', 'I have ridden past them a hundred times and never once stopped. Stop with me.'], objective: 'Stand on the white terraces of Pamukkale', goal: at(ZoneId.Anatolia, [ANATOLIA.pamukkale[0], ANATOLIA.pamukkale[1]], 'the terraces of Pamukkale', 28), outro: 'Warm water, white stone, and no horse to hold. I could get used to stopping.' },
+      { title: 'The One Eye', intro: ['Tepegöz has one eye, and it is always hungry.', 'Anatolia’s Warden must fall before it eats another morning.'], objective: 'Defeat the Warden of Anatolia with Kaya beside you', goal: { kind: 'warden', zone: ZoneId.Anatolia }, outro: 'The sun came up pink, then gold. Where next? I will race you.' },
     ],
   },
 ];

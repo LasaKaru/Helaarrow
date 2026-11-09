@@ -54,8 +54,8 @@ describe('The Rhineland (Phase 8, Act XVI)', () => {
   it('gives ten folk ten missions: a race past the Lorelei, everyone on dry land', () => {
     setTerrainZone(ZoneId.Rhine);
     const { npcs, missions } = MISSIONS[ZoneId.Rhine];
-    expect(npcs.length).toBe(10);
-    expect(missions.length).toBe(10);
+    expect(npcs.length).toBe(11);
+    expect(missions.length).toBe(11);
     const ids = new Set(missions.map((m) => m.id));
     for (const n of npcs) {
       expect(ids.has(n.mission)).toBe(true);

@@ -56,10 +56,13 @@ export const HAIR_STYLES = ['bob', 'ponytail', 'long', 'twin', 'short', 'bun'] a
 export const OUTFITS = ['skirt', 'pants', 'robe'] as const;
 export const CAPE_STYLES = ['long', 'short', 'scarf', 'none'] as const;
 export const HEADGEAR = ['none', 'circlet', 'hood', 'mask', 'hat'] as const;
+/** Face details (X6): a scar, war paint, a tattoo or freckles. */
+export const FACE_MARKS = ['none', 'scar', 'paint', 'tattoo', 'freckles'] as const;
 export type HairStyle = (typeof HAIR_STYLES)[number];
 export type Outfit = (typeof OUTFITS)[number];
 export type CapeStyle = (typeof CAPE_STYLES)[number];
 export type Headgear = (typeof HEADGEAR)[number];
+export type FaceMark = (typeof FACE_MARKS)[number];
 
 export interface PlayerLook {
   hair: string;
@@ -77,6 +80,9 @@ export interface PlayerLook {
   outfit: Outfit;
   capeStyle: CapeStyle;
   headgear: Headgear;
+  /** Face detail and its colour (X6); absent = none. */
+  face?: FaceMark;
+  faceColor?: string;
   /** Companion pet (README §15.4); absent = none. */
   pet?: PetId;
   /** The pet's outfit; absent = none. */
@@ -271,6 +277,8 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     outfit: oneOf(src.outfit, OUTFITS, 'skirt'),
     capeStyle: oneOf(src.capeStyle, CAPE_STYLES, 'long'),
     headgear: oneOf(src.headgear, HEADGEAR, 'none'),
+    ...(src.face !== 'none' && (FACE_MARKS as readonly unknown[]).includes(src.face) ? { face: src.face as FaceMark } : {}),
+    ...(typeof src.faceColor === 'string' && HEX.test(src.faceColor) ? { faceColor: src.faceColor } : {}),
     ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
     ...(isPetOutfit(src.petOutfit) && src.petOutfit !== 'none' ? { petOutfit: src.petOutfit } : {}),
   };

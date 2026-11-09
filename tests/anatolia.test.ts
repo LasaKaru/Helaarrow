@@ -51,8 +51,8 @@ describe('Anatolia (Phase 8, Act XVII)', () => {
   it('gives ten folk ten missions: a race round Akdamar, everyone on dry land', () => {
     setTerrainZone(ZoneId.Anatolia);
     const { npcs, missions } = MISSIONS[ZoneId.Anatolia];
-    expect(npcs.length).toBe(10);
-    expect(missions.length).toBe(10);
+    expect(npcs.length).toBe(11);
+    expect(missions.length).toBe(11);
     const ids = new Set(missions.map((m) => m.id));
     for (const n of npcs) {
       expect(ids.has(n.mission)).toBe(true);

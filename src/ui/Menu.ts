@@ -19,7 +19,7 @@ import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { REGIONS, detectRegion, regionName } from '../../shared/regions';
 import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
 import { RULESETS, RULE_HINTS, RULE_NAMES, isRuleset } from '../../shared/ruleset';
-import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
+import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
 import { MODE_NAMES, type GameMode } from '../game/Siege';
@@ -609,14 +609,21 @@ export class Menu {
       inputs.set(key, inp);
       return h('label', { class: 'swatch' }, inp, h('span', { text: label }));
     });
-    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear', options: readonly T[], names: Record<string, string>): HTMLElement => {
-      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: look[key] === o }))) as HTMLSelectElement;
+    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear' | 'face', options: readonly T[], names: Record<string, string>): HTMLElement => {
+      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: (look[key] ?? 'none') === o }))) as HTMLSelectElement;
       sel.addEventListener('change', () => {
         (look as unknown as Record<string, string>)[key] = sel.value;
         changed();
       });
       return h('label', { class: 'row' }, h('span', { text: label }), sel);
     };
+    // The face detail's colour (X6).
+    const faceInp = h('input', { type: 'color', value: look.faceColor ?? '#c8281e' }) as HTMLInputElement;
+    faceInp.addEventListener('input', () => {
+      look.faceColor = faceInp.value;
+      changed();
+    });
+    const faceColour = h('label', { class: 'row' }, h('span', { text: 'Face colour' }), faceInp);
     const slider = (label: string, key: 'height' | 'build', min: number, max: number): HTMLElement => {
       const inp = h('input', { type: 'range', min, max, step: 0.01, value: String(look[key]) }) as HTMLInputElement;
       inp.addEventListener('input', () => {
@@ -707,6 +714,8 @@ export class Menu {
       select('Outfit', 'outfit', OUTFITS, { skirt: 'Pleated skirt', pants: 'Trousers & tabard', robe: 'Pilgrim robe' }),
       select('Cape', 'capeStyle', CAPE_STYLES, { long: 'Long cape', short: 'Short cape', scarf: 'Trailing scarf', none: 'None' }),
       select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat' }),
+      select('Face', 'face', FACE_MARKS, { none: 'None', scar: 'Scar', paint: 'War paint', tattoo: 'Tattoo', freckles: 'Freckles' }),
+      faceColour,
       slider('Height', 'height', 0.9, 1.1),
       slider('Build', 'build', 0.85, 1.2),
       h('h3', { text: 'Companion' }),

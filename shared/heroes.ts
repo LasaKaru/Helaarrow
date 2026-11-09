@@ -139,6 +139,42 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 1.02, build: 1.08, skin: '#b9784f', hair: '#1b1b1b', cape: '#e8902a', top: '#7a1a1a', skirt: '#7a1a1a', legs: '#b9784f', bow: '#3a2a1a', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', headgear: 'none' },
     perks: { maxHealth: 1.12, inkRegen: 1.14 },
   },
+  // Phase 10 (X6): a hero from each of the five newest lands.
+  {
+    id: 'lanying', name: 'Lan Ying', title: 'Crossbow of the River Watch',
+    bio: 'Lan Ying kept the night watch over the river towns with the repeating crossbow her grandfather built from a temple bell’s timbers. When the karsts began to fade she took it down from the wall and went to find out why.',
+    perkText: '+12% damage, draws 8% slower.',
+    look: { ...base, height: 0.98, build: 0.96, skin: '#f1d0b0', hair: '#1b1b1b', cape: '#b8281e', top: '#2a3a5a', skirt: '#1e2a3a', legs: '#2a2a2a', bow: '#3a2a1a', hairStyle: 'bun', outfit: 'robe', capeStyle: 'short', headgear: 'hat' },
+    perks: { damage: 1.12, drawSpeed: 0.92 },
+  },
+  {
+    id: 'vasilisa', name: 'Vasilisa', title: 'Huntress of the Birch Woods',
+    bio: 'Vasilisa grew up on the edge of the birch woods with a doll in her apron that tells her which path is safe. She hunts wolves for the villages and has been to Baba Yaga’s fence and back. Twice.',
+    perkText: 'Sentries notice you 20% slower, +5% move speed.',
+    look: { ...base, height: 1.0, build: 0.95, skin: '#f3d0b8', hair: '#c8903a', cape: '#8a1a1a', top: '#f2eee4', skirt: '#8a1a1a', legs: '#3a2a1e', bow: '#5a3a22', hairStyle: 'long', outfit: 'skirt', capeStyle: 'long', headgear: 'hood' },
+    perks: { stealth: 0.8, moveSpeed: 1.05 },
+  },
+  {
+    id: 'jaci', name: 'Jaci', title: 'Blowgun Hunter of the Rio Negro',
+    bio: 'Jaci can hold her breath under the black water longer than anyone in the village, and she can put a dart through a moth’s wing at thirty paces. She took up the bow because the Yakshas are bigger than moths.',
+    perkText: '+10% ink regeneration, sentries notice you 15% slower.',
+    look: { ...base, height: 0.96, build: 0.92, skin: '#a96f45', hair: '#111111', cape: '#2a6a3a', top: '#c83a1e', skirt: '#2a6a3a', legs: '#a96f45', bow: '#3a2a1a', hairStyle: 'long', outfit: 'skirt', capeStyle: 'scarf', headgear: 'circlet' },
+    perks: { inkRegen: 1.1, stealth: 0.85 },
+  },
+  {
+    id: 'ulrich', name: 'Ulrich', title: 'Crossbowman of the Black Forest',
+    bio: 'Ulrich is a woodcutter’s son who won the shooting match at Triberg four years running and was asked, politely, to stop entering. He carries a crossbow, a hand-axe and a slice of Black Forest cake wrapped in a cloth.',
+    perkText: '+10% max health, +8% damage.',
+    look: { ...base, height: 1.06, build: 1.12, skin: '#f1c9a5', hair: '#6b4a2a', cape: '#2a4a2a', top: '#c8281e', skirt: '#3a2a1e', legs: '#2a2a2a', bow: '#4a3222', hairStyle: 'short', outfit: 'pants', capeStyle: 'short', headgear: 'hat' },
+    perks: { maxHealth: 1.1, damage: 1.08 },
+  },
+  {
+    id: 'kaya', name: 'Kaya', title: 'Horse Archer of the Steppe',
+    bio: 'Kaya learned to ride before she could walk and to shoot before she could read. She can loose three arrows before the first one lands, and she has never once looked back — except to shoot.',
+    perkText: '+8% move speed, +6% draw speed.',
+    look: { ...base, height: 1.0, build: 1.0, skin: '#e0ac86', hair: '#1b1b1b', cape: '#2a4a8a', top: '#e8d8b0', skirt: '#2a4a8a', legs: '#4a3a2a', bow: '#8a5a2a', hairStyle: 'twin', outfit: 'pants', capeStyle: 'short', headgear: 'hat' },
+    perks: { moveSpeed: 1.08, drawSpeed: 1.06 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {
