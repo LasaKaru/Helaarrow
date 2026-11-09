@@ -51,7 +51,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
   protocol.ts           Wire messages, validators, sanitisers, room meta
   masks.ts              Sanni-mask Yaksha variants and traits
-  families.ts           eastern enemy families per zone: names, colours, head style, trait tuning
+  families.ts           enemy families per zone (eastern lands and, X5, the five newest): names, colours, head style, trait tuning
   factions.ts           human factions (X1): roles, dress per land, sellsword companies, roadside camp spots, network code
   forts.ts              forts and warlords (X4): a warlord per land, fort tuning, garrisons, phases, ids
   morale.ts             human morale (X3): nerve per faction, breaking into kneeling or flight, questioning, torches

@@ -14,7 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
- *  16–22. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts.
+ *  16–23. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -860,6 +860,55 @@ try {
   if (ores.members >= 7 && ores.lord && ores.shut && ores.opened && ores.called === 3 && ores.raging && ores.taken && ores.paid >= 500 && ores.marker === 'camp-blue' && ores.travel === 1 && ores.camps && !oerr.length) ok(`forts: ${ores.members} defenders and a warlord came out; fire ink burnt the gate open; the warlord called ${ores.called} guards, then raged; the fort was taken for ${ores.paid} ◆ and became a place to travel to`);
   else fail(`forts: ${JSON.stringify(ores)} ${oerr.slice(0, 3).join(' | ')}`);
   await opg.close();
+
+  // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
+  // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
+  const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  ypg.setDefaultTimeout(180000);
+  const yerr = [];
+  ypg.on('pageerror', (e) => yerr.push(e.message));
+  await ypg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await ypg.goto('http://localhost:5199/?syncload&nointro');
+  await ypg.waitForFunction(() => window.helarrow !== undefined);
+  const yres = {};
+  for (const zone of [15, 16, 17, 18, 19]) {
+    yres[zone] = await ypg.evaluate((zone) => {
+      const g = window.helarrow;
+      g.renderer.setAnimationLoop(null);
+      const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+      g.startGame('campaign', zone);
+      for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+      const V = g.player.pos.constructor;
+      const p = g.player.pos;
+      const e = g.enemies.spawn(0, p.x, p.z + 9, -1, -1);
+      g.enemies.makeSentry(e);
+      step(70);
+      const fam = e.family?.id;
+      if (zone === 15) {
+        g.enemies.applyDamage(e.id, 99999, 0, false, new V(0, 0, 1), g.localId);
+        const rose = e.alive && e.risen;
+        g.enemies.applyDamage(e.id, 99999, 0, false, new V(0, 0, 1), g.localId);
+        return { fam, ok: rose && !e.alive };
+      }
+      if (zone === 16) { e.hp = e.maxHp * 0.5; e.hurtAt = -99; const h0 = e.hp; step(60); return { fam, ok: e.hp > h0 }; }
+      if (zone === 17) {
+        g.player.iFrames = 0;
+        const h0 = g.player.health;
+        let lo = h0;
+        g.enemies.poison.push({ id: g.localId, left: 3, t: 1, from: e.pos.clone() });
+        for (let i = 0; i < 240; i++) { g.player.iFrames = 0; step(1); lo = Math.min(lo, g.player.health); }
+        return { fam, ok: h0 - lo > 0 };
+      }
+      if (zone === 18) { g.enemies.applyDamage(e.id, 99999, 0, true, new V(0, 0, 1), g.localId); step(2); return { fam, ok: (g.enemies.hazards.list?.length ?? 0) > 0 }; }
+      e.setState(1);
+      g.enemies.applyDamage(e.id, 40, 0, true, new V(0, 0, 1), g.localId);
+      return { fam, ok: e.state !== 6 && e.maxHp > 100 };
+    }, zone);
+  }
+  const yok = Object.values(yres).every((r) => r.ok) && ['jiangshi', 'leshy', 'curupira', 'kobold', 'div'].every((f, i) => yres[15 + i].fam === f);
+  if (yok && !yerr.length) ok('new families: a jiangshi rose once, a leshy healed, a curupira poisoned, a kobold burst and a div shrugged off a blow');
+  else fail(`new families: ${JSON.stringify(yres)} ${yerr.slice(0, 3).join(' | ')}`);
+  await ypg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

@@ -87,6 +87,8 @@ export class EnemyManager {
   private readonly potMat = toon(0x8a4a2a);
   private readonly fires: Fire[] = [];
   private hornAt = -99;
+  /** Poison ticking on players from curupira bites (X5). */
+  private readonly poison: { id: string; left: number; t: number; from: THREE.Vector3 }[] = [];
   private readonly fireGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
   private readonly fireMat = new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
   readonly zones: FlowerZone[] = [];
@@ -173,6 +175,11 @@ export class EnemyManager {
     e.setState(AIState.Spawn);
     this.enemies.set(e.id, e);
     if (kind === EnemyKind.Warden && this.ctx.isAuthority) this.makeBoss(e);
+    // Divs are giants: more of them to cut through (X5).
+    if (e.family?.trait === 'colossal' && kind !== EnemyKind.Warden) {
+      e.maxHp *= FT.colossal;
+      e.hp = e.maxHp;
+    }
     else if (mask !== undefined) e.setMask(mask);
     // Eastern families (F26) are their own demons: no Sanni masks unless a curse or a champion says so.
     else if (this.ctx.isAuthority && (EnemyManager.curse.allMasked || (!e.family && Math.random() < this.maskChance + EnemyManager.asc.mask))) e.setMask(Math.floor(Math.random() * MASKS.length));
@@ -496,6 +503,7 @@ export class EnemyManager {
       }
     }
     e.hp -= dmg;
+    e.hurtAt = this.ctx.time;
     // Badly hurt, a person's nerve goes (X3); hit while kneeling, it gets up and runs.
     if (e.humanCode && e.hp > 0) {
       if (e.state === AIState.Yield) {
@@ -538,6 +546,17 @@ export class EnemyManager {
       if (e.kind !== EnemyKind.Warden) e.setState(AIState.Stagger);
     }
     if (ink === 9) e.impulse.addScaledVector(dir, 7 / e.def.scale);
+    // A jiangshi gets up once more unless the head or fire finishes it (X5).
+    if (e.hp <= 0 && e.family?.trait === 'undying' && !e.risen && !head && ink !== 1 && e.burning <= 0) {
+      e.risen = true;
+      e.hp = e.maxHp * FT.undyingHp;
+      this.releaseToken(e);
+      e.setState(AIState.Stagger);
+      e.stun = FT.undyingStill;
+      this.ctx.effects.ring(e.pos, 1.6 * e.def.scale, 0xf2d64a, 0.5);
+      this.ctx.effects.bubbleBurst(e.pos.clone().setY(e.pos.y + e.def.scale), 10, 0.5 * e.def.scale);
+      return;
+    }
     if (e.hp <= 0) {
       // How it dies (P2): a headshot snaps the head back, an overkill or blast launches it.
       e.deathKind = deathStyle({ head, power: ink === 9 || -e.hp > e.maxHp ? 0.9 : 0.3, seed: (e.id * 0.618034) % 1, pinned: e.pinned });
@@ -549,7 +568,9 @@ export class EnemyManager {
       this.kill(e, by);
       return;
     }
-    if (heavy && e.kind !== EnemyKind.Warden && e.state !== AIState.Strike && e.state !== AIState.Stagger) {
+    // A div only staggers under a truly heavy blow (X5).
+    const shrugs = e.family?.trait === 'colossal' && ink !== 9 && dmg < 100;
+    if (heavy && !shrugs && e.kind !== EnemyKind.Warden && e.state !== AIState.Strike && e.state !== AIState.Stagger) {
       this.releaseToken(e);
       e.setState(AIState.Stagger);
     }
@@ -636,9 +657,10 @@ export class EnemyManager {
     // Kills that skip a blow (takedowns, reactions, hazards) still vary how the body goes down (P2).
     e.deathKind ??= deathStyle({ head: false, power: 0.3, seed: (e.id * 0.618034) % 1, pinned: e.pinned });
     if (Math.random() < 0.3) this.voiceOf(e, 'death', 1);
-    if ((e.maskDef?.trait === 'deathburst' || (EnemyManager.curse.volatile && e.kind !== EnemyKind.Warden)) && this.ctx.isAuthority) {
-      this.hazards.add('bwave', e.pos, 10, true);
-      this.ctx.send({ k: 'fx', f: 'bwave', p: [e.pos.x, e.pos.y, e.pos.z], c: 10 });
+    if ((e.maskDef?.trait === 'deathburst' || e.family?.trait === 'blastpowder' || (EnemyManager.curse.volatile && e.kind !== EnemyKind.Warden)) && this.ctx.isAuthority) {
+      const r = e.family?.trait === 'blastpowder' ? FT.blast : 10;
+      this.hazards.add('bwave', e.pos, r, true);
+      this.ctx.send({ k: 'fx', f: 'bwave', p: [e.pos.x, e.pos.y, e.pos.z], c: r });
     }
     e.hp = 0;
     this.releaseToken(e);
@@ -725,6 +747,16 @@ export class EnemyManager {
       }
     }
     Yaksha.night = this.ctx.palette.night;
+    // Curupira poison ticks (X5).
+    for (let i = this.poison.length - 1; i >= 0; i--) {
+      const p = this.poison[i];
+      p.t -= dt;
+      if (p.t > 0) continue;
+      p.t = FT.venomEvery;
+      p.left--;
+      if (this.ctx.isAuthority) this.ctx.damagePlayer(p.id, FT.venom, p.from);
+      if (p.left <= 0) this.poison.splice(i, 1);
+    }
     this.updateRocks(dt);
     this.updateFires(dt);
   }
@@ -961,6 +993,11 @@ export class EnemyManager {
     e.soak = Math.max(0, e.soak - dt);
     e.seed = Math.max(0, e.seed - dt);
     e.reactCool = Math.max(0, e.reactCool - dt);
+    // Leshy: the forest closes a wound left alone (X5).
+    if (e.family?.trait === 'regrow' && e.alive && e.hp < e.maxHp && this.ctx.time - e.hurtAt > FT.regrowAfter) {
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * FT.regrow * dt);
+      if (Math.random() < dt * 2) this.ctx.effects.ring(e.pos, 1.2 * e.def.scale, 0x5a8a3a, 0.3);
+    }
     if (EnemyManager.curse.regen > 0 && e.alive) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * EnemyManager.curse.regen * dt);
     if (e.burning > 0) {
       e.burning -= dt * EnemyManager.weather.burnDecay * (e.family?.trait === 'frostborn' ? FT.frostBurn : 1);
@@ -1399,6 +1436,8 @@ export class EnemyManager {
       }
       if (!landed) continue;
       this.ctx.damagePlayer(t.id, dmg, e.pos);
+      // A curupira's bite poisons (X5).
+      if (e.family?.trait === 'venom') this.poison.push({ id: t.id, left: FT.venomTicks, t: FT.venomEvery, from: e.pos.clone() });
       // Ghuls feed on the blows they land (F26).
       if (e.family?.trait === 'hunger' && e.alive) {
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * FT.hunger);

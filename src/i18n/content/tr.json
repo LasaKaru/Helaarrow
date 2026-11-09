@@ -2909,5 +2909,15 @@
 "Kılıç Bey": "Kılıç Bey",
 "Raider of the Steppe": "Bozkır Akıncısı",
 "A horse lord who rides down from the plateau each spring and takes whatever the floods have left. He can loose an arrow backwards at a gallop.": "Her bahar yaylalardan inip sellerin bıraktığını alan bir at beyi. Dörtnala giderken geriye ok atabilir.",
-"Kılıç Bey’s Stockade": "Kılıç Bey Şarampolü"
+"Kılıç Bey’s Stockade": "Kılıç Bey Şarampolü",
+"Jiangshi (Jiangshi, Elder Jiangshi, Talisman Jiangshi)": "Jiangshi (Jiangshi, Yaşlı Jiangshi, Tılsımlı Jiangshi)",
+"Stiff, hopping corpses in the robes and caps of old officials, a paper talisman flapping on the brow. Knock one down and it springs back up — unless the blow takes the head or the fire takes the rest. Trait: Rises once more unless finished with a headshot or fire.": "Eski memurların cübbe ve şapkalarını giymiş, alnında kâğıt bir tılsım dalgalanan kaskatı, sekerek ilerleyen cesetler. Birini yere ser, yeniden fırlar; meğer ki darbe başı alsın ya da ateş geri kalanını. Özellik: Kafaya bir atışla ya da ateşle bitirilmedikçe bir kez daha ayağa kalkar.",
+"Leshy (Leshonok, Leshy, Kikimora)": "Leşi (Leşonok, Leşi, Kikimora)",
+"The masters of the birch woods, bark-skinned and crowned with antlers, and the swamp-wives who throw stones for them. Leave a wound for a breath and the forest closes it. Trait: Heals while you leave it alone — cut it down fast.": "Ağaç kabuğu tenli, boynuz taçlı huş ormanlarının efendileri ve onlar için taş atan bataklık kadınları. Bir yarayı bir nefes yalnız bırak, orman onu kapatır. Özellik: Onu rahat bıraktıkça iyileşir — çabuk devir.",
+"Curupira (Curupira, Elder Curupira, Curupira Dart-Spitter)": "Curupira (Curupira, Yaşlı Curupira, Dart Tüküren Curupira)",
+"Guardians of the forest with flaming red hair and feet turned backwards, so their tracks lead the wrong way. They hate hunters, and their bite burns long after. Trait: Its bite poisons: you keep losing health for a few seconds.": "Alev kızılı saçlı ve ayakları geriye dönük orman bekçileri; bu yüzden izleri yanlış yöne gider. Avcılardan nefret ederler ve ısırıkları uzun süre yakar. Özellik: Isırığı zehirler: birkaç saniye can kaybetmeye devam edersin.",
+"Kobold (Kobold, Mine Kobold, Kobold Bomber)": "Kobold (Kobold, Maden Koboldu, Bombacı Kobold)",
+"Little miners of the Black Forest in pointed caps, who steal from the silver seams and blow up whoever follows them in. They carry their powder on their belts, which is the trouble. Trait: Carries blasting powder: bursts when it falls — keep back.": "Gümüş damarlarından çalan ve peşlerinden gelen herkesi havaya uçuran, sivri külahlı küçük Kara Orman madencileri. Barutlarını kemerlerinde taşırlar, dert de burada. Özellik: Barut taşır: düşünce patlar — uzak dur.",
+"Div (Div, Great Div, Div Boulder-Thrower)": "Div (Div, Büyük Div, Kaya Fırlatan Div)",
+"The horned giants of the old epics, who stack boulders into towers and throw them at heroes. Ordinary arrows barely make them blink. Trait: Colossal: 40% more health, and only heavy blows make it stagger.": "Eski destanların, kayaları kuleler hâlinde üst üste dizip kahramanlara fırlatan boynuzlu devleri. Sıradan oklar onları ancak göz kırptırır. Özellik: Devasa: %40 daha fazla can ve onu yalnızca ağır darbeler sendeletir."
 }

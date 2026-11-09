@@ -2,15 +2,17 @@
  * Eastern enemy families (F26). Out east the Blot does not draw Yakshas from
  * Sri Lankan masks but from each land's own folk demons: oni in Yamato,
  * dokkaebi in Joseon, ghuls on the Silk Road, naga in the Khmer jungle and
- * migoi in the Himalaya. Each family has its own colours and head, its own
+ * migoi in the Himalaya — and, since Phase 10, jiangshi in the Middle
+ * Kingdom, leshy in the Birch Kingdom, curupira in the Green Sea, kobolds on
+ * the Rhine and divs in Anatolia. Each family has its own colours and head, its own
  * names for the grunt, brute and thrower, and one trait that changes how
  * the fight goes. Wardens keep their own look.
  */
 import { ZoneId } from './terrain';
 import { EnemyKind } from './rules';
 
-export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide';
-export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap';
+export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal';
+export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap' | 'qing' | 'antlers' | 'mane' | 'pointed';
 
 export interface FamilyDef {
   id: string;
@@ -69,6 +71,42 @@ export const FAMILIES: readonly FamilyDef[] = [
     head: 'ram', trait: 'frostborn', traitText: 'Shrugs off roots; burns fade twice as fast',
     lore: 'The wild men of the snows, white-furred and ram-horned. Fire barely catches in that coat.',
   },
+  // Phase 10 (X5): the five newest lands get their own folk demons too.
+  {
+    id: 'jiangshi', name: 'Jiangshi', zone: ZoneId.China,
+    names: ['Jiangshi', 'Elder Jiangshi', 'Talisman Jiangshi'],
+    looks: [[0x8aa08a, 0x1e2a4a], [0x6a8a7a, 0x3a1a2a], [0xa0b09a, 0x8a2a1e]],
+    head: 'qing', trait: 'undying', traitText: 'Rises once more unless finished with a headshot or fire',
+    lore: 'Stiff, hopping corpses in the robes and caps of old officials, a paper talisman flapping on the brow. Knock one down and it springs back up — unless the blow takes the head or the fire takes the rest.',
+  },
+  {
+    id: 'leshy', name: 'Leshy', zone: ZoneId.Rus,
+    names: ['Leshonok', 'Leshy', 'Kikimora'],
+    looks: [[0x5a6a3a, 0x4a3a22], [0x3a4a2a, 0x2a2016], [0x6a7a5a, 0x5a4a3a]],
+    head: 'antlers', trait: 'regrow', traitText: 'Heals while you leave it alone — cut it down fast',
+    lore: 'The masters of the birch woods, bark-skinned and crowned with antlers, and the swamp-wives who throw stones for them. Leave a wound for a breath and the forest closes it.',
+  },
+  {
+    id: 'curupira', name: 'Curupira', zone: ZoneId.Amazon,
+    names: ['Curupira', 'Elder Curupira', 'Curupira Dart-Spitter'],
+    looks: [[0x3a6a3a, 0xc83a1e], [0x2a4a2a, 0xe0601e], [0x4a7a4a, 0xd8a02a]],
+    head: 'mane', trait: 'venom', traitText: 'Its bite poisons: you keep losing health for a few seconds',
+    lore: 'Guardians of the forest with flaming red hair and feet turned backwards, so their tracks lead the wrong way. They hate hunters, and their bite burns long after.',
+  },
+  {
+    id: 'kobold', name: 'Kobold', zone: ZoneId.Rhine,
+    names: ['Kobold', 'Mine Kobold', 'Kobold Bomber'],
+    looks: [[0x8a6a4a, 0x3a3a42], [0x6a4a3a, 0x2a2a30], [0x9a7a5a, 0xa8281e]],
+    head: 'pointed', trait: 'blastpowder', traitText: 'Carries blasting powder: bursts when it falls — keep back',
+    lore: 'Little miners of the Black Forest in pointed caps, who steal from the silver seams and blow up whoever follows them in. They carry their powder on their belts, which is the trouble.',
+  },
+  {
+    id: 'div', name: 'Div', zone: ZoneId.Anatolia,
+    names: ['Div', 'Great Div', 'Div Boulder-Thrower'],
+    looks: [[0x6a5a7a, 0x8a6a2a], [0x4a3a5a, 0x5a3a1e], [0x7a6a8a, 0xa8904a]],
+    head: 'horns', trait: 'colossal', traitText: 'Colossal: 40% more health, and only heavy blows make it stagger',
+    lore: 'The horned giants of the old epics, who stack boulders into towers and throw them at heroes. Ordinary arrows barely make them blink.',
+  },
 ];
 
 /** The enemy family drawn in a zone (null: the Sanni Yakshas of Lanka and the Margin). */
@@ -95,4 +133,14 @@ export const FAMILY_TUNING = {
   frostBurn: 2,
   /** Bilu stonehide: share of damage body shots still do. */
   stonehide: 0.75,
+  /** Jiangshi: rise once with this share of health, after lying still this long. */
+  undyingHp: 0.4, undyingStill: 1.4,
+  /** Leshy: heal this share of max health a second after this long unhurt. */
+  regrow: 0.03, regrowAfter: 3,
+  /** Curupira: the bite's poison, per tick, ticks, seconds apart. */
+  venom: 5, venomTicks: 4, venomEvery: 1,
+  /** Kobold: the blast's radius. */
+  blast: 7,
+  /** Div: extra health. */
+  colossal: 1.4,
 } as const;

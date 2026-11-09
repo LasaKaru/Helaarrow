@@ -2909,5 +2909,15 @@
 "Kılıç Bey": "කිලිච් බේ",
 "Raider of the Steppe": "තණබිම්වල ආක්‍රමණිකයා",
 "A horse lord who rides down from the plateau each spring and takes whatever the floods have left. He can loose an arrow backwards at a gallop.": "හැම වසන්තයකම සානුවෙන් බැස ගංවතුරෙන් ඉතිරි වූ සියල්ල රැගෙන යන අශ්ව ස්වාමියෙක්. ඔහුට වේගයෙන් දුවද්දී පිටුපසට ඊතලයක් විදිය හැක.",
-"Kılıç Bey’s Stockade": "කිලිච් බේගේ කණු බලකොටුව"
+"Kılıç Bey’s Stockade": "කිලිච් බේගේ කණු බලකොටුව",
+"Jiangshi (Jiangshi, Elder Jiangshi, Talisman Jiangshi)": "ජියැංෂි (ජියැංෂි, මහලු ජියැංෂි, යන්ත්‍ර ජියැංෂි)",
+"Stiff, hopping corpses in the robes and caps of old officials, a paper talisman flapping on the brow. Knock one down and it springs back up — unless the blow takes the head or the fire takes the rest. Trait: Rises once more unless finished with a headshot or fire.": "පැරණි නිලධාරීන්ගේ සළු සහ තොප්පි පැළඳි, නළලේ කඩදාසි යන්ත්‍රයක් සැලෙන, තද වූ පනින මළ සිරුරු. එකක් බිම හෙළන්න, එය නැවත පැන නැඟිටියි — පහර හිසට වදින්නේ නැතිනම් හෝ ගින්න ඉතිරිය ගන්නේ නැතිනම්. ලක්ෂණය: හිසට විදීමෙන් හෝ ගින්නෙන් අවසන් නොකළහොත් තවත් වරක් නැඟිටියි.",
+"Leshy (Leshonok, Leshy, Kikimora)": "ලෙෂි (ලෙෂොනොක්, ලෙෂි, කිකිමෝරා)",
+"The masters of the birch woods, bark-skinned and crowned with antlers, and the swamp-wives who throw stones for them. Leave a wound for a breath and the forest closes it. Trait: Heals while you leave it alone — cut it down fast.": "පොතු සමින් යුත්, අං කිරුළු පැළඳි බර්ච් වනයේ ස්වාමිවරුන් සහ ඔවුන් වෙනුවෙන් ගල් විසි කරන වගුරු ගැහැනුන්. තුවාලයක් හුස්මක් තරම් වෙලාවක් අතහැරියොත් වනය එය වසා දමයි. ලක්ෂණය: තනිව සිටින විට සුව වෙයි — ඉක්මනින් බිම හෙළන්න.",
+"Curupira (Curupira, Elder Curupira, Curupira Dart-Spitter)": "කුරුපිරා (කුරුපිරා, මහලු කුරුපිරා, ඊතල කෙළ ගසන කුරුපිරා)",
+"Guardians of the forest with flaming red hair and feet turned backwards, so their tracks lead the wrong way. They hate hunters, and their bite burns long after. Trait: Its bite poisons: you keep losing health for a few seconds.": "ගිනි රතු හිසකෙස් සහ පිටුපසට හැරුණු පාද ඇති වනයේ ආරක්ෂකයෝ; එබැවින් ඔවුන්ගේ පියසටහන් වැරදි පැත්තට ගෙන යයි. ඔවුහු දඩයක්කරුවන්ට වෛර කරති, ඔවුන්ගේ දෂ්ට කිරීම බොහෝ වේලාවක් දැවෙයි. ලක්ෂණය: එහි දෂ්ට කිරීම විෂයි: තත්පර කිහිපයක් ඔබට සෞඛ්‍යය දිගටම අඩු වෙයි.",
+"Kobold (Kobold, Mine Kobold, Kobold Bomber)": "කොබෝල්ඩ් (කොබෝල්ඩ්, පතල් කොබෝල්ඩ්, බෝම්බ කොබෝල්ඩ්)",
+"Little miners of the Black Forest in pointed caps, who steal from the silver seams and blow up whoever follows them in. They carry their powder on their belts, which is the trouble. Trait: Carries blasting powder: bursts when it falls — keep back.": "උල් තොප්පි පැළඳි කළු වනයේ කුඩා පතල්කරුවෝ; රිදී නහරවලින් සොරකම් කර පසුපසින් එන ඕනෑම අයෙකු පුපුරුවා හරිති. ඔවුහු වෙඩි බෙහෙත් ඉණ පටියේ දරති, ප්‍රශ්නය එයයි. ලක්ෂණය: වෙඩි බෙහෙත් දරයි: වැටෙන විට පුපුරයි — ඈත් වන්න.",
+"Div (Div, Great Div, Div Boulder-Thrower)": "දිව් (දිව්, මහා දිව්, ගල් විසිකරන දිව්)",
+"The horned giants of the old epics, who stack boulders into towers and throw them at heroes. Ordinary arrows barely make them blink. Trait: Colossal: 40% more health, and only heavy blows make it stagger.": "පැරණි වීර කාව්‍යවල අං ඇති යෝධයෝ; ගල් කුළුණු ලෙස ගොඩගසා වීරයන්ට විසි කරති. සාමාන්‍ය ඊතලවලින් ඔවුන් ඇසිපිය හෙළන්නේවත් නැත. ලක්ෂණය: දැවැන්ත: 40% වැඩි සෞඛ්‍යයක්, බර පහරවලින් පමණක් එය ගැස්සෙයි."
 }

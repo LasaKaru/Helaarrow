@@ -211,6 +211,9 @@ export class Yaksha {
   private beast: PetModel | null = null;
   /** Riders on the ground after a bad hit (the horse bolts). */
   dismounted = false;
+  /** Jiangshi (X5): already rose once. Leshy: when it was last hurt. */
+  risen = false;
+  hurtAt = -99;
   /** Blows land this much harder (a raging warlord, X4). */
   dmgMul = 1;
   /** A warlord (X4): its name shows over the fight and it cannot be taken down in one blow. */
