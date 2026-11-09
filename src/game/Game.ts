@@ -104,6 +104,8 @@ import { duelMarks, rankFor } from '../../shared/duel';
 import { Bounties } from './Bounties';
 import { Warbands } from './Warbands';
 import { Captives } from './Captives';
+import { Forts } from './Forts';
+import { fortId } from '../../shared/forts';
 import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
 import { NOTORIETY } from '../../shared/notoriety';
@@ -462,6 +464,7 @@ export class Game implements GameContext {
   bounties!: Bounties;
   warbands!: Warbands;
   captives!: Captives;
+  forts!: Forts;
   archery!: Archery;
   shrines!: Shrines;
   champions!: Champions;
@@ -1106,7 +1109,7 @@ export class Game implements GameContext {
     this.loadCrowd();
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
-    this.warbands?.load(this.zone.id);
+    this.warbands?.load(this.zone.id, this.world.fortAt);
     this.captives?.clear();
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
@@ -1308,7 +1311,7 @@ export class Game implements GameContext {
       sound: () => self.audio.victory('discovery'),
     });
     this.scene.add(this.warbands.group);
-    this.warbands.load(this.zone.id);
+    this.warbands.load(this.zone.id, this.world.fortAt);
     this.captives = new Captives({
       get authority() { return self.authority; },
       playerPos: () => self.player.pos,
@@ -1323,6 +1326,40 @@ export class Game implements GameContext {
       attacking: () => self.player.drawing || self.player.attacking,
       sound: (k) => (k === 'coin' ? self.audio.pickup() : self.audio.tactic('cut')),
     });
+    this.forts = new Forts({
+      get authority() { return self.authority; },
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active
+        && self.siege.phase === 'explore' && !self.siege.calm && self.unlocked('outlaws'),
+      playerPositions: () => [self.player.pos, ...[...self.remotes.values()].filter((r) => !r.spectator).map((r) => r.pos)],
+      players: () => 1 + [...self.remotes.values()].filter((r) => !r.spectator).length,
+      spawn: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1, -1);
+        self.enemies.makeSentry(e);
+        return e;
+      },
+      dress: (e, f, role) => self.enemies.makeHuman(e, f, role),
+      despawn: (e) => self.enemies.despawn(e.id),
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      taken: () => self.saveNow(true),
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4.5),
+      toast: (msg) => self.hud.toast(msg),
+      sound: (k) => {
+        if (k === 'bell') self.audio.bell(4, 30);
+        else if (k === 'horn') self.audio.horn();
+        else if (k === 'burn') self.audio.explosion();
+        else if (k === 'break') self.audio.slam();
+        else if (k === 'won') { self.audio.victory('banner'); self.audio.bell(3, 25); }
+        else self.audio.telegraph(1);
+      },
+      bark: (e, key) => self.enemies.voiceOf(e, key, 3),
+    });
+    this.scene.add(this.forts.group);
     this.enemies.onYield = () => { if (self.authority) self.hud.toast(t('A fighter yields — question them before they run')); };
     this.archery = new Archery({
       playerPos: () => self.player.pos,
@@ -2622,6 +2659,8 @@ export class Game implements GameContext {
       missions: this.missions.doneIds(),
       ...this.outposts.state(),
     };
+    // A taken fort is saved with the freed camps (X4).
+    if (this.forts.taken && this.forts.id) progress.camps = [...(progress.camps ?? []), this.forts.id];
     this.slotZones[this.zone.id] = progress;
     const p = this.player;
     const ok = writeSlot({
@@ -3086,6 +3125,10 @@ export class Game implements GameContext {
     const zp = this.slot !== null ? this.slotZones[this.zone.id] : undefined;
     if (mode === 'campaign' && !this.customMap) this.outposts.load(this.zone.id, { camps: zp?.camps ?? [], shrines: zp?.shrines ?? [] });
     else this.outposts.clear();
+    // The land's fort (X4), taken or not as the save says.
+    if (mode === 'campaign' && !this.customMap) {
+      this.forts.load(this.zone.id, (zp?.camps ?? []).includes(fortId(this.zone.id)), this.world.fortAt);
+    } else this.forts.clear();
     this.territory.load(this.zone.id);
     // First campaign run in Bone Meadows starts the guided tutorial.
     const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
@@ -3605,6 +3648,8 @@ export class Game implements GameContext {
     this.shrines.onImpact(i.pos, i.ink);
     // A near miss makes people look the way it came from (X3).
     if (i.enemyId === null && this.authority) this.enemies.nearMiss(i.pos, this.player.pos);
+    // Fire ink burns a fort's gate; a heavy shot breaks it (X4).
+    if (i.enemyId === null && this.authority) this.forts.onImpact(i.pos, i.ink);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
       return;
@@ -4446,7 +4491,7 @@ export class Game implements GameContext {
       if (o.kind === 'shrine' && !near(o.x, o.z) && !this.stealth.syncedHere) continue;
       out.push(threatened && o.label === threatened.name ? { ...o, kind: 'camp-red', label: `⚔ ${o.label} · under attack` } : o);
     }
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.warbands.markers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.warbands.markers(), ...this.forts.markers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -4731,7 +4776,7 @@ export class Game implements GameContext {
     this.siege.sites.forEach((s, i) => {
       if (s.state === 2) pts.push({ label: `🚩 ${this.zone.siteNames[i] ?? `Banner ${i + 1}`}`, x: s.pos.x + 5, z: s.pos.z + 5 });
     });
-    return [...pts, ...this.outposts.travelPoints()];
+    return [...pts, ...this.outposts.travelPoints(), ...this.forts.travelPoints()];
   }
 
   private fastTravel(p: { label: string; x: number; z: number }): void {
@@ -6912,6 +6957,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('bounties', () => this.bounties.update(dt));
     if (this.state !== 'title') this.guard.system('warbands', () => this.warbands.update(dt));
     if (this.state !== 'title') this.captives.update(dt);
+    if (this.state !== 'title') this.guard.system('forts', () => this.forts.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
     if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));

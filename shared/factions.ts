@@ -1,5 +1,5 @@
 import { EnemyKind } from './rules';
-import { CITIES, ROADS, VILLAGES, ZoneId, type CityStyle } from './terrain';
+import { CITIES, ROADS, VILLAGES, ZoneId, terrainHeight, type CityStyle } from './terrain';
 import { ZONES } from './zones';
 import { campsFor } from './outposts';
 import { civilianLook, rng } from './civilians';
@@ -251,9 +251,71 @@ export interface WarbandSpot {
   faction: FactionId;
 }
 
+/** Road points of a land with the clearances camps and forts need (shared by both). */
+function roadCandidates(zone: ZoneId, cityClear: number, villageClear: number, spawnClear: number, siteClear: number, bossClear: number, campClear: number): { x: number; z: number; yaw: number }[] {
+  const city = CITIES[zone];
+  const zd = ZONES[zone];
+  const villages = VILLAGES[zone] ?? [];
+  const camps = campsFor(zone);
+  const out: { x: number; z: number; yaw: number }[] = [];
+  for (const road of ROADS[zone] ?? []) {
+    for (let i = 0; i + 1 < road.length; i++) {
+      const [ax, az] = road[i], [bx, bz] = road[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      for (let t = 0; t < len; t += 30) {
+        const x = ax + ((bx - ax) * t) / len, z = az + ((bz - az) * t) / len;
+        if (Math.hypot(x - city.x, z - city.z) < city.r + cityClear) continue;
+        if (villages.some((v) => Math.hypot(x - v.x, z - v.z) < v.r + villageClear)) continue;
+        if (Math.hypot(x - zd.spawn[0], z - zd.spawn[1]) < spawnClear) continue;
+        if (zd.sites.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < siteClear)) continue;
+        if (Math.hypot(x - zd.boss[0], z - zd.boss[1]) < bossClear) continue;
+        if (camps.some((c) => Math.hypot(x - c.x, z - c.z) < campClear)) continue;
+        if (Math.hypot(x, z) > 380) continue;
+        out.push({ x, z, yaw: Math.atan2(bx - ax, bz - az) });
+      }
+    }
+  }
+  return out;
+}
+
+/** Forts (X4): one per land, beside a road far from the city; camps keep this far off. */
+export const FORT_SITE = { cityClear: 90, villageClear: 55, spawnClear: 130, siteClear: 60, bossClear: 90, campClear: 60, offRoad: 24, campsApart: 100, radius: 15, slope: 3 } as const;
+
+/** Where a land's fort stands: the road point furthest from the city that has room (null if none). */
+export function fortSpot(zone: ZoneId, blocked: (x: number, z: number) => boolean = () => false): { x: number; z: number; yaw: number } | null {
+  if (zone === ZoneId.Margin) return null;
+  const F = FORT_SITE;
+  const city = CITIES[zone];
+  let best: { x: number; z: number; yaw: number } | null = null, bd = -1;
+  for (const c of roadCandidates(zone, F.cityClear, F.villageClear, F.spawnClear, F.siteClear, F.bossClear, F.campClear)) {
+    // Set back from the road, on its left.
+    const x = c.x + Math.cos(c.yaw) * F.offRoad, z = c.z - Math.sin(c.yaw) * F.offRoad;
+    if (Math.hypot(x, z) > 370 || blocked(c.x, c.z)) continue;
+    // The whole footprint must be clear (no cliff, rock, tree, building or water) and near level.
+    let ok = true, lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < 24 && ok; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const r = k < 16 ? F.radius + 1 : k < 20 ? F.radius * 0.6 : F.radius * 0.25;
+      const px = x + Math.sin(a + (k >= 16 ? 0.4 : 0)) * r, pz = z + Math.cos(a + (k >= 16 ? 0.4 : 0)) * r;
+      if (blocked(px, pz)) ok = false;
+      const h = terrainHeight(px, pz);
+      lo = Math.min(lo, h);
+      hi = Math.max(hi, h);
+    }
+    if (!ok || blocked(x, z) || hi - lo > F.slope) continue;
+    const d = Math.hypot(x - city.x, z - city.z);
+    if (d > bd) {
+      bd = d;
+      best = { x: Math.round(x), z: Math.round(z), yaw: c.yaw };
+    }
+  }
+  return best;
+}
+
 /** The roadside camps of a land: deterministic, off the city, villages and battle grounds. */
-export function warbandSpots(zone: ZoneId, blocked: (x: number, z: number) => boolean = () => false): WarbandSpot[] {
+export function warbandSpots(zone: ZoneId, blocked: (x: number, z: number) => boolean = () => false, fortAt?: { x: number; z: number } | null): WarbandSpot[] {
   if (zone === ZoneId.Margin) return [];
+  const fort = fortAt === undefined ? fortSpot(zone, blocked) : fortAt;
   const city = CITIES[zone];
   const zd = ZONES[zone];
   const villages = VILLAGES[zone] ?? [];
@@ -272,6 +334,7 @@ export function warbandSpots(zone: ZoneId, blocked: (x: number, z: number) => bo
         if (Math.hypot(x - zd.boss[0], z - zd.boss[1]) < WARBAND.clearBoss) continue;
         if (camps.some((c) => Math.hypot(x - c.x, z - c.z) < WARBAND.clearCamp)) continue;
         if (Math.hypot(x, z) > 380) continue;
+        if (fort && Math.hypot(x - fort.x, z - fort.z) < FORT_SITE.campsApart) continue;
         if (blocked(x, z)) continue;
         cands.push({ x, z, yaw: Math.atan2(bx - ax, bz - az) });
       }

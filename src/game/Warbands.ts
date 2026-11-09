@@ -67,10 +67,10 @@ export class Warbands {
 
   constructor(private readonly host: WarbandHost) {}
 
-  load(zone: ZoneId): void {
+  load(zone: ZoneId, fortAt?: { x: number; z: number } | null): void {
     this.clear();
     this.zone = zone;
-    for (const spot of warbandSpots(zone, (x, z) => this.host.blocked(x, z))) this.camps.push(this.build(spot, zone));
+    for (const spot of warbandSpots(zone, (x, z) => this.host.blocked(x, z), fortAt)) this.camps.push(this.build(spot, zone));
   }
 
   clear(): void {

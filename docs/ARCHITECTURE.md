@@ -53,6 +53,7 @@ shared/                 Pure data + logic, shared by client, server and tests
   masks.ts              Sanni-mask Yaksha variants and traits
   families.ts           eastern enemy families per zone: names, colours, head style, trait tuning
   factions.ts           human factions (X1): roles, dress per land, sellsword companies, roadside camp spots, network code
+  forts.ts              forts and warlords (X4): a warlord per land, fort tuning, garrisons, phases, ids
   morale.ts             human morale (X3): nerve per faction, breaking into kneeling or flight, questioning, torches
   mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
   companions.ts         companion bond levels, stats, abilities and revive tuning
@@ -420,6 +421,7 @@ src/
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
     Warbands.ts         Roadside camps of human factions (X1): bands come out near a camp, go away when nobody is near, pay out when scattered
+    Forts.ts            One fort per land (X4): palisade and gate colliders, watchtowers, alarm and reinforcements, a three-phase warlord, taken for good
     Captives.ts         Prisoners (X3): question a kneeling fighter for its purse, the next camp and an outlaw's cloak (a timed disguise)
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Crowd.ts            Background crowd (G1): ~140 batched walkers per city, full bodies lent up close

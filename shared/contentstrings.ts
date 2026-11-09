@@ -25,6 +25,7 @@ import { ZONES } from './zones';
 import { REGULAR_DEFS } from './regulars';
 import { FEATURES } from './onboarding';
 import { FACTIONS, MERC_COMPANIES, ROLE_DEFS, FACTION_TEXT } from './factions';
+import { FORT_TEXT, WARLORDS, fortName } from './forts';
 
 /** Labels the content screens add around that text. */
 export const CONTENT_LABELS = ['Achievements', 'Codex', 'Achievement unlocked', 'Secret achievement', 'Keep playing to reveal it.', 'You can do it!'] as const;
@@ -71,6 +72,8 @@ export function contentStrings(): { missions: string[]; achievements: string[]; 
   for (const m of Object.values(MERC_COMPANIES)) add(m.name);
   for (const r of Object.values(ROLE_DEFS)) add(r.name);
   add(...FACTION_TEXT);
+  add(...FORT_TEXT, 'Forts');
+  for (const [z, w] of Object.entries(WARLORDS)) if (w) add(w.name, w.title, w.lore, fortName(Number(z)));
   for (const r of Object.values(REGULAR_DEFS)) {
     add(r.title, r.gift.text);
     for (const ch of r.chapters) add(ch.text);

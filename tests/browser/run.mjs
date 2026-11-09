@@ -14,7 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
- *  16–21. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners.
+ *  16–22. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -814,6 +814,52 @@ try {
   if (mres.broke >= 2 && mres.prompt.includes('Question') && mres.paid > 0 && mres.waypoint && mres.cloak === 'bandits' && mres.gone && mres.withCloak < mres.without && mres.torch && !merr.length) ok(`human behaviour: with their captain down ${mres.broke} of 3 broke; a prisoner paid ${mres.paid} ◆, gave up a camp and its cloak, then ran and was gone; cloaked you were noticed ${mres.withCloak} against ${mres.without}; torches after dark`);
   else fail(`human behaviour: ${JSON.stringify(mres)} ${merr.slice(0, 3).join(' | ')}`);
   await mpg.close();
+
+  // 22. Forts (X4): the garrison and its warlord come out, fire ink burns the gate open, the warlord calls the
+  // guard and then rages, and beating them all takes the fort (blue on the map, a place to travel to).
+  const opg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  opg.setDefaultTimeout(180000);
+  const oerr = [];
+  opg.on('pageerror', (e) => oerr.push(e.message));
+  await opg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await opg.goto('http://localhost:5199/?syncload&nointro');
+  await opg.waitForFunction(() => window.helarrow !== undefined);
+  const ores = await opg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    const V = g.player.pos.constructor;
+    const f = g.forts.position;
+    g.player.pos.set(f.x + 40, g.world.heightAt(f.x + 40, f.z + 40) + 0.1, f.z + 40);
+    step(30);
+    const members = g.forts.members.length, lord = !!g.forts.warlord;
+    const yaw = g.forts.gateYaw;
+    g.forts.onImpact(new V(f.x + Math.sin(yaw) * 15, f.y + 1, f.z + Math.cos(yaw) * 15), 1);
+    const shut = !g.forts.gateOpen;
+    step(260);
+    const opened = g.forts.gateOpen;
+    const L = g.forts.warlord, n0 = g.forts.members.length;
+    g.enemies.applyDamage(L.id, L.maxHp * 0.4, 0, true, new V(0, 0, 1), g.localId);
+    step(2);
+    const called = g.forts.members.length - n0;
+    g.enemies.applyDamage(L.id, L.maxHp * 0.3, 0, true, new V(0, 0, 1), g.localId);
+    step(2);
+    const raging = L.dmgMul > 1;
+    const shards0 = g.inventory.shards;
+    for (let k = 0; k < 4; k++) {
+      for (const e of [...g.forts.members, g.forts.warlord].filter(Boolean)) if (e.alive) g.enemies.applyDamage(e.id, 999999, 0, true, new V(0, 0, 1), g.localId);
+      step(5);
+    }
+    step(10);
+    return { members, lord, shut, opened, called, raging, taken: g.forts.taken, paid: g.inventory.shards - shards0, marker: g.forts.markers()[0]?.kind, travel: g.forts.travelPoints().length, camps: g.warbands.spots.every((s) => Math.hypot(s.x - f.x, s.z - f.z) > 90) };
+  });
+  if (ores.members >= 7 && ores.lord && ores.shut && ores.opened && ores.called === 3 && ores.raging && ores.taken && ores.paid >= 500 && ores.marker === 'camp-blue' && ores.travel === 1 && ores.camps && !oerr.length) ok(`forts: ${ores.members} defenders and a warlord came out; fire ink burnt the gate open; the warlord called ${ores.called} guards, then raged; the fort was taken for ${ores.paid} ◆ and became a place to travel to`);
+  else fail(`forts: ${JSON.stringify(ores)} ${oerr.slice(0, 3).join(' | ')}`);
+  await opg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

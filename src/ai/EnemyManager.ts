@@ -1378,7 +1378,7 @@ export class EnemyManager {
     const fwd = new THREE.Vector3(Math.sin(e.yaw), 0, Math.cos(e.yaw));
     const slam = e.kind === EnemyKind.Brute || e.kind === EnemyKind.Warden;
     const reach = this.reachOf(e);
-    const dmg = d.damage * (e.bracing ? RT.spear.damage : 1);
+    const dmg = d.damage * e.dmgMul * (e.bracing ? RT.spear.damage : 1);
     e.bracing = false;
     const center = e.pos.clone().addScaledVector(fwd, reach * 0.55);
     if (slam) {

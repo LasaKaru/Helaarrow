@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight, VILLAGES } from '../../shared/terrain';
+import { FORT_SITE, fortSpot } from '../../shared/factions';
 import { buildCity, type CityInfo } from './City';
 import { Foliage } from './Foliage';
 import { Colossi } from './Colossi';
@@ -62,6 +63,8 @@ export class World {
   villages: VillageInfo[] = [];
   /** The countryside between the landmarks (H7). */
   countryside: Countryside | null = null;
+  /** Where the land's fort stands (X4), or null. */
+  fortAt: { x: number; z: number; yaw: number } | null = null;
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
@@ -121,6 +124,9 @@ export class World {
     this.villages = VILLAGES[zone.id].map((v) => buildVillage(this.kit, v));
     // Cooking fires and the potter's wheel (F19), placed once the houses stand.
     this.cookSpots = buildCrafts(this.kit, zone.id);
+    // The land's fort (X4): sited now, so groves, farmsteads and trees keep out of its walls.
+    this.fortAt = fortSpot(zone.id, (x, z) => this.waterAt(x, z) !== null || this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z)));
+    if (this.fortAt) this.kit.avoid.push([this.fortAt.x, this.fortAt.z, FORT_SITE.radius + 5]);
     // The open land between them (H7): groves, fields, farmsteads, ruins, camps, shrines…
     this.countryside = buildCountryside(this.kit, zone.id, (x, z) => this.waterAt(x, z) === null);
     this.group.add(this.countryside.group);

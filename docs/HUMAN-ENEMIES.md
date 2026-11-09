@@ -9,7 +9,7 @@ own ways of fighting. This page grows with each step of the phase.
 | X1 | Factions, fighter roles as bodies and stats, roadside camps | ✅ |
 | X2 | Each role fights its own way (shield walls, bracing spears, riders, crossbows behind pavises, scouts with dogs, fire pots, captains who rally) | ✅ |
 | X3 | Morale, surrender and flight, alarms, torches at night, searching, questioning prisoners, disguises | ✅ |
-| X4 | Forts and camps to take, and a human warlord in every land | planned |
+| X4 | Forts and camps to take, and a human warlord in every land | ✅ |
 
 ## Factions (X1)
 
@@ -116,6 +116,62 @@ hurts on the host.
 - **Near misses.** An arrow that lands within 5 m of an unaware person makes
   them uneasy: they search toward where it came from.
 
+## Forts and warlords (X4)
+
+Every land but the Margin has one fort, sited when the land is built so no
+grove, farmstead or tree grows inside it: beside a road, on the side furthest
+from the city that has room — 90 m past the city's edge, 130 m from the start,
+clear of villages, banner sites, the Warden and Yaksha camps, on ground that
+rises no more than 3 m across its footprint. Roadside camps keep 100 m away.
+
+- **The fort:** a palisade of sharpened stakes 15 m across and about 3 m high
+  (solid, and climbable), a gate facing the road, two watchtowers with an
+  archer (a crossbowman for sellswords) holding each post, the warlord's hall,
+  an alarm bell in the yard and the faction's flag.
+- **Getting in:** climb the wall, or open the gate — fire ink sets it alight
+  and it burns through in 4 seconds; a heavy shot breaks it at once.
+- **The garrison:** a captain and six of the faction's fighters (two more per
+  extra co-op player; riders fight on foot inside the walls), the two tower
+  archers and the warlord. They are sentries: sneaking and takedowns work.
+- **The alarm:** the moment anyone notices you, the bell rings and the fort's
+  name is called out; ten seconds later four reinforcements (shields and
+  spears) march in through the gate, already hunting.
+- **The warlord:** seven times a captain's health, cannot be taken down in one
+  blow, announced by name and title when it first sees you. At two-thirds
+  health it calls the guard (three more fighters); at one-third it rages,
+  35 % faster and hitting 40 % harder. When it falls, the garrison feels it
+  (captain down: −0.35 nerve) and many break.
+- **Taken:** when the warlord and every member are beaten (fallen, kneeling or
+  fled) the fort is yours: 400 XP and 500 ◆, the gate stays open, the flag
+  turns blue, the map marker turns blue and the fort becomes a fast-travel
+  point. It is saved with the land's freed camps and stays taken.
+- **Away:** leave (220 m) while nobody is hunting and the garrison goes back
+  indoors, the same people and the warlord at the same health, until you
+  return.
+- **Co-op:** the host runs the fort and its gate.
+
+| Land | Warlord | Faction |
+|---|---|---|
+| Bone Meadows | Black Rowan, Captain of the Grey Company | Sellswords |
+| Lanka Highlands | Kalu Banda, the Hill Wolf | Highwaymen |
+| Atlas of Wonders | Marshal Vortigern, of the Many Flags | Sellswords |
+| Northern Highlands | Red Morag, Queen of the Glen Raiders | Highwaymen |
+| Yamato Province | Kuroda, the Broken Fan | Sellswords |
+| Joseon Valley | Baek the Tiger-Killer, Master of the Hunt | Sellswords |
+| Kingdom of Anuradhapura | Chief Abhaya, Warden of the Tanks | Sellswords |
+| The Silk Road | Qara Böri, Khan of the Caravan Swords | Highwaymen |
+| Angkor Jungle | Sok the Ivory-Taker, King of the Poachers | Poachers |
+| The High Himalaya | Tsering, the Snow Leopard | Poachers |
+| Bagan | Min Gyi, Lord of the Gilded Fifty | Sellswords |
+| Ravana’s Kingdom | Viruupa, of the Ten-Headed Guard | The Red Quill |
+| The Hill Country | Disawa Pilima, the Turncoat | The Red Quill |
+| The Southern Shore | Salt-Captain Dias, Master of the Saltpans | Poachers |
+| The Middle Kingdom | Zhao Tie, General of the Iron Crossbows | Sellswords |
+| The Birch Kingdom | Yaropolk, the Black Boyar | Sellswords |
+| The Green Sea | Captain Jacaré, of the Black Fork | Highwaymen |
+| The Rhineland | Götz Red-Banner, Hauptmann of the Landsknechts | Sellswords |
+| Anatolia | Kılıç Bey, Raider of the Steppe | Sellswords |
+
 ## Roadside camps (X1)
 
 - **Where:** up to five camps per land, on the roads between the villages,
@@ -154,10 +210,12 @@ hurts on the host.
 - `src/ai/EnemyManager.ts` — `makeHuman` dresses an enemy as a faction member
   and gives it the role's stats; snapshots carry the code.
 - `src/ai/Yaksha.ts` — role gear: shield, horse, hound body, pavise; the kneeling pose and torches.
+- `shared/forts.ts` — warlords, fort tuning, garrisons and phases; `fortSpot` in `shared/factions.ts`; `src/game/Forts.ts` — building the fort, its gate, alarm, garrison, warlord fight and taking it.
 - `shared/morale.ts` — morale, breaking, questioning and torches (X3); `src/game/Captives.ts` — questioning prisoners and the borrowed cloak.
 - Tests: `tests/factions.test.ts`; browser checks 19 (a band comes out as
   people with their codes, scattering pays out and leaves the camp cold) and
   20 (shield from the front, a rider unhorsed, a hound, a fire pot) and 21
   (a band breaks when its captain dies, a prisoner is questioned and runs,
-  the cloak hides you, torches after dark) in `tests/browser/run.mjs`;
-  `tests/morale.test.ts`.
+  the cloak hides you, torches after dark) and 22 (a fort: gate burnt,
+  warlord phases, taken) in `tests/browser/run.mjs`; `tests/morale.test.ts`,
+  `tests/forts.test.ts`.
