@@ -817,6 +817,9 @@ export class EnemyManager {
   yieldUp(e: Yaksha): void {
     if (!e.alive || e.state === AIState.Yield) return;
     this.releaseToken(e);
+    // A runner who stops and kneels is no longer running: let it go and it runs afresh.
+    e.routed = false;
+    e.fleeTo = null;
     e.targetId = null;
     e.squadSlot = null;
     e.setState(AIState.Yield);
