@@ -158,7 +158,13 @@ export const MERC_COMPANIES: Record<ZoneId, { name: string; colours: [string, st
 };
 
 /** Text the camps show around those names (translated with the content). */
-export const FACTION_TEXT = ['The road is clear for now'] as const;
+export const FACTION_TEXT = [
+  'The road is clear for now',
+  // Prisoners and cloaks (X3).
+  'Question the prisoner', 'They hand over their purse', 'A camp is marked on your map',
+  'You wear their cloak: their kind will not notice you from afar', 'Your borrowed cloak is no use now',
+  'A fighter yields — question them before they run',
+] as const;
 
 /** A faction's name as it is known in a land (sellswords go by their company). */
 export function factionName(f: FactionId, zone: ZoneId): string {

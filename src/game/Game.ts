@@ -103,6 +103,7 @@ import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
 import { duelMarks, rankFor } from '../../shared/duel';
 import { Bounties } from './Bounties';
 import { Warbands } from './Warbands';
+import { Captives } from './Captives';
 import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
 import { NOTORIETY } from '../../shared/notoriety';
@@ -118,7 +119,7 @@ import { TRICKS, LONG_SHOT, PIN_REACH, SPLIT_FAN, STRONG_DRAW, TIER_NAMES, WIND_
 import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
-import type { Yaksha } from '../ai/Yaksha';
+import { AIState, type Yaksha } from '../ai/Yaksha';
 import { hitFeel, rumbleSchedule, type RumblePattern } from '../../shared/feel';
 import { NEUTRAL, gradeFor, mixGrade, valleyStrength, valleyTop, type Grade } from '../../shared/grade';
 import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swing, type WeaponDef, type WeaponId } from '../../shared/weapons';
@@ -460,6 +461,7 @@ export class Game implements GameContext {
   /** Co-op contracts from the city contract board (README §12.6). */
   bounties!: Bounties;
   warbands!: Warbands;
+  captives!: Captives;
   archery!: Archery;
   shrines!: Shrines;
   champions!: Champions;
@@ -1105,6 +1107,7 @@ export class Game implements GameContext {
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.warbands?.load(this.zone.id);
+    this.captives?.clear();
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
@@ -1306,6 +1309,21 @@ export class Game implements GameContext {
     });
     this.scene.add(this.warbands.group);
     this.warbands.load(this.zone.id);
+    this.captives = new Captives({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      zone: () => self.zone.id,
+      kneeling: () => [...self.enemies.enemies.values()].filter((e) => e.alive && e.humanCode > 0 && e.state === AIState.Yield),
+      release: (e) => self.enemies.rout(e),
+      reward: (n) => self.inventory.addShards(n),
+      nextCamp: (from) => self.warbands.nextCamp(from),
+      waypoint: (x, z) => { self.waypoint = [x, z]; },
+      toast: (msg) => self.hud.toast(t(msg)),
+      cloak: (f) => self.player.model.applyLook(f ? { ...self.settings.look, headgear: 'hood', capeStyle: 'long', cape: f === 'poachers' ? '#4a5a2a' : '#4a3a2a', top: '#5a4a3a', skirt: '#3a3026', legs: '#2a2a2a', inkReactive: false } : self.settings.look),
+      attacking: () => self.player.drawing || self.player.attacking,
+      sound: (k) => (k === 'coin' ? self.audio.pickup() : self.audio.tactic('cut')),
+    });
+    this.enemies.onYield = () => { if (self.authority) self.hud.toast(t('A fighter yields — question them before they run')); };
     this.archery = new Archery({
       playerPos: () => self.player.pos,
       onHorse: () => self.player.vehicle?.spec.kind === 'horse',
@@ -2649,7 +2667,7 @@ export class Game implements GameContext {
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
     if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
-      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth * (this.notoriety?.vis() ?? 1), crouch: this.player.isCrouching, sprint: this.player.isSprinting, aiming: this.player.aiming || this.player.drawing });
+      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth * (this.notoriety?.vis() ?? 1), crouch: this.player.isCrouching, sprint: this.player.isSprinting, aiming: this.player.aiming || this.player.drawing, disguise: this.captives?.disguisedAs ?? undefined });
     }
     for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
@@ -3585,6 +3603,8 @@ export class Game implements GameContext {
     this.archery.onImpact(i.pos);
     this.disasters.onImpact(i.pos, i.ink);
     this.shrines.onImpact(i.pos, i.ink);
+    // A near miss makes people look the way it came from (X3).
+    if (i.enemyId === null && this.authority) this.enemies.nearMiss(i.pos, this.player.pos);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
       return;
@@ -6891,6 +6911,7 @@ export class Game implements GameContext {
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
     if (this.state !== 'title') this.guard.system('bounties', () => this.bounties.update(dt));
     if (this.state !== 'title') this.guard.system('warbands', () => this.warbands.update(dt));
+    if (this.state !== 'title') this.captives.update(dt);
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
     if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));
@@ -7277,6 +7298,7 @@ export class Game implements GameContext {
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.gauntlet.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.tower.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.captives.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.bossRaid.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))

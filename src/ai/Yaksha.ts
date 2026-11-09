@@ -4,6 +4,8 @@ import { HeroModel } from '../characters/HeroModel';
 import { HorseModel } from '../characters/HorseModel';
 import { PetModel } from '../characters/PetModel';
 import { ROLE_DEFS, ROLE_TUNING, type HumanRole } from '../../shared/factions';
+import { torchLit } from '../../shared/morale';
+import { POSE } from '../../shared/emotes';
 import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
 import { YakshaModel } from '../characters/YakshaModel';
@@ -27,6 +29,8 @@ export enum AIState {
   Idle = 8,
   /** Boss signature move or phase roar (scripted by the BossDirector). */
   Cast = 9,
+  /** A person who has thrown down their weapon and kneels (X3). */
+  Yield = 10,
 }
 
 /** Body, armour and crown of each kind (cutscene stand-ins wear the same, J1). */
@@ -57,6 +61,11 @@ const shieldMat = (c: string): THREE.MeshLambertMaterial => {
 };
 const PAVISE_GEO = new THREE.BoxGeometry(0.75, 1.3, 0.08);
 const PAVISE_MAT = new THREE.MeshLambertMaterial({ color: 0x6a4a2a });
+// A sentry's torch after dark (X3).
+const TORCH_STICK = new THREE.CylinderGeometry(0.025, 0.03, 0.55, 6);
+const TORCH_FLAME = new THREE.ConeGeometry(0.08, 0.26, 7);
+const TORCH_WOOD = new THREE.MeshLambertMaterial({ color: 0x4a3222 });
+const TORCH_FIRE = new THREE.MeshBasicMaterial({ color: 0xffa23a });
 
 export class Yaksha {
   readonly def: EnemyDef;
@@ -202,6 +211,17 @@ export class Yaksha {
   private beast: PetModel | null = null;
   /** Riders on the ground after a bad hit (the horse bolts). */
   dismounted = false;
+  /** Morale (X3): where it started, where it is, whether the badly-hurt blow has been felt. */
+  morale = 1;
+  moraleBase = 1;
+  hurtNoted = false;
+  /** Broke and ran (X3); `fled` once it got away. */
+  routed = false;
+  routedAt = 0;
+  fled = false;
+  private torch: THREE.Group | null = null;
+  /** How dark it is (set each frame by the enemy manager): sentries light torches (X3). */
+  static night = 0;
   warded = false;
   wary = false;
   evadeT = 0;
@@ -548,7 +568,31 @@ export class Yaksha {
         ha.speed = 0;
         if (!this.alive) this.dismount();
       }
+      // Kneeling with hands up, weapon dropped (X3).
+      if (this.state === AIState.Yield) {
+        ha.emote = POSE.cower;
+        ha.emoteT = this.stateT;
+        ha.speed = 0;
+        ha.action = 0;
+      }
       h.update(ha, new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), false);
+      // A torch in the free hand after dark (X3).
+      const torchHand = this.role !== null && this.role !== 'shield' && this.role !== 'archer' && this.role !== 'crossbow' && this.role !== 'fire';
+      const lit = torchHand && this.alive && this.state !== AIState.Yield && !this.cineHidden && torchLit(Yaksha.night, this.role!);
+      if (lit && !this.torch) {
+        this.torch = new THREE.Group();
+        const stick = new THREE.Mesh(TORCH_STICK, TORCH_WOOD);
+        stick.position.y = -0.05;
+        const flame = new THREE.Mesh(TORCH_FLAME, TORCH_FIRE);
+        flame.position.y = 0.32;
+        this.torch.add(stick, flame);
+        this.torch.position.set(0, -0.06, 0.04);
+        h.rig.handL.add(this.torch);
+      }
+      if (this.torch) {
+        this.torch.visible = lit;
+        if (lit) this.torch.children[1].scale.set(1, 0.85 + Math.sin(this.stateT * 11 + this.id) * 0.15, 1);
+      }
     }
     if (this.beast) {
       this.beast.root.position.copy(root.position);

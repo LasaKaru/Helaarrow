@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EnemyKind } from '../../shared/rules';
 import { FACTIONS, MERC_COMPANIES, ROLE_DEFS, WARBAND, factionName, warbandReward, warbandRoles, warbandSpots, type FactionId, type HumanRole, type WarbandSpot } from '../../shared/factions';
 import type { ZoneId } from '../../shared/terrain';
-import type { Yaksha } from '../ai/Yaksha';
+import { AIState, type Yaksha } from '../ai/Yaksha';
 import type { MapMarker } from '../ui/MapView';
 import { disposeTree } from '../render/dispose';
 import { toon } from '../render/Materials';
@@ -146,8 +146,9 @@ export class Warbands {
         continue;
       }
       // Members something else took away (a scene, a cleared arena) come back later; only the fallen count.
-      const vanished = c.members.filter((e) => e.alive && e.removed);
-      c.members = c.members.filter((e) => e.alive && !e.removed);
+      // Kneeling, running or fled counts as beaten (X3).
+      const vanished = c.members.filter((e) => e.alive && e.removed && !e.fled);
+      c.members = c.members.filter((e) => e.alive && !e.removed && !e.routed && e.state !== AIState.Yield);
       for (const e of vanished) c.away.push(roleOf(e));
       if (!c.members.length) {
         if (c.away.length) {
@@ -199,6 +200,20 @@ export class Warbands {
     c.cooldown = WARBAND.respawn;
     c.roles = [];
     c.size = 0;
+  }
+
+  /** The nearest camp still held from a point (X3: a prisoner gives it up). */
+  nextCamp(from: THREE.Vector3): [number, number] | null {
+    let best: Camp | null = null, bd = Infinity;
+    for (const c of this.camps) {
+      if (c.cooldown > 0) continue;
+      const d = Math.hypot(c.group.position.x - from.x, c.group.position.z - from.z);
+      if (d > 25 && d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+    return best ? [Math.round(best.group.position.x), Math.round(best.group.position.z)] : null;
   }
 
   /** Camps on the map: red while a band holds them, blue while they stand empty. */

@@ -8,6 +8,7 @@ import { MASKS, packMask, unpackMask } from '../../shared/masks';
 import { FAMILY_TUNING as FT, familyFor } from '../../shared/families';
 import { Yaksha, AIState } from './Yaksha';
 import { EnemyKind, ENEMIES } from '../../shared/rules';
+import { MORALE, MORALE_BASE, QUESTION, TORCH, broken, moraleAfter, moraleRally, torchLit, yields } from '../../shared/morale';
 import { ROLE_DEFS, ROLE_TUNING as RT, fromFront, humanLook, packHuman, roleWeapon, unpackHuman, type FactionId, type HumanRole } from '../../shared/factions';
 import { terrainHeight, PLAY_RADIUS, ZoneId } from '../../shared/terrain';
 import type { EnemyRow } from '../../shared/protocol';
@@ -85,6 +86,7 @@ export class EnemyManager {
   private readonly arrowMat = toon(0xb5121b);
   private readonly potMat = toon(0x8a4a2a);
   private readonly fires: Fire[] = [];
+  private hornAt = -99;
   private readonly fireGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
   private readonly fireMat = new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
   readonly zones: FlowerZone[] = [];
@@ -217,6 +219,7 @@ export class EnemyManager {
     if (rd.shot && role !== 'fire') e.archer = { damage: rd.shot };
     if (role === 'shield') e.shieldHp = RT.shield.hp;
     if (role === 'crossbow') e.paviseHp = RT.crossbow.paviseHp;
+    e.morale = e.moraleBase = MORALE_BASE[faction];
     e.dodgeT = Math.random() * RT.archer.dodgeEvery;
     e.callT = RT.captain.callEvery * Math.random();
   }
@@ -316,6 +319,11 @@ export class EnemyManager {
       others++;
     }
     if (others > 0) setTimeout(() => { if (e.alive) this.voiceOf(e, 'alarm', 2); }, 900);
+    // A band of people blows a war horn (X3).
+    if (e.humanCode && others > 0 && this.ctx.time - this.hornAt > 8) {
+      this.hornAt = this.ctx.time;
+      this.ctx.audio.horn();
+    }
   }
 
   /** Clear sight from a Yaksha's eyes to a point (sampled against building colliders). */
@@ -488,6 +496,19 @@ export class EnemyManager {
       }
     }
     e.hp -= dmg;
+    // Badly hurt, a person's nerve goes (X3); hit while kneeling, it gets up and runs.
+    if (e.humanCode && e.hp > 0) {
+      if (e.state === AIState.Yield) {
+        this.rout(e);
+        return;
+      }
+      if (!e.hurtNoted && e.hp01 < MORALE.hurtAt) {
+        e.hurtNoted = true;
+        e.morale = moraleAfter(e.morale, 'hurt');
+        this.checkBreak(e);
+        if (e.routed || (e.state as AIState) === AIState.Yield) return;
+      }
+    }
     // A wounded sentry knows you are here.
     if (e.sentry && e.hp > 0 && !e.aware) {
       e.lastSeen.copy(e.pos).addScaledVector(dir, -8);
@@ -624,6 +645,7 @@ export class EnemyManager {
     e.setState(AIState.Dead);
     e.burning = 0;
     this.onDeath({ enemy: e, by });
+    if (e.humanCode) this.shaken(e);
   }
 
   private releaseToken(e: Yaksha): void {
@@ -690,6 +712,19 @@ export class EnemyManager {
         this.enemies.delete(id);
       }
     }
+    // People who broke and ran are gone once they get away (X3).
+    if (this.ctx.isAuthority) {
+      for (const e of [...this.enemies.values()]) {
+        if (!e.routed || !e.alive) continue;
+        // Gone once it reaches its exit, gets well clear of everyone, or has run long enough (walls can trap a runner).
+        const far = this.ctx.targets().every((t) => hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) > 55);
+        if (!e.escaped && !far && this.ctx.time - e.routedAt < 25) continue;
+        e.fled = true;
+        this.onFled(e);
+        this.despawn(e.id);
+      }
+    }
+    Yaksha.night = this.ctx.palette.night;
     this.updateRocks(dt);
     this.updateFires(dt);
   }
@@ -703,6 +738,84 @@ export class EnemyManager {
   private readonly squadCalled = new Map<string, number>();
 
   /** A Yaksha's fighting doctrine: its family's, or the Sanni warband's. */
+  /** A fighter yielded (X3): the game tells the player they can question it. */
+  onYield: (e: Yaksha) => void = () => undefined;
+  /** A broken fighter got away (X3). */
+  onFled: (e: Yaksha) => void = () => undefined;
+
+  private factionOf(e: Yaksha): FactionId | null {
+    return unpackHuman(e.humanCode)?.faction ?? null;
+  }
+
+  /** Friends of the same faction feel a death near them; a captain's most of all (X3). */
+  private shaken(dead: Yaksha): void {
+    const f = this.factionOf(dead);
+    if (!f || !this.ctx.isAuthority) return;
+    for (const o of this.enemies.values()) {
+      if (o === dead || !o.alive || o.routed || o.state === AIState.Yield || this.factionOf(o) !== f) continue;
+      const d = o.pos.distanceTo(dead.pos);
+      if (dead.role === 'captain' && d < MORALE.captainRadius) o.morale = moraleAfter(o.morale, 'captain-down');
+      else if (d < MORALE.allyRadius) o.morale = moraleAfter(o.morale, 'ally-down');
+      else continue;
+      this.checkBreak(o);
+    }
+  }
+
+  private checkBreak(e: Yaksha): void {
+    const f = this.factionOf(e);
+    if (!f || !e.role || !broken(e.morale, e.role)) return;
+    if (yields(f, Math.random())) this.yieldUp(e);
+    else this.rout(e);
+  }
+
+  /** Throws down its weapon and kneels (X3). */
+  yieldUp(e: Yaksha): void {
+    if (!e.alive || e.state === AIState.Yield) return;
+    this.releaseToken(e);
+    e.targetId = null;
+    e.squadSlot = null;
+    e.setState(AIState.Yield);
+    this.voiceOf(e, 'cower', 2);
+    this.onYield(e);
+  }
+
+  /** Breaks and runs for it, away from the nearest player; gone once far enough (X3). */
+  rout(e: Yaksha): void {
+    if (!e.alive || e.routed) return;
+    this.releaseToken(e);
+    e.routed = true;
+    let ax = 0, az = 1, best = Infinity;
+    for (const t of this.ctx.targets()) {
+      const d = hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      if (d < best) {
+        best = d;
+        ax = e.pos.x - t.pos.x;
+        az = e.pos.z - t.pos.z;
+      }
+    }
+    e.routedAt = this.ctx.time;
+    const al = hypot(ax, az) || 1;
+    const k = Math.min(1, (PLAY_RADIUS - 10) / Math.max(1, hypot(e.pos.x + (ax / al) * MORALE.fleeDist, e.pos.z + (az / al) * MORALE.fleeDist)));
+    e.fleeTo = new THREE.Vector3((e.pos.x + (ax / al) * MORALE.fleeDist) * k, 0, (e.pos.z + (az / al) * MORALE.fleeDist) * k);
+    if (e.state === AIState.Yield) e.setState(AIState.Chase);
+    this.voiceOf(e, 'flee', 2);
+  }
+
+  /** An arrow lands near an unaware person: they look the way it came from (X3). */
+  nearMiss(at: THREE.Vector3, from: THREE.Vector3): number {
+    let n = 0;
+    for (const e of this.enemies.values()) {
+      if (!e.alive || !e.sentry || e.aware || !e.humanCode || e.pos.distanceTo(at) > 5) continue;
+      e.alert = Math.max(e.alert, 0.6);
+      e.lastSeen.copy(e.pos).lerp(from, 0.5);
+      e.searchT = 10;
+      if (!e.suspicious) this.voiceOf(e, 'lure', 1);
+      e.suspicious = true;
+      n++;
+    }
+    return n;
+  }
+
   /** How far its blow reaches: spears further (X2). */
   private reachOf(e: Yaksha): number {
     return e.def.reach + (e.role === 'spear' ? RT.spear.reach : 0);
@@ -876,6 +989,14 @@ export class EnemyManager {
     // Wardens: scripted signature moves and phase roars take over when active.
     if (e.kind === EnemyKind.Warden && this.boss && e.alive && this.boss.control(e, dt, targets)) return;
 
+    // Kneeling (X3): still and quiet until questioned; after a while it gets up and runs.
+    if (e.state === AIState.Yield) {
+      e.vel.multiplyScalar(0.8);
+      if (e.stateT > MORALE.yieldTime) this.rout(e);
+      return;
+    }
+    // A captain near steadies a shaken fighter (X3).
+    if (e.humanCode && e.morale < e.moraleBase && this.rallied(e)) e.morale = moraleRally(e.morale, dt, e.moraleBase);
     // A fleeing target ignores everyone and runs for its exit.
     if (e.fleeTo) {
       const dx = e.fleeTo.x - e.pos.x, dz = e.fleeTo.z - e.pos.z;
@@ -1226,7 +1347,10 @@ export class EnemyManager {
         e.losT = 0.25;
       }
       const rate = detectRate({ dist: dd, facingCos: fc, crouch: !!t.crouch, sprint: !!t.sprint, vis: t.vis ?? 1, night: this.ctx.palette.night, los: e.losOk, maxSight: EnemyManager.weather.sight })
-        * (e.role === 'scout' || e.role === 'hound' ? RT.scout.detect : 1);
+        * (e.role === 'scout' || e.role === 'hound' ? RT.scout.detect : 1)
+        // A torch after dark lights the way (X3); someone in your own faction's cloak blends in further off.
+        * (e.role && torchLit(this.ctx.palette.night, e.role) ? TORCH.sight : 1)
+        * (t.disguise && t.disguise === this.factionOf(e) && dd > QUESTION.near ? QUESTION.blend : 1);
       if (rate > gain) {
         gain = rate;
         seen = t;

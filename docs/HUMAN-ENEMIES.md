@@ -8,7 +8,7 @@ own ways of fighting. This page grows with each step of the phase.
 |---|---|---|
 | X1 | Factions, fighter roles as bodies and stats, roadside camps | ✅ |
 | X2 | Each role fights its own way (shield walls, bracing spears, riders, crossbows behind pavises, scouts with dogs, fire pots, captains who rally) | ✅ |
-| X3 | Morale, surrender and flight, alarms, torches at night, searching, questioning officers, disguises | planned |
+| X3 | Morale, surrender and flight, alarms, torches at night, searching, questioning prisoners, disguises | ✅ |
 | X4 | Forts and camps to take, and a human warlord in every land | planned |
 
 ## Factions (X1)
@@ -82,6 +82,40 @@ while aiming or reloading), so co-op partners see it; the host decides what
 the gear soaks, and a fire pot's burning ground is shown to everyone and
 hurts on the host.
 
+## People behave like people (X3)
+
+- **Morale.** Each fighter starts steady according to its faction —
+  highwaymen 0.55, poachers 0.65, sellswords 0.8, the Red Quill 0.85, the
+  Black Fletchers 0.9 — and loses nerve when a friend of its faction falls
+  within 18 m (−0.12), when its captain falls within 30 m (−0.35) and the
+  first time it drops below 35 % health (−0.25). While a captain stands
+  near, nerve climbs back (0.04 a second) to where it started. Captains and
+  hounds never break.
+- **Breaking.** Below 0.25 a fighter breaks. It either throws down its
+  weapon and kneels (a new *yield* state; co-op partners see it kneel) or
+  runs. The chance to kneel: highwaymen 60 %, poachers 50 %, sellswords 35 %,
+  the Black Fletchers 30 %, the Red Quill's fanatics 15 %. A runner heads
+  70 m directly away from the nearest player and is gone once it gets there,
+  is 55 m from everyone, or has run for 25 seconds. A kneeling fighter that
+  is hit gets up and runs; left alone for 40 seconds, it runs anyway.
+  Kneeling, running and fled fighters all count as beaten for scattering a
+  camp.
+- **Questioning.** Walk up to a kneeling fighter (within 2.6 m) and press
+  interact — *Question the prisoner*. It hands over its purse (15–45 ◆),
+  gives up the nearest camp still held (set as your waypoint), and — if it
+  was a highwayman or a poacher — its cloak. Then it runs. Prisoners live on
+  the host, so the host questions them.
+- **Borrowed cloak.** For two minutes you wear the cloak. That faction's
+  people notice you ten times more slowly unless you come within 4 m; any
+  shot or swing ends it.
+- **Alarms.** When a band's sentry spots you and others hear the shout, a
+  war horn sounds (at most every 8 seconds).
+- **Torches.** After dark (night 0.45 and over) sentries without a shield,
+  bow or fire pots carry a torch in the free hand: they see 35 % further, and
+  you can see them coming. Riders and hounds carry none.
+- **Near misses.** An arrow that lands within 5 m of an unaware person makes
+  them uneasy: they search toward where it came from.
+
 ## Roadside camps (X1)
 
 - **Where:** up to five camps per land, on the roads between the villages,
@@ -119,8 +153,11 @@ hurts on the host.
   putting them away, rewards and map markers.
 - `src/ai/EnemyManager.ts` — `makeHuman` dresses an enemy as a faction member
   and gives it the role's stats; snapshots carry the code.
-- `src/ai/Yaksha.ts` — role gear: shield, horse, hound body, pavise.
+- `src/ai/Yaksha.ts` — role gear: shield, horse, hound body, pavise; the kneeling pose and torches.
+- `shared/morale.ts` — morale, breaking, questioning and torches (X3); `src/game/Captives.ts` — questioning prisoners and the borrowed cloak.
 - Tests: `tests/factions.test.ts`; browser checks 19 (a band comes out as
   people with their codes, scattering pays out and leaves the camp cold) and
-  20 (shield from the front, a rider unhorsed, a hound, a fire pot) in
-  `tests/browser/run.mjs`.
+  20 (shield from the front, a rider unhorsed, a hound, a fire pot) and 21
+  (a band breaks when its captain dies, a prisoner is questioned and runs,
+  the cloak hides you, torches after dark) in `tests/browser/run.mjs`;
+  `tests/morale.test.ts`.

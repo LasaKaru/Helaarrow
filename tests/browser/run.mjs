@@ -14,7 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
- *  16–20. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles.
+ *  16–21. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -751,6 +751,69 @@ try {
   if (fres.front < fres.back * 0.5 && fres.mounted && fres.unhorsed && fres.hound && fres.fires > 0 && !ferr.length) ok(`fighting roles: a shield took ${fres.front.toFixed(0)} from the front against ${fres.back.toFixed(0)} from behind, a rider was unhorsed, a scout's hound ran as a dog and a fire pot set the ground alight`);
   else fail(`fighting roles: ${JSON.stringify(fres)} ${ferr.slice(0, 3).join(' | ')}`);
   await fpg.close();
+
+  // 21. Human behaviour (X3): with their captain dead a band's nerve breaks; a kneeling prisoner hands over
+  // its purse, a camp and its cloak, then runs and is gone; the cloak hides you from its kind; torches after dark.
+  const mpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  mpg.setDefaultTimeout(180000);
+  const merr = [];
+  mpg.on('pageerror', (e) => merr.push(e.message));
+  await mpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await mpg.goto('http://localhost:5199/?syncload&nointro');
+  await mpg.waitForFunction(() => window.helarrow !== undefined);
+  const mres = await mpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 13);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const V = g.player.pos.constructor;
+    const p = g.player.pos;
+    const band = ['captain', 'blade', 'blade', 'blade', 'spear', 'archer'].map((role, i) => {
+      const e = g.enemies.spawn(role === 'captain' ? 1 : role === 'archer' ? 2 : 0, p.x - 5 + i * 2, p.z + 12, -1, -1);
+      g.enemies.makeHuman(e, 'bandits', role);
+      return e;
+    });
+    step(70);
+    for (const e of band.slice(0, 3)) g.enemies.applyDamage(e.id, 99999, 0, true, new V(0, 0, 1), g.localId);
+    step(2);
+    const rest = band.slice(3);
+    const broke = rest.filter((e) => e.state === 10 || e.routed).length;
+    let k = rest.find((e) => e.state === 10 && e.alive);
+    if (!k) { k = rest.find((e) => e.alive && !e.routed) ?? rest[0]; g.enemies.yieldUp(k); }
+    g.player.pos.set(k.pos.x + 1, k.pos.y, k.pos.z + 1);
+    const shards0 = g.inventory.shards;
+    const prompt = g.captives.interact(false, 'E') ?? '';
+    g.captives.interact(true, 'E');
+    const paid = g.inventory.shards - shards0, waypoint = !!g.waypoint, cloak = g.captives.disguisedAs;
+    let gone = false;
+    for (let i = 0; i < 1800 && !gone; i++) { step(1); gone = !g.enemies.enemies.has(k.id); }
+    // The cloak: a bandit sentry 15 m off, facing you, notices far more slowly.
+    const notice = (disguised) => {
+      const s = g.enemies.spawn(0, g.player.pos.x, g.player.pos.z + 15, -1, -1);
+      g.enemies.makeHuman(s, 'bandits', 'blade');
+      g.enemies.makeSentry(s);
+      step(70);
+      s.yaw = Math.PI;
+      s.alert = 0;
+      if (!disguised) g.captives.clear();
+      for (let i = 0; i < 30; i++) { s.yaw = Math.PI; step(1); }
+      const a = s.alert + (s.aware ? 1 : 0);
+      g.enemies.despawn(s.id);
+      return a;
+    };
+    const withCloak = cloak ? notice(true) : 1, without = notice(false);
+    // A torch after dark.
+    const tb = g.enemies.spawn(0, g.player.pos.x + 20, g.player.pos.z + 20, -1, -1);
+    g.enemies.makeHuman(tb, 'bandits', 'blade');
+    for (let i = 0; i < 70; i++) { g.bossDark = 0.9; step(1); }
+    let torch = false;
+    tb.human?.rig.handL.traverse((o) => { if (o.geometry?.type === 'ConeGeometry' && o.visible) torch = true; });
+    return { broke, prompt, paid, waypoint, cloak, gone, withCloak: +withCloak.toFixed(3), without: +without.toFixed(3), torch };
+  });
+  if (mres.broke >= 2 && mres.prompt.includes('Question') && mres.paid > 0 && mres.waypoint && mres.cloak === 'bandits' && mres.gone && mres.withCloak < mres.without && mres.torch && !merr.length) ok(`human behaviour: with their captain down ${mres.broke} of 3 broke; a prisoner paid ${mres.paid} ◆, gave up a camp and its cloak, then ran and was gone; cloaked you were noticed ${mres.withCloak} against ${mres.without}; torches after dark`);
+  else fail(`human behaviour: ${JSON.stringify(mres)} ${merr.slice(0, 3).join(' | ')}`);
+  await mpg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {
