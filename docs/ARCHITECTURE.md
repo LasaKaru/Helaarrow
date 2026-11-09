@@ -329,6 +329,11 @@ src/
                         and steppe ridges and Ararat on the horizon. Istanbul uses the 'ottoman' style (the oasis
                         plan in whitewash and lead domes with the Great Dome for its tower); its villages the new
                         'konak' style in Village.ts
+    zones/poland.ts     Poland (Phase 10, X9, Act XVIII): the Tatra crags with snow on Rysy and Giewont's cross,
+                        Morskie Oko and its mountain hut, Wieliczka's shaft house and salt chapel door, Malbork's
+                        brick walls and High Castle, Białowieża's fallen giants and wisent, Wawel's crag with the
+                        Dragon's Den and statue. Kraków uses the 'polish' style (the Tudor plan in pastel and red
+                        brick, St Mary's two towers); its villages the new 'chata' style in Village.ts
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

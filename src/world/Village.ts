@@ -363,6 +363,30 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
       add(m.black, 0, y + 1.05, d / 2 + 0.05, 1.0, 2.1, 0.05);
       B.add(aFrame(w + 1.2, d + 1.6, 4.4), m.redTile, ...pos3(at(0, 0), y + f1 + f2), 0, yaw + Math.PI / 2, 0);
       solidBox(k, at(0, 0), w / 2 + 0.25, d / 2 + 0.25, yaw, y, y + f1 + f2 + 4.4);
+    } else if (def.style === 'chata') {
+      // A chata: walls of squared logs (or whitewashed and painted all over with flowers, as at Zalipie), a very steep
+      // shingled roof coming down low, and a little gable window up under the ridge.
+      const w = 6.4, d = 5.2, wallH = 2.6;
+      const painted = i % 2 === 1;
+      if (painted) {
+        add(m.plaster, 0, y + wallH / 2, 0, w, wallH, d);
+        for (let j = 0; j < 7; j++) {
+          const fx = -w / 2 + 0.6 + (j * (w - 1.2)) / 6, fy = y + 0.7 + (j % 3) * 0.6;
+          add(m.pepper, fx, fy, d / 2 + 0.03, 0.34, 0.34, 0.04);
+          add(m.paper, fx, fy + 0.26, d / 2 + 0.04, 0.16, 0.16, 0.04);
+        }
+      } else {
+        for (let j = 0; j < 8; j++) {
+          const yy = y + 0.16 + j * 0.325;
+          for (const sz of [-1, 1]) add(m.wood, 0, yy, sz * d / 2, w + 0.4, 0.32, 0.3);
+          for (const sx of [-1, 1]) add(m.wood, sx * w / 2, yy + 0.16, 0, 0.3, 0.32, d + 0.4);
+        }
+      }
+      for (const lx of [-w * 0.28, w * 0.28]) add(m.paper, lx, y + 1.5, d / 2 + 0.17, 0.8, 0.9, 0.04);
+      add(m.black, 0, y + 1.0, d / 2 + 0.17, 0.95, 2.0, 0.05);
+      B.add(aFrame(w + 1.4, d + 1.6, 5.2), m.woodLight, ...pos3(at(0, 0), y + wallH), 0, yaw + Math.PI / 2, 0);
+      add(m.paper, 0, y + wallH + 2.2, d / 2 + 0.85, 0.5, 0.6, 0.04);
+      solidBox(k, at(0, 0), w / 2 + 0.2, d / 2 + 0.2, yaw, y, y + wallH + 5.2);
     } else if (def.style === 'konak') {
       // A konak: a white stone ground floor, a timber-framed upper floor jettied out on brackets, a shallow hipped roof of red tile.
       const w = 6.6, d = 5.2, f1 = 2.8, f2 = 2.6;

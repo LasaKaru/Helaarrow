@@ -108,6 +108,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0xc8a882, armor: 0x8a6a54, scale: 125, crown: 2 },
     { body: 0x8a7a5a, armor: 0x5a3a22, scale: 135, crown: 4 },
   ],
+  [ZoneId.Poland]: [
+    // A granite giant with a crown of Tatra snow, and a dark bog giant out of the old forest.
+    { body: 0x8a8a84, armor: 0x5a5a54, scale: 130, crown: 3 },
+    { body: 0x4a5a3a, armor: 0x3a2a1e, scale: 125, crown: 1 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },

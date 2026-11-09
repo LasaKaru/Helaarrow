@@ -63,6 +63,7 @@ export const ABILITIES: Record<string, CompanionAbility> = {
   jaci: { name: 'Curare Dart', kind: 'crit', text: 'One poisoned dart for triple damage' },
   ulrich: { name: 'Woodsman’s Flask', kind: 'heal', text: 'Restores a quarter of your health' },
   kaya: { name: 'Parthian Volley', kind: 'burst', text: 'Arrows rain round her target as she wheels away' },
+  janosik: { name: 'Ciupaga Throw', kind: 'crit', text: 'His shepherd’s axe spins out for triple damage' },
 };
 
 /** Clean a stored bond record. */

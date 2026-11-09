@@ -323,6 +323,7 @@ into all 18 languages.
 | **The Green Sea** (the Amazon) | XV · four chapters, levels 66–69 | ✅ |
 | **The Rhineland** (the Rhine and the Black Forest) | XVI · four chapters, levels 70–73 | ✅ |
 | **Anatolia** (Cappadocia, Lake Van and Istanbul) | XVII · four chapters, levels 74–77 | ✅ |
+| **Poland** (Kraków, the Tatras and Wieliczka) | XVIII · four chapters, levels 78–81 (Phase 10, X9) | ✅ |
 
 ### The Middle Kingdom (ZoneId.China)
 
@@ -530,4 +531,56 @@ into all 18 languages.
 - **Tests:** `tests/anatolia.test.ts` (lake and island, Nemrut, Pamukkale,
   Göbekli Tepe, the plain, city, villages, missions, act, milestone and
   festival), terrain parity for zone 19, and the story and content
+  translation checks.
+
+### Poland (ZoneId.Poland, Phase 10, X9)
+
+- **Terrain:** the Tatras rise along the north (`POLAND.ridge0`–`ridge1`)
+  into a jagged granite ridge with Giewont, the Sleeping Knight, and Rysy
+  standing above it; Morskie Oko lies flat-bedded in its cirque beneath
+  them; Malbork's mound is flat on top at 13 m; the salt mine's yard at
+  Wieliczka is levelled; the old forest of Białowieża is a little raised
+  and uneven in the west; Wawel's limestone crag rises over the meadow
+  before the Dragon's Den, which is levelled for the Warden's arena.
+- **Landmarks:** granite crags on the ridge, snow on Rysy and Giewont and
+  the iron cross on the knight's brow; boulders round Morskie Oko and the
+  old stone-and-timber mountain hut on its south shore; the shaft house of
+  Wieliczka with its winding wheel, heaps of rock salt, carts on their
+  rails and the salt chapel's glowing door into the hill; Malbork's
+  red-brick curtain wall with corner towers, the High Castle under its
+  steep tile roof and the great tower; Białowieża's fallen giants, mossy
+  stumps and a little herd of wisent grazing in a glade; the Dragon's Den
+  in the crag's foot with the dragon's statue on its rock and sheep bones
+  round the meadow; the snowy Tatras on the northern horizon.
+- **Kraków** uses a new city style, `polish`: the Tudor plan in pastel
+  townhouses (ochre, rose and sage), red brick, red tile and green copper,
+  with St Mary's Basilica (a brick nave and two unequal towers, the taller
+  crowned by an open belfry under its helm, where you stand like the
+  trumpeter) as its climbable tower, the Pierogi Cellar for its tavern,
+  and Kraków's shops, wardrobe, fiddle-and-cimbalom music and regulars.
+- **Villages:** a new village style, `chata` — squared-log walls (or
+  whitewashed and painted with flowers, as at Zalipie) under a very steep
+  shingle roof: Zakopane under the Tatras, Zalipie in the fields and
+  Kazimierz Dolny on the road west.
+- **Missions:** the rooftops to St Mary's before the hour; photos of the
+  Tatras; the Yakshas in Wieliczka's mine yard; the keys of Malbork; paint
+  run from Zalipie to Kazimierz; the boat race round Morskie Oko;
+  defending Zakopane; oscypek ridden to Kraków; the amber beads; bagels
+  for the west gate; and Janosik's masked Yaksha in Białowieża (he joins
+  as a companion, with his own side story).
+- **People and foes:** the strzyga family (`twinsoul`: when one falls its
+  second soul rises as a smaller Yaksha); the Black Cross Brethren
+  company and Komtur Ulrich in his fort; hay makers, shingle splitters and
+  sheep herders at their trades; Południca, the Lady of Midday, as the
+  champion; four camps (the Teutonic Toll House, the Amber Smugglers’
+  Barn, the Old Salt Road, the Limestone Quarry).
+- **Act XVIII · The Wawel Dragon:** the Broken Note (stand in the market
+  square), the Salt Cathedral (a hero level 41 gate), the Sleeping Knight
+  (stand on Morskie Oko's shore) and Smok Wawelski. Level 80 is the
+  milestone, *Keeper of Poland*, with the Hussar’s Bow; the Kraków gear
+  set is that bow, the highlander’s quiver and the amber of the Baltic.
+  Saves that had finished the story (story v14) continue into the new act.
+- **Tests:** `tests/poland.test.ts` (lake, Tatras, Malbork, mine, crag,
+  arena, city, villages, missions, family, warlord, act and milestone),
+  terrain parity and a siege for zone 20, and the story and content
   translation checks.

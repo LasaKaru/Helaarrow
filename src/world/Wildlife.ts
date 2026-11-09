@@ -53,6 +53,7 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.Amazon]: [['monkey', -200, -110, 8], ['monkey', 150, 260, 6], ['monkey', -260, 230, 5], ['egret', 200, 160, 8], ['egret', -120, 90, 6], ['leopard', 360, 280, 1], ['eagle', 0, 0, 4]],
   [ZoneId.Rhine]: [['deer', 60, 120, 6], ['deer', 220, 220, 5], ['deer', -40, -60, 4], ['egret', -150, 40, 6], ['egret', -160, 220, 4], ['eagle', 0, 0, 4]],
   [ZoneId.Anatolia]: [['eagle', 100, 120, 4], ['eagle', 210, 330, 3], ['egret', -230, 60, 6], ['egret', -260, 190, 4], ['deer', -100, 280, 3], ['eagle', 0, 0, 3]],
+  [ZoneId.Poland]: [['deer', -230, 60, 6], ['deer', -280, 120, 4], ['egret', 80, 40, 5], ['egret', 0, 260, 4], ['eagle', -110, 330, 3], ['eagle', 130, 360, 3]],
   [ZoneId.Yala]: [['leopard', -140, -110, 2], ['leopard', -60, 150, 1], ['leopard', -220, 120, 1], ['leopard', 40, 220, 1], ['elephant', -40, -10, 4], ['elephant', 90, 80, 3], ['elephant', -150, 190, 3], ['deer', -100, 0, 6], ['deer', 20, 120, 5], ['peacock', -20, -60, 4], ['peacock', -180, 20, 3], ['egret', 160, -100, 6], ['egret', 170, 120, 5], ['monkey', -200, 70, 5], ['eagle', 0, 0, 4]],
   [ZoneId.Kandy]: [['egret', 40, 20, 8], ['monkey', 60, 110, 6], ['peacock', -200, -60, 4], ['deer', 260, 120, 5], ['leopard', 300, -40, 1], ['elephant', -60, -120, 2], ['eagle', -130, 250, 4]],
   [ZoneId.Margin]: [['egret', 0, 40, 8], ['egret', 150, 150, 6], ['deer', -60, -80, 4], ['eagle', 0, 0, 5]],

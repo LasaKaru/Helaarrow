@@ -4,14 +4,14 @@
  * dokkaebi in Joseon, ghuls on the Silk Road, naga in the Khmer jungle and
  * migoi in the Himalaya — and, since Phase 10, jiangshi in the Middle
  * Kingdom, leshy in the Birch Kingdom, curupira in the Green Sea, kobolds on
- * the Rhine and divs in Anatolia. Each family has its own colours and head, its own
+ * the Rhine, divs in Anatolia and strzygi in Poland. Each family has its own colours and head, its own
  * names for the grunt, brute and thrower, and one trait that changes how
  * the fight goes. Wardens keep their own look.
  */
 import { ZoneId } from './terrain';
 import { EnemyKind } from './rules';
 
-export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal';
+export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul';
 export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap' | 'qing' | 'antlers' | 'mane' | 'pointed';
 
 export interface FamilyDef {
@@ -107,6 +107,13 @@ export const FAMILIES: readonly FamilyDef[] = [
     head: 'horns', trait: 'colossal', traitText: 'Colossal: 40% more health, and only heavy blows make it stagger',
     lore: 'The horned giants of the old epics, who stack boulders into towers and throw them at heroes. Ordinary arrows barely make them blink.',
   },
+  {
+    id: 'strzyga', name: 'Strzyga', zone: ZoneId.Poland,
+    names: ['Strzyga', 'Old Strzyga', 'Strzyga Screecher'],
+    looks: [[0x7a7a6a, 0x3a2a3a], [0x5a5a4a, 0x2a1a2a], [0x8a8a7a, 0x6a2a2a]],
+    head: 'hood', trait: 'twinsoul', traitText: 'Two souls: when it falls, its second soul rises and fights on',
+    lore: 'Born with two hearts and two sets of teeth, a strzyga lives like anyone else until it dies — and then only one of its souls goes. The other gets up and goes hunting at night with a screech like an owl’s.',
+  },
 ];
 
 /** The enemy family drawn in a zone (null: the Sanni Yakshas of Lanka and the Margin). */
@@ -143,4 +150,6 @@ export const FAMILY_TUNING = {
   blast: 7,
   /** Div: extra health. */
   colossal: 1.4,
+  /** Strzyga: the second soul rises with this share of a grunt's health. */
+  twinHp: 0.6,
 } as const;

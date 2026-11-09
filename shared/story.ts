@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -195,6 +195,12 @@ const [valX, valZ] = ANATOLIA.valley;
 const [nemX, nemZ] = ANATOLIA.nemrut;
 const [gobX, gobZ] = ANATOLIA.gobekli;
 const [plainX, plainZ] = ANATOLIA.field;
+const SMOK = 'Smok Wawelski, the Wawel Dragon';
+const [denX, denZ] = POLAND.wawel;
+const [denFX, denFZ] = POLAND.field;
+const [okoX, okoZ] = POLAND.lake;
+const [mineX, mineZ] = POLAND.mine;
+const [krkX, krkZ] = [CITIES[ZoneId.Poland].x, CITIES[ZoneId.Poland].z];
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1478,6 +1484,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 5500, item: 'charm-sun' },
   },
+  // --- Act XVIII: The Wawel Dragon (Phase 10, X9) ---------------------------------------------------------
+  {
+    id: 'hejnal', act: 18, numeral: 'CHAPTER', title: 'The Broken Note', zone: ZoneId.Poland,
+    synopsis: 'For seven hundred years a trumpeter has played the hejnał from St Mary’s tower in Kraków every hour, and broken off in the middle of a note for the one who was shot warning the city. This morning there was no note at all. The trumpet is grey, the market square is grey, and smoke is curling out of the Dragon’s Den under Wawel Hill.',
+    intro: { zone: ZoneId.Poland, shots: [
+      { dur: 7, from: [krkX - 90, 60, krkZ + 90], to: [krkX - 50, 44, krkZ + 50], look: [krkX, 18, krkZ], lines: [{ speaker: 'Archivist Rhea', text: 'Kraków, archer — a city of kings, students and dragons, where they have kept a trumpeter in a tower for seven hundred years to remind everyone of a single brave note. Today it fell silent.' }] },
+      talk([{ speaker: 'Bartek the Trumpeter', text: 'I lifted the trumpet at noon, archer, and nothing came out but smoke. Grey smoke — and it smelled of sulphur and old sheep. There is only one creature in Kraków that smells like that.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to Poland', goal: { kind: 'zone', zone: ZoneId.Poland } },
+      { text: 'Talk to Bartek the Trumpeter', goal: { kind: 'talk', npc: 'bartek' } },
+      { text: 'Run the rooftops of Kraków before the hour strikes', goal: { kind: 'mission', id: 'pl-roofs' } },
+      { text: 'Stand in Kraków’s market square', goal: { kind: 'reach', x: krkX, z: krkZ, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Poland, shots: [
+      { dur: 7, from: [denFX + 60, 26, denFZ - 60], to: [denFX + 34, 16, denFZ - 34], look: [denX, 10, denZ], lines: [{ speaker: SMOK, text: 'A trumpet, a sheep, a song — I have swallowed them all, little archer. The last time someone came to my cave he brought me a sheep full of sulphur. I have been hungry for revenge ever since.' }] },
+      talk([{ speaker: 'Bartek the Trumpeter', text: 'Smok Wawelski. My grandmother said the shoemaker Skuba finished him with a sheep and a river. It seems dragons do not stay finished in this city.' }], 7),
+    ] },
+    reward: { shards: 5600, item: 'charm-feather' },
+  },
+  {
+    id: 'salt', act: 18, numeral: 'CHAPTER', title: 'The Salt Cathedral', zone: ZoneId.Poland,
+    synopsis: 'Deep under Wieliczka the miners carved a cathedral out of salt — saints, chandeliers and all — and salt keeps everything it touches. Old Kinga says the dragon is afraid of it. But Yakshas have come up out of the shafts and taken the mine yard.',
+    intro: { zone: ZoneId.Poland, shots: [
+      { dur: 7, from: [mineX - 50, 30, mineZ - 50], to: [mineX - 26, 18, mineZ - 26], look: [mineX, 8, mineZ], lines: [{ speaker: 'Old Kinga the Salt Miner', text: 'Salt keeps things, archer. Meat, fish, memories. A dragon is only fire and hunger, and salt does not burn. That is why he sent the Yakshas here first.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Old Kinga the Salt Miner', goal: { kind: 'talk', npc: 'kinga' } },
+      { text: 'Banish the Yakshas in the mine yard at Wieliczka', goal: { kind: 'mission', id: 'pl-mine' } },
+      { text: 'Reach hero level 41', goal: { kind: 'level', level: 41 } },
+    ],
+    outro: { zone: ZoneId.Poland, shots: [
+      talk([{ speaker: 'Old Kinga the Salt Miner', text: 'Take a little salt with you, archer. Not for the dragon — for the road. A pinch on your tongue and you remember who you are.' }, { speaker: 'Archivist Rhea', text: 'Then the Tatras next. Something up there has been asleep a very long time.' }], 9),
+    ] },
+    reward: { shards: 5700, item: 'charm-tusk' },
+  },
+  {
+    id: 'tatras', act: 18, numeral: 'CHAPTER', title: 'The Sleeping Knight', zone: ZoneId.Poland,
+    synopsis: 'Giewont lies along the skyline above Zakopane like a knight asleep on his back, and the highlanders say a whole army sleeps in the mountain beneath him, waiting for the day they are needed. Łucja the guide says that day has come — but the knights will not wake to a grey sky.',
+    intro: { zone: ZoneId.Poland, shots: [
+      { dur: 7, from: [okoX - 90, 50, okoZ - 100], to: [okoX - 50, 36, okoZ - 60], look: [okoX, 10, okoZ + 40], lines: [{ speaker: 'Łucja the Mountain Guide', text: 'You see him? The nose, the chin, the crossed arms — Giewont, the Sleeping Knight. They say he wakes when the bells of every church ring at once. Today even the bells are grey.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Łucja the Mountain Guide', goal: { kind: 'talk', npc: 'lucja' } },
+      { text: 'Photograph the Tatras for the guide', goal: { kind: 'mission', id: 'pl-photo' } },
+      { text: 'Stand on the shore of Morskie Oko', goal: { kind: 'reach', x: okoX, z: okoZ - POLAND.lakeR - 6, radius: 8 } },
+    ],
+    outro: { zone: ZoneId.Poland, shots: [
+      talk([{ speaker: 'Łucja the Mountain Guide', text: 'Listen. Down in the valley — every bell in Zakopane, all at once. The knight has not woken, archer, but I think he turned over in his sleep.' }, { speaker: 'Archivist Rhea', text: 'Good. Let him sleep. We will deal with the dragon ourselves.' }], 9),
+    ] },
+    reward: { shards: 5800, item: 'charm-lotus' },
+  },
+  {
+    id: 'smok', act: 18, numeral: 'CHAPTER', title: 'Smok Wawelski', zone: ZoneId.Poland,
+    synopsis: 'Before the Dragon’s Den under Wawel Hill, Smok Wawelski waits with Kraków’s colours swirling in his smoke. A shoemaker beat him once with cunning. The archer will have to do it with arrows — and keep well clear of the fire.',
+    intro: { zone: ZoneId.Poland, shots: [
+      { dur: 6, from: [denFX - 50, 22, denFZ - 60], to: [denFX - 30, 12, denFZ - 34], look: [denX, 8, denZ], lines: [{ speaker: SMOK, text: 'No sheep this time? No sulphur? Only arrows? How disappointing, archer. Come closer — I will drink the Vistula afterwards either way.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'He swallowed a city’s worth of colour. Hit him hard enough and he will have to give it back. Aim for the belly, archer.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in Poland', goal: { kind: 'missions', zone: ZoneId.Poland, count: 3 } },
+      { text: 'Defeat Smok Wawelski, the Wawel Dragon', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Poland, shots: [
+      { dur: 7, from: [krkX - 70, 50, krkZ + 70], to: [krkX - 40, 40, krkZ + 40], look: [krkX, 24, krkZ], lines: [{ speaker: 'Bartek the Trumpeter', text: 'Listen to it, archer! North, south, east, west — and it breaks in the middle, just as it should. Seven hundred years, and I have never been so glad to stop in the middle of a note.' }] },
+      talk([{ speaker: SMOK, text: 'Dragons always come back, archer. That is what the stories are for.' }, { speaker: 'Archivist Rhea', text: 'So do archers. Poland is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 5900, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1487,7 +1562,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1509,7 +1584,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 14;
+export const STORY_VERSION = 15;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1584,6 +1659,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XVII existed travels on to Anatolia.
   if (r.v === 13 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'chimneys'), step: 0, count: 0, seen: false, id: 'chimneys' };
+  }
+  // A story finished before Act XVIII existed travels on to Poland.
+  if (r.v === 14 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'hejnal'), step: 0, count: 0, seen: false, id: 'hejnal' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

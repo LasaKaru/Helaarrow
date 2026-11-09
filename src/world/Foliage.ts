@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -294,6 +294,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'broadleaf', count: 90, canopy: 0x8a9a4a, trunk: 0x7a6a50, where: anatoliaDry, scale: [0.6, 1.0] },
     { species: 'bush', count: 380, canopy: 0x7a7a3a, where: anatoliaDry, scale: [0.4, 0.9] },
   ],
+  [ZoneId.Poland]: [
+    // Oaks, limes and hornbeams in Białowieża and round the villages, spruce and pine climbing the Tatras, birches by the fields.
+    { species: 'broadleaf', count: 260, canopy: 0x3a6a2a, trunk: 0x4a3a2a, where: (x, z) => polandDry(x, z) && Math.hypot(x - POLAND.forest[0], z - POLAND.forest[1]) < POLAND.forestR + 30, scale: [0.9, 1.4] },
+    { species: 'pine', count: 220, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: (x, z) => polandDry(x, z) && z > POLAND.ridge0 - 40 && z < POLAND.ridge1 - 20, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 120, canopy: 0x6a8a3a, trunk: 0xd8d8d0, where: polandDry, scale: [0.6, 1.0] },
+    { species: 'bush', count: 300, canopy: 0x4a6a2a, where: polandDry, scale: [0.4, 0.9] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -367,6 +374,14 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** Poland: off the lake, the high bare rock, Wawel's crag, Malbork's yard, the mine yard and the arena. */
+function polandDry(x: number, z: number): boolean {
+  const P = POLAND;
+  if (z > P.ridge1 - 10) return false;
+  for (const [cx, cz, r] of [[...P.lake, P.lakeR + 4], [...P.wawel, 24], [...P.malbork, 34], [...P.mine, 24], [...P.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
 /** Anatolia: off the lake and the island, the travertine, Nemrut's summit, the stone circles and the arena. */
 function anatoliaDry(x: number, z: number): boolean {
   const A = ANATOLIA;

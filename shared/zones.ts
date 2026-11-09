@@ -1,4 +1,4 @@
-import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -404,6 +404,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: ANATOLIA.waterLevel, x0: ANATOLIA.lake[0] - ANATOLIA.lakeR - 6, x1: ANATOLIA.lake[0] + ANATOLIA.lakeR + 6, z0: ANATOLIA.lake[1] - ANATOLIA.lakeR - 6, z1: ANATOLIA.lake[1] + ANATOLIA.lakeR + 6 },
     tint: {
       0: { grassBase: 0xa89a5a, grassTip: 0x7a6a3a, petalA: 0xd8283a, petalB: 0xf2c22e, stone: 0xd8ccb0, fog: 0xf0e8dc },
+    },
+  },
+  [ZoneId.Poland]: {
+    id: ZoneId.Poland,
+    key: 'poland',
+    name: 'Poland',
+    subtitle: 'Kraków, the Tatras and the salt mine of Wieliczka',
+    blurb: 'The granite peaks of the Tatras with Giewont, the Sleeping Knight, lying along the skyline and the green Eye of the Sea in its cirque beneath Rysy; the salt cathedral of Wieliczka deep underground; the red-brick towers of Malbork; the primeval forest of Białowieża where the bison still graze; the Dragon’s Den under Wawel Hill — and Kraków, round the greatest market square in Europe, where the trumpeter plays from St Mary’s tower every hour.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[100, -150], [-180, -60], [120, 230]],
+    siteNames: ['The Amber Road Inn', 'The Rye Fields', 'The Shepherds’ Hut'],
+    boss: [POLAND.field[0], POLAND.field[1]],
+    bossName: 'Smok Wawelski, the Wawel Dragon',
+    pois: [['Morskie Oko', POLAND.lake[0], POLAND.lake[1]], ['Giewont', POLAND.giewont[0], POLAND.giewont[1]], ['Rysy', POLAND.rysy[0], POLAND.rysy[1]], ['The Salt Mine of Wieliczka', POLAND.mine[0], POLAND.mine[1]], ['Malbork', POLAND.malbork[0], POLAND.malbork[1]], ['Białowieża', POLAND.forest[0], POLAND.forest[1]], ['The Dragon’s Den', POLAND.wawel[0], POLAND.wawel[1]], ['Zakopane', -150, 235], ['Zalipie', 60, 20], ['Kazimierz Dolny', -40, -60]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['horse', 4, -184, 0, 0xf0ece0], ['horse', 70, 14, 0, 0x3a2a1e], ['sampan', POLAND.lake[0] - POLAND.lakeR + 12, POLAND.lake[1] - 10, Math.PI / 2, 0x6a4a2a], ['sampan', POLAND.lake[0] - POLAND.lakeR + 14, POLAND.lake[1] + 8, Math.PI / 2, 0x5a3a22]],
+    water: { level: POLAND.waterLevel, x0: POLAND.lake[0] - POLAND.lakeR - 6, x1: POLAND.lake[0] + POLAND.lakeR + 6, z0: POLAND.lake[1] - POLAND.lakeR - 6, z1: POLAND.lake[1] + POLAND.lakeR + 6 },
+    tint: {
+      0: { grassBase: 0x5a8a3a, grassTip: 0x8aaa4a, petalA: 0xd8283a, petalB: 0x3a6ad8, stone: 0xb8b8b0, fog: 0xe4ece8 },
     },
   },
 };

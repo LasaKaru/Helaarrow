@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -94,6 +94,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'anatolia-1', zone: ZoneId.Anatolia, near: ANATOLIA.valley, title: 'Houses in the Rock', text: 'In Göreme they do not build a house, they carve one. If the family grows, they carve another room. Elif says her kitchen was a church once, and before that a pigeon house. The pigeons still come back to visit.' },
   { id: 'anatolia-2', zone: ZoneId.Anatolia, near: ANATOLIA.gobekli, title: 'Before Everything', text: 'Halil says the circles were here before the farms, before the towns, before anyone wrote a single word. Somebody carved a fox into a stone so long ago that nobody remembers what a fox meant to them. It still looks like a fox.' },
   { id: 'anatolia-3', zone: ZoneId.Anatolia, near: ANATOLIA.nemrut, title: 'Facing the Sun', text: 'The king made the gods sit beside him on top of his own mountain, so that he would never have to look at the sunrise alone. The earthquakes knocked all their heads off. I find that I like them better this way.' },
+  // Poland
+  { id: 'poland-1', zone: ZoneId.Poland, near: POLAND.mine, title: 'Down in the Salt', text: 'The miners of Wieliczka carved a whole cathedral out of salt, three hundred feet underground — the floor, the chandeliers, the saints, all salt. Lick the wall, they tell visitors. Everybody does. Nobody admits it afterwards.' },
+  { id: 'poland-2', zone: ZoneId.Poland, near: POLAND.wawel, title: 'The Shoemaker’s Sheep', text: 'They say a shoemaker named Skuba stuffed a sheepskin with sulphur and left it at the Dragon’s Den. The dragon ate it, drank half the Vistula to put out the fire, and burst. The shoemaker married the princess. The sheep was not asked.' },
+  { id: 'poland-3', zone: ZoneId.Poland, near: C(ZoneId.Poland), title: 'The Broken Note', text: 'Every hour a trumpeter plays the hejnał from the tall tower of St Mary’s, and every hour he stops in the middle of a note — for the trumpeter who was shot through the throat warning the city of raiders seven hundred years ago. The city has never let him finish.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

@@ -47,6 +47,7 @@ export const DEMAND: Record<ZoneId, Partial<Record<Goods, number>>> = {
   [ZoneId.Amazon]: { fish: 0.8, herbs: 1.25, pottery: 1.1, dishes: 1.1 },
   [ZoneId.Rhine]: { gear: 0.9, herbs: 1.1, fish: 1.05, dishes: 1.15 },
   [ZoneId.Anatolia]: { pottery: 0.85, dishes: 1.1, herbs: 1.15, gear: 1.05 },
+  [ZoneId.Poland]: { dishes: 0.9, herbs: 1.1, pottery: 1.1, gear: 1.0 },
   [ZoneId.Yala]: { fish: 0.75, pottery: 1.2, herbs: 1.15, gear: 1.1 },
 };
 

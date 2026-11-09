@@ -668,6 +668,12 @@ export class EnemyManager {
     e.burning = 0;
     this.onDeath({ enemy: e, by });
     if (e.humanCode) this.shaken(e);
+    // A strzyga's second soul gets up where it fell and fights on (X9).
+    if (e.family?.trait === 'twinsoul' && !e.risen && !e.humanCode && e.kind !== EnemyKind.Warden && this.ctx.isAuthority) {
+      const soul = this.spawn(EnemyKind.Grunt, e.pos.x + 0.8, e.pos.z + 0.8, e.siteId);
+      soul.risen = true;
+      soul.hp = soul.maxHp * FT.twinHp;
+    }
   }
 
   private releaseToken(e: Yaksha): void {

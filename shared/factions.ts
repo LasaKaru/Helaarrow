@@ -155,6 +155,7 @@ export const MERC_COMPANIES: Record<ZoneId, { name: string; colours: [string, st
   [ZoneId.Amazon]: { name: 'The River Pirates of the Black Fork', colours: ['#2a3a2a', '#c8a03a'] },
   [ZoneId.Rhine]: { name: 'The Landsknechts of the Red Banner', colours: ['#c8281e', '#f2e6c8'] },
   [ZoneId.Anatolia]: { name: 'The Raiders of the Steppe', colours: ['#2a4a8a', '#e8d8b0'] },
+  [ZoneId.Poland]: { name: 'The Black Cross Brethren', colours: ['#f2ede0', '#1a1a1a'] },
 };
 
 /** Text the camps show around those names (translated with the content). */

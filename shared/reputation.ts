@@ -51,7 +51,7 @@ export function repFraction(points: number): number {
 }
 
 /** Lands with a standing of their own (every land; the first eleven were all there was when this was written). */
-export const REP_LANDS = 20;
+export const REP_LANDS = 25;
 
 export function parseRep(raw: unknown): number[] {
   const out = new Array<number>(REP_LANDS).fill(0);

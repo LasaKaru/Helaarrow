@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) and *Keeper of the Rhine* (Level 70) to *Keeper of Anatolia* (Level 75).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) and *Keeper of the Rhine* (Level 70) and *Keeper of Anatolia* (Level 75) to *Keeper of Poland* (Level 80).
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -51,11 +51,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | XV · The Great Serpent | 66–69 | The Green Sea | The Meeting of the Waters, the kapok’s canopy, the orchids on the tepui, Boiúna |
 | XVI · The Siren | 70–73 | The Rhineland | The Pfalz, the gingerbread house, the cuckoo clock’s cogs and the castle on the hill, the Lorelei |
 | XVII · The One-Eyed Giant | 74–77 | Anatolia | Balloons over the fairy chimneys, the heads on Mount Nemrut, the stones of Göbekli Tepe, Tepegöz |
+| XVIII · The Wawel Dragon | 78–81 | Poland | The trumpeter's broken note, the salt cathedral of Wieliczka, the Sleeping Knight over Morskie Oko, Smok Wawelski |
 
 ## Every level
 
 <!-- levels:start -->
-77 levels plus Training, 248 checkpoints, 231 stars. ⚔ = boss level.
+81 levels plus Training, 260 checkpoints, 243 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -154,4 +155,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 75 | The Gods of the Mountain | Anatolia | 3 | 18 min | 1. Talk to Defne the Archaeologist<br>2. Banish the Yakshas on Nemrut’s summit terrace<br>3. Reach hero level 39 | 🏅 Keeper of Anatolia: 2000 ◆ + 🏹 Horn Bow of the Steppe |
 | 76 | The Oldest Temple | Anatolia | 3 | 12 min | 1. Talk to Old Halil among the stone circles<br>2. Gather the carved stones of Göbekli Tepe<br>3. Stand in the great circle of Göbekli Tepe |  |
 | 77 | Tepegöz ⚔ | Anatolia | 2 | 21 min | 1. Finish missions in Anatolia<br>2. Defeat Tepegöz, the One-Eyed Giant |  |
+| | **Act 18 · The Wawel Dragon** | | | | | |
+| 78 | The Broken Note | Poland | 4 | 15 min | 1. Travel to Poland<br>2. Talk to Bartek the Trumpeter<br>3. Run the rooftops of Kraków before the hour strikes<br>4. Stand in Kraków’s market square |  |
+| 79 | The Salt Cathedral | Poland | 3 | 18 min | 1. Talk to Old Kinga the Salt Miner<br>2. Banish the Yakshas in the mine yard at Wieliczka<br>3. Reach hero level 41 |  |
+| 80 | The Sleeping Knight | Poland | 3 | 12 min | 1. Talk to Łucja the Mountain Guide<br>2. Photograph the Tatras for the guide<br>3. Stand on the shore of Morskie Oko | 🏅 Keeper of Poland: 2100 ◆ + 🏹 Hussar’s Bow |
+| 81 | Smok Wawelski ⚔ | Poland | 2 | 21 min | 1. Finish missions in Poland<br>2. Defeat Smok Wawelski, the Wawel Dragon |  |
 <!-- levels:end -->

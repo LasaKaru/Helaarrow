@@ -41,6 +41,7 @@ export const WARLORDS: Partial<Record<ZoneId, WarlordDef>> = {
   [ZoneId.Amazon]: { name: 'Captain Jacaré', title: 'Of the Black Fork', faction: 'bandits', weapon: 'kastane', lore: 'A river pirate who takes his name from the caiman and his manners from it too. He collects a toll in açaí, rubber and fingers.' },
   [ZoneId.Rhine]: { name: 'Götz Red-Banner', title: 'Hauptmann of the Landsknechts', faction: 'mercs', weapon: 'katana', lore: 'He lost a hand at the siege of the toll castle and had an iron one made, with which he signs every ransom note.' },
   [ZoneId.Anatolia]: { name: 'Kılıç Bey', title: 'Raider of the Steppe', faction: 'mercs', weapon: 'woldo', lore: 'A horse lord who rides down from the plateau each spring and takes whatever the floods have left. He can loose an arrow backwards at a gallop.' },
+  [ZoneId.Poland]: { name: 'Komtur Ulrich', title: 'The Black Cross', faction: 'mercs', weapon: 'gada', lore: 'A knight of a fallen order who still keeps his commandery as if the order had never ended, and taxes every cart on the amber road. His white mantle is spotless; his ledger is not.' },
 };
 
 export const FORT = {

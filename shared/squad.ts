@@ -46,6 +46,7 @@ export const DOCTRINES: Record<string, Doctrine> = {
   leshy: { id: 'leshy', style: 'Forest masters: they come at you from the trees on every side, then melt back to heal', advance: 'ambush', flank: 0.9, behind: true, retreatAt: 0.4, attackers: 2, cover: true },
   curupira: { id: 'curupira', style: 'Hit and run: a bite, a dart, and back into the green', advance: 'harass', flank: 0.7, behind: true, retreatAt: 0.3, attackers: 2, cover: true },
   kobold: { id: 'kobold', style: 'A swarm: they ring you, then all rush in at once — and burst', advance: 'pack', flank: 1, behind: true, retreatAt: 0, attackers: 3, cover: false },
+  strzyga: { id: 'strzyga', style: 'Night hunters: they spread out in the dark and close from every side at once', advance: 'pack', flank: 2, behind: true, retreatAt: 0, attackers: 3, cover: false },
   div: { id: 'div', style: 'Giants: slow and steady, side by side, boulders flying overhead', advance: 'line', flank: 0, behind: false, retreatAt: 0, attackers: 2, cover: false },
   // Human factions (X2).
   'f-bandits': { id: 'f-bandits', style: 'Highwaymen: they dart in, cut and fall back, and only fight while the odds are theirs', advance: 'harass', flank: 0.6, behind: true, retreatAt: 0.35, attackers: 2, cover: true },

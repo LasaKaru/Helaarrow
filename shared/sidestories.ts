@@ -5,7 +5,7 @@
  * are or send you somewhere that matters to them; finishing the last chapter
  * makes their ability come round faster and pays a keepsake.
  */
-import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, ZoneId } from './terrain';
 
 export type SideGoal =
   | { kind: 'banish'; count: number }
@@ -152,6 +152,14 @@ export const SIDE_STORIES: readonly SideStory[] = [
       { title: 'Three Before the First', intro: ['My mother could loose three arrows before the first one landed. I can do two and a half.', 'Help me practise — every Yaksha is a target.'], objective: 'Banish Yakshas beside Kaya', goal: { kind: 'banish', count: 40 }, outro: 'Three. I did three. Did you see? Do not tell me if you did not see.' },
       { title: 'The White Terraces', intro: ['The white terraces of Pamukkale look like snow in summer.', 'I have ridden past them a hundred times and never once stopped. Stop with me.'], objective: 'Stand on the white terraces of Pamukkale', goal: at(ZoneId.Anatolia, [ANATOLIA.pamukkale[0], ANATOLIA.pamukkale[1]], 'the terraces of Pamukkale', 28), outro: 'Warm water, white stone, and no horse to hold. I could get used to stopping.' },
       { title: 'The One Eye', intro: ['Tepegöz has one eye, and it is always hungry.', 'Anatolia’s Warden must fall before it eats another morning.'], objective: 'Defeat the Warden of Anatolia with Kaya beside you', goal: { kind: 'warden', zone: ZoneId.Anatolia }, outro: 'The sun came up pink, then gold. Where next? I will race you.' },
+    ],
+  },
+  {
+    ally: 'janosik', title: 'The Highwayman’s Ballad', reward: { shards: 620, item: 'charm-sun' },
+    chapters: [
+      { title: 'A Toll on Yakshas', intro: ['The highlanders sing that I took from the rich and gave to the poor.', 'Today we take from the Yakshas and give to nobody. Keep count for me.'], objective: 'Banish Yakshas beside Janosik', goal: { kind: 'banish', count: 40 }, outro: 'Forty! The ballad will need a new verse, and the fiddlers hate learning new verses.' },
+      { title: 'The Sleeping Knights', intro: ['Under Giewont there is a cave, they say, full of knights asleep on their horses until Poland needs them.', 'Walk with me to Morskie Oko. I want to see if they have woken up yet.'], objective: 'Stand on the shore of Morskie Oko', goal: at(ZoneId.Poland, [POLAND.lake[0] - POLAND.lakeR - 6, POLAND.lake[1]], 'Morskie Oko', 12), outro: 'Still asleep. Good. It means we are doing all right without them.' },
+      { title: 'The Dragon of Wawel', intro: ['A shoemaker beat that dragon once with a sheep full of sulphur.', 'I have no sheep, but I have you. Poland’s Warden falls today.'], objective: 'Defeat the Warden of Poland with Janosik beside you', goal: { kind: 'warden', zone: ZoneId.Poland }, outro: 'Down he goes, and not a sheep harmed! Come — the shepherds are lighting the fires on every ridge from here to Slovakia.' },
     ],
   },
 ];
