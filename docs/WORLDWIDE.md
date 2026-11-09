@@ -324,6 +324,7 @@ into all 18 languages.
 | **The Rhineland** (the Rhine and the Black Forest) | XVI · four chapters, levels 70–73 | ✅ |
 | **Anatolia** (Cappadocia, Lake Van and Istanbul) | XVII · four chapters, levels 74–77 | ✅ |
 | **Poland** (Kraków, the Tatras and Wieliczka) | XVIII · four chapters, levels 78–81 (Phase 10, X9) | ✅ |
+| **France** (Paris, Mont-Saint-Michel and Provence) | XIX · four chapters, levels 82–85 (Phase 10, X9) | ✅ |
 
 ### The Middle Kingdom (ZoneId.China)
 
@@ -584,3 +585,52 @@ into all 18 languages.
   arena, city, villages, missions, family, warlord, act and milestone),
   terrain parity and a siege for zone 20, and the story and content
   translation checks.
+
+### France (ZoneId.France, Phase 10, X9)
+
+- **Terrain:** a wide shallow bay fills the west (`FRANCE.bay`) with the
+  Mount rising steep out of it, flat on top for the abbey; Chambord's
+  terrace is levelled by the Loire; the lavender plateau of Provence is
+  raised and levelled into rows; Carnac sits on a low rise; the wooded
+  hills of the Gévaudan rise along the north, with the Beast's clearing
+  levelled among them for the Warden's arena.
+- **Landmarks:** Mont-Saint-Michel (ramparts and round towers round the
+  island's foot with the gate facing the shore, houses stacked up the
+  slope, the abbey church and its spire with the gilded archangel);
+  Chambord (a white keep and wings, round corner towers under slate
+  cones, the lantern over the double staircase and a skyline of
+  chimneys); purple lavender rows and the distillery hut; seven rows of
+  Carnac's standing stones, tallest in the west; the Beast's clearing
+  (dark boulders, gnawed bones, a fallen pine and the hollow under its
+  roots); the Alps and Mont Blanc's snow on the eastern horizon.
+- **Paris** uses a new city style, `parisian`: the Victorian plan in
+  cream limestone under blue-grey slate mansards, with Notre-Dame (a
+  pale nave and slender spire, two square towers, the rose window, and
+  the Gallery of the Chimeras between the towers, where you stand among
+  the gargoyles) as its climbable tower, Le Chat Noir for its tavern,
+  and Paris's shops, wardrobe, accordion-and-guitar music and regulars.
+- **Villages:** a new village style, `mas` — thick honey-stone walls, a
+  low Roman-tile roof, blue shutters and a vine over the door: Gordes,
+  Giverny and Roussillon.
+- **Missions:** the rooftops to ring Notre-Dame's great bell; the Yakshas
+  on Mont-Saint-Michel; photos of France for the lavender grower;
+  Chambord's hunting horns; water lilies run from Giverny to Gordes; the
+  boat race round the Mount (clear of the rock); defending Gordes; goat
+  cheeses ridden to Paris; the lost pages of a fairy tale; bread for the
+  west gate; and Aurore's masked Yaksha in Chambord's forest (she joins
+  as a companion, with her own side story).
+- **People and foes:** the loup-garou family (`pack`: much faster with two
+  of its kind close by); the Free Company of the Black Hound and Sire
+  Gaston in his fort; lavender cutters, barge haulers and goatherds at
+  their trades; the Tarasque as the champion; four camps (the Burnt
+  Windmill, the Ruined Abbey, the Smugglers’ Cove, the Chalk Quarry).
+- **Act XIX · The Beast of the Gévaudan:** the Silent Bells (stand before
+  Notre-Dame), the Tide of the Mount (a hero level 43 gate), the Purple
+  Plateau (reach Gordes) and the Beast. Level 85 is the milestone,
+  *Keeper of France*, with the Longbow of the Loire; the Paris gear set
+  is that bow, the musketeer's baldric quiver and a sprig of lavender.
+  Saves that had finished the story (story v15) continue into the new act.
+- **Tests:** `tests/france.test.ts` (bay and Mount, Chambord, lavender,
+  arena, Gévaudan hills, city, villages, missions, family, warlord, act
+  and milestone), terrain parity and a siege for zone 21, and the story
+  and content translation checks.

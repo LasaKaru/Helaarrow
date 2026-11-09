@@ -73,6 +73,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     return { ...base, wall: t(0xf2ece0, 0.12), wall2: t(0xd8b07a, 0.14), wall3: t(0xb8604a, 0.14), trim: t(0xe8e0cc, 0.2), roof: t(0x8a929a, 0.15), roof2: t(0xa8452e, 0.15),
       cityWall: t(0xc8b494, 0.3), cloth: t(0xd8283a, 0.08), cloth2: t(0x2a5aa8, 0.08), timber: t(0x5a3a22, 0.05) };
   }
+  if (style === 'parisian') {
+    // Paris: cream limestone fronts, blue-grey slate mansards, black ironwork balconies, café awnings in red and green.
+    return { ...base, wall: t(0xeee4cc, 0.12), wall2: t(0xe0d4b4, 0.14), wall3: t(0xd8c8a8, 0.14), trim: t(0xc8b894, 0.25), roof: t(0x5a6470, 0.15), roof2: t(0x4a525c, 0.15),
+      cityWall: t(0xb8ac90, 0.3), cloth: t(0xa8201e, 0.08), cloth2: t(0x2a5a3a, 0.08), timber: t(0x2a2a2a, 0.05) };
+  }
   if (style === 'polish') {
     // Kraków: pastel townhouses (ochre, rose, sage) round the market square, red brick churches, red tile roofs and green copper helms.
     return { ...base, wall: t(0xe8c88a, 0.12), wall2: t(0xe0a8a0, 0.14), wall3: t(0xb8c8a0, 0.14), trim: t(0xa8452e, 0.2), roof: t(0xa8452e, 0.15), roof2: t(0x5a9a7a, 0.15),
@@ -210,7 +215,9 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const ottoman = def0.style === 'ottoman';
   // Kraków (Act XVIII) is built on the Tudor plan of Ravensmoor, in pastel and red brick, with St Mary's two unequal towers for its tower.
   const polish = def0.style === 'polish';
-  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : terem ? { ...def0, style: 'baronial' } : belle ? { ...def0, style: 'victorian' } : rhenish || polish ? { ...def0, style: 'tudor' } : ottoman ? { ...def0, style: 'oasis' } : def0;
+  // Paris (Act XIX) is built on the Victorian plan of Kingsbridge, in limestone and slate, with Notre-Dame's towers for its tower.
+  const parisian = def0.style === 'parisian';
+  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : terem ? { ...def0, style: 'baronial' } : belle || parisian ? { ...def0, style: 'victorian' } : rhenish || polish ? { ...def0, style: 'tudor' } : ottoman ? { ...def0, style: 'oasis' } : def0;
   const r = rng(def.key.length * 977 + Math.round(def.x * 13 + def.z * 7));
   const cx = def.x, cz = def.z;
   const R = def.r;
@@ -515,6 +522,32 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       k.colliders.add({ kind: 'box', x: px, z: pz, hx: 5.4, hz: 2.3, yaw, y0: y + 27.8, y1: y + 28.2 });
       box(m.window, ...withY(f(0, 8.35), y + 13), 2.6, 2.6, 0.1, yaw);
       summit('The Cathedral’s Twin Spires', px, pz, 5.4, y + 28.2);
+    } else if (parisian) {
+      // Notre-Dame: a long nave of pale stone under a lead roof with its slender spire, and the west front's two square towers
+      // joined by the gallery of the chimeras, where you stand among the gargoyles; the rose window between them.
+      const f = frame(x, z, yaw);
+      const [nx, nz] = f(0, -7);
+      box(m.trim, nx, y + 8, nz, 11, 16, 22, yaw);
+      B.add(gableRoof(22, 11, 6), m.roof, nx, y + 16, nz, 0, yaw + Math.PI / 2, 0);
+      solid(nx, nz, 5.5, 11, yaw, y + 16);
+      const [sx0, sz0] = f(0, -10);
+      B.add(new THREE.ConeGeometry(1.1, 14, 8), m.roof2, sx0, y + 29, sz0);
+      for (let i = 0; i < 5; i++) for (const sx of [-5.55, 5.55]) box(m.window, ...withY(f(sx, -15 + i * 4), y + 9), 0.1, 7, 1.4, yaw);
+      for (const sx of [-3.6, 3.6]) {
+        const [tx, tz] = f(sx, 6);
+        box(m.trim, tx, y + 15, tz, 5, 30, 5, yaw);
+        for (let j = 0; j < 2; j++) box(m.window, ...withY(f(sx, 3.45), y + 21 + j * 4.5), 1.0, 3.6, 0.1, yaw);
+        solid(tx, tz, 2.5, 2.5, yaw, y + 30);
+      }
+      const [px, pz] = f(0, 6);
+      box(m.trim, px, y + 12.5, pz, 2.4, 25, 5, yaw);
+      B.add(new THREE.CylinderGeometry(2.1, 2.1, 0.12, 20), m.window, ...withY(f(0, 8.55), y + 16), Math.PI / 2, yaw, 0);
+      for (const sx of [-1.8, 1.8]) box(m.window, ...withY(f(sx, 8.55), y + 5), 1.2, 6, 0.1, yaw);
+      // The gallery's balustrade and a pair of gargoyles leaning out.
+      box(m.trim, ...withY(f(0, 8.4), y + 25.6), 12.2, 1.1, 0.3, yaw);
+      for (const sx of [-6, 6]) box(m.roof2, ...withY(f(sx, 8.8), y + 26.4), 0.6, 0.6, 1.2, yaw);
+      k.colliders.add({ kind: 'box', x: px, z: pz, hx: 6.1, hz: 2.5, yaw, y0: y + 24.8, y1: y + 25.2 });
+      summit('The Gallery of the Chimeras', px, pz, 5.6, y + 25.2);
     } else if (polish) {
       // St Mary's Basilica: a red brick nave under a steep roof, and two unequal towers on the west front — the taller crowned with a
       // ring of little spires round a green helm (the trumpeter's tower), the shorter with a plain copper cap.
@@ -784,7 +817,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = rhenish ? 'The Golden Barrel' : polish ? 'The Pierogi Cellar' : ottoman ? 'The Copper Kettle Coffeehouse' : def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : terem ? 'The Kvass Cellar' : belle ? 'The Rubber Barons’ Café' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
+    const name = rhenish ? 'The Golden Barrel' : polish ? 'The Pierogi Cellar' : parisian ? 'Le Chat Noir' : ottoman ? 'The Copper Kettle Coffeehouse' : def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : terem ? 'The Kvass Cellar' : belle ? 'The Rubber Barons’ Café' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -1192,6 +1225,7 @@ function houseName(style: CityStyle, i: number): string {
     oasis: ['the Carpet Weaver’s', 'the Spice Seller’s', 'the Paper Mill', 'the Silk Dyer’s', 'the Coppersmith’s', 'the Bread Oven'],
     tang: ['the Silk Merchant’s', 'the Tea House', 'the Calligrapher’s', 'the Porcelain Shop', 'the Herbalist’s', 'the Paper Lantern Maker’s'],
     ottoman: ['the Spice Merchant’s', 'the Coppersmith’s', 'the Tile Painter’s', 'the Simit Baker’s', 'the Carpet Seller’s', 'the Hammam'],
+    parisian: ['the Boulangerie', 'the Chocolatier’s', 'the Bouquiniste’s Stall', 'the Cheesemonger’s', 'the Hatter’s', 'the Café de la Paix'],
     polish: ['the Amber Seller’s', 'the Bagel Baker’s', 'the Cloth Hall Stall', 'the Gingerbread Baker’s', 'the Mead Cellar', 'the Glassblower’s'],
     rhenish: ['the Perfumer’s', 'the Clock Maker’s', 'the Glove Maker’s', 'the Gingerbread Baker’s', 'the Cathedral Masons’ Lodge', 'the Wine Merchant’s'],
     belle: ['the Rubber Exporter’s', 'the Hammock Weaver’s', 'the Brazil-Nut Merchant’s', 'the Piano Tuner’s', 'the Guaraná Seller’s', 'the Fish Market'],

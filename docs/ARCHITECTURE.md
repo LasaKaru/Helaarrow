@@ -334,6 +334,10 @@ src/
                         brick walls and High Castle, Białowieża's fallen giants and wisent, Wawel's crag with the
                         Dragon's Den and statue. Kraków uses the 'polish' style (the Tudor plan in pastel and red
                         brick, St Mary's two towers); its villages the new 'chata' style in Village.ts
+    zones/france.ts     France (Phase 10, X9, Act XIX): Mont-Saint-Michel's ramparts, houses and abbey spire,
+                        Chambord's keep, towers and chimneys, the lavender rows, Carnac's alignments, the Beast's
+                        clearing, and Mont Blanc on the horizon. Paris uses the 'parisian' style (the Victorian plan
+                        in limestone and slate, Notre-Dame's towers and gallery); its villages the new 'mas' style
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

@@ -676,6 +676,13 @@ export class EnemyManager {
     }
   }
 
+  /** Living Yakshas of the same family within `range` (not counting `e`). */
+  private kinNear(e: Yaksha, range: number): number {
+    let n = 0;
+    for (const o of this.enemies.values()) if (o !== e && o.alive && o.family === e.family && o.pos.distanceToSquared(e.pos) < range * range) n++;
+    return n;
+  }
+
   private releaseToken(e: Yaksha): void {
     if (e.hasToken && e.targetId) this.tokens.get(e.targetId)?.delete(e.id);
     e.hasToken = false;
@@ -1021,7 +1028,9 @@ export class EnemyManager {
     }
     const rage = e.family?.trait === 'rage' && e.hp < e.maxHp * FT.rageAt;
     if (rage && Math.random() < dt * 3) this.ctx.effects.ring(e.pos, 1.4 * e.def.scale, 0xc8201e, 0.3);
-    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * (rage ? FT.rageSpeed : 1) * EnemyManager.curse.speed * e.speedMul;
+    // A loup-garou runs faster with its pack about it (X9).
+    const pack = e.family?.trait === 'pack' && this.kinNear(e, FT.packRange) >= FT.packKin;
+    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * (rage ? FT.rageSpeed : 1) * (pack ? FT.packSpeed : 1) * EnemyManager.curse.speed * e.speedMul;
     // Deva masks mend nearby Yakshas.
     if (e.maskDef?.trait === 'healer') {
       for (const o of this.enemies.values()) {

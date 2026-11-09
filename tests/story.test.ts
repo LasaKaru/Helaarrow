@@ -34,9 +34,9 @@ describe('story chapters', () => {
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
     const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
-    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 15, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 16, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
-    expect(parseStory({ id: 'done', v: 15 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 16 }).chapter).toBe(CHAPTERS.length);
     // A story finished before Act XIII travels on to the Middle Kingdom.
     expect(parseStory({ id: 'done', v: 9 }).id).toBe('li-river');
     // A story finished before Act XIV travels on to the Birch Kingdom.
@@ -49,6 +49,7 @@ describe('story chapters', () => {
     expect(parseStory({ id: 'done', v: 13 }).id).toBe('chimneys');
     // A story finished before Act XVIII travels on to Poland (X9).
     expect(parseStory({ id: 'done', v: 14 }).id).toBe('hejnal');
+    expect(parseStory({ id: 'done', v: 15 }).id).toBe('bells');
   });
 
   it('sends stories finished before Act V into the secret cities', () => {
@@ -160,11 +161,11 @@ describe('story chapters', () => {
     expect(reef[reef.length - 1]).toEqual({ kind: 'count', stat: 'wreck', count: 1 });
   });
 
-  it('is an eighteen-act campaign that ends with Smok Wawelski', () => {
-    expect(CHAPTERS.length).toBeGreaterThanOrEqual(81);
-    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]));
+  it('is a nineteen-act campaign that ends with the Beast of the Gévaudan', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(85);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
     expect(CHAPTERS[0].id).toBe('prologue');
-    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('smok');
+    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('beast');
     for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);
     expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
     // Trials sit inside the play area and level gates climb.

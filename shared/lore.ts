@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -98,6 +98,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'poland-1', zone: ZoneId.Poland, near: POLAND.mine, title: 'Down in the Salt', text: 'The miners of Wieliczka carved a whole cathedral out of salt, three hundred feet underground — the floor, the chandeliers, the saints, all salt. Lick the wall, they tell visitors. Everybody does. Nobody admits it afterwards.' },
   { id: 'poland-2', zone: ZoneId.Poland, near: POLAND.wawel, title: 'The Shoemaker’s Sheep', text: 'They say a shoemaker named Skuba stuffed a sheepskin with sulphur and left it at the Dragon’s Den. The dragon ate it, drank half the Vistula to put out the fire, and burst. The shoemaker married the princess. The sheep was not asked.' },
   { id: 'poland-3', zone: ZoneId.Poland, near: C(ZoneId.Poland), title: 'The Broken Note', text: 'Every hour a trumpeter plays the hejnał from the tall tower of St Mary’s, and every hour he stops in the middle of a note — for the trumpeter who was shot through the throat warning the city of raiders seven hundred years ago. The city has never let him finish.' },
+  // France
+  { id: 'france-1', zone: ZoneId.France, near: FRANCE.mont, title: 'Faster Than a Galloping Horse', text: 'The tide in the bay comes in faster than a horse can gallop, the monks say, and pilgrims who misjudge it are never seen again. The monks have been saying it for a thousand years. They have also been charging for the boat for a thousand years.' },
+  { id: 'france-2', zone: ZoneId.France, near: FRANCE.carnac, title: 'The Soldiers Turned to Stone', text: 'At Carnac they will tell you the stones were an army of soldiers chasing a saint, and he turned round and turned them all to stone. Three thousand of them, in rows. Nobody has explained why the soldiers lined up so neatly first.' },
+  { id: 'france-3', zone: ZoneId.France, near: FRANCE.field, title: 'The Beast', text: 'For three years something killed in the Gévaudan, and the king sent hunters, and the hunters sent back wolves, and still it killed. In the end a farmer shot it. Nobody agreed what it was. The old women of the hills say it was never caught at all — only tired.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

@@ -1,4 +1,4 @@
-import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -423,6 +423,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: POLAND.waterLevel, x0: POLAND.lake[0] - POLAND.lakeR - 6, x1: POLAND.lake[0] + POLAND.lakeR + 6, z0: POLAND.lake[1] - POLAND.lakeR - 6, z1: POLAND.lake[1] + POLAND.lakeR + 6 },
     tint: {
       0: { grassBase: 0x5a8a3a, grassTip: 0x8aaa4a, petalA: 0xd8283a, petalB: 0x3a6ad8, stone: 0xb8b8b0, fog: 0xe4ece8 },
+    },
+  },
+  [ZoneId.France]: {
+    id: ZoneId.France,
+    key: 'france',
+    name: 'France',
+    subtitle: 'Paris, Mont-Saint-Michel and the lavender of Provence',
+    blurb: 'The abbey of Mont-Saint-Michel rising out of its bay on the tide, the château of Chambord with its forest of chimneys and its double staircase, the purple rows of lavender on the plateau of Provence, the standing stones of Carnac marching away in their lines, the dark pine hills of the Gévaudan where the Beast once hunted — and Paris, under the twin towers of Notre-Dame, where the gargoyles keep watch over the river.',
+    spawn: [0, -192],
+    spawnYaw: 0,
+    sites: [[110, -150], [-190, -30], [140, 230]],
+    siteNames: ['The Coaching Inn', 'The Sunflower Fields', 'The Charcoal Burners’ Clearing'],
+    boss: [FRANCE.field[0], FRANCE.field[1]],
+    bossName: 'The Beast of the Gévaudan',
+    pois: [['Mont-Saint-Michel', FRANCE.mont[0], FRANCE.mont[1]], ['The Bay of the Mount', FRANCE.bay[0], FRANCE.bay[1]], ['Chambord', FRANCE.chambord[0], FRANCE.chambord[1]], ['The Lavender of Provence', FRANCE.lavender[0], FRANCE.lavender[1]], ['The Stones of Carnac', FRANCE.carnac[0], FRANCE.carnac[1]], ['The Gévaudan', FRANCE.field[0], FRANCE.field[1]], ['Gordes', 70, 30], ['Giverny', -40, -70], ['Roussillon', -110, 170]],
+    vehicles: [['horse', 10, -186, 0, 0x6a4024], ['horse', 4, -184, 0, 0xe8e0d0], ['horse', 80, 24, 0, 0x2a2a2a], ['sampan', FRANCE.bay[0] + FRANCE.bayR - 14, FRANCE.bay[1] - 30, Math.PI / 2, 0x6a4a2a], ['sampan', FRANCE.bay[0] + FRANCE.bayR - 16, FRANCE.bay[1] - 50, Math.PI / 2, 0x2a3a6a]],
+    water: { level: FRANCE.waterLevel, x0: FRANCE.bay[0] - FRANCE.bayR - 6, x1: FRANCE.bay[0] + FRANCE.bayR + 6, z0: FRANCE.bay[1] - FRANCE.bayR - 6, z1: FRANCE.bay[1] + FRANCE.bayR + 6 },
+    tint: {
+      0: { grassBase: 0x6a8a3a, grassTip: 0x9aaa4a, petalA: 0x8a5ac8, petalB: 0xf2c22e, stone: 0xd8ccb0, fog: 0xece8f0 },
     },
   },
 };

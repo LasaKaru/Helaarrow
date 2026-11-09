@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -201,6 +201,11 @@ const [denFX, denFZ] = POLAND.field;
 const [okoX, okoZ] = POLAND.lake;
 const [mineX, mineZ] = POLAND.mine;
 const [krkX, krkZ] = [CITIES[ZoneId.Poland].x, CITIES[ZoneId.Poland].z];
+const BEAST = 'The Beast of the Gévaudan';
+const [parX, parZ] = [CITIES[ZoneId.France].x, CITIES[ZoneId.France].z];
+const [montX, montZ] = FRANCE.mont;
+const [lavX, lavZ] = FRANCE.lavender;
+const [gevX, gevZ] = FRANCE.field;
 /** A short player-framed shot with dialogue (used by most chapter intros). */
 const talk = (lines: CutLine[], dur = 5): CutShot => ({ dur, player: true, from: [6, 3, 6], to: [4, 2.2, 4], look: [0, 1.4, 0], lines });
 
@@ -1553,6 +1558,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 5900, item: 'charm-sun' },
   },
+  // --- Act XIX: The Beast of the Gévaudan (Phase 10, X9) --------------------------------------------------
+  {
+    id: 'bells', act: 19, numeral: 'CHAPTER', title: 'The Silent Bells', zone: ZoneId.France,
+    synopsis: 'Every morning for eight hundred years the bells of Notre-Dame have woken Paris. This morning they did not ring, and the city woke grey: grey bread, grey river, grey flowers on the quays. And from the hills of the Gévaudan, far in the north, comes a howl that the old women say they have heard before.',
+    intro: { zone: ZoneId.France, shots: [
+      { dur: 7, from: [parX - 90, 60, parZ + 90], to: [parX - 50, 44, parZ + 50], look: [parX, 18, parZ], lines: [{ speaker: 'Archivist Rhea', text: 'Paris, archer — a city of bakers, painters, booksellers and bells. Somebody once wrote that you could not be sad here for long. Somebody has been trying very hard to prove them wrong.' }] },
+      talk([{ speaker: 'Old Thibault the Bell-Ringer', text: 'I pulled the rope at dawn, archer, and the great bell did not answer. Not a hum. And at that very moment, from the north, a howl — long and low. My grandmother heard that howl once. She never told us what came after.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to France', goal: { kind: 'zone', zone: ZoneId.France } },
+      { text: 'Talk to Old Thibault the Bell-Ringer', goal: { kind: 'talk', npc: 'thibault' } },
+      { text: 'Run over the roofs of Paris to ring the great bell', goal: { kind: 'mission', id: 'fr-roofs' } },
+      { text: 'Stand before Notre-Dame', goal: { kind: 'reach', x: parX, z: parZ, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.France, shots: [
+      { dur: 7, from: [gevX + 60, 40, gevZ - 70], to: [gevX + 34, 28, gevZ - 40], look: [gevX, 18, gevZ], lines: [{ speaker: BEAST, text: 'Bells. Always bells. They rang them for three years to frighten me, little archer, and I ate the bell-ringers instead. Now I eat the colours. They do not run so fast.' }] },
+      talk([{ speaker: 'Old Thibault the Bell-Ringer', text: 'The Beast of the Gévaudan. The king’s hunters never caught it. They only said they had. It seems the Beast heard them, and was offended.' }], 7),
+    ] },
+    reward: { shards: 6000, item: 'charm-feather' },
+  },
+  {
+    id: 'tide', act: 19, numeral: 'CHAPTER', title: 'The Tide of the Mount', zone: ZoneId.France,
+    synopsis: 'Out in its bay the abbey of Mont-Saint-Michel has watched the tide come and go for a thousand years, and Sister Yvonne keeps the tables that say when. Last night the tide came in grey, and it brought Yakshas with it up the abbey stairs.',
+    intro: { zone: ZoneId.France, shots: [
+      { dur: 7, from: [montX + 80, 30, montZ - 60], to: [montX + 46, 22, montZ - 34], look: [montX, 16, montZ], lines: [{ speaker: 'Sister Yvonne of the Mount', text: 'The tide comes in faster than a galloping horse, archer. But it always goes out again, and it always takes what it brought. These Yakshas do not mean to go.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Sister Yvonne of the Mount', goal: { kind: 'talk', npc: 'yvonne' } },
+      { text: 'Banish the Yakshas on Mont-Saint-Michel', goal: { kind: 'mission', id: 'fr-mount' } },
+      { text: 'Reach hero level 43', goal: { kind: 'level', level: 43 } },
+    ],
+    outro: { zone: ZoneId.France, shots: [
+      talk([{ speaker: 'Sister Yvonne of the Mount', text: 'The tide is going out, and the colour is going with it — out of the sea and back into the sand. Blue water, gold sand. Listen: the abbey bell.' }, { speaker: 'Archivist Rhea', text: 'One bell is a start. Now the hills of Provence.' }], 9),
+    ] },
+    reward: { shards: 6100, item: 'charm-tusk' },
+  },
+  {
+    id: 'lavender', act: 19, numeral: 'CHAPTER', title: 'The Purple Plateau', zone: ZoneId.France,
+    synopsis: 'In July the plateau of Provence should be purple to the horizon and loud with bees. Mireille, who grows the bluest lavender of all, says the Beast came down from the hills in the night and breathed on the fields, and in the morning they were ash.',
+    intro: { zone: ZoneId.France, shots: [
+      { dur: 7, from: [lavX - 80, 30, lavZ - 80], to: [lavX - 46, 22, lavZ - 46], look: [lavX, 9, lavZ], lines: [{ speaker: 'Mireille the Lavender Grower', text: 'My grandmother said the Beast hated the smell of lavender — that was why the shepherds wore it in their hats. It seems the Beast has found a way to stop smelling it.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Mireille the Lavender Grower', goal: { kind: 'talk', npc: 'mireille' } },
+      { text: 'Photograph France for the lavender grower', goal: { kind: 'mission', id: 'fr-photo' } },
+      { text: 'Reach Gordes on its hill', goal: { kind: 'reach', x: 70, z: 30, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.France, shots: [
+      talk([{ speaker: 'Mireille the Lavender Grower', text: 'Smell that, archer! The wind is blowing north, over the hills — every bee in Provence is carrying lavender straight into the Beast’s nose.' }, { speaker: 'Archivist Rhea', text: 'Then let us follow the bees.' }], 9),
+    ] },
+    reward: { shards: 6200, item: 'charm-lotus' },
+  },
+  {
+    id: 'beast', act: 19, numeral: 'CHAPTER', title: 'The Beast of the Gévaudan', zone: ZoneId.France,
+    synopsis: 'In a clearing among the dark pines of the Gévaudan the Beast waits, as big as a calf and as quick as a shadow, with the colours of France caught in its fur. The king’s hunters failed. The archer must not.',
+    intro: { zone: ZoneId.France, shots: [
+      { dur: 6, from: [gevX - 50, 30, gevZ - 60], to: [gevX - 30, 20, gevZ - 34], look: [gevX, 15, gevZ], lines: [{ speaker: BEAST, text: 'They sent soldiers, and dragoons, and the king’s own wolf-hunter, and I ate the soldiers’ supper and slept in the dragoons’ beds. What did they send this time? One archer, smelling of lavender.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'It leaps when it thinks you cannot see it. Keep your eyes open and your bow ready, archer.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in France', goal: { kind: 'missions', zone: ZoneId.France, count: 3 } },
+      { text: 'Defeat the Beast of the Gévaudan', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.France, shots: [
+      { dur: 7, from: [parX - 70, 50, parZ + 70], to: [parX - 40, 40, parZ + 40], look: [parX, 24, parZ], lines: [{ speaker: 'Old Thibault the Bell-Ringer', text: 'All of them, archer! Every bell in Paris at once — the great bell, the little ones, the churches on the hill. I have not heard that since I was a boy.' }] },
+      talk([{ speaker: BEAST, text: 'You have not caught me, archer. Nobody catches me. I am only tired.' }, { speaker: 'Archivist Rhea', text: 'Then sleep. France is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 6300, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1562,7 +1636,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1584,7 +1658,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 15;
+export const STORY_VERSION = 16;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1663,6 +1737,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XVIII existed travels on to Poland.
   if (r.v === 14 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'hejnal'), step: 0, count: 0, seen: false, id: 'hejnal' };
+  }
+  // A story finished before Act XIX existed travels on to France.
+  if (r.v === 15 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'bells'), step: 0, count: 0, seen: false, id: 'bells' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

@@ -64,6 +64,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Ney and bağlama', root: 146.83, scale: [0, 1, 4, 5, 7, 8, 10] },
   // Poland: a highland fiddle band, a bass and a shepherd's pipe in the Lydian mode of the Tatras.
   { name: 'Highland fiddles and pipe', root: 164.81, scale: [0, 2, 4, 6, 7, 9, 10] },
+  // France: a hurdy-gurdy and a shawm over a drone, as at a village dance in the Auvergne.
+  { name: 'Hurdy-gurdy and shawm', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 10] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -104,6 +106,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   ottoman: { name: 'Oud and kanun', root: 164.81, scale: [0, 1, 4, 5, 7, 8, 10] },
   // Kraków: a fiddle and a cimbalom playing a mazurka in the cellars under the market square.
   polish: { name: 'Fiddle and cimbalom', root: 146.83, scale: [0, 2, 3, 6, 7, 9, 10] },
+  // Paris: an accordion and a guitar in a café on the Left Bank.
+  parisian: { name: 'Accordion and guitar', root: 174.61, scale: [0, 2, 3, 5, 7, 8, 11] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

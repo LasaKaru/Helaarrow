@@ -5,7 +5,7 @@
  * are or send you somewhere that matters to them; finishing the last chapter
  * makes their ability come round faster and pays a keepsake.
  */
-import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, ZoneId } from './terrain';
 
 export type SideGoal =
   | { kind: 'banish'; count: number }
@@ -160,6 +160,14 @@ export const SIDE_STORIES: readonly SideStory[] = [
       { title: 'A Toll on Yakshas', intro: ['The highlanders sing that I took from the rich and gave to the poor.', 'Today we take from the Yakshas and give to nobody. Keep count for me.'], objective: 'Banish Yakshas beside Janosik', goal: { kind: 'banish', count: 40 }, outro: 'Forty! The ballad will need a new verse, and the fiddlers hate learning new verses.' },
       { title: 'The Sleeping Knights', intro: ['Under Giewont there is a cave, they say, full of knights asleep on their horses until Poland needs them.', 'Walk with me to Morskie Oko. I want to see if they have woken up yet.'], objective: 'Stand on the shore of Morskie Oko', goal: at(ZoneId.Poland, [POLAND.lake[0] - POLAND.lakeR - 6, POLAND.lake[1]], 'Morskie Oko', 12), outro: 'Still asleep. Good. It means we are doing all right without them.' },
       { title: 'The Dragon of Wawel', intro: ['A shoemaker beat that dragon once with a sheep full of sulphur.', 'I have no sheep, but I have you. Poland’s Warden falls today.'], objective: 'Defeat the Warden of Poland with Janosik beside you', goal: { kind: 'warden', zone: ZoneId.Poland }, outro: 'Down he goes, and not a sheep harmed! Come — the shepherds are lighting the fires on every ridge from here to Slovakia.' },
+    ],
+  },
+  {
+    ally: 'aurore', title: 'The Poacher’s Sprig', reward: { shards: 640, item: 'charm-sun' },
+    chapters: [
+      { title: 'Out of Season', intro: ['The gamekeepers say I take what is not mine.', 'Yakshas are nobody’s. Let us take as many as we like.'], objective: 'Banish Yakshas beside Aurore', goal: { kind: 'banish', count: 40 }, outro: 'Forty, and not a gamekeeper in sight. I shall leave a sprig of lavender on every one.' },
+      { title: 'The Double Stair', intro: ['At Chambord there is a staircase where two people can climb and never meet.', 'I have always wanted to go up one side while a gamekeeper goes up the other. Walk me there.'], objective: 'Stand before the château of Chambord', goal: at(ZoneId.France, [FRANCE.chambord[0], FRANCE.chambord[1] - 34], 'Chambord', 12), outro: 'No gamekeepers today. A pity — I had such a good joke ready.' },
+      { title: 'The Beast in the Pines', intro: ['The king’s hunters never caught the Beast of the Gévaudan.', 'They were hunters. I am a poacher. France’s Warden falls today.'], objective: 'Defeat the Warden of France with Aurore beside you', goal: { kind: 'warden', zone: ZoneId.France }, outro: 'There. The Beast is tired at last, and so am I. Wake me in the next land — and save me the best deer.' },
     ],
   },
 ];

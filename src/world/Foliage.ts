@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -301,6 +301,14 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'broadleaf', count: 120, canopy: 0x6a8a3a, trunk: 0xd8d8d0, where: polandDry, scale: [0.6, 1.0] },
     { species: 'bush', count: 300, canopy: 0x4a6a2a, where: polandDry, scale: [0.4, 0.9] },
   ],
+  [ZoneId.France]: [
+    // Pines and oaks on the Gévaudan hills, cypresses and olives round the Provençal villages, poplars by the farms.
+    { species: 'pine', count: 230, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: (x, z) => franceDry(x, z) && z > FRANCE.hills0 - 30, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 140, canopy: 0x4a7a2a, trunk: 0x4a3a2a, where: (x, z) => franceDry(x, z) && z > FRANCE.hills0 - 60, scale: [0.9, 1.3] },
+    { species: 'cypress', count: 110, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: franceDry, scale: [0.8, 1.3] },
+    { species: 'olive', count: 110, canopy: 0x7a8a5a, trunk: 0x5a4a3a, where: (x, z) => franceDry(x, z) && z < 120, scale: [0.7, 1.1] },
+    { species: 'bush', count: 260, canopy: 0x5a7a3a, where: franceDry, scale: [0.4, 0.9] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -374,6 +382,13 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** France: off the bay and the Mount, the lavender rows, Chambord's terrace, Carnac's stones and the arena. */
+function franceDry(x: number, z: number): boolean {
+  const F = FRANCE;
+  for (const [cx, cz, r] of [[...F.bay, F.bayR + 4], [...F.lavender, F.lavenderR + 6], [...F.chambord, 46], [...F.carnac, 36], [...F.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
 /** Poland: off the lake, the high bare rock, Wawel's crag, Malbork's yard, the mine yard and the arena. */
 function polandDry(x: number, z: number): boolean {
   const P = POLAND;

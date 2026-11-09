@@ -4,14 +4,14 @@
  * dokkaebi in Joseon, ghuls on the Silk Road, naga in the Khmer jungle and
  * migoi in the Himalaya — and, since Phase 10, jiangshi in the Middle
  * Kingdom, leshy in the Birch Kingdom, curupira in the Green Sea, kobolds on
- * the Rhine, divs in Anatolia and strzygi in Poland. Each family has its own colours and head, its own
+ * the Rhine, divs in Anatolia, strzygi in Poland and loups-garous in France. Each family has its own colours and head, its own
  * names for the grunt, brute and thrower, and one trait that changes how
  * the fight goes. Wardens keep their own look.
  */
 import { ZoneId } from './terrain';
 import { EnemyKind } from './rules';
 
-export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul';
+export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul' | 'pack';
 export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap' | 'qing' | 'antlers' | 'mane' | 'pointed';
 
 export interface FamilyDef {
@@ -114,6 +114,13 @@ export const FAMILIES: readonly FamilyDef[] = [
     head: 'hood', trait: 'twinsoul', traitText: 'Two souls: when it falls, its second soul rises and fights on',
     lore: 'Born with two hearts and two sets of teeth, a strzyga lives like anyone else until it dies — and then only one of its souls goes. The other gets up and goes hunting at night with a screech like an owl’s.',
   },
+  {
+    id: 'loupgarou', name: 'Loup-garou', zone: ZoneId.France,
+    names: ['Loup-garou', 'Great Loup-garou', 'Loup-garou Howler'],
+    looks: [[0x5a5a5a, 0x3a2a1e], [0x3a3a3a, 0x2a1a12], [0x7a7a72, 0x6a2a1e]],
+    head: 'pointed', trait: 'pack', traitText: 'Hunts in packs: much faster with two of its kind close by — split them up',
+    lore: 'Men who wear a wolf’s skin by night, or wolves who wear a man’s face by day; the shepherds of the Gévaudan never agreed which. They never hunt alone, and they never run so fast as when the pack is close.',
+  },
 ];
 
 /** The enemy family drawn in a zone (null: the Sanni Yakshas of Lanka and the Margin). */
@@ -152,4 +159,6 @@ export const FAMILY_TUNING = {
   colossal: 1.4,
   /** Strzyga: the second soul rises with this share of a grunt's health. */
   twinHp: 0.6,
+  /** Loup-garou: this many kin within this range make it this much faster. */
+  packKin: 2, packRange: 9, packSpeed: 1.3,
 } as const;

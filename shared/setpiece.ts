@@ -41,6 +41,7 @@ export const SET_PIECES: Record<ZoneId, SetPiece> = {
   [ZoneId.Rhine]: { weak: ['head', 'core', 'back'], arena: ['flood', 'ring'], finale: 'The Lorelei’s song breaks off in the middle of a note, and every colour she sang out of the land comes rushing back up the river like spring.' },
   [ZoneId.Anatolia]: { weak: ['head', 'back', 'core'], arena: ['ring', 'flood'], finale: 'Tepegöz’s great eye closes at last, and every colour he swallowed spills out of him across the plateau like spring flowers after rain.' },
   [ZoneId.Poland]: { weak: ['core', 'head', 'back'], arena: ['ring', 'dark'], finale: 'Smok Wawelski gives one last smoky cough and sinks into the meadow, and the colours he swallowed pour out of the Dragon’s Den and run down to the Vistula.' },
+  [ZoneId.France]: { weak: ['head', 'back', 'core'], arena: ['dark', 'ring'], finale: 'The Beast of the Gévaudan gives one long howl that turns into the wind in the pines, and is gone — and the colours it carried off come running back down the hills like hounds called home.' },
   [ZoneId.Yala]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'The salt crust shatters, and the sea comes home to the shore.' },
 };
 

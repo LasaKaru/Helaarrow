@@ -80,7 +80,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
   const m = {
     thatch: k.mats.thatch, wood: t(0x4a3020, 0.08), woodLight: t(0x8a6a44, 0.1), plaster: t(0xf0e8d8, 0.12), mud: t(0xb89a6a, 0.15),
     tile: t(0x3c4046, 0.15), stone: t(0x9a968e, 0.3), lacquer: t(0xc8321e, 0.06), black: t(0x1e1a18, 0.05), jar: t(0x5a3420, 0.1),
-    pepper: t(0xc8281e, 0.05), green: t(0x4a7a2e, 0.15), water: k.mats.water, paper: t(0xf4f0e6, 0.08), redTile: t(0xa8452e, 0.15),
+    pepper: t(0xc8281e, 0.05), green: t(0x4a7a2e, 0.15), water: k.mats.water, paper: t(0xf4f0e6, 0.08), redTile: t(0xa8452e, 0.15), blue: t(0x5a8ab8, 0.08),
   };
   const r = rng(def.key.length * 131 + Math.round(def.x * 7 - def.z * 3));
   const info: VillageInfo = { def, y, spots: [] };
@@ -363,6 +363,18 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
       add(m.black, 0, y + 1.05, d / 2 + 0.05, 1.0, 2.1, 0.05);
       B.add(aFrame(w + 1.2, d + 1.6, 4.4), m.redTile, ...pos3(at(0, 0), y + f1 + f2), 0, yaw + Math.PI / 2, 0);
       solidBox(k, at(0, 0), w / 2 + 0.25, d / 2 + 0.25, yaw, y, y + f1 + f2 + 4.4);
+    } else if (def.style === 'mas') {
+      // A mas: thick walls of honey-coloured stone, a low roof of round Roman tiles, blue shutters, and a climbing vine over the door.
+      const w = 7, d = 5.4, wallH = 3.2;
+      add(m.mud, 0, y + wallH / 2, 0, w, wallH, d);
+      for (const lx of [-w * 0.3, w * 0.3]) {
+        add(m.paper, lx, y + 1.8, d / 2 + 0.04, 0.7, 0.9, 0.04);
+        for (const sx of [-1, 1]) add(m.blue, lx + sx * 0.52, y + 1.8, d / 2 + 0.05, 0.32, 1.0, 0.05);
+      }
+      add(m.blue, 0, y + 1.05, d / 2 + 0.05, 1.0, 2.1, 0.05);
+      add(m.green, 0, y + 2.45, d / 2 + 0.25, 2.2, 0.5, 0.5);
+      B.add(hipRoof(w + 0.4, d + 0.4, 1.4, 0.3), m.redTile, ...pos3(at(0, 0), y + wallH), 0, yaw, 0);
+      solidBox(k, at(0, 0), w / 2, d / 2, yaw, y, y + wallH + 1.4);
     } else if (def.style === 'chata') {
       // A chata: walls of squared logs (or whitewashed and painted all over with flowers, as at Zalipie), a very steep
       // shingled roof coming down low, and a little gable window up under the ridge.

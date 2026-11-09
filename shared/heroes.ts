@@ -182,6 +182,13 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 1.08, build: 1.08, skin: '#f0c8a8', hair: '#3a2a1a', cape: '#3a2a1e', top: '#f4f0e6', skirt: '#f2ede0', legs: '#f2ede0', bow: '#5a3a22', hairStyle: 'long', outfit: 'pants', capeStyle: 'short', headgear: 'hat' },
     perks: { damage: 1.08, maxHealth: 1.06 },
   },
+  {
+    id: 'aurore', name: 'Aurore', title: 'Poacher of the King’s Forest',
+    bio: 'Aurore grew up on the edge of the king’s forest at Chambord, where a peasant who takes a deer can hang for it, and she has taken a great many deer. She moves through the bracken without a sound, never wastes an arrow, and leaves a sprig of lavender wherever she has been, so the gamekeepers know exactly whom they did not catch.',
+    perkText: '+8% move speed, +6% max stamina.',
+    look: { ...base, height: 1.0, build: 0.96, skin: '#f0d0b0', hair: '#8a4a2a', cape: '#3a4a2a', top: '#6a5a3a', skirt: '#3a3a2a', legs: '#2a2a2a', bow: '#5a3a22', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'long', headgear: 'hood' },
+    perks: { moveSpeed: 1.08, stamina: 1.06 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {
