@@ -183,6 +183,56 @@ export class InkPost implements PostPass {
           return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
         }
 
+        float fbm(vec2 p) {
+          float a = 0.5, s = 0.0;
+          for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
+          return s;
+        }
+        /** How bright the day is: the painted sky's brightness against a daytime one. */
+        float dayLight() { return clamp(luma(mix(uSkyBottom, uSkyTop, 0.5)) / 0.9, 0.08, 1.15); }
+        /**
+         * The living sky (V1) along a view direction: a three-band gradient with warm haze round the
+         * sun, the sun's disc and halo, drifting cumulus lit from the sun's side (thicker in rain),
+         * thin cirrus above, and stars at night. \`detail\` 0 skips the clouds' fine octaves (reflections).
+         */
+        vec3 livingSky(vec3 vd, float day, float detail) {
+          float hgt = clamp(vd.y, 0.0, 1.0);
+          vec3 sunD = normalize(uSunDir);
+          float sunA = max(dot(vd, sunD), 0.0);
+          float murk = clamp(uRain + uSnow * 0.7, 0.0, 1.0);
+          vec3 sky = mix(vec3(0.78, 0.86, 0.93), vec3(0.38, 0.61, 0.90), smoothstep(0.0, 0.28, hgt));
+          sky = mix(sky, vec3(0.15, 0.35, 0.72), smoothstep(0.2, 0.95, hgt));
+          sky = mix(sky, vec3(0.56, 0.60, 0.65), murk * 0.75);
+          sky += vec3(1.0, 0.70, 0.40) * pow(sunA, 6.0) * 0.22 * (1.0 - hgt) * (1.0 - murk);
+          sky *= day;
+          sky += uSunColor * (smoothstep(0.99935, 0.99975, sunA) * 2.5 + pow(sunA, 220.0) * 0.55 + pow(sunA, 14.0) * 0.14) * day * (1.0 - murk * 0.85);
+          float night = 1.0 - smoothstep(0.12, 0.45, day);
+          if (night > 0.01 && vd.y > 0.0) {
+            vec2 sp = vd.xz / (vd.y + 0.35) * 110.0;
+            float h = hash(floor(sp));
+            vec2 f = fract(sp) - 0.5;
+            float star = step(0.992, h) * smoothstep(0.35, 0.05, length(f));
+            sky += vec3(0.85, 0.92, 1.0) * star * night * (0.55 + 0.45 * sin(uTime * 2.0 + h * 40.0)) * (1.0 - murk);
+          }
+          if (vd.y > 0.012) {
+            vec2 cp = vd.xz / (vd.y + 0.09) * 1.25 + uTime * vec2(0.006, 0.003);
+            float base = fbm(cp);
+            float fine = detail > 0.5 ? fbm(cp * 3.1 + 7.0) : 0.5;
+            float dens = smoothstep(mix(0.52, 0.30, murk), mix(0.76, 0.58, murk), base + 0.14 * (fine - 0.5));
+            // Lit where the cloud thins toward the sun, shaded in its belly.
+            float toward = fbm(cp + sunD.xz * 0.16);
+            float shade = clamp(0.62 + (base - toward) * 2.6 + (fine - 0.5) * 0.3, 0.0, 1.0);
+            vec3 cl = mix(vec3(0.56, 0.61, 0.70), vec3(1.0, 0.985, 0.96), shade);
+            cl = mix(cl, vec3(0.42, 0.45, 0.50), murk * 0.7) * (0.3 + 0.7 * day);
+            cl += uSunColor * pow(sunA, 8.0) * 0.22 * day * (1.0 - murk);
+            float fade = smoothstep(0.012, 0.17, vd.y);
+            sky = mix(sky, cl, dens * fade * 0.94);
+            float cirrus = smoothstep(0.56, 0.86, fbm(cp * vec2(0.3, 1.7) + 31.0)) * 0.3 * fade * (1.0 - murk);
+            sky = mix(sky, vec3(1.0, 0.99, 0.97) * day, cirrus * (1.0 - dens));
+          }
+          return sky;
+        }
+
         /**
          * Contrast-adaptive sharpening (after AMD's CAS): each pixel pushes away from its four
          * neighbours, less where the local contrast is already high, so edges crisp up without
@@ -245,14 +295,26 @@ export class InkPost implements PostPass {
             if (tw > 0.0 && tw < ts + 0.6 && wp.x > uWaterRect.x && wp.x < uWaterRect.y && wp.z > uWaterRect.z && wp.z < uWaterRect.w) {
               water = 1.0;
               vec3 V = normalize(wp - uCamPos);
+              float day = dayLight();
+              // How deep the water is here (V2): the depth buffer holds the bed under the surface.
+              float bedY = farPx > 0.5 ? uWaterLevel - 30.0 : uCamPos.y + dir.y * ts;
+              float deep = max(uWaterLevel - bedY, 0.0);
+              float nearW = 1.0 - smoothstep(60.0, 260.0, tw);
               vec2 rp = wp.xz * 0.18;
               float n1 = noise(rp + uTime * vec2(0.35, 0.22));
               float n2 = noise(rp * 2.3 - uTime * vec2(0.18, 0.41));
-              vec3 nrm = normalize(vec3((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.08, 1.0, (n2 - 0.5) * 0.16 + (n1 - 0.5) * 0.08));
+              float n3 = noise(rp * 5.1 + uTime * vec2(0.5, -0.3));
+              float chop = mix(1.0, 1.7, uRealSky) * (0.45 + 0.55 * nearW);
+              vec3 nrm = normalize(vec3(((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.08 + (n3 - 0.5) * 0.05) * chop, 1.0, ((n2 - 0.5) * 0.16 + (n1 - 0.5) * 0.08 + (n3 - 0.5) * 0.05) * chop));
+              // The water's own colour: turquoise over the shallows where the bed shows through, deep blue further out.
+              float murkW = 1.0 - exp(-deep * 0.9);
+              vec3 body = mix(vec3(0.20, 0.62, 0.60), vec3(0.03, 0.22, 0.40), murkW) * day;
+              col = mix(col, mix(col, body, 0.55 + 0.45 * murkW), uRealSky);
               vec3 R = reflect(V, nrm);
-              float fres = mix(0.12, 0.85, pow(1.0 - clamp(-V.y, 0.0, 1.0), 3.0));
+              float fres = mix(0.12, 0.85, pow(1.0 - clamp(-V.y, 0.0, 1.0), mix(3.0, 4.2, uRealSky)));
               vec3 refl = mix(uSkyBottom, uSkyTop, smoothstep(0.0, 0.6, R.y));
               refl += uSunColor * pow(max(dot(R, uSunDir), 0.0), 240.0) * 1.6;
+              if (uRealSky > 0.001) refl = mix(refl, livingSky(normalize(vec3(R.x, abs(R.y) + 0.02, R.z)), day, 0.0), uRealSky);
               if (uReflectSteps > 0.5) {
                 float t = 1.5;
                 for (int i = 0; i < 24; i++) {
@@ -280,7 +342,13 @@ export class InkPost implements PostPass {
               col += uSunColor * glint * 0.55 * uReflect * (1.0 - smoothstep(40.0, 220.0, d));
               // Pale ripple strokes drifting on the near water.
               float dash = step(0.8, noise(vec2(wp.x * 0.9 + uTime * 0.6, wp.z * 3.5))) * (1.0 - smoothstep(30.0, 120.0, d));
-              col = mix(col, uPaper, dash * 0.3 * uReflect);
+              col = mix(col, uPaper, dash * 0.3 * uReflect * (1.0 - uRealSky * 0.7));
+              // Foam where the water meets the land (V2): a ragged white edge and thin lines washing in.
+              float lap = noise(wp.xz * 1.4 + uTime * vec2(0.25, 0.18));
+              float edgeFoam = 1.0 - smoothstep(0.08, 0.7, deep + (lap - 0.5) * 0.5);
+              float lines = smoothstep(0.72, 1.0, sin(deep * 8.0 - uTime * 1.5 + lap * 5.0)) * (1.0 - smoothstep(0.5, 2.2, deep)) * 0.7;
+              float foam = clamp(edgeFoam + lines, 0.0, 1.0) * step(0.001, deep) * (1.0 - farPx) * (0.35 + 0.65 * nearW);
+              col = mix(col, mix(uPaper, vec3(0.97, 0.99, 1.0) * day, uRealSky), foam * mix(0.4, 0.9, uRealSky));
             }
           }
 
@@ -414,15 +482,17 @@ export class InkPost implements PostPass {
             vec3 vd = viewDir(uv);
             float hgt = clamp(vd.y, 0.0, 1.0);
             // Follow the palette's day and night: the painted sky's brightness against a daytime one.
-            float day = clamp(luma(mix(uSkyBottom, uSkyTop, 0.5)) / 0.9, 0.08, 1.15);
-            realHorizon *= day;
+            float day = dayLight();
+            realHorizon = mix(realHorizon, vec3(0.56, 0.60, 0.65), clamp(uRain + uSnow * 0.7, 0.0, 1.0) * 0.75) * day;
             if (isSky > 0.5) {
-              vec3 sky = mix(realHorizon, vec3(0.22, 0.42, 0.76) * day, pow(hgt, 0.55));
-              float sunA = max(dot(vd, normalize(uSunDir)), 0.0);
-              sky += uSunColor * (pow(sunA, 900.0) * 2.0 + pow(sunA, 10.0) * 0.18) * day;
-              // Keep the painted clouds: whatever differs from the painted sky gradient there.
-              float cloud = clamp(length(col - mix(uSkyBottom, uSkyTop, smoothstep(0.0, 0.6, hgt))) * 3.5, 0.0, 1.0);
-              sky = mix(sky, col * vec3(0.97, 0.99, 1.03), cloud);
+              vec3 sky = livingSky(vd, day, 1.0);
+              // What the scroll painted there (whatever differs from its sky gradient): the far ridges stay,
+              // hazed into the distance; the ink clouds and the flat sun give way as the look grows real.
+              float drawn = clamp(length(col - mix(uSkyBottom, uSkyTop, smoothstep(0.0, 0.6, hgt))) * 3.5, 0.0, 1.0);
+              float ridge = 1.0 - smoothstep(0.085, 0.12, vd.y);
+              float keep = drawn * max(ridge, 1.0 - smoothstep(0.5, 0.95, uRealSky));
+              vec3 kept = mix(col * vec3(0.97, 0.99, 1.03), mix(col, realHorizon, 0.5), ridge * uRealSky);
+              sky = mix(sky, kept, keep);
               col = mix(col, sky, uRealSky);
             }
           }

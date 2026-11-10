@@ -295,6 +295,8 @@ export class World {
     const mat = this.palette.blend(toonUnique(0x5f8fb4, { side: THREE.DoubleSide }), 0x5f8fb4, 'paper', 0.25);
     mat.transparent = true;
     mat.opacity = 0.86;
+    // The surface leaves the depth buffer to the bed below, so the water shader can tell how deep it is (V2).
+    mat.depthWrite = false;
     this.roadMats.push(mat);
     this.waterMat = mat;
     const mesh = new THREE.Mesh(geo, mat);
