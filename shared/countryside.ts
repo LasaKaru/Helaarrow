@@ -62,6 +62,7 @@ export const THEMES: Record<ZoneId, Theme> = {
   [ZoneId.France]: { ...GREEN, grove: 3, field: 6, farmstead: 4, wayshrine: 3, orchard: 4, ruin: 2 },
   [ZoneId.Mexico]: { ...GREEN, grove: 3, field: 6, farmstead: 4, wayshrine: 3, orchard: 2, ruin: 4 },
   [ZoneId.Ayutthaya]: { ...GREEN, grove: 4, field: 8, farmstead: 4, wayshrine: 4, orchard: 3, ruin: 5 },
+  [ZoneId.Nile]: { ...GREEN, grove: 3, field: 7, farmstead: 4, wayshrine: 3, orchard: 2, ruin: 6 },
   [ZoneId.Yala]: { grove: 3, meadow: 2, field: 2, farmstead: 2, ruin: 3, outcrop: 6, camp: 2, stones: 3, wayshrine: 2, well: 2, logs: 1 },
 };
 

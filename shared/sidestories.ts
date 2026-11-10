@@ -5,7 +5,7 @@
  * are or send you somewhere that matters to them; finishing the last chapter
  * makes their ability come round faster and pays a keepsake.
  */
-import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, NILE, ZoneId } from './terrain';
 
 export type SideGoal =
   | { kind: 'banish'; count: number }
@@ -184,6 +184,14 @@ export const SIDE_STORIES: readonly SideStory[] = [
       { title: 'Sea Legs', intro: ['On the junk, my grandmother made me shoot gulls off the mast while the boat rolled.', 'Dry land is easy. Count with me.'], objective: 'Banish Yakshas beside Mai', goal: { kind: 'banish', count: 40 }, outro: 'Forty! And not one of them was moving with the waves. That is almost cheating.' },
       { title: 'The Head in the Roots', intro: ['In the rice country there is a Buddha whose head a tree has held for four hundred years.', 'My grandmother told me to kneel to it if I ever came this way. Walk with me?'], objective: 'Kneel before the Buddha in the banyan', goal: at(ZoneId.Ayutthaya, [AYUTTHAYA.buddha[0], AYUTTHAYA.buddha[1] - 8], 'the Buddha in the banyan', 10), outro: 'The roots are so gentle with it. I did not know a tree could be gentle.' },
       { title: 'The Serpent', intro: ['Thuồng Luồng wants to be a dragon. My grandmother says a serpent with a pearl is still a serpent.', 'The bay’s Warden falls today — one arrow at a time.'], objective: 'Defeat the Warden of Ayutthaya and Hạ Long Bay with Mai beside you', goal: { kind: 'warden', zone: ZoneId.Ayutthaya }, outro: 'The islands are green to the top. Where next? Somewhere dry, please. I have had enough water to last me until lunch.' },
+    ],
+  },
+  {
+    ally: 'kiya', title: 'The Bow of Ta-Seti', reward: { shards: 700, item: 'charm-sun' },
+    chapters: [
+      { title: 'The Land of the Bow', intro: ['In Egypt they paint us on their walls with our bows, so everyone knows who to hire.', 'Let us give them something new to paint. Count with me.'], objective: 'Banish Yakshas beside Kiya', goal: { kind: 'banish', count: 40 }, outro: 'Forty. Somewhere a scribe is already mixing the paint.' },
+      { title: 'The Singing Giant', intro: ['They say one of the two stone giants on the west bank sings at dawn.', 'I have never heard a stone sing. Walk with me to their feet?'], objective: 'Stand before the Colossi of Memnon', goal: at(ZoneId.Nile, [NILE.colossi[0] + 12, NILE.colossi[1]], 'the Colossi of Memnon', 12), outro: 'Nothing. Perhaps it only sings for kings. Or perhaps it is shy.' },
+      { title: 'The Devourer', intro: ['Ammit eats the names of the dead. I would like to keep mine, thank you.', 'The Nile’s Warden falls today — one arrow at a time.'], objective: 'Defeat the Warden of the Nile with Kiya beside you', goal: { kind: 'warden', zone: ZoneId.Nile }, outro: 'The names are back on the walls. And mine? I shall have to earn a wall first. Where next?' },
     ],
   },
 ];

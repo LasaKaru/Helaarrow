@@ -33,7 +33,7 @@ describe('the Living World (R1)', () => {
       const g = groundFor(z as ZoneId);
       for (const c of [g.grass, g.soil, g.rock, g.sand, g.snow]) expect(c).toBeGreaterThanOrEqual(0);
     }
-    expect(Object.keys(GROUND).length).toBe(24);
+    expect(Object.keys(GROUND).length).toBe(25);
     expect(groundFor(ZoneId.Himalaya).snowline).toBeLessThan(groundFor(ZoneId.Lanka).snowline);
     expect(groundFor(ZoneId.Yala).snowline).toBeGreaterThan(5000);
   });

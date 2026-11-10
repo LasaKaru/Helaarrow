@@ -45,6 +45,7 @@ export const WARLORDS: Partial<Record<ZoneId, WarlordDef>> = {
   [ZoneId.France]: { name: 'Sire Gaston', title: 'The Routier Captain', faction: 'mercs', weapon: 'woldo', lore: 'A captain of the free companies who was paid to leave the war and never did. He sells every village its own safety, and the price goes up each spring.' },
   [ZoneId.Mexico]: { name: 'Ocelotl', title: 'The Tribute Taker', faction: 'mercs', weapon: 'gada', lore: 'A tribute collector who kept collecting after the empire that sent him had stopped asking. He weighs every village’s cacao on scales of his own, and his scales are never wrong in the village’s favour.' },
   [ZoneId.Ayutthaya]: { name: 'Hắc Long', title: 'The Pirate of the Black Junk', faction: 'mercs', weapon: 'woldo', lore: 'A pirate of the Gulf who sails a black-sailed junk among the limestone islands, where no navy can follow him, and takes a tenth of every pearl, every sack of rice and every bolt of silk that goes up the coast. He has written himself a royal charter, and he has read it so often that he believes it.' },
+  [ZoneId.Nile]: { name: 'Sennefer', title: 'The Tomb-Breaker', faction: 'mercs', weapon: 'vel', lore: 'A foreman of the tomb-builders who decided that the kings would not miss a little of their gold, and then a little more, and then the kings themselves. He knows every false passage and every hidden door in the Valley, because he cut half of them.' },
 };
 
 export const FORT = {

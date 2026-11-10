@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, NILE, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -110,6 +110,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'ayutthaya-1', zone: ZoneId.Ayutthaya, near: [-200, -60] as const, title: 'The City of Three Rivers', text: 'Ayutthaya was built on an island where three rivers meet, and for four hundred years every ship that came up from the sea had to bow to it. Visitors wrote home that it was bigger than London and had more gold on its roofs than any city they had seen. Most of them were exaggerating. Not by much.' },
   { id: 'ayutthaya-2', zone: ZoneId.Ayutthaya, near: AYUTTHAYA.buddha, title: 'The Head in the Roots', text: 'When the city fell, a stone Buddha’s head rolled into the roots of a young fig tree, and nobody came back for it. The tree grew up round it. Now the roots hold it gently at the height of a kneeling man, and everyone who passes kneels, so as not to stand taller than the Buddha.' },
   { id: 'ayutthaya-3', zone: ZoneId.Ayutthaya, near: [300, -40] as const, title: 'Where the Dragon Came Down', text: 'When an emperor from the north sent his fleet to take the bay, the mother dragon came down from the sky with her children and spat jewels into the sea, and the jewels became islands, and the fleet broke itself on them. The dragons liked the bay so much they stayed. The fishermen say they are still there, under the water, and that is why the sea is so green.' },
+  // The Nile
+  { id: 'nile-1', zone: ZoneId.Nile, near: [130, -40] as const, title: 'The City of a Hundred Gates', text: 'Thebes had so many temple gates that the Greeks, who saw it long after its best days, still called it the city of a hundred gates. The Egyptians just called it the City. There did not seem to be any need to say which.' },
+  { id: 'nile-2', zone: ZoneId.Nile, near: [NILE.pyramids[0][0], NILE.pyramids[0][1]] as const, title: 'Names in Red Paint', text: 'The pyramid builders were not slaves, whatever the stories say. They were farmers who worked the season of the flood for bread and beer, and they formed themselves into gangs with names like the Friends of Khufu and the Drunkards of Menkaure, and painted those names in red inside the stones, where only the gods would read them.' },
+  { id: 'nile-3', zone: ZoneId.Nile, near: NILE.field, title: 'The Weighing of the Heart', text: 'When you die, the Egyptians said, your heart is weighed on a scale against a feather. If it is lighter, you go on to the Field of Reeds, which is like Egypt but with no flies. If it is heavier, Ammit eats it, and that is the end of you. Everyone was buried with a scarab over the heart, telling it to keep quiet.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

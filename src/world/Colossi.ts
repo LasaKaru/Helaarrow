@@ -128,6 +128,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0x3a6a4a, armor: 0xe8c02a, scale: 125, crown: 3 },
     { body: 0xc8461e, armor: 0x2a6a4a, scale: 130, crown: 4 },
   ],
+  [ZoneId.Nile]: [
+    // A sandstone giant in a lapis headcloth, and a black basalt giant with a gold crown.
+    { body: 0xd8b878, armor: 0x2a5aa8, scale: 125, crown: 2 },
+    { body: 0x3a3a3a, armor: 0xe8c02a, scale: 130, crown: 4 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },

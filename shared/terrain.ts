@@ -43,6 +43,7 @@ export enum ZoneId {
   France = 21,
   Mexico = 22,
   Ayutthaya = 23,
+  Nile = 24,
 }
 
 let zone: ZoneId = ZoneId.Meadows;
@@ -703,6 +704,47 @@ export const AYUTTHAYA = {
   spitHalf: 6,
 };
 
+/**
+ * The Nile (Phase 10, X9, Act XXII): the river winding north through the zone with its green floodplain and the desert
+ * beyond; Thebes on the east bank; the Theban cliffs along the west, with the Valley of the Kings cut into them; the
+ * Colossi of Memnon on the west bank; the pyramids of Giza on the northern desert; and two sandbar fords across.
+ */
+export const NILE = {
+  riverX: -30,
+  riverAmp: 30,
+  riverFreq: 0.006,
+  riverHalf: 20,
+  riverBed: -4,
+  waterLevel: -1,
+  /** The floodplain's level and the desert's, and how far from the river the desert begins. */
+  plainH: 2.5,
+  desertH: 7.5,
+  desert0: 70,
+  desert1: 150,
+  /** The Theban cliffs: a plateau west of this x, fading out north of cliffEnd. */
+  cliffX: -190,
+  cliffH: 22,
+  cliffEnd: 180,
+  /** The Valley of the Kings: a wadi cut west into the cliffs. */
+  valleyZ: 30,
+  valleyHalf: 50,
+  /** The sandbar fords across the river: [z, half width kept dry]. */
+  fords: [-150, 245] as const,
+  fordHalf: 5,
+  fordH: 0.6,
+  /** The pyramids of Giza: [x, z, half width, height]. */
+  pyramids: [[-150, 270, 34, 40], [-100, 340, 26, 30], [-185, 360, 18, 20]] as [number, number, number, number][],
+  sphinx: [-100, 225] as const,
+  colossi: [-100, -60] as const,
+  /** The Warden's arena: the floor of the Valley of the Kings. */
+  field: [-255, 30] as const,
+};
+
+/** Centre line of the Nile at z. */
+export function nileRiverX(z: number): number {
+  return NILE.riverX + NILE.riverAmp * Math.sin(z * NILE.riverFreq);
+}
+
 /** Centre line of the Li River at z. */
 export function chinaRiverX(z: number): number {
   return CHINA.riverX + CHINA.riverAmp * Math.sin(z * CHINA.riverFreq);
@@ -735,7 +777,7 @@ export const MARGIN = {
 };
 
 // --- Secret cities (README §12.5): a flat plateau per zone ------------------------------------
-export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese' | 'hela' | 'kandyan' | 'ruhuna' | 'tang' | 'terem' | 'belle' | 'rhenish' | 'ottoman' | 'polish' | 'parisian' | 'aztec' | 'siamese';
+export type CityStyle = 'tudor' | 'colonial' | 'victorian' | 'baronial' | 'edo' | 'hanok' | 'sinhala' | 'oasis' | 'khmer' | 'dzong' | 'sketch' | 'burmese' | 'hela' | 'kandyan' | 'ruhuna' | 'tang' | 'terem' | 'belle' | 'rhenish' | 'ottoman' | 'polish' | 'parisian' | 'aztec' | 'siamese' | 'egyptian';
 export interface CityDef {
   key: string;
   name: string;
@@ -770,6 +812,7 @@ export const CITIES: Record<ZoneId, CityDef> = {
   [ZoneId.Poland]: { key: 'krakow', name: 'Kraków', style: 'polish', x: 260, z: -250, r: 84 },
   [ZoneId.France]: { key: 'paris', name: 'Paris', style: 'parisian', x: 260, z: -250, r: 84 },
   [ZoneId.Mexico]: { key: 'tenochtitlan', name: 'Tenochtitlan', style: 'aztec', x: 260, z: -250, r: 84 },
+  [ZoneId.Nile]: { key: 'thebes', name: 'Thebes', style: 'egyptian', x: 130, z: -40, r: 84 },
   [ZoneId.Ayutthaya]: { key: 'ayutthaya', name: 'Ayutthaya', style: 'siamese', x: -200, z: -60, r: 84 },
 };
 
@@ -881,6 +924,11 @@ export const VILLAGES: Record<ZoneId, VillageDef[]> = {
     { key: 'coyoacan', name: 'Coyoacán', style: 'adobe', x: -60, z: -50, r: 20, houses: 7 },
     { key: 'tepoztlan', name: 'Tepoztlán', style: 'adobe', x: -150, z: 60, r: 20, houses: 6 },
   ],
+  [ZoneId.Nile]: [
+    { key: 'deirmedina', name: 'Deir el-Medina', style: 'adobe', x: -130, z: -120, r: 20, houses: 7 },
+    { key: 'edfu', name: 'Edfu', style: 'adobe', x: 120, z: 200, r: 20, houses: 7 },
+    { key: 'komombo', name: 'Kom Ombo', style: 'adobe', x: 90, z: -250, r: 20, houses: 6 },
+  ],
   [ZoneId.Ayutthaya]: [
     { key: 'bangpain', name: 'Bang Pa-In', style: 'stilt', x: -20, z: 10, r: 20, houses: 7 },
     { key: 'damnoen', name: 'Damnoen Saduak', style: 'stilt', x: -12, z: -166, r: 20, houses: 7 },
@@ -972,6 +1020,10 @@ function france(x: number, z: number): number {
   return city(villages(franceBase(x, z), x, z, ZoneId.France), x, z, ZoneId.France) + rim(x, z) * 1.2;
 }
 
+function nile(x: number, z: number): number {
+  return city(villages(nileBase(x, z), x, z, ZoneId.Nile), x, z, ZoneId.Nile) + rim(x, z) * 1.3;
+}
+
 function ayutthaya(x: number, z: number): number {
   return city(villages(ayutthayaBase(x, z), x, z, ZoneId.Ayutthaya), x, z, ZoneId.Ayutthaya) + rim(x, z) * 1.3;
 }
@@ -998,7 +1050,7 @@ function anuradhapura(x: number, z: number): number {
 
 /** Plateau height for each city: the natural ground at its centre, rounded so the GLSL literal matches. */
 const CITY_H: Record<ZoneId, number> = {
-  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0, [ZoneId.Lankapura]: 0, [ZoneId.Kandy]: 0, [ZoneId.Yala]: 0, [ZoneId.China]: 0, [ZoneId.Rus]: 0, [ZoneId.Amazon]: 0, [ZoneId.Rhine]: 0, [ZoneId.Anatolia]: 0, [ZoneId.Poland]: 0, [ZoneId.France]: 0, [ZoneId.Mexico]: 0, [ZoneId.Ayutthaya]: 0,
+  [ZoneId.Meadows]: 0, [ZoneId.Lanka]: 0, [ZoneId.Wonders]: 0, [ZoneId.Highlands]: 0, [ZoneId.Yamato]: 0, [ZoneId.Joseon]: 0, [ZoneId.Anuradhapura]: 0, [ZoneId.SilkRoad]: 0, [ZoneId.Angkor]: 0, [ZoneId.Himalaya]: 0, [ZoneId.Margin]: 0, [ZoneId.Bagan]: 0, [ZoneId.Lankapura]: 0, [ZoneId.Kandy]: 0, [ZoneId.Yala]: 0, [ZoneId.China]: 0, [ZoneId.Rus]: 0, [ZoneId.Amazon]: 0, [ZoneId.Rhine]: 0, [ZoneId.Anatolia]: 0, [ZoneId.Poland]: 0, [ZoneId.France]: 0, [ZoneId.Mexico]: 0, [ZoneId.Ayutthaya]: 0, [ZoneId.Nile]: 0,
 };
 
 function city(h: number, x: number, z: number, zn: ZoneId): number {
@@ -1659,6 +1711,51 @@ function ayutthayaBase(x: number, z: number): number {
   return h;
 }
 
+/** 1 on the Nile, 0 on its banks and on the sandbar fords. */
+function nileWater(x: number, z: number): number {
+  const N = NILE;
+  let w = 1.0 - smoothstep(N.riverHalf, N.riverHalf + 8, Math.abs(x - nileRiverX(z)));
+  for (const fz of N.fords) w *= smoothstep(N.fordHalf, N.fordHalf + 3, Math.abs(z - fz));
+  return w;
+}
+
+/** 1 on the fords' sandbars across the river. */
+function nileFord(x: number, z: number): number {
+  const N = NILE;
+  let f = 0;
+  for (const fz of N.fords) f = Math.max(f, 1.0 - smoothstep(N.fordHalf, N.fordHalf + 3, Math.abs(z - fz)));
+  return f * (1.0 - smoothstep(N.riverHalf + 4, N.riverHalf + 12, Math.abs(x - nileRiverX(z))));
+}
+
+/** A smooth-sided pyramid of `height`, `half` wide at the foot, risen from `base` (its faces run on down into lower ground). */
+function smoothPyramid(h: number, x: number, z: number, cx: number, cz: number, half: number, height: number, base: number): number {
+  const d = Math.max(Math.abs(x - cx), Math.abs(z - cz));
+  return Math.max(h, base + height * (1 - d / half));
+}
+
+function nileBase(x: number, z: number): number {
+  const N = NILE;
+  const dr = Math.abs(x - nileRiverX(z));
+  // The green floodplain by the river, rising to the desert, with low dunes.
+  let h = N.plainH + Math.sin(x * 0.013 + 0.5) * Math.cos(z * 0.011) * 0.4;
+  const dune = Math.sin(x * 0.021 + z * 0.012) * Math.cos(z * 0.017 - x * 0.006) * 1.6;
+  h = mix(h, N.desertH + dune, smoothstep(N.desert0, N.desert1, dr));
+  // The Theban cliffs along the west, fading out to the north, and the Valley of the Kings cut into them.
+  const cliff = (1.0 - smoothstep(N.cliffX - 10, N.cliffX + 10, x)) * (1.0 - smoothstep(N.cliffEnd - 20, N.cliffEnd + 20, z));
+  const wadi = 1.0 - smoothstep(N.valleyHalf, N.valleyHalf + 14, Math.abs(z - N.valleyZ));
+  h += cliff * (N.cliffH + Math.sin(z * 0.05) * 2.0) * (1.0 - wadi);
+  // The pyramids of Giza on the northern desert.
+  for (const [px, pz, ph, pht] of N.pyramids) h = smoothPyramid(h, x, z, px, pz, ph, pht, N.desertH);
+  // The river, and its sandbar fords.
+  h = mix(h, N.riverBed, nileWater(x, z));
+  h = mix(h, N.fordH, nileFord(x, z));
+  // The floor of the Valley of the Kings, levelled for the Warden.
+  h = flatten(h, x, z, N.field[0], N.field[1], 34, 52, N.desertH);
+  return h;
+}
+
+CITY_H[ZoneId.Nile] = Math.round(nileBase(CITIES[ZoneId.Nile].x, CITIES[ZoneId.Nile].z) * 10) / 10;
+for (const v of VILLAGES[ZoneId.Nile]) VILLAGE_H[v.key] = Math.round(nileBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Ayutthaya] = Math.round(ayutthayaBase(CITIES[ZoneId.Ayutthaya].x, CITIES[ZoneId.Ayutthaya].z) * 10) / 10;
 for (const v of VILLAGES[ZoneId.Ayutthaya]) VILLAGE_H[v.key] = Math.round(ayutthayaBase(v.x, v.z) * 10) / 10;
 CITY_H[ZoneId.Mexico] = Math.round(mexicoBase(CITIES[ZoneId.Mexico].x, CITIES[ZoneId.Mexico].z) * 10) / 10;
@@ -1699,6 +1796,7 @@ export function terrainHeight(x: number, z: number): number {
   if (zone === ZoneId.France) return france(x, z);
   if (zone === ZoneId.Mexico) return mexico(x, z);
   if (zone === ZoneId.Ayutthaya) return ayutthaya(x, z);
+  if (zone === ZoneId.Nile) return nile(x, z);
   return meadows(x, z);
 }
 
@@ -1932,6 +2030,14 @@ export const ROADS: Record<ZoneId, [number, number][][]> = {
     [[-110, 170], [-20, 240], [60, 290]],
     [[-40, -70], [-110, 0], [-150, 60]],
   ],
+  [ZoneId.Nile]: [
+    [[60, -170], [90, -120], [110, -90]],
+    [[60, -170], [80, -220], [90, -250]],
+    [[60, -170], [0, -150], [-90, -150], [-130, -120]],
+    [[-130, -120], [-150, -40], [-170, 30], [-230, 30]],
+    [[150, 40], [140, 120], [120, 200]],
+    [[120, 200], [40, 245], [-60, 245], [-100, 240]],
+  ],
   [ZoneId.Ayutthaya]: [
     [[60, -140], [20, -150], [-12, -166]],
     [[60, -140], [-10, -100], [-58, -60], [-116, -60]],
@@ -2084,6 +2190,12 @@ export function grassDensity(x: number, z: number): number {
     m *= smoothstep(F.bayR * 0.9, F.bayR * 1.05, hypot(x - F.bay[0], z - F.bay[1]));
     m *= 1.0 - (1.0 - smoothstep(F.lavenderR * 0.8, F.lavenderR, hypot(x - F.lavender[0], z - F.lavender[1]))) * 0.7;
     m *= smoothstep(30, 36, hypot(x - F.field[0], z - F.field[1]));
+  } else if (zone === ZoneId.Nile) {
+    // Grass only on the floodplain: none on the river, the desert, the cliffs or the pyramids.
+    const N = NILE;
+    m *= 1.0 - nileWater(x, z);
+    m *= 1.0 - smoothstep(N.desert0 - 20, N.desert0 + 10, Math.abs(x - nileRiverX(z)));
+    m = Math.min(1, Math.max(0, m));
   } else if (zone === ZoneId.Ayutthaya) {
     // Rice-plain grass: none on the water, the sea, the karsts' bare rock, Wat Phra Si Sanphet's platform or the cove's sand.
     const A = AYUTTHAYA;
@@ -2497,6 +2609,38 @@ float tMexico(vec2 p) {
   ${villageGlsl(ZoneId.Mexico)}
   return tCity(h, p, vec2(${f(CITIES[ZoneId.Mexico].x)}, ${f(CITIES[ZoneId.Mexico].z)}), ${f(CITIES[ZoneId.Mexico].r)}, ${f(CITY_H[ZoneId.Mexico])}) + tRim(p) * 1.3;
 }
+float tNileX(float z) {
+  return ${f(NILE.riverX)} + ${f(NILE.riverAmp)} * sin(z * ${f(NILE.riverFreq)});
+}
+float tNileWater(vec2 p) {
+  float w = 1.0 - smoothstep(${f(NILE.riverHalf)}, ${f(NILE.riverHalf + 8)}, abs(p.x - tNileX(p.y)));
+  ${NILE.fords.map((fz) => `w *= smoothstep(${f(NILE.fordHalf)}, ${f(NILE.fordHalf + 3)}, abs(p.y - ${f(fz)}));`).join('\n  ')}
+  return w;
+}
+float tNileFord(vec2 p) {
+  float fd = 0.0;
+  ${NILE.fords.map((fz) => `fd = max(fd, 1.0 - smoothstep(${f(NILE.fordHalf)}, ${f(NILE.fordHalf + 3)}, abs(p.y - ${f(fz)})));`).join('\n  ')}
+  return fd * (1.0 - smoothstep(${f(NILE.riverHalf + 4)}, ${f(NILE.riverHalf + 12)}, abs(p.x - tNileX(p.y))));
+}
+float tSmoothPyramid(float h, vec2 p, vec2 c, float half_, float height, float base) {
+  float d = max(abs(p.x - c.x), abs(p.y - c.y));
+  return max(h, base + height * (1.0 - d / half_));
+}
+float tNile(vec2 p) {
+  float dr = abs(p.x - tNileX(p.y));
+  float h = ${f(NILE.plainH)} + sin(p.x * 0.013 + 0.5) * cos(p.y * 0.011) * 0.4;
+  float dune = sin(p.x * 0.021 + p.y * 0.012) * cos(p.y * 0.017 - p.x * 0.006) * 1.6;
+  h = mix(h, ${f(NILE.desertH)} + dune, smoothstep(${f(NILE.desert0)}, ${f(NILE.desert1)}, dr));
+  float cliff = (1.0 - smoothstep(${f(NILE.cliffX - 10)}, ${f(NILE.cliffX + 10)}, p.x)) * (1.0 - smoothstep(${f(NILE.cliffEnd - 20)}, ${f(NILE.cliffEnd + 20)}, p.y));
+  float wadi = 1.0 - smoothstep(${f(NILE.valleyHalf)}, ${f(NILE.valleyHalf + 14)}, abs(p.y - ${f(NILE.valleyZ)}));
+  h += cliff * (${f(NILE.cliffH)} + sin(p.y * 0.05) * 2.0) * (1.0 - wadi);
+  ${NILE.pyramids.map(([px, pz, ph, pht]) => `h = tSmoothPyramid(h, p, vec2(${f(px)}, ${f(pz)}), ${f(ph)}, ${f(pht)}, ${f(NILE.desertH)});`).join('\n  ')}
+  h = mix(h, ${f(NILE.riverBed)}, tNileWater(p));
+  h = mix(h, ${f(NILE.fordH)}, tNileFord(p));
+  h = tFlatten(h, p, vec2(${f(NILE.field[0])}, ${f(NILE.field[1])}), 34.0, 52.0, ${f(NILE.desertH)});
+  ${villageGlsl(ZoneId.Nile)}
+  return tCity(h, p, vec2(${f(CITIES[ZoneId.Nile].x)}, ${f(CITIES[ZoneId.Nile].z)}), ${f(CITIES[ZoneId.Nile].r)}, ${f(CITY_H[ZoneId.Nile])}) + tRim(p) * 1.3;
+}
 float tAyutWater(vec2 p) {
   float dc = length(p - vec2(${f(CITIES[ZoneId.Ayutthaya].x)}, ${f(CITIES[ZoneId.Ayutthaya].z)}));
   float w = smoothstep(${f(CITIES[ZoneId.Ayutthaya].r + AYUTTHAYA.riverIn)}, ${f(CITIES[ZoneId.Ayutthaya].r + AYUTTHAYA.riverIn + 5)}, dc) * (1.0 - smoothstep(${f(CITIES[ZoneId.Ayutthaya].r + AYUTTHAYA.riverOut - 5)}, ${f(CITIES[ZoneId.Ayutthaya].r + AYUTTHAYA.riverOut)}, dc));
@@ -2672,7 +2816,9 @@ float tSeg(vec2 p, vec2 a, vec2 b) {
 }
 float roadDistance(vec2 p) {
   float d = 1e9;
-  if (uZone > 22.5) {
+  if (uZone > 23.5) {
+    ${roadGlsl(ZoneId.Nile)}
+  } else if (uZone > 22.5) {
     ${roadGlsl(ZoneId.Ayutthaya)}
   } else if (uZone > 21.5) {
     ${roadGlsl(ZoneId.Mexico)}
@@ -2724,6 +2870,7 @@ float roadDistance(vec2 p) {
   return d;
 }
 float terrainHeight(vec2 p) {
+  if (uZone > 23.5) return tNile(p);
   if (uZone > 22.5) return tAyutthaya(p);
   if (uZone > 21.5) return tMexico(p);
   if (uZone > 20.5) return tFrance(p);
@@ -2754,10 +2901,15 @@ float grassMask(vec2 p) {
   float m = smoothstep(-0.75, -0.45, n);
   m *= 1.0 - smoothstep(${f(RIM_END - 40)}, ${f(RIM_END + 40)}, length(p));
   m *= smoothstep(${f(ROAD_HALF_WIDTH)}, ${f(ROAD_HALF_WIDTH + 1.2)}, roadDistance(p));
-  vec2 cc = uZone > 22.5 ? vec2(${f(CITIES[ZoneId.Ayutthaya].x)}, ${f(CITIES[ZoneId.Ayutthaya].z)}) : uZone > 21.5 ? vec2(${f(CITIES[ZoneId.Mexico].x)}, ${f(CITIES[ZoneId.Mexico].z)}) : uZone > 20.5 ? vec2(${f(CITIES[ZoneId.France].x)}, ${f(CITIES[ZoneId.France].z)}) : uZone > 19.5 ? vec2(${f(CITIES[ZoneId.Poland].x)}, ${f(CITIES[ZoneId.Poland].z)}) : uZone > 18.5 ? vec2(${f(CITIES[ZoneId.Anatolia].x)}, ${f(CITIES[ZoneId.Anatolia].z)}) : uZone > 17.5 ? vec2(${f(CITIES[ZoneId.Rhine].x)}, ${f(CITIES[ZoneId.Rhine].z)}) : uZone > 16.5 ? vec2(${f(CITIES[ZoneId.Amazon].x)}, ${f(CITIES[ZoneId.Amazon].z)}) : uZone > 15.5 ? vec2(${f(CITIES[ZoneId.Rus].x)}, ${f(CITIES[ZoneId.Rus].z)}) : uZone > 14.5 ? vec2(${f(CITIES[ZoneId.China].x)}, ${f(CITIES[ZoneId.China].z)}) : uZone > 13.5 ? vec2(${f(CITIES[ZoneId.Yala].x)}, ${f(CITIES[ZoneId.Yala].z)}) : uZone > 12.5 ? vec2(${f(CITIES[ZoneId.Kandy].x)}, ${f(CITIES[ZoneId.Kandy].z)}) : uZone > 11.5 ? vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}) : uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
-  float cr = uZone > 22.5 ? ${f(CITIES[ZoneId.Ayutthaya].r)} : uZone > 21.5 ? ${f(CITIES[ZoneId.Mexico].r)} : uZone > 20.5 ? ${f(CITIES[ZoneId.France].r)} : uZone > 19.5 ? ${f(CITIES[ZoneId.Poland].r)} : uZone > 18.5 ? ${f(CITIES[ZoneId.Anatolia].r)} : uZone > 17.5 ? ${f(CITIES[ZoneId.Rhine].r)} : uZone > 16.5 ? ${f(CITIES[ZoneId.Amazon].r)} : uZone > 15.5 ? ${f(CITIES[ZoneId.Rus].r)} : uZone > 14.5 ? ${f(CITIES[ZoneId.China].r)} : uZone > 13.5 ? ${f(CITIES[ZoneId.Yala].r)} : uZone > 12.5 ? ${f(CITIES[ZoneId.Kandy].r)} : uZone > 11.5 ? ${f(CITIES[ZoneId.Lankapura].r)} : uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
+  vec2 cc = uZone > 23.5 ? vec2(${f(CITIES[ZoneId.Nile].x)}, ${f(CITIES[ZoneId.Nile].z)}) : uZone > 22.5 ? vec2(${f(CITIES[ZoneId.Ayutthaya].x)}, ${f(CITIES[ZoneId.Ayutthaya].z)}) : uZone > 21.5 ? vec2(${f(CITIES[ZoneId.Mexico].x)}, ${f(CITIES[ZoneId.Mexico].z)}) : uZone > 20.5 ? vec2(${f(CITIES[ZoneId.France].x)}, ${f(CITIES[ZoneId.France].z)}) : uZone > 19.5 ? vec2(${f(CITIES[ZoneId.Poland].x)}, ${f(CITIES[ZoneId.Poland].z)}) : uZone > 18.5 ? vec2(${f(CITIES[ZoneId.Anatolia].x)}, ${f(CITIES[ZoneId.Anatolia].z)}) : uZone > 17.5 ? vec2(${f(CITIES[ZoneId.Rhine].x)}, ${f(CITIES[ZoneId.Rhine].z)}) : uZone > 16.5 ? vec2(${f(CITIES[ZoneId.Amazon].x)}, ${f(CITIES[ZoneId.Amazon].z)}) : uZone > 15.5 ? vec2(${f(CITIES[ZoneId.Rus].x)}, ${f(CITIES[ZoneId.Rus].z)}) : uZone > 14.5 ? vec2(${f(CITIES[ZoneId.China].x)}, ${f(CITIES[ZoneId.China].z)}) : uZone > 13.5 ? vec2(${f(CITIES[ZoneId.Yala].x)}, ${f(CITIES[ZoneId.Yala].z)}) : uZone > 12.5 ? vec2(${f(CITIES[ZoneId.Kandy].x)}, ${f(CITIES[ZoneId.Kandy].z)}) : uZone > 11.5 ? vec2(${f(CITIES[ZoneId.Lankapura].x)}, ${f(CITIES[ZoneId.Lankapura].z)}) : uZone > 10.5 ? vec2(${f(CITIES[ZoneId.Bagan].x)}, ${f(CITIES[ZoneId.Bagan].z)}) : uZone > 9.5 ? vec2(${f(CITIES[ZoneId.Margin].x)}, ${f(CITIES[ZoneId.Margin].z)}) : uZone > 8.5 ? vec2(${f(CITIES[ZoneId.Himalaya].x)}, ${f(CITIES[ZoneId.Himalaya].z)}) : uZone > 7.5 ? vec2(${f(CITIES[ZoneId.Angkor].x)}, ${f(CITIES[ZoneId.Angkor].z)}) : uZone > 6.5 ? vec2(${f(CITIES[ZoneId.SilkRoad].x)}, ${f(CITIES[ZoneId.SilkRoad].z)}) : uZone > 5.5 ? vec2(${f(CITIES[ZoneId.Anuradhapura].x)}, ${f(CITIES[ZoneId.Anuradhapura].z)}) : uZone > 4.5 ? vec2(${f(CITIES[ZoneId.Joseon].x)}, ${f(CITIES[ZoneId.Joseon].z)}) : uZone > 3.5 ? vec2(${f(CITIES[ZoneId.Yamato].x)}, ${f(CITIES[ZoneId.Yamato].z)}) : uZone > 2.5 ? vec2(${f(CITIES[ZoneId.Highlands].x)}, ${f(CITIES[ZoneId.Highlands].z)}) : uZone > 1.5 ? vec2(${f(CITIES[ZoneId.Wonders].x)}, ${f(CITIES[ZoneId.Wonders].z)}) : uZone > 0.5 ? vec2(${f(CITIES[ZoneId.Lanka].x)}, ${f(CITIES[ZoneId.Lanka].z)}) : vec2(${f(CITIES[ZoneId.Meadows].x)}, ${f(CITIES[ZoneId.Meadows].z)});
+  float cr = uZone > 23.5 ? ${f(CITIES[ZoneId.Nile].r)} : uZone > 22.5 ? ${f(CITIES[ZoneId.Ayutthaya].r)} : uZone > 21.5 ? ${f(CITIES[ZoneId.Mexico].r)} : uZone > 20.5 ? ${f(CITIES[ZoneId.France].r)} : uZone > 19.5 ? ${f(CITIES[ZoneId.Poland].r)} : uZone > 18.5 ? ${f(CITIES[ZoneId.Anatolia].r)} : uZone > 17.5 ? ${f(CITIES[ZoneId.Rhine].r)} : uZone > 16.5 ? ${f(CITIES[ZoneId.Amazon].r)} : uZone > 15.5 ? ${f(CITIES[ZoneId.Rus].r)} : uZone > 14.5 ? ${f(CITIES[ZoneId.China].r)} : uZone > 13.5 ? ${f(CITIES[ZoneId.Yala].r)} : uZone > 12.5 ? ${f(CITIES[ZoneId.Kandy].r)} : uZone > 11.5 ? ${f(CITIES[ZoneId.Lankapura].r)} : uZone > 10.5 ? ${f(CITIES[ZoneId.Bagan].r)} : uZone > 9.5 ? ${f(CITIES[ZoneId.Margin].r)} : uZone > 8.5 ? ${f(CITIES[ZoneId.Himalaya].r)} : uZone > 7.5 ? ${f(CITIES[ZoneId.Angkor].r)} : uZone > 6.5 ? ${f(CITIES[ZoneId.SilkRoad].r)} : uZone > 5.5 ? ${f(CITIES[ZoneId.Anuradhapura].r)} : uZone > 4.5 ? ${f(CITIES[ZoneId.Joseon].r)} : uZone > 3.5 ? ${f(CITIES[ZoneId.Yamato].r)} : uZone > 2.5 ? ${f(CITIES[ZoneId.Highlands].r)} : uZone > 1.5 ? ${f(CITIES[ZoneId.Wonders].r)} : uZone > 0.5 ? ${f(CITIES[ZoneId.Lanka].r)} : ${f(CITIES[ZoneId.Meadows].r)};
   m *= smoothstep(cr - 4.0, cr + 8.0, length(p - cc));
-  if (uZone > 22.5) {
+  if (uZone > 23.5) {
+    ${villageMaskGlsl(ZoneId.Nile)}
+    m *= 1.0 - tNileWater(p);
+    m *= 1.0 - smoothstep(${f(NILE.desert0 - 20)}, ${f(NILE.desert0 + 10)}, abs(p.x - tNileX(p.y)));
+    m = clamp(m, 0.0, 1.0);
+  } else if (uZone > 22.5) {
     ${villageMaskGlsl(ZoneId.Ayutthaya)}
     m *= 1.0 - tAyutWater(p);
     m *= 1.0 - smoothstep(tAyutShore(p.y) - 16.0, tAyutShore(p.y) - 4.0, p.x);

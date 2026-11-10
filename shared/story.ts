@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, NILE, nileRiverX, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan', 'ACT XX · The Fifth Sun', 'ACT XXI · The Dragon’s Pearl'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan', 'ACT XX · The Fifth Sun', 'ACT XXI · The Dragon’s Pearl', 'ACT XXII · The Weighing of the Heart'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -211,6 +211,10 @@ const THUONG = 'Thuồng Luồng, the Serpent of the Floods';
 const [ayX, ayZ] = [CITIES[ZoneId.Ayutthaya].x, CITIES[ZoneId.Ayutthaya].z];
 const [spX, spZ] = AYUTTHAYA.sanphet;
 const [cvX, cvZ] = AYUTTHAYA.field;
+const AMMIT = 'Ammit, the Devourer of the Dead';
+const [thX, thZ] = [CITIES[ZoneId.Nile].x, CITIES[ZoneId.Nile].z];
+const [gzX, gzZ] = [NILE.pyramids[0][0], NILE.pyramids[0][1]];
+const [vkX, vkZ] = NILE.field;
 const [tnoX, tnoZ] = [CITIES[ZoneId.Mexico].x, CITIES[ZoneId.Mexico].z];
 const [sunX, sunZ] = MEXICO.sun;
 const [bcX, bcZ] = MEXICO.field;
@@ -1773,6 +1777,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 7100, item: 'charm-sun' },
   },
+  // --- Act XXII: The Weighing of the Heart (Phase 10, X9) ------------------------------------------------------
+  {
+    id: 'erased-names', act: 22, numeral: 'CHAPTER', title: 'The Erased Names', zone: ZoneId.Nile,
+    synopsis: 'In the Valley of the Kings the names of the dead are vanishing from the tomb walls, one sign at a time, and the people of Thebes say that a soul whose name is forgotten is unmade. Neferabu the scribe, who paints those names, says something is eating them — and it is getting hungrier.',
+    intro: { zone: ZoneId.Nile, shots: [
+      { dur: 7, from: [thX + 120, 60, thZ + 120], to: [thX + 70, 44, thZ + 70], look: [thX, 14, thZ], lines: [{ speaker: 'Archivist Rhea', text: 'Thebes, archer — the city of a hundred gates, where the river runs between the land of the living on one bank and the land of the dead on the other. Here they write the names of the dead on the walls so that they will live for ever. Someone is rubbing them out.' }] },
+      talk([{ speaker: 'Neferabu the Scribe', text: 'I painted the name of a king on his tomb wall forty years ago, archer, in blue and gold. This morning there was a gap where it had been, smooth as river mud. As if it had never been written.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Nile', goal: { kind: 'zone', zone: ZoneId.Nile } },
+      { text: 'Talk to Neferabu the Scribe', goal: { kind: 'talk', npc: 'neferabu' } },
+      { text: 'Run over the roofs of Thebes to light the lamps for the dead', goal: { kind: 'mission', id: 'eg-roofs' } },
+      { text: 'Stand before the pylon of Karnak', goal: { kind: 'reach', x: thX, z: thZ, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Nile, shots: [
+      { dur: 7, from: [vkX + 60, 40, vkZ - 70], to: [vkX + 34, 28, vkZ - 40], look: [vkX, 10, vkZ], lines: [{ speaker: AMMIT, text: 'I am the Devourer, little archer. At the weighing, when a heart was heavier than the feather, I ate it, and that soul was never spoken of again. Nobody has been weighed for a very long time. I grew tired of waiting, so I am eating the names instead.' }] },
+      talk([{ speaker: 'Neferabu the Scribe', text: 'Ammit. A crocodile’s head, a lion’s body and a hippopotamus behind — the Devourer of the Dead, who waits beside the scales. If she eats every name in the valley, the valley will forget it was ever full.' }], 7),
+    ] },
+    reward: { shards: 7200, item: 'charm-feather' },
+  },
+  {
+    id: 'giza', act: 22, numeral: 'CHAPTER', title: 'The Pyramids at Dawn', zone: ZoneId.Nile,
+    synopsis: 'The pyramids of Giza were cased in white stone that shone like the sun, and the people say they were built to send the kings’ names up to the stars. Now Yakshas are prising the casing from the Great Pyramid and grinding the carved names to sand, and Inenet the mason says that without the names the pyramids are only hills.',
+    intro: { zone: ZoneId.Nile, shots: [
+      { dur: 7, from: [gzX + 90, 40, gzZ - 90], to: [gzX + 60, 34, gzZ - 60], look: [gzX, 30, gzZ], lines: [{ speaker: 'Inenet the Mason', text: 'A king spent his whole life on this one pyramid, archer, and twenty thousand of us spent ours with him. We wrote all our names inside, in red paint, where no one would see. I would like them to stay there.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Inenet the Mason', goal: { kind: 'talk', npc: 'inenet' } },
+      { text: 'Banish the Yakshas at the Great Pyramid', goal: { kind: 'mission', id: 'eg-pyramid' } },
+      { text: 'Reach hero level 49', goal: { kind: 'level', level: 49 } },
+    ],
+    outro: { zone: ZoneId.Nile, shots: [
+      talk([{ speaker: 'Inenet the Mason', text: 'Look — the dawn on the casing. White as a lily. And the names are still inside, every one.' }, { speaker: 'Archivist Rhea', text: 'Then the river next. The boatmen say something swims against the current at night.' }], 9),
+    ] },
+    reward: { shards: 7300, item: 'charm-tusk' },
+  },
+  {
+    id: 'felucca', act: 22, numeral: 'CHAPTER', title: 'The River of Life', zone: ZoneId.Nile,
+    synopsis: 'Every year the Nile rises and lays down the black earth that feeds the Two Lands, and the boatmen sail north on the current and south on the wind. Old Bata the boatman says the river has gone sluggish and grey, and something big swims against the current at night, towards the cliffs of the west.',
+    intro: { zone: ZoneId.Nile, shots: [
+      { dur: 7, from: [nileRiverX(40) + 60, 24, 0], to: [nileRiverX(60) + 40, 16, 30], look: [nileRiverX(100), 2, 100], lines: [{ speaker: 'Old Bata the Boatman', text: 'Sixty years on this river, archer, north on the current, south on the wind, never the other way round. Last night something went south against both, under the water, and every fish in the river went belly-up behind it.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Old Bata the Boatman', goal: { kind: 'talk', npc: 'bata' } },
+      { text: 'Race the felucca along the river through the rings', goal: { kind: 'mission', id: 'eg-regatta' } },
+      { text: 'Reach Edfu on the east bank', goal: { kind: 'reach', x: 120, z: 200, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Nile, shots: [
+      talk([{ speaker: 'Old Bata the Boatman', text: 'It went west, archer — up out of the river and into the Valley of the Kings. The jackals have been crying there since sunset.' }, { speaker: 'Archivist Rhea', text: 'Then that is where the weighing will be held.' }], 9),
+    ] },
+    reward: { shards: 7400, item: 'charm-lotus' },
+  },
+  {
+    id: 'ammit', act: 22, numeral: 'CHAPTER', title: 'Ammit', zone: ZoneId.Nile,
+    synopsis: 'On the floor of the Valley of the Kings, among the open tombs, Ammit the Devourer waits beside a pair of broken scales, fat on the names of kings. Every name she swallows is a life that never happened. The archer will have to make her give them back.',
+    intro: { zone: ZoneId.Nile, shots: [
+      { dur: 6, from: [vkX + 50, 26, vkZ - 60], to: [vkX + 30, 16, vkZ - 34], look: [vkX, 9, vkZ], lines: [{ speaker: AMMIT, text: 'Here is a heart. Let us weigh it, little archer. I have no feather, I am afraid — I ate that too. So I shall have to guess.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'She has a crocodile’s jaws but a hippopotamus’s hide behind. Go for the head, archer — and keep moving; she cannot turn quickly.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions on the Nile', goal: { kind: 'missions', zone: ZoneId.Nile, count: 3 } },
+      { text: 'Defeat Ammit, the Devourer of the Dead', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Nile, shots: [
+      { dur: 7, from: [vkX + 80, 40, vkZ - 40], to: [vkX + 50, 30, vkZ - 20], look: [vkX - 40, 20, vkZ], lines: [{ speaker: 'Neferabu the Scribe', text: 'The names! Look, archer — back on the walls, every one, in blue and gold, and wet as if I had only just painted them.' }] },
+      talk([{ speaker: AMMIT, text: 'Every name is forgotten in the end, archer. Even yours.' }, { speaker: 'Archivist Rhea', text: 'In the end. Not today. The Nile is written in its own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 7500, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1782,7 +1855,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX, 17 Act XX, 18 Act XXI (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX, 17 Act XX, 18 Act XXI, 19 Act XXII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1804,7 +1877,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 18;
+export const STORY_VERSION = 19;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1891,6 +1964,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XX existed travels on to the Valley of Mexico.
   if (r.v === 16 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'fifth-sun'), step: 0, count: 0, seen: false, id: 'fifth-sun' };
+  }
+  // A story finished before Act XXII existed travels on to the Nile.
+  if (r.v === 18 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'erased-names'), step: 0, count: 0, seen: false, id: 'erased-names' };
   }
   // A story finished before Act XXI existed travels on to Ayutthaya and Hạ Long Bay.
   if (r.v === 17 && r.id === 'done') {

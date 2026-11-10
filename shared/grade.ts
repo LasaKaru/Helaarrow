@@ -77,6 +77,8 @@ export const GRADES: Record<ZoneId, Grade> = {
   [ZoneId.Mexico]: g([0.01, 0.006, 0.0], [1.03, 1.0, 0.98], 1.05, 1.08, 0.98, [1.03, 1.0, 0.95]),
   // Ayutthaya and Hạ Long Bay: warm, wet, golden haze over green water.
   [ZoneId.Ayutthaya]: g([0.01, 0.012, 0.0], [1.02, 1.02, 0.96], 1.03, 1.1, 0.7, [0.96, 0.98, 0.9]),
+  // The Nile: hard white desert light, deep blue shadows, green by the river.
+  [ZoneId.Nile]: g([0.012, 0.006, -0.004], [1.04, 1.0, 0.95], 1.06, 1.06, 0.9, [1.04, 0.99, 0.92]),
 };
 
 export const NEUTRAL: Grade = g([0, 0, 0], [1, 1, 1], 1, 1, 0, [1, 1, 1]);

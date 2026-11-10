@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) and *Keeper of the Rhine* (Level 70) and *Keeper of Anatolia* (Level 75) and *Keeper of Poland* (Level 80) to *Keeper of France* (Level 85) and *Keeper of the Dragon Bay* (Level 90). Act XX ends on Level 89, so it has no milestone of its own; Act XXI opens on the Level 90 milestone.
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) and *Keeper of the Rhine* (Level 70) and *Keeper of Anatolia* (Level 75) and *Keeper of Poland* (Level 80) to *Keeper of France* (Level 85) and *Keeper of the Dragon Bay* (Level 90) and *Keeper of the Two Lands* (Level 95). Act XX ends on Level 89, so it has no milestone of its own; Act XXI opens on the Level 90 milestone.
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -55,11 +55,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | XIX · The Beast of the Gévaudan | 82–85 | France | The silent bells of Notre-Dame, the tide of the Mount, the purple plateau, the Beast of the Gévaudan |
 | XX · The Fifth Sun | 86–89 | The Valley of Mexico | The fading sun over the Templo Mayor, the City of the Gods, the floating gardens, Cipactli |
 | XXI · The Dragon’s Pearl | 90–93 | Ayutthaya and Hạ Long Bay | The rising river and the flood bells, the three chedis, the bay of descending dragons, Thuồng Luồng |
+| XXII · The Weighing of the Heart | 94–97 | The Nile | The erased names and the lamps of Thebes, the pyramids at dawn, the river of life, Ammit |
 
 ## Every level
 
 <!-- levels:start -->
-93 levels plus Training, 296 checkpoints, 279 stars. ⚔ = boss level.
+97 levels plus Training, 308 checkpoints, 291 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -178,4 +179,9 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 91 | The Three Chedis | Ayutthaya and Hạ Long Bay | 3 | 18 min | 1. Talk to Somsak the Gilder<br>2. Banish the Yakshas at Wat Phra Si Sanphet<br>3. Reach hero level 47 |  |
 | 92 | The Bay of Descending Dragons | Ayutthaya and Hạ Long Bay | 3 | 12 min | 1. Talk to Old Hùng the Junk Captain<br>2. Race the boat among the stone islands through the rings<br>3. Reach Cửa Vạn on the bay |  |
 | 93 | Thuồng Luồng ⚔ | Ayutthaya and Hạ Long Bay | 2 | 21 min | 1. Finish missions in Ayutthaya and Hạ Long Bay<br>2. Defeat Thuồng Luồng, the Serpent of the Floods |  |
+| | **Act 22 · The Weighing of the Heart** | | | | | |
+| 94 | The Erased Names | The Nile | 4 | 15 min | 1. Travel to the Nile<br>2. Talk to Neferabu the Scribe<br>3. Run over the roofs of Thebes to light the lamps for the dead<br>4. Stand before the pylon of Karnak |  |
+| 95 | The Pyramids at Dawn | The Nile | 3 | 18 min | 1. Talk to Inenet the Mason<br>2. Banish the Yakshas at the Great Pyramid<br>3. Reach hero level 49 | 🏅 Keeper of the Two Lands: 2400 ◆ + 🏹 Bow of Ta-Seti |
+| 96 | The River of Life | The Nile | 3 | 12 min | 1. Talk to Old Bata the Boatman<br>2. Race the felucca along the river through the rings<br>3. Reach Edfu on the east bank |  |
+| 97 | Ammit ⚔ | The Nile | 2 | 21 min | 1. Finish missions on the Nile<br>2. Defeat Ammit, the Devourer of the Dead |  |
 <!-- levels:end -->

@@ -10,7 +10,7 @@
  * Positions are fixed data (camps) or seeded (shrines) so every player and
  * every save sees the same world.
  */
-import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
+import { BAGAN, baganRiverX, LANKAPURA, lankapuraRiverX, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, nileRiverX, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, himalRiverZ, ZoneId } from './terrain';
 import type { TrialWave } from './story';
 
 export interface CampDef {
@@ -131,6 +131,10 @@ export const CAMPS: readonly CampDef[] = [
   camp(ZoneId.Ayutthaya, 'ay-cave', 'The Pirates’ Cave', 140, -300, [10, 3, 3, 3], 440, 'herb'),
   camp(ZoneId.Ayutthaya, 'ay-wat', 'The Sunken Wat', -110, 300, [11, 3, 3, 4], 460, 'quiver-well'),
   camp(ZoneId.Ayutthaya, 'ay-quarry', 'The Laterite Quarry', -60, -330, [10, 3, 2, 3], 440),
+  camp(ZoneId.Nile, 'eg-quarry', 'The Granite Quarry', 180, 300, [11, 3, 3, 4], 470, 'charm-feather'),
+  camp(ZoneId.Nile, 'eg-tomb', 'The Robbed Tomb', -260, -150, [10, 3, 3, 3], 450, 'herb'),
+  camp(ZoneId.Nile, 'eg-oasis', 'The Raided Oasis', 250, -200, [11, 3, 3, 4], 470, 'quiver-well'),
+  camp(ZoneId.Nile, 'eg-landing', 'The Smugglers’ Landing', 50, 100, [10, 3, 2, 3], 450),
 ];
 
 /** mulberry32 (kept local so shared code has no renderer imports). */
@@ -182,6 +186,8 @@ export function shrinesFor(zone: ZoneId): ShrineDef[] {
     // France: out of the bay, off the Mount and Chambord's terrace.
     while (zone === ZoneId.France && d < 460 && (Math.hypot(Math.sin(a) * d - FRANCE.bay[0], Math.cos(a) * d - FRANCE.bay[1]) < FRANCE.bayR + 10 || Math.hypot(Math.sin(a) * d - FRANCE.chambord[0], Math.cos(a) * d - FRANCE.chambord[1]) < 50)) d += 12;
     // The Valley of Mexico: out of the lake round the city, off the pyramids.
+    // The Nile: out of the river.
+    while (zone === ZoneId.Nile && d < 460 && Math.abs(Math.sin(a) * d - nileRiverX(Math.cos(a) * d)) < 32) d += 12;
     // Ayutthaya and Hạ Long Bay: off the rivers round the city and out of the sea.
     while (zone === ZoneId.Ayutthaya && d < 460 && ((Math.hypot(Math.sin(a) * d + 200, Math.cos(a) * d + 60) > 84 + AYUTTHAYA.riverIn - 6 && Math.hypot(Math.sin(a) * d + 200, Math.cos(a) * d + 60) < 84 + AYUTTHAYA.riverOut + 8) || Math.sin(a) * d > AYUTTHAYA.shoreX - 24)) d += 12;
     while (zone === ZoneId.Mexico && d < 460 && ((Math.hypot(Math.sin(a) * d - 260, Math.cos(a) * d + 250) > 84 + MEXICO.lakeIn - 6 && Math.hypot(Math.sin(a) * d - 260, Math.cos(a) * d + 250) < 84 + MEXICO.lakeOut + 8) || Math.hypot(Math.sin(a) * d - MEXICO.sun[0], Math.cos(a) * d - MEXICO.sun[1]) < 50 || Math.hypot(Math.sin(a) * d - MEXICO.moon[0], Math.cos(a) * d - MEXICO.moon[1]) < 36)) d += 12;

@@ -203,6 +203,13 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 0.98, build: 0.95, skin: '#d8a880', hair: '#1b1b1b', cape: '#c8281e', top: '#f4f0e6', skirt: '#2a5a3a', legs: '#2a2a2a', bow: '#6a4a2a', hairStyle: 'long', outfit: 'pants', capeStyle: 'scarf', headgear: 'hat' },
     perks: { drawSpeed: 1.08, moveSpeed: 1.06 },
   },
+  {
+    id: 'kiya', name: 'Kiya', title: 'Archer of Ta-Seti',
+    bio: 'Kiya comes from Ta-Seti, the Land of the Bow, upriver past the cataracts, where the pharaohs hired their archers because nobody in Egypt could draw a bow like a Nubian. She came down the river with a cargo of ebony and ostrich feathers and stayed, because Thebes has the best stories painted on its walls and she means to end up in one.',
+    perkText: '+8% damage, +6% max stamina.',
+    look: { ...base, height: 1.04, build: 1.0, skin: '#5a3a28', hair: '#1b1b1b', cape: '#e8c02a', top: '#f4f0e6', skirt: '#c8281e', legs: '#5a3a28', bow: '#6a4a2a', hairStyle: 'short', outfit: 'skirt', capeStyle: 'short', headgear: 'circlet' },
+    perks: { damage: 1.08, stamina: 1.06 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {

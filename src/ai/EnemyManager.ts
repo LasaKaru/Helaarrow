@@ -481,6 +481,8 @@ export class EnemyManager {
     if (e.family?.trait === 'stonehide' && !head && ink <= 3) dmg *= FT.stonehide;
     // A phi pop struck a moment ago is still half mist, and the next arrow mostly passes through (Act XXI).
     if (e.family?.trait === 'veil' && this.ctx.time - e.hurtAt < FT.veilFor) dmg *= FT.veil;
+    // A restless ka's gold death mask turns arrows from the front; a heavy shot still cracks it (Act XXII).
+    if (e.family?.trait === 'gilded' && ink !== 9 && fromFront(e.yaw, dir)) dmg *= FT.gilded;
     // Sanni masks soak headshots until they shatter; unmasked Yakshas take extra damage.
     if (e.mask >= 0) {
       if (!e.maskBroken && head) {

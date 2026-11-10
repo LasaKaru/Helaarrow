@@ -113,6 +113,7 @@ export const GROUND: Partial<Record<ZoneId, Ground>> = {
   [ZoneId.France]: { ...TEMPERATE, grass: 0x6a8a3a, soil: 0x8a6a4a, rock: 0xb8b0a0, sand: 0xe0d4b0 },
   [ZoneId.Mexico]: { ...TEMPERATE, grass: 0x7a8a3a, soil: 0x8a6a4a, rock: 0x6a625a, sand: 0xd8c8a0 },
   [ZoneId.Ayutthaya]: { ...TEMPERATE, grass: 0x4a8a2a, soil: 0x8a5a3a, rock: 0x7a7a72, sand: 0xe0d4b0 },
+  [ZoneId.Nile]: { ...TEMPERATE, grass: 0x5a8a2a, soil: 0x4a3a2a, rock: 0xc8a878, sand: 0xe0c898 },
 };
 
 export function groundFor(zone: ZoneId): Ground {

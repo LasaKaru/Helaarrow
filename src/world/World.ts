@@ -39,6 +39,7 @@ import { buildPoland } from './zones/poland';
 import { buildFrance } from './zones/france';
 import { buildMexico } from './zones/mexico';
 import { buildAyutthaya } from './zones/ayutthaya';
+import { buildNile } from './zones/nile';
 import { buildMargin } from './zones/margin';
 import { buildYamatoExtras } from './zones/yamato2';
 import { buildJoseonExtras } from './zones/joseon2';
@@ -121,6 +122,7 @@ export class World {
     else if (zone.id === ZoneId.France) buildFrance(this.kit);
     else if (zone.id === ZoneId.Mexico) buildMexico(this.kit);
     else if (zone.id === ZoneId.Ayutthaya) buildAyutthaya(this.kit);
+    else if (zone.id === ZoneId.Nile) buildNile(this.kit);
     else if (zone.id === ZoneId.Margin) buildMargin(this.kit);
     else buildMeadows(this.kit);
     // Archery ranges (F12).

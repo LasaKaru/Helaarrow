@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ayutthayaShore, CITIES } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ayutthayaShore, NILE, nileRiverX, CITIES } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -309,6 +309,13 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'olive', count: 110, canopy: 0x7a8a5a, trunk: 0x5a4a3a, where: (x, z) => franceDry(x, z) && z < 120, scale: [0.7, 1.1] },
     { species: 'bush', count: 260, canopy: 0x5a7a3a, where: franceDry, scale: [0.4, 0.9] },
   ],
+  [ZoneId.Nile]: [
+    // Date and doum palms along the river, sycamore figs and tamarisks on the floodplain, and acacias out in the desert.
+    { species: 'palm', count: 300, canopy: 0x5a8a2a, trunk: 0x7a6a4a, where: (x, z) => nileDry(x, z) && nileBand(x, z) < NILE.desert0 + 10, scale: [0.8, 1.3] },
+    { species: 'broadleaf', count: 90, canopy: 0x4a7a2a, trunk: 0x6a5a44, where: (x, z) => nileDry(x, z) && nileBand(x, z) < NILE.desert0, scale: [0.8, 1.2] },
+    { species: 'broadleaf', count: 70, canopy: 0x7a8a3a, trunk: 0x6a5a44, where: (x, z) => nileDry(x, z) && nileBand(x, z) > NILE.desert1, scale: [0.5, 0.8] },
+    { species: 'bush', count: 260, canopy: 0x7a8a3a, where: nileDry, scale: [0.4, 0.8] },
+  ],
   [ZoneId.Ayutthaya]: [
     // Sugar and coconut palms over the paddies, banyans and bodhi trees by the wats, bamboo along the rivers, and on the tops of
     // the stone islands the scrub and little trees that cling there.
@@ -399,6 +406,19 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** The Nile: how far from the river. */
+function nileBand(x: number, z: number): number {
+  return Math.abs(x - nileRiverX(z));
+}
+
+/** The Nile: off the river, the pyramids, the Sphinx, the Colossi and the valley floor. */
+function nileDry(x: number, z: number): boolean {
+  if (nileBand(x, z) < NILE.riverHalf + 8) return false;
+  for (const [px, pz, ph] of NILE.pyramids) if (Math.max(Math.abs(x - px), Math.abs(z - pz)) < ph + 8) return false;
+  for (const [cx, cz, r] of [[...NILE.sphinx, 16], [...NILE.colossi, 14], [...NILE.field, 52]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
 /** Ayutthaya and Hạ Long Bay: dry land, off the rivers and canal, the platform of Wat Phra Si Sanphet, the beach and the cove. */
 function ayutLand(x: number, z: number): boolean {
   const A = AYUTTHAYA;

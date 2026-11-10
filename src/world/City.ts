@@ -73,6 +73,11 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     return { ...base, wall: t(0xf2ece0, 0.12), wall2: t(0xd8b07a, 0.14), wall3: t(0xb8604a, 0.14), trim: t(0xe8e0cc, 0.2), roof: t(0x8a929a, 0.15), roof2: t(0xa8452e, 0.15),
       cityWall: t(0xc8b494, 0.3), cloth: t(0xd8283a, 0.08), cloth2: t(0x2a5aa8, 0.08), timber: t(0x5a3a22, 0.05) };
   }
+  if (style === 'egyptian') {
+    // Thebes: white-plastered mud brick, limestone temples, flat roofs, painted bands of blue and red, linen awnings.
+    return { ...base, wall: t(0xe8dcc0, 0.12), wall2: t(0xc8a878, 0.14), wall3: t(0xd8c098, 0.14), trim: t(0x2a5aa8, 0.12), roof: t(0xd8c8a8, 0.15), roof2: t(0xb89a70, 0.15),
+      cityWall: t(0xb89868, 0.3), cloth: t(0xf4f0e6, 0.08), cloth2: t(0x2a8aa8, 0.08), timber: t(0x6a4a2a, 0.05) };
+  }
   if (style === 'siamese') {
     // Ayutthaya: whitewash and old red brick, tiered roofs of orange and green glazed tile, gilded eaves, saffron and plum cloth.
     return { ...base, wall: t(0xf2ece0, 0.12), wall2: t(0xe8d8b8, 0.14), wall3: t(0xb85a3a, 0.14), trim: t(0xd8a830, 0.06), roof: t(0xc8461e, 0.15), roof2: t(0x2a6a4a, 0.15),
@@ -231,7 +236,9 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const aztec = def0.style === 'aztec';
   // Ayutthaya (Act XXI) is built on the Khmer plan of Yasodharapura, in whitewash and old brick, with Wat Chaiwatthanaram's prang for its tower.
   const siamese = def0.style === 'siamese';
-  const def: CityDef = burmese || siamese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : terem ? { ...def0, style: 'baronial' } : belle || parisian ? { ...def0, style: 'victorian' } : rhenish || polish ? { ...def0, style: 'tudor' } : ottoman || aztec ? { ...def0, style: 'oasis' } : def0;
+  // Thebes (Act XXII) is built on the flat-roofed plan of Marakanda, in plastered mud brick, with the pylon of Karnak for its tower.
+  const egyptian = def0.style === 'egyptian';
+  const def: CityDef = burmese || siamese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : terem ? { ...def0, style: 'baronial' } : belle || parisian ? { ...def0, style: 'victorian' } : rhenish || polish ? { ...def0, style: 'tudor' } : ottoman || aztec || egyptian ? { ...def0, style: 'oasis' } : def0;
   const r = rng(def.key.length * 977 + Math.round(def.x * 13 + def.z * 7));
   const cx = def.x, cz = def.z;
   const R = def.r;
@@ -536,6 +543,29 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       k.colliders.add({ kind: 'box', x: px, z: pz, hx: 5.4, hz: 2.3, yaw, y0: y + 27.8, y1: y + 28.2 });
       box(m.window, ...withY(f(0, 8.35), y + 13), 2.6, 2.6, 0.1, yaw);
       summit('The Cathedral’s Twin Spires', px, pz, 5.4, y + 28.2);
+    } else if (egyptian) {
+      // The pylon of Karnak: two great sloping towers either side of a tall gate, flagpoles in their niches, a painted band
+      // along the top, and a granite obelisk with a gilded tip in front; the top of the western tower is the place to stand.
+      const f = frame(x, z, yaw);
+      for (const sd of [-1, 1]) {
+        const [tx, tz] = f(sd * 7.5, 0);
+        B.add(new THREE.CylinderGeometry(4.6 * Math.SQRT2, 6 * Math.SQRT2, 18, 4, 1), m.wall2, tx, y + 9, tz, 0, yaw + Math.PI / 4, 0, 1.25, 1, 0.62);
+        box(m.trim, tx, y + 17.6, tz, 11.6, 0.8, 5.8, yaw);
+        solid(tx, tz, 5.8, 2.9, yaw, y + 18);
+        for (const k2 of [-1, 1]) {
+          const [px, pz] = f(sd * 7.5 + k2 * 2.6, 3.6);
+          B.add(CYL, m.timber, px, y + 11, pz, 0, 0, 0, 0.28, 22, 0.28);
+          box(m.cloth, px + 0.6, y + 20.5, pz, 1.2, 1.6, 0.06, yaw);
+        }
+      }
+      box(m.wall2, x, y + 6.5, z, 5, 13, 5, yaw);
+      box(m.window, ...withY(f(0, 2.55), y + 4.5), 3, 9, 0.1, yaw);
+      box(m.trim, x, y + 12.8, z, 5.4, 0.5, 5.4, yaw);
+      const [ox, oz] = f(0, 12);
+      B.add(new THREE.CylinderGeometry(0.55 * Math.SQRT2, 1.0 * Math.SQRT2, 15, 4, 1), m.wall3, ox, y + 7.5, oz, 0, yaw + Math.PI / 4, 0);
+      B.add(new THREE.ConeGeometry(0.55 * Math.SQRT2, 1.4, 4), k.mats.gold, ox, y + 15.7, oz, 0, yaw + Math.PI / 4, 0);
+      k.colliders.add({ kind: 'box', x: ox, z: oz, hx: 1, hz: 1, yaw, y0: y - 1, y1: y + 15 });
+      summit('The Pylon of Karnak', ...f(-7.5, 0), 2.6, y + 18);
     } else if (aztec) {
       // The Templo Mayor: four stepped tiers of stuccoed stone, a double stair up the front, and the twin shrines on top —
       // Tlaloc's painted blue and white, Huitzilopochtli's red — with the platform between them to stand on.
@@ -879,7 +909,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = rhenish ? 'The Golden Barrel' : polish ? 'The Pierogi Cellar' : parisian ? 'Le Chat Noir' : aztec ? 'The House of Chocolate' : siamese ? 'The Boat Noodle House' : ottoman ? 'The Copper Kettle Coffeehouse' : def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : terem ? 'The Kvass Cellar' : belle ? 'The Rubber Barons’ Café' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
+    const name = rhenish ? 'The Golden Barrel' : polish ? 'The Pierogi Cellar' : parisian ? 'Le Chat Noir' : aztec ? 'The House of Chocolate' : egyptian ? 'The House of Beer' : siamese ? 'The Boat Noodle House' : ottoman ? 'The Copper Kettle Coffeehouse' : def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : terem ? 'The Kvass Cellar' : belle ? 'The Rubber Barons’ Café' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -1287,6 +1317,7 @@ function houseName(style: CityStyle, i: number): string {
     oasis: ['the Carpet Weaver’s', 'the Spice Seller’s', 'the Paper Mill', 'the Silk Dyer’s', 'the Coppersmith’s', 'the Bread Oven'],
     tang: ['the Silk Merchant’s', 'the Tea House', 'the Calligrapher’s', 'the Porcelain Shop', 'the Herbalist’s', 'the Paper Lantern Maker’s'],
     ottoman: ['the Spice Merchant’s', 'the Coppersmith’s', 'the Tile Painter’s', 'the Simit Baker’s', 'the Carpet Seller’s', 'the Hammam'],
+    egyptian: ['the Papyrus Maker’s', 'the Faience Workshop', 'the Scribes’ School', 'the Perfumer’s', 'the Linen Weaver’s', 'the Amulet Seller’s'],
     siamese: ['the Gold-Leaf Beater’s', 'the Silk Weaver’s', 'the Lantern Maker’s', 'the Boat Noodle Stall', 'the Umbrella Painter’s', 'the Jasmine Garland Seller’s'],
     aztec: ['the Cacao Seller’s', 'the Featherworker’s', 'the Obsidian Knapper’s', 'the Tortilla Maker’s', 'the Jade Carver’s', 'the Flower Market'],
     parisian: ['the Boulangerie', 'the Chocolatier’s', 'the Bouquiniste’s Stall', 'the Cheesemonger’s', 'the Hatter’s', 'the Café de la Paix'],

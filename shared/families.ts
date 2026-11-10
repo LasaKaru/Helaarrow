@@ -4,14 +4,14 @@
  * dokkaebi in Joseon, ghuls on the Silk Road, naga in the Khmer jungle and
  * migoi in the Himalaya — and, since Phase 10, jiangshi in the Middle
  * Kingdom, leshy in the Birch Kingdom, curupira in the Green Sea, kobolds on
- * the Rhine, divs in Anatolia, strzygi in Poland, loups-garous in France, nahualli in the Valley of Mexico and phi pop in Ayutthaya and Hạ Long Bay. Each family has its own colours and head, its own
+ * the Rhine, divs in Anatolia, strzygi in Poland, loups-garous in France, nahualli in the Valley of Mexico, phi pop in Ayutthaya and Hạ Long Bay and the restless ka of the Nile. Each family has its own colours and head, its own
  * names for the grunt, brute and thrower, and one trait that changes how
  * the fight goes. Wardens keep their own look.
  */
 import { ZoneId } from './terrain';
 import { EnemyKind } from './rules';
 
-export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul' | 'pack' | 'pounce' | 'veil';
+export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul' | 'pack' | 'pounce' | 'veil' | 'gilded';
 export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap' | 'qing' | 'antlers' | 'mane' | 'pointed';
 
 export interface FamilyDef {
@@ -135,6 +135,13 @@ export const FAMILIES: readonly FamilyDef[] = [
     head: 'pointed', trait: 'veil', traitText: 'Veiled: thins to mist for a moment after each hit — space your shots',
     lore: 'Hungry spirits of the river towns, which slip into a sleeper’s body to feed and slip out again as mist. Struck once, a phi pop thins to smoke for a heartbeat and arrows pass through it as through fog; struck again a moment later, it is solid enough to feel it.',
   },
+  {
+    id: 'ka', name: 'Restless Ka', zone: ZoneId.Nile,
+    names: ['Restless Ka', 'Gilded Ka', 'Ka Priest'],
+    looks: [[0xd8c8a0, 0xe8c02a], [0xc8b890, 0x2a5aa8], [0x8a7a5a, 0xc8461e]],
+    head: 'wrap', trait: 'gilded', traitText: 'Gilded: a gold death mask turns arrows from the front — get round behind them',
+    lore: 'The ka is the part of you that needs bread and beer after you die, and the Egyptians left both in every tomb. When the names on the walls are rubbed out, the ka can no longer find its way home, and it comes out into the sun in its wrappings and its gold mask, hungry and lost.',
+  },
 ];
 
 /** The enemy family drawn in a zone (null: the Sanni Yakshas of Lanka and the Margin). */
@@ -179,4 +186,6 @@ export const FAMILY_TUNING = {
   pounceMin: 4, pounceMax: 11, pounce: 22, pounceEvery: 4,
   /** Phi pop: share of damage that gets through while it is still mist from the last hit, and how long that lasts (s). */
   veil: 0.35, veilFor: 0.9,
+  /** Restless ka: share of damage that gets past the gold death mask from the front. */
+  gilded: 0.4,
 } as const;

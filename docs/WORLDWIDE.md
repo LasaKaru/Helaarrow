@@ -327,6 +327,7 @@ into all 18 languages.
 | **France** (Paris, Mont-Saint-Michel and Provence) | XIX · four chapters, levels 82–85 (Phase 10, X9) | ✅ |
 | **The Valley of Mexico** (Tenochtitlan, Teotihuacan and Lake Texcoco) | XX · four chapters, levels 86–89 (Phase 10, X9) | ✅ |
 | **Ayutthaya and Hạ Long Bay** (Ayutthaya, the floating market and the bay of stone islands) | XXI · four chapters, levels 90–93 (Phase 10, X9) | ✅ |
+| **The Nile** (Thebes, the Valley of the Kings and Giza) | XXII · four chapters, levels 94–97 (Phase 10, X9) | ✅ |
 
 ### The Middle Kingdom (ZoneId.China)
 
@@ -746,4 +747,55 @@ into all 18 languages.
   the platform, the sea and its towers, the cove and spit, city,
   villages, missions, boats, family, warlord, act and milestone), terrain
   parity and a siege for zone 23, and the story and content translation
+  checks.
+
+### The Nile (ZoneId.Nile, Phase 10, X9)
+
+- **Terrain:** the river winds north through the zone (`nileRiverX`), with
+  a green floodplain at `plainH` either side rising to the desert at
+  `desertH` (from `desert0` to `desert1` metres out, with low dunes);
+  two sandbar fords cross it dry (`fords`); the Theban cliffs raise a
+  plateau west of `cliffX`, fading out north of `cliffEnd`, with the
+  Valley of the Kings cut into them as a wadi (`valleyZ`, `valleyHalf`);
+  the three pyramids of Giza stand on the northern desert as smooth
+  terrain pyramids (`smoothPyramid` / `tSmoothPyramid`); and the valley
+  floor is levelled for the Warden's arena.
+- **Landmarks:** gilded capstones on the pyramids, with mortuary temples
+  and causeways at their east faces; the Sphinx in its striped headcloth
+  facing east; the two seated Colossi of Memnon; painted tomb doorways
+  down both walls of the Valley of the Kings and the broken scales of the
+  weighing on its floor; reeds along both banks and shadufs at the
+  water's edge; red desert ridges on the horizon.
+- **Thebes** uses a new city style, `egyptian`: the flat-roofed oasis plan
+  in white-plastered mud brick with painted blue bands and linen
+  awnings, with the pylon of Karnak (two great sloping towers with
+  flagpoles, a tall gate between them and a granite obelisk with a
+  gilded tip in front; the top of the western tower is the place to
+  stand) as its climbable tower, the House of Beer for its tavern, and
+  the city's shops, wardrobe, temple music and regulars.
+- **Villages:** the `adobe` style: Deir el-Medina, Edfu and Kom Ombo.
+- **Missions:** the rooftop rings to light the lamps for the dead; the
+  Yakshas on the Great Pyramid; photos of the Nile for the painter; the
+  felucca race up the river; the ushabti scattered across the Valley of
+  the Kings; bread run over the ford from Kom Ombo to Deir el-Medina;
+  defending Edfu; papyrus ridden from Edfu to Thebes; faience amulets
+  over the rooftops; beer for the river gate; and Kiya's masked Yaksha on
+  the west road (she joins as a companion, with her own side story and
+  her Eye of the Falcon).
+- **People and foes:** the restless ka family (`gilded`: arrows from the
+  front do only `gilded` of their damage, unless a heavy shot cracks the
+  mask); the Medjay Deserters and Sennefer the tomb-breaker in his
+  stockade; flax farmers, felucca boatmen and tomb diggers at their
+  trades; the Sha as the champion; four camps (the Granite Quarry, the
+  Robbed Tomb, the Raided Oasis, the Smugglers’ Landing).
+- **Act XXII · The Weighing of the Heart:** the Erased Names (stand before
+  the pylon of Karnak), the Pyramids at Dawn (a hero level 49 gate; level
+  95 is the milestone, *Keeper of the Two Lands*, with the Bow of
+  Ta-Seti), the River of Life (reach Edfu) and Ammit. The Thebes gear set
+  is that bow, the Quiver of the Two Lands and the Heart Scarab. Saves
+  that had finished the story (story v18) continue into the new act.
+- **Tests:** `tests/nile.test.ts` (the river and its fords, floodplain and
+  desert, the cliffs and the Valley of the Kings, the pyramids, city,
+  villages, missions, boats, family, warlord, act and milestone), terrain
+  parity and a siege for zone 24, and the story and content translation
   checks.

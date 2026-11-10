@@ -1,4 +1,4 @@
-import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, NILE, nileRiverX, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -480,6 +480,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: AYUTTHAYA.waterLevel, x0: -460, x1: 460, z0: -460, z1: 460 },
     tint: {
       0: { grassBase: 0x4a8a2a, grassTip: 0x8ab83a, petalA: 0xe8c02a, petalB: 0xc8461e, stone: 0xd8ccb0, fog: 0xe8ece0 },
+    },
+  },
+  [ZoneId.Nile]: {
+    id: ZoneId.Nile,
+    key: 'nile',
+    name: 'The Nile',
+    subtitle: 'Thebes, the Valley of the Kings and the pyramids at dawn',
+    blurb: 'The river winding north between its green fields and the red desert; Thebes, the city of a hundred gates, on the east bank, with the great pylon of Karnak and its obelisk; on the west bank the Colossi of Memnon, the village of the tomb-builders and the Theban cliffs, with the Valley of the Kings cut into them; feluccas on the water; and on the northern desert the pyramids of Giza and the Sphinx, white at dawn.',
+    spawn: [60, -170],
+    spawnYaw: 0,
+    sites: [[60, -60], [160, 120], [-60, -230]],
+    siteNames: ['The Flax Fields', 'The Date Groves', 'The Brickworks'],
+    boss: [NILE.field[0], NILE.field[1]],
+    bossName: 'Ammit, the Devourer of the Dead',
+    pois: [['The Nile', nileRiverX(60), 60], ['The Valley of the Kings', -230, NILE.valleyZ], ['The Pyramids of Giza', NILE.pyramids[0][0], NILE.pyramids[0][1]], ['The Great Sphinx', NILE.sphinx[0], NILE.sphinx[1]], ['The Colossi of Memnon', NILE.colossi[0], NILE.colossi[1]], ['Deir el-Medina', -130, -120], ['Edfu', 120, 200], ['Kom Ombo', 90, -250]],
+    vehicles: [['horse', 70, -164, 0, 0x6a4024], ['horse', 64, -162, 0, 0xd8c8a8], ['sampan', nileRiverX(-100), -100, 0, 0xf4f0e6], ['sampan', nileRiverX(-40) + 4, -40, 0, 0xe8dcc0], ['sampan', nileRiverX(150), 150, 0, 0xf4f0e6]],
+    water: { level: NILE.waterLevel, x0: -460, x1: 460, z0: -460, z1: 460 },
+    tint: {
+      0: { grassBase: 0x5a8a2a, grassTip: 0x9ab83a, petalA: 0x2a8aa8, petalB: 0xe8c02a, stone: 0xe0c898, fog: 0xf4ecd8 },
     },
   },
 };

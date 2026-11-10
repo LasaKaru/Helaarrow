@@ -348,6 +348,10 @@ src/
                         junks and floating houses in the bay, the hidden cove and the pearl, and the stone islands
                         on the horizon. Ayutthaya uses the 'siamese' style (the Khmer plan in whitewash and brick,
                         Wat Chaiwatthanaram's prang); its villages use 'stilt'
+    zones/nile.ts       The Nile (Phase 10, X9, Act XXII): the pyramids' gilded capstones, temples and causeways,
+                        the Sphinx, the Colossi of Memnon, the tomb doorways and broken scales in the Valley of the
+                        Kings, reeds and shadufs along the banks, and the desert ridges. Thebes uses the 'egyptian'
+                        style (the oasis plan in plastered mud brick, the pylon of Karnak); its villages use 'adobe'
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

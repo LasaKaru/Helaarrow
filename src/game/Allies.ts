@@ -32,6 +32,7 @@ export const ALLIES: Record<string, { zone: ZoneId; mission: string; name: strin
   aurore: { zone: ZoneId.France, mission: 'fr-ally', name: 'Aurore' },
   citlali: { zone: ZoneId.Mexico, mission: 'mx-ally', name: 'Citlali' },
   mai: { zone: ZoneId.Ayutthaya, mission: 'ay-ally', name: 'Mai' },
+  kiya: { zone: ZoneId.Nile, mission: 'eg-ally', name: 'Kiya' },
 };
 
 export interface AllyHost {
