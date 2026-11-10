@@ -28,6 +28,7 @@ import { FACTIONS, MERC_COMPANIES, ROLE_DEFS, FACTION_TEXT } from './factions';
 import { FORT_TEXT, WARLORDS, fortName } from './forts';
 import { SIEGE_TEXT } from './command';
 import { STRONGHOLD_TEXT } from './stronghold';
+import { HUSBANDRY_TEXT } from './breeding';
 
 /** Labels the content screens add around that text. */
 export const CONTENT_LABELS = ['Achievements', 'Codex', 'Achievement unlocked', 'Secret achievement', 'Keep playing to reveal it.', 'You can do it!'] as const;
@@ -77,6 +78,7 @@ export function contentStrings(): { missions: string[]; achievements: string[]; 
   add(...FORT_TEXT, 'Forts', 'Workers at their trades');
   add(...SIEGE_TEXT);
   add(...STRONGHOLD_TEXT);
+  add(...HUSBANDRY_TEXT);
   add(...FRIEND_TEXT);
   for (const [z, w] of Object.entries(WARLORDS)) if (w) add(w.name, w.title, w.lore, fortName(Number(z)));
   for (const r of Object.values(REGULAR_DEFS)) {

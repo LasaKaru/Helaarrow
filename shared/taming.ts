@@ -57,8 +57,9 @@ export const TAME = {
   /** It hears / scents you walking up like quarry does. */
   hearing: 18,
   scent: 34,
-  /** Most mounts you can keep. */
+  /** Most mounts you can tame; foals bred at your keep's stables (X10) can fill it up to `foals`. */
   stable: 4,
+  foals: 6,
 } as const;
 
 /** Mulberry32-style hash of integers in [0, 1). */
@@ -140,6 +141,11 @@ export interface StableMount {
   name: string;
   /** Where it was tamed (zone id). */
   from: number;
+  /** Speed, stamina and nerve 1..10 (X10; a mount tamed before has them worked out from its name and coat). */
+  stats?: [number, number, number];
+  /** The gear it wears and the in-game day it was last trained (X10). */
+  gear?: string;
+  trained?: number;
 }
 
 /** Saved stable, cleaned of anything malformed. */
@@ -157,7 +163,11 @@ export function parseStable(raw: unknown): StableMount[] {
       name: typeof o.name === 'string' && o.name.trim() ? o.name.slice(0, 24) : o.kind === 'elephant' ? 'Elephant' : 'Horse',
       from: typeof o.from === 'number' ? Math.floor(o.from) : 0,
     });
-    if (out.length >= TAME.stable) break;
+    const m = out[out.length - 1];
+    if (Array.isArray(o.stats) && o.stats.length === 3 && o.stats.every((x) => typeof x === 'number' && Number.isFinite(x))) m.stats = o.stats.map((x: number) => Math.max(1, Math.min(10, Math.round(x)))) as [number, number, number];
+    if (typeof o.gear === 'string' && /^[a-z-]{1,20}$/.test(o.gear)) m.gear = o.gear;
+    if (typeof o.trained === 'number' && Number.isFinite(o.trained)) m.trained = Math.floor(o.trained);
+    if (out.length >= TAME.foals) break;
   }
   return out;
 }

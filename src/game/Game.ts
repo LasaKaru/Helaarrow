@@ -206,6 +206,8 @@ import { Taming } from './Taming';
 import { Territory } from './Territory';
 import { Rebuilding } from './Rebuilding';
 import { Stronghold } from './Stronghold';
+import { Husbandry } from './Husbandry';
+import { BITE, isGearId, mountArmour, mountNerve, mountStats } from '../../shared/breeding';
 import { RECRUIT } from '../../shared/stronghold';
 import { Ascension } from './Ascension';
 import { Vault } from './Vault';
@@ -484,6 +486,8 @@ export class Game implements GameContext {
   /** Your own fort (X10): the keep in the Bone Meadows, and the recruits who defend it in a raid. */
   stronghold!: Stronghold;
   keepGuard!: Militia;
+  /** Horses and hunting dogs (X10): the keep's stables and kennel. */
+  husbandry!: Husbandry;
   ascension!: Ascension;
   vault!: Vault;
   trading!: Trading;
@@ -1149,6 +1153,7 @@ export class Game implements GameContext {
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
     this.stronghold?.load(this.zone.id);
+    this.husbandry?.load(this.zone.id);
     this.keepGuard?.setStyle(this.world.city.def.style);
     this.vault?.load(this.zone.id);
     this.disasters?.load(this.zone.id);
@@ -1233,6 +1238,13 @@ export class Game implements GameContext {
       hearts: (pos) => self.hud.reactionText(pos, '♥', '#e0102f'),
       distract: (at, r) => (self.authority ? self.enemies.distract(at, r) : 0),
       say: (t) => self.hud.toast(t),
+      hound: () => self.husbandry?.hound() ?? null,
+      bite: (id, dmg) => {
+        const e = self.enemies.enemies.get(id);
+        if (!e?.alive || !self.authority) return;
+        self.damageEnemy(id, dmg, 0, false, e.pos.clone().sub(self.player.pos).setY(0).normalize());
+        self.enemies.stun(id, BITE.pin);
+      },
     });
     this.scene.add(this.pets.group);
     this.contracts = new Contracts({
@@ -1625,6 +1637,40 @@ export class Game implements GameContext {
     });
     this.scene.add(this.stronghold.group);
     this.stronghold.load(this.zone.id);
+    this.husbandry = new Husbandry({
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      working: (pen) => self.stronghold.standing(pen),
+      day: () => dayIndex(self.time),
+      shards: () => self.inventory.shards,
+      spend: (n) => {
+        if (self.inventory.shards < n) return false;
+        self.inventory.addShards(-n);
+        return true;
+      },
+      count: (id) => self.inventory.count(id),
+      remove: (id, n) => { self.inventory.remove(id, n); },
+      toast: (msg) => self.hud.toast(msg),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      sound: (k) => (k === 'build' ? self.audio.victory('discovery') : self.audio.pickup()),
+      stable: () => self.taming.stable,
+      current: () => self.taming.current,
+      saveStable: () => self.taming.save(),
+      retune: () => {
+        const v = self.taming.out, m = self.taming.current;
+        if (v && m) self.taming.tune(v, m);
+      },
+      useDog: () => {
+        if (self.settings.pet === 'dog') return;
+        self.settings.pet = 'dog';
+        saveSettings(self.settings);
+        self.applySettings();
+      },
+    });
+    this.scene.add(this.husbandry.group);
+    this.husbandry.load(this.zone.id);
     this.vault = new Vault({
       allowed: () => self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active,
       today: () => calendarDay(Date.now()),
@@ -3132,6 +3178,7 @@ export class Game implements GameContext {
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
     this.stronghold?.load(this.zone.id);
+    this.husbandry?.load(this.zone.id);
     this.keepGuard?.setStyle(this.world.city.def.style);
     this.vault?.load(this.zone.id);
     this.disasters?.load(this.zone.id);
@@ -4072,7 +4119,7 @@ export class Game implements GameContext {
 
   private weaponHit(def: WeaponDef, sw: Swing, heavy: boolean, e: Yaksha, level: number, dir: THREE.Vector3): void {
     const crit = this.weaponCrit(def);
-    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) : 1) });
+    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) * this.nerve() : 1) });
     this.lastStrike.set(e.id, [def.id]);
     this.allies?.focus(e);
     // Mask-breaking heavies count as head blows so they crack Sanni masks.
@@ -5887,7 +5934,9 @@ export class Game implements GameContext {
 
   /** Damage the player takes, as a multiple: the Damage taken assist, then the rules (R4). */
   private damageTaken(): number {
-    return this.settings.damageScale * this.rules.damageTaken;
+    // Barding on your own mount (X10) turns some of the harm aside.
+    const m = this.taming?.riding(this.player.vehicle);
+    return this.settings.damageScale * this.rules.damageTaken * (m ? mountArmour(isGearId(m.gear) ? m.gear : null) : 1);
   }
 
   /** Mark a moment on Steam's game recording timeline (W6). */
@@ -5944,7 +5993,13 @@ export class Game implements GameContext {
   /** Mounted combat (F27): arrows loosed from a galloping mount hit harder. */
   private momentum(): number {
     const v = this.player.vehicle;
-    return v && canFightFrom(v.spec.kind) && v.speed > MOUNTED.gallop ? MOUNTED.arrowMomentum : 1;
+    return (v && canFightFrom(v.spec.kind) && v.speed > MOUNTED.gallop ? MOUNTED.arrowMomentum : 1) * this.nerve();
+  }
+
+  /** Your own bred and trained mount's nerve (X10): arrows and strikes from its saddle hit harder. */
+  private nerve(): number {
+    const m = this.taming?.riding(this.player.vehicle);
+    return m ? mountNerve(mountStats(m), isGearId(m.gear) ? m.gear : null) : 1;
   }
 
   /** A banish counts toward the weapon and ink that landed it (F25). */
@@ -7114,6 +7169,7 @@ export class Game implements GameContext {
       this.stronghold.update(dt);
       this.keepGuard.update(dt, this.cam.camera.position);
     });
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('husbandry', () => this.husbandry.update());
     if (this.state === 'playing') this.ascension.update(dt);
     if (this.state === 'playing') this.guard.system('vault', () => this.vault.update(dt));
     if (this.state === 'playing') this.guard.system('disasters', () => this.disasters.update(dt));
@@ -7175,7 +7231,7 @@ export class Game implements GameContext {
           if (this.petHold > 0 && this.petHold < 0.5) {
             if (this.pets.command !== 'follow') this.pets.recall();
             else {
-              const at = this.aimGround(PET_GO.range);
+              const at = this.aimGround(this.husbandry?.houndRange() ?? PET_GO.range);
               if (at) this.pets.send(at);
               else this.hud.toast('Look at the ground to send your pet');
             }
@@ -7514,6 +7570,7 @@ export class Game implements GameContext {
         ?? (this.unlocked('taming') ? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt) : null)
         ?? this.hornPrompt()
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
+        ?? (this.siege.mode === 'campaign' ? this.husbandry.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' ? this.stronghold.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))

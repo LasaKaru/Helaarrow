@@ -70,6 +70,7 @@ describe('taming mounts (G13)', () => {
     const s = parseStable([{ kind: 'horse', color: 0x123456, coat: 'bay', name: 'Gale', from: 4 }, { kind: 'dragon', color: 1 }, null, { kind: 'elephant', color: 'x' }, { kind: 'elephant', color: 99, name: '' }]);
     expect(s).toEqual([{ kind: 'horse', color: 0x123456, coat: 'bay', name: 'Gale', from: 4 }, { kind: 'elephant', color: 99, coat: 'grey', name: 'Elephant', from: 0 }]);
     expect(parseStable('nope')).toEqual([]);
-    expect(parseStable(Array.from({ length: 9 }, () => ({ kind: 'horse', color: 1 }))).length).toBe(TAME.stable);
+    expect(parseStable(Array.from({ length: 9 }, () => ({ kind: 'horse', color: 1 }))).length).toBe(TAME.foals);
+    expect(parseStable([{ kind: 'horse', color: 1, stats: [0, 12, 4.6], gear: 'barding', trained: 3.5 }])[0]).toMatchObject({ stats: [1, 10, 5], gear: 'barding', trained: 3 });
   });
 });

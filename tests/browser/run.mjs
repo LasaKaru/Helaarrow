@@ -940,7 +940,7 @@ try {
     g.inventory.addShards(5000);
     for (const [id, n] of [['mat-clay', 20], ['mat-resin', 30], ['mat-horn', 20], ['game-hide', 20], ['game-antler', 10], ['game-tusk', 10], ['game-meat', 10]]) g.inventory.add(id, n);
     g.input.press('KeyE'); step(1); g.input.release('KeyE'); step(1);
-    for (const [ang, d] of [[0, 11], [2.4, 8], [-2.3, 6], [1.3, 5], [-1.1, 6.5]]) { put(ang, d); g.stronghold.interact(true, 'E'); }
+    for (const [ang, d] of [[0, 11], [2.4, 8], [-2.3, 6], [1.3, 5], [-1.1, 6.5], [Math.PI, 7.5]]) { put(ang, d); g.stronghold.interact(true, 'E'); }
     const built = g.stronghold.state.done.length;
     const y = g.world.heightAt(K.x, K.z) + 1, back = K.gate + Math.PI;
     const walls = g.world.colliders.pointInside(new V(K.x + Math.sin(back) * K.r, y, K.z + Math.cos(back) * K.r)) && !g.world.colliders.pointInside(new V(K.x + Math.sin(K.gate) * K.r, y, K.z + Math.cos(K.gate) * K.r));
@@ -968,9 +968,92 @@ try {
     const away = g.stronghold.state.held + g.stronghold.state.fallen;
     return { poor, built, walls, forge, recruits, raiders, guards, fought, held, paid, away };
   });
-  if (kres.poor && kres.built === 6 && kres.walls && kres.forge && kres.recruits === 4 && kres.raiders >= 4 && kres.guards === 4 && kres.fought && kres.held === 1 && kres.paid > 0 && kres.away === 2 && !kerr.length) ok(`your own fort: rebuilt all ${kres.built} works, ${kres.recruits} recruits fought off ${kres.raiders} raiders (+${kres.paid} ◆), and a raid while away was settled`);
+  if (kres.poor && kres.built === 7 && kres.walls && kres.forge && kres.recruits === 4 && kres.raiders >= 4 && kres.guards === 4 && kres.fought && kres.held === 1 && kres.paid > 0 && kres.away === 2 && !kerr.length) ok(`your own fort: rebuilt all ${kres.built} works, ${kres.recruits} recruits fought off ${kres.raiders} raiders (+${kres.paid} ◆), and a raid while away was settled`);
   else fail(`your own fort: ${JSON.stringify(kres)} ${kerr.slice(0, 3).join(' | ')}`);
   await kpg.close();
+
+  // 22d. Horses and hunting dogs (X10): at the keep's kennel take the first pup (it becomes your dog), train it once a
+  // day, fit a collar, breed a pup that is born two days later; at the stables train and saddle a horse (it comes to
+  // your whistle faster) and breed a foal; then your hunting dog, sent at a Yaksha, bites it.
+  const hhpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  hhpg.setDefaultTimeout(180000);
+  const hherr = [];
+  hhpg.on('pageerror', (e) => hherr.push(e.message));
+  await hhpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await hhpg.goto('http://localhost:5199/?syncload&nointro');
+  await hhpg.waitForFunction(() => window.helarrow !== undefined);
+  const hhres = await hhpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    g.stronghold.state.done.push('walls', 'kennel', 'stables');
+    g.stronghold.load(0);
+    g.husbandry.load(0);
+    g.inventory.addShards(9000);
+    for (const [id, n] of [['game-hide', 30], ['mat-horn', 10], ['mat-resin', 10], ['game-tusk', 5], ['mat-petal', 5]]) g.inventory.add(id, n);
+    const post = (pen, action) => g.husbandry.posts.find((p) => p.pen === pen && p.action === action);
+    const at = (p) => { g.player.pos.set(p.x, g.world.heightAt(p.x, p.z) + 0.1, p.z); };
+    const use = (pen, action) => { at(post(pen, action)); return g.husbandry.interact(true, 'E'); };
+    const ask = (pen, action) => { at(post(pen, action)); return g.husbandry.interact(false, 'E'); };
+    const visible = g.husbandry.posts.filter((p) => p.mesh.visible).length;
+    // The kennel's first pup, trained and fitted with a collar.
+    const pupAsk = ask('kennel', 'heel');
+    use('kennel', 'heel');
+    const pup = g.husbandry.state.hounds.length, pet = g.settings.pet;
+    const h = g.husbandry.state.hounds[0];
+    const before = h.stats.slice();
+    use('kennel', 'train');
+    const trained = h.stats.reduce((a, b) => a + b) - before.reduce((a, b) => a + b);
+    const again = ask('kennel', 'train');
+    use('kennel', 'gear');
+    const collar = h.gear;
+    // A second hound, then a pup bred from the two.
+    g.husbandry.state.hounds.push({ name: 'Kalu', stats: [6, 6, 6], gear: null });
+    use('kennel', 'breed');
+    const expecting = g.husbandry.state.expecting.length;
+    g.time += 2 * 300 + 10;
+    at({ x: 60, z: -20 });
+    step(3);
+    const born = g.husbandry.state.hounds.length;
+    // Horses: two in the stable, trained, saddled and bred.
+    g.taming.stable.push({ kind: 'horse', color: 0x6a4024, coat: 'bay', name: 'Gale', from: 0, stats: [5, 5, 5] }, { kind: 'horse', color: 0x1a1210, coat: 'black', name: 'Ash', from: 0, stats: [7, 7, 7] });
+    use('stables', 'train');
+    const horseTrained = g.taming.stable[0].stats.join(',');
+    use('stables', 'gear');
+    const saddle = g.taming.stable[0].gear;
+    use('stables', 'breed');
+    const foal = g.husbandry.state.expecting.some((x) => x.species === 'horse');
+    // Whistle the trained, saddled horse: it runs faster than a wild one.
+    at({ x: 30, z: -60 });
+    const called = g.taming.call();
+    const mul = g.taming.out ? g.taming.out.speedMul : 0;
+    g.time += 2 * 300 + 10;
+    at({ x: 60, z: -20 });
+    step(3);
+    const stable = g.taming.stable.length;
+    // The hunting dog bites a Yaksha it is sent at.
+    g.player.pos.set(0, g.world.heightAt(0, 40) + 0.1, 40);
+    step(60);
+    const e = g.enemies.spawn(0, 8, 52, -1, -1);
+    g.enemies.makeSentry(e);
+    step(10);
+    const hp0 = e.hp;
+    g.pets.goCool = 0;
+    const sent = g.pets.send(e.pos.clone());
+    for (let i = 0; i < 600 && g.pets.local && g.pets.local.cmd === 'go' && !g.pets.local.barked; i++) step(1);
+    step(2);
+    const bitten = hp0 - (e.alive ? e.hp : 0);
+    return { visible, pupAsk, pup, pet, trained, again, collar, expecting, born, horseTrained, saddle, foal, called, mul, stable, sent, bitten, hound: g.husbandry.hound() };
+});
+  if (hhres.visible === 7 && hhres.pup === 1 && hhres.pet === 'dog' && hhres.trained === 1 && /tomorrow/.test(hhres.again) && hhres.collar === 'collar-spiked' && hhres.expecting === 1 && hhres.born === 3
+    && hhres.horseTrained === '6,5,5' && hhres.saddle === 'saddle-riding' && hhres.foal && hhres.called && hhres.mul > 1 && hhres.stable === 3 && hhres.sent && hhres.bitten > 0 && !hherr.length) ok(`horses and hounds: a pup trained and collared, a pup and a foal bred and born, a saddled horse ${hhres.mul.toFixed(2)}× as fast, and ${hhres.hound.name} bit a Yaksha for ${Math.round(hhres.bitten)}`);
+  else fail(`horses and hounds: ${JSON.stringify(hhres)} ${hherr.slice(0, 3).join(' | ')}`);
+  await hhpg.close();
 
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.

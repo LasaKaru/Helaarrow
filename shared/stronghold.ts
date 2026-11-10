@@ -16,7 +16,7 @@
  */
 import { ZoneId } from './zones';
 
-export type WorkId = 'walls' | 'gate' | 'tower' | 'barracks' | 'forge' | 'kennel';
+export type WorkId = 'walls' | 'gate' | 'tower' | 'barracks' | 'forge' | 'kennel' | 'stables';
 
 export interface WorkDef {
   id: WorkId;
@@ -52,6 +52,7 @@ export const WORKS: WorkDef[] = [
   { id: 'barracks', name: 'Build the barracks', icon: '🛏', cost: { shards: 220, mats: { 'game-hide': 4, 'mat-resin': 6 } }, perk: 'Room for eight recruits instead of three', defense: 1, at: [-2.3, 6] },
   { id: 'forge', name: 'Light the forge', icon: '⚒', cost: { shards: 250, mats: { 'game-antler': 3, 'game-tusk': 2 } }, perk: 'Recruits fight harder, and the smith has ink vials for you once a day', defense: 2, at: [1.3, 5] },
   { id: 'kennel', name: 'Build the kennel', icon: '🐕', cost: { shards: 160, mats: { 'game-meat': 4, 'game-hide': 2 } }, perk: 'Hounds that guard the keep and bring in game once a day', defense: 1, at: [-1.1, 6.5] },
+  { id: 'stables', name: 'Build the stables', icon: '🐎', cost: { shards: 200, mats: { 'game-hide': 3, 'mat-resin': 5 } }, perk: 'Breed, train and saddle your mounts here', defense: 0, at: [Math.PI, 7.5] },
 ];
 
 export const WORK_IDS = WORKS.map((w) => w.id);

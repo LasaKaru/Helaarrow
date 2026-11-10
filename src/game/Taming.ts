@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, type ZoneId } from '../../shared/terrain';
+import { isGearId, mountGallop, mountSpeed, mountStats, wildStats } from '../../shared/breeding';
 import { HERDS, NEW_BUCK, TAME, buckStep, herdCoat, mountName, parseStable, tamedId, type Buck, type StableMount, type WildKind } from '../../shared/taming';
 import { notices, windDir } from '../../shared/hunting';
 import { HorseModel } from '../characters/HorseModel';
@@ -83,7 +84,7 @@ export class Taming {
     }
   }
 
-  private save(): void {
+  save(): void {
     try { localStorage.setItem(KEY, JSON.stringify(this.stable)); } catch { /* private window */ }
   }
 
@@ -270,10 +271,11 @@ export class Taming {
     br.v.buck = null;
     const w = br.w;
     const name = mountName(w.kind, w.seed + this.stable.length * 13 + Math.floor(this.host.clock()), this.stable.map((m) => m.name));
-    this.stable.push({ kind: w.kind, color: w.coat.color, coat: w.coat.name, name, from: this.zone ?? 0 });
+    this.stable.push({ kind: w.kind, color: w.coat.color, coat: w.coat.name, name, from: this.zone ?? 0, stats: wildStats(w.seed * 31 + (this.zone ?? 0)) });
     this.chosen = this.stable.length - 1;
     this.save();
     this.called = br.v;
+    this.tune(br.v, this.stable[this.chosen]);
     this.host.ownMount(br.v.id, true);
     this.disposeWild(w);
     this.wild = this.wild.filter((x) => x !== w);
@@ -320,9 +322,33 @@ export class Taming {
       this.host.ownMount(id, true);
       this.called = v;
     }
+    this.tune(v, m);
     this.host.audio.animal(m.kind);
     this.host.toast(`${m.name} comes at your whistle`);
     return true;
+  }
+
+  /** A mount's traits and gear set its pace (X10). */
+  tune(v: Vehicle, m: StableMount): void {
+    const st = mountStats(m);
+    const gear = isGearId(m.gear) ? m.gear : null;
+    v.speedMul = mountSpeed(st, gear);
+    v.gallopMul = mountGallop(st);
+  }
+
+  /** The stable mount you are riding, if `v` is the one you whistled (X10). */
+  riding(v: Vehicle | null | undefined): StableMount | null {
+    return v && this.called === v && this.stable.length ? this.stable[Math.min(this.chosen, this.stable.length - 1)] : null;
+  }
+
+  /** The mount you last whistled or tamed: the one the stables work with (X10). */
+  get current(): StableMount | null {
+    return this.stable.length ? this.stable[Math.min(this.chosen, this.stable.length - 1)] : null;
+  }
+
+  /** Your whistled mount, if it is out (X10: retuned after training or new gear). */
+  get out(): Vehicle | null {
+    return this.called;
   }
 
   /** The stable, for the journal/home: name, coat, kind. */

@@ -18,7 +18,7 @@ const KEY = 'helarrow.stronghold.v1';
 /** A raiding band: blades and spears up front, a couple of bows behind, a captain once it is big enough. */
 const BAND: HumanRole[] = ['blade', 'spear', 'archer', 'blade', 'shield', 'captain', 'spear', 'archer', 'blade', 'shield'];
 /** How far from a work's spot you can still reach it once it stands (it is bigger than its stakes). */
-const SIZE: Record<WorkId, number> = { walls: 0, gate: 1.2, tower: 1.6, barracks: 2.8, forge: 1.6, kennel: 1.4 };
+const SIZE: Record<WorkId, number> = { walls: 0, gate: 1.2, tower: 1.6, barracks: 2.8, forge: 1.6, kennel: 1.4, stables: 2.2 };
 
 export interface StrongholdHost {
   zone(): ZoneId;
@@ -102,6 +102,11 @@ export class Stronghold {
   /** A raid being fought now (tests). */
   get raiding(): number {
     return this.raid ? this.raid.raiders.filter((e) => this.fighting(e)).length : 0;
+  }
+
+  /** A work stands and is not wrecked. */
+  standing(id: WorkId): boolean {
+    return working(this.data, id);
   }
 
   /** The forge stands and is not wrecked: recruits fight harder. */
@@ -196,6 +201,11 @@ export class Stronghold {
       return [-1, 1].map((k) => ({ kind: 'cyl' as const, x: g.x + c * k * 2.2, z: g.z - s * k * 2.2, r: 0.55, y0: y - 1, y1: y + 4.5 }));
     }
     if (id === 'barracks') return [{ kind: 'box', x, z, hx: 2.6, hz: 1.6, yaw, y0: y - 1, y1: y + 3.4 }];
+    if (id === 'stables') {
+      // The back wall only: the stalls stand open toward the yard.
+      const bx = x - Math.sin(yaw) * 1.1, bz = z - Math.cos(yaw) * 1.1;
+      return [{ kind: 'box', x: bx, z: bz, hx: 2.1, hz: 0.2, yaw, y0: y - 1, y1: y + 2.8 }];
+    }
     const r = id === 'tower' ? 1.4 : id === 'forge' ? 1.1 : 0.9;
     return [{ kind: 'cyl', x, z, r, y0: y - 1, y1: y + (id === 'tower' ? 8 : 2.2) }];
   }
@@ -466,7 +476,7 @@ export class Stronghold {
       r.position.set(-0.8 + (i % 3) * 0.6, 0.18, -0.5 + Math.floor(i / 3) * 0.9);
       g.add(r);
     }
-    const color = { walls: 0x8a8478, gate: 0x6a4a2a, tower: 0x3a5a8a, barracks: 0xb5121b, forge: 0xd06a20, kennel: 0x4a7a3a }[id];
+    const color = { walls: 0x8a8478, gate: 0x6a4a2a, tower: 0x3a5a8a, barracks: 0xb5121b, forge: 0xd06a20, kennel: 0x4a7a3a, stables: 0x8a5a2a }[id];
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5), stake);
     post.position.set(-1.5, 0.7, 1.5);
     const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, 0.05), toon(color));
@@ -542,6 +552,14 @@ export class Stronghold {
       add(new THREE.BoxGeometry(0.7, 0.12, 0.6), toon(0xff7a20, { emissive: 0xff5a10 }), -0.3, 0.95, -0.2);
       add(new THREE.BoxGeometry(0.5, 0.35, 0.25), toon(0x3a3a3e), 0.7, 0.55, 0.3);
       add(new THREE.CylinderGeometry(0.15, 0.2, 0.4, 6), wood, 0.7, 0.2, 0.3);
+    } else if (id === 'stables') {
+      // An open-fronted timber shed: three stalls, a hay rack and a lean-to roof.
+      add(new THREE.BoxGeometry(4.2, 2.4, 0.15), wood, 0, 1.2, -1.1);
+      for (const x of [-2.05, -0.7, 0.7, 2.05]) add(new THREE.BoxGeometry(0.12, 1.5, 2.2), wood, x, 0.75, 0);
+      for (const x of [-2.05, 2.05]) add(new THREE.CylinderGeometry(0.09, 0.09, 2.2, 6), wood, x, 1.1, 1.05);
+      add(new THREE.BoxGeometry(4.6, 0.1, 2.8), thatch, 0, 2.45, 0).rotation.x = -0.18;
+      add(new THREE.BoxGeometry(3.6, 0.35, 0.3), toon(0xd8c070), 0, 1.3, -0.9);
+      for (let i = 0; i < 2; i++) add(new THREE.BoxGeometry(0.8, 0.5, 0.6), toon(0xc8b060), 2.6 + i * 0.1, 0.25 + i * 0.5, 0.6 - i * 0.2);
     } else {
       // The kennel: a low timber house with a run fenced in front.
       add(new THREE.BoxGeometry(1.8, 1.1, 1.4), wood, 0, 0.55, -0.4);

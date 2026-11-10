@@ -28,6 +28,9 @@ export class Vehicle {
   static waterAt: (x: number, z: number) => number | null = () => null;
   /** Balloon burner on (visual + lift). */
   burning = false;
+  /** A bred and trained mount's traits (X10): top pace, and how much the gallop adds (1 = as wild). */
+  speedMul = 1;
+  gallopMul = 1;
   /** A wild mount being broken in (G13): it stands its ground whatever the rider asks, and its body pitches and rolls by this much. */
   buck: [number, number] | null = null;
 
@@ -104,7 +107,7 @@ export class Vehicle {
       let vs = this.vel.x * rx + this.vel.z * rz;
       this.steer = damp(this.steer, c.steer, 8, h);
       if (!this.airborne) {
-        const top = sp.maxSpeed * (c.boost ? 1.35 : 1);
+        const top = sp.maxSpeed * this.speedMul * (c.boost ? 1 + 0.35 * this.gallopMul : 1);
         if (c.throttle > 0.01) {
           vf += c.throttle * sp.accel * (c.boost ? 1.5 : 1) * Math.max(0, 1 - vf / top) * h;
         } else if (c.throttle < -0.01) {

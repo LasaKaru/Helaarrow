@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PetModel, type PetPose } from '../characters/PetModel';
 import { PETS, PET_CATCHUP, PET_GO, followGoal, type PetCommand, type PetId, type PetOutfit } from '../../shared/pets';
 import { dampAngle } from '../core/math';
+import { BITE } from '../../shared/breeding';
 
 export interface PetOwner {
   pos: THREE.Vector3;
@@ -24,6 +25,10 @@ export interface PetHost {
   distract?(at: THREE.Vector3, radius: number): number;
   /** Short status line (command feedback). */
   say?(text: string): void;
+  /** Your hunting dog's name and traits when your companion is the dog (X10), or null for plain Bandit. */
+  hound?(): { name: string; sense: number; speed: number; bite: number } | null;
+  /** A hunting dog sent at a spot bites the nearest Yaksha there (X10). */
+  bite?(id: number, dmg: number): void;
 }
 
 class Pet {
@@ -91,6 +96,15 @@ export class Pets {
 
   private goCool = 0;
 
+  /** The local dog's hunting-dog traits, if it is one (X10). */
+  private hound(p: Pet): { name: string; sense: number; speed: number; bite: number } | null {
+    return p === this.local && p.id === 'dog' ? this.host.hound?.() ?? null : null;
+  }
+
+  private nameOf(p: Pet): string {
+    return this.hound(p)?.name ?? PETS[p.id].name.split(' ')[0];
+  }
+
   /** Send your pet to a spot: it runs there, sniffs out Yakshas and barks to draw sentries away. */
   send(at: THREE.Vector3): boolean {
     const p = this.local;
@@ -100,7 +114,7 @@ export class Pets {
     p.spot.copy(at);
     p.barked = false;
     p.linger = PET_GO.linger;
-    this.host.say?.(`${PETS[p.id].name.split(' ')[0]}: go!`);
+    this.host.say?.(`${this.nameOf(p)}: go!`);
     return true;
   }
 
@@ -110,11 +124,11 @@ export class Pets {
     if (!p) return;
     if (p.cmd === 'stay') {
       p.cmd = 'follow';
-      this.host.say?.(`${PETS[p.id].name.split(' ')[0]}: heel`);
+      this.host.say?.(`${this.nameOf(p)}: heel`);
     } else {
       p.cmd = 'stay';
       p.spot.copy(p.pos);
-      this.host.say?.(`${PETS[p.id].name.split(' ')[0]}: stay and keep watch`);
+      this.host.say?.(`${this.nameOf(p)}: stay and keep watch`);
     }
   }
 
@@ -189,7 +203,9 @@ export class Pets {
   }
 
   private step(p: Pet, o: PetOwner, dt: number, mine: boolean): void {
-    const def = PETS[p.id];
+    const base = PETS[p.id];
+    const hd = this.hound(p);
+    const def = hd ? { ...base, sense: hd.sense, speed: hd.speed } : base;
     p.happyT = Math.max(0, p.happyT - dt);
     p.alertT = Math.max(0, p.alertT - dt);
     const dOwner = Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z);
@@ -262,13 +278,23 @@ export class Pets {
     this.host.sound(p.id, p.pos);
     const lured = PETS[p.id].id === 'peacock' || PETS[p.id].id === 'cat' ? 0 : this.host.distract?.(p.spot.clone(), PET_GO.bark) ?? 0;
     let found = 0;
+    let prey: { id: number; d: number } | null = null;
     for (const e of this.host.threats()) {
-      if (!e.alive || e.pos.distanceTo(p.spot) > PET_GO.sniff) continue;
+      if (!e.alive) continue;
+      const d = e.pos.distanceTo(p.spot);
+      if (d > PET_GO.sniff) continue;
       this.sensed.set(e.id, 14);
       found++;
+      if (d < BITE.reach && (!prey || d < prey.d)) prey = { id: e.id, d };
     }
-    const name = PETS[p.id].name.split(' ')[0];
-    this.host.say?.(found ? `${name} sniffed out ${found} Yaksha${found === 1 ? '' : 's'}${lured ? ` · ${lured} coming to look` : ''}` : `${name} found nothing`);
+    const name = this.nameOf(p);
+    // A hunting dog goes for the nearest Yaksha at the spot (X10).
+    const hd = this.hound(p);
+    if (hd && prey) {
+      this.host.bite?.(prey.id, hd.bite);
+      p.happyT = 0;
+    }
+    this.host.say?.(found ? `${name} sniffed out ${found} Yaksha${found === 1 ? '' : 's'}${lured ? ` · ${lured} coming to look` : ''}${hd && prey ? ' · 🦷' : ''}` : `${name} found nothing`);
   }
 
   clear(): void {
