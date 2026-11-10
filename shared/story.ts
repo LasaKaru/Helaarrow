@@ -9,7 +9,7 @@
  * in-engine cutscenes. Pure data plus progress helpers, so saves and tests
  * can use it without the renderer.
  */
-import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
@@ -105,7 +105,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan', 'ACT XX · The Fifth Sun'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan', 'ACT XX · The Fifth Sun', 'ACT XXI · The Dragon’s Pearl'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -207,6 +207,10 @@ const [montX, montZ] = FRANCE.mont;
 const [lavX, lavZ] = FRANCE.lavender;
 const [gevX, gevZ] = FRANCE.field;
 const CIPACTLI = 'Cipactli, the Crocodile of the First Sea';
+const THUONG = 'Thuồng Luồng, the Serpent of the Floods';
+const [ayX, ayZ] = [CITIES[ZoneId.Ayutthaya].x, CITIES[ZoneId.Ayutthaya].z];
+const [spX, spZ] = AYUTTHAYA.sanphet;
+const [cvX, cvZ] = AYUTTHAYA.field;
 const [tnoX, tnoZ] = [CITIES[ZoneId.Mexico].x, CITIES[ZoneId.Mexico].z];
 const [sunX, sunZ] = MEXICO.sun;
 const [bcX, bcZ] = MEXICO.field;
@@ -1700,6 +1704,75 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 6700, item: 'charm-sun' },
   },
+  // --- Act XXI: The Dragon's Pearl (Phase 10, X9) -------------------------------------------------------------
+  {
+    id: 'rising-river', act: 21, numeral: 'CHAPTER', title: 'The Rising River', zone: ZoneId.Ayutthaya,
+    synopsis: 'Every night for a week the river round Ayutthaya has risen past the oldest flood mark on the pillars of the wat, though no rain has fallen, and every morning it falls back and leaves the steps green with weed. Grandmother Noi says something out at sea is pulling the water up the river, the way the moon pulls the tide.',
+    intro: { zone: ZoneId.Ayutthaya, shots: [
+      { dur: 7, from: [ayX + 120, 60, ayZ + 120], to: [ayX + 70, 44, ayZ + 70], look: [ayX, 14, ayZ], lines: [{ speaker: 'Archivist Rhea', text: 'Ayutthaya, archer — the island city of three rivers, where the kings of Siam built more temples than anyone has ever counted, and gilded most of them. They live by the water here. The water is misbehaving.' }] },
+      talk([{ speaker: 'Grandmother Noi the Flood-Watcher', text: 'Seventy years I have swept these steps, and the river has never come past my grandmother’s mark. This week it has come past it every night — and gone back out in the morning, like something breathing.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to Ayutthaya and Hạ Long Bay', goal: { kind: 'zone', zone: ZoneId.Ayutthaya } },
+      { text: 'Talk to Grandmother Noi the Flood-Watcher', goal: { kind: 'talk', npc: 'noi' } },
+      { text: 'Run over the roofs of Ayutthaya to ring the flood bells', goal: { kind: 'mission', id: 'ay-roofs' } },
+      { text: 'Stand before the prang of Wat Chaiwatthanaram', goal: { kind: 'reach', x: ayX, z: ayZ, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Ayutthaya, shots: [
+      { dur: 7, from: [cvX - 60, 30, cvZ - 70], to: [cvX - 34, 20, cvZ - 40], look: [cvX, 4, cvZ], lines: [{ speaker: THUONG, text: 'The dragons spat their pearls into the bay to break the ships, little archer, and the pearls became islands, and the islands kept the water still. I have been gathering the pearls back, one by one. When I have them all, the sea will come up every river in the world.' }] },
+      talk([{ speaker: 'Grandmother Noi the Flood-Watcher', text: 'Thuồng Luồng. The serpent of the floods, from the stories the boat people tell. It is drinking the bay and spitting it up our river.' }], 7),
+    ] },
+    reward: { shards: 6800, item: 'charm-feather' },
+  },
+  {
+    id: 'sanphet', act: 21, numeral: 'CHAPTER', title: 'The Three Chedis', zone: ZoneId.Ayutthaya,
+    synopsis: 'The three great chedis of Wat Phra Si Sanphet hold the ashes of three kings, and their gold once shone so bright that ships saw it from the gulf. Now Yakshas are stripping the last of the gold leaf from them, and Somsak the gilder says the chedis are what the river has always bowed to.',
+    intro: { zone: ZoneId.Ayutthaya, shots: [
+      { dur: 7, from: [spX + 70, 30, spZ - 70], to: [spX + 44, 24, spZ - 44], look: [spX, 12, spZ], lines: [{ speaker: 'Somsak the Gilder', text: 'Three kings sleep under these three chedis, archer, and I have spent my life putting gold back on them, a leaf at a time. The gold is thin. But the river sees it, and the river remembers who is king.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Somsak the Gilder', goal: { kind: 'talk', npc: 'somsak' } },
+      { text: 'Banish the Yakshas at Wat Phra Si Sanphet', goal: { kind: 'mission', id: 'ay-chedi' } },
+      { text: 'Reach hero level 47', goal: { kind: 'level', level: 47 } },
+    ],
+    outro: { zone: ZoneId.Ayutthaya, shots: [
+      talk([{ speaker: 'Somsak the Gilder', text: 'Look — the light is on them again. And the water has gone back down the steps, a little.' }, { speaker: 'Archivist Rhea', text: 'A little is not enough. Whatever is pulling the river is out at sea. Let us go and see the bay.' }], 9),
+    ] },
+    reward: { shards: 6900, item: 'charm-tusk' },
+  },
+  {
+    id: 'ha-long', act: 21, numeral: 'CHAPTER', title: 'The Bay of Descending Dragons', zone: ZoneId.Ayutthaya,
+    synopsis: 'In Hạ Long Bay the limestone islands stand out of the green water by the thousand, and the boat people say every one is a jewel the dragons spat to wreck an invading fleet. Old Hùng the junk captain says the islands have started to dim, one by one, as if something were sucking the light out of them, and the fish have all gone east.',
+    intro: { zone: ZoneId.Ayutthaya, shots: [
+      { dur: 7, from: [200, 40, -160], to: [230, 30, -100], look: [300, 20, -40], lines: [{ speaker: 'Old Hùng the Junk Captain', text: 'My grandmother said the mother dragon spat these islands to break the ships of an emperor who wanted the bay. Her children came down after her and stayed to keep them. That is why we call it Hạ Long — where the dragon came down. Now look. The stone is going grey.' }] },
+    ] },
+    steps: [
+      { text: 'Talk to Old Hùng the Junk Captain', goal: { kind: 'talk', npc: 'hung' } },
+      { text: 'Race the boat among the stone islands through the rings', goal: { kind: 'mission', id: 'ay-regatta' } },
+      { text: 'Reach Cửa Vạn on the bay', goal: { kind: 'reach', x: 150, z: -80, radius: 14 } },
+    ],
+    outro: { zone: ZoneId.Ayutthaya, shots: [
+      talk([{ speaker: 'Old Hùng the Junk Captain', text: 'There — out past the last islands, in the cove with the white sand. I have seen something coil there at low tide, as big as a junk, with a green light in its belly.' }, { speaker: 'Archivist Rhea', text: 'Then that is where we go, archer. Mind the tide.' }], 9),
+    ] },
+    reward: { shards: 7000, item: 'charm-lotus' },
+  },
+  {
+    id: 'thuong-luong', act: 21, numeral: 'CHAPTER', title: 'Thuồng Luồng', zone: ZoneId.Ayutthaya,
+    synopsis: 'In a hidden cove beyond the last stone islands, Thuồng Luồng lies coiled on the sand with the dragon’s pearl glowing green inside its coils. Every island it has drained is a little darker, and every night the sea climbs a little further up the rivers. The archer will have to take the pearl back.',
+    intro: { zone: ZoneId.Ayutthaya, shots: [
+      { dur: 6, from: [cvX - 50, 26, cvZ - 60], to: [cvX - 30, 14, cvZ - 34], look: [cvX, 4, cvZ], lines: [{ speaker: THUONG, text: 'A cove. How quiet. Did you know, little archer, that a dragon was only ever a serpent who was given a pearl? Let me keep this one, and I will be a dragon too — and then the sea will do what I say.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'It keeps the pearl in its coils. Make it uncoil, archer — every time it rears up to strike, the pearl is open to you.' }], 5),
+    ] },
+    steps: [
+      { text: 'Finish missions in Ayutthaya and Hạ Long Bay', goal: { kind: 'missions', zone: ZoneId.Ayutthaya, count: 3 } },
+      { text: 'Defeat Thuồng Luồng, the Serpent of the Floods', goal: { kind: 'warden' } },
+    ],
+    outro: { zone: ZoneId.Ayutthaya, shots: [
+      { dur: 7, from: [cvX + 30, 40, cvZ - 120], to: [cvX + 50, 30, cvZ - 80], look: [310, 20, 30], lines: [{ speaker: 'Old Hùng the Junk Captain', text: 'The islands! Look, archer — green to the very top, every one of them, and the fish are back under the junk.' }] },
+      talk([{ speaker: THUONG, text: 'Every serpent dreams of being a dragon, archer. One day one of us will be.' }, { speaker: 'Archivist Rhea', text: 'One day. Not today. Ayutthaya and the bay are written in their own colours again, archer.' }], 9),
+    ] },
+    reward: { shards: 7100, item: 'charm-sun' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1709,7 +1782,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX, 17 Act XX (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX, 17 Act XX, 18 Act XXI (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1731,7 +1804,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 17;
+export const STORY_VERSION = 18;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1818,6 +1891,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
   // A story finished before Act XX existed travels on to the Valley of Mexico.
   if (r.v === 16 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'fifth-sun'), step: 0, count: 0, seen: false, id: 'fifth-sun' };
+  }
+  // A story finished before Act XXI existed travels on to Ayutthaya and Hạ Long Bay.
+  if (r.v === 17 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'rising-river'), step: 0, count: 0, seen: false, id: 'rising-river' };
   }
   // A story finished before Act XI existed climbs into the hill country.
   if (r.v === 7 && r.id === 'done') {

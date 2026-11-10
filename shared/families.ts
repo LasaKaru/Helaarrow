@@ -4,14 +4,14 @@
  * dokkaebi in Joseon, ghuls on the Silk Road, naga in the Khmer jungle and
  * migoi in the Himalaya — and, since Phase 10, jiangshi in the Middle
  * Kingdom, leshy in the Birch Kingdom, curupira in the Green Sea, kobolds on
- * the Rhine, divs in Anatolia, strzygi in Poland, loups-garous in France and nahualli in the Valley of Mexico. Each family has its own colours and head, its own
+ * the Rhine, divs in Anatolia, strzygi in Poland, loups-garous in France, nahualli in the Valley of Mexico and phi pop in Ayutthaya and Hạ Long Bay. Each family has its own colours and head, its own
  * names for the grunt, brute and thrower, and one trait that changes how
  * the fight goes. Wardens keep their own look.
  */
 import { ZoneId } from './terrain';
 import { EnemyKind } from './rules';
 
-export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul' | 'pack' | 'pounce';
+export type FamilyTrait = 'rage' | 'blink' | 'hunger' | 'shed' | 'frostborn' | 'stonehide' | 'undying' | 'regrow' | 'venom' | 'blastpowder' | 'colossal' | 'twinsoul' | 'pack' | 'pounce' | 'veil';
 export type HeadStyle = 'horns' | 'one-horn' | 'ram' | 'hood' | 'wrap' | 'qing' | 'antlers' | 'mane' | 'pointed';
 
 export interface FamilyDef {
@@ -128,6 +128,13 @@ export const FAMILIES: readonly FamilyDef[] = [
     head: 'mane', trait: 'pounce', traitText: 'Pounces: leaps the last few metres at you like a jaguar — keep your distance',
     lore: 'Sorcerers who can step out of their own skins at night and into an animal’s — most often a jaguar’s. By day they look like anyone; by night they hunt the way cats do, slow and low until the very last moment.',
   },
+  {
+    id: 'phipop', name: 'Phi Pop', zone: ZoneId.Ayutthaya,
+    names: ['Phi Pop', 'Mist Phi Pop', 'Phi Pop Shaman'],
+    looks: [[0x6a8a7a, 0x2a3a32], [0x8aa89a, 0x3a4a42], [0x4a3a5a, 0xe8c02a]],
+    head: 'pointed', trait: 'veil', traitText: 'Veiled: thins to mist for a moment after each hit — space your shots',
+    lore: 'Hungry spirits of the river towns, which slip into a sleeper’s body to feed and slip out again as mist. Struck once, a phi pop thins to smoke for a heartbeat and arrows pass through it as through fog; struck again a moment later, it is solid enough to feel it.',
+  },
 ];
 
 /** The enemy family drawn in a zone (null: the Sanni Yakshas of Lanka and the Margin). */
@@ -170,4 +177,6 @@ export const FAMILY_TUNING = {
   packKin: 2, packRange: 9, packSpeed: 1.3,
   /** Nahual: pounces when its target is this far off, this hard, this often. */
   pounceMin: 4, pounceMax: 11, pounce: 22, pounceEvery: 4,
+  /** Phi pop: share of damage that gets through while it is still mist from the last hit, and how long that lasts (s). */
+  veil: 0.35, veilFor: 0.9,
 } as const;

@@ -43,6 +43,7 @@ export const SET_PIECES: Record<ZoneId, SetPiece> = {
   [ZoneId.Poland]: { weak: ['core', 'head', 'back'], arena: ['ring', 'dark'], finale: 'Smok Wawelski gives one last smoky cough and sinks into the meadow, and the colours he swallowed pour out of the Dragon’s Den and run down to the Vistula.' },
   [ZoneId.France]: { weak: ['head', 'back', 'core'], arena: ['dark', 'ring'], finale: 'The Beast of the Gévaudan gives one long howl that turns into the wind in the pines, and is gone — and the colours it carried off come running back down the hills like hounds called home.' },
   [ZoneId.Mexico]: { weak: ['back', 'core', 'head'], arena: ['flood', 'dark'], finale: 'Cipactli rolls over in the court with a groan like the lake draining, and from its open jaws the swallowed sun climbs up into the sky again, gold and slow and enormous.' },
+  [ZoneId.Ayutthaya]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'Thuồng Luồng sinks in the cove with a sound like the tide going out of the whole bay at once, and the dragon’s pearl rolls out of its coils onto the sand, glowing again, as green as the water.' },
   [ZoneId.Yala]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'The salt crust shatters, and the sea comes home to the shore.' },
 };
 

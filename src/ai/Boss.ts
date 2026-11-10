@@ -227,6 +227,7 @@ const MOVES: Record<ZoneId, Move[]> = {
   [ZoneId.Poland]: ['wave', 'charge', 'bone'],
   [ZoneId.France]: ['leap', 'charge', 'wave'],
   [ZoneId.Mexico]: ['charge', 'wave', 'bone'],
+  [ZoneId.Ayutthaya]: ['wave', 'charge', 'leap'],
 };
 
 export const PHASE_LINES: Record<ZoneId, string[]> = {
@@ -252,6 +253,7 @@ export const PHASE_LINES: Record<ZoneId, string[]> = {
   [ZoneId.Poland]: ['', 'Smok Wawelski breathes smoke across the meadow — keep moving', 'Smok Wawelski coils round his cave mouth — strike his belly when he rears'],
   [ZoneId.France]: ['', 'The Beast howls, and the pines close in around you', 'The Beast circles you in the dark — strike when it leaps'],
   [ZoneId.Mexico]: ['', 'Cipactli thrashes its tail, and the lake floods the court', 'Cipactli opens its jaws wide — strike inside before they snap shut'],
+  [ZoneId.Ayutthaya]: ['', 'Thuồng Luồng lashes its coils, and the tide floods the cove', 'Thuồng Luồng rears up to strike — the pearl is open to you now'],
   [ZoneId.Kandy]: ['', 'The Lamp-Eater swallows the glade’s last light', 'In the dark, only its stolen lanterns glow inside it'],
 };
 

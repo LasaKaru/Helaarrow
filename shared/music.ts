@@ -68,6 +68,8 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Hurdy-gurdy and shawm', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 10] },
   // The Valley of Mexico: a conch, a clay whistle and the huehuetl drum.
   { name: 'Conch and huehuetl', root: 196.0, scale: [0, 3, 5, 7, 10] },
+  // Ayutthaya and Hạ Long Bay: the ranat xylophone and khong wong gongs, and a đàn bầu bending over the water.
+  { name: 'Ranat and đàn bầu', root: 174.61, scale: [0, 2, 4, 7, 9] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -112,6 +114,8 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   parisian: { name: 'Accordion and guitar', root: 174.61, scale: [0, 2, 3, 5, 7, 8, 11] },
   // Tenochtitlan: clay flutes, rattles and the slit drum in the market at Tlatelolco.
   aztec: { name: 'Clay flutes and slit drum', root: 220.0, scale: [0, 2, 4, 7, 9] },
+  // Ayutthaya: a piphat band in the temple yards — the pi oboe, the gong circle and the drums.
+  siamese: { name: 'Piphat band', root: 196.0, scale: [0, 2, 3, 5, 7, 9, 10] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

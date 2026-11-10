@@ -479,6 +479,8 @@ export class EnemyManager {
     if (e.humanCode && this.rallied(e)) dmg *= RT.captain.guard;
     // Bilu hide, hardened on the stone they eat, turns body shots (F26, Act IX).
     if (e.family?.trait === 'stonehide' && !head && ink <= 3) dmg *= FT.stonehide;
+    // A phi pop struck a moment ago is still half mist, and the next arrow mostly passes through (Act XXI).
+    if (e.family?.trait === 'veil' && this.ctx.time - e.hurtAt < FT.veilFor) dmg *= FT.veil;
     // Sanni masks soak headshots until they shatter; unmasked Yakshas take extra damage.
     if (e.mask >= 0) {
       if (!e.maskBroken && head) {

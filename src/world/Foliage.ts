@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, CITIES } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ayutthayaShore, CITIES } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -309,6 +309,15 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'olive', count: 110, canopy: 0x7a8a5a, trunk: 0x5a4a3a, where: (x, z) => franceDry(x, z) && z < 120, scale: [0.7, 1.1] },
     { species: 'bush', count: 260, canopy: 0x5a7a3a, where: franceDry, scale: [0.4, 0.9] },
   ],
+  [ZoneId.Ayutthaya]: [
+    // Sugar and coconut palms over the paddies, banyans and bodhi trees by the wats, bamboo along the rivers, and on the tops of
+    // the stone islands the scrub and little trees that cling there.
+    { species: 'palm', count: 260, canopy: 0x4a8a2a, trunk: 0x7a6a4a, where: ayutLand, scale: [0.8, 1.3] },
+    { species: 'banyan', count: 60, canopy: 0x3a6a2a, trunk: 0x6a5a44, where: ayutLand, scale: [0.9, 1.4] },
+    { species: 'bamboo', count: 140, canopy: 0x6a9a3a, trunk: 0x8a9a4a, where: (x, z) => ayutLand(x, z) && x < 60, scale: [0.8, 1.2] },
+    { species: 'broadleaf', count: 120, canopy: 0x4a7a2a, trunk: 0x5a4a3a, where: (x, z) => ayutLand(x, z) || ayutKarstTop(x, z), scale: [0.6, 1.1] },
+    { species: 'bush', count: 320, canopy: 0x5a8a2a, where: (x, z) => ayutLand(x, z) || ayutKarstTop(x, z), scale: [0.4, 0.9] },
+  ],
   [ZoneId.Mexico]: [
     // Ahuehuete cypresses by the water, oaks and pines on the hills round the valley, palms and scrub on the valley floor.
     { species: 'cypress', count: 160, canopy: 0x3a5a2a, trunk: 0x5a4a3a, where: mexicoDry, scale: [1.0, 1.6] },
@@ -390,6 +399,22 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** Ayutthaya and Hạ Long Bay: dry land, off the rivers and canal, the platform of Wat Phra Si Sanphet, the beach and the cove. */
+function ayutLand(x: number, z: number): boolean {
+  const A = AYUTTHAYA;
+  if (x > ayutthayaShore(z) - 8) return false;
+  if (terrainHeight(x, z) < 0.6) return false;
+  if (Math.hypot(x - A.sanphet[0], z - A.sanphet[1]) < 34) return false;
+  if (Math.hypot(x - A.buddha[0], z - A.buddha[1]) < 8) return false;
+  return true;
+}
+
+/** The flat tops of the stone islands of the bay. */
+function ayutKarstTop(x: number, z: number): boolean {
+  if (x < ayutthayaShore(z) || Math.hypot(x - AYUTTHAYA.field[0], z - AYUTTHAYA.field[1]) < 56) return false;
+  return AYUTTHAYA.karsts.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr * 0.42);
+}
+
 /** The Valley of Mexico: off the lake and its causeways, the avenue and the pyramids, and the ball court. */
 function mexicoDry(x: number, z: number): boolean {
   const M = MEXICO;

@@ -326,6 +326,7 @@ into all 18 languages.
 | **Poland** (Kraków, the Tatras and Wieliczka) | XVIII · four chapters, levels 78–81 (Phase 10, X9) | ✅ |
 | **France** (Paris, Mont-Saint-Michel and Provence) | XIX · four chapters, levels 82–85 (Phase 10, X9) | ✅ |
 | **The Valley of Mexico** (Tenochtitlan, Teotihuacan and Lake Texcoco) | XX · four chapters, levels 86–89 (Phase 10, X9) | ✅ |
+| **Ayutthaya and Hạ Long Bay** (Ayutthaya, the floating market and the bay of stone islands) | XXI · four chapters, levels 90–93 (Phase 10, X9) | ✅ |
 
 ### The Middle Kingdom (ZoneId.China)
 
@@ -689,3 +690,60 @@ into all 18 languages.
   avenue, ball court, chinampas, city, villages, missions, family,
   warlord and act), terrain parity and a siege for zone 22, and the
   story and content translation checks.
+
+### Ayutthaya and Hạ Long Bay (ZoneId.Ayutthaya, Phase 10, X9)
+
+- **Terrain:** a low, level rice plain; a ring of river round the island
+  city (`AYUTTHAYA.riverIn` to `riverOut`), with the Chao Phraya coming in
+  from the north and leaving to the south-west (`channels`), the canal of
+  the floating market out to the south-east (`canal`), and a dry crossing
+  kept for the east bridge (`bridges`); Wat Phra Si Sanphet's platform
+  raised on the plain; in the east the shore (`ayutthayaShore`) falls to
+  the sea bed of Hạ Long Bay, with fifteen limestone towers (`karsts`,
+  `karst` in TypeScript and `tKarst` in the shader) standing out of it;
+  and the hidden cove, a beach at `fieldH` reached along a sand spit, for
+  the Warden's arena.
+- **Landmarks:** the three bell chedis of Wat Phra Si Sanphet on their
+  laterite platform, broken brick walls behind them and rows of Buddha
+  bases in front; the stone Buddha's head held in the roots of a banyan,
+  with its aerial roots dropping all round; boats heaped with fruit along
+  the canal at Damnoen Saduak; plank railings along the east bridge; four
+  junks with battened ribbon sails at anchor in the bay; the floating
+  houses of Cửa Vạn on their rafts; beached boats, driftwood and the
+  dragon's pearl in the cove; blue hills to the west and rank on rank of
+  stone islands on the eastern horizon.
+- **Ayutthaya** uses a new city style, `siamese`: the Khmer plan in
+  whitewash and old red brick under tiered orange and green tile roofs
+  with gilded eaves, with Wat Chaiwatthanaram's central prang (three
+  laterite terraces with a little prang at each corner, a shaft and the
+  tall corncob prang, the balcony round its foot to stand on) as its
+  climbable tower, the Boat Noodle House for its tavern, and the city's
+  shops, wardrobe, piphat music and regulars.
+- **Villages:** the `stilt` style of houses raised on posts: Bang Pa-In,
+  Damnoen Saduak and Cửa Vạn.
+- **Missions:** the rooftop rings to ring the flood bells; the Yakshas on
+  the chedis of Wat Phra Si Sanphet; photos of the river and the bay for
+  the lantern maker; the boat race among the stone islands; the votive
+  tablets round the Buddha in the banyan; mangoes run from Damnoen Saduak
+  to Bang Pa-In; defending Cửa Vạn; silk ridden to the city; gold leaf
+  over the rooftops; boat noodles for the east gate; and Mai's masked
+  Yaksha on the shore road (she joins as a companion, with her own side
+  story and her Squall of Arrows).
+- **People and foes:** the phi pop family (`veil`: struck once, it thins
+  to mist and the next arrow within `veilFor` seconds does only `veil` of
+  its damage); the Red Sail Junks and Hắc Long, the pirate of the black
+  junk, in his stockade; rice planters, boat vendors and silk weavers at
+  their trades; the krahang as the champion; four camps (the Burnt Rice
+  Barn, the Pirates’ Cave, the Sunken Wat, the Laterite Quarry).
+- **Act XXI · The Dragon’s Pearl:** the Rising River (stand before the
+  prang), the Three Chedis (a hero level 47 gate), the Bay of Descending
+  Dragons (reach Cửa Vạn) and Thuồng Luồng. Level 90 is the milestone,
+  *Keeper of the Dragon Bay*, with the Bow of the Golden Turtle; the
+  Ayutthaya gear set is that bow, the Lacquered Quiver and the Gold-Leaf
+  Amulet. Saves that had finished the story (story v17) continue into
+  the new act.
+- **Tests:** `tests/ayutthaya.test.ts` (rivers, bridge, channels and canal,
+  the platform, the sea and its towers, the cove and spit, city,
+  villages, missions, boats, family, warlord, act and milestone), terrain
+  parity and a siege for zone 23, and the story and content translation
+  checks.

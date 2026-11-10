@@ -34,9 +34,10 @@ describe('story chapters', () => {
   it('cleans saved progress', () => {
     expect(parseStory(null)).toEqual(NEW_STORY);
     const i = CHAPTERS.findIndex((c) => c.id === 'tea-trial');
-    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 17, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
+    expect(parseStory({ id: 'tea-trial', chapter: 0, step: 99, count: -4, seen: true })).toEqual({ v: 18, chapter: i, step: CHAPTERS[i].steps.length, count: 0, seen: true, id: 'tea-trial' });
     expect(parseStory({ chapter: 'x' }).chapter).toBe(0);
-    expect(parseStory({ id: 'done', v: 17 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 18 }).chapter).toBe(CHAPTERS.length);
+    expect(parseStory({ id: 'done', v: 17 }).id).toBe('rising-river');
     // A story finished before Act XIII travels on to the Middle Kingdom.
     expect(parseStory({ id: 'done', v: 9 }).id).toBe('li-river');
     // A story finished before Act XIV travels on to the Birch Kingdom.
@@ -162,11 +163,11 @@ describe('story chapters', () => {
     expect(reef[reef.length - 1]).toEqual({ kind: 'count', stat: 'wreck', count: 1 });
   });
 
-  it('is a twenty-act campaign that ends with Cipactli', () => {
-    expect(CHAPTERS.length).toBeGreaterThanOrEqual(89);
-    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]));
+  it('is a twenty-one-act campaign that ends with Thuồng Luồng', () => {
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(93);
+    expect(new Set(CHAPTERS.map((c) => c.act))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]));
     expect(CHAPTERS[0].id).toBe('prologue');
-    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('cipactli');
+    expect(CHAPTERS[CHAPTERS.length - 1].id).toBe('thuong-luong');
     for (let i = 1; i < CHAPTERS.length; i++) expect(CHAPTERS[i].act).toBeGreaterThanOrEqual(CHAPTERS[i - 1].act);
     expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
     // Trials sit inside the play area and level gates climb.

@@ -4,7 +4,7 @@
  * Each one found joins the codex; every page in a zone pays a bonus, and all
  * thirty-three tell the story of how the scroll was written.
  */
-import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
+import { BAGAN, LANKAPURA, KANDY, YALA, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, CITIES, HIGHLANDS, JOSEON, LANKA, MARGIN, SILK, ANGKOR, ANURADHA, HIMAL, WONDERS, YAMATO, ZoneId } from './terrain';
 
 export interface LorePage {
   id: string;
@@ -106,6 +106,10 @@ export const LORE: readonly LorePage[] = [
   { id: 'mexico-1', zone: ZoneId.Mexico, near: [260, -250] as const, title: 'The Eagle on the Cactus', text: 'The wanderers were told to build their city where they saw an eagle on a cactus, eating a snake. They found it on a swampy island in a lake. Any sensible people would have kept looking. They built the greatest city in the world there instead.' },
   { id: 'mexico-2', zone: ZoneId.Mexico, near: MEXICO.sun, title: 'The City Where Gods Were Made', text: 'When the people of Tenochtitlan found Teotihuacan it was already a ruin a thousand years old. They did not know who had built it, so they decided it must have been the gods, and that this was where the sun was born. Nobody has been able to prove them wrong.' },
   { id: 'mexico-3', zone: ZoneId.Mexico, near: MEXICO.field, title: 'The Rubber Ball', text: 'The ball is solid rubber and as heavy as a newborn child, and you may not touch it with your hands or feet — only hips, knees and elbows. Get it through the stone ring high on the wall and the game is won at once. In a whole lifetime, Xochitl says, she has seen it happen twice.' },
+  // Ayutthaya and Hạ Long Bay
+  { id: 'ayutthaya-1', zone: ZoneId.Ayutthaya, near: [-200, -60] as const, title: 'The City of Three Rivers', text: 'Ayutthaya was built on an island where three rivers meet, and for four hundred years every ship that came up from the sea had to bow to it. Visitors wrote home that it was bigger than London and had more gold on its roofs than any city they had seen. Most of them were exaggerating. Not by much.' },
+  { id: 'ayutthaya-2', zone: ZoneId.Ayutthaya, near: AYUTTHAYA.buddha, title: 'The Head in the Roots', text: 'When the city fell, a stone Buddha’s head rolled into the roots of a young fig tree, and nobody came back for it. The tree grew up round it. Now the roots hold it gently at the height of a kneeling man, and everyone who passes kneels, so as not to stand taller than the Buddha.' },
+  { id: 'ayutthaya-3', zone: ZoneId.Ayutthaya, near: [300, -40] as const, title: 'Where the Dragon Came Down', text: 'When an emperor from the north sent his fleet to take the bay, the mother dragon came down from the sky with her children and spat jewels into the sea, and the jewels became islands, and the fleet broke itself on them. The dragons liked the bay so much they stayed. The fishermen say they are still there, under the water, and that is why the sea is so green.' },
   // The Margin
   { id: 'margin-1', zone: ZoneId.Margin, near: MARGIN.desk, title: 'The Red Ink', text: 'I wanted a world with no ending, so I mixed an ink that would never dry. It never did. It spread.' },
   { id: 'margin-2', zone: ZoneId.Margin, near: MARGIN.field, title: 'The Blank Page', text: 'I left one page blank so there would always be room. The Blot found it before anyone else did.' },

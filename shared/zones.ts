@@ -1,4 +1,4 @@
-import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
+import { CHINA, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ZoneId, BAGAN, LANKAPURA, KANDY, YALA, LANKA, WONDERS, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, MARGIN } from './terrain';
 import type { InkPalette } from './inks';
 
 export { ZoneId };
@@ -461,6 +461,25 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     water: { level: MEXICO.waterLevel, x0: 260 - 84 - MEXICO.lakeOut - 6, x1: 260 + 84 + MEXICO.lakeOut + 6, z0: -250 - 84 - MEXICO.lakeOut - 6, z1: -250 + 84 + MEXICO.lakeOut + 6 },
     tint: {
       0: { grassBase: 0x7a8a3a, grassTip: 0xa8a84a, petalA: 0xe8a02a, petalB: 0xc8281e, stone: 0xd8ccb0, fog: 0xf0ece0 },
+    },
+  },
+  [ZoneId.Ayutthaya]: {
+    id: ZoneId.Ayutthaya,
+    key: 'ayutthaya',
+    name: 'Ayutthaya and Hạ Long Bay',
+    subtitle: 'River temples, the floating market and the bay of stone islands',
+    blurb: 'Ayutthaya on its island where three rivers meet, its gilded roofs and the corncob prang of Wat Chaiwatthanaram rising over the water; the three great chedis of Wat Phra Si Sanphet and a stone Buddha’s head held in the roots of a banyan on the rice plain; the boats of the floating market on their canal; and to the east the green sea of Hạ Long Bay, where the limestone islands the dragons spat stand out of the water by the thousand.',
+    spawn: [60, -140],
+    spawnYaw: 0,
+    sites: [[60, -60], [-120, 220], [60, 300]],
+    siteNames: ['The Rice Paddies', 'The Sugar Palms', 'The Elephant Kraal'],
+    boss: [AYUTTHAYA.field[0], AYUTTHAYA.field[1]],
+    bossName: 'Thuồng Luồng, the Serpent of the Floods',
+    pois: [['The Chao Phraya', -228, 260], ['Wat Phra Si Sanphet', AYUTTHAYA.sanphet[0], AYUTTHAYA.sanphet[1]], ['The Buddha in the Banyan', AYUTTHAYA.buddha[0], AYUTTHAYA.buddha[1]], ['The Floating Market', -39, -202], ['Hạ Long Bay', 300, -40], ['The Hidden Cove', AYUTTHAYA.field[0], AYUTTHAYA.field[1]], ['Bang Pa-In', -20, 10], ['Damnoen Saduak', -12, -166], ['Cửa Vạn', 150, -80]],
+    vehicles: [['elephant', 74, -128, 0, 0x8a8a84], ['horse', 50, -134, 0, 0x6a4024], ['horse', 44, -132, 0, 0xd8c8a8], ['sampan', -81, -23, 1.9, 0xc8281e], ['sampan', -39, -202, 2.2, 0xe8c02a], ['sampan', 200, -55, 1.2, 0x2a6a4a], ['sampan', 206, -44, 1.2, 0xc8281e]],
+    water: { level: AYUTTHAYA.waterLevel, x0: -460, x1: 460, z0: -460, z1: 460 },
+    tint: {
+      0: { grassBase: 0x4a8a2a, grassTip: 0x8ab83a, petalA: 0xe8c02a, petalB: 0xc8461e, stone: 0xd8ccb0, fog: 0xe8ece0 },
     },
   },
 };

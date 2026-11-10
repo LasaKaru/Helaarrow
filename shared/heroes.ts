@@ -196,6 +196,13 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 1.02, build: 1.0, skin: '#a8724a', hair: '#1b1b1b', cape: '#c8902a', top: '#e8d8b0', skirt: '#8a5a3a', legs: '#a8724a', bow: '#5a3a22', hairStyle: 'long', outfit: 'skirt', capeStyle: 'short', headgear: 'circlet' },
     perks: { damage: 1.08, drawSpeed: 1.06 },
   },
+  {
+    id: 'mai', name: 'Mai', title: 'Daughter of the Dragon Bay',
+    bio: 'Mai grew up on a fishing junk in Hạ Long Bay, among the stone islands her grandmother says the dragons spat into the sea to wreck an invading fleet. She learned to shoot on a rolling deck, where nothing holds still, which is why she never misses anything that does. She came up the coast to Ayutthaya to sell pearls, and stayed to see the temples.',
+    perkText: '+8% draw speed, +6% move speed.',
+    look: { ...base, height: 0.98, build: 0.95, skin: '#d8a880', hair: '#1b1b1b', cape: '#c8281e', top: '#f4f0e6', skirt: '#2a5a3a', legs: '#2a2a2a', bow: '#6a4a2a', hairStyle: 'long', outfit: 'pants', capeStyle: 'scarf', headgear: 'hat' },
+    perks: { drawSpeed: 1.08, moveSpeed: 1.06 },
+  },
 ];
 
 export function heroById(id: string): HeroDef {

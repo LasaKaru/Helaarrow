@@ -123,6 +123,11 @@ const LOOKS: Record<ZoneId, { body: number; armor: number; scale: number; crown:
     { body: 0x3a3a3a, armor: 0x2aa8a0, scale: 125, crown: 4 },
     { body: 0xe0d8c8, armor: 0xc8281e, scale: 130, crown: 2 },
   ],
+  [ZoneId.Ayutthaya]: [
+    // A green temple guardian with a gilded crown, and a red one in green armour, as at the gates of the wats.
+    { body: 0x3a6a4a, armor: 0xe8c02a, scale: 125, crown: 3 },
+    { body: 0xc8461e, armor: 0x2a6a4a, scale: 130, crown: 4 },
+  ],
   [ZoneId.Yala]: [
     // A salt-white giant wading in from the sea, and a great spotted hunter stalking the scrub.
     { body: 0xe4ded0, armor: 0x2a4a6a, scale: 140, crown: 5 },

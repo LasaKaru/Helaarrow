@@ -343,6 +343,11 @@ src/
                         the Great Ball Court's walls and rings, the chinampas, the causeway walls, and
                         Popocatépetl and Iztaccíhuatl on the horizon. Tenochtitlan uses the 'aztec' style (the
                         oasis plan in white stucco, the Templo Mayor's twin shrines); its villages use 'adobe'
+    zones/ayutthaya.ts  Ayutthaya and Hạ Long Bay (Phase 10, X9, Act XXI): Wat Phra Si Sanphet's three bell chedis,
+                        the Buddha's head in the banyan roots, the floating market's boats, the bridge railings,
+                        junks and floating houses in the bay, the hidden cove and the pearl, and the stone islands
+                        on the horizon. Ayutthaya uses the 'siamese' style (the Khmer plan in whitewash and brick,
+                        Wat Chaiwatthanaram's prang); its villages use 'stilt'
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs

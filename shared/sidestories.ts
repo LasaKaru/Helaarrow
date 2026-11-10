@@ -5,7 +5,7 @@
  * are or send you somewhere that matters to them; finishing the last chapter
  * makes their ability come round faster and pays a keepsake.
  */
-import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, ZoneId } from './terrain';
+import { CITIES, HIGHLANDS, JOSEON, LANKA, SILK, ANGKOR, HIMAL, MARGIN, WONDERS, YAMATO, CHINA, RUS, AMAZON, RHINE, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ZoneId } from './terrain';
 
 export type SideGoal =
   | { kind: 'banish'; count: number }
@@ -176,6 +176,14 @@ export const SIDE_STORIES: readonly SideStory[] = [
       { title: 'Wild Archers', intro: ['The lake people call my people wild because we hunt with bows instead of spears.', 'Let us show them how the wild shoot. Count with me.'], objective: 'Banish Yakshas beside Citlali', goal: { kind: 'banish', count: 40 }, outro: 'Forty. In the north we would call that a quiet afternoon. Down here they will write songs.' },
       { title: 'Where the Sun Was Born', intro: ['They say the sun was born on top of the great pyramid at Teotihuacan.', 'I have never stood anywhere a sun was born. Walk with me to its foot.'], objective: 'Stand before the Pyramid of the Sun', goal: at(ZoneId.Mexico, [MEXICO.sun[0], MEXICO.sun[1] - MEXICO.sunHalf - 10], 'the Pyramid of the Sun', 12), outro: 'It is warm, even the stone. Perhaps they were right about the sun.' },
       { title: 'The Crocodile', intro: ['Cipactli is the crocodile the gods tore apart to make the earth. It seems it wants to be whole again.', 'The valley’s Warden falls today — one arrow at a time.'], objective: 'Defeat the Warden of the Valley of Mexico with Citlali beside you', goal: { kind: 'warden', zone: ZoneId.Mexico }, outro: 'The sun is climbing again. Where now? Somewhere with a desert, I hope. I miss being thirsty.' },
+    ],
+  },
+  {
+    ally: 'mai', title: 'The Pearl Diver’s Daughter', reward: { shards: 680, item: 'charm-lotus' },
+    chapters: [
+      { title: 'Sea Legs', intro: ['On the junk, my grandmother made me shoot gulls off the mast while the boat rolled.', 'Dry land is easy. Count with me.'], objective: 'Banish Yakshas beside Mai', goal: { kind: 'banish', count: 40 }, outro: 'Forty! And not one of them was moving with the waves. That is almost cheating.' },
+      { title: 'The Head in the Roots', intro: ['In the rice country there is a Buddha whose head a tree has held for four hundred years.', 'My grandmother told me to kneel to it if I ever came this way. Walk with me?'], objective: 'Kneel before the Buddha in the banyan', goal: at(ZoneId.Ayutthaya, [AYUTTHAYA.buddha[0], AYUTTHAYA.buddha[1] - 8], 'the Buddha in the banyan', 10), outro: 'The roots are so gentle with it. I did not know a tree could be gentle.' },
+      { title: 'The Serpent', intro: ['Thuồng Luồng wants to be a dragon. My grandmother says a serpent with a pearl is still a serpent.', 'The bay’s Warden falls today — one arrow at a time.'], objective: 'Defeat the Warden of Ayutthaya and Hạ Long Bay with Mai beside you', goal: { kind: 'warden', zone: ZoneId.Ayutthaya }, outro: 'The islands are green to the top. Where next? Somewhere dry, please. I have had enough water to last me until lunch.' },
     ],
   },
 ];

@@ -47,6 +47,7 @@ export const DOCTRINES: Record<string, Doctrine> = {
   curupira: { id: 'curupira', style: 'Hit and run: a bite, a dart, and back into the green', advance: 'harass', flank: 0.7, behind: true, retreatAt: 0.3, attackers: 2, cover: true },
   kobold: { id: 'kobold', style: 'A swarm: they ring you, then all rush in at once — and burst', advance: 'pack', flank: 1, behind: true, retreatAt: 0, attackers: 3, cover: false },
   nahual: { id: 'nahual', style: 'Stalkers: they creep in low and slow, then pounce all at once from the edges', advance: 'pack', flank: 2, behind: true, retreatAt: 0, attackers: 2, cover: true },
+  phipop: { id: 'phipop', style: 'Drifters: they come in loose and scattered out of the mist, and melt back into it when hurt', advance: 'harass', flank: 0.8, behind: true, retreatAt: 0.3, attackers: 2, cover: false },
   loupgarou: { id: 'loupgarou', style: 'A wolf pack: they circle wide, then two come in from behind while one holds your eye', advance: 'pack', flank: 2, behind: true, retreatAt: 0.2, attackers: 3, cover: false },
   strzyga: { id: 'strzyga', style: 'Night hunters: they spread out in the dark and close from every side at once', advance: 'pack', flank: 2, behind: true, retreatAt: 0, attackers: 3, cover: false },
   div: { id: 'div', style: 'Giants: slow and steady, side by side, boulders flying overhead', advance: 'line', flank: 0, behind: false, retreatAt: 0, attackers: 2, cover: false },
