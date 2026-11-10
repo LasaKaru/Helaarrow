@@ -40,6 +40,9 @@ const CAPE_DIMS: Record<CapeStyle, { width: number; length: number; cols: number
  * hair, outfit, cape, headgear, colours and body proportions are all
  * rebuilt live from a PlayerLook (README §15.1) — built entirely from code.
  */
+/** A face detail's colour when none is chosen (X6). */
+const FACE_DEFAULT: Record<string, string> = { scar: '#8a3a32', paint: '#c8281e', tattoo: '#2a3a6a', freckles: '#a86a4a' };
+
 export class HeroModel {
   readonly rig = new Humanoid(HERO_DIMS);
   cape: Cape;
@@ -56,6 +59,8 @@ export class HeroModel {
   private hair: BuiltParts | null = null;
   private outfit: BuiltParts | null = null;
   private headgear: BuiltParts | null = null;
+  /** Face detail decals (X6). */
+  private faceMarks: THREE.Mesh[] = [];
   private readonly baseHead: THREE.Object3D[] = [];
   /** Torso and limb meshes widened by the build slider (with their base scale). */
   private readonly bodyMeshes: { mesh: THREE.Object3D; x: number; z: number }[] = [];
@@ -67,11 +72,13 @@ export class HeroModel {
   constructor(look: PlayerLook) {
     this.look = { ...look };
     this.rig.clipSet = 'human';
+    // Each surface says what it is made of, for the Living World's character shading (R3).
     const m = (c: string | number): THREE.MeshToonMaterial => characterToon(c);
+    const cloth = (c: string | number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial => characterToon(c, { side, surface: 'cloth' });
     this.mats = {
-      skin: m(look.skin), hair: characterToon(look.hair, { side: THREE.DoubleSide }), top: m(look.top),
-      topDark: m(look.top), skirt: characterToon(look.skirt, { side: THREE.DoubleSide }), legs: m(look.legs),
-      boots: m(0x2a2733), bow: m(look.bow), gold: m(0xe2a72e), scarf: characterToon(look.cape, { side: THREE.DoubleSide }),
+      skin: characterToon(look.skin, { surface: 'skin' }), hair: characterToon(look.hair, { side: THREE.DoubleSide, surface: 'hair' }), top: cloth(look.top),
+      topDark: cloth(look.top), skirt: cloth(look.skirt, THREE.DoubleSide), legs: cloth(look.legs),
+      boots: characterToon(0x2a2733), bow: characterToon(look.bow), gold: characterToon(0xe2a72e, { surface: 'metal' }), scarf: cloth(look.cape, THREE.DoubleSide),
     };
     this.mats.topDark.color.multiplyScalar(0.62);
     const r = this.rig;
@@ -209,6 +216,7 @@ export class HeroModel {
     if (force || prev.hairStyle !== look.hairStyle) this.hair = swap(this.hair, () => buildHair(look.hairStyle, this.rig, this.mats));
     if (force || prev.outfit !== look.outfit) this.outfit = swap(this.outfit, () => buildOutfit(look.outfit, this.rig, this.mats));
     if (force || prev.headgear !== look.headgear) this.headgear = swap(this.headgear, () => buildHeadgear(look.headgear, this.rig, this.mats));
+    if (force || prev.face !== look.face || prev.faceColor !== look.faceColor) this.buildFace(look);
     if (force || prev.capeStyle !== look.capeStyle) {
       if (!force) {
         const scene = this.scene;
@@ -223,7 +231,7 @@ export class HeroModel {
     // Head meshes (hidden in first person) = base face + hair + headgear.
     const head = this.rig.headMeshes;
     head.length = 0;
-    head.push(...this.baseHead, ...(this.hair?.head ?? []), ...(this.headgear?.head ?? []));
+    head.push(...this.baseHead, ...(this.hair?.head ?? []), ...(this.headgear?.head ?? []), ...this.faceMarks);
     this.setFirstPerson(this.firstPerson);
     // Body proportions.
     this.rig.setScale(look.height);
@@ -260,6 +268,42 @@ export class HeroModel {
     this.cape.material.dispose();
     (this.string.material as THREE.Material).dispose();
     for (const m of Object.values(this.mats)) m.dispose();
+  }
+
+  /** Face details (X6): small decals on the face, in their colour. */
+  private buildFace(look: PlayerLook): void {
+    for (const m of this.faceMarks) {
+      m.removeFromParent();
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
+    this.faceMarks = [];
+    const kind = look.face ?? 'none';
+    if (kind === 'none') return;
+    const colour = look.faceColor ?? FACE_DEFAULT[kind];
+    const mat = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: colour, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
+    const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0, rz = 0): void => {
+      const m = new THREE.Mesh(geo, mat());
+      m.position.set(x, y, z);
+      m.rotation.set(0, ry, rz);
+      this.rig.head.add(m);
+      this.faceMarks.push(m);
+    };
+    // The face sits on the head's front; the eyes are at y≈0.058, x≈±0.043.
+    if (kind === 'scar') {
+      add(new THREE.PlaneGeometry(0.007, 0.07), 0.046, 0.05, 0.1, 0.36, 0.45);
+    } else if (kind === 'paint') {
+      for (const sd of [1, -1]) {
+        add(new THREE.PlaneGeometry(0.045, 0.009), sd * 0.045, 0.036, 0.097, sd * 0.4);
+        add(new THREE.PlaneGeometry(0.045, 0.009), sd * 0.045, 0.024, 0.096, sd * 0.4);
+      }
+    } else if (kind === 'tattoo') {
+      // A line down the chin and three dots on each cheek (the brow hides under the hair).
+      for (const sd of [1, -1]) for (const [dx, dy] of [[0.052, 0.034], [0.06, 0.024], [0.052, 0.014]]) add(new THREE.CircleGeometry(0.006, 6), sd * dx, dy, 0.094, sd * 0.45);
+      add(new THREE.PlaneGeometry(0.006, 0.03), 0, 0.0, 0.104);
+    } else {
+      for (const sd of [1, -1]) for (const [dx, dy] of [[0.035, 0.035], [0.048, 0.03], [0.04, 0.022], [0.056, 0.04]]) add(new THREE.CircleGeometry(0.004, 5), sd * dx, dy, 0.098, sd * 0.4);
+    }
   }
 
   applyLook(look: PlayerLook): void {

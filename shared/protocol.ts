@@ -11,6 +11,7 @@ import { isPetId, isPetOutfit, type PetId, type PetOutfit } from './pets';
 
 import { EMOTES, CHAT_MAX } from './emotes';
 import { ZoneId } from './terrain';
+import { isRegion } from './regions';
 import { sanitizeOffer, type TradeOffer } from './trade';
 
 export const PROTOCOL_VERSION = 1;
@@ -23,6 +24,9 @@ export interface RoomMeta {
   pub: boolean;
   /** The server simulates the Yakshas (dedicated host; campaign/endless only). */
   ded?: boolean;
+  /** Where the host plays from and their interface language (W4): matchmaking prefers players nearby who share it. */
+  region?: string;
+  lang?: string;
 }
 
 export interface RoomListing {
@@ -32,6 +36,8 @@ export interface RoomListing {
   zone: number;
   players: number;
   max: number;
+  region?: string;
+  lang?: string;
 }
 
 export function sanitizeMeta(raw: unknown): RoomMeta | null {
@@ -39,7 +45,10 @@ export function sanitizeMeta(raw: unknown): RoomMeta | null {
   const r = raw as Record<string, unknown>;
   const mode = typeof r.mode === 'string' && ['campaign', 'endless', 'war', 'wanted', 'duel', 'race'].includes(r.mode) ? r.mode : null;
   if (!mode || typeof r.zone !== 'number' || !Number.isInteger(r.zone) || ZoneId[r.zone] === undefined) return null;
-  return { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && (mode === 'campaign' || mode === 'endless') };
+  const out: RoomMeta = { mode, zone: r.zone, pub: r.pub === true, ded: r.ded === true && (mode === 'campaign' || mode === 'endless') };
+  if (isRegion(r.region)) out.region = r.region;
+  if (typeof r.lang === 'string' && /^[a-z]{2}(-[a-z]{2,4})?$/.test(r.lang)) out.lang = r.lang;
+  return out;
 }
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
@@ -47,10 +56,13 @@ export const HAIR_STYLES = ['bob', 'ponytail', 'long', 'twin', 'short', 'bun'] a
 export const OUTFITS = ['skirt', 'pants', 'robe'] as const;
 export const CAPE_STYLES = ['long', 'short', 'scarf', 'none'] as const;
 export const HEADGEAR = ['none', 'circlet', 'hood', 'mask', 'hat'] as const;
+/** Face details (X6): a scar, war paint, a tattoo or freckles. */
+export const FACE_MARKS = ['none', 'scar', 'paint', 'tattoo', 'freckles'] as const;
 export type HairStyle = (typeof HAIR_STYLES)[number];
 export type Outfit = (typeof OUTFITS)[number];
 export type CapeStyle = (typeof CAPE_STYLES)[number];
 export type Headgear = (typeof HEADGEAR)[number];
+export type FaceMark = (typeof FACE_MARKS)[number];
 
 export interface PlayerLook {
   hair: string;
@@ -68,6 +80,9 @@ export interface PlayerLook {
   outfit: Outfit;
   capeStyle: CapeStyle;
   headgear: Headgear;
+  /** Face detail and its colour (X6); absent = none. */
+  face?: FaceMark;
+  faceColor?: string;
   /** Companion pet (README §15.4); absent = none. */
   pet?: PetId;
   /** The pet's outfit; absent = none. */
@@ -100,7 +115,8 @@ export interface AvatarState {
 
 /** Enemy snapshot row: [id, kind, x, y, z, yaw, hp01, state, burning(0/1), siteId] */
 /** [id, kind, x, y, z, yaw, hp01, state, burning, siteId, mask?] (mask: see shared/masks packMask). */
-export type EnemyRow = [number, number, number, number, number, number, number, number, number, number, number?];
+/** id, kind, x, y, z, yaw, hp01, state, status bits, site, mask, faction human code (X1). */
+export type EnemyRow = [number, number, number, number, number, number, number, number, number, number, number?, number?];
 
 export interface SiteRow {
   id: number;
@@ -142,7 +158,7 @@ export type GameEvent =
   | { k: 'hit'; e: number; dmg: number; i: number; head: boolean; dir: [number, number, number] }
   | { k: 'hurt'; to: string; dmg: number; from: [number, number, number] }
   | { k: 'fx'; f: FxKind; p: [number, number, number]; c?: number }
-  | { k: 'rock'; o: [number, number, number]; v: [number, number, number] }
+  | { k: 'rock'; o: [number, number, number]; v: [number, number, number]; f?: 1 }
   | { k: 'plant'; site: number }
   | { k: 'revive'; to: string }
   | { k: 'kill'; by: string; kind: number }
@@ -174,7 +190,9 @@ export type GameEvent =
   /** Duels (F44): 'hi' carries your rating to the host, 'race' your heat score. */
   | { k: 'duel'; s: 'hi' | 'race'; r: number }
   /** Player trading (G19), addressed to one peer: invite, accept, a new offer (o, revision r), a lock against their revision r, or cancel. */
-  | { k: 'trade'; s: 'invite' | 'accept' | 'offer' | 'lock' | 'cancel'; to: string; o?: TradeOffer; r?: number };
+  | { k: 'trade'; s: 'invite' | 'accept' | 'offer' | 'lock' | 'cancel'; to: string; o?: TradeOffer; r?: number }
+  /** Props (X8): a player set off prop i (a jar, lantern, hive, bell, logs, crate or pot). */
+  | { k: 'prop'; i: number };
 
 export type ClientMessage =
   | { t: 'hello'; v: number; room: string; name: string; look: PlayerLook; token?: string; meta?: RoomMeta }
@@ -261,6 +279,8 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     outfit: oneOf(src.outfit, OUTFITS, 'skirt'),
     capeStyle: oneOf(src.capeStyle, CAPE_STYLES, 'long'),
     headgear: oneOf(src.headgear, HEADGEAR, 'none'),
+    ...(src.face !== 'none' && (FACE_MARKS as readonly unknown[]).includes(src.face) ? { face: src.face as FaceMark } : {}),
+    ...(typeof src.faceColor === 'string' && HEX.test(src.faceColor) ? { faceColor: src.faceColor } : {}),
     ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
     ...(isPetOutfit(src.petOutfit) && src.petOutfit !== 'none' ? { petOutfit: src.petOutfit } : {}),
   };
@@ -317,6 +337,10 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'plant':
       return isNum((e as Record<string, unknown>).site);
+    case 'prop': {
+      const i = (e as Record<string, unknown>).i;
+      return isNum(i) && Number.isInteger(i) && i >= 0 && i < 4096;
+    }
     case 'revive':
       return typeof (e as Record<string, unknown>).to === 'string';
     case 'kill':

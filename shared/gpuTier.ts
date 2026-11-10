@@ -154,9 +154,28 @@ export function classifyAdapter(vendor: string, architecture: string): GpuInfo |
   return null;
 }
 
+/**
+ * Older graphics that struggle even on Low (W5): software rendering, Intel
+ * HD before the UHD/Iris generation, older Radeon APUs and Vega 3–8,
+ * GeForce GT 7xx and older, and old phone GPUs. They start on Very low.
+ */
+export function isLegacyGpu(info: GpuInfo): boolean {
+  if (info.software) return true;
+  if (info.tier > 0) return false;
+  const n = info.label.toLowerCase();
+  if (info.vendor === 'intel') return /\bgma\b|series express|\bhd graphics (\d{4}|[1-5]\d{2})\b|\bhd graphics$/.test(n);
+  if (info.vendor === 'amd') return /\br[2-7]\b|stoney|\bvega ?[3568]\b(?!\d)|\bhd \d{4}\b/.test(n);
+  if (info.vendor === 'nvidia') return /\bgt ?[1-7]\d{2}\b|\bgeforce [89]\d{2,3}/.test(n);
+  if (info.vendor === 'qualcomm') return !/adreno.*?([6-9]\d{2})/.test(n);
+  return info.vendor === 'arm' && /mali-[gt][0-7]\d\b|powervr/.test(n);
+}
+
+/** Quality names a profile can start with (Very low is below the four tiers). */
+export type ProfileQuality = 'verylow' | TierQuality;
+
 /** The graphics settings a tier starts with. */
 export interface GpuProfile {
-  quality: TierQuality;
+  quality: ProfileQuality;
   renderScale: number;
   shadows: boolean;
   lightFx: boolean;
@@ -172,17 +191,19 @@ export interface GpuProfile {
  * the rest, instead of starting at a lower quality.
  */
 export function gpuProfile(info: GpuInfo, screen: { width: number; height: number; dpr: number }): GpuProfile {
-  const quality = TIER_QUALITY[info.tier];
-  const caps: Record<TierQuality, number> = { low: 1, medium: 1.25, high: 1.5, ultra: 2 };
+  const legacy = isLegacyGpu(info);
+  const quality: ProfileQuality = legacy ? 'verylow' : TIER_QUALITY[info.tier];
+  const caps: Record<ProfileQuality, number> = { verylow: 1, low: 1, medium: 1.25, high: 1.5, ultra: 2 };
   const px = screen.width * screen.height * Math.min(screen.dpr, caps[quality]) ** 2;
   let renderScale = 1;
   if (info.tier < 3 && px > 5_000_000) renderScale = 0.85;
   if (info.tier === 0 && px > 2_600_000) renderScale = 0.85;
+  if (legacy) renderScale = Math.min(renderScale, px > 1_200_000 ? 0.8 : 0.9);
   if (info.software) renderScale = 0.75;
   return {
     quality,
     renderScale,
-    shadows: !info.software,
+    shadows: !legacy,
     lightFx: info.tier >= 1,
     crowdDensity: [0.6, 0.8, 1, 1.2][info.tier],
     dynamicResolution: true,

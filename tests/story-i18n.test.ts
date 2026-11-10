@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { ACTS, CHAPTERS } from '../shared/story';
-import { dictionaries } from '../src/i18n';
+import { BASE_LANG, dictionaries, type Lang } from '../src/i18n';
 
 /** Every string the story shows: acts, titles, synopses, steps, cutscene lines and speakers. */
 function storyStrings(): Set<string> {
@@ -22,8 +22,10 @@ describe('story translations', () => {
   it('every interface language has a complete story file', async () => {
     const keys = storyStrings();
     for (const lang of Object.keys(await dictionaries())) {
-      const file = new URL(`../src/i18n/story/${lang}.json`, import.meta.url);
-      const dict = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
+      // A regional variant (W2) holds only its differences over its base language.
+      const read = (l: string): Record<string, string> => JSON.parse(fs.readFileSync(new URL(`../src/i18n/story/${l}.json`, import.meta.url), 'utf8')) as Record<string, string>;
+      const base = BASE_LANG[lang as Lang];
+      const dict = { ...(base ? read(base) : {}), ...read(lang) };
       for (const k of keys) expect(dict[k]?.trim(), `${lang}: ${k}`).toBeTruthy();
     }
   });

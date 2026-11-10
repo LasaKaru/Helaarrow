@@ -30,6 +30,8 @@ export const REP_GAIN = {
   event: 5,
   warden: 20,
   chapter: 6,
+  /** A cup of tea for a city's regular (X7). */
+  gift: 3,
 } as const;
 
 export type RepDeed = keyof typeof REP_GAIN;
@@ -48,11 +50,14 @@ export function repFraction(points: number): number {
   return (points - REP_TIERS[i].at) / (next.at - REP_TIERS[i].at);
 }
 
+/** Lands with a standing of their own (every land; the first eleven were all there was when this was written). */
+export const REP_LANDS = 25;
+
 export function parseRep(raw: unknown): number[] {
-  const out = new Array<number>(11).fill(0);
+  const out = new Array<number>(REP_LANDS).fill(0);
   if (!Array.isArray(raw)) return out;
   raw.forEach((v, i) => {
-    if (i < 11 && typeof v === 'number' && Number.isFinite(v)) out[i] = Math.max(0, Math.min(REP_MAX, Math.floor(v)));
+    if (i < REP_LANDS && typeof v === 'number' && Number.isFinite(v)) out[i] = Math.max(0, Math.min(REP_MAX, Math.floor(v)));
   });
   return out;
 }

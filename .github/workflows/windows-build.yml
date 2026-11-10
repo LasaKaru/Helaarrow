@@ -22,6 +22,10 @@ on:
         description: Keep the unpacked game folder as an artifact for the Steam upload (S1)
         type: boolean
         default: false
+      demo:
+        description: Build the Steam demo (F50, W6) instead of the full game
+        type: boolean
+        default: false
 
 jobs:
   windows:
@@ -52,7 +56,7 @@ jobs:
         run: node scripts/set-version.mjs "${{ inputs.version }}"
 
       - name: Build the game and the desktop shell
-        run: npm run desktop:prepare
+        run: npm run ${{ inputs.demo && 'desktop:prepare:demo' || 'desktop:prepare' }}
 
       - name: Install the desktop shell
         working-directory: desktop

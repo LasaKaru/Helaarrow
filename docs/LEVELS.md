@@ -26,7 +26,7 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 
 ## Milestones and stars
 
-- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) to *Keeper of the Southern Shore* (Level 55).
+- **Every fifth level is a milestone** with a title, shards and gear, from *Seasoned Archer* (Level 5) through *Finisher of the Scroll* (Level 45) and *Keeper of the Lantern Road* (Level 50) and *Keeper of the Southern Shore* (Level 55) and *Keeper of the Middle Kingdom* (Level 60) and *Keeper of the Birch Kingdom* (Level 65) and *Keeper of the Rhine* (Level 70) and *Keeper of Anatolia* (Level 75) and *Keeper of Poland* (Level 80) to *Keeper of France* (Level 85) and *Keeper of the Dragon Bay* (Level 90) and *Keeper of the Two Lands* (Level 95). Act XX ends on Level 89, so it has no milestone of its own; Act XXI opens on the Level 90 milestone.
 - **Stars add up:** every 15 stars opens a **star chest** (H10). The HUD and the level map always show the next reward and how far away it is.
 - **Hidden ink seals:** each level hides one ink seal in its land (H10). Seals add to the level map and to their own rewards.
 
@@ -46,11 +46,21 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | X · Ravana’s Kingdom | 46–49 | Lankapura | The Dandu Monara and the sky race, the Ten-Faced Shadow |
 | XI · The Lantern Road | 50–53 | The Hill Country | The full Esala Perahera, Sri Pada by night and the sunrise, the Lamp-Eater |
 | XII · The Salt Witch | 54–57 | The Southern Shore | Safari photos, the coral garden and the wreck dive, the Salt Witch |
+| XIII · The Middle Kingdom | 58–61 | The Middle Kingdom | Photos on the Li River, the clay army’s pit, the Yellow Mountain above the cloud sea, Nian |
+| XIV · The Deathless | 62–65 | The Birch Kingdom | The island church, Baba Yaga’s fence, diving for the bells of Kitezh, the oak of Buyan, Koschei |
+| XV · The Great Serpent | 66–69 | The Green Sea | The Meeting of the Waters, the kapok’s canopy, the orchids on the tepui, Boiúna |
+| XVI · The Siren | 70–73 | The Rhineland | The Pfalz, the gingerbread house, the cuckoo clock’s cogs and the castle on the hill, the Lorelei |
+| XVII · The One-Eyed Giant | 74–77 | Anatolia | Balloons over the fairy chimneys, the heads on Mount Nemrut, the stones of Göbekli Tepe, Tepegöz |
+| XVIII · The Wawel Dragon | 78–81 | Poland | The trumpeter's broken note, the salt cathedral of Wieliczka, the Sleeping Knight over Morskie Oko, Smok Wawelski |
+| XIX · The Beast of the Gévaudan | 82–85 | France | The silent bells of Notre-Dame, the tide of the Mount, the purple plateau, the Beast of the Gévaudan |
+| XX · The Fifth Sun | 86–89 | The Valley of Mexico | The fading sun over the Templo Mayor, the City of the Gods, the floating gardens, Cipactli |
+| XXI · The Dragon’s Pearl | 90–93 | Ayutthaya and Hạ Long Bay | The rising river and the flood bells, the three chedis, the bay of descending dragons, Thuồng Luồng |
+| XXII · The Weighing of the Heart | 94–97 | The Nile | The erased names and the lamps of Thebes, the pyramids at dawn, the river of life, Ammit |
 
 ## Every level
 
 <!-- levels:start -->
-57 levels plus Training, 188 checkpoints, 171 stars. ⚔ = boss level.
+97 levels plus Training, 308 checkpoints, 291 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -124,4 +134,54 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 55 | The Drying Waterholes | The Southern Shore | 3 | 18 min | 1. Talk to Kumari the Tracker at the waterhole<br>2. Banish the salt-crusted Yaksha at the waterhole<br>3. Reach hero level 29 | 🏅 Keeper of the Southern Shore: 1400 ◆ + 🏹 Tracker’s Bow |
 | 56 | The Coral Garden | The Southern Shore | 3 | 15 min | 1. Talk to Ayesha the Reef Diver on the beach<br>2. Dive for the pearls on the coral garden<br>3. Dive down to the wreck off Trincomalee |  |
 | 57 | The Salt Witch ⚔ | The Southern Shore | 2 | 21 min | 1. Finish missions on the Southern Shore<br>2. Defeat Lunu Yakinni, the Salt Witch |  |
+| | **Act 13 · The Middle Kingdom** | | | | | |
+| 58 | The Li River | The Middle Kingdom | 4 | 15 min | 1. Travel to the Middle Kingdom<br>2. Talk to Boatman Huang on the Li River<br>3. Photograph the Li River for the boatman<br>4. Climb to the temple above the Giant Buddha |  |
+| 59 | The Silent Army | The Middle Kingdom | 3 | 18 min | 1. Talk to Keeper Wu at the pit<br>2. Banish the clay-cracked Yakshas in the pit<br>3. Reach hero level 31 |  |
+| 60 | The Sea of Cloud | The Middle Kingdom | 3 | 12 min | 1. Talk to Abbot Huiming below the summit<br>2. Recover the pine cones on the Yellow Mountain<br>3. Climb to the pavilion on the summit of the Yellow Mountain | 🏅 Keeper of the Middle Kingdom: 1600 ◆ + 🏹 Composite Bow of Chang’an |
+| 61 | Nian ⚔ | The Middle Kingdom | 2 | 21 min | 1. Finish missions in the Middle Kingdom<br>2. Defeat Nian, the New Year Beast |  |
+| | **Act 14 · The Deathless** | | | | | |
+| 62 | The Birch Woods | The Birch Kingdom | 4 | 15 min | 1. Travel to the Birch Kingdom<br>2. Talk to Ferryman Grigory at the jetty<br>3. Photograph the island church for the ferryman<br>4. Cross the lake to the church on Kizhi |  |
+| 63 | Baba Yaga | The Birch Kingdom | 3 | 18 min | 1. Talk to Old Marfa at the edge of the wood<br>2. Banish the Yakshas at Baba Yaga’s fence<br>3. Reach hero level 33 |  |
+| 64 | The Bells of Kitezh | The Birch Kingdom | 3 | 12 min | 1. Talk to Fedot the Bell-Ringer on the shore<br>2. Dive for the bells of Kitezh in the lake<br>3. Climb to the great oak on the hill of Buyan |  |
+| 65 | Koschei the Deathless ⚔ | The Birch Kingdom | 2 | 21 min | 1. Finish missions in the Birch Kingdom<br>2. Defeat Koschei the Deathless | 🏅 Keeper of the Birch Kingdom: 1700 ◆ + 🏹 Bow of the Bogatyr |
+| | **Act 15 · The Great Serpent** | | | | | |
+| 66 | Two Rivers | The Green Sea | 4 | 15 min | 1. Travel to the Green Sea<br>2. Talk to Captain Raimundo on the riverbank<br>3. Photograph the river for the captain<br>4. Cross the plank bridge to the north bank |  |
+| 67 | The Kapok Tree | The Green Sea | 3 | 18 min | 1. Talk to Dona Iracema at the kapok<br>2. Banish the Yakshas in the kapok’s canopy<br>3. Reach hero level 35 |  |
+| 68 | The Lost World | The Green Sea | 3 | 12 min | 1. Talk to Professor Bento at the foot of the tepui<br>2. Gather the orchids on top of the tepui<br>3. Climb to the cairn on top of the tepui |  |
+| 69 | Boiúna ⚔ | The Green Sea | 2 | 21 min | 1. Finish missions in the Green Sea<br>2. Defeat Boiúna, the Great Serpent |  |
+| | **Act 16 · The Siren** | | | | | |
+| 70 | The Toll Castle | The Rhineland | 4 | 15 min | 1. Travel to the Rhineland<br>2. Talk to Skipper Anneliese at the ferry<br>3. Photograph the Rhine for the skipper<br>4. Reach the Pfalz on its island | 🏅 Keeper of the Rhine: 1900 ◆ + 🏹 Yew Bow of the Black Forest |
+| 71 | The Gingerbread House | The Rhineland | 3 | 18 min | 1. Talk to Old Gretel in the forest<br>2. Banish the Yakshas at the gingerbread house<br>3. Reach hero level 37 |  |
+| 72 | The Clock Without a Heart | The Rhineland | 3 | 12 min | 1. Talk to Matthias the Clockmaker in Triberg<br>2. Gather the clock’s cogs on the castle hill<br>3. Climb to the castle on the hill |  |
+| 73 | The Lorelei ⚔ | The Rhineland | 2 | 21 min | 1. Finish missions in the Rhineland<br>2. Defeat Lorelei, the Siren of the Rhine |  |
+| | **Act 17 · The One-Eyed Giant** | | | | | |
+| 74 | Balloons at Dawn | Anatolia | 4 | 15 min | 1. Travel to Anatolia<br>2. Talk to Kerem the Balloon Pilot<br>3. Photograph Cappadocia for the pilot<br>4. Reach Göreme among the fairy chimneys |  |
+| 75 | The Gods of the Mountain | Anatolia | 3 | 18 min | 1. Talk to Defne the Archaeologist<br>2. Banish the Yakshas on Nemrut’s summit terrace<br>3. Reach hero level 39 | 🏅 Keeper of Anatolia: 2000 ◆ + 🏹 Horn Bow of the Steppe |
+| 76 | The Oldest Temple | Anatolia | 3 | 12 min | 1. Talk to Old Halil among the stone circles<br>2. Gather the carved stones of Göbekli Tepe<br>3. Stand in the great circle of Göbekli Tepe |  |
+| 77 | Tepegöz ⚔ | Anatolia | 2 | 21 min | 1. Finish missions in Anatolia<br>2. Defeat Tepegöz, the One-Eyed Giant |  |
+| | **Act 18 · The Wawel Dragon** | | | | | |
+| 78 | The Broken Note | Poland | 4 | 15 min | 1. Travel to Poland<br>2. Talk to Bartek the Trumpeter<br>3. Run the rooftops of Kraków before the hour strikes<br>4. Stand in Kraków’s market square |  |
+| 79 | The Salt Cathedral | Poland | 3 | 18 min | 1. Talk to Old Kinga the Salt Miner<br>2. Banish the Yakshas in the mine yard at Wieliczka<br>3. Reach hero level 41 |  |
+| 80 | The Sleeping Knight | Poland | 3 | 12 min | 1. Talk to Łucja the Mountain Guide<br>2. Photograph the Tatras for the guide<br>3. Stand on the shore of Morskie Oko | 🏅 Keeper of Poland: 2100 ◆ + 🏹 Hussar’s Bow |
+| 81 | Smok Wawelski ⚔ | Poland | 2 | 21 min | 1. Finish missions in Poland<br>2. Defeat Smok Wawelski, the Wawel Dragon |  |
+| | **Act 19 · The Beast of the Gévaudan** | | | | | |
+| 82 | The Silent Bells | France | 4 | 15 min | 1. Travel to France<br>2. Talk to Old Thibault the Bell-Ringer<br>3. Run over the roofs of Paris to ring the great bell<br>4. Stand before Notre-Dame |  |
+| 83 | The Tide of the Mount | France | 3 | 18 min | 1. Talk to Sister Yvonne of the Mount<br>2. Banish the Yakshas on Mont-Saint-Michel<br>3. Reach hero level 43 |  |
+| 84 | The Purple Plateau | France | 3 | 12 min | 1. Talk to Mireille the Lavender Grower<br>2. Photograph France for the lavender grower<br>3. Reach Gordes on its hill |  |
+| 85 | The Beast of the Gévaudan ⚔ | France | 2 | 21 min | 1. Finish missions in France<br>2. Defeat the Beast of the Gévaudan | 🏅 Keeper of France: 2200 ◆ + 🏹 Longbow of the Loire |
+| | **Act 20 · The Fifth Sun** | | | | | |
+| 86 | The Fading Sun | The Valley of Mexico | 4 | 15 min | 1. Travel to the Valley of Mexico<br>2. Talk to Mixtli the Sky-Watcher<br>3. Run over the roofs of Tenochtitlan before the sun clears the volcanoes<br>4. Stand before the Templo Mayor |  |
+| 87 | The City of the Gods | The Valley of Mexico | 3 | 18 min | 1. Talk to Nochtli the Stonecutter<br>2. Banish the Yakshas on the Pyramid of the Sun<br>3. Reach hero level 45 |  |
+| 88 | The Floating Gardens | The Valley of Mexico | 3 | 12 min | 1. Talk to Yaretzi of the Chinampas<br>2. Race the canoe across the lake through the rings<br>3. Reach Xochimilco on the lake shore |  |
+| 89 | Cipactli ⚔ | The Valley of Mexico | 2 | 21 min | 1. Finish missions in the Valley of Mexico<br>2. Defeat Cipactli, the Crocodile of the First Sea |  |
+| | **Act 21 · The Dragon’s Pearl** | | | | | |
+| 90 | The Rising River | Ayutthaya and Hạ Long Bay | 4 | 15 min | 1. Travel to Ayutthaya and Hạ Long Bay<br>2. Talk to Grandmother Noi the Flood-Watcher<br>3. Run over the roofs of Ayutthaya to ring the flood bells<br>4. Stand before the prang of Wat Chaiwatthanaram | 🏅 Keeper of the Dragon Bay: 2300 ◆ + 🏹 Bow of the Golden Turtle |
+| 91 | The Three Chedis | Ayutthaya and Hạ Long Bay | 3 | 18 min | 1. Talk to Somsak the Gilder<br>2. Banish the Yakshas at Wat Phra Si Sanphet<br>3. Reach hero level 47 |  |
+| 92 | The Bay of Descending Dragons | Ayutthaya and Hạ Long Bay | 3 | 12 min | 1. Talk to Old Hùng the Junk Captain<br>2. Race the boat among the stone islands through the rings<br>3. Reach Cửa Vạn on the bay |  |
+| 93 | Thuồng Luồng ⚔ | Ayutthaya and Hạ Long Bay | 2 | 21 min | 1. Finish missions in Ayutthaya and Hạ Long Bay<br>2. Defeat Thuồng Luồng, the Serpent of the Floods |  |
+| | **Act 22 · The Weighing of the Heart** | | | | | |
+| 94 | The Erased Names | The Nile | 4 | 15 min | 1. Travel to the Nile<br>2. Talk to Neferabu the Scribe<br>3. Run over the roofs of Thebes to light the lamps for the dead<br>4. Stand before the pylon of Karnak |  |
+| 95 | The Pyramids at Dawn | The Nile | 3 | 18 min | 1. Talk to Inenet the Mason<br>2. Banish the Yakshas at the Great Pyramid<br>3. Reach hero level 49 | 🏅 Keeper of the Two Lands: 2400 ◆ + 🏹 Bow of Ta-Seti |
+| 96 | The River of Life | The Nile | 3 | 12 min | 1. Talk to Old Bata the Boatman<br>2. Race the felucca along the river through the rings<br>3. Reach Edfu on the east bank |  |
+| 97 | Ammit ⚔ | The Nile | 2 | 21 min | 1. Finish missions on the Nile<br>2. Defeat Ammit, the Devourer of the Dead |  |
 <!-- levels:end -->

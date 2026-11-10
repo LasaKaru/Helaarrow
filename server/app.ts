@@ -11,7 +11,8 @@ import { MapStore } from './maps';
 import { TelemetrySink } from './telemetry';
 import { CommunityGoals } from './community';
 import { PhotoBoard } from './photos';
-import { MAX_MESSAGE_BYTES, type ServerMessage } from '../shared/protocol';
+import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, type ServerMessage } from '../shared/protocol';
+import { isRegion } from '../shared/regions';
 
 export interface ServerOptions {
   /** 0 picks a free port. */
@@ -68,6 +69,8 @@ export function startServer(opts: ServerOptions): Promise<RunningServer> {
   const maps = new MapStore(process.env.MAPS_FILE ?? path.join(dataDir, 'maps.json'));
   const telemetry = new TelemetrySink(process.env.TELEMETRY_DIR ?? path.join(dataDir, 'telemetry'));
   // Live-event community goals (L1).
+  /** The region this server stands in (REGION=eu-west…), for clients choosing between servers (W4). */
+  const serverRegion = isRegion(process.env.REGION) ? process.env.REGION : null;
   const community = new CommunityGoals(process.env.COMMUNITY_FILE ?? path.join(dataDir, 'community.json'));
   community.start();
   // Weekly featured photos (L3).
@@ -80,10 +83,19 @@ export function startServer(opts: ServerOptions): Promise<RunningServer> {
     if (url.pathname === '/admin/photos' && photos.handle(req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
       // Server browser and quick match (README §14.10).
+      // Public, read-only and cross-origin (W4): a game page can ask several regional servers which is closest.
+      const open = { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' };
       if (url.pathname === '/api/rooms' || url.pathname === '/api/match') {
         const mode = url.searchParams.get('mode') ?? undefined;
-        const body = url.pathname === '/api/rooms' ? { rooms: rooms.list(mode) } : { code: rooms.match(mode ?? 'campaign') };
-        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
+        const region = url.searchParams.get('region') ?? undefined;
+        const lang = url.searchParams.get('lang') ?? undefined;
+        const body = url.pathname === '/api/rooms' ? { rooms: rooms.list(mode) } : { code: rooms.match(mode ?? 'campaign', region, lang) };
+        res.writeHead(200, open).end(JSON.stringify(body));
+        return;
+      }
+      // Which region this server is in and how busy (W4); the client times the round trip.
+      if (url.pathname === '/api/ping') {
+        res.writeHead(200, open).end(JSON.stringify({ region: serverRegion, rooms: rooms.rooms.size, protocol: PROTOCOL_VERSION }));
         return;
       }
       if (maps.handle(req, res, url)) return;

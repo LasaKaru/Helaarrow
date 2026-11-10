@@ -18,6 +18,10 @@ export interface TargetInfo {
   vis?: number;
   crouch?: boolean;
   sprint?: boolean;
+  /** Drawing a bow (X2: archers who see it sidestep). */
+  aiming?: boolean;
+  /** Wearing a borrowed cloak (X3): this faction's people notice them only close up. */
+  disguise?: string;
 }
 
 /**

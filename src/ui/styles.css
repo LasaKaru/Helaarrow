@@ -766,7 +766,7 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 
 /* Server browser (README §14.10). */
 .room-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; margin: 4px 0; }
-.room-row { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; text-align: left; background: var(--paper); border: 2px solid var(--ink); padding: 4px 8px; cursor: pointer; font: inherit; }
+.room-row { display: grid; grid-template-columns: 56px 1fr auto auto; gap: 8px; text-align: left; background: var(--paper); border: 2px solid var(--ink); padding: 4px 8px; cursor: pointer; font: inherit; }
 .room-row:hover { background: #e6ecff; }
 
 /* Map editor & Workshop (README §17). */

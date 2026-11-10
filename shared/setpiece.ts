@@ -35,6 +35,16 @@ export const SET_PIECES: Record<ZoneId, SetPiece> = {
   [ZoneId.Bagan]: { weak: ['head', 'back', 'core'], arena: ['ring', 'flood'], finale: 'Bilu Ma’s crown rolls across the temple floor.' },
   [ZoneId.Lankapura]: { weak: ['head', 'core', 'back'], arena: ['dark', 'ring'], finale: 'Nine faces fade. Only the king’s own looks back, at peace.' },
   [ZoneId.Kandy]: { weak: ['back', 'head', 'core'], arena: ['dark', 'flood'], finale: 'The stolen lanterns spill out of the Lamp-Eater, and the glade is lit again.' },
+  [ZoneId.China]: { weak: ['head', 'back', 'core'], arena: ['ring', 'gale'], finale: 'The last string of firecrackers bursts, and Nian flees from the red into the old year.' },
+  [ZoneId.Rus]: { weak: ['core', 'head', 'back'], arena: ['ring', 'flood'], finale: 'The needle snaps, and Koschei the Deathless crumbles into a heap of rusted armour and dry leaves.' },
+  [ZoneId.Amazon]: { weak: ['head', 'back', 'core'], arena: ['flood', 'ring'], finale: 'Boiúna lets go of the stolen colours, and they run back up the river into the forest like a flood going home.' },
+  [ZoneId.Rhine]: { weak: ['head', 'core', 'back'], arena: ['flood', 'ring'], finale: 'The Lorelei’s song breaks off in the middle of a note, and every colour she sang out of the land comes rushing back up the river like spring.' },
+  [ZoneId.Anatolia]: { weak: ['head', 'back', 'core'], arena: ['ring', 'flood'], finale: 'Tepegöz’s great eye closes at last, and every colour he swallowed spills out of him across the plateau like spring flowers after rain.' },
+  [ZoneId.Poland]: { weak: ['core', 'head', 'back'], arena: ['ring', 'dark'], finale: 'Smok Wawelski gives one last smoky cough and sinks into the meadow, and the colours he swallowed pour out of the Dragon’s Den and run down to the Vistula.' },
+  [ZoneId.France]: { weak: ['head', 'back', 'core'], arena: ['dark', 'ring'], finale: 'The Beast of the Gévaudan gives one long howl that turns into the wind in the pines, and is gone — and the colours it carried off come running back down the hills like hounds called home.' },
+  [ZoneId.Mexico]: { weak: ['back', 'core', 'head'], arena: ['flood', 'dark'], finale: 'Cipactli rolls over in the court with a groan like the lake draining, and from its open jaws the swallowed sun climbs up into the sky again, gold and slow and enormous.' },
+  [ZoneId.Ayutthaya]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'Thuồng Luồng sinks in the cove with a sound like the tide going out of the whole bay at once, and the dragon’s pearl rolls out of its coils onto the sand, glowing again, as green as the water.' },
+  [ZoneId.Nile]: { weak: ['head', 'back', 'core'], arena: ['gale', 'dark'], finale: 'Ammit sinks onto the floor of the valley with a sound like a tomb door closing, and out of her open jaws the names come pouring, gold and blue, and fly back up the cliffs to the walls they were eaten from.' },
   [ZoneId.Yala]: { weak: ['head', 'core', 'back'], arena: ['flood', 'gale'], finale: 'The salt crust shatters, and the sea comes home to the shore.' },
 };
 

@@ -25,6 +25,16 @@ export const HERDS: Partial<Record<ZoneId, [WildKind, number, number, number][]>
   [ZoneId.Lankapura]: [['elephant', 170, 250, 2], ['horse', 260, -20, 3]],
   [ZoneId.Kandy]: [['elephant', -70, -140, 2], ['horse', 240, 60, 3]],
   [ZoneId.Yala]: [['elephant', -90, 90, 3], ['horse', -280, 40, 2]],
+  [ZoneId.China]: [['horse', 150, 60, 3], ['horse', -100, -260, 2]],
+  [ZoneId.Rus]: [['horse', 120, 160, 3], ['horse', -40, -260, 2]],
+  [ZoneId.Amazon]: [['horse', 160, -60, 2], ['horse', -60, -260, 2]],
+  [ZoneId.Rhine]: [['horse', 160, -80, 3], ['horse', -20, -280, 2]],
+  [ZoneId.Anatolia]: [['horse', 120, 20, 4], ['horse', -40, -260, 3]],
+  [ZoneId.Poland]: [['horse', 120, 20, 3], ['horse', -40, -260, 3]],
+  [ZoneId.France]: [['horse', 120, 20, 4], ['horse', -40, -260, 3]],
+  [ZoneId.Mexico]: [['horse', 120, 20, 3], ['horse', -40, -260, 3]],
+  [ZoneId.Ayutthaya]: [['elephant', 40, -40, 3], ['elephant', -60, 220, 2]],
+  [ZoneId.Nile]: [['horse', 60, 120, 3], ['horse', 40, -300, 2]],
 };
 
 /** Coats: [name, colour, weight]. The last of each is rare. */

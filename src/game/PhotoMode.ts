@@ -1,3 +1,4 @@
+import { LOOKS, LOOK_NAMES } from '../../shared/look';
 import * as THREE from 'three';
 import { h } from '../ui/dom';
 import { translateTree } from '../i18n';
@@ -21,6 +22,9 @@ export interface PhotoHost {
   featured?(): void;
   click(): void;
   exit(): void;
+  /** The Living World look (R5): read and set it for the shot. */
+  worldLook?(): string;
+  setWorldLook?(look: string): void;
 }
 
 /** Look tweaks the post pass reads while photo mode is open. */
@@ -52,6 +56,8 @@ export class PhotoMode {
   private readonly pos = new THREE.Vector3();
   private readonly anchor = new THREE.Vector3();
   private watermark = true;
+  /** The look before photo mode, restored on leaving (R5). */
+  private lookBefore: string | null = null;
 
   constructor(parent: HTMLElement, private readonly host: PhotoHost) {
     this.panel = h('div', { class: 'photo-panel hidden' });
@@ -84,12 +90,16 @@ export class PhotoMode {
     const weather = h('select', { class: 'field' }, h('option', { value: '', text: 'Live' }),
       ...WEATHER_KINDS.map((k) => h('option', { value: k, text: `${WEATHER[k].icon} ${WEATHER[k].name}` }))) as HTMLSelectElement;
     weather.value = this.look.weather ?? '';
+    // The Living World (R5): shoot in Ink, Painted or Realistic; your own look returns when you leave.
+    const worldLook = h('select', { class: 'field' }, ...LOOKS.map((l) => h('option', { value: l, text: LOOK_NAMES[l], selected: this.host.worldLook?.() === l }))) as HTMLSelectElement;
+    worldLook.addEventListener('change', () => this.host.setWorldLook?.(worldLook.value));
     weather.addEventListener('change', () => { this.look.weather = (weather.value || null) as WeatherKind | null; });
     p.append(
       h('h2', { text: 'Photo mode' }),
       h('p', { class: 'lead small', text: 'Click the view to fly: WASD + mouse, Q/E down/up, Shift faster, wheel zoom, Z/C roll. Esc returns to the menu.' }),
       h('h3', { text: 'Ink' }), inks,
       h('h3', { text: 'Look' }),
+      ...(this.host.setWorldLook ? [h('label', { class: 'row' }, h('span', { text: 'Look' }), worldLook)] : []),
       slider('Ink lines', () => this.look.outlines, (v) => { this.look.outlines = v; }, 0, 2, 0.05),
       slider('Paper grain', () => this.look.grain, (v) => { this.look.grain = v; }, 0, 3, 0.05),
       slider('Colour', () => this.look.saturation, (v) => { this.look.saturation = v; }, 0, 1.6, 0.05),
@@ -130,12 +140,15 @@ export class PhotoMode {
     this.look.outlines = this.look.grain = this.look.saturation = this.look.vignette = 1;
     this.look.night = 0;
     this.look.weather = null;
+    this.lookBefore = this.host.worldLook?.() ?? null;
     this.build();
     this.panel.classList.remove('hidden');
   }
 
   exit(): void {
     this.active = false;
+    if (this.lookBefore !== null && this.host.worldLook?.() !== this.lookBefore) this.host.setWorldLook?.(this.lookBefore);
+    this.lookBefore = null;
     this.panel.classList.add('hidden');
     const c = this.host.camera;
     c.up.set(0, 1, 0);

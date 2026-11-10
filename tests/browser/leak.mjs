@@ -138,6 +138,14 @@ try {
         }
         done.push('menus');
         draw();
+        // The Living World looks (R5): each switch reuses the same shaders, so programs stay flat.
+        for (const look of ['painted', 'realistic', 'ink']) {
+          g.settings.worldLook = look;
+          g.applySettings();
+          step(5);
+          draw();
+        }
+        done.push('looks');
         console.log('[leak] ' + ['menus'].join(', '));
         // Photo mode and crow flight.
         g.enterPhoto();

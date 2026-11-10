@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BASE_LANG, type Lang } from '../i18n';
 import { BARK_RANGE, VOICE_OF, barkVolume, pickLine, type BarkKey, type VoiceKind } from '../../shared/barks';
 import { barkSpeaker, voiceId } from '../../shared/voicescript';
 import { VoiceClips } from './VoiceClips';
@@ -26,6 +27,8 @@ export interface VoiceHost {
 export class Voice {
   enabled = true;
   volume = 0.8;
+  /** Cutscene recordings: the player's language (when it has them) or always English (W1). */
+  voiceLanguage: 'auto' | 'en' = 'auto';
   private readonly synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
   private voices: SpeechSynthesisVoice[] = [];
   private lastAt = -10;
@@ -103,6 +106,14 @@ export class Voice {
     return line;
   }
 
+  /** Which language's take of a line to play: the player's (when recorded, unless English voices are chosen), else English. */
+  private clipLang(lang: string, id: string): string {
+    if (this.voiceLanguage !== 'auto') return 'en';
+    // A regional variant without its own take plays its base language's (es-419 → es, W2), then English.
+    for (const code of clipLangs(lang)) if (this.clips.seconds(code, id) !== null) return code;
+    return 'en';
+  }
+
   /** True when a voice for this language is installed (cutscenes fall back to subtitles only). */
   hasVoice(lang: string): boolean {
     const l = lang.toLowerCase().split('-')[0];
@@ -119,7 +130,7 @@ export class Voice {
    */
   take(speaker: string, english: string, lang: string): number | null {
     const id = voiceId(speaker, english);
-    const code = this.clips.seconds(langCode(lang), id) !== null ? langCode(lang) : 'en';
+    const code = this.clipLang(lang, id);
     const take = this.clips.seconds(code, id);
     this.recorded = false;
     if (!this.enabled || take === null || !this.clips.play(code, id, Math.min(1, this.volume))) return null;
@@ -162,7 +173,7 @@ export class Voice {
     if (!this.enabled) return;
     for (const l of lines) {
       const id = voiceId(l.speaker, l.text);
-      this.clips.prefetch(this.clips.seconds(langCode(lang), id) !== null ? langCode(lang) : 'en', id);
+      this.clips.prefetch(this.clipLang(lang, id), id);
     }
   }
 
@@ -173,11 +184,18 @@ export class Voice {
 
   /** Load the recordings for the player's language (BCP 47 tag or interface id). */
   useLanguage(lang: string): void {
-    void this.clips.load(langCode(lang));
+    for (const code of clipLangs(lang)) void this.clips.load(code);
   }
 }
 
 /** Interface language id for a BCP 47 tag ('zh-CN' → 'zh-cn', 'pt-BR' → 'pt-br'). */
 function langCode(tag: string): string {
   return tag.toLowerCase();
+}
+
+/** Recordings to look in for a language: its own, then its base language's for a regional variant (W2). */
+export function clipLangs(tag: string): string[] {
+  const code = langCode(tag);
+  const base = BASE_LANG[code as Lang];
+  return base ? [code, base] : [code];
 }

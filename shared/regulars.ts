@@ -110,6 +110,16 @@ const NAMES: Record<CityStyle, string[]> = {
   dzong: ['Pema', 'Tashi', 'Dechen', 'Norbu', 'Yangchen', 'Dorji'],
   burmese: ['Thiri', 'Aung', 'Mya', 'Kyaw', 'Hla', 'Zaw'],
   hela: ['Sandamali', 'Ravindu', 'Menaka', 'Asela', 'Dulani', 'Kasun'],
+  tang: ['Mei', 'Jun', 'Lan', 'Wei', 'Xiu', 'Bo'],
+  terem: ['Olga', 'Ivan', 'Darya', 'Mikita', 'Vasilisa', 'Yaroslav'],
+  belle: ['Beatriz', 'Joaquim', 'Luzia', 'Raimundo', 'Iracema', 'Tiago'],
+  rhenish: ['Liesel', 'Anton', 'Margarete', 'Wilhelm', 'Käthe', 'Bernhard'],
+  ottoman: ['Ayşe', 'Mehmet', 'Fatma', 'Mustafa', 'Leyla', 'Emre'],
+  polish: ['Zofia', 'Jan', 'Agnieszka', 'Tomasz', 'Krystyna', 'Wojciech'],
+  parisian: ['Camille', 'Julien', 'Sophie', 'Antoine', 'Margaux', 'Lucien'],
+  aztec: ['Xochitl', 'Tenoch', 'Citlali', 'Cuauhtli', 'Itzel', 'Mixtli'],
+  siamese: ['Somchai', 'Malee', 'Anan', 'Ploy', 'Niran', 'Kanya'],
+  egyptian: ['Meryt', 'Ahmose', 'Nebet', 'Senu', 'Tiy', 'Paser'],
   ruhuna: ['Dilini', 'Chaminda', 'Nirosha', 'Ruwan', 'Sandya', 'Kapila'],
   kandyan: ['Nadeesha', 'Tharindu', 'Chamari', 'Lahiru', 'Iresha', 'Sampath'],
   sketch: ['Ink', 'Quill', 'Smudge', 'Margin', 'Folio', 'Blot'],
@@ -151,9 +161,27 @@ export interface Progress {
   day: number;
   kills: number;
   rescues: number;
+  /** Friendship (X7): cups of tea given, and the day of the last one. */
+  gifts: number;
+  giftDay: number;
 }
 
-export const NEW_PROGRESS: Progress = { heard: 0, day: -1, kills: 0, rescues: 0 };
+export const NEW_PROGRESS: Progress = { heard: 0, day: -1, kills: 0, rescues: 0, gifts: 0, giftDay: -1 };
+
+/**
+ * Friendship (X7): bring a regular a cup of tea — one a day — and the city
+ * thinks better of you each time; the fifth makes you a true friend, and
+ * they give you something they have been keeping.
+ */
+export const FRIEND = { item: 'tea', max: 5, reward: 150 } as const;
+
+/** Text friendship shows (translated with the content). */
+export const FRIEND_TEXT = ['Give a cup of tea', 'Thank you — I won’t forget this', 'A true friend'] as const;
+
+/** Whether a regular will take a gift today. */
+export function canGift(p: Progress, day: number, hasTea: boolean): boolean {
+  return hasTea && p.gifts < FRIEND.max && p.giftDay !== day;
+}
 
 /**
  * What talking to a regular gives right now: the next chapter, a reminder
@@ -184,7 +212,7 @@ export function parseProgress(raw: unknown): Record<string, Progress> {
     if (!v || typeof v !== 'object') continue;
     const o = v as Record<string, unknown>;
     const n = (x: unknown, lo: number, hi: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.floor(x))) : lo);
-    out[k] = { heard: n(o.heard, 0, 9), day: n(o.day, -1, 1e7), kills: n(o.kills, 0, 1e4), rescues: n(o.rescues, 0, 1e4) };
+    out[k] = { heard: n(o.heard, 0, 9), day: n(o.day, -1, 1e7), kills: n(o.kills, 0, 1e4), rescues: n(o.rescues, 0, 1e4), gifts: n(o.gifts, 0, FRIEND.max), giftDay: n(o.giftDay, -1, 1e7) };
   }
   return out;
 }

@@ -53,6 +53,16 @@ export const THEMES: Record<ZoneId, Theme> = {
   [ZoneId.Bagan]: { ...GREEN, ruin: 3, wayshrine: 4, field: 4, grove: 4 },
   [ZoneId.Lankapura]: { ...GREEN, grove: 7, field: 4, wayshrine: 3, ruin: 2 },
   [ZoneId.Kandy]: { ...GREEN, grove: 6, field: 5, farmstead: 4, wayshrine: 3 },
+  [ZoneId.China]: { ...GREEN, grove: 5, field: 6, farmstead: 4, wayshrine: 3, orchard: 3, ruin: 1 },
+  [ZoneId.Rus]: { ...GREEN, grove: 7, field: 4, farmstead: 4, wayshrine: 3, orchard: 1, ruin: 2 },
+  [ZoneId.Amazon]: { ...GREEN, grove: 8, field: 2, farmstead: 3, wayshrine: 2, orchard: 3, ruin: 2 },
+  [ZoneId.Rhine]: { ...GREEN, grove: 6, field: 4, farmstead: 4, wayshrine: 3, orchard: 3, ruin: 2 },
+  [ZoneId.Anatolia]: { ...GREEN, grove: 3, field: 5, farmstead: 4, wayshrine: 2, orchard: 4, ruin: 3 },
+  [ZoneId.Poland]: { ...GREEN, grove: 4, field: 6, farmstead: 4, wayshrine: 3, orchard: 3, logs: 3 },
+  [ZoneId.France]: { ...GREEN, grove: 3, field: 6, farmstead: 4, wayshrine: 3, orchard: 4, ruin: 2 },
+  [ZoneId.Mexico]: { ...GREEN, grove: 3, field: 6, farmstead: 4, wayshrine: 3, orchard: 2, ruin: 4 },
+  [ZoneId.Ayutthaya]: { ...GREEN, grove: 4, field: 8, farmstead: 4, wayshrine: 4, orchard: 3, ruin: 5 },
+  [ZoneId.Nile]: { ...GREEN, grove: 3, field: 7, farmstead: 4, wayshrine: 3, orchard: 2, ruin: 6 },
   [ZoneId.Yala]: { grove: 3, meadow: 2, field: 2, farmstead: 2, ruin: 3, outcrop: 6, camp: 2, stones: 3, wayshrine: 2, well: 2, logs: 1 },
 };
 

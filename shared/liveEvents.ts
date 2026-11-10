@@ -9,6 +9,10 @@
  * winter nights. Lunar dates are worked out from the moon itself (a mean
  * synodic month from a known new moon, good to within a day, and the event
  * windows are several days long), so the calendar never needs updating.
+ * Festivals of the wider world (W3) join them for players everywhere: the
+ * Spring and Mid-Autumn Festivals, Maslenitsa and Carnaval (set from the
+ * Orthodox and Western Easter), Kupala Night, Festa Junina, the Winter
+ * Markets, All Hallows & Día de Muertos, Hıdrellez and Bonfire Night.
  *
  * While an event runs:
  *  - its land celebrates (the matching in-game festival is offered whatever
@@ -63,8 +67,8 @@ export interface LiveEventDef {
   id: string;
   name: string;
   blurb: string;
-  /** The land that celebrates. */
-  zone: number;
+  /** The land that celebrates; none = every land of Hela (festivals of the wider world, W3). */
+  zone?: number;
   /** The in-game festival offered while it runs, if any. */
   festival?: FestivalKind;
   challenges: EventChallenge[];
@@ -90,6 +94,28 @@ const lunar = (kind: 'full' | 'new', from: [number, number], to: [number, number
   return [day - before * DAY, day + (after + 1) * DAY];
 };
 const C = (id: string, stat: ChallengeStat, goal: number, text: string, zone?: number): EventChallenge => ({ id, stat, goal, text, zone });
+
+/** Western (Gregorian) Easter Sunday of a year, as a UTC day (the anonymous Gregorian algorithm). */
+export function westernEaster(y: number): number {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return d(y, month, day);
+}
+
+/** Orthodox Easter Sunday (the Julian computus, given as a Gregorian UTC day; good for 1900–2099). */
+export function orthodoxEaster(y: number): number {
+  const a = y % 4, b = y % 7, c = y % 19, dd = (19 * c + 15) % 30, e = (2 * a + 4 * b - dd + 34) % 7;
+  const month = Math.floor((dd + e + 114) / 31), day = ((dd + e + 114) % 31) + 1;
+  return d(y, month, day) + 13 * DAY;
+}
+
+/** A window set from an Easter: from `from` to `to` days after it (negative = before), whole days. */
+const fromEaster = (easter: (y: number) => number, from: number, to: number) => (y: number): [number, number] => {
+  const e = easter(y);
+  return [e + from * DAY, e + (to + 1) * DAY];
+};
 
 export const LIVE_EVENTS: LiveEventDef[] = [
   {
@@ -193,6 +219,91 @@ export const LIVE_EVENTS: LiveEventDef[] = [
     community: { stat: 'banish', target: 400_000, text: 'Together: keep the lamps burning — banish 400,000 Yakshas' },
     reward: { shards: 500, seal: 'Seal of the Butter Lamp' },
     window: fixed(12, 20, 1, 3),
+  },
+  // Festivals of the wider world (W3), for players everywhere. Those with no land of their own yet are kept in every land;
+  // Phase 8's new lands give them a home (the Spring and Mid-Autumn festivals live in the Middle Kingdom, Maslenitsa and Kupala Night in the Birch Kingdom, the Festa Junina in the Green Sea, the Winter Markets in the Rhineland, Hıdrellez in Anatolia).
+  {
+    id: 'chunjie', name: 'Chūn Jié — the Spring Festival', zone: 15,
+    blurb: 'Red lanterns, firecrackers and dumplings. The Nian beast hates noise and the colour red, so all of Hela drives it off with both, until the Lantern Festival.',
+    challenges: [C('chun-react', 'reaction', 60, 'Set off 60 ink reactions — firecrackers for the new year'), C('chun-banish', 'banish', 150, 'Banish 150 Yakshas'), C('chun-mission', 'mission', 3, 'Complete 3 missions')],
+    community: { stat: 'banish', target: 400_000, text: 'Together: drive off the Nian — banish 400,000 Yakshas' },
+    reward: { shards: 450, seal: 'Seal of the Red Lantern' },
+    // From the eve of the new year to the Lantern Festival, fifteen days later.
+    window: lunar('new', [1, 21], [2, 20], 1, 15),
+  },
+  {
+    id: 'zhongqiu', name: 'Zhōngqiū — the Mid-Autumn Festival', zone: 15,
+    blurb: 'Mooncakes under the fullest moon. Hou Yi the archer shot nine suns from the sky; tonight every archer looks up at Chang’e.',
+    challenges: [C('zq-perfect', 'perfect', 60, 'Loose 60 perfect-draw arrows'), C('zq-head', 'headshot', 40, 'Land 40 headshots'), C('zq-craft', 'craft', 4, 'Craft or upgrade 4 times')],
+    community: { stat: 'perfect', target: 200_000, text: 'Together: loose 200,000 perfect arrows, as Hou Yi did' },
+    reward: { shards: 400, seal: 'Seal of the Moon Rabbit' },
+    window: lunar('full', [9, 8], [10, 8], 2, 2),
+  },
+  {
+    id: 'maslenitsa', name: 'Maslenitsa — Butter Week', zone: 16,
+    blurb: 'A week of blini, sledging and snow forts. On the last day the straw winter burns and spring is let in.',
+    challenges: [C('masl-brute', 'brute', 12, 'Banish 12 brutes — storm the snow fort'), C('masl-banish', 'banish', 150, 'Banish 150 Yakshas'), C('masl-parkour', 'parkour', 30, 'Climb, vault and wall-run 30 times')],
+    community: { stat: 'banish', target: 300_000, text: 'Together: burn the winter — banish 300,000 Yakshas' },
+    reward: { shards: 400, seal: 'Seal of the Straw Winter' },
+    // The week before Orthodox Lent: Monday to Forgiveness Sunday, seven weeks before Easter.
+    window: fromEaster(orthodoxEaster, -55, -49),
+  },
+  {
+    id: 'kupala', name: 'Kupala Night', zone: 16,
+    blurb: 'On the shortest night, wreaths float down the rivers, the young leap over bonfires, and somewhere in the forest the fern flowers.',
+    challenges: [C('kup-parkour', 'parkour', 40, 'Leap, climb and vault 40 times — over the bonfires'), C('kup-react', 'reaction', 40, 'Set off 40 ink reactions'), C('kup-mask', 'mask', 8, 'Shatter 8 Sanni masks')],
+    community: { stat: 'reaction', target: 120_000, text: 'Together: light 120,000 ink reactions on the shortest night' },
+    reward: { shards: 350, seal: 'Seal of the Fern Flower' },
+    window: fixed(6, 21, 6, 24),
+  },
+  {
+    id: 'carnaval', name: 'Carnaval',
+    blurb: 'Five days of samba, drums and feathers before Lent. The whole of Hela dances in the streets.',
+    challenges: [C('carn-parkour', 'parkour', 50, 'Climb, vault and wall-run 50 times — dance in the streets'), C('carn-react', 'reaction', 50, 'Set off 50 ink reactions'), C('carn-banish', 'banish', 200, 'Banish 200 Yakshas')],
+    community: { stat: 'reaction', target: 200_000, text: 'Together: 200,000 bursts of colour — set off ink reactions' },
+    reward: { shards: 500, seal: 'Seal of the Bateria' },
+    // Friday before to Ash Wednesday (Easter − 46).
+    window: fromEaster(westernEaster, -51, -46),
+  },
+  {
+    id: 'festajunina', zone: 17, name: 'Festa Junina',
+    blurb: 'Bonfires, quadrilha dances, paper flags and corn cakes for São João.',
+    challenges: [C('jun-craft', 'craft', 5, 'Craft or upgrade 5 times — corn cakes and paper flags'), C('jun-mission', 'mission', 3, 'Complete 3 missions'), C('jun-perfect', 'perfect', 40, 'Loose 40 perfect-draw arrows at the fair')],
+    community: { stat: 'mission', target: 40_000, text: 'Together: complete 40,000 missions' },
+    reward: { shards: 400, seal: 'Seal of São João' },
+    window: fixed(6, 22, 6, 29),
+  },
+  {
+    id: 'wintermarkets', zone: 18, name: 'The Winter Markets',
+    blurb: 'Christmas market season: mulled cider, carved toys and candle-lit stalls in every city square.',
+    challenges: [C('wm-craft', 'craft', 6, 'Craft or upgrade 6 times'), C('wm-banner', 'banner', 2, 'Reclaim 2 banner sites'), C('wm-banish', 'banish', 150, 'Banish 150 Yakshas')],
+    community: { stat: 'banish', target: 350_000, text: 'Together: keep the markets safe — banish 350,000 Yakshas' },
+    reward: { shards: 450, seal: 'Seal of the Candle Arch' },
+    window: fixed(11, 27, 12, 19),
+  },
+  {
+    id: 'hallows', name: 'All Hallows & Día de Muertos',
+    blurb: 'Carved lanterns, marigold paths and altars for the dead. The veil between the worlds is thin.',
+    challenges: [C('hal-mask', 'mask', 12, 'Shatter 12 Sanni masks'), C('hal-banish', 'banish', 150, 'Banish 150 Yakshas'), C('hal-head', 'headshot', 30, 'Land 30 headshots')],
+    community: { stat: 'banish', target: 300_000, text: 'Together: send 300,000 Yakshas back beyond the veil' },
+    reward: { shards: 400, seal: 'Seal of the Marigold' },
+    window: fixed(10, 29, 11, 2),
+  },
+  {
+    id: 'hidrellez', zone: 19, name: 'Hıdrellez',
+    blurb: 'Spring returns: wishes are tied to the rose tree, and everyone leaps over the fire for luck.',
+    challenges: [C('hid-parkour', 'parkour', 30, 'Leap, climb and vault 30 times — over the fire'), C('hid-mission', 'mission', 2, 'Complete 2 missions'), C('hid-react', 'reaction', 30, 'Set off 30 ink reactions')],
+    community: { stat: 'mission', target: 30_000, text: 'Together: complete 30,000 missions for a good year' },
+    reward: { shards: 300, seal: 'Seal of the Rose Tree' },
+    window: fixed(5, 4, 5, 6),
+  },
+  {
+    id: 'bonfire', name: 'Bonfire Night', zone: 3,
+    blurb: 'Remember, remember the fifth of November: bonfires and fireworks over the Northern Highlands.',
+    challenges: [C('bon-react', 'reaction', 40, 'Set off 40 ink reactions — fireworks'), C('bon-banish', 'banish', 120, 'Banish 120 Yakshas in the Northern Highlands', 3), C('bon-head', 'headshot', 25, 'Land 25 headshots')],
+    community: { stat: 'reaction', target: 100_000, text: 'Together: 100,000 fireworks over Hela' },
+    reward: { shards: 300, seal: 'Seal of the Fifth' },
+    window: fixed(11, 4, 11, 6),
   },
 ];
 

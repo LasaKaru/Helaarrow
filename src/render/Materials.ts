@@ -1,21 +1,127 @@
 import * as THREE from 'three';
+import { rampLevels, type LookParams } from '../../shared/look';
 
 let ramp: THREE.DataTexture | null = null;
 
-/** Three-band toon ramp (shadow / mid / lit) used by every toon material. */
+/**
+ * The shading ramp every toon material shares: three hard bands for the
+ * ink scroll, or (R1, the Living World) a soft or smooth gradient. One
+ * 64-texel texture refilled in place, so the look switches without
+ * touching a single material.
+ */
 export function toonRamp(): THREE.DataTexture {
   if (ramp) return ramp;
-  const data = new Uint8Array([110, 110, 110, 255, 196, 196, 196, 255, 255, 255, 255, 255]);
-  ramp = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  ramp.minFilter = THREE.NearestFilter;
-  ramp.magFilter = THREE.NearestFilter;
+  ramp = new THREE.DataTexture(new Uint8Array(64 * 4), 64, 1, THREE.RGBAFormat);
   ramp.generateMipmaps = false;
-  ramp.needsUpdate = true;
+  setRampStyle('bands');
   return ramp;
 }
 
+export function setRampStyle(style: LookParams['ramp']): void {
+  const r = toonRamp();
+  const levels = rampLevels(style);
+  const data = r.image.data as Uint8Array;
+  for (let i = 0; i < 64; i++) data.set([levels[i], levels[i], levels[i], 255], i * 4);
+  const filter = style === 'bands' ? THREE.NearestFilter : THREE.LinearFilter;
+  r.minFilter = filter;
+  r.magFilter = filter;
+  r.needsUpdate = true;
+}
+
+/**
+ * The Living World's shader inputs (R1), shared by every world material:
+ * surface detail, sun highlights, and the ground's real colours (terrain
+ * only). All zero in the ink look, where the extra code is skipped.
+ */
+export const lookUniforms = {
+  detail: { value: 0 },
+  spec: { value: 0 },
+  ground: { value: 0 },
+  grass: { value: new THREE.Color(0x5e7d3a) },
+  soil: { value: new THREE.Color(0x6e5a3e) },
+  rock: { value: new THREE.Color(0x7b7770) },
+  sand: { value: new THREE.Color(0xc8b48a) },
+  snow: { value: new THREE.Color(0xf1f3f6) },
+  snowline: { value: 9999 },
+  waterLevel: { value: -9999 },
+  // The optional HD texture pack (R2): scanned ground textures, used when present.
+  hdOn: { value: 0 },
+  hdGrass: { value: blankTexture() as THREE.Texture },
+  hdSoil: { value: blankTexture() as THREE.Texture },
+  hdRock: { value: blankTexture() as THREE.Texture },
+  hdSand: { value: blankTexture() as THREE.Texture },
+};
+
+function blankTexture(): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** The HD pack's slots and where their pictures live (public/hd/, written by scripts/hd-textures.mjs). */
+export const HD_SLOTS = ['grass', 'soil', 'rock', 'sand'] as const;
+
+let hdLoading: Promise<boolean> | null = null;
+
+/**
+ * Load the HD texture pack if this build has one (R2): public/hd/manifest.json
+ * listing a picture per slot. Without it (the default), the procedural
+ * ground stays. Resolves to whether the pack is in use.
+ */
+export function loadHdPack(base = import.meta.env?.BASE_URL ?? '/'): Promise<boolean> {
+  if (hdLoading) return hdLoading;
+  hdLoading = fetch(`${base}hd/manifest.json`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then(async (m: { slots?: Record<string, string> } | null) => {
+      if (!m?.slots) return false;
+      const loader = new THREE.TextureLoader();
+      const key = { grass: 'hdGrass', soil: 'hdSoil', rock: 'hdRock', sand: 'hdSand' } as const;
+      let any = false;
+      await Promise.all(HD_SLOTS.map(async (slot) => {
+        const file = m.slots![slot];
+        if (typeof file !== 'string' || !/^[\w.-]+\.(jpg|jpeg|png|webp)$/.test(file)) return;
+        try {
+          const tex = await loader.loadAsync(`${base}hd/${file}`);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 8;
+          lookUniforms[key[slot]].value = tex;
+          any = true;
+        } catch {
+          // A missing picture keeps that slot procedural.
+        }
+      }));
+      lookUniforms.hdOn.value = any ? 1 : 0;
+      return any;
+    })
+    .catch(() => false);
+  return hdLoading;
+}
+
+/** GLSL shared by the look: 3D value noise and a few octaves of it. */
+const LOOK_NOISE = `
+  float lH3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float lN3(vec3 x) {
+    vec3 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(lH3(i), lH3(i + vec3(1, 0, 0)), f.x), mix(lH3(i + vec3(0, 1, 0)), lH3(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(lH3(i + vec3(0, 0, 1)), lH3(i + vec3(1, 0, 1)), f.x), mix(lH3(i + vec3(0, 1, 1)), lH3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+  }
+  float lFbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * lN3(p); p = p * 2.03 + 1.7; a *= 0.5; } return s; }
+  float lFbm2(vec3 p) { return 0.6 * lN3(p) + 0.4 * lN3(p * 2.1 + 3.1); }
+`;
+
+/** What a character surface is (R3), for the Living World's character shading. */
+export type CharSurface = 'skin' | 'hair' | 'cloth' | 'metal' | 'plain';
+const CHAR_SURFACE: Record<CharSurface, number> = { plain: 0, skin: 1, hair: 2, cloth: 3, metal: 4 };
+
+/** How far characters are drawn for the Living World (R3): 0 in the ink look, 1 in Realistic. */
+export const charLook = { value: 0 };
+
 export interface ToonOptions {
   side?: THREE.Side;
+  /** For characters (R3): what the surface is made of. */
+  surface?: CharSurface;
   emissive?: THREE.ColorRepresentation;
   transparent?: boolean;
   opacity?: number;
@@ -35,11 +141,28 @@ export const weathering = {
   mossColor: { value: new THREE.Color(0x4f6b32) },
 };
 
-function weather(m: THREE.MeshToonMaterial): void {
+function weather(m: THREE.MeshToonMaterial, terrain = false): void {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uWMoss = weathering.moss;
     shader.uniforms.uWGrime = weathering.grime;
     shader.uniforms.uWMossColor = weathering.mossColor;
+    shader.uniforms.uLookDetail = lookUniforms.detail;
+    shader.uniforms.uLookSpec = lookUniforms.spec;
+    shader.uniforms.uLookGround = lookUniforms.ground;
+    shader.uniforms.uGGrass = lookUniforms.grass;
+    shader.uniforms.uGSoil = lookUniforms.soil;
+    shader.uniforms.uGRock = lookUniforms.rock;
+    shader.uniforms.uGSand = lookUniforms.sand;
+    shader.uniforms.uGSnow = lookUniforms.snow;
+    shader.uniforms.uGSnowline = lookUniforms.snowline;
+    shader.uniforms.uGWater = lookUniforms.waterLevel;
+    if (terrain) {
+      shader.uniforms.uHdOn = lookUniforms.hdOn;
+      shader.uniforms.uHdGrass = lookUniforms.hdGrass;
+      shader.uniforms.uHdSoil = lookUniforms.hdSoil;
+      shader.uniforms.uHdRock = lookUniforms.hdRock;
+      shader.uniforms.uHdSand = lookUniforms.hdSand;
+    }
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', 'varying vec3 vWPos;\nvarying vec3 vWNrm;\nvoid main() {')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -54,8 +177,13 @@ function weather(m: THREE.MeshToonMaterial): void {
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `uniform float uWMoss, uWGrime;
         uniform vec3 uWMossColor;
+        uniform float uLookDetail, uLookSpec, uLookGround, uGSnowline, uGWater;
+        uniform vec3 uGGrass, uGSoil, uGRock, uGSand, uGSnow;
         varying vec3 vWPos;
         varying vec3 vWNrm;
+        float lRough = 1.0;
+        ${terrain ? 'uniform float uHdOn;\n        uniform sampler2D uHdGrass, uHdSoil, uHdRock, uHdSand;' : ''}
+        ${LOOK_NOISE}
         float wH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float wN(vec2 p) {
           vec2 i = floor(p), f = fract(p);
@@ -74,9 +202,70 @@ function weather(m: THREE.MeshToonMaterial): void {
           float streak = wN(vec2((vWPos.x + vWPos.z) * 2.3, vWPos.y * 0.15));
           diffuseColor.rgb *= 1.0 - vert * smoothstep(0.5, 0.85, streak) * 0.2 * uWGrime;
           diffuseColor.rgb += step(0.9, wN(vWPos.xy * 6.0 + vWPos.z * 4.0)) * 0.06 * uWGrime;
-        }`);
+        }
+        ${terrain ? `
+        // The ground's real colours (R1): grass, soil where it is worn, rock on steep slopes, sand by the water, snow up high.
+        if (uLookGround > 0.001) {
+          vec3 gn = normalize(vWNrm);
+          float slope = 1.0 - gn.y;
+          float big = lFbm(vWPos * 0.035), fine = lFbm2(vWPos * 0.55);
+          float wSoil = smoothstep(0.48, 0.72, big + slope * 0.5);
+          float wRock = smoothstep(0.3, 0.5, slope + (big - 0.5) * 0.18);
+          float wSand = smoothstep(uGWater + 2.6, uGWater + 0.5, vWPos.y) * (1.0 - smoothstep(0.35, 0.6, slope));
+          vec3 g = mix(uGGrass * (0.82 + 0.36 * fine), uGSoil * (0.88 + 0.24 * fine), wSoil);
+          g = mix(g, uGRock * (0.78 + 0.44 * fine), wRock);
+          g = mix(g, uGSand * (0.92 + 0.16 * fine), wSand);
+          // The HD pack (R2): the same blend from scanned pictures, tinted towards this land's colours.
+          if (uHdOn > 0.5) {
+            vec2 tuv = vWPos.xz * 0.25;
+            vec3 an = abs(gn) / max(dot(abs(gn), vec3(1.0)), 0.001);
+            vec3 rockT = texture2D(uHdRock, vWPos.zy * 0.2).rgb * an.x + texture2D(uHdRock, vWPos.xz * 0.2).rgb * an.y + texture2D(uHdRock, vWPos.xy * 0.2).rgb * an.z;
+            vec3 h = mix(texture2D(uHdGrass, tuv).rgb, texture2D(uHdSoil, tuv * 0.8).rgb, wSoil);
+            h = mix(h, rockT, wRock);
+            h = mix(h, texture2D(uHdSand, tuv).rgb, wSand);
+            g = mix(g, h * mix(vec3(1.0), g / max(vec3(0.05), vec3(dot(g, vec3(0.333)))) * 0.5 + 0.5, 0.35), 0.85);
+          }
+          g = mix(g, uGSnow * (0.95 + 0.05 * fine), smoothstep(uGSnowline, uGSnowline + 14.0, vWPos.y + big * 12.0) * (1.0 - smoothstep(0.55, 0.8, slope)));
+          lRough = mix(lRough, 0.35, smoothstep(uGSnowline, uGSnowline + 14.0, vWPos.y));
+          diffuseColor.rgb = mix(diffuseColor.rgb, g, uLookGround);
+        }` : ''}
+        // Surface detail (R1): stone, plaster and bark are never one flat colour up close.
+        if (uLookDetail > 0.001) {
+          float dn = lFbm(vWPos * 0.9);
+          lRough = 0.55 + 0.45 * lN3(vWPos * 3.1);
+          diffuseColor.rgb *= mix(1.0, 0.8 + 0.4 * dn, uLookDetail);
+          diffuseColor.rgb += (lN3(vWPos * 9.0) - 0.5) * 0.05 * uLookDetail;
+        }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        // Bump from the same noise, in world space, turned into the view-space normal the lighting uses.
+        if (uLookDetail > 0.001) {
+          vec3 bn = normalize(vWNrm);
+          float e = 0.06;
+          vec3 bp = vWPos * 1.6;
+          vec3 grad = vec3(lFbm2(bp + vec3(e, 0, 0)) - lFbm2(bp - vec3(e, 0, 0)), lFbm2(bp + vec3(0, e, 0)) - lFbm2(bp - vec3(0, e, 0)), lFbm2(bp + vec3(0, 0, e)) - lFbm2(bp - vec3(0, 0, e))) / (2.0 * e);
+          grad -= bn * dot(grad, bn);
+          normal = normalize(normal - (viewMatrix * vec4(grad * 0.12 * uLookDetail, 0.0)).xyz);
+        }`)
+      .replace('#include <opaque_fragment>', `
+        // Sun highlights (R1): a soft specular from the first sun, rougher on rough stone.
+        #if NUM_DIR_LIGHTS > 0
+        if (uLookSpec > 0.001) {
+          vec3 sL = directionalLights[0].direction;
+          vec3 sH = normalize(sL + normalize(vViewPosition));
+          float sp = pow(max(dot(normal, sH), 0.0), mix(64.0, 14.0, lRough)) * mix(1.0, 0.35, lRough);
+          outgoingLight += directionalLights[0].color * sp * uLookSpec * 0.22;
+        }
+        #endif
+        #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'toon-weather';
+  m.customProgramCacheKey = () => (terrain ? 'toon-terrain' : 'toon-weather');
+}
+
+/** The terrain's material (R1): a toon material that also takes the ground's real colours in the Painted and Realistic looks. */
+export function terrainToon(color: THREE.ColorRepresentation): THREE.MeshToonMaterial {
+  const m = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp() });
+  weather(m, true);
+  return m;
 }
 
 const cache = new Map<string, THREE.MeshToonMaterial>();
@@ -143,16 +332,50 @@ export const rimLight = { value: 0.65 };
  */
 export function characterToon(color: THREE.ColorRepresentation, opts: ToonOptions = {}): THREE.MeshToonMaterial {
   const m = toonUnique(color, { ...opts, clean: true });
+  const surface = CHAR_SURFACE[opts.surface ?? 'plain'];
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uRim = rimLight;
+    shader.uniforms.uCharLook = charLook;
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uRim;\nvoid main() {')
+      .replace('void main() {', `uniform float uRim;\nuniform float uCharLook;\n#define CHAR_SURFACE ${surface}\nvoid main() {`)
       .replace('#include <opaque_fragment>', `
-        float rimK = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-        float rim = smoothstep(0.58, 0.72, rimK) * uRim;
+        vec3 cV = normalize(vViewPosition);
+        float cNV = clamp(dot(normal, cV), 0.0, 1.0);
+        // The inker's white rim (K4), fading as the world turns real.
+        float rim = smoothstep(0.58, 0.72, 1.0 - cNV) * uRim * (1.0 - uCharLook);
         outgoingLight = mix(outgoingLight, min(diffuseColor.rgb * 1.5 + 0.22, vec3(1.0)), rim);
+        // Living World characters (R3): each surface answers the sun its own way.
+        #if NUM_DIR_LIGHTS > 0 && CHAR_SURFACE > 0
+        if (uCharLook > 0.001) {
+          vec3 cL = directionalLights[0].direction;
+          vec3 cSun = directionalLights[0].color;
+          vec3 cH = normalize(cL + cV);
+          float cNL = dot(normal, cL);
+          float cNH = max(dot(normal, cH), 0.0);
+          vec3 add = vec3(0.0);
+          #if CHAR_SURFACE == 1
+            // Skin: light scatters under it, so the shadow edge glows warm; a soft sheen.
+            float wrap = clamp((cNL + 0.45) / 1.45, 0.0, 1.0) - max(cNL, 0.0);
+            add += diffuseColor.rgb * vec3(1.0, 0.42, 0.32) * max(wrap, 0.0) * 0.55;
+            add += cSun * pow(cNH, 28.0) * 0.07;
+          #elif CHAR_SURFACE == 2
+            // Hair: a bright band and a tinted second one, the way strands catch the sun.
+            add += cSun * pow(cNH, 70.0) * 0.32;
+            add += cSun * diffuseColor.rgb * pow(cNH, 14.0) * 0.18;
+          #elif CHAR_SURFACE == 3
+            // Cloth: a soft sheen at grazing angles (fibres), and the weave catching the light.
+            float weave = 0.5 + 0.5 * sin(gl_FragCoord.x * 1.7) * sin(gl_FragCoord.y * 1.7);
+            add += diffuseColor.rgb * pow(1.0 - cNV, 3.0) * 0.35 * max(cNL, 0.0);
+            outgoingLight *= 1.0 - 0.05 * weave * uCharLook;
+          #elif CHAR_SURFACE == 4
+            // Metal: a sharp highlight tinted by the metal, and some sky in it.
+            add += cSun * diffuseColor.rgb * pow(cNH, 90.0) * 1.4 + diffuseColor.rgb * pow(1.0 - cNV, 2.0) * 0.25;
+          #endif
+          outgoingLight += add * uCharLook;
+        }
+        #endif
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'char-rim';
+  m.customProgramCacheKey = () => `char-rim-${surface}`;
   return m;
 }

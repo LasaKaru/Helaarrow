@@ -6,7 +6,7 @@ import { OUTFIT_IDS, PETS, PET_IDS, PET_OUTFITS, outfitUnlocked, petUnlocked } f
 import { h } from './dom';
 import { STUDIO, studioLogo, studioMark, studioPresents } from './brand';
 import { LANGUAGES, t, translateTree, type Lang } from '../i18n';
-import { COLOR_BLIND_MODES, GYRO_SETTINGS, SEASON_SETTINGS, TOUCH_SETTINGS, type GyroSetting, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
+import { COLOR_BLIND_MODES, GYRO_SETTINGS, QUALITY_NAMES, SEASON_SETTINGS, TOUCH_SETTINGS, type GyroSetting, type Settings, type Quality, type ColorBlind, type SeasonSetting, type TouchSetting, type RendererSetting } from '../game/Settings';
 import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
 import { DEMO } from '../platform/edition';
 import { updateLine, type UpdateStatus } from '../platform/Updates';
@@ -16,7 +16,10 @@ import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
-import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR } from '../../shared/protocol';
+import { REGIONS, detectRegion, regionName } from '../../shared/regions';
+import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
+import { RULESETS, RULE_HINTS, RULE_NAMES, isRuleset } from '../../shared/ruleset';
+import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
 import { MODE_NAMES, type GameMode } from '../game/Siege';
@@ -79,6 +82,8 @@ export interface MenuActions {
   challenges(): void;
   /** Live events on real-world dates (L1). */
   events?(): void;
+  /** Couch co-op (W4): add or remove a second player on another controller; null while it can't be used. */
+  player2?: { state(): 'none' | 'waiting' | 'joined'; add(): void; remove(): void } | null;
   codex(): void;
   editor(): void;
   /** Stream mode: start reading a Twitch channel's chat (null stops). */
@@ -284,6 +289,16 @@ export class Menu {
     );
     this.root.append(panel);
     translateTree(panel);
+  }
+
+  /** Pause menu: add or remove Player 2 (couch co-op, Steam Remote Play Together). */
+  private player2Button(): HTMLElement | null {
+    const p2 = this.actions.player2;
+    if (!p2) return null;
+    const st = p2.state();
+    if (st === 'joined') return this.button('Remove Player 2', () => { p2.remove(); this.show('pause'); }, 'ghost');
+    if (st === 'waiting') return this.button('Player 2: press A on your controller… (cancel)', () => { p2.remove(); this.show('pause'); }, 'ghost');
+    return this.button('Add Player 2 (second controller)', () => { p2.add(); this.show('pause'); });
   }
 
   private button(label: string, fn: () => void, cls = ''): HTMLButtonElement {
@@ -534,7 +549,10 @@ export class Menu {
         else if (!rooms.length) list.append(h('p', { class: 'small', text: 'No public rooms right now — host one!' }));
         for (const r of rooms ?? []) {
           list.append(h('button', { class: 'room-row', onclick: () => { saveName(); this.actions.click(); this.actions.join(r.code); } },
-            h('b', { text: r.code }), h('span', { text: `${r.host} · ${MODE_NAMES[r.mode as GameMode] ?? 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }), h('span', { text: `${r.players}/${r.max}` })));
+            h('b', { text: r.code }), h('span', { text: `${r.host} · ${MODE_NAMES[r.mode as GameMode] ?? 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }),
+            // Where the host plays from and their language (W4).
+            h('span', { class: 'small', text: [r.region ? t(regionName(r.region)) : '', r.lang ? LANGUAGES.find((l) => l.id === r.lang)?.name ?? '' : ''].filter(Boolean).join(' · ') }),
+            h('span', { text: `${r.players}/${r.max}` })));
         }
       });
     };
@@ -591,14 +609,21 @@ export class Menu {
       inputs.set(key, inp);
       return h('label', { class: 'swatch' }, inp, h('span', { text: label }));
     });
-    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear', options: readonly T[], names: Record<string, string>): HTMLElement => {
-      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: look[key] === o }))) as HTMLSelectElement;
+    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear' | 'face', options: readonly T[], names: Record<string, string>): HTMLElement => {
+      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: (look[key] ?? 'none') === o }))) as HTMLSelectElement;
       sel.addEventListener('change', () => {
         (look as unknown as Record<string, string>)[key] = sel.value;
         changed();
       });
       return h('label', { class: 'row' }, h('span', { text: label }), sel);
     };
+    // The face detail's colour (X6).
+    const faceInp = h('input', { type: 'color', value: look.faceColor ?? '#c8281e' }) as HTMLInputElement;
+    faceInp.addEventListener('input', () => {
+      look.faceColor = faceInp.value;
+      changed();
+    });
+    const faceColour = h('label', { class: 'row' }, h('span', { text: 'Face colour' }), faceInp);
     const slider = (label: string, key: 'height' | 'build', min: number, max: number): HTMLElement => {
       const inp = h('input', { type: 'range', min, max, step: 0.01, value: String(look[key]) }) as HTMLInputElement;
       inp.addEventListener('input', () => {
@@ -689,6 +714,8 @@ export class Menu {
       select('Outfit', 'outfit', OUTFITS, { skirt: 'Pleated skirt', pants: 'Trousers & tabard', robe: 'Pilgrim robe' }),
       select('Cape', 'capeStyle', CAPE_STYLES, { long: 'Long cape', short: 'Short cape', scarf: 'Trailing scarf', none: 'None' }),
       select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat' }),
+      select('Face', 'face', FACE_MARKS, { none: 'None', scar: 'Scar', paint: 'War paint', tattoo: 'Tattoo', freckles: 'Freckles' }),
+      faceColour,
       slider('Height', 'height', 0.9, 1.1),
       slider('Build', 'build', 0.85, 1.2),
       h('h3', { text: 'Companion' }),
@@ -731,8 +758,8 @@ export class Menu {
       });
       return h('label', { class: 'row check' }, inp, h('span', { text: label }));
     };
-    const quality = h('select', { class: 'field' }, ...(['low', 'medium', 'high', 'ultra'] as Quality[]).map((q) =>
-      h('option', { value: q, text: q[0].toUpperCase() + q.slice(1), selected: s.quality === q }))) as HTMLSelectElement;
+    const quality = h('select', { class: 'field' }, ...(['verylow', 'low', 'medium', 'high', 'ultra'] as Quality[]).map((q) =>
+      h('option', { value: q, text: QUALITY_NAMES[q], selected: s.quality === q }))) as HTMLSelectElement;
     quality.addEventListener('change', () => {
       s.quality = quality.value as Quality;
       changed();
@@ -816,6 +843,36 @@ export class Menu {
       s.touchControls = touchSel.value as TouchSetting;
       changed();
     });
+    // The Living World (R1): how the world is drawn, switched live.
+    const lookSel = h('select', { class: 'field' }, ...LOOKS.map((l) => h('option', { value: l, text: LOOK_NAMES[l], selected: s.worldLook === l }))) as HTMLSelectElement;
+    lookSel.addEventListener('change', () => {
+      s.worldLook = isLook(lookSel.value) ? lookSel.value : 'ink';
+      changed();
+    });
+    // Rules (R4): Story, Classic or Immersive, with what each one means under it.
+    const rulesHint = h('p', { class: 'small', text: t(RULE_HINTS[s.rules]) });
+    const rulesSel = h('select', { class: 'field' }, ...RULESETS.map((r) => h('option', { value: r, text: t(RULE_NAMES[r]), selected: s.rules === r }))) as HTMLSelectElement;
+    rulesSel.addEventListener('change', () => {
+      s.rules = isRuleset(rulesSel.value) ? rulesSel.value : 'classic';
+      rulesHint.textContent = t(RULE_HINTS[s.rules]);
+      changed();
+    });
+    // Matchmaking region (W4): automatic (from the time zone) or chosen.
+    const regionSel = h('select', { class: 'field' },
+      h('option', { value: 'auto', text: t(`Automatic (${t(regionName(detectRegion()))})`), selected: s.onlineRegion === 'auto' }),
+      ...REGIONS.map((r) => h('option', { value: r.id, text: t(r.name), selected: s.onlineRegion === r.id }))) as HTMLSelectElement;
+    regionSel.addEventListener('change', () => {
+      s.onlineRegion = regionSel.value;
+      changed();
+    });
+    // Cutscene voices (W1): the interface language when it is voiced, or always English.
+    const voiceLangSel = h('select', { class: 'field' },
+      h('option', { value: 'auto', text: 'Your language (English where not voiced)', selected: s.voiceLanguage === 'auto' }),
+      h('option', { value: 'en', text: 'English', selected: s.voiceLanguage === 'en' })) as HTMLSelectElement;
+    voiceLangSel.addEventListener('change', () => {
+      s.voiceLanguage = voiceLangSel.value === 'en' ? 'en' : 'auto';
+      changed();
+    });
     const lang = h('select', { class: 'field', 'data-no-i18n': '' }, ...LANGUAGES.map((l) =>
       h('option', { value: l.id, text: l.name, selected: s.language === l.id }))) as HTMLSelectElement;
     lang.addEventListener('change', () => {
@@ -857,12 +914,18 @@ export class Menu {
           slider('Effects', 'sfxVolume', 0, 1, 0.05),
           slider('Voices', 'voiceVolume', 0, 1, 0.05),
           toggle('Spoken voice lines', 'voices'),
+          h('label', { class: 'row' }, h('span', { text: 'Voice language' }), voiceLangSel),
+          h('h3', { text: 'Online' }),
+          h('label', { class: 'row' }, h('span', { text: 'Online region' }), regionSel),
+          h('p', { class: 'small', text: 'Quick match puts you with players near you who share your language.' }),
           toggle('Adaptive soundtrack', 'adaptiveMusic')),
         h('div', {},
           this.updatesBlock(),
           this.troubleshooting(),
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
+          h('label', { class: 'row' }, h('span', { text: 'Look' }), lookSel),
+          h('p', { class: 'small', text: 'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.' }),
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
           gpuRow,
           h('div', { class: 'stack row-end' }, gpuBtn),
@@ -905,6 +968,8 @@ export class Menu {
           toggle('Reduced motion (no shake, bob, speed lines, flashes)', 'reducedMotion'),
           toggle('Readable fonts', 'readableFont'),
           h('h3', { text: 'Assists' }),
+          h('label', { class: 'row' }, h('span', { text: 'Rules' }), rulesSel),
+          rulesHint,
           h('p', { class: 'small', text: 'Tune each part of the challenge on its own. None of these touch PvP.' }),
           slider('Aim assist strength', 'aimAssistStrength', 0, 1, 0.05),
           slider('Stealth leniency (slower to be noticed)', 'stealthLeniency', 0.5, 2.5, 0.1),
@@ -1067,6 +1132,7 @@ export class Menu {
         this.tutorialActive ? this.button('Skip tutorial', () => this.actions.skipTutorial(), 'ghost') : null,
         this.button('Map', () => this.actions.map()),
         this.button('Photo mode', () => this.actions.photo()),
+        this.player2Button(),
         this.actions.trouble?.unstuck ? this.button('Get unstuck', () => { this.actions.trouble?.unstuck?.(); this.actions.resume(); }) : null,
         this.button('Wardrobe', () => { this.returnTo = 'pause'; this.show('wardrobe'); }),
         this.button('Settings', () => { this.returnTo = 'pause'; this.show('settings'); }),

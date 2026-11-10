@@ -31,6 +31,8 @@
       "steam.cjs",
       "steamnet.cjs",
       "screenshots.cjs",
+      "timeline.cjs",
+      "keyboard.cjs",
       "app-server.cjs",
       "web/**/*",
       "build/icon.ico",
@@ -44,7 +46,8 @@
     ],
     "asarUnpack": [
       "node_modules/steamworks.js/**",
-      "node_modules/koffi/**"
+      "node_modules/koffi/**",
+      "web/voice/**"
     ],
     "directories": {
       "output": "dist"

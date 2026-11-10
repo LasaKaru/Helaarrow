@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight, VILLAGES } from '../../shared/terrain';
+import { FORT_SITE, fortSpot } from '../../shared/factions';
+import { KEEP } from '../../shared/stronghold';
 import { buildCity, type CityInfo } from './City';
 import { Foliage } from './Foliage';
 import { Colossi } from './Colossi';
 import { InkPaint, type Vine } from './InkPaint';
 import type { ZoneDef } from '../../shared/zones';
 import type { Palette } from '../render/Palette';
-import { toonUnique, isSharedToon } from '../render/Materials';
+import { toonUnique, terrainToon, isSharedToon } from '../render/Materials';
 import { addSnowCaps } from '../render/Snow';
 import { GeoBatch } from './GeoBatch';
 import { ColliderGrid } from './Colliders';
@@ -29,6 +31,16 @@ import { buildBagan } from './zones/bagan';
 import { buildLankapura } from './zones/lankapura';
 import { buildKandy } from './zones/kandy';
 import { buildYala } from './zones/yala';
+import { buildChina } from './zones/china';
+import { buildRus } from './zones/rus';
+import { buildAmazon } from './zones/amazon';
+import { buildRhine } from './zones/rhine';
+import { buildAnatolia } from './zones/anatolia';
+import { buildPoland } from './zones/poland';
+import { buildFrance } from './zones/france';
+import { buildMexico } from './zones/mexico';
+import { buildAyutthaya } from './zones/ayutthaya';
+import { buildNile } from './zones/nile';
 import { buildMargin } from './zones/margin';
 import { buildYamatoExtras } from './zones/yamato2';
 import { buildJoseonExtras } from './zones/joseon2';
@@ -57,6 +69,8 @@ export class World {
   villages: VillageInfo[] = [];
   /** The countryside between the landmarks (H7). */
   countryside: Countryside | null = null;
+  /** Where the land's fort stands (X4), or null. */
+  fortAt: { x: number; z: number; yaw: number } | null = null;
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
@@ -70,7 +84,8 @@ export class World {
    */
   constructor(private readonly palette: Palette, readonly zone: ZoneDef, mats: ZoneMaterials, deferred = false) {
     this.mats = mats;
-    this.terrainMat = palette.bind(toonUnique(0xefede6), 'paper');
+    // The terrain also takes the ground's real colours in the Living World looks (R1).
+    this.terrainMat = palette.bind(terrainToon(0xefede6), 'paper');
     const dynamic = new THREE.Group();
     dynamic.name = 'dynamic';
     this.kit = createKit(palette, this.colliders, dynamic, mats);
@@ -86,6 +101,8 @@ export class World {
     this.group.add(this.kit.group);
     this.kit.avoid.push(...zone.sites.map(([x, z]): [number, number, number] => [x, z, 22]));
     this.kit.avoid.push([zone.boss[0], zone.boss[1], 26], [zone.spawn[0], zone.spawn[1], 15]);
+    // Your own fort (X10): the ruined keep's ground stays clear of props, trees, forts and camps.
+    if (zone.id === KEEP.zone) this.kit.avoid.push([KEEP.x, KEEP.z, KEEP.radius + 8]);
     if (zone.id === ZoneId.Lanka) buildLanka(this.kit);
     else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
     else if (zone.id === ZoneId.Highlands) buildHighlands(this.kit);
@@ -99,6 +116,16 @@ export class World {
     else if (zone.id === ZoneId.Lankapura) buildLankapura(this.kit);
     else if (zone.id === ZoneId.Kandy) buildKandy(this.kit);
     else if (zone.id === ZoneId.Yala) buildYala(this.kit);
+    else if (zone.id === ZoneId.China) buildChina(this.kit);
+    else if (zone.id === ZoneId.Rus) buildRus(this.kit);
+    else if (zone.id === ZoneId.Amazon) buildAmazon(this.kit);
+    else if (zone.id === ZoneId.Rhine) buildRhine(this.kit);
+    else if (zone.id === ZoneId.Anatolia) buildAnatolia(this.kit);
+    else if (zone.id === ZoneId.Poland) buildPoland(this.kit);
+    else if (zone.id === ZoneId.France) buildFrance(this.kit);
+    else if (zone.id === ZoneId.Mexico) buildMexico(this.kit);
+    else if (zone.id === ZoneId.Ayutthaya) buildAyutthaya(this.kit);
+    else if (zone.id === ZoneId.Nile) buildNile(this.kit);
     else if (zone.id === ZoneId.Margin) buildMargin(this.kit);
     else buildMeadows(this.kit);
     // Archery ranges (F12).
@@ -110,6 +137,10 @@ export class World {
     this.villages = VILLAGES[zone.id].map((v) => buildVillage(this.kit, v));
     // Cooking fires and the potter's wheel (F19), placed once the houses stand.
     this.cookSpots = buildCrafts(this.kit, zone.id);
+    // The land's fort (X4): sited now, so groves, farmsteads and trees keep out of its walls.
+    const keep = (x: number, z: number): boolean => zone.id === KEEP.zone && Math.hypot(x - KEEP.x, z - KEEP.z) < KEEP.radius + FORT_SITE.radius + 30;
+    this.fortAt = fortSpot(zone.id, (x, z) => keep(x, z) || this.waterAt(x, z) !== null || this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z)));
+    if (this.fortAt) this.kit.avoid.push([this.fortAt.x, this.fortAt.z, FORT_SITE.radius + 5]);
     // The open land between them (H7): groves, fields, farmsteads, ruins, camps, shrines…
     this.countryside = buildCountryside(this.kit, zone.id, (x, z) => this.waterAt(x, z) === null);
     this.group.add(this.countryside.group);

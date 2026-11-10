@@ -14,8 +14,10 @@ describe('regional reputation (F40)', () => {
     expect(repFraction(100)).toBe(1);
   });
 
-  it('stores eleven clean values', () => {
-    expect(parseRep([5, 999, -3, 'x'])).toEqual([5, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(parseRep(null)).toHaveLength(11);
+  it('stores a clean value for every land (the later lands too, X7)', () => {
+    expect(parseRep([5, 999, -3, 'x'])).toEqual([5, 100, 0, 0, ...new Array(21).fill(0)]);
+    const all = parseRep(Array.from({ length: 25 }, (_, i) => i));
+    expect(all[24]).toBe(24);
+    expect(parseRep(null)).toHaveLength(25);
   });
 });

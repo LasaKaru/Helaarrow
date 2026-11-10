@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX } from '../../shared/terrain';
+import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ayutthayaShore, NILE, nileRiverX, CITIES } from '../../shared/terrain';
 
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
@@ -259,6 +259,80 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
     { species: 'palm', count: 160, canopy: 0x3a6a2a, trunk: 0x7a6248, where: (x, z) => lankapuraDry(x, z) && x > -170, scale: [0.9, 1.4] },
     { species: 'bush', count: 340, canopy: 0x4a6a2a, where: lankapuraDry, scale: [0.5, 1.2] },
   ],
+  [ZoneId.China]: [
+    // Bamboo along the Li River, pines clinging to the Yellow Mountain, broadleaf woods and peach blossom in the farmland.
+    { species: 'bamboo', count: 260, canopy: 0x4a8a3a, trunk: 0x6a8a4a, where: (x, z) => chinaDry(x, z) && Math.abs(x - chinaRiverX(z)) < 70, scale: [0.8, 1.3], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'pine', count: 150, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: (x, z) => chinaDry(x, z) && Math.hypot(x - CHINA.huangshan[0], z - CHINA.huangshan[1]) < 150, scale: [0.8, 1.4] },
+    { species: 'broadleaf', count: 160, canopy: 0x3a6a2a, trunk: 0x5a4a3a, where: chinaDry, scale: [0.8, 1.4] },
+    { species: 'sakura', count: 50, canopy: 0xf2a0b4, trunk: 0x5a3a2a, where: (x, z) => chinaDry(x, z) && Math.abs(x - chinaRiverX(z)) > 70, scale: [0.8, 1.2] },
+    { species: 'bush', count: 320, canopy: 0x4a6a2a, where: chinaDry, scale: [0.5, 1.1] },
+  ],
+  [ZoneId.Rus]: [
+    // Dark pine forest, birch groves along the lake and the roads, a few lime trees round the villages.
+    { species: 'pine', count: 520, canopy: 0x24442a, trunk: 0x4a3a2a, where: rusDry, scale: [0.9, 1.6], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 220, canopy: 0x5a7a2a, trunk: 0xe8e4dc, where: (x, z) => rusDry(x, z) && Math.hypot(x - RUS.lake[0], z - RUS.lake[1]) < RUS.lakeR + 140, scale: [0.7, 1.1] },
+    { species: 'broadleaf', count: 80, canopy: 0x3a6a2a, trunk: 0x5a4a3a, where: rusDry, scale: [0.9, 1.3] },
+    { species: 'bush', count: 360, canopy: 0x3a5a2a, where: rusDry, scale: [0.5, 1.1] },
+  ],
+  [ZoneId.Amazon]: [
+    // Dense rainforest: broadleaf giants, palms along the river, bushes everywhere.
+    { species: 'broadleaf', count: 560, canopy: 0x2a6a2a, trunk: 0x5a4a3a, where: amazonDry, scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'palm', count: 260, canopy: 0x3a7a2a, trunk: 0x6a5a40, where: (x, z) => amazonDry(x, z) && Math.abs(z - amazonRiverZ(x)) < AMAZON.riverW + 70, scale: [0.9, 1.4] },
+    { species: 'bush', count: 460, canopy: 0x2a5a1a, where: amazonDry, scale: [0.6, 1.3] },
+  ],
+  [ZoneId.Rhine]: [
+    // The Black Forest's dark firs in the north-east, beech and oak elsewhere, willows along the river.
+    { species: 'pine', count: 520, canopy: 0x1e3a24, trunk: 0x4a3a2a, where: (x, z) => rhineDry(x, z) && blackForest(x, z), scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 220, canopy: 0x4a7a2a, trunk: 0x5a4a3a, where: (x, z) => rhineDry(x, z) && !blackForest(x, z), scale: [0.9, 1.4] },
+    { species: 'broadleaf', count: 90, canopy: 0x7a9a4a, trunk: 0x6a5a44, where: (x, z) => rhineDry(x, z) && Math.abs(x - rhineRiverX(z)) < RHINE.riverW + 50, scale: [0.7, 1.1] },
+    { species: 'bush', count: 340, canopy: 0x3a5a2a, where: rhineDry, scale: [0.5, 1.1] },
+  ],
+  [ZoneId.Anatolia]: [
+    // A dry plateau: poplars and apricot orchards in the valley and by the villages, scattered pines on the hills, scrub.
+    { species: 'broadleaf', count: 160, canopy: 0x7a8a3a, trunk: 0x6a5a44, where: (x, z) => anatoliaDry(x, z) && Math.hypot(x - ANATOLIA.valley[0], z - ANATOLIA.valley[1]) < ANATOLIA.valleyR + 60, scale: [0.7, 1.1] },
+    { species: 'pine', count: 140, canopy: 0x3a5a2a, trunk: 0x5a4a3a, where: anatoliaDry, scale: [0.8, 1.3], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 90, canopy: 0x8a9a4a, trunk: 0x7a6a50, where: anatoliaDry, scale: [0.6, 1.0] },
+    { species: 'bush', count: 380, canopy: 0x7a7a3a, where: anatoliaDry, scale: [0.4, 0.9] },
+  ],
+  [ZoneId.Poland]: [
+    // Oaks, limes and hornbeams in Białowieża and round the villages, spruce and pine climbing the Tatras, birches by the fields.
+    { species: 'broadleaf', count: 260, canopy: 0x3a6a2a, trunk: 0x4a3a2a, where: (x, z) => polandDry(x, z) && Math.hypot(x - POLAND.forest[0], z - POLAND.forest[1]) < POLAND.forestR + 30, scale: [0.9, 1.4] },
+    { species: 'pine', count: 220, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: (x, z) => polandDry(x, z) && z > POLAND.ridge0 - 40 && z < POLAND.ridge1 - 20, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 120, canopy: 0x6a8a3a, trunk: 0xd8d8d0, where: polandDry, scale: [0.6, 1.0] },
+    { species: 'bush', count: 300, canopy: 0x4a6a2a, where: polandDry, scale: [0.4, 0.9] },
+  ],
+  [ZoneId.France]: [
+    // Pines and oaks on the Gévaudan hills, cypresses and olives round the Provençal villages, poplars by the farms.
+    { species: 'pine', count: 230, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: (x, z) => franceDry(x, z) && z > FRANCE.hills0 - 30, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 140, canopy: 0x4a7a2a, trunk: 0x4a3a2a, where: (x, z) => franceDry(x, z) && z > FRANCE.hills0 - 60, scale: [0.9, 1.3] },
+    { species: 'cypress', count: 110, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: franceDry, scale: [0.8, 1.3] },
+    { species: 'olive', count: 110, canopy: 0x7a8a5a, trunk: 0x5a4a3a, where: (x, z) => franceDry(x, z) && z < 120, scale: [0.7, 1.1] },
+    { species: 'bush', count: 260, canopy: 0x5a7a3a, where: franceDry, scale: [0.4, 0.9] },
+  ],
+  [ZoneId.Nile]: [
+    // Date and doum palms along the river, sycamore figs and tamarisks on the floodplain, and acacias out in the desert.
+    { species: 'palm', count: 300, canopy: 0x5a8a2a, trunk: 0x7a6a4a, where: (x, z) => nileDry(x, z) && nileBand(x, z) < NILE.desert0 + 10, scale: [0.8, 1.3] },
+    { species: 'broadleaf', count: 90, canopy: 0x4a7a2a, trunk: 0x6a5a44, where: (x, z) => nileDry(x, z) && nileBand(x, z) < NILE.desert0, scale: [0.8, 1.2] },
+    { species: 'broadleaf', count: 70, canopy: 0x7a8a3a, trunk: 0x6a5a44, where: (x, z) => nileDry(x, z) && nileBand(x, z) > NILE.desert1, scale: [0.5, 0.8] },
+    { species: 'bush', count: 260, canopy: 0x7a8a3a, where: nileDry, scale: [0.4, 0.8] },
+  ],
+  [ZoneId.Ayutthaya]: [
+    // Sugar and coconut palms over the paddies, banyans and bodhi trees by the wats, bamboo along the rivers, and on the tops of
+    // the stone islands the scrub and little trees that cling there.
+    { species: 'palm', count: 260, canopy: 0x4a8a2a, trunk: 0x7a6a4a, where: ayutLand, scale: [0.8, 1.3] },
+    { species: 'banyan', count: 60, canopy: 0x3a6a2a, trunk: 0x6a5a44, where: ayutLand, scale: [0.9, 1.4] },
+    { species: 'bamboo', count: 140, canopy: 0x6a9a3a, trunk: 0x8a9a4a, where: (x, z) => ayutLand(x, z) && x < 60, scale: [0.8, 1.2] },
+    { species: 'broadleaf', count: 120, canopy: 0x4a7a2a, trunk: 0x5a4a3a, where: (x, z) => ayutLand(x, z) || ayutKarstTop(x, z), scale: [0.6, 1.1] },
+    { species: 'bush', count: 320, canopy: 0x5a8a2a, where: (x, z) => ayutLand(x, z) || ayutKarstTop(x, z), scale: [0.4, 0.9] },
+  ],
+  [ZoneId.Mexico]: [
+    // Ahuehuete cypresses by the water, oaks and pines on the hills round the valley, palms and scrub on the valley floor.
+    { species: 'cypress', count: 160, canopy: 0x3a5a2a, trunk: 0x5a4a3a, where: mexicoDry, scale: [1.0, 1.6] },
+    { species: 'pine', count: 200, canopy: 0x2a4a2a, trunk: 0x4a3a2a, where: (x, z) => mexicoDry(x, z) && Math.hypot(x, z) > MEXICO.hills0 - 30, scale: [0.9, 1.4], maxRadius: PLAY_RADIUS + 40 },
+    { species: 'broadleaf', count: 110, canopy: 0x5a7a2a, trunk: 0x5a4a3a, where: mexicoDry, scale: [0.8, 1.2] },
+    { species: 'palm', count: 70, canopy: 0x5a8a3a, trunk: 0x7a6a4a, where: (x, z) => mexicoDry(x, z) && Math.hypot(x, z) < 260, scale: [0.7, 1.1] },
+    { species: 'bush', count: 300, canopy: 0x6a7a3a, where: mexicoDry, scale: [0.4, 0.9] },
+  ],
   [ZoneId.Yala]: [
     // Thorny dry-zone scrub with a few spreading trees and banyans inland, coconut palms leaning over the beach.
     { species: 'bush', count: 520, canopy: 0x6a7a3a, where: yalaDry, scale: [0.5, 1.2], maxRadius: PLAY_RADIUS + 40 },
@@ -332,6 +406,106 @@ function lankapuraDry(x: number, z: number): boolean {
 }
 
 /** Yala: off the beach and the sea, the waterholes, the rocks, the lodge and the salt pans. */
+/** The Nile: how far from the river. */
+function nileBand(x: number, z: number): number {
+  return Math.abs(x - nileRiverX(z));
+}
+
+/** The Nile: off the river, the pyramids, the Sphinx, the Colossi and the valley floor. */
+function nileDry(x: number, z: number): boolean {
+  if (nileBand(x, z) < NILE.riverHalf + 8) return false;
+  for (const [px, pz, ph] of NILE.pyramids) if (Math.max(Math.abs(x - px), Math.abs(z - pz)) < ph + 8) return false;
+  for (const [cx, cz, r] of [[...NILE.sphinx, 16], [...NILE.colossi, 14], [...NILE.field, 52]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** Ayutthaya and Hạ Long Bay: dry land, off the rivers and canal, the platform of Wat Phra Si Sanphet, the beach and the cove. */
+function ayutLand(x: number, z: number): boolean {
+  const A = AYUTTHAYA;
+  if (x > ayutthayaShore(z) - 8) return false;
+  if (terrainHeight(x, z) < 0.6) return false;
+  if (Math.hypot(x - A.sanphet[0], z - A.sanphet[1]) < 34) return false;
+  if (Math.hypot(x - A.buddha[0], z - A.buddha[1]) < 8) return false;
+  return true;
+}
+
+/** The flat tops of the stone islands of the bay. */
+function ayutKarstTop(x: number, z: number): boolean {
+  if (x < ayutthayaShore(z) || Math.hypot(x - AYUTTHAYA.field[0], z - AYUTTHAYA.field[1]) < 56) return false;
+  return AYUTTHAYA.karsts.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr * 0.42);
+}
+
+/** The Valley of Mexico: off the lake and its causeways, the avenue and the pyramids, and the ball court. */
+function mexicoDry(x: number, z: number): boolean {
+  const M = MEXICO;
+  const C = CITIES[ZoneId.Mexico];
+  const dc = Math.hypot(x - C.x, z - C.z);
+  if (dc > C.r + M.lakeIn - 4 && dc < C.r + M.lakeOut + 4) return false;
+  if (Math.abs(x - M.avenueX) < 16 && z > M.avenueZ0 - 10 && z < M.avenueZ1 + 10) return false;
+  for (const [cx, cz, r] of [[...M.sun, M.sunHalf * 1.42 + 4], [...M.moon, M.moonHalf * 1.42 + 4], [...M.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** France: off the bay and the Mount, the lavender rows, Chambord's terrace, Carnac's stones and the arena. */
+function franceDry(x: number, z: number): boolean {
+  const F = FRANCE;
+  for (const [cx, cz, r] of [[...F.bay, F.bayR + 4], [...F.lavender, F.lavenderR + 6], [...F.chambord, 46], [...F.carnac, 36], [...F.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** Poland: off the lake, the high bare rock, Wawel's crag, Malbork's yard, the mine yard and the arena. */
+function polandDry(x: number, z: number): boolean {
+  const P = POLAND;
+  if (z > P.ridge1 - 10) return false;
+  for (const [cx, cz, r] of [[...P.lake, P.lakeR + 4], [...P.wawel, 24], [...P.malbork, 34], [...P.mine, 24], [...P.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** Anatolia: off the lake and the island, the travertine, Nemrut's summit, the stone circles and the arena. */
+function anatoliaDry(x: number, z: number): boolean {
+  const A = ANATOLIA;
+  for (const [cx, cz, r] of [[...A.lake, A.lakeR + 2], [...A.pamukkale, A.pamukkaleR], [...A.nemrut, 40], [...A.gobekli, 26], [...A.field, 44]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** The Rhineland: off the river, the Lorelei's top, the vineyards, the castle top, the clearing and the meadow. */
+function rhineDry(x: number, z: number): boolean {
+  const R = RHINE;
+  if (Math.abs(x - rhineRiverX(z)) < R.riverW + 2) return false;
+  for (const [cx, cz, r] of [[...R.lorelei, R.loreleiR], [...R.vines, R.vinesR], [...R.castle, 18], [...R.witch, 14], [...R.field, 44], [90, 230, 8]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+/** In the Black Forest. */
+const blackForest = (x: number, z: number): boolean => Math.hypot(x - RHINE.forest[0], z - RHINE.forest[1]) < RHINE.forestR - 30;
+
+/** The Green Sea: off the river and the lagoon, the tepui's walls and top, the kapok's clearing and the beach. */
+function amazonDry(x: number, z: number): boolean {
+  const A = AMAZON;
+  if (Math.abs(z - amazonRiverZ(x)) < A.riverW + 2) return false;
+  for (const [cx, cz, r] of [[...A.lagoon, A.lagoonR + 3], [...A.tepui, A.tepuiR + 8], [...A.kapok, 24], [...A.field, 44], [...A.mound, 14]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  if (Math.abs(x - A.bridgeX) < 6 && Math.abs(z - amazonRiverZ(A.bridgeX)) < A.riverW + 16) return false;
+  return true;
+}
+
+/** The Birch Kingdom: off the lake, the crag, Baba Yaga's yard, the oak's crown and the court. */
+function rusDry(x: number, z: number): boolean {
+  const R = RUS;
+  if (Math.hypot(x - R.lake[0], z - R.lake[1]) < R.lakeR + 4) return false;
+  for (const [cx, cz, r] of [[...R.tower, 30], [...R.hut, R.hutR], [...R.oak, 14], [...R.field, 44], [...R.stone, 8]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
+/** The Middle Kingdom: off the river, the karst towers, the Buddha's cliff, the pit and mound, the terraces and the court. */
+function chinaDry(x: number, z: number): boolean {
+  const C = CHINA;
+  if (Math.abs(x - chinaRiverX(z)) < 20) return false;
+  for (const [kx, kz, kr] of C.karsts) if (Math.hypot(x - kx, z - kz) < kr * 0.7) return false;
+  if (Math.abs(x - C.pits[0]) < C.pitW + 12 && Math.abs(z - C.pits[1]) < C.pitD + 12) return false;
+  if (Math.max(Math.abs(x - C.mound[0]), Math.abs(z - C.mound[1])) < 34) return false;
+  for (const [cx, cz, r] of [[...C.buddha, 28], [...C.terraces, C.terraceR * 0.8], [...C.field, 44], [...C.huangshan, 16]] as const) if (Math.hypot(x - cx, z - cz) < r) return false;
+  return true;
+}
+
 function yalaDry(x: number, z: number): boolean {
   const Y = YALA;
   if (x > yalaCoastX(z) - 6) return false;

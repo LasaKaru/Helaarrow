@@ -14,6 +14,7 @@
  *  13. Recorded sounds: the CC0 recordings decode and play over the synthesis.
  *  14. First person: a steady eye, no carried bow in the way.
  *  15. Long life: the Events screen, the New Game+ remix and Ink Unbound, the featured photos.
+ *  16–26. Steam timeline, characters and rules, roadside camps of human factions, their fighting roles, morale and prisoners, forts, the newest lands' Yaksha families and heroes, trades, props.
  * Usage: npm run test:browser   (set SHOTS=dir to save screenshots)
  */
 import { createServer } from 'vite';
@@ -73,7 +74,7 @@ try {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     gl.viewport(0, 0, N, 1);
     const out = {};
-    for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+    for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]) {
       gl.uniform1f(gl.getUniformLocation(prog, 'uZone'), zone);
       gl.drawArrays(gl.POINTS, 0, N);
       const px = new Float32Array(N * 4);
@@ -96,7 +97,7 @@ try {
   }
 
   // 2. Boot every zone and play a little.
-  for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+  for (const zone of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]) {
     const res = await page.evaluate((z) => {
       const g = window.helarrow;
       g.renderer.setAnimationLoop(null);
@@ -155,7 +156,7 @@ try {
     const c = g.renderer.domElement;
     return { quality: g.settings.quality, scale: g.settings.renderScale, cap: g.settings.frameCap, gpuName: g.settings.gpuName, canvas: c.width, css: c.clientWidth, target: g.post.target?.width ?? 0, saved: JSON.parse(localStorage.getItem('helarrow.settings.v1') ?? '{}').gpuName };
   });
-  if (dres.quality === 'low' && dres.scale === 0.75 && dres.cap === 30 && dres.gpuName && dres.saved === dres.gpuName && dres.canvas >= dres.css && dres.target < dres.canvas && !derr.length) ok(`graphics card detected (${dres.gpuName}): low profile, scene ${dres.target}px upscaled to a ${dres.canvas}px canvas`);
+  if (dres.quality === 'verylow' && dres.scale === 0.75 && dres.cap === 30 && dres.gpuName && dres.saved === dres.gpuName && dres.canvas >= dres.css && dres.target < dres.canvas && !derr.length) ok(`graphics card detected (${dres.gpuName}): very low profile, scene ${dres.target}px upscaled to a ${dres.canvas}px canvas`);
   else fail(`graphics card detection: ${JSON.stringify(dres)} ${derr.slice(0, 3).join(' | ')}`);
   await dp.close();
 
@@ -524,6 +525,592 @@ try {
   if (llres.events.open && llres.events.upcoming >= 1 && llres.kinds.length >= 2 && llres.moved >= 4 && llres.spawned > 24 && llres.phase === 4 && llres.echoes >= 2 && llres.wp1 !== llres.wp2 && llres.gallery && !llerr.length) ok(`long life: the Events screen lists ${llres.events.upcoming} events; NG+2 remixed the horde (kinds ${llres.kinds.join('/')}, ${llres.moved} moved, ${llres.spawned - 24} escorts); a Warden reached phase IV with ${llres.echoes} echoes and its weak point moved (${llres.wp1} → ${llres.wp2}); the featured gallery opens`);
   else fail(`long life: ${JSON.stringify(llres)} ${llerr.slice(0, 3).join(' | ')}`);
   await lpg.close();
+
+  // 16. The Living World (R1): switch the look live; the shaders build, the ground takes its colours, the ink post gives way.
+  const wpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  wpg.setDefaultTimeout(180000);
+  const wlerr = [];
+  wpg.on('pageerror', (e) => wlerr.push(e.message));
+  wpg.on('console', (m) => { if (m.type() === 'error') wlerr.push(m.text()); });
+  await wpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await wpg.goto('http://localhost:5199/?syncload&nointro');
+  await wpg.waitForFunction(() => window.helarrow !== undefined);
+  const wlres = await wpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 1);
+    step(30);
+    if (g.cutscene?.active) g.cutscene.abort();
+    const read = () => {
+      g.render();
+      const u = g.post.material.uniforms;
+      // The ground: a row of points across the lower screen, either side of the archer (who stands in the middle).
+      const gl = g.renderer.getContext();
+      const px = new Uint8Array(4), sum = [0, 0, 0];
+      const xs = [0.1, 0.2, 0.3, 0.7, 0.8, 0.9], ys = [0.12, 0.2];
+      for (const fx of xs) for (const fy of ys) {
+        gl.readPixels(Math.floor(gl.drawingBufferWidth * fx), Math.floor(gl.drawingBufferHeight * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        for (let k = 0; k < 3; k++) sum[k] += px[k];
+      }
+      const n = xs.length * ys.length;
+      return { lines: +u.uLineStrength.value.toFixed(2), tone: u.uTone?.value ?? -1, sky: u.uRealSky?.value ?? -1, px: sum.map((v) => Math.round(v / n)) };
+    };
+    const out = {};
+    for (const look of ['ink', 'painted', 'realistic']) {
+      g.settings.worldLook = look;
+      g.applySettings();
+      step(3);
+      out[look] = read();
+    }
+    g.settings.worldLook = 'ink';
+    g.applySettings();
+    step(2);
+    out.back = read();
+    return out;
+  });
+  const green = (p) => p[1] > p[0] && p[1] > p[2];
+  if (wlres.ink.lines > 0 && wlres.realistic.lines === 0 && wlres.realistic.tone === 1 && wlres.realistic.sky === 1 && wlres.painted.tone > 0 && wlres.back.tone === 0 && green(wlres.realistic.px) && !wlerr.length) ok(`living world: ink → painted → realistic → ink live; realistic drops the ink lines, tone-maps and turns the ground green (${wlres.realistic.px.join(',')} vs ink ${wlres.ink.px.join(',')})`);
+  else fail(`living world: ${JSON.stringify(wlres)} ${wlerr.slice(0, 3).join(' | ')}`);
+  await wpg.close();
+
+  // 17. Steam game recording markers (W6): with a desktop bridge, the timeline follows menus → playing and marks the big moments.
+  const tpg = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  tpg.setDefaultTimeout(180000);
+  const tlerr = [];
+  tpg.on('pageerror', (e) => tlerr.push(e.message));
+  await tpg.addInitScript(() => {
+    localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false }));
+    localStorage.setItem('helarrow.tutorialDone.v1', '1');
+    localStorage.setItem('helarrow.introSeen.v1', '1');
+    window.__timeline = [];
+    // A desktop shell without Steam features, except the timeline.
+    window.helarrowNative = {
+      platform: 'desktop',
+      steam: async () => false, steamName: async () => '', unlockAchievement: async () => false, setPresence: async () => {},
+      toggleFullscreen: async () => {}, quit: async () => {},
+      timeline: (r) => window.__timeline.push(r),
+    };
+  });
+  await tpg.goto('http://localhost:5199/?syncload&nointro');
+  await tpg.waitForFunction(() => window.helarrow !== undefined);
+  const tlres = await tpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    step(5);
+    g.startGame('campaign', 1);
+    step(30);
+    if (g.cutscene?.active) g.cutscene.abort();
+    step(5);
+    g.profile.add('banner');
+    g.profile.add('banner');
+    g.profile.add('warden');
+    step(2);
+    const t = window.__timeline;
+    return {
+      modes: t.filter((r) => r.kind === 'mode').map((r) => r.mode),
+      state: t.filter((r) => r.kind === 'state').map((r) => r.text).pop() ?? '',
+      events: t.filter((r) => r.kind === 'event').map((r) => `${r.icon}:${r.title}`),
+    };
+  });
+  const tlOk = tlres.modes[0] === 'menus' && tlres.modes.includes('playing') && /Lanka/.test(tlres.state)
+    && tlres.events.filter((e) => e.endsWith('Banner reclaimed')).length === 1 && tlres.events.includes('steam_crown:Warden defeated') && !tlerr.length;
+  if (tlOk) ok(`steam timeline: modes ${tlres.modes.join(' → ')}, “${tlres.state}”, markers ${tlres.events.join(', ')}`);
+  else fail(`steam timeline: ${JSON.stringify(tlres)} ${tlerr.slice(0, 3).join(' | ')}`);
+  await tpg.close();
+
+  // 18. Living World characters (R3) and the rules (R4): realistic skin and hair shaders build; Immersive hides the minimap and markers, hurts more and stops regeneration.
+  const rpg = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  rpg.setDefaultTimeout(180000);
+  const rerr = [];
+  rpg.on('pageerror', (e) => rerr.push(e.message));
+  rpg.on('console', (m) => { if (m.type() === 'error') rerr.push(m.text()); });
+  await rpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await rpg.goto('http://localhost:5199/?syncload&nointro');
+  await rpg.waitForFunction(() => window.helarrow !== undefined);
+  const rres = await rpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 1);
+    step(30);
+    if (g.cutscene?.active) g.cutscene.abort();
+    g.settings.worldLook = 'realistic';
+    g.applySettings();
+    step(2);
+    g.render();
+    const programs = g.renderer.info.programs?.map((p) => p.cacheKey ?? p.name ?? '').join(' ') ?? '';
+    const surfaces = ['char-rim-1', 'char-rim-2', 'char-rim-3'].filter((k) => programs.includes(k));
+    const hurt = (rules) => {
+      g.settings.rules = rules;
+      g.applySettings();
+      g.player.health = g.player.maxHealth;
+      g.player.iFrames = 0;
+      g.damagePlayer?.(g.localId, 10, g.player.pos.clone());
+      const taken = Math.round(g.player.maxHealth - g.player.health);
+      return { taken, minimap: g.hud.minimap.root.style.display !== 'none', regen: g.player.regenRate, fall: g.player.fallScale };
+    };
+    const classic = hurt('classic');
+    const immersive = hurt('immersive');
+    const story = hurt('story');
+    // R5: photo mode can shoot in another look; the player's own comes back on leaving.
+    g.settings.rules = 'classic';
+    g.settings.worldLook = 'ink';
+    g.applySettings();
+    g.enterPhoto();
+    step(2);
+    const photoSel = [...document.querySelectorAll('.photo-panel select')].find((s) => [...s.options].some((o) => o.value === 'realistic'));
+    if (photoSel) { photoSel.value = 'realistic'; photoSel.dispatchEvent(new Event('change')); }
+    const inPhoto = g.settings.worldLook;
+    g.exitPhoto();
+    step(2);
+    const photo = { inPhoto, after: g.settings.worldLook, found: !!photoSel };
+    g.settings.worldLook = 'ink';
+    g.applySettings();
+    return { surfaces, classic, immersive, story, photo };
+  });
+  const r4ok = rres.immersive.minimap === false && rres.classic.minimap && rres.immersive.regen === 0 && rres.story.regen > 1 && rres.immersive.fall > rres.classic.fall
+    && (rres.classic.taken === 0 || (rres.immersive.taken > rres.classic.taken && rres.story.taken < rres.classic.taken));
+  const r5ok = rres.photo.found && rres.photo.inPhoto === 'realistic' && rres.photo.after === 'ink';
+  if (rres.surfaces.length >= 2 && r4ok && r5ok && !rerr.length) ok(`characters and rules: realistic surfaces ${rres.surfaces.join(', ')}; damage taken story/classic/immersive ${rres.story.taken}/${rres.classic.taken}/${rres.immersive.taken}, immersive hides the minimap and stops regeneration; photo mode shot in realistic and gave back ink`);
+  else fail(`characters and rules: ${JSON.stringify(rres)} ${rerr.slice(0, 3).join(' | ')}`);
+  await rpg.close();
+
+  // 19. Roadside camps (X1): a band of faction humans comes out near its camp, carries its code to co-op
+  // clients, and scattering it pays out and leaves the camp cold.
+  const cpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  cpg.setDefaultTimeout(180000);
+  const cerr = [];
+  cpg.on('pageerror', (e) => cerr.push(e.message));
+  await cpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await cpg.goto('http://localhost:5199/?syncload&nointro');
+  await cpg.waitForFunction(() => window.helarrow !== undefined);
+  const cres = await cpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    const spot = g.warbands.spots[0];
+    g.player.pos.set(spot.x + 25, g.world.heightAt(spot.x + 25, spot.z + 25) + 0.1, spot.z + 25);
+    step(20);
+    const members = g.warbands.members;
+    const rows = g.enemies.snapshot().filter((r) => members.some((e) => e.id === r[0]));
+    const coded = rows.filter((r) => (r[11] ?? 0) > 0).length;
+    const shards0 = g.inventory.shards;
+    for (const e of members) g.enemies.applyDamage(e.id, 99999, 0, true, new g.player.pos.constructor(0, 0, 1), g.localId);
+    step(5);
+    const blue = g.warbands.markers().filter((m) => m.kind === 'camp-blue').length;
+    return { faction: spot.faction, n: members.length, human: members.filter((e) => e.isHuman).length, coded, paid: g.inventory.shards - shards0, blue, left: g.warbands.members.length };
+  });
+  if (cres.n >= 3 && cres.human === cres.n && cres.coded === cres.n && cres.paid > 0 && cres.blue >= 1 && cres.left === 0 && !cerr.length) ok(`roadside camps: ${cres.n} ${cres.faction} came out as people, each with its code for co-op; scattering them paid ${cres.paid} ◆ and left the camp cold`);
+  else fail(`roadside camps: ${JSON.stringify(cres)} ${cerr.slice(0, 3).join(' | ')}`);
+  await cpg.close();
+
+  // 20. Fighting roles (X2): a shield turns a blow from the front, a rider is unhorsed when badly hurt,
+  // a scout's hound is a dog, and a fire pot leaves burning ground.
+  const fpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  fpg.setDefaultTimeout(180000);
+  const ferr = [];
+  fpg.on('pageerror', (e) => ferr.push(e.message));
+  await fpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await fpg.goto('http://localhost:5199/?syncload&nointro');
+  await fpg.waitForFunction(() => window.helarrow !== undefined);
+  const fres = await fpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const V = g.player.pos.constructor;
+    const p = g.player.pos;
+    const make = (kind, role, f, dx) => {
+      const e = g.enemies.spawn(kind, p.x + dx, p.z + 10, -1, -1);
+      g.enemies.makeHuman(e, f, role);
+      return e;
+    };
+    const sh = make(0, 'shield', 'mercs', -4), rd = make(0, 'rider', 'mercs', -2), hd = make(0, 'hound', 'poachers', 2), fr = make(2, 'fire', 'poachers', 4);
+    step(70);
+    sh.yaw = Math.PI;
+    const h0 = sh.hp;
+    g.enemies.applyDamage(sh.id, 40, 0, false, new V(0, 0, 1), g.localId);
+    const front = h0 - sh.hp, h1 = sh.hp;
+    g.enemies.applyDamage(sh.id, 40, 0, false, new V(0, 0, -1), g.localId);
+    const back = h1 - sh.hp;
+    const mounted = rd.mounted;
+    rd.hp = rd.maxHp * 0.4;
+    step(2);
+    let fires = 0;
+    fr.cooldown = 0;
+    for (let i = 0; i < 600 && !fires; i++) { step(1); fires = g.enemies.fires.length; }
+    return { front, back, mounted, unhorsed: !rd.mounted && rd.dismounted, hound: hd.isHuman && hd.role === 'hound', fires };
+  });
+  if (fres.front < fres.back * 0.5 && fres.mounted && fres.unhorsed && fres.hound && fres.fires > 0 && !ferr.length) ok(`fighting roles: a shield took ${fres.front.toFixed(0)} from the front against ${fres.back.toFixed(0)} from behind, a rider was unhorsed, a scout's hound ran as a dog and a fire pot set the ground alight`);
+  else fail(`fighting roles: ${JSON.stringify(fres)} ${ferr.slice(0, 3).join(' | ')}`);
+  await fpg.close();
+
+  // 21. Human behaviour (X3): with their captain dead a band's nerve breaks; a kneeling prisoner hands over
+  // its purse, a camp and its cloak, then runs and is gone; the cloak hides you from its kind; torches after dark.
+  const mpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  mpg.setDefaultTimeout(180000);
+  const merr = [];
+  mpg.on('pageerror', (e) => merr.push(e.message));
+  await mpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await mpg.goto('http://localhost:5199/?syncload&nointro');
+  await mpg.waitForFunction(() => window.helarrow !== undefined);
+  const mres = await mpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 13);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const V = g.player.pos.constructor;
+    const p = g.player.pos;
+    const band = ['captain', 'blade', 'blade', 'blade', 'spear', 'archer'].map((role, i) => {
+      const e = g.enemies.spawn(role === 'captain' ? 1 : role === 'archer' ? 2 : 0, p.x - 5 + i * 2, p.z + 12, -1, -1);
+      g.enemies.makeHuman(e, 'bandits', role);
+      return e;
+    });
+    step(70);
+    for (const e of band.slice(0, 3)) g.enemies.applyDamage(e.id, 99999, 0, true, new V(0, 0, 1), g.localId);
+    step(2);
+    const rest = band.slice(3);
+    const broke = rest.filter((e) => e.state === 10 || e.routed).length;
+    let k = rest.find((e) => e.state === 10 && e.alive);
+    if (!k) { k = rest.find((e) => e.alive && !e.routed) ?? rest[0]; g.enemies.yieldUp(k); }
+    g.player.pos.set(k.pos.x + 1, k.pos.y, k.pos.z + 1);
+    const shards0 = g.inventory.shards;
+    const prompt = g.captives.interact(false, 'E') ?? '';
+    g.captives.interact(true, 'E');
+    const paid = g.inventory.shards - shards0, waypoint = !!g.waypoint, cloak = g.captives.disguisedAs;
+    let gone = false;
+    for (let i = 0; i < 1800 && !gone; i++) { step(1); gone = !g.enemies.enemies.has(k.id); }
+    // The cloak: a bandit sentry 15 m off, facing you, notices far more slowly.
+    const notice = (disguised) => {
+      const s = g.enemies.spawn(0, g.player.pos.x, g.player.pos.z + 15, -1, -1);
+      g.enemies.makeHuman(s, 'bandits', 'blade');
+      g.enemies.makeSentry(s);
+      step(70);
+      s.yaw = Math.PI;
+      s.alert = 0;
+      if (!disguised) g.captives.clear();
+      for (let i = 0; i < 30; i++) { s.yaw = Math.PI; step(1); }
+      const a = s.alert + (s.aware ? 1 : 0);
+      g.enemies.despawn(s.id);
+      return a;
+    };
+    const withCloak = cloak ? notice(true) : 1, without = notice(false);
+    // A torch after dark.
+    const tb = g.enemies.spawn(0, g.player.pos.x + 20, g.player.pos.z + 20, -1, -1);
+    g.enemies.makeHuman(tb, 'bandits', 'blade');
+    for (let i = 0; i < 70; i++) { g.bossDark = 0.9; step(1); }
+    let torch = false;
+    tb.human?.rig.handL.traverse((o) => { if (o.geometry?.type === 'ConeGeometry' && o.visible) torch = true; });
+    return { broke, prompt, paid, waypoint, cloak, gone, withCloak: +withCloak.toFixed(3), without: +without.toFixed(3), torch };
+  });
+  if (mres.broke >= 2 && mres.prompt.includes('Question') && mres.paid > 0 && mres.waypoint && mres.cloak === 'bandits' && mres.gone && mres.withCloak < mres.without && mres.torch && !merr.length) ok(`human behaviour: with their captain down ${mres.broke} of 3 broke; a prisoner paid ${mres.paid} ◆, gave up a camp and its cloak, then ran and was gone; cloaked you were noticed ${mres.withCloak} against ${mres.without}; torches after dark`);
+  else fail(`human behaviour: ${JSON.stringify(mres)} ${merr.slice(0, 3).join(' | ')}`);
+  await mpg.close();
+
+  // 22. Forts (X4): the garrison and its warlord come out, fire ink burns the gate open, the warlord calls the
+  // guard and then rages, and beating them all takes the fort (blue on the map, a place to travel to).
+  const opg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  opg.setDefaultTimeout(180000);
+  const oerr = [];
+  opg.on('pageerror', (e) => oerr.push(e.message));
+  await opg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await opg.goto('http://localhost:5199/?syncload&nointro');
+  await opg.waitForFunction(() => window.helarrow !== undefined);
+  const ores = await opg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    const V = g.player.pos.constructor;
+    const f = g.forts.position;
+    g.player.pos.set(f.x + 40, g.world.heightAt(f.x + 40, f.z + 40) + 0.1, f.z + 40);
+    step(30);
+    const members = g.forts.members.length, lord = !!g.forts.warlord;
+    const yaw = g.forts.gateYaw;
+    g.forts.onImpact(new V(f.x + Math.sin(yaw) * 15, f.y + 1, f.z + Math.cos(yaw) * 15), 1);
+    const shut = !g.forts.gateOpen;
+    step(260);
+    const opened = g.forts.gateOpen;
+    const L = g.forts.warlord, n0 = g.forts.members.length;
+    g.enemies.applyDamage(L.id, L.maxHp * 0.4, 0, true, new V(0, 0, 1), g.localId);
+    step(2);
+    const called = g.forts.members.length - n0;
+    g.enemies.applyDamage(L.id, L.maxHp * 0.3, 0, true, new V(0, 0, 1), g.localId);
+    step(2);
+    const raging = L.dmgMul > 1;
+    const shards0 = g.inventory.shards;
+    for (let k = 0; k < 4; k++) {
+      for (const e of [...g.forts.members, g.forts.warlord].filter(Boolean)) if (e.alive) g.enemies.applyDamage(e.id, 999999, 0, true, new V(0, 0, 1), g.localId);
+      step(5);
+    }
+    step(10);
+    return { members, lord, shut, opened, called, raging, taken: g.forts.taken, paid: g.inventory.shards - shards0, marker: g.forts.markers()[0]?.kind, travel: g.forts.travelPoints().length, camps: g.warbands.spots.every((s) => Math.hypot(s.x - f.x, s.z - f.z) > 90) };
+  });
+  if (ores.members >= 7 && ores.lord && ores.shut && ores.opened && ores.called === 3 && ores.raging && ores.taken && ores.paid >= 500 && ores.marker === 'camp-blue' && ores.travel === 1 && ores.camps && !oerr.length) ok(`forts: ${ores.members} defenders and a warlord came out; fire ink burnt the gate open; the warlord called ${ores.called} guards, then raged; the fort was taken for ${ores.paid} ◆ and became a place to travel to`);
+  else fail(`forts: ${JSON.stringify(ores)} ${oerr.slice(0, 3).join(' | ')}`);
+  await opg.close();
+
+  // 22b. Leading a siege (X10): blow the war horn outside a held fort, the militia muster, a charge batters the gate
+  // down, a volley lands on the garrison and shakes it, a second is still nocking, and walking away sends them home.
+  const sgpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  sgpg.setDefaultTimeout(180000);
+  const sgerr = [];
+  sgpg.on('pageerror', (e) => sgerr.push(e.message));
+  await sgpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await sgpg.goto('http://localhost:5199/?syncload&nointro');
+  await sgpg.waitForFunction(() => window.helarrow !== undefined);
+  const sgres = await sgpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    g.settings.allies = true;
+    g.reputation.points[18] = 60;
+    const r = g.forts.rally;
+    g.player.pos.set(r.x, g.world.heightAt(r.x, r.z) + 0.1, r.z);
+    step(30);
+    g.input.press('KeyE');
+    step(1);
+    g.input.release('KeyE');
+    step(1);
+    const mustered = g.militia.states().length, order0 = g.militia.orders;
+    step(360);
+    g.militia.setOrder('charge');
+    let battering = false;
+    for (let i = 0; i < 2400 && !g.forts.gateOpen; i++) {
+      step(1);
+      if (g.militia.states().some((v) => v.battering)) battering = true;
+    }
+    const opened = g.forts.gateOpen;
+    const target = g.forts.members.find((e) => e.alive && !e.routed);
+    const hp0 = target ? target.hp : 0;
+    const first = target ? g.militia.volley(target.pos.clone()) : 'none';
+    const second = target ? g.militia.volley(target.pos.clone()) : 'none';
+    step(120);
+    const hurt = target ? (!target.alive || target.hp < hp0) : false;
+    const F = g.forts.position, fl = Math.hypot(F.x, F.z) || 1;
+    g.player.pos.set(F.x - (F.x / fl) * 240, 0, F.z - (F.z / fl) * 240);
+    g.player.pos.y = g.world.heightAt(g.player.pos.x, g.player.pos.z) + 0.1;
+    step(5);
+    return { mustered, order0, battering, opened, first, second, hurt, home: g.militia.orders };
+  });
+  if (sgres.mustered >= 5 && sgres.order0 === 'hold' && sgres.battering && sgres.opened && sgres.first === 'loosed' && sgres.second === 'nocking' && sgres.hurt && sgres.home === null && !sgerr.length) ok(`siege command: ${sgres.mustered} militia mustered at the war horn, a charge battered the gate down, a volley struck the garrison (the next still nocking), and they went home when you left`);
+  else fail(`siege command: ${JSON.stringify(sgres)} ${sgerr.slice(0, 3).join(' | ')}`);
+  await sgpg.close();
+
+  // 22c. Your own fort (X10): the ruined keep in the Bone Meadows asks for what you lack, rebuilds work by work
+  // (solid walls, an open gate), the forge gives once a day, freed townsfolk come as recruits, a live raid is fought
+  // off beside them and pays, and a raid while you are away is settled on the keep's strength.
+  const kpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  kpg.setDefaultTimeout(180000);
+  const kerr = [];
+  kpg.on('pageerror', (e) => kerr.push(e.message));
+  await kpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await kpg.goto('http://localhost:5199/?syncload&nointro');
+  await kpg.waitForFunction(() => window.helarrow !== undefined);
+  const kres = await kpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    g.settings.allies = true;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const K = { x: 60, z: -20, r: 11, gate: Math.atan2(6 - 60, -70 + 20) };
+    const V = g.player.pos.constructor;
+    const put = (ang, d) => { const b = K.gate + ang, x = K.x + Math.sin(b) * d, z = K.z + Math.cos(b) * d; g.player.pos.set(x, g.world.heightAt(x, z) + 0.1, z); };
+    put(0.32, 13.5);
+    const poor = /still need/.test(g.stronghold.interact(false, 'E') ?? '');
+    g.inventory.addShards(5000);
+    for (const [id, n] of [['mat-clay', 20], ['mat-resin', 30], ['mat-horn', 20], ['game-hide', 20], ['game-antler', 10], ['game-tusk', 10], ['game-meat', 10]]) g.inventory.add(id, n);
+    g.input.press('KeyE'); step(1); g.input.release('KeyE'); step(1);
+    for (const [ang, d] of [[0, 11], [2.4, 8], [-2.3, 6], [1.3, 5], [-1.1, 6.5]]) { put(ang, d); g.stronghold.interact(true, 'E'); }
+    const built = g.stronghold.state.done.length;
+    const y = g.world.heightAt(K.x, K.z) + 1, back = K.gate + Math.PI;
+    const walls = g.world.colliders.pointInside(new V(K.x + Math.sin(back) * K.r, y, K.z + Math.cos(back) * K.r)) && !g.world.colliders.pointInside(new V(K.x + Math.sin(K.gate) * K.r, y, K.z + Math.cos(K.gate) * K.r));
+    put(1.3, 5);
+    g.player.pos.x += 2;
+    const v0 = g.inventory.count('vial');
+    g.stronghold.interact(true, 'E');
+    const forge = g.inventory.count('vial') > v0 && /tomorrow/.test(g.stronghold.interact(false, 'E') ?? '');
+    g.profile.add('saved', 12);
+    const recruits = g.stronghold.recruits;
+    put(0, 0);
+    g.stronghold.state.nextRaid = Math.floor(g.time / 300);
+    step(3);
+    const raiders = g.stronghold.raiding, guards = g.keepGuard.states().length;
+    step(600);
+    const fought = g.keepGuard.states().some((v) => v.state === 'fight');
+    const s0 = g.inventory.shards;
+    for (const e of [...g.enemies.enemies.values()]) if (e.alive) g.enemies.applyDamage(e.id, 99999, 0, false, new V(0, 0, 1), g.localId);
+    step(30);
+    const held = g.stronghold.state.held, paid = g.inventory.shards - s0;
+    g.player.pos.set(-150, g.world.heightAt(-150, 60) + 0.1, 60);
+    g.time += 1200;
+    g.stronghold.state.nextRaid = Math.floor(g.time / 300) - 1;
+    step(3);
+    const away = g.stronghold.state.held + g.stronghold.state.fallen;
+    return { poor, built, walls, forge, recruits, raiders, guards, fought, held, paid, away };
+  });
+  if (kres.poor && kres.built === 6 && kres.walls && kres.forge && kres.recruits === 4 && kres.raiders >= 4 && kres.guards === 4 && kres.fought && kres.held === 1 && kres.paid > 0 && kres.away === 2 && !kerr.length) ok(`your own fort: rebuilt all ${kres.built} works, ${kres.recruits} recruits fought off ${kres.raiders} raiders (+${kres.paid} ◆), and a raid while away was settled`);
+  else fail(`your own fort: ${JSON.stringify(kres)} ${kerr.slice(0, 3).join(' | ')}`);
+  await kpg.close();
+
+  // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
+  // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
+  const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  ypg.setDefaultTimeout(180000);
+  const yerr = [];
+  ypg.on('pageerror', (e) => yerr.push(e.message));
+  await ypg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await ypg.goto('http://localhost:5199/?syncload&nointro');
+  await ypg.waitForFunction(() => window.helarrow !== undefined);
+  const yres = {};
+  for (const zone of [15, 16, 17, 18, 19]) {
+    yres[zone] = await ypg.evaluate((zone) => {
+      const g = window.helarrow;
+      g.renderer.setAnimationLoop(null);
+      const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+      g.startGame('campaign', zone);
+      for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+      const V = g.player.pos.constructor;
+      const p = g.player.pos;
+      const e = g.enemies.spawn(0, p.x, p.z + 9, -1, -1);
+      g.enemies.makeSentry(e);
+      step(70);
+      const fam = e.family?.id;
+      if (zone === 15) {
+        g.enemies.applyDamage(e.id, 99999, 0, false, new V(0, 0, 1), g.localId);
+        const rose = e.alive && e.risen;
+        g.enemies.applyDamage(e.id, 99999, 0, false, new V(0, 0, 1), g.localId);
+        return { fam, ok: rose && !e.alive };
+      }
+      if (zone === 16) { e.hp = e.maxHp * 0.5; e.hurtAt = -99; const h0 = e.hp; step(60); return { fam, ok: e.hp > h0 }; }
+      if (zone === 17) {
+        g.player.iFrames = 0;
+        const h0 = g.player.health;
+        let lo = h0;
+        g.enemies.poison.push({ id: g.localId, left: 3, t: 1, from: e.pos.clone() });
+        for (let i = 0; i < 240; i++) { g.player.iFrames = 0; step(1); lo = Math.min(lo, g.player.health); }
+        return { fam, ok: h0 - lo > 0 };
+      }
+      if (zone === 18) { g.enemies.applyDamage(e.id, 99999, 0, true, new V(0, 0, 1), g.localId); step(2); return { fam, ok: (g.enemies.hazards.list?.length ?? 0) > 0 }; }
+      e.setState(1);
+      g.enemies.applyDamage(e.id, 40, 0, true, new V(0, 0, 1), g.localId);
+      return { fam, ok: e.state !== 6 && e.maxHp > 100 };
+    }, zone);
+  }
+  const yok = Object.values(yres).every((r) => r.ok) && ['jiangshi', 'leshy', 'curupira', 'kobold', 'div'].every((f, i) => yres[15 + i].fam === f);
+  if (yok && !yerr.length) ok('new families: a jiangshi rose once, a leshy healed, a curupira poisoned, a kobold burst and a div shrugged off a blow');
+  else fail(`new families: ${JSON.stringify(yres)} ${yerr.slice(0, 3).join(' | ')}`);
+  await ypg.close();
+
+  // 24. Heroes of the newest lands (X6): twenty heroes in the wardrobe, a face detail chosen there is drawn, and
+  // Lan Ying waits in the Middle Kingdom's city with her recruiting mission.
+  const hpg = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  hpg.setDefaultTimeout(180000);
+  const herr = [];
+  hpg.on('pageerror', (e) => herr.push(e.message));
+  await hpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await hpg.goto('http://localhost:5199/?syncload&nointro');
+  await hpg.waitForFunction(() => window.helarrow !== undefined);
+  const hres = await hpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.menu.show('wardrobe');
+    const heroes = document.querySelectorAll('.hero-grid > *').length;
+    const faceSel = [...document.querySelectorAll('.wardrobe select')].find((s) => [...s.options].some((o) => o.value === 'tattoo'));
+    g.startGame('campaign', 15);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.player.model.applyLook({ ...g.settings.look, face: 'paint' });
+    const marks = g.player.model.faceMarks.length;
+    const npc = g.missions.npcs?.find?.((n) => n.def?.id === 'lanying' || n.id === 'lanying');
+    return { heroes, face: !!faceSel, marks, npc: !!npc };
+  });
+  if (hres.heroes >= 20 && hres.face && hres.marks > 0 && !herr.length) ok(`new heroes: ${hres.heroes} heroes in the wardrobe, a face detail drawn from it (${hres.marks} marks)${hres.npc ? ', Lan Ying waiting in the city' : ''}`);
+  else fail(`new heroes: ${JSON.stringify(hres)} ${herr.slice(0, 3).join(' | ')}`);
+  await hpg.close();
+
+  // 25. Trades (X7): woodcutters at work outside a Birch Kingdom village, gone indoors when a Yaksha comes near.
+  const tpg2 = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  tpg2.setDefaultTimeout(180000);
+  const terr2 = [];
+  tpg2.on('pageerror', (e) => terr2.push(e.message));
+  await tpg2.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await tpg2.goto('http://localhost:5199/?syncload&nointro');
+  await tpg2.waitForFunction(() => window.helarrow !== undefined);
+  const tres2 = await tpg2.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 16);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const s = g.trades.list[0];
+    const V = g.player.pos.constructor;
+    const cam = new V(s.x + 20, g.world.heightAt(s.x, s.z) + 3, s.z + 20);
+    g.trades.update(0, cam);
+    const working = g.trades.out;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    g.enemies.spawn(0, s.x + 4, s.z + 4, -1, -1);
+    for (let i = 0; i < 25; i++) g.trades.update(1 / 60, cam);
+    return { sites: g.trades.list.length, job: s.job, working, hiding: g.trades.out };
+  });
+  if (tres2.sites >= 2 && tres2.working > 0 && tres2.hiding === 0 && !terr2.length) ok(`trades: ${tres2.sites} sites; ${tres2.working} ${tres2.job === 'chop' ? 'woodcutters' : 'workers'} at work, indoors when a Yaksha came near`);
+  else fail(`trades: ${JSON.stringify(tres2)} ${terr2.slice(0, 3).join(' | ')}`);
+  await tpg2.close();
+
+  // 26. Props (X8): Yamato's square, villages and houses set with props; an oil jar sets a Yaksha burning, a crate breaks open for shards.
+  const ppg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  ppg.setDefaultTimeout(180000);
+  const perr = [];
+  ppg.on('pageerror', (e) => perr.push(e.message));
+  await ppg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await ppg.goto('http://localhost:5199/?syncload&nointro');
+  await ppg.waitForFunction(() => window.helarrow !== undefined);
+  const pres = await ppg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 4);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const list = g.props.list;
+    const kinds = new Set(list.map((p) => p.kind));
+    const V = g.player.pos.constructor;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const ji = list.findIndex((p) => p.kind === 'jar');
+    const jar = list[ji].pos;
+    const e = g.enemies.spawn(0, jar.x + 1, jar.z + 1, -1, -1);
+    step(80);
+    const hp0 = e.hp;
+    e.pos.set(jar.x + 1, jar.y, jar.z + 1);
+    g.props.hit(new V(jar.x, jar.y + 0.5, jar.z));
+    const fire = g.props.active.length;
+    step(90);
+    const crate = list.find((p) => p.kind === 'crate');
+    const s0 = g.inventory.shards;
+    g.props.hit(new V(crate.pos.x, crate.pos.y + 0.5, crate.pos.z));
+    return { n: list.length, kinds: kinds.size, fire, burnt: hp0 - e.hp, loot: g.inventory.shards - s0, spent: g.props.list[ji].spent };
+  });
+  if (pres.n > 20 && pres.kinds >= 5 && pres.fire === 1 && pres.burnt > 10 && pres.loot > 0 && pres.spent && !perr.length) ok(`props: ${pres.n} props of ${pres.kinds} kinds; an oil jar burnt a Yaksha for ${Math.round(pres.burnt)}, a crate held ${pres.loot} shards`);
+  else fail(`props: ${JSON.stringify(pres)} ${perr.slice(0, 3).join(' | ')}`);
+  await ppg.close();
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

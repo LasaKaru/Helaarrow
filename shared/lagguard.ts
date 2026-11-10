@@ -4,7 +4,7 @@
  * until it holds. Pure, so the ladder and the decisions can be tested.
  */
 
-export type QualityName = 'low' | 'medium' | 'high' | 'ultra';
+export type QualityName = 'verylow' | 'low' | 'medium' | 'high' | 'ultra';
 
 /** The settings the lag guard may change. */
 export interface GraphicsKnobs {
@@ -13,6 +13,8 @@ export interface GraphicsKnobs {
   shadows: boolean;
   crowdDensity: number;
   weather: boolean;
+  /** The Living World look (R5): Realistic costs the most per pixel, so it gives way to Painted first. */
+  worldLook?: 'ink' | 'painted' | 'realistic';
 }
 
 export interface LagStep {
@@ -21,8 +23,8 @@ export interface LagStep {
   patch: Partial<GraphicsKnobs>;
 }
 
-const LOWER: Record<QualityName, QualityName | null> = { ultra: 'high', high: 'medium', medium: 'low', low: null };
-const NAME: Record<QualityName, string> = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low' };
+const LOWER: Record<QualityName, QualityName | null> = { ultra: 'high', high: 'medium', medium: 'low', low: null, verylow: null };
+const NAME: Record<QualityName, string> = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low', verylow: 'Very low' };
 
 /**
  * The next lighter setting, or null when there is nothing left to give.
@@ -32,11 +34,14 @@ const NAME: Record<QualityName, string> = { ultra: 'Ultra', high: 'High', medium
  * 0.6 render scale × 0.6 dynamic resolution, a third of the pixels).
  */
 export function nextLighter(k: GraphicsKnobs): LagStep | null {
+  if (k.worldLook === 'realistic') return { label: 'Look set to Painted', patch: { worldLook: 'painted' } };
   const q = LOWER[k.quality];
   if (q) return { label: `Graphics lowered to ${NAME[q]}`, patch: { quality: q } };
   if (k.crowdDensity > 0.5) return { label: 'City crowds thinned', patch: { crowdDensity: 0.4 } };
   if (k.shadows) return { label: 'Shadows turned off', patch: { shadows: false } };
   if (k.weather) return { label: 'Weather effects turned off', patch: { weather: false } };
+  // Very low (W5) strips detail, so it comes only after crowds, shadows and weather have gone.
+  if (k.quality === 'low') return { label: `Graphics lowered to ${NAME.verylow}`, patch: { quality: 'verylow' } };
   if (k.renderScale > RENDER_SCALE_FLOOR + 0.01) return { label: 'Render scale lowered', patch: { renderScale: Math.max(RENDER_SCALE_FLOOR, Math.round((k.renderScale - 0.1) * 20) / 20) } };
   return null;
 }

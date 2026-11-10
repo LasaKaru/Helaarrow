@@ -9,6 +9,8 @@ import type { VoiceKind } from './barks';
  */
 
 export const CIVILIANS_PER_CITY = 20;
+/** Share of townsfolk with freckles and (grown-ups only) an old scar (X7). */
+export const CROWD_FACES = { freckles: 0.14, scar: 0.05 } as const;
 /** Townsfolk run when a Yaksha comes this close… */
 export const FLEE_RADIUS = 16;
 /** …and curl up on the ground when it is right on top of them. */
@@ -109,6 +111,26 @@ const WARDROBE: Record<CityStyle, { tops: string[]; lowers: string[]; legs: stri
   hela: { tops: ['#f4f0e6', '#e8b42a', '#a8222a', '#1e5aa8', '#2a7a4a', '#ffffff'], lowers: ['#f4f0e6', '#a8222a', '#2a4a8a', '#e8902a', '#5a2a1a'], legs: ['#a96f45', '#8d5a3b', '#c98e62'], capes: ['#e8b42a', '#a8222a', '#1e5aa8'], headgear: ['none', 'hat', 'none', 'circlet'] },
   // Senkadagala: white sarongs and osariya saris, Kandyan jackets, gold borders, the dancers' red and silver.
   // Mahagama: the south — batik sarongs, fishermen's checks, white for the temple, saffron and indigo.
+  // Chang'an: Tang silk robes in vermilion, jade, saffron and plum; white hemp; black futou caps and red sashes.
+  tang: { tops: ['#c8321e', '#2a7a5a', '#e8b42a', '#6a2a5a', '#f4f0e6', '#2a4a8a'], lowers: ['#3a3a4a', '#8a2a1a', '#2a5a4a', '#e8c48a', '#4a2a3a'], legs: ['#e0b48a', '#c99a72', '#d8a880'], capes: ['#c8321e', '#e8b42a', '#2a7a5a'], headgear: ['none', 'hat', 'none', 'circlet'] },
+  // Novgorod: embroidered linen shirts and sarafans in red, blue and green; wool kaftans; kokoshniks and fur hats.
+  terem: { tops: ['#f4f0e6', '#b8281e', '#2a5a9a', '#3a6a3a', '#e8c48a', '#6a2a1a'], lowers: ['#2a2a3a', '#b8281e', '#2a4a7a', '#5a4a3a', '#3a5a3a'], legs: ['#f0d0b0', '#e8c4a0', '#e0b896'], capes: ['#b8281e', '#2a5a9a', '#5a4a3a'], headgear: ['none', 'hat', 'circlet', 'none'] },
+  // Manaus: white linen suits and lace, bright cotton prints, straw hats, and festival red and blue.
+  belle: { tops: ['#f4f0e6', '#e8302a', '#2a5aa8', '#f2c22e', '#2a7a4a', '#e8a0b4'], lowers: ['#f4f0e6', '#2a2a3a', '#c8b48a', '#4a3a2a', '#2a5aa8'], legs: ['#c99a72', '#9a6a44', '#e0b896'], capes: ['#e8302a', '#2a5aa8', '#f2c22e'], headgear: ['hat', 'none', 'hat', 'circlet'] },
+  // Cologne: dirndls and loden, aprons, bollenhut hats with red pompoms, and the guild colours.
+  rhenish: { tops: ['#f4f0e6', '#2a4a2a', '#7a2a2a', '#2a3a5a', '#d8283a', '#4a5a2a'], lowers: ['#1e1e22', '#3a2a1e', '#2a3a5a', '#4a3a2a', '#f4f0e6'], legs: ['#f0d0b4', '#e8c4a4', '#d8a888'], capes: ['#2a4a2a', '#7a2a2a', '#3a3a3a'], headgear: ['hat', 'none', 'hat', 'none'] },
+  // Istanbul: embroidered waistcoats, şalvar, headscarves and fezzes, in pomegranate red, tile blue and saffron.
+  ottoman: { tops: ['#d8283a', '#2a5aa8', '#f2c22e', '#2a7a4a', '#f4f0e6', '#6a2a5a'], lowers: ['#2a2a3a', '#4a2a1a', '#f4f0e6', '#2a3a5a', '#6a5a3a'], legs: ['#c99a72', '#d8a888', '#b8865a'], capes: ['#d8283a', '#2a5aa8', '#2a7a4a'], headgear: ['hat', 'circlet', 'none', 'hat'] },
+  // Kraków: embroidered waistcoats and flowered skirts, red coral beads, white shirts, in poppy red, cornflower blue and green.
+  polish: { tops: ['#f4f0e6', '#d8283a', '#2a4a8a', '#2a6a3a', '#1a1a1a', '#e8c88a'], lowers: ['#d8283a', '#2a4a8a', '#f4f0e6', '#2a2a2a', '#4a3a2a'], legs: ['#e8c0a0', '#f0d0b0', '#d8b090'], capes: ['#d8283a', '#2a4a8a', '#f4f0e6'], headgear: ['hat', 'none', 'circlet', 'none'] },
+  // Paris: blue workman’s smocks, striped shirts, white aprons and berets, in navy, red, cream and grey.
+  parisian: { tops: ['#2a3a6a', '#f4f0e6', '#c8281e', '#4a4a52', '#e8d8b0', '#2a5a4a'], lowers: ['#2a2a3a', '#4a3a2a', '#f4f0e6', '#3a3a42', '#6a5a4a'], legs: ['#f0d0b0', '#e8c0a0', '#d8a888'], capes: ['#2a3a6a', '#c8281e', '#2a2a2a'], headgear: ['hat', 'none', 'hat', 'none'] },
+  // Tenochtitlan: white cotton tilmas and skirts with red, turquoise and ochre borders, feather and flower headbands.
+  aztec: { tops: ['#f4f0e6', '#c8281e', '#2aa8a0', '#e8a02a', '#3a2a1e', '#f4f0e6'], lowers: ['#f4f0e6', '#c8281e', '#2a5a8a', '#3a2a1e', '#e8d8b0'], legs: ['#a8724a', '#b8825a', '#8a5a3a'], capes: ['#c8281e', '#2aa8a0', '#e8a02a'], headgear: ['circlet', 'none', 'circlet', 'none'] },
+  // Ayutthaya: silk sabai and pha nung in gold, saffron, deep green and plum, white cotton, conical hats on the water.
+  siamese: { tops: ['#e8c02a', '#f4f0e6', '#2a6a4a', '#8a2a5a', '#c8461e', '#f4f0e6'], lowers: ['#8a2a5a', '#2a5a3a', '#3a2a5a', '#c8461e', '#e8a02a'], legs: ['#c89a6a', '#b8885a', '#d8a880'], capes: ['#e8c02a', '#8a2a5a', '#2a6a4a'], headgear: ['hat', 'none', 'circlet', 'none'] },
+  // Thebes: white linen kilts and sheath dresses, broad collars of blue and green faience, striped headcloths.
+  egyptian: { tops: ['#f4f0e6', '#f4f0e6', '#2a8aa8', '#e8c02a', '#c8461e', '#f4f0e6'], lowers: ['#f4f0e6', '#e8dcc0', '#2a5aa8', '#3a2a1e', '#f4f0e6'], legs: ['#8a5a3a', '#a8724a', '#6a4028'], capes: ['#2a8aa8', '#e8c02a', '#c8461e'], headgear: ['hood', 'none', 'circlet', 'none'] },
   ruhuna: { tops: ['#f4f0e6', '#2a5a8a', '#e8a02a', '#c8321e', '#3a6a5a', '#ffffff'], lowers: ['#2a3a6a', '#8a3a1a', '#3a5a3a', '#f4f0e6', '#6a2a5a'], legs: ['#8d5a3b', '#a96f45', '#6a4430'], capes: ['#e8a02a', '#2a5a8a', '#f4f0e6'], headgear: ['none', 'hat', 'none', 'none'] },
   kandyan: { tops: ['#f4f0e6', '#ffffff', '#c8321e', '#e8a02a', '#2a5a8a', '#8a2a5a'], lowers: ['#f4f0e6', '#2a3a6a', '#8a1f2a', '#e8c48a', '#3a5a3a'], legs: ['#a96f45', '#8d5a3b', '#c98e62'], capes: ['#c8321e', '#e8a02a', '#f4f0e6'], headgear: ['none', 'hat', 'none', 'circlet'] },
   burmese: { tops: ['#f4f0e6', '#e8c02a', '#2a8a5a', '#c8321e', '#8a2a5a', '#2a4a8a'], lowers: ['#2a5a3a', '#8a2a2a', '#3a3a6a', '#c8461e', '#5a3a6a', '#2a6a6a'], legs: ['#a96f45', '#8d5a3b', '#c98e62'], capes: ['#e8c02a', '#c8321e', '#f4f0e6'], headgear: ['none', 'hat', 'none', 'circlet'] },
@@ -153,6 +175,12 @@ export function civilianLook(style: CityStyle, seed: number): CivilianLook {
     headgear: pick(r, w.headgear),
   };
   const voice: VoiceKind = child ? 'child' : elder ? 'elder' : female ? 'woman' : 'man';
+  // More faces in the crowd (X7): freckles on some, an old scar on a few, and a wider spread of builds.
+  // Drawn after everything else so each townsperson keeps the clothes they always had.
+  const f = r();
+  if (f < CROWD_FACES.freckles) look.face = 'freckles';
+  else if (!child && f < CROWD_FACES.freckles + CROWD_FACES.scar) look.face = 'scar';
+  if (!child) look.build = Math.min(1.25, Math.max(0.82, look.build + (r() - 0.5) * 0.2));
   return { look, voice };
 }
 

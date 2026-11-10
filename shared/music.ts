@@ -52,6 +52,26 @@ export const ZONE_THEMES: ZoneTheme[] = [
   { name: 'Hevisi', root: 155.56, scale: [0, 2, 4, 7, 9] },
   // The Southern Shore: the fishermen's baila on a rabana frame drum, bright major with a flat seventh, over the surf.
   { name: 'Rabana and surf', root: 130.81, scale: [0, 2, 4, 5, 7, 9, 10] },
+  // The Middle Kingdom: a guqin over the river and a dizi flute, the five-note gong mode.
+  { name: 'Guqin and dizi', root: 146.83, scale: [0, 2, 4, 7, 9] },
+  // The Birch Kingdom: a gusli and a wooden flute on a minor mode, slow as a river.
+  { name: 'Gusli and svirel', root: 146.83, scale: [0, 2, 3, 5, 7, 8, 10] },
+  // The Green Sea: a forest of rain-sticks, shakers and a wooden flute over a bright major mode.
+  { name: 'Flute and rain-stick', root: 174.61, scale: [0, 2, 4, 5, 7, 9, 11] },
+  // The Rhineland: a zither and a horn over a gentle major mode, a waltz in three.
+  { name: 'Zither and horn', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 11] },
+  // Anatolia: a ney and a bağlama over a modal scale with its raised second.
+  { name: 'Ney and bağlama', root: 146.83, scale: [0, 1, 4, 5, 7, 8, 10] },
+  // Poland: a highland fiddle band, a bass and a shepherd's pipe in the Lydian mode of the Tatras.
+  { name: 'Highland fiddles and pipe', root: 164.81, scale: [0, 2, 4, 6, 7, 9, 10] },
+  // France: a hurdy-gurdy and a shawm over a drone, as at a village dance in the Auvergne.
+  { name: 'Hurdy-gurdy and shawm', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 10] },
+  // The Valley of Mexico: a conch, a clay whistle and the huehuetl drum.
+  { name: 'Conch and huehuetl', root: 196.0, scale: [0, 3, 5, 7, 10] },
+  // Ayutthaya and Hạ Long Bay: the ranat xylophone and khong wong gongs, and a đàn bầu bending over the water.
+  { name: 'Ranat and đàn bầu', root: 174.61, scale: [0, 2, 4, 7, 9] },
+  // The Nile: a harp, a double pipe and the sistrum, over a drum.
+  { name: 'Harp and sistrum', root: 164.81, scale: [0, 1, 4, 5, 7, 8, 11] },
 ];
 
 export function themeFor(zone: number): ZoneTheme {
@@ -80,6 +100,26 @@ export const CITY_THEMES: Record<CityStyle, ZoneTheme> = {
   hela: { name: 'Geta bera procession', root: 130.81, scale: [0, 2, 4, 5, 7, 9] },
   // Senkadagala: a Kandyan ves dance, drums and the thammattama.
   // Mahagama: the low-country dance of the south and its yak bera drums.
+  // Chang'an: a Tang court ensemble, pipa and guzheng on the pentatonic gong mode.
+  tang: { name: 'Pipa and guzheng', root: 146.83, scale: [0, 2, 4, 7, 9] },
+  // Novgorod: church bells and a balalaika over the market.
+  terem: { name: 'Bells and balalaika', root: 164.81, scale: [0, 2, 3, 5, 7, 8, 10] },
+  // Manaus: a café string band and a cavaquinho, choro on the opera house steps.
+  belle: { name: 'Choro and cavaquinho', root: 196.0, scale: [0, 2, 4, 5, 7, 9, 11] },
+  // Cologne: a barrel organ and a brass band in the cathedral square.
+  rhenish: { name: 'Barrel organ and brass', root: 174.61, scale: [0, 2, 4, 5, 7, 9, 11] },
+  // Istanbul: an oud and a kanun in a coffeehouse by the Bosphorus.
+  ottoman: { name: 'Oud and kanun', root: 164.81, scale: [0, 1, 4, 5, 7, 8, 10] },
+  // Kraków: a fiddle and a cimbalom playing a mazurka in the cellars under the market square.
+  polish: { name: 'Fiddle and cimbalom', root: 146.83, scale: [0, 2, 3, 6, 7, 9, 10] },
+  // Paris: an accordion and a guitar in a café on the Left Bank.
+  parisian: { name: 'Accordion and guitar', root: 174.61, scale: [0, 2, 3, 5, 7, 8, 11] },
+  // Tenochtitlan: clay flutes, rattles and the slit drum in the market at Tlatelolco.
+  aztec: { name: 'Clay flutes and slit drum', root: 220.0, scale: [0, 2, 4, 7, 9] },
+  // Ayutthaya: a piphat band in the temple yards — the pi oboe, the gong circle and the drums.
+  siamese: { name: 'Piphat band', root: 196.0, scale: [0, 2, 3, 5, 7, 9, 10] },
+  // Thebes: temple harps, flutes and clappers in the courts of Karnak.
+  egyptian: { name: 'Temple harps and flutes', root: 220.0, scale: [0, 2, 3, 5, 7, 8, 10] },
   ruhuna: { name: 'Low-country yak bera', root: 138.59, scale: [0, 1, 4, 5, 7, 8, 10] },
   kandyan: { name: 'Kandyan ves dance', root: 146.83, scale: [0, 2, 3, 7, 9] },
   sketch: { name: 'Broken music box', root: 196, scale: [0, 2, 4, 6, 8, 10] },

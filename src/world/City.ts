@@ -24,8 +24,8 @@ export interface CityInfo {
   /** Street graph for civilians: node positions (x, z) and edges (index pairs). */
   nodes: [number, number][];
   edges: [number, number][];
-  /** Doorways of enterable buildings (inside point, facing out). */
-  doors: { x: number; z: number; yaw: number; name: string }[];
+  /** Doorways of enterable buildings (inside point, facing out), with the room's width and depth. */
+  doors: { x: number; z: number; yaw: number; name: string; w?: number; d?: number }[];
   /** Benches and stalls civilians can loiter at. */
   spots: { x: number; z: number; yaw: number; kind: 'bench' | 'stall' | 'door' | 'plaza' }[];
   /** Street lamps (x, z) the lamplighter walks to at dusk. */
@@ -62,6 +62,56 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
     // Kyōhana: white plaster and dark timber machiya, grey kawara tiles, vermilion lacquer, indigo noren.
     return { ...base, wall: t(0xf2ede0, 0.12), wall2: t(0x5a3e2a, 0.08), wall3: t(0xd2b88c, 0.18), trim: t(0xb8321e, 0.08), roof: t(0x3a3f48, 0.15), roof2: t(0x2c3036, 0.15),
       cityWall: t(0x8e8a82, 0.3), cloth: t(0x1e2a5a, 0.08), cloth2: t(0xc8321e, 0.08), timber: t(0x3a2618, 0.05) };
+  }
+  if (style === 'tang') {
+    // Chang'an: rammed-earth walls washed white and ochre, vermilion columns, grey tile roofs, gold and jade silk.
+    return { ...base, wall: t(0xf0e8d8, 0.12), wall2: t(0xb8321e, 0.08), wall3: t(0xd8b880, 0.18), trim: t(0xc8a02a, 0.08), roof: t(0x4a4e54, 0.15), roof2: t(0x3a3e44, 0.15),
+      cityWall: t(0xa89880, 0.3), cloth: t(0xc8a02a, 0.08), cloth2: t(0x2a7a5a, 0.08), timber: t(0x8a2a1a, 0.05) };
+  }
+  if (style === 'ottoman') {
+    // Istanbul: whitewashed and ochre houses with timber upper floors, lead-grey domes, red tile, İznik blue and pomegranate red.
+    return { ...base, wall: t(0xf2ece0, 0.12), wall2: t(0xd8b07a, 0.14), wall3: t(0xb8604a, 0.14), trim: t(0xe8e0cc, 0.2), roof: t(0x8a929a, 0.15), roof2: t(0xa8452e, 0.15),
+      cityWall: t(0xc8b494, 0.3), cloth: t(0xd8283a, 0.08), cloth2: t(0x2a5aa8, 0.08), timber: t(0x5a3a22, 0.05) };
+  }
+  if (style === 'egyptian') {
+    // Thebes: white-plastered mud brick, limestone temples, flat roofs, painted bands of blue and red, linen awnings.
+    return { ...base, wall: t(0xe8dcc0, 0.12), wall2: t(0xc8a878, 0.14), wall3: t(0xd8c098, 0.14), trim: t(0x2a5aa8, 0.12), roof: t(0xd8c8a8, 0.15), roof2: t(0xb89a70, 0.15),
+      cityWall: t(0xb89868, 0.3), cloth: t(0xf4f0e6, 0.08), cloth2: t(0x2a8aa8, 0.08), timber: t(0x6a4a2a, 0.05) };
+  }
+  if (style === 'siamese') {
+    // Ayutthaya: whitewash and old red brick, tiered roofs of orange and green glazed tile, gilded eaves, saffron and plum cloth.
+    return { ...base, wall: t(0xf2ece0, 0.12), wall2: t(0xe8d8b8, 0.14), wall3: t(0xb85a3a, 0.14), trim: t(0xd8a830, 0.06), roof: t(0xc8461e, 0.15), roof2: t(0x2a6a4a, 0.15),
+      cityWall: t(0xb8704a, 0.25), cloth: t(0xe8862a, 0.08), cloth2: t(0x8a2a5a, 0.08), timber: t(0x5a3a22, 0.05), curb: t(0xc8b498, 0.3) };
+  }
+  if (style === 'aztec') {
+    // Tenochtitlan: whitewashed stucco with red-ochre bands, flat roofs, turquoise and red cloth, cedar beams.
+    return { ...base, wall: t(0xf2ece0, 0.12), wall2: t(0xe0c8a0, 0.14), wall3: t(0xc87a5a, 0.14), trim: t(0xa8452e, 0.2), roof: t(0xd8c8a8, 0.15), roof2: t(0x8a7a64, 0.15),
+      cityWall: t(0xd8ccb0, 0.3), cloth: t(0xc8281e, 0.08), cloth2: t(0x2aa8a0, 0.08), timber: t(0x5a3a22, 0.05) };
+  }
+  if (style === 'parisian') {
+    // Paris: cream limestone fronts, blue-grey slate mansards, black ironwork balconies, café awnings in red and green.
+    return { ...base, wall: t(0xeee4cc, 0.12), wall2: t(0xe0d4b4, 0.14), wall3: t(0xd8c8a8, 0.14), trim: t(0xc8b894, 0.25), roof: t(0x5a6470, 0.15), roof2: t(0x4a525c, 0.15),
+      cityWall: t(0xb8ac90, 0.3), cloth: t(0xa8201e, 0.08), cloth2: t(0x2a5a3a, 0.08), timber: t(0x2a2a2a, 0.05) };
+  }
+  if (style === 'polish') {
+    // Kraków: pastel townhouses (ochre, rose, sage) round the market square, red brick churches, red tile roofs and green copper helms.
+    return { ...base, wall: t(0xe8c88a, 0.12), wall2: t(0xe0a8a0, 0.14), wall3: t(0xb8c8a0, 0.14), trim: t(0xa8452e, 0.2), roof: t(0xa8452e, 0.15), roof2: t(0x5a9a7a, 0.15),
+      cityWall: t(0x9a4a32, 0.3), cloth: t(0xd8283a, 0.08), cloth2: t(0xf4f0e6, 0.08), timber: t(0x4a3222, 0.05) };
+  }
+  if (style === 'rhenish') {
+    // Cologne: white and ochre plaster between dark oak beams, steep red tile and grey slate, sandstone, the guild colours.
+    return { ...base, wall: t(0xf2ece0, 0.12), wall2: t(0xe8c88a, 0.14), wall3: t(0xd8a888, 0.14), trim: t(0x8a7a64, 0.25), roof: t(0xa8452e, 0.15), roof2: t(0x4a5058, 0.15),
+      cityWall: t(0x9a8a74, 0.3), cloth: t(0xc8281e, 0.08), cloth2: t(0xf4f0e6, 0.08), timber: t(0x3a2a1e, 0.05) };
+  }
+  if (style === 'belle') {
+    // Manaus: pastel stucco in rose, cream and ochre, white cornices, red tile, iron balconies; festival red and blue.
+    return { ...base, wall: t(0xe8b0a8, 0.12), wall2: t(0xf0e0b0, 0.12), wall3: t(0xe8a07a, 0.14), trim: t(0xf6f2ea, 0.1), roof: t(0xb0502e, 0.15), roof2: t(0x8a3a22, 0.15),
+      cityWall: t(0xd8c8a8, 0.25), cloth: t(0xe8302a, 0.08), cloth2: t(0x2a5aa8, 0.08), timber: t(0x3a2a1e, 0.05) };
+  }
+  if (style === 'terem') {
+    // Novgorod: log houses with white carved frames, silver-grey shingle and green roofs, a red-brick kremlin, red and blue cloth.
+    return { ...base, wall: t(0x8a6a44, 0.12), wall2: t(0xf2eee4, 0.12), wall3: t(0xf4f0e6, 0.12), trim: t(0xf4f0e6, 0.1), roof: t(0x4a6a4a, 0.15), roof2: t(0x9aa2a6, 0.18),
+      cityWall: t(0xa8452e, 0.25), cloth: t(0xb8281e, 0.08), cloth2: t(0x2a5a9a, 0.08), timber: t(0x5a3a22, 0.05) };
   }
   if (style === 'hanok') {
     // Hanyang: whitewashed walls between timber posts, dark tile roofs, dancheong green and red.
@@ -168,7 +218,27 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const kandyan = def0.style === 'kandyan';
   // Mahagama (Act XII), the old capital of Ruhuna in the south: the Sinhala plan in ochre, whitewash and terracotta.
   const ruhuna = def0.style === 'ruhuna';
-  const def: CityDef = burmese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : def0;
+  // Chang'an (Act XIII) is built on the eastern plan of Hanyang, in Tang vermilion and gold, with the Great Wild Goose Pagoda.
+  const tang = def0.style === 'tang';
+  // Novgorod (Act XIV) is built on the walled plan of Dunmarrow, in log and red brick, with St Sophia's golden domes for its keep.
+  const terem = def0.style === 'terem';
+  // Manaus (Act XV) is built on the Victorian plan of Kingsbridge, in pastel stucco, with the opera house dome for its tower.
+  const belle = def0.style === 'belle';
+  // Cologne (Act XVI) is built on the Tudor plan of Ravensmoor, half-timbered, with the cathedral's twin spires for its tower.
+  const rhenish = def0.style === 'rhenish';
+  // Istanbul (Act XVII) is built on the domed plan of Marakanda, with a great mosque dome and four minarets for its tower.
+  const ottoman = def0.style === 'ottoman';
+  // Kraków (Act XVIII) is built on the Tudor plan of Ravensmoor, in pastel and red brick, with St Mary's two unequal towers for its tower.
+  const polish = def0.style === 'polish';
+  // Paris (Act XIX) is built on the Victorian plan of Kingsbridge, in limestone and slate, with Notre-Dame's towers for its tower.
+  const parisian = def0.style === 'parisian';
+  // Tenochtitlan (Act XX) is built on the flat-roofed plan of Marakanda, in stucco and ochre, with the Templo Mayor for its tower.
+  const aztec = def0.style === 'aztec';
+  // Ayutthaya (Act XXI) is built on the Khmer plan of Yasodharapura, in whitewash and old brick, with Wat Chaiwatthanaram's prang for its tower.
+  const siamese = def0.style === 'siamese';
+  // Thebes (Act XXII) is built on the flat-roofed plan of Marakanda, in plastered mud brick, with the pylon of Karnak for its tower.
+  const egyptian = def0.style === 'egyptian';
+  const def: CityDef = burmese || siamese ? { ...def0, style: 'khmer' } : hela || kandyan || ruhuna ? { ...def0, style: 'sinhala' } : tang ? { ...def0, style: 'hanok' } : terem ? { ...def0, style: 'baronial' } : belle || parisian ? { ...def0, style: 'victorian' } : rhenish || polish ? { ...def0, style: 'tudor' } : ottoman || aztec || egyptian ? { ...def0, style: 'oasis' } : def0;
   const r = rng(def.key.length * 977 + Math.round(def.x * 13 + def.z * 7));
   const cx = def.x, cz = def.z;
   const R = def.r;
@@ -452,7 +522,131 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     // The tall one: church spire / clock tower — climbable viewpoint.
     const [x, z, yaw] = lm(RR + 14, Math.PI / 4);
     reserve(x, z, 13);
-    if (def.style === 'tudor') {
+    if (rhenish) {
+      // Cologne Cathedral: a tall Gothic nave of dark sandstone under a steep slate roof, and the west front's twin openwork spires.
+      const f = frame(x, z, yaw);
+      const [nx, nz] = f(0, -6);
+      box(m.trim, nx, y + 8, nz, 10, 16, 20, yaw);
+      B.add(gableRoof(20, 10, 7), m.roof2, nx, y + 16, nz, 0, yaw + Math.PI / 2, 0);
+      solid(nx, nz, 5, 10, yaw, y + 16);
+      for (let i = 0; i < 5; i++) for (const sx of [-5.05, 5.05]) box(m.window, ...withY(f(sx, -14 + i * 4), y + 8), 0.1, 7, 1.4, yaw);
+      for (const sx of [-3.2, 3.2]) {
+        const [tx, tz] = f(sx, 6);
+        box(m.trim, tx, y + 14, tz, 4.6, 28, 4.6, yaw);
+        B.add(new THREE.ConeGeometry(2.8, 16, 8), m.trim, tx, y + 36, tz, 0, yaw + Math.PI / 8, 0);
+        for (let j = 0; j < 4; j++) box(m.window, ...withY(f(sx, 3.65), y + 6 + j * 6), 1.2, 3.6, 0.1, yaw);
+        B.add(new THREE.ConeGeometry(0.4, 1.6, 6), k.mats.gold, tx, y + 44.8, tz);
+        solid(tx, tz, 2.3, 2.3, yaw, y + 28);
+      }
+      const [px, pz] = f(0, 6);
+      box(m.trim, px, y + 10, pz, 2, 20, 4.6, yaw);
+      k.colliders.add({ kind: 'box', x: px, z: pz, hx: 5.4, hz: 2.3, yaw, y0: y + 27.8, y1: y + 28.2 });
+      box(m.window, ...withY(f(0, 8.35), y + 13), 2.6, 2.6, 0.1, yaw);
+      summit('The Cathedral’s Twin Spires', px, pz, 5.4, y + 28.2);
+    } else if (egyptian) {
+      // The pylon of Karnak: two great sloping towers either side of a tall gate, flagpoles in their niches, a painted band
+      // along the top, and a granite obelisk with a gilded tip in front; the top of the western tower is the place to stand.
+      const f = frame(x, z, yaw);
+      for (const sd of [-1, 1]) {
+        const [tx, tz] = f(sd * 7.5, 0);
+        B.add(new THREE.CylinderGeometry(4.6 * Math.SQRT2, 6 * Math.SQRT2, 18, 4, 1), m.wall2, tx, y + 9, tz, 0, yaw + Math.PI / 4, 0, 1.25, 1, 0.62);
+        box(m.trim, tx, y + 17.6, tz, 11.6, 0.8, 5.8, yaw);
+        solid(tx, tz, 5.8, 2.9, yaw, y + 18);
+        for (const k2 of [-1, 1]) {
+          const [px, pz] = f(sd * 7.5 + k2 * 2.6, 3.6);
+          B.add(CYL, m.timber, px, y + 11, pz, 0, 0, 0, 0.28, 22, 0.28);
+          box(m.cloth, px + 0.6, y + 20.5, pz, 1.2, 1.6, 0.06, yaw);
+        }
+      }
+      box(m.wall2, x, y + 6.5, z, 5, 13, 5, yaw);
+      box(m.window, ...withY(f(0, 2.55), y + 4.5), 3, 9, 0.1, yaw);
+      box(m.trim, x, y + 12.8, z, 5.4, 0.5, 5.4, yaw);
+      const [ox, oz] = f(0, 12);
+      B.add(new THREE.CylinderGeometry(0.55 * Math.SQRT2, 1.0 * Math.SQRT2, 15, 4, 1), m.wall3, ox, y + 7.5, oz, 0, yaw + Math.PI / 4, 0);
+      B.add(new THREE.ConeGeometry(0.55 * Math.SQRT2, 1.4, 4), k.mats.gold, ox, y + 15.7, oz, 0, yaw + Math.PI / 4, 0);
+      k.colliders.add({ kind: 'box', x: ox, z: oz, hx: 1, hz: 1, yaw, y0: y - 1, y1: y + 15 });
+      summit('The Pylon of Karnak', ...f(-7.5, 0), 2.6, y + 18);
+    } else if (aztec) {
+      // The Templo Mayor: four stepped tiers of stuccoed stone, a double stair up the front, and the twin shrines on top —
+      // Tlaloc's painted blue and white, Huitzilopochtli's red — with the platform between them to stand on.
+      const f = frame(x, z, yaw);
+      const tiers: [number, number][] = [[24, 5], [20, 5], [16, 5], [12, 5]];
+      let ty = y;
+      for (const [w, h] of tiers) {
+        box(m.wall, x, ty + h / 2, z, w, h, w, yaw);
+        box(m.trim, x, ty + h - 0.3, z, w + 0.2, 0.6, w + 0.2, yaw);
+        solid(x, z, w / 2, w / 2, yaw, ty + h);
+        ty += h;
+      }
+      for (const sx of [-2.6, 2.6]) {
+        const [sxx, szz] = f(sx, 12.5);
+        B.add(BOX, m.wall2, sxx, y + 10, szz, -0.72, yaw, 0, 4, 1, 26);
+      }
+      for (const [sx, mat] of [[-3, m.cloth2], [3, m.cloth]] as const) {
+        const [hx, hz] = f(sx, -2);
+        box(m.wall, hx, ty + 2.5, hz, 4.4, 5, 5, yaw);
+        box(mat, hx, ty + 5.6, hz, 4.8, 1.2, 5.4, yaw);
+        box(m.window, ...withY(f(sx, 0.55), ty + 1.6), 1.6, 3, 0.1, yaw);
+        solid(hx, hz, 2.2, 2.5, yaw, ty + 6.2);
+      }
+      k.colliders.add({ kind: 'box', x, z, hx: 6, hz: 6, yaw, y0: ty - 0.2, y1: ty + 0.1 });
+      summit('The Templo Mayor', ...f(0, 3), 2.4, ty + 0.1);
+    } else if (parisian) {
+      // Notre-Dame: a long nave of pale stone under a lead roof with its slender spire, and the west front's two square towers
+      // joined by the gallery of the chimeras, where you stand among the gargoyles; the rose window between them.
+      const f = frame(x, z, yaw);
+      const [nx, nz] = f(0, -7);
+      box(m.trim, nx, y + 8, nz, 11, 16, 22, yaw);
+      B.add(gableRoof(22, 11, 6), m.roof, nx, y + 16, nz, 0, yaw + Math.PI / 2, 0);
+      solid(nx, nz, 5.5, 11, yaw, y + 16);
+      const [sx0, sz0] = f(0, -10);
+      B.add(new THREE.ConeGeometry(1.1, 14, 8), m.roof2, sx0, y + 29, sz0);
+      for (let i = 0; i < 5; i++) for (const sx of [-5.55, 5.55]) box(m.window, ...withY(f(sx, -15 + i * 4), y + 9), 0.1, 7, 1.4, yaw);
+      for (const sx of [-3.6, 3.6]) {
+        const [tx, tz] = f(sx, 6);
+        box(m.trim, tx, y + 15, tz, 5, 30, 5, yaw);
+        for (let j = 0; j < 2; j++) box(m.window, ...withY(f(sx, 3.45), y + 21 + j * 4.5), 1.0, 3.6, 0.1, yaw);
+        solid(tx, tz, 2.5, 2.5, yaw, y + 30);
+      }
+      const [px, pz] = f(0, 6);
+      box(m.trim, px, y + 12.5, pz, 2.4, 25, 5, yaw);
+      B.add(new THREE.CylinderGeometry(2.1, 2.1, 0.12, 20), m.window, ...withY(f(0, 8.55), y + 16), Math.PI / 2, yaw, 0);
+      for (const sx of [-1.8, 1.8]) box(m.window, ...withY(f(sx, 8.55), y + 5), 1.2, 6, 0.1, yaw);
+      // The gallery's balustrade and a pair of gargoyles leaning out.
+      box(m.trim, ...withY(f(0, 8.4), y + 25.6), 12.2, 1.1, 0.3, yaw);
+      for (const sx of [-6, 6]) box(m.roof2, ...withY(f(sx, 8.8), y + 26.4), 0.6, 0.6, 1.2, yaw);
+      k.colliders.add({ kind: 'box', x: px, z: pz, hx: 6.1, hz: 2.5, yaw, y0: y + 24.8, y1: y + 25.2 });
+      summit('The Gallery of the Chimeras', px, pz, 5.6, y + 25.2);
+    } else if (polish) {
+      // St Mary's Basilica: a red brick nave under a steep roof, and two unequal towers on the west front — the taller crowned with a
+      // ring of little spires round a green helm (the trumpeter's tower), the shorter with a plain copper cap.
+      const f = frame(x, z, yaw);
+      const [nx, nz] = f(0, -6);
+      box(m.cityWall, nx, y + 7.5, nz, 10, 15, 20, yaw);
+      B.add(gableRoof(20, 10, 7), m.roof, nx, y + 15, nz, 0, yaw + Math.PI / 2, 0);
+      solid(nx, nz, 5, 10, yaw, y + 15);
+      for (let i = 0; i < 5; i++) for (const sx of [-5.05, 5.05]) box(m.window, ...withY(f(sx, -14 + i * 4), y + 7.5), 0.1, 7, 1.4, yaw);
+      const tall = f(-3.2, 6), short = f(3.2, 6);
+      box(m.cityWall, tall[0], y + 15, tall[1], 4.6, 30, 4.6, yaw);
+      // The trumpeter's belfry: four corner posts holding the helm up, open between them.
+      B.add(new THREE.ConeGeometry(2.6, 11, 8), m.roof2, tall[0], y + 39, tall[1], 0, yaw + Math.PI / 8, 0);
+      for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const [sx2, sz2] = f(-3.2 + cx * 2, 6 + cz * 2);
+        box(m.cityWall, sx2, y + 31.75, sz2, 0.4, 3.5, 0.4, yaw);
+        B.add(new THREE.ConeGeometry(0.5, 3.6, 6), m.roof2, sx2, y + 35.3, sz2);
+      }
+      B.add(new THREE.SphereGeometry(0.5, 8, 6), k.mats.gold, tall[0], y + 44.9, tall[1]);
+      solid(tall[0], tall[1], 2.3, 2.3, yaw, y + 30);
+      box(m.cityWall, short[0], y + 12, short[1], 4.4, 24, 4.4, yaw);
+      B.add(new THREE.SphereGeometry(2.4, 10, 6, 0, TAU, 0, Math.PI / 2), m.roof2, short[0], y + 24, short[1]);
+      B.add(new THREE.ConeGeometry(0.9, 4, 8), m.roof2, short[0], y + 27.5, short[1]);
+      solid(short[0], short[1], 2.2, 2.2, yaw, y + 24);
+      for (let j = 0; j < 4; j++) for (const t of [tall, short]) box(m.window, t[0] + Math.sin(yaw) * 2.35, y + 6 + j * 5, t[1] + Math.cos(yaw) * 2.35, 1.2, 3, 0.1, yaw);
+      const [px, pz] = f(0, 6);
+      box(m.cityWall, px, y + 9, pz, 2, 18, 4.4, yaw);
+      k.colliders.add({ kind: 'box', x: tall[0], z: tall[1], hx: 2.3, hz: 2.3, yaw, y0: y + 29.8, y1: y + 30.2 });
+      summit('The Trumpeter’s Tower', tall[0], tall[1], 2.2, y + 30.2);
+    } else if (def.style === 'tudor') {
       const f = frame(x, z, yaw);
       const [nx, nz] = f(0, -4);
       box(m.trim, nx, y + 4.5, nz, 9, 9, 18, yaw);
@@ -486,7 +680,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       const p = pagoda(B, { body: def.style === 'edo' ? m.wall : m.wall2, roof: m.roof, trim: m.trim, finial: k.mats.bronze }, x, y, z, 5, 8.4, yaw, def.style === 'edo' ? 0.5 : 0.9, 4.2);
       for (const st of p.storeys) k.colliders.add({ kind: 'box', x, z, hx: st.half, hz: st.half, yaw, y0: st.y0 - 0.2, y1: st.y1 });
       k.colliders.add({ kind: 'box', x, z, hx: 5.2, hz: 5.2, yaw, y0: y - 2, y1: y + 0.8 });
-      summit(def.style === 'edo' ? 'Kyōhana Pagoda' : 'Palsang Pagoda', x, z, p.storeys[p.storeys.length - 1].half, p.top);
+      summit(def.style === 'edo' ? 'Kyōhana Pagoda' : tang ? 'The Great Wild Goose Pagoda' : 'Palsang Pagoda', x, z, p.storeys[p.storeys.length - 1].half, p.top);
     } else if (def.style === 'sketch') {
       // The Inkwell Tower: a squat inkwell of black glass, a white tower rising out of it ringed in ink, and a quill leaning on it.
       B.add(new THREE.CylinderGeometry(6, 6.6, 5, 20), m.timber, x, y + 2.5, z);
@@ -544,6 +738,29 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
         chinthe(B, m.wall3, k.mats.gold, lx, y, lz, a, 1.1);
       }
       summit('The Golden Pagoda', x, z, 2.2, y + 3 + 4.4 * 2.2);
+    } else if (siamese) {
+      // Wat Chaiwatthanaram: three laterite terraces with a little prang at each corner, a gallery-ringed shaft, and the tall
+      // corncob prang of the central tower over the river; the balcony round the prang's foot is the place to stand.
+      const terr: [number, number][] = [[20, 4], [15, 4], [10.5, 4]];
+      let ty = y;
+      terr.forEach(([w, h], i) => {
+        box(i === 1 ? m.wall3 : m.cityWall, x, ty + h / 2, z, w, h, w, yaw);
+        box(m.trim, x, ty + h - 0.2, z, w + 0.2, 0.4, w + 0.2, yaw);
+        solid(x, z, w / 2, w / 2, yaw, ty + h);
+        ty += h;
+        if (i === 0) for (const [sx, sz2] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const [cx2, cz2] = frame(x, z, yaw)(sx * 8.4, sz2 * 8.4);
+          box(m.curb, cx2, ty + 1.2, cz2, 2.4, 2.4, 2.4, yaw);
+          B.add(prang(1.2, 4.2), m.curb, cx2, ty + 2.4, cz2, 0, yaw, 0);
+          solid(cx2, cz2, 1.2, 1.2, yaw, ty + 2.4);
+        }
+      });
+      box(m.curb, x, ty + 3, z, 7.2, 6, 7.2, yaw);
+      k.colliders.add({ kind: 'box', x, z, hx: 3.6, hz: 3.6, yaw, y0: ty - 0.2, y1: ty + 6 });
+      box(m.trim, x, ty + 6, z, 7.6, 0.3, 7.6, yaw);
+      B.add(prang(2.5, 13), m.curb, x, ty + 6, z, 0, yaw, 0);
+      B.add(new THREE.ConeGeometry(0.22, 2.4, 6), k.mats.gold, x, ty + 6 + 14.2, z);
+      summit('The Prang of Wat Chaiwatthanaram', x, z, 3.6, ty + 6);
     } else if (def.style === 'khmer') {
       // The Tower of Faces: two terraces, a shaft smiling to the four winds, and a lotus-bud prang on top.
       box(m.cityWall, x, y + 2, z, 13, 4, 13, yaw);
@@ -556,6 +773,23 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       towerFaces(B, m.curb, m.window, x, y + 6, z, 4.75, 2.2, yaw + Math.PI / 4);
       B.add(prang(2.4, 9), m.curb, x, y + 20, z, 0, yaw, 0);
       summit('The Tower of Faces', x, z, 3.2, y + 20);
+    } else if (ottoman) {
+      // The great mosque: a square hall under a grey lead dome with half-domes, and four pencil minarets at its corners.
+      box(m.wall, x, y + 7, z, 22, 14, 22);
+      B.add(new THREE.SphereGeometry(9, 20, 12, 0, TAU, 0, Math.PI / 2), m.roof, x, y + 16, z);
+      B.add(new THREE.CylinderGeometry(9.2, 9.6, 2.2, 20), m.wall, x, y + 15, z);
+      for (const [dx, dz] of [[11, 0], [-11, 0], [0, 11], [0, -11]]) B.add(new THREE.SphereGeometry(5, 14, 8, 0, TAU, 0, Math.PI / 2), m.roof, x + dx * 0.7, y + 14, z + dz * 0.7);
+      B.add(new THREE.ConeGeometry(0.5, 2.6, 8), k.mats.gold, x, y + 26.2, z);
+      solid(x, z, 11, 11, 0, y + 14);
+      for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const mx = x + dx * 13, mz = z + dz * 13;
+        B.add(new THREE.CylinderGeometry(1.1, 1.3, 34, 12), m.trim, mx, y + 17, mz);
+        B.add(new THREE.CylinderGeometry(1.8, 1.8, 0.5, 12), m.trim, mx, y + 26, mz);
+        B.add(new THREE.ConeGeometry(1.2, 6, 12), m.roof, mx, y + 37, mz);
+        solid(mx, mz, 1.1, 1.1, 0, y + 34);
+      }
+      k.colliders.add({ kind: 'cyl', x, z, r: 9, y0: y + 24.6, y1: y + 25.1 });
+      summit('The Great Dome', x, z, 6, y + 25.1);
     } else if (def.style === 'oasis') {
       // The Blue Minaret: a tapering brick shaft banded with turquoise and lapis, a lantern gallery on its corbels.
       const H = 32;
@@ -601,6 +835,26 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       if (hela) peacock(B, m.roof2, k.mats.gold, x, top + 5.3, z, yaw, 1.3);
       else B.add(new THREE.ConeGeometry(0.25, 1.4, 6), k.mats.gold, x, top + 6, z);
       summit(hela ? 'The Peacock Tower' : kandyan ? 'The Octagon Tower' : ruhuna ? 'The Lighthouse Tower' : 'Ratnaprasada Tower', x, z, sizes[sizes.length - 1] / 2, top);
+    } else if (terem) {
+      // St Sophia: a white stone church on a square plan, a great golden onion dome on a tall drum and four smaller ones.
+      box(m.wall3, x, y + 10, z, 14, 20, 14);
+      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) box(m.window, x + sd * 7.05, y + 6 + i * 3.6, z, 0.1, 2, 0.9, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        B.add(gableRoof(14, 2.2, 1.4), m.roof2, x + Math.sin(a) * 6, y + 20, z + Math.cos(a) * 6, 0, a + Math.PI / 2, 0);
+      }
+      B.add(new THREE.CylinderGeometry(3.2, 3.2, 7, 16), m.wall3, x, y + 23.5, z);
+      const onion = (r: number, h: number): THREE.BufferGeometry => new THREE.LatheGeometry([[r * 0.78, 0], [r, h * 0.16], [r * 0.98, h * 0.36], [r * 0.76, h * 0.56], [r * 0.42, h * 0.74], [r * 0.16, h * 0.9], [0.02, h]].map(([a, b]) => new THREE.Vector2(a, b)), 18);
+      B.add(onion(3.8, 8), k.mats.gold, x, y + 27, z);
+      B.add(new THREE.BoxGeometry(0.2, 2.4, 0.2), k.mats.gold, x, y + 36.2, z);
+      B.add(new THREE.BoxGeometry(1.4, 0.2, 0.2), k.mats.gold, x, y + 36.6, z);
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        B.add(new THREE.CylinderGeometry(1.5, 1.5, 3.4, 12), m.wall3, x + sx * 4.6, y + 21.7, z + sz * 4.6);
+        B.add(onion(1.9, 4), m.roof2, x + sx * 4.6, y + 23.4, z + sz * 4.6);
+      }
+      solid(x, z, 7, 7, 0, y + 20);
+      k.colliders.add({ kind: 'box', x, z, hx: 7.2, hz: 7.2, yaw: 0, y0: y + 19.9, y1: y + 20.4 });
+      summit('St Sophia’s Domes', x, z, 6.8, y + 20.4);
     } else if (def.style === 'baronial') {
       // Dunmarrow Keep: a granite tower house with corner bartizans and a parapet walk.
       box(m.wall3, x, y + 13, z, 9, 26, 9);
@@ -619,6 +873,23 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       solid(x, z, 4.5, 4.5, 0, y + 26);
       k.colliders.add({ kind: 'box', x, z, hx: 5, hz: 5, yaw: 0, y0: y + 25.9, y1: y + 26.8 });
       summit('Dunmarrow Keep', x, z, 4.4, y + 26.8);
+    } else if (belle) {
+      // The Teatro Amazonas: a rose-pink hall with white columns under a dome of glazed tiles in green, gold and blue.
+      box(m.wall, x, y + 9, z, 18, 18, 24);
+      for (let i = -3; i <= 3; i++) box(m.trim, x + i * 2.4, y + 5, z + 12.3, 0.9, 10, 0.9);
+      box(m.trim, x, y + 10.6, z + 12.4, 18, 1.2, 1.2);
+      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) box(m.window, x + sd * 9.05, y + 4 + i * 3.6, z - 6 + i * 4, 0.1, 2.2, 1.2, 0);
+      B.add(new THREE.CylinderGeometry(6, 6, 4, 24), m.trim, x, y + 20, z - 3);
+      const tiles = [0x2a7a3a, 0xf2c22e, 0x2a5aa8].map((c) => toonUnique(c));
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2;
+        B.add(new THREE.SphereGeometry(6.2, 6, 10, a0, Math.PI / 6, 0, Math.PI / 2), tiles[i % 3], x, y + 22, z - 3);
+      }
+      B.add(new THREE.CylinderGeometry(0.8, 1.2, 3, 10), m.trim, x, y + 29.5, z - 3);
+      B.add(new THREE.ConeGeometry(0.5, 2.4, 8), k.mats.gold, x, y + 32, z - 3);
+      solid(x, z, 9, 12, 0, y + 18);
+      k.colliders.add({ kind: 'box', x, z, hx: 9.2, hz: 12.2, yaw: 0, y0: y + 17.9, y1: y + 18.3 });
+      summit('The Opera House Dome', x, z - 3, 6, y + 18.3);
     } else {
       // A great clock tower over Kingsbridge.
       box(m.wall3, x, y + 16, z, 6.5, 32, 6.5);
@@ -638,7 +909,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     // The tavern: a big enterable building off the ring.
     const [x, z, yaw] = lm(RR - 13, Math.PI * 1.25);
     reserve(x, z, 10);
-    const name = def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
+    const name = rhenish ? 'The Golden Barrel' : polish ? 'The Pierogi Cellar' : parisian ? 'Le Chat Noir' : aztec ? 'The House of Chocolate' : egyptian ? 'The House of Beer' : siamese ? 'The Boat Noodle House' : ottoman ? 'The Copper Kettle Coffeehouse' : def.style === 'tudor' ? 'The Crow & Quill' : def.style === 'colonial' ? 'The Rampart Arms' : terem ? 'The Kvass Cellar' : belle ? 'The Rubber Barons’ Café' : def.style === 'baronial' ? 'The Thistle & Dirk' : def.style === 'edo' ? 'The Plum Blossom Teahouse' : def.style === 'hanok' ? 'The Willow Jumak' : def.style === 'sinhala' ? 'The Jaggery Ambalama' : def.style === 'oasis' ? 'The Caravan Chaikhana' : hela ? 'The Ravanahatha House' : kandyan ? 'The Kiri Te Kade' : ruhuna ? 'The Curd and Treacle House' : burmese ? 'The Laphet Tea Shop' : def.style === 'khmer' ? 'The Lotus Sala' : def.style === 'dzong' ? 'The Butter Lamp Inn' : def.style === 'sketch' ? 'The Blank Page Inn' : 'The Brass Lantern';
     house(B, k, m, def.style, x, z, yaw, 12, 10, 2, true, name, info, r, solid, y);
   }
   {
@@ -1044,6 +1315,16 @@ function houseName(style: CityStyle, i: number): string {
     dzong: ['the Thangka Painter’s', 'the Incense Maker’s', 'the Silversmith’s', 'the Bow Maker’s', 'the Paper Maker’s', 'the Healer’s House'],
     khmer: ['the Silk Weaver’s', 'the Palm-Sugar Boiler’s', 'the Bronze Caster’s', 'the Rice Merchant’s', 'the Healer’s House', 'the Mask Carver’s'],
     oasis: ['the Carpet Weaver’s', 'the Spice Seller’s', 'the Paper Mill', 'the Silk Dyer’s', 'the Coppersmith’s', 'the Bread Oven'],
+    tang: ['the Silk Merchant’s', 'the Tea House', 'the Calligrapher’s', 'the Porcelain Shop', 'the Herbalist’s', 'the Paper Lantern Maker’s'],
+    ottoman: ['the Spice Merchant’s', 'the Coppersmith’s', 'the Tile Painter’s', 'the Simit Baker’s', 'the Carpet Seller’s', 'the Hammam'],
+    egyptian: ['the Papyrus Maker’s', 'the Faience Workshop', 'the Scribes’ School', 'the Perfumer’s', 'the Linen Weaver’s', 'the Amulet Seller’s'],
+    siamese: ['the Gold-Leaf Beater’s', 'the Silk Weaver’s', 'the Lantern Maker’s', 'the Boat Noodle Stall', 'the Umbrella Painter’s', 'the Jasmine Garland Seller’s'],
+    aztec: ['the Cacao Seller’s', 'the Featherworker’s', 'the Obsidian Knapper’s', 'the Tortilla Maker’s', 'the Jade Carver’s', 'the Flower Market'],
+    parisian: ['the Boulangerie', 'the Chocolatier’s', 'the Bouquiniste’s Stall', 'the Cheesemonger’s', 'the Hatter’s', 'the Café de la Paix'],
+    polish: ['the Amber Seller’s', 'the Bagel Baker’s', 'the Cloth Hall Stall', 'the Gingerbread Baker’s', 'the Mead Cellar', 'the Glassblower’s'],
+    rhenish: ['the Perfumer’s', 'the Clock Maker’s', 'the Glove Maker’s', 'the Gingerbread Baker’s', 'the Cathedral Masons’ Lodge', 'the Wine Merchant’s'],
+    belle: ['the Rubber Exporter’s', 'the Hammock Weaver’s', 'the Brazil-Nut Merchant’s', 'the Piano Tuner’s', 'the Guaraná Seller’s', 'the Fish Market'],
+    terem: ['the Icon Painter’s', 'the Bell Founder’s', 'the Fur Trader’s', 'the Birch-Bark Scribe’s', 'the Honey Merchant’s', 'the Samovar Maker’s'],
     ruhuna: ['the Net Mender’s', 'the Curd Potter’s', 'the Batik Dyer’s', 'the Toddy Tapper’s', 'the Salt Raker’s', 'the Boat Builder’s House'],
     kandyan: ['the Brass Worker’s', 'the Mask Carver’s', 'the Drum Maker’s', 'the Lacquer Worker’s', 'the Tea Merchant’s', 'the Dance Master’s House'],
     hela: ['the Physician’s House', 'the Veena Maker’s', 'the Gem Cutter’s', 'the Mask Carver’s', 'the Ola-Leaf Scribe’s', 'the Spice Grinder’s'],
@@ -1143,7 +1424,7 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
     add(m.wood, -wd / 2 + 0.6, y + 1.1, dp * 0.15, 0.5, 2.2, 1.6);
     B.add(CYL, m.wood, ...withY(f(wd * 0.25, -dp / 2 + 0.8), y + 0.5), 0, 0, 0, 0.7, 1, 0.7);
     const [ix, iz] = f(0, dp / 2 - 1.2);
-    info.doors.push({ x: ix, z: iz, yaw, name });
+    info.doors.push({ x: ix, z: iz, yaw, name, w: wd, d: dp });
     const [ox, oz] = f(0, dp / 2 + 1.5);
     info.spots.push({ x: ox, z: oz, yaw, kind: 'door' });
     if (floors > 1) add(wall, 0, y + fh + (H - fh) / 2, 0, wd, H - fh, dp);

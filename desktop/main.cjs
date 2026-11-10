@@ -21,6 +21,8 @@ const GYRO_HID = [[0x054c, 0x05c4], [0x054c, 0x09cc], [0x054c, 0x0ba0], [0x054c,
 const isGyroPad = (d) => !!d && GYRO_HID.some(([v, p]) => d.vendorId === v && d.productId === p);
 const steam = require('./steam.cjs');
 const screenshots = require('./screenshots.cjs');
+const timeline = require('./timeline.cjs');
+const keyboard = require('./keyboard.cjs');
 const { createSteamNet, lobbyFromArgs } = require('./steamnet.cjs');
 const { updateMode, createUpdater } = require('./updater.cjs');
 
@@ -344,6 +346,11 @@ function start() {
   ipcMain.handle('steam:cloud-write', (_e, file, text) => steam.cloudWrite(file, text));
   // Photo mode (L3): save to Pictures/HELARROW and add to the Steam screenshot library.
   ipcMain.handle('photo:save', (_e, dataUrl, location) => screenshots.savePhoto(dataUrl, location, { pictures: app.getPath('pictures'), steamActive: steam.active }));
+  // Steam game recording markers (W6): fire and forget.
+  ipcMain.on('timeline', (_e, req) => { timeline.timeline(req, { steamActive: steam.active }); });
+  // Steam Deck on-screen keyboard for text fields (Phase 9, Deck Verified).
+  ipcMain.handle('keyboard:wanted', () => keyboard.keyboardWanted({ steamActive: steam.active }));
+  ipcMain.handle('keyboard:show', (_e, req) => keyboard.keyboard(req, { steamActive: steam.active }));
   // Steam relay co-op (L1).
   ipcMain.handle('steamnet:available', () => !!steamNet);
   ipcMain.handle('steamnet:host', (_e, room, meta) => (steamNet ? steamNet.host(String(room), meta && typeof meta === 'object' ? meta : {}) : { ok: false, error: 'Steam is not running.' }));

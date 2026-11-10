@@ -48,15 +48,20 @@ describe('localisation', () => {
     expect(t('Play')).toBe('Play');
   });
 
-  it('ships 19 languages and picks one from the browser', async () => {
-    expect(LANGUAGES).toHaveLength(19);
-    expect(Object.keys(await dictionaries())).toHaveLength(18);
+  it('ships 20 languages and picks one from the browser', async () => {
+    expect(LANGUAGES).toHaveLength(20);
+    expect(Object.keys(await dictionaries())).toHaveLength(19);
     expect(detectLanguage(['ja-JP', 'en'])).toBe('ja');
     expect(detectLanguage(['zh-TW'])).toBe('zh-tw');
     expect(detectLanguage(['zh-Hans-CN'])).toBe('zh-cn');
     expect(detectLanguage(['pt-PT'])).toBe('pt-br');
     expect(detectLanguage(['nl-NL', 'de-AT'])).toBe('de');
     expect(detectLanguage(['nl-NL'])).toBe('en');
+    expect(detectLanguage(['es-ES'])).toBe('es');
+    expect(detectLanguage(['es'])).toBe('es');
+    expect(detectLanguage(['es-MX'])).toBe('es-419');
+    expect(detectLanguage(['es-419'])).toBe('es-419');
+    expect(detectLanguage(['es-AR', 'en'])).toBe('es-419');
     setLanguage('ru');
     expect(t('Play')).not.toBe('Play');
   });
@@ -93,3 +98,48 @@ describe('on-demand dictionaries', () => {
     setLanguage('en');
   });
 });
+
+describe('festivals and endings in every language (W1, W3)', () => {
+  afterEach(() => setLanguage('en'));
+
+  it('translates every live event’s name, story, challenges, goal and seal', async () => {
+    const { LIVE_EVENTS } = await import('../shared/liveEvents');
+    const { ENDINGS, AFTERWORDS } = await import('../shared/endings');
+    const texts = LIVE_EVENTS.flatMap((e) => [e.name, e.blurb, ...e.challenges.map((c) => c.text), e.community.text, e.reward.seal])
+      .concat(ENDINGS.flatMap((e) => [e.title, ...e.lines]), Object.values(AFTERWORDS), ['Ending 3 of 5', 'All of Hela', 'ends in 3 days', 'starts in 5 h']);
+    // Names kept as they are in some languages (Poson, Carnaval, Festa Junina, Hıdrellez...).
+    const same = new Set(['Poson', 'Carnaval', 'Festa Junina', 'Hıdrellez', 'Bonfire Night', 'Vesak', 'Esala Perahera', 'Obon']);
+    for (const l of LANGUAGES.filter((x) => x.id !== 'en')) {
+      await loadLanguage(l.id);
+      setLanguage(l.id);
+      await storyLoaded();
+      const missing = texts.filter((s) => !same.has(s) && t(s) === s);
+      expect(missing, l.id).toEqual([]);
+    }
+  });
+});
+
+describe('Latin American Spanish (W2)', () => {
+  afterEach(() => setLanguage('en'));
+
+  it('is Spain’s Spanish with its own words for the controls and ustedes', async () => {
+    await loadLanguage('es-419');
+    setLanguage('es-419');
+    await storyLoaded();
+    expect(t('Play')).toBe('Jugar');
+    expect(t('Mouse sensitivity')).toBe('Sensibilidad del mouse');
+    expect(t('Gamepad sensitivity')).toBe('Sensibilidad del control');
+    expect(t('You walked too far apart')).toBe('Se alejaron demasiado');
+    expect(t('Fade, then. Rot, then. Change… and see how you like it.')).toMatch(/^Desvanézcanse/);
+    setLanguage('es');
+    await storyLoaded();
+    expect(t('Mouse sensitivity')).toBe('Sensibilidad del ratón');
+    expect(t('Fade, then. Rot, then. Change… and see how you like it.')).toMatch(/^Desvaneceos/);
+  });
+
+  it('leaves no Spain-only words behind', async () => {
+    const all = await dictionaries();
+    for (const v of Object.values(all['es-419'])) expect(v, v).not.toMatch(/\b(pulsa|Pulsa|ratón|mando|mandos|habéis|os lo)\b/);
+  });
+});
+

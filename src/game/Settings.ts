@@ -1,5 +1,8 @@
 import { sanitizeFrameCap } from '../../shared/deck';
 import { ARROW_CAMS, type ArrowCamSetting } from '../../shared/arrowcam';
+import { isRegion } from '../../shared/regions';
+import { isLook, type Look } from '../../shared/look';
+import { isRuleset, type Ruleset } from '../../shared/ruleset';
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
@@ -8,12 +11,16 @@ import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
 import { LANGUAGES, detectLanguage, type Lang } from '../i18n';
 
-export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export type Quality = 'verylow' | 'low' | 'medium' | 'high' | 'ultra';
 export type ColorBlind = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
 export const COLOR_BLIND_MODES: ColorBlind[] = ['off', 'protanopia', 'deuteranopia', 'tritanopia'];
 
 export const SEASON_SETTINGS = ['auto', 'spring', 'summer', 'autumn', 'winter'] as const;
 export type SeasonSetting = (typeof SEASON_SETTINGS)[number];
+
+/** Cutscene voices (W1): 'auto' = the interface language when it is voiced, else English; 'en' = always English. */
+export const VOICE_LANGUAGES = ['auto', 'en'] as const;
+export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number];
 
 export interface Settings {
   name: string;
@@ -63,6 +70,10 @@ export interface Settings {
   /** Spoken voice lines (barks) and their volume (README §21.3). */
   voices: boolean;
   voiceVolume: number;
+  /** Which recordings cutscenes play (W1): the interface language's (when voiced, else English) or always English. */
+  voiceLanguage: VoiceLanguage;
+  /** Online region for matchmaking (W4): 'auto' (from the time zone) or a region id. */
+  onlineRegion: string;
   /** Opt-in crash reports and anonymous gameplay stats (README §22). */
   shareErrors: boolean;
   shareAnalytics: boolean;
@@ -119,6 +130,10 @@ export interface Settings {
   touchLefty: boolean;
   /** Renderer (F48): WebGL2 (default) or the experimental WebGPU renderer. Applies on reload. */
   renderer: RendererSetting;
+  /** How the world is drawn (R1, the Living World): the ink scroll, painted, or realistic. */
+  worldLook: Look;
+  /** How much the game helps (R4): Story, Classic or Immersive. */
+  rules: Ruleset;
   /** Assists (F49), per system. Aim assist pull for pad and touch (0–1). */
   aimAssistStrength: number;
   /** Stealth leniency: Yakshas notice you this many times slower (0.5–2.5). */
@@ -181,6 +196,8 @@ export const DEFAULT_SETTINGS: Settings = {
   adaptiveMusic: true,
   voices: true,
   voiceVolume: 0.8,
+  voiceLanguage: 'auto',
+  onlineRegion: 'auto',
   shareErrors: false,
   shareAnalytics: false,
   telemetryAsked: false,
@@ -219,6 +236,8 @@ export const DEFAULT_SETTINGS: Settings = {
   touchSensitivity: 1,
   touchLefty: false,
   renderer: 'webgl',
+  worldLook: 'ink',
+  rules: 'classic',
   aimAssistStrength: 0.6,
   stealthLeniency: 1,
   damageScale: 1,
@@ -263,6 +282,8 @@ export function loadSettings(): Settings {
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
     if (s.renderer !== 'webgl' && s.renderer !== 'webgpu') s.renderer = 'webgl';
+    if (!isLook(s.worldLook)) s.worldLook = 'ink';
+    if (!isRuleset(s.rules)) s.rules = 'classic';
     const clampN = (v: unknown, lo: number, hi: number, d: number): number => Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) ? Number(v) : d));
     s.aimAssistStrength = clampN(s.aimAssistStrength, 0, 1, 0.6);
     s.stealthLeniency = clampN(s.stealthLeniency, 0.5, 2.5, 1);
@@ -274,6 +295,8 @@ export function loadSettings(): Settings {
     s.sharpness = clampN(s.sharpness, 0, 1, 0.6);
     if (!GYRO_SETTINGS.includes(s.gyro)) s.gyro = 'auto';
     if (!ARROW_CAMS.includes(s.arrowCam)) s.arrowCam = 'on';
+    if (!VOICE_LANGUAGES.includes(s.voiceLanguage)) s.voiceLanguage = 'auto';
+    if (s.onlineRegion !== 'auto' && !isRegion(s.onlineRegion)) s.onlineRegion = 'auto';
     s.gyroSensitivity = clampN(s.gyroSensitivity, 0.25, 3, 1);
     s.rumble = clampN(s.rumble, 0, 1, 0.7);
     s.renderScale = clampN(s.renderScale, 0.5, 1.5, 1);
@@ -317,7 +340,12 @@ export function saveSettings(s: Settings): void {
  * area around the archer and `rigShadow` how far (m) characters still cast
  * shadows (G24): each character is dozens of small meshes in the shadow pass.
  */
+/** Names for the graphics presets (W5 added Very low). */
+export const QUALITY_NAMES: Record<Quality, string> = { verylow: 'Very low', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+
 export const QUALITY_PRESETS: Record<Quality, { grassNear: number; grassFar: number; shadowSize: number; msaa: number; pixelRatioCap: number; shadowBox: number; rigShadow: number; propPerMetre: number; propFloor: number; unitFloor: number; rigDetail: number; rigCull: number }> = {
+  // Very low (W5): internet cafés, old laptops and integrated graphics: sparse grass, no character shadows, short draw distances.
+  verylow: { grassNear: 5000, grassFar: 0, shadowSize: 512, msaa: 0, pixelRatioCap: 1, shadowBox: 20, rigShadow: 0, propPerMetre: 30, propFloor: 25, unitFloor: 50, rigDetail: 14, rigCull: 45 },
   low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1, shadowBox: 28, rigShadow: 12, propPerMetre: 50, propFloor: 45, unitFloor: 80, rigDetail: 22, rigCull: 70 },
   medium: { grassNear: 30000, grassFar: 12000, shadowSize: 2048, msaa: 2, pixelRatioCap: 1.25, shadowBox: 36, rigShadow: 20, propPerMetre: 70, propFloor: 65, unitFloor: 120, rigDetail: 32, rigCull: 110 },
   high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 1.5, shadowBox: 45, rigShadow: 32, propPerMetre: 100, propFloor: 90, unitFloor: 180, rigDetail: 45, rigCull: 170 },

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lookUniforms } from './Materials';
 import { TERRAIN_GLSL, terrainHeight } from '../../shared/terrain';
 import type { Palette } from './Palette';
 import { rng } from '../core/math';
@@ -144,6 +145,9 @@ export class Grass {
         uBladeW: { value: o.bladeWidth },
         uGrassBase: u.uGrassBase,
         uGrassTip: u.uGrassTip,
+        // The Living World (R1): blades take the land's real grass colour, and stop fading like a sketch.
+        uLookGround: lookUniforms.ground,
+        uLookGrass: lookUniforms.grass,
       },
       vertexShader: /* glsl */ `
         ${COMMON_GLSL}
@@ -206,15 +210,18 @@ export class Grass {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform vec3 uGrassBase, uGrassTip, uFog;
-        uniform float uFogNear, uFogFar;
+        uniform vec3 uGrassBase, uGrassTip, uFog, uLookGrass;
+        uniform float uFogNear, uFogFar, uLookGround;
         varying float vT;
         varying float vShade;
         varying float vFogDepth;
         void main() {
           vec3 c = mix(uGrassBase, uGrassTip, smoothstep(0.0, 1.0, vT)) * (0.82 + vShade * 0.36);
-          // Strokes lighten with distance like an unfinished sketch.
-          float sketch = smoothstep(18.0, 150.0, vFogDepth) * 0.72;
+          // Real grass (R1): darker at the root, sunlit at the tip.
+          vec3 real = uLookGrass * mix(0.5, 1.1, smoothstep(0.0, 1.0, vT)) * (0.8 + vShade * 0.4);
+          c = mix(c, real, uLookGround);
+          // Strokes lighten with distance like an unfinished sketch (not in the Living World).
+          float sketch = smoothstep(18.0, 150.0, vFogDepth) * 0.72 * (1.0 - uLookGround);
           float fog = max(smoothstep(uFogNear, uFogFar, vFogDepth), sketch);
           gl_FragColor = vec4(mix(c, uFog, fog), 1.0);
           #include <colorspace_fragment>

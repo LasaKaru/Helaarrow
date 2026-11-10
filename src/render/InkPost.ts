@@ -54,6 +54,10 @@ export class InkPost implements PostPass {
         uLine: { value: new THREE.Color(0x111111) },
         uPaper: { value: new THREE.Color(0xefede6) },
         uLineStrength: { value: 1 },
+        // The Living World (R1): filmic tone mapping and aerial perspective, 0 in the ink look.
+        uTone: { value: 0 },
+        uAerial: { value: 0 },
+        uRealSky: { value: 0 },
         uGrain: { value: 0.07 },
         uVignette: { value: 0.28 },
         uHatch: { value: 0 },
@@ -124,6 +128,7 @@ export class InkPost implements PostPass {
         uniform float uNear, uFar;
         uniform vec3 uLine, uPaper, uWaveColor;
         uniform float uLineStrength, uGrain, uVignette, uHatch, uSaturation;
+        uniform float uTone, uAerial, uRealSky;
         uniform float uSpeed, uWave, uDamage, uFlash, uLowHealth, uTime;
         uniform vec2 uDamageDir;
         uniform float uCvd;
@@ -400,6 +405,35 @@ export class InkPost implements PostPass {
             gc = (gc - 0.5) * uGradeContrast + 0.5;
             gc = mix(vec3(luma(gc)), gc, uGradeSat);
             col = mix(col, clamp(gc, 0.0, 1.0), uGrade);
+          }
+
+          // The Living World (R1): a real sky behind the painted clouds, distance fading into it,
+          // then a filmic curve (ACES, Narkowicz's fit) applied in linear light.
+          vec3 realHorizon = vec3(0.72, 0.80, 0.88);
+          if (uRealSky > 0.001) {
+            vec3 vd = viewDir(uv);
+            float hgt = clamp(vd.y, 0.0, 1.0);
+            // Follow the palette's day and night: the painted sky's brightness against a daytime one.
+            float day = clamp(luma(mix(uSkyBottom, uSkyTop, 0.5)) / 0.9, 0.08, 1.15);
+            realHorizon *= day;
+            if (isSky > 0.5) {
+              vec3 sky = mix(realHorizon, vec3(0.22, 0.42, 0.76) * day, pow(hgt, 0.55));
+              float sunA = max(dot(vd, normalize(uSunDir)), 0.0);
+              sky += uSunColor * (pow(sunA, 900.0) * 2.0 + pow(sunA, 10.0) * 0.18) * day;
+              // Keep the painted clouds: whatever differs from the painted sky gradient there.
+              float cloud = clamp(length(col - mix(uSkyBottom, uSkyTop, smoothstep(0.0, 0.6, hgt))) * 3.5, 0.0, 1.0);
+              sky = mix(sky, col * vec3(0.97, 0.99, 1.03), cloud);
+              col = mix(col, sky, uRealSky);
+            }
+          }
+          if (uAerial > 0.001 && isSky < 0.5) {
+            float air = 1.0 - exp(-d * 0.0015);
+            col = mix(col, mix(uSkyBottom, realHorizon, uRealSky), air * uAerial * 0.75);
+          }
+          if (uTone > 0.001) {
+            vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2)) * 1.1;
+            vec3 tm = clamp((lin * (2.51 * lin + 0.03)) / (lin * (2.43 * lin + 0.59) + 0.14), 0.0, 1.0);
+            col = mix(col, pow(tm, vec3(1.0 / 2.2)), uTone);
           }
 
           // Paper: grain + long fibres.

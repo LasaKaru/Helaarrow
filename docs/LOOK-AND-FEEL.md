@@ -47,6 +47,37 @@ Bodies animate procedurally until the clips have loaded, so nothing waits on the
 - The bow comes into view only while you aim. It is held out to the left, lower and canted, so it frames the shot instead of blocking the reticle. The drawing hand, which sits at your cheek, is hidden while you draw.
 - Grass blades within about 2 m of a low camera fade out, so nothing sweeps across the lens.
 
+### Mocap import (Phase 9)
+
+Recorded motion (a mocap session, Mixamo, a motion library) bakes onto the
+same rig the same way, replacing or adding clips by name:
+
+```bash
+node scripts/anim-bake.mjs --manifest mocap/mocap.json
+```
+
+```json
+{ "sets": { "human": { "file": "session-01.glb", "source": "Studio X, 2027", "clips": { "walk": "Walk_Loop", "death": "Take 012", "bowDraw": "Take 019" } } } }
+```
+
+- **Skeletons:** the baker finds the joints it needs by name in Quaternius,
+  Mixamo (`mixamorig:LeftForeArm`), Unreal / Rokoko / MetaHuman
+  (`lowerarm_l`), Blender Rigify (`DEF-forearm.L`) and generic BVH
+  skeletons (`LeftElbow`), ignoring case, separators and namespaces
+  (`shared/rignames.ts`). A skeleton it can't read is reported with the
+  joints it is missing.
+- **Files:** glTF (`.glb`/`.gltf`). Convert FBX and BVH in Blender (*File ›
+  Import*, then *Export › glTF 2.0*, animations on).
+- **Limb ends** come from the wrist and ankle joints when the skeleton has
+  them, so proportions don't matter.
+- **Root motion** (a walk that travels forward) is taken out, since the game
+  moves characters itself.
+- **Merging:** the clips the manifest names replace those of the same name
+  (or are added); every other clip stays as baked before. The sources are
+  listed under `mocap` in `public/anim/clips.json`.
+- A new clip name is baked and loaded with the others; making the game play
+  it (a bow draw, a new emote) is a line in `src/characters/Clips.ts`.
+
 ## P2 · Combat feel (`shared/feel.ts`)
 
 **Each weapon lands in its own way.** Each has its own hit freeze, camera kick, shake and rumble pattern:

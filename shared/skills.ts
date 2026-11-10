@@ -121,6 +121,16 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'sig-chenda', tree: 'hero', hero: 'chenda', name: 'Apsara’s Grace', icon: '💃', text: 'Sprinting costs 30% less stamina, +15% reaction damage', ranks: 1, level: 10, apply: (e) => { e.sprintCost *= 0.7; e.reactionDamage *= 1.15; } },
   { id: 'sig-aigerim', tree: 'hero', hero: 'aigerim', name: 'Golden Eagle', icon: '🦅', text: '+15% crow speed, +6% critical chance', ranks: 1, level: 10, apply: (e) => { e.crowSpeed *= 1.15; e.crit += 0.06; } },
   { id: 'sig-karma', tree: 'hero', hero: 'karma', name: 'Butter-Lamp Mantra', icon: '🪔', text: '+20% ink regeneration, take 10% less damage', ranks: 1, level: 10, apply: (e) => { e.inkRegen *= 1.2; e.damageTaken *= 0.9; } },
+  { id: 'sig-lanying', tree: 'hero', hero: 'lanying', name: 'Repeating Bolts', icon: '🎯', text: 'Perfect release looses a second bolt, +6% damage', ranks: 1, level: 10, apply: (e) => { e.volley = true; e.damage *= 1.06; } },
+  { id: 'sig-vasilisa', tree: 'hero', hero: 'vasilisa', name: 'The Doll in the Apron', icon: '🪆', text: 'No fall damage, climbing costs 25% less', ranks: 1, level: 10, apply: (e) => { e.featherfall = true; e.climbCost *= 0.75; } },
+  { id: 'sig-jaci', tree: 'hero', hero: 'jaci', name: 'Curare', icon: '🌿', text: 'Ink marks last 3 seconds longer, +15% reaction damage', ranks: 1, level: 10, apply: (e) => { e.markTime += 3; e.reactionDamage *= 1.15; } },
+  { id: 'sig-ulrich', tree: 'hero', hero: 'ulrich', name: 'Woodsman’s Grit', icon: '🪓', text: 'Take 12% less damage, +10% stamina', ranks: 1, level: 10, apply: (e) => { e.damageTaken *= 0.88; e.stamina *= 1.1; } },
+  { id: 'sig-kaya', tree: 'hero', hero: 'kaya', name: 'Parthian Shot', icon: '🐎', text: '+12% draw speed, perfect-draw window 20% wider', ranks: 1, level: 10, apply: (e) => { e.drawSpeed *= 1.12; e.perfectWindow *= 1.2; } },
+  { id: 'sig-janosik', tree: 'hero', hero: 'janosik', name: 'Highwayman’s Luck', icon: '🪓', text: '+10% damage, +6% move speed', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.moveSpeed *= 1.06; } },
+  { id: 'sig-aurore', tree: 'hero', hero: 'aurore', name: 'Poacher’s Patience', icon: '🦌', text: '+8% critical chance, +6% draw speed', ranks: 1, level: 10, apply: (e) => { e.crit += 0.08; e.drawSpeed *= 1.06; } },
+  { id: 'sig-citlali', tree: 'hero', hero: 'citlali', name: 'Desert Eyes', icon: '🌵', text: '+10% damage at long range, +6% draw speed', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.drawSpeed *= 1.06; } },
+  { id: 'sig-mai', tree: 'hero', hero: 'mai', name: 'Sea Legs', icon: '⛵', text: '+8% draw speed, +5% move speed', ranks: 1, level: 10, apply: (e) => { e.drawSpeed *= 1.08; e.moveSpeed *= 1.05; } },
+  { id: 'sig-kiya', tree: 'hero', hero: 'kiya', name: 'Land of the Bow', icon: '🏺', text: '+10% damage, +5% draw speed', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.drawSpeed *= 1.05; } },
 ];
 
 export const SKILL_BY_ID: Record<string, SkillDef> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));

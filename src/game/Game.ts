@@ -11,7 +11,7 @@ import { isMount } from '../vehicles/VehicleModels';
 import { MOUNTED, MOUNTED_SWING, canFightFrom, chargeBonus } from '../../shared/mounted';
 import { createZoneMaterials, type ZoneMaterials } from '../world/zones/kit';
 import { zoneById, type ZoneDef } from '../../shared/zones';
-import { CITIES, PLAY_RADIUS, ROAD_HALF_WIDTH, ROADS, roadDistance, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
+import { CITIES, VILLAGES, PLAY_RADIUS, ROAD_HALF_WIDTH, ROADS, roadDistance, setTerrainZone, terrainHeight, terrainNormal, ZoneId, YALA } from '../../shared/terrain';
 import { SafeTrail, StuckWatch, spiral } from '../../shared/stuck';
 import { Effects } from '../combat/Effects';
 import { Arrows, type ImpactInfo } from '../combat/Arrows';
@@ -95,6 +95,7 @@ import { Militia } from './Militia';
 import { Regulars } from './Regulars';
 import { dayIndex, ROUTINE } from '../../shared/civilians';
 import { militiaCount } from '../../shared/militia';
+import { COMMAND, nextOrder, siegeVolunteers } from '../../shared/command';
 import { festivalCrowdSize } from '../../shared/festivalcrowd';
 import { SPECTATE, arcSpots, ringSpots } from '../../shared/spectators';
 import { DEMO } from '../platform/edition';
@@ -102,6 +103,13 @@ import { DEMO_LAST_CHAPTER, demoAllows } from '../../shared/demo';
 import { TouchControls, TOUCH_GLYPHS } from '../ui/TouchControls';
 import { duelMarks, rankFor } from '../../shared/duel';
 import { Bounties } from './Bounties';
+import { Warbands } from './Warbands';
+import { Captives } from './Captives';
+import { Forts } from './Forts';
+import { Trades } from './Trades';
+import { fortId } from '../../shared/forts';
+import { Props } from './Props';
+import { slopePlaces, type Place } from '../../shared/props';
 import { Villagers } from './Villagers';
 import { band as huntBand, disguiseSeed, killValue, DOUBLES, KILL_HOWS, REVEAL_DISTANCE, WANTED_POINTS, WANTED_RESPAWN, type KillHow } from '../../shared/wanted';
 import { NOTORIETY } from '../../shared/notoriety';
@@ -117,7 +125,7 @@ import { TRICKS, LONG_SHOT, PIN_REACH, SPLIT_FAN, STRONG_DRAW, TIER_NAMES, WIND_
 import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
 import { MASKS } from '../../shared/masks';
 import { Thrown, type ThrownInfo } from '../combat/Thrown';
-import type { Yaksha } from '../ai/Yaksha';
+import { AIState, type Yaksha } from '../ai/Yaksha';
 import { hitFeel, rumbleSchedule, type RumblePattern } from '../../shared/feel';
 import { NEUTRAL, gradeFor, mixGrade, valleyStrength, valleyTop, type Grade } from '../../shared/grade';
 import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swing, type WeaponDef, type WeaponId } from '../../shared/weapons';
@@ -136,6 +144,7 @@ import { rollMaterials } from '../../shared/crafting';
 import { Challenges } from './Challenges';
 import { LiveEvents } from './LiveEvents';
 import { fetchFeatured, submitPhoto } from '../net/Photos';
+import { chooseServer, configuredServers, playerRegion } from '../net/Servers';
 import { newInstallId } from '../../shared/telemetry';
 import { SCRIBES_TEST, SCRIBE_SEAL } from '../../shared/remix';
 import { buildEventsPanel } from '../ui/EventsPanel';
@@ -150,10 +159,13 @@ import { Editor } from './Editor';
 import { buildProps } from '../world/CustomProps';
 import { StreamMode } from './StreamMode';
 import { native, type SteamJoin } from '../platform/Native';
+import { TimelineFeed, timelineMode, type TimelineMoment } from '../../shared/timeline';
+import { RULES, ruleOr, type Rules } from '../../shared/ruleset';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
-import { weathering } from '../render/Materials';
+import { charLook, loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
+import { LOOK_PARAMS, groundFor, isLook } from '../../shared/look';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -193,6 +205,8 @@ import { Hunting } from './Hunting';
 import { Taming } from './Taming';
 import { Territory } from './Territory';
 import { Rebuilding } from './Rebuilding';
+import { Stronghold } from './Stronghold';
+import { RECRUIT } from '../../shared/stronghold';
 import { Ascension } from './Ascension';
 import { Vault } from './Vault';
 import { Trading } from './Trading';
@@ -326,6 +340,9 @@ export class Game implements GameContext {
   /** Weather forced by a stream poll until a time. */
   private streamWeather: { kind: WeatherKind; until: number } | null = null;
   private wasDowned = false;
+  /** Steam game recording markers (W6); null outside the desktop build. */
+  private timeline: TimelineFeed | null = null;
+  private timelineDowned = false;
   /** Joined as a spectator: invisible, invulnerable, watching. */
   spectating = false;
   /** Spectate target index among living allies. */
@@ -429,6 +446,7 @@ export class Game implements GameContext {
   villagers!: Villagers;
   /** Farmers, children, washers and fishers filling out every village (G4). */
   villageLife!: VillageLife;
+  trades!: Trades;
   /** Onlookers at fights near towns and at archery rounds (G5). */
   spectators!: Spectators;
   /** Hundreds of festival-goers, parades and fireworks (G6). */
@@ -451,6 +469,10 @@ export class Game implements GameContext {
   contracts!: Contracts;
   /** Co-op contracts from the city contract board (README §12.6). */
   bounties!: Bounties;
+  warbands!: Warbands;
+  captives!: Captives;
+  forts!: Forts;
+  props!: Props;
   archery!: Archery;
   shrines!: Shrines;
   champions!: Champions;
@@ -459,6 +481,9 @@ export class Game implements GameContext {
   taming!: Taming;
   territory!: Territory;
   rebuilding!: Rebuilding;
+  /** Your own fort (X10): the keep in the Bone Meadows, and the recruits who defend it in a raid. */
+  stronghold!: Stronghold;
+  keepGuard!: Militia;
   ascension!: Ascension;
   vault!: Vault;
   trading!: Trading;
@@ -523,6 +548,8 @@ export class Game implements GameContext {
   private readonly rammed = new Map<number, number>();
   private hoofT = 0;
   private petHold = 0;
+  /** How long the siege-orders key has been held (X10). */
+  private commandHold = 0;
   private readonly enemies: EnemyManager;
   private siege: Siege;
   private readonly player: Player;
@@ -588,6 +615,7 @@ export class Game implements GameContext {
     setTerrainZone(this.zone.id);
     this.audio.setZone(this.zone.id);
     this.palette.setZone(this.zone);
+    this.applyWorldLook();
     this.world = new World(this.palette, this.zone, this.zoneMats);
     this.scene.add(this.world.group);
     this.grass = new Grass(this.palette, q.grassNear, q.grassFar, GROUND_DETAIL[settings.quality]);
@@ -726,7 +754,7 @@ export class Game implements GameContext {
       },
     });
     this.missions = new Missions({
-      timerScale: () => this.settings.timerLeniency,
+      timerScale: () => this.settings.timerLeniency * this.rules.timing,
       season: () => game.season,
       eventFestival: (kind) => game.liveEvents?.festivalOn(kind) ?? false,
       get festival() { return game.festivals; },
@@ -971,6 +999,14 @@ export class Game implements GameContext {
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
     });
     this.scene.add(this.villageLife.group);
+    this.trades = new Trades({
+      clock: () => self.time,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.waterAt(x, z) !== null || self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)),
+      threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
+      dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
+    });
+    this.scene.add(this.trades.group);
     this.spectators = new Spectators({
       groundAt: (x, z) => self.world.heightAt(x, z),
       threats: (x, z, r) => {
@@ -1000,6 +1036,9 @@ export class Game implements GameContext {
       hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
       bark: (pos, key, voice, speaker) => self.bark(key, pos, voice, speaker, 1, 6),
       level: () => self.progression.level(self.settings.hero),
+      gate: () => self.forts.gateSpot,
+      batter: (share) => self.forts.batter(share),
+      shake: (e, amount) => self.enemies.shake(e, amount),
     });
     this.scene.add(this.militia.group);
     this.regulars = new Regulars({
@@ -1018,6 +1057,12 @@ export class Game implements GameContext {
       },
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
       day: () => dayIndex(self.time),
+      has: (item) => self.inventory.count(item) > 0,
+      take: (item) => { self.inventory.remove(item, 1); },
+      befriend: () => {
+        if (self.siege.mode === 'campaign') self.reputation?.earn('gift');
+        self.audio.pickup();
+      },
     });
     this.scene.add(this.regulars.group);
     this.civilians = new Civilians({
@@ -1094,6 +1139,8 @@ export class Game implements GameContext {
     this.loadCrowd();
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
+    this.warbands?.load(this.zone.id, this.world.fortAt);
+    this.captives?.clear();
     this.archery?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
@@ -1101,6 +1148,8 @@ export class Game implements GameContext {
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
+    this.stronghold?.load(this.zone.id);
+    this.keepGuard?.setStyle(this.world.city.def.style);
     this.vault?.load(this.zone.id);
     this.disasters?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
@@ -1119,7 +1168,7 @@ export class Game implements GameContext {
         return n[1] > 0.985 && !self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.4, z));
       },
       lamps: () => self.civilians.litLampPositions(),
-    }, this.settings.quality === 'low' ? 'low' : this.settings.quality === 'medium' ? 'medium' : 'high');
+    }, this.settings.quality === 'low' || this.settings.quality === 'verylow' ? 'low' : this.settings.quality === 'medium' ? 'medium' : 'high');
     this.scene.add(this.atmosphere.group);
     this.tactics?.load(this.world.city);
     this.notoriety?.load(this.world.city);
@@ -1271,6 +1320,103 @@ export class Game implements GameContext {
     });
     this.scene.add(this.bounties.group);
     this.bounties.load(this.zone.id);
+    this.warbands = new Warbands({
+      get authority() { return self.authority; },
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active
+        && self.siege.phase === 'explore' && !self.siege.calm && self.unlocked('outlaws'),
+      playerPositions: () => [self.player.pos, ...[...self.remotes.values()].filter((r) => !r.spectator).map((r) => r.pos)],
+      players: () => 1 + [...self.remotes.values()].filter((r) => !r.spectator).length,
+      spawn: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1, -1);
+        self.enemies.makeSentry(e);
+        return e;
+      },
+      dress: (e, f, role) => self.enemies.makeHuman(e, f, role),
+      despawn: (e) => self.enemies.despawn(e.id),
+      blocked: (x, z) => self.world.waterAt(x, z) !== null || self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      sound: () => self.audio.victory('discovery'),
+    });
+    this.scene.add(this.warbands.group);
+    this.warbands.load(this.zone.id, this.world.fortAt);
+    this.captives = new Captives({
+      get authority() { return self.authority; },
+      playerPos: () => self.player.pos,
+      zone: () => self.zone.id,
+      kneeling: () => [...self.enemies.enemies.values()].filter((e) => e.alive && e.humanCode > 0 && e.state === AIState.Yield),
+      release: (e) => self.enemies.rout(e),
+      reward: (n) => self.inventory.addShards(n),
+      nextCamp: (from) => self.warbands.nextCamp(from),
+      waypoint: (x, z) => { self.waypoint = [x, z]; },
+      toast: (msg) => self.hud.toast(t(msg)),
+      cloak: (f) => self.player.model.applyLook(f ? { ...self.settings.look, headgear: 'hood', capeStyle: 'long', cape: f === 'poachers' ? '#4a5a2a' : '#4a3a2a', top: '#5a4a3a', skirt: '#3a3026', legs: '#2a2a2a', inkReactive: false } : self.settings.look),
+      attacking: () => self.player.drawing || self.player.attacking,
+      sound: (k) => (k === 'coin' ? self.audio.pickup() : self.audio.tactic('cut')),
+    });
+    this.forts = new Forts({
+      get authority() { return self.authority; },
+      active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.customMap && !self.tutorial.active && !self.cutscene.active
+        && self.siege.phase === 'explore' && !self.siege.calm && self.unlocked('outlaws'),
+      playerPositions: () => [self.player.pos, ...[...self.remotes.values()].filter((r) => !r.spectator).map((r) => r.pos)],
+      players: () => 1 + [...self.remotes.values()].filter((r) => !r.spectator).length,
+      spawn: (kind, x, z) => {
+        const e = self.enemies.spawn(kind, x, z, -1, -1);
+        self.enemies.makeSentry(e);
+        return e;
+      },
+      dress: (e, f, role) => self.enemies.makeHuman(e, f, role),
+      despawn: (e) => self.enemies.despawn(e.id),
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      taken: () => self.saveNow(true),
+      reward: (xp, shards) => {
+        self.gainXp(xp);
+        self.inventory.addShards(shards);
+      },
+      banner: (a, b) => self.hud.showBanner(a, b, 4.5),
+      toast: (msg) => self.hud.toast(msg),
+      sound: (k) => {
+        if (k === 'bell') self.audio.bell(4, 30);
+        else if (k === 'horn') self.audio.horn();
+        else if (k === 'burn') self.audio.explosion();
+        else if (k === 'break') self.audio.slam();
+        else if (k === 'won') { self.audio.victory('banner'); self.audio.bell(3, 25); }
+        else self.audio.telegraph(1);
+      },
+      bark: (e, key) => self.enemies.voiceOf(e, key, 3),
+    });
+    this.scene.add(this.forts.group);
+    this.props = new Props({
+      get authority() { return self.authority; },
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.colliders.blocks(x, z, self.world.heightAt(x, z) + 0.1, 0.6, 1.2),
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      areaDamage: (at, r, dmg, ink) => self.enemies.areaDamage(at, r, dmg, ink, self.localId),
+      stunNear: (at, r, s) => { for (const e of self.enemies.enemies.values()) if (e.alive && e.pos.distanceTo(at) < r) self.enemies.stun(e.id, s); },
+      distract: (at, r) => self.enemies.distract(at, r),
+      reward: (shards) => {
+        self.inventory.addShards(shards);
+        self.hud.toast(`+${shards} ◆`);
+      },
+      herb: () => { self.inventory.add('herb', 1); },
+      effects: this.effects,
+      sound: (k) => {
+        if (k === 'bell') self.audio.bell(2, 20);
+        else if (k === 'burst') self.audio.explosion();
+        else if (k === 'smash' || k === 'roll') self.audio.slam();
+        else self.audio.telegraph(1);
+      },
+      send: (i) => self.send({ k: 'prop', i }),
+    });
+    this.scene.add(this.props.group);
+    this.enemies.onYield = () => { if (self.authority) self.hud.toast(t('A fighter yields — question them before they run')); };
     this.archery = new Archery({
       playerPos: () => self.player.pos,
       onHorse: () => self.player.vehicle?.spec.kind === 'horse',
@@ -1366,7 +1512,7 @@ export class Game implements GameContext {
       toast: (t) => self.hud.toast(t),
       hitMarker: (head) => self.hud.hitMarker(head),
       damageNumber: (p, n, head) => self.hud.damageNumber(p, n, head),
-      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.damageTaken(), from, self.cam.yaw),
       xp: (n) => self.gainXp(n),
       get audio() { return self.audio; },
       get effects() { return self.effects; },
@@ -1391,7 +1537,7 @@ export class Game implements GameContext {
       ownMount: (id, own) => { if (own) self.vehicles.own.add(id); else self.vehicles.own.delete(id); },
       mount: (v) => self.player.enterVehicle(v),
       dismount: () => self.player.exitVehicle(),
-      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.damageTaken(), from, self.cam.yaw),
       toast: (t) => self.hud.toast(t),
       banner: (title, sub) => self.hud.showBanner(title, sub, 3.2),
       xp: (n) => self.gainXp(n),
@@ -1431,6 +1577,54 @@ export class Game implements GameContext {
     });
     this.scene.add(this.rebuilding.group);
     this.rebuilding.load();
+    this.keepGuard = new Militia({
+      groundAt: (x, z, y) => self.world.groundAt(x, z, y),
+      resolve: (pos) => { self.world.colliders.resolve(pos, 0.35, 1.7); },
+      enemies: () => self.enemies.enemies.values(),
+      arrow: (o, v) => self.arrows.fire(o, v, 0, 1, false, false, false, 'ally'),
+      hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
+      bark: (pos, key, voice, speaker) => self.bark(key, pos, voice, speaker, 1, 6),
+      // The forge's steel: recruits fight as if you were a few levels higher.
+      level: () => self.progression.level(self.settings.hero) + (self.stronghold?.forged ? RECRUIT.forgeLevels : 0),
+    });
+    this.keepGuard.setStyle(this.world.city.def.style);
+    this.scene.add(this.keepGuard.group);
+    this.stronghold = new Stronghold({
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      raidsAllowed: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
+        && self.siege.phase === 'explore' && self.unlocked('outlaws'),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      day: () => dayIndex(self.time),
+      saved: () => self.profile.get('saved'),
+      shards: () => self.inventory.shards,
+      spend: (n) => {
+        if (self.inventory.shards < n) return false;
+        self.inventory.addShards(-n);
+        return true;
+      },
+      addShards: (n) => self.inventory.addShards(n),
+      count: (id) => self.inventory.count(id),
+      add: (id, n) => self.inventory.add(id, n),
+      remove: (id, n) => { self.inventory.remove(id, n); },
+      toast: (msg) => self.hud.toast(msg),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      xp: (n) => self.gainXp(n),
+      sound: (k) => (k === 'build' ? self.audio.victory('discovery') : k === 'horn' ? self.audio.horn() : self.audio.pickup()),
+      raider: (x, z, role) => {
+        const e = self.enemies.spawn(EnemyKind.Grunt, x, z, -1, -1);
+        self.enemies.makeHuman(e, 'bandits', role);
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
+      muster: (at, from, n) => self.keepGuard.muster(at, from, n),
+      standDown: (won) => self.keepGuard.standDown(won),
+    });
+    this.scene.add(this.stronghold.group);
+    this.stronghold.load(this.zone.id);
     this.vault = new Vault({
       allowed: () => self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active,
       today: () => calendarDay(Date.now()),
@@ -1476,7 +1670,7 @@ export class Game implements GameContext {
       playerYaw: () => self.player.yaw,
       heightAt: (x, z) => self.world.heightAt(x, z),
       blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.5, z)) || self.world.waterAt(x, z) !== null,
-      hurt: (dmg, from) => self.player.takeDamage(dmg * self.settings.damageScale, from, self.cam.yaw),
+      hurt: (dmg, from) => self.player.takeDamage(dmg * self.damageTaken(), from, self.cam.yaw),
       enemiesNear: (p, r) => [...self.enemies.enemies.values()].filter((e) => e.alive && e.pos.distanceTo(p) < r).map((e) => ({ id: e.id, pos: e.pos })),
       damageEnemy: (id, dmg, dir) => self.damageEnemy(id, dmg, 0, false, dir),
       spawn: (kind, x, z) => self.enemies.spawn(kind, x, z, -1).id,
@@ -1639,7 +1833,7 @@ export class Game implements GameContext {
     this.inventory.buyPriceOf = (id) => Math.max(1, Math.round(self.economy.buyPrice(id) * self.reputation.tier().buy * self.territory.priceMul() * fortune(self.cityFate()?.prosper ?? 0).prices));
     this.inventory.onSold = (id) => self.economy.sold(id);
     this.events = new WorldEvents({
-      timerScale: () => self.settings.timerLeniency,
+      timerScale: () => self.settings.timerLeniency * self.rules.timing,
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active && self.unlocked('events'),
       busy: () => self.rival.host.busy() || self.rival.active,
       playerPos: () => self.player.pos,
@@ -1833,8 +2027,17 @@ export class Game implements GameContext {
       bark: (pos, key, speaker) => self.bark(key, pos, 'ally', speaker, 1, key === 'spot' ? 14 : 8),
       level: () => self.progression.level(self.settings.hero),
       needed: (id) => self.storyOn && self.story.goalNpc() === id,
+      // Couch co-op (W4): Player 2 plays the companion in solo play.
+      p2: () => (self.input.p2Index !== null ? self.input.p2 : null),
+      couch: () => self.couchOk(),
+      viewForward: (out) => self.cam.flatForward(out),
     });
     this.scene.add(this.allies.group);
+    this.input.onP2 = (joined) => {
+      if (joined) window.setTimeout(() => this.hud.toast(`🎮 Player 2 joined${this.allies.playing ? ` as ${this.allies.playing}` : ''} — RT to shoot, Y ability, X revive`), 50);
+      else this.hud.toast('🎮 Player 2 left');
+      if (this.state === 'paused') this.menu.show('pause');
+    };
     this.sides = new SideStories({
       companion: () => self.allies.companion,
       companionPos: () => self.allies.companionPos,
@@ -2049,7 +2252,7 @@ export class Game implements GameContext {
       this.notoriety.add('spotted');
     };
     this.hints = new Hints({
-      enabled: () => self.settings.hints && !self.tutorial.active && !self.customMap,
+      enabled: () => ruleOr(self.rules.prompts, self.settings.hints) && !self.tutorial.active && !self.customMap,
       key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
       show: (title, html) => { self.hud.hint(title, html); self.audio.ui(); },
     });
@@ -2094,6 +2297,12 @@ export class Game implements GameContext {
       featured: () => void game.showFeatured(),
       click: () => game.audio.ui(),
       exit: () => game.exitPhoto(),
+      worldLook: () => game.settings.worldLook,
+      setWorldLook: (l) => {
+        if (!isLook(l)) return;
+        game.settings.worldLook = l;
+        game.applyWorldLook();
+      },
     });
     this.trailer = new Trailer(container, {
       get camera() { return game.cam.camera; },
@@ -2165,16 +2374,20 @@ export class Game implements GameContext {
 
     this.menu = new Menu(container, settings, this.input, {
       play: (mode, zone) => this.startGame(mode, zone),
-      host: (mode, zone, pub, ded) => this.connect('', mode, zone, pub, ded),
+      // Online play goes to the closest configured server (W4), or this page's own.
+      host: (mode, zone, pub, ded) => void chooseServer(this.region()).then((srv) => this.connect('', mode, zone, pub, ded, srv.ws)),
       quickMatch: (mode, zone) => {
         this.menu.setStatus('Finding a room…');
-        void fetch(`/api/match?mode=${mode}`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((res: { code?: string | null } | null) => {
-          if (res?.code) this.connect(res.code, mode, zone);
-          else this.connect('', mode, zone, true);
-        });
+        void chooseServer(this.region()).then((srv) => fetch(`${srv.http}/api/match?mode=${mode}&region=${this.region()}&lang=${language()}`)
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          .then((res: { code?: string | null } | null) => {
+            if (res?.code) this.connect(res.code, mode, zone, false, false, srv.ws);
+            else this.connect('', mode, zone, true, false, srv.ws);
+          }));
       },
-      browse: () => fetch('/api/rooms').then((r) => (r.ok ? r.json() : null)).then((res: { rooms?: RoomListing[] } | null) => res?.rooms ?? null).catch(() => null),
-      invite: () => (this.net?.room && !this.steamHosting && !this.steamJoined ? `${location.origin}${location.pathname}?join=${this.net.room}` : null),
+      browse: () => chooseServer(this.region()).then((srv) => fetch(`${srv.http}/api/rooms`))
+        .then((r) => (r.ok ? r.json() : null)).then((res: { rooms?: RoomListing[] } | null) => res?.rooms ?? null).catch(() => null),
+      invite: () => (this.net?.room && !this.steamHosting && !this.steamJoined ? `${location.origin}${location.pathname}?join=${this.net.room}${this.netServer ? `&srv=${encodeURIComponent(this.netServer)}` : ''}` : null),
       gyro: {
         status: () => (this.gyro.connected ? `${this.gyro.name}: gyro ready` : this.gyro.supported ? 'No motion controller found' : 'Gyro needs Chrome, Edge or the desktop build'),
         canRequest: () => this.gyro.supported && !this.gyro.connected && !native(),
@@ -2192,7 +2405,8 @@ export class Game implements GameContext {
       join: (code, spectate) => {
         this.spectating = !!spectate;
         this.player.model.setVisible(!spectate);
-        this.connect(code, 'campaign', this.zone.id);
+        // Room codes live on one server: the one the room list came from.
+        void chooseServer(this.region()).then((srv) => this.connect(code, 'campaign', this.zone.id, false, false, srv.ws));
       },
       resume: () => this.resume(),
       inventory: () => this.openInventory(false),
@@ -2200,6 +2414,11 @@ export class Game implements GameContext {
       skills: () => this.openSkills(),
       challenges: () => this.openChallenges(),
       events: () => this.openEvents(),
+      player2: {
+        state: () => (this.input.p2Index !== null ? 'joined' : this.input.p2Listening ? 'waiting' : 'none'),
+        add: () => { this.input.p2Listening = true; },
+        remove: () => this.input.dropP2(),
+      },
       codex: () => this.openCodex(),
       editor: () => this.openEditor(),
       quitApp: native() ? () => void native()!.quit() : null,
@@ -2316,6 +2535,9 @@ export class Game implements GameContext {
     const mapLink = new URLSearchParams(location.search).get('map');
     if (mapLink && /^[a-z0-9]{1,12}$/.test(mapLink)) window.setTimeout(() => void this.editor.fetchMap(mapLink, true), 300);
     const invite = new URLSearchParams(location.search).get('join');
+    // An invite to a room on one of the regional servers (W4): only servers this build lists are trusted.
+    const inviteSrv = new URLSearchParams(location.search).get('srv');
+    const inviteWs = inviteSrv && configuredServers().some((x) => x.url.replace(/^http/, 'ws') + '/ws' === inviteSrv) ? inviteSrv : undefined;
     const resume = CrashGuard.takeResume();
     // What's new after an update (I2): remember the version now, show the notes over the title once.
     const news = whatsNewOnStart();
@@ -2327,7 +2549,7 @@ export class Game implements GameContext {
     } else if (invite && /^[A-Za-z0-9]{4,6}$/.test(invite)) {
       // Invite link: skip the intro and join the party's room.
       this.attract.start();
-      window.setTimeout(() => this.connect(invite.toUpperCase(), 'campaign', this.zone.id), 300);
+      window.setTimeout(() => this.connect(invite.toUpperCase(), 'campaign', this.zone.id, false, false, inviteWs), 300);
     } else if (!introSeen() && !new URLSearchParams(location.search).has('nointro')) this.playIntro();
     else {
       this.attract.start();
@@ -2541,6 +2763,8 @@ export class Game implements GameContext {
       missions: this.missions.doneIds(),
       ...this.outposts.state(),
     };
+    // A taken fort is saved with the freed camps (X4).
+    if (this.forts.taken && this.forts.id) progress.camps = [...(progress.camps ?? []), this.forts.id];
     this.slotZones[this.zone.id] = progress;
     const p = this.player;
     const ok = writeSlot({
@@ -2586,7 +2810,7 @@ export class Game implements GameContext {
   targets(): TargetInfo[] {
     const list: TargetInfo[] = [];
     if (this.state === 'playing' || this.state === 'paused' || (this.state === 'title' && this.attract.mode === 'fight')) {
-      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth * (this.notoriety?.vis() ?? 1), crouch: this.player.isCrouching, sprint: this.player.isSprinting });
+      if (!this.spectating) list.push({ id: this.localId, pos: this.player.pos, alive: !this.player.downed, crow: this.player.isCrow, name: this.player.name, vis: (this.stealth?.vis ?? 1) * perksFor(this.settings.hero).stealth * (this.notoriety?.vis() ?? 1), crouch: this.player.isCrouching, sprint: this.player.isSprinting, aiming: this.player.aiming || this.player.drawing, disguise: this.captives?.disguisedAs ?? undefined });
     }
     for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
@@ -2603,7 +2827,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
-    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage * (this.scribe ? SCRIBES_TEST.enemyDamage : 1) : 1) * this.settings.damageScale, from, this.cam.yaw);
+    if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage * (this.scribe ? SCRIBES_TEST.enemyDamage : 1) : 1) * this.damageTaken(), from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
 
@@ -2755,6 +2979,7 @@ export class Game implements GameContext {
     this.audio.setZone(this.zone.id);
     this.telemetry.track('zone_enter', { zone: this.zone.key });
     this.palette.setZone(this.zone);
+    this.applyWorldLook();
     this.scene.remove(this.world.group);
     this.world.dispose();
     return new World(this.palette, this.zone, this.zoneMats, true);
@@ -2906,6 +3131,8 @@ export class Game implements GameContext {
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
+    this.stronghold?.load(this.zone.id);
+    this.keepGuard?.setStyle(this.world.city.def.style);
     this.vault?.load(this.zone.id);
     this.disasters?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
@@ -3004,6 +3231,13 @@ export class Game implements GameContext {
     const zp = this.slot !== null ? this.slotZones[this.zone.id] : undefined;
     if (mode === 'campaign' && !this.customMap) this.outposts.load(this.zone.id, { camps: zp?.camps ?? [], shrines: zp?.shrines ?? [] });
     else this.outposts.clear();
+    // The land's fort (X4), taken or not as the save says.
+    if (mode === 'campaign' && !this.customMap) {
+      this.forts.load(this.zone.id, (zp?.camps ?? []).includes(fortId(this.zone.id)), this.world.fortAt);
+    } else this.forts.clear();
+    // Jars, lanterns, hives, bells, logs, crates and pots round the land (X8).
+    if (mode === 'campaign' && !this.customMap) this.loadProps();
+    else this.props.clear();
     this.territory.load(this.zone.id);
     // First campaign run in Bone Meadows starts the guided tutorial.
     const firstRun = mode === 'campaign' && this.zone.id === ZoneId.Meadows && !this.net && !Tutorial.done();
@@ -3151,9 +3385,24 @@ export class Game implements GameContext {
     this.steamHosting = false;
   }
 
+  /** The WebSocket URL of the regional server the current room is on ('' = this page's server). */
+  private netServer = '';
+
+  /** Player 2 can play: solo, in the world (not online, not in the editor or the tutorial). */
+  private couchOk(): boolean {
+    return this.state === 'playing' && !this.net && !this.customMap && !this.tutorial.active;
+  }
+
+  /** Where the player plays from (W4): their setting, or a guess from the time zone. */
+  private region(): string {
+    return playerRegion(this.settings.onlineRegion);
+  }
+
   private connect(code: string, mode: GameMode, zone: ZoneId, pub = false, dedicated = false, url?: string): void {
     if (mode === 'race') zone = ZoneId.Yamato;
     if (!url) this.steamJoined = false;
+    // The regional server this room lives on (for invites); Steam links and this page's server need none.
+    this.netServer = url && !url.startsWith('steam:') ? url : '';
     this.roomPub = code ? null : pub;
     this.audio.init();
     this.menu.setStatus(code ? `Joining ${code}…` : 'Creating room…');
@@ -3210,7 +3459,7 @@ export class Game implements GameContext {
       },
     });
     this.net = net;
-    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, url, { mode, zone, pub, ded: dedicated && (mode === 'campaign' || mode === 'endless') });
+    net.connect(code, this.settings.name, { ...this.settings.look, ...(this.settings.pet !== 'none' ? { pet: this.settings.pet } : {}), ...(this.settings.petOutfit !== 'none' ? { petOutfit: this.settings.petOutfit } : {}) }, url, { mode, zone, pub, ded: dedicated && (mode === 'campaign' || mode === 'endless'), region: this.region(), lang: language() });
   }
 
   /** Back in the room after a dropped connection: same game, refreshed roster. */
@@ -3327,10 +3576,13 @@ export class Game implements GameContext {
         this.handleFx(e.f, new THREE.Vector3(...e.p), e.c, id);
         break;
       case 'rock':
-        if (!this.authority) this.enemies.spawnRock(new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), false);
+        if (!this.authority) this.enemies.spawnRock(new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), false, undefined, e.f === 1);
         break;
       case 'plant':
         if (this.authority) this.siege.plant(e.site);
+        break;
+      case 'prop':
+        this.props.remote(e.i);
         break;
       case 'revive':
         if (e.to === this.localId && this.player.downed) {
@@ -3506,6 +3758,12 @@ export class Game implements GameContext {
     this.archery.onImpact(i.pos);
     this.disasters.onImpact(i.pos, i.ink);
     this.shrines.onImpact(i.pos, i.ink);
+    // A near miss makes people look the way it came from (X3).
+    if (i.enemyId === null && this.authority) this.enemies.nearMiss(i.pos, this.player.pos);
+    // Fire ink burns a fort's gate; a heavy shot breaks it (X4).
+    if (i.enemyId === null && this.authority) this.forts.onImpact(i.pos, i.ink);
+    // Jars, lanterns, hives, bells, logs, crates and pots answer a shot (X8).
+    if (i.enemyId === null) this.props.hit(i.pos);
     if (i.paint && i.enemyId === null) {
       this.paintShot(i);
       return;
@@ -3717,7 +3975,21 @@ export class Game implements GameContext {
     }
   }
 
+  /** Set the land's props round its square, villages, camps, fort and road slopes (X8). */
+  private loadProps(): void {
+    const z = this.zone.id, city = CITIES[z];
+    const places: Place[] = [{ kind: 'square', x: city.x, z: city.z, r: city.r * 0.4 }];
+    for (const v of VILLAGES[z]) places.push({ kind: 'village', x: v.x, z: v.z, r: v.r });
+    for (const c of this.warbands.spots) places.push({ kind: 'camp', x: c.x, z: c.z, r: 7 });
+    const fort = this.forts.position;
+    if (fort) places.push({ kind: 'fort', x: fort.x, z: fort.z, r: 9 });
+    const busy = (x: number, zz: number): boolean => Math.hypot(x - city.x, zz - city.z) < city.r + 10 || this.world.waterAt(x, zz) !== null;
+    places.push(...slopePlaces(ROADS[z], (x, zz) => this.world.heightAt(x, zz), busy));
+    this.props.load(this.world.city.def.style, places, z * 131 + 7, this.world.city.doors, this.world.city.y + 0.14);
+  }
+
   private onBash(pos: THREE.Vector3, fwd: THREE.Vector3): void {
+    this.props.hit(pos.clone().addScaledVector(fwd, 1.2).setY(this.world.heightAt(pos.x + fwd.x * 1.2, pos.z + fwd.z * 1.2) + 0.5));
     const hits = this.enemies.inFront(pos, fwd, 2.4, 0.3);
     for (const e of hits) {
       const p = e.pos.clone().setY(e.pos.y + 1.2 * e.def.scale);
@@ -4096,8 +4368,40 @@ export class Game implements GameContext {
   }
 
   // --- Settings -------------------------------------------------------------------------------
+  /**
+   * The Living World (R1): set the shading ramp, surface detail, highlights
+   * and this land's ground colours for the chosen look. Instant: shader
+   * inputs only, no reload.
+   */
+  private applyWorldLook(): void {
+    const lp = LOOK_PARAMS[this.settings.worldLook];
+    if (this.lookApplied !== lp.ramp) {
+      setRampStyle(lp.ramp);
+      this.lookApplied = lp.ramp;
+    }
+    // Very low keeps the light, colour and tone of a look but skips per-pixel surface detail.
+    const cheap = this.settings.quality === 'verylow';
+    lookUniforms.detail.value = cheap ? 0 : lp.detail;
+    lookUniforms.spec.value = lp.spec;
+    lookUniforms.ground.value = lp.ground;
+    charLook.value = lp.characters;
+    const g = groundFor(this.zone.id);
+    lookUniforms.grass.value.set(g.grass);
+    lookUniforms.soil.value.set(g.soil);
+    lookUniforms.rock.value.set(g.rock);
+    lookUniforms.sand.value.set(g.sand);
+    lookUniforms.snow.value.set(g.snow);
+    lookUniforms.snowline.value = g.snowline;
+    lookUniforms.waterLevel.value = this.zone.water?.level ?? -9999;
+    // The HD texture pack (R2), if this build ships one.
+    if (lp.ground > 0) void loadHdPack();
+  }
+
+  private lookApplied: string | null = null;
+
   private applySettings(): void {
     const s = this.settings;
+    this.applyWorldLook();
     if (this.pets && (this.pets.localPet !== s.pet || this.pets.localOutfit !== s.petOutfit)) {
       this.pets.setLocal(s.pet, this.player.pos, s.petOutfit);
       this.send({ k: 'pet', p: s.pet, ...(s.petOutfit !== 'none' ? { o: s.petOutfit } : {}) });
@@ -4108,7 +4412,7 @@ export class Game implements GameContext {
     this.input.bindings = s.bindings;
     this.input.touchMode = s.touchControls === 'on' || (s.touchControls === 'auto' && TouchControls.detect());
     this.input.touchSensitivity = s.touchSensitivity;
-    EnemyManager.stealthLeniency = s.stealthLeniency;
+    EnemyManager.stealthLeniency = s.stealthLeniency * RULES[s.rules].stealth;
     if (this.crowd && this.world && this.crowdKey !== `${this.zone.id}|${crowdSize(s.crowdDensity, s.quality, CITIES[this.zone.id].r)}|${trafficCount(ROADS[this.zone.id], s.crowdDensity, s.quality)}`) this.loadCrowd();
     if (this.player) this.refreshStats();
     this.touch.configure({ scale: s.touchScale, lefty: s.touchLefty, opacity: s.touchOpacity });
@@ -4133,12 +4437,20 @@ export class Game implements GameContext {
     this.cam.firstPerson = s.firstPerson;
     this.player?.model.setFirstPerson(s.firstPerson && this.state === 'playing');
     this.sun.castShadow = s.shadows;
-    this.hud.showDamageNumbers = s.damageNumbers;
+    // Rules (R4): what the HUD shows, and how hard falls and wounds are.
+    const rules = RULES[s.rules];
+    this.hud.showDamageNumbers = ruleOr(rules.damageNumbers, s.damageNumbers);
+    this.hud.minimap.root.style.display = rules.minimap ? '' : 'none';
+    if (this.player) {
+      this.player.regenRate = rules.healthRegen;
+      this.player.fallScale = rules.fallDamage;
+    }
     this.hud.showFps = s.showFps;
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
     this.audio.setAdaptiveMusic(s.adaptiveMusic);
     if (this.voice) {
       this.voice.enabled = s.voices;
+      this.voice.voiceLanguage = s.voiceLanguage;
       this.voice.volume = s.voiceVolume * s.masterVolume;
     }
     this.telemetry.errors = s.shareErrors;
@@ -4241,7 +4553,7 @@ export class Game implements GameContext {
     if (this.siege?.mode === 'endless') applyRunMods(sk, this.runBoons, this.siege.curses);
     else if (this.tower?.active) applyRunMods(sk, this.tower.boons, this.tower.curses);
     // Assist (F49): a wider perfect-draw window, never in PvP.
-    if (!['war', 'wanted', 'duel', 'race'].includes(this.siege?.mode ?? '')) sk.perfectWindow *= this.settings.perfectWindowScale;
+    if (!['war', 'wanted', 'duel', 'race'].includes(this.siege?.mode ?? '')) sk.perfectWindow *= this.settings.perfectWindowScale * this.rules.timing;
     p.skills = sk;
     Powers.cooldownMul = sk.cooldown;
     EnemyManager.skill.markTime = sk.markTime;
@@ -4307,7 +4619,7 @@ export class Game implements GameContext {
       if (o.kind === 'shrine' && !near(o.x, o.z) && !this.stealth.syncedHere) continue;
       out.push(threatened && o.label === threatened.name ? { ...o, kind: 'camp-red', label: `⚔ ${o.label} · under attack` } : o);
     }
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.warbands.markers(), ...this.forts.markers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -4592,7 +4904,7 @@ export class Game implements GameContext {
     this.siege.sites.forEach((s, i) => {
       if (s.state === 2) pts.push({ label: `🚩 ${this.zone.siteNames[i] ?? `Banner ${i + 1}`}`, x: s.pos.x + 5, z: s.pos.z + 5 });
     });
-    return [...pts, ...this.outposts.travelPoints()];
+    return [...pts, ...this.outposts.travelPoints(), ...this.forts.travelPoints()];
   }
 
   private fastTravel(p: { label: string; x: number; z: number }): void {
@@ -5151,6 +5463,18 @@ export class Game implements GameContext {
   private updateMilitia(dt: number): void {
     const phase = this.siege.phase;
     const ok = this.state === 'playing' && this.siege.mode === 'campaign' && !this.net && !this.customMap && this.settings.allies && !this.tutorial.active;
+    if (this.militia.orders) {
+      // A siege you lead (X10): it ends when the fort falls, or if you walk away from it.
+      const fort = this.forts.position;
+      const away = !fort || Math.hypot(fort.x - this.player.pos.x, fort.z - this.player.pos.z) > COMMAND.leave;
+      if (this.forts.taken || away || !ok) {
+        this.militia.standDown(this.forts.taken);
+        this.hud.toast(t('The militia goes home'));
+      }
+      this.militiaPhase = phase;
+      this.militia.update(dt, this.cam.camera.position);
+      return;
+    }
     if (phase === 'siege' && this.militiaPhase !== 'siege' && ok) {
       const site = this.siege.activeSite();
       const n = militiaCount(this.reputation.of(this.zone.id));
@@ -5274,6 +5598,7 @@ export class Game implements GameContext {
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
     this.villageLife.load(this.world.villages, this.settings.crowdDensity, this.settings.quality, this.zone.id * 71 + 9);
+    this.trades.load(this.zone.id);
     this.spectators.setStyle(this.world.city.def.style);
     this.festivalCrowd.clear();
     this.militia.setStyle(this.world.city.def.style);
@@ -5555,6 +5880,37 @@ export class Game implements GameContext {
     });
   }
 
+  /** The rules being played (R4): Story, Classic or Immersive. */
+  private get rules(): Rules {
+    return RULES[this.settings.rules];
+  }
+
+  /** Damage the player takes, as a multiple: the Damage taken assist, then the rules (R4). */
+  private damageTaken(): number {
+    return this.settings.damageScale * this.rules.damageTaken;
+  }
+
+  /** Mark a moment on Steam's game recording timeline (W6). */
+  private markTimeline(m: TimelineMoment): void {
+    if (this.tutorial.active) return;
+    this.timeline?.moment(m, performance.now() / 1000);
+  }
+
+  /** Keep Steam's timeline told what the game is doing: playing, a cutscene, menus or loading, and where (W6). */
+  private updateTimeline(nb: ReturnType<typeof native>): void {
+    if (!nb?.timeline) return;
+    if (!this.timeline) {
+      const send = nb.timeline.bind(nb);
+      this.timeline = new TimelineFeed((r) => send(r));
+    }
+    const tl = this.timeline;
+    tl.setMode(timelineMode({ state: this.state, loading: this.loading, cutscene: this.cutscene.active }));
+    tl.setState(this.state === 'title' ? '' : this.customMap ? this.customMap.name : `${MODE_NAMES[this.siege.mode]} · ${this.zone.name}`);
+    const downed = this.state === 'playing' && this.player.downed;
+    if (downed && !this.timelineDowned) this.markTimeline({ kind: 'downed', where: this.zone.name });
+    this.timelineDowned = downed;
+  }
+
   /** The ending the save's choices earned, told by the Scribe (D4). */
   private playEnding(): void {
     const choices = this.story.progress.choices ?? {};
@@ -5562,6 +5918,7 @@ export class Game implements GameContext {
     this.story.progress.ending = e.id;
     this.saveNow(true);
     this.telemetry.track('ending', { ending: e.id });
+    this.markTimeline({ kind: 'ending', name: e.title });
     this.playScene(endingScene(choices, this.zone.id, [this.player.pos.x, this.player.pos.z], this.player.yaw));
   }
 
@@ -5818,6 +6175,7 @@ export class Game implements GameContext {
       prevStat(stat, value);
       const name = events[stat];
       if (name) t.track(name, { value, zone: this.zone.key, mode: this.siege.mode });
+      this.markTimeline({ kind: 'stat', stat, value, where: this.zone.name });
     };
     t.track('session_start', { quality: this.settings.quality, lang: language(), dpr: window.devicePixelRatio, touch: matchMedia('(pointer: coarse)').matches });
     const started = performance.now();
@@ -5834,6 +6192,7 @@ export class Game implements GameContext {
     this.profile.onAchievement = (a) => {
       this.hud.achievement(a.icon, a.name, a.text);
       void native()?.unlockAchievement(steamApiName(a.id));
+      this.markTimeline({ kind: 'achievement', name: a.name });
       this.steamStatsT = 0;
       this.telemetry.track('achievement', { id: a.id });
       this.audio.victory('achievement');
@@ -6737,6 +7096,10 @@ export class Game implements GameContext {
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
     if (this.state !== 'title') this.guard.system('bounties', () => this.bounties.update(dt));
+    if (this.state !== 'title') this.guard.system('warbands', () => this.warbands.update(dt));
+    if (this.state !== 'title') this.captives.update(dt);
+    if (this.state !== 'title') this.guard.system('forts', () => this.forts.update(dt));
+    if (this.state !== 'title') this.guard.system('props', () => this.props.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
     if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));
@@ -6747,6 +7110,10 @@ export class Game implements GameContext {
     if (this.state === 'playing' && this.taming.group.visible) this.guard.system('taming', () => this.taming.update(dt));
     this.introduceFeatures(realDt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('rebuilding', () => this.rebuilding.update(dt));
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('stronghold', () => {
+      this.stronghold.update(dt);
+      this.keepGuard.update(dt, this.cam.camera.position);
+    });
     if (this.state === 'playing') this.ascension.update(dt);
     if (this.state === 'playing') this.guard.system('vault', () => this.vault.update(dt));
     if (this.state === 'playing') this.guard.system('disasters', () => this.disasters.update(dt));
@@ -6773,6 +7140,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('traffic', () => this.traffic.update(dt, this.cam.camera.position));
     if (this.state !== 'title') this.guard.system('villagers', () => this.villagers.update(dt, this.cam.camera.position));
     if (this.state !== 'title') this.guard.system('villageLife', () => this.villageLife.update(dt, this.cam.camera.position));
+    if (this.state !== 'title') this.guard.system('trades', () => this.trades.update(dt, this.cam.camera.position));
     if (this.state !== 'title') {
       this.updateOnlookers(dt);
       this.guard.system('spectators', () => this.spectators.update(dt, this.cam.camera.position));
@@ -6814,6 +7182,21 @@ export class Game implements GameContext {
           }
           this.petHold = 0;
         }
+        // Siege orders (X10): tap to switch between holding and charging, hold to call a volley where you aim.
+        if (this.militia.orders) {
+          if (this.input.isDown('command')) {
+            this.commandHold += dt;
+            if (this.commandHold >= 0.5 && this.commandHold - dt < 0.5) this.callVolley();
+          } else {
+            if (this.commandHold > 0 && this.commandHold < 0.5) {
+              const o = nextOrder(this.militia.orders);
+              this.militia.setOrder(o);
+              this.audio.horn();
+              this.hud.toast(`📯 ${t(o === 'charge' ? 'Charge!' : 'Hold the line!')}`);
+            }
+            this.commandHold = 0;
+          }
+        }
       }
     }
     this.guard.system('allies', () => this.allies.update(dt));
@@ -6822,9 +7205,10 @@ export class Game implements GameContext {
     this.pets.update(dt, { pos: this.player.pos, yaw: this.player.yaw, speed: this.player.speed, away: !!this.player.vehicle || this.player.isCrow || this.spectating },
       [...this.remotes.values()].map((r) => ({ id: r.id, pet: r.pet, outfit: r.petOutfit, owner: { pos: r.pos, yaw: r.yaw, speed: 0, away: r.isCrow || r.spectator } })));
     this.updateWar(dt, playing);
-    // Desktop: Steam rich presence every few seconds.
+    // Desktop: Steam rich presence every few seconds, and the recording timeline's mode and moments (W6).
     this.presenceT -= realDt;
     const nb = native();
+    this.updateTimeline(nb);
     if (nb && this.presenceT <= 0) {
       this.presenceT = 15;
       const what = this.state === 'title' ? 'At the title screen' : this.customMap ? `Playing “${this.customMap.name}”`
@@ -7033,8 +7417,9 @@ export class Game implements GameContext {
    */
   private applyAimAssist(look: { x: number; y: number }, dt: number): void {
     // Pads and touch screens (F49: its strength is a slider).
-    const str = this.settings.aimAssistStrength;
-    if (!this.settings.aimAssist || str <= 0 || !(this.input.usingGamepad || this.input.touchMode) || !this.player.aiming) return;
+    // The rules (R4) may set it (Story: strong, Immersive: off); Classic keeps the player's own.
+    const str = ruleOr(this.rules.aimAssist, this.settings.aimAssist ? this.settings.aimAssistStrength : 0);
+    if (str <= 0 || !(this.input.usingGamepad || this.input.touchMode) || !this.player.aiming) return;
     const cam = this.cam.camera;
     const fwd = cam.getWorldDirection(new THREE.Vector3());
     let best: THREE.Vector3 | null = null;
@@ -7121,12 +7506,15 @@ export class Game implements GameContext {
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.gauntlet.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.tower.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? this.captives.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.bossRaid.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.scrolls.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.unlocked('hunting') ? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.unlocked('taming') ? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt) : null)
+        ?? this.hornPrompt()
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
+        ?? (this.siege.mode === 'campaign' ? this.stronghold.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.trading.interact(this.input.pressed('interact'), this.keyFor('interact'))
@@ -7199,6 +7587,40 @@ export class Game implements GameContext {
     }
     if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad && !this.input.touchMode) prompt = '<b>Click</b> to capture the mouse';
     this.hud.setPrompt(prompt);
+  }
+
+  /**
+   * Leading a siege (X10): the war horn on the road outside a fort still held.
+   * Blow it in a land that counts you a Friend and its militia muster beside you.
+   */
+  private hornPrompt(): string | null {
+    const r = this.forts.rally;
+    const p = this.player;
+    if (!r || this.militia.orders || this.siege.mode !== 'campaign' || this.net || p.isCrow || p.downed) return null;
+    if (Math.hypot(r.x - p.pos.x, r.z - p.pos.z) > COMMAND.horn) return null;
+    const n = siegeVolunteers(this.reputation.of(this.zone.id));
+    if (!n) return t('The land does not trust you enough to march for you yet');
+    if (this.input.pressed('interact') && this.settings.allies) {
+      const rally = new THREE.Vector3(r.x, this.world.heightAt(r.x, r.z), r.z);
+      const towns = [new THREE.Vector3(this.world.city.def.x, 0, this.world.city.def.z), ...this.world.villages.map((v) => new THREE.Vector3(v.def.x, 0, v.def.z))];
+      const town = towns.reduce((a, b) => (a.distanceTo(rally) < b.distanceTo(rally) ? a : b));
+      const from = rally.clone().add(town.clone().sub(rally).setY(0).normalize().multiplyScalar(Math.min(40, town.distanceTo(rally))));
+      this.militia.command(rally, this.forts.position!, from, n);
+      this.audio.horn();
+      this.hud.showBanner(t('The militia musters'), t('Siege orders: hold / charge (tap) · volley where you aim (hold)').replace(/^/, `[${this.keyFor('command')}] `), 5);
+    }
+    return `<b>[${this.keyFor('interact')}]</b> Blow the war horn — muster the militia`;
+  }
+
+  /** Every militia archer looses at once where you aim (X10). */
+  private callVolley(): void {
+    const at = this.aimGround(90) ?? this.forts.position;
+    if (!at) return;
+    const r = this.militia.volley(at);
+    if (r === 'loosed') {
+      this.audio.horn();
+      this.hud.toast(`🏹 ${t('Volley!')}`);
+    } else if (r === 'nocking') this.hud.toast(`${t('The archers are still nocking')} (${Math.ceil(this.militia.volleyIn)}s)`);
   }
 
   /** Driving into Yakshas knocks them flying (damage scales with speed). */
@@ -7344,7 +7766,8 @@ export class Game implements GameContext {
       this.touch.setInk(INKS[p.inkId]?.hud ?? '#111');
     }
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
-    this.hud.setReticle(p.aiming && !this.player.isCrow, p.drawAmount, p.inPerfectWindow);
+    // Immersive rules (R4): the reticle only at full draw.
+    this.hud.setReticle(p.aiming && !this.player.isCrow && (this.rules.reticle === 'aiming' || p.drawAmount >= 0.98), p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {
       this.hud.setNetInfo(`ROOM ${this.settings.hideRoomCodes ? '••••' : this.net.room} · ${this.net.ping} ms${this.authority ? ' · HOST' : ''}`);
     } else this.hud.setNetInfo('');
@@ -7423,8 +7846,9 @@ export class Game implements GameContext {
     this.hud.minimap.setBase(this.zoneMap());
     const range = this.player.isCrow ? 150 : this.player.vehicle ? 110 : 70;
     const markers = this.mapMarkers(range * 1.6);
-    this.hud.minimap.update(dt, pp.x, pp.z, this.cam.yaw, range, markers);
-    this.hud.compass.update(pp.x, pp.z, this.cam.yaw, markers.filter((m) => m.kind === 'target' || m.kind === 'waypoint' || m.kind === 'ping' || m.kind === 'boss' || m.kind === 'site-red' || m.kind === 'site-siege' || m.kind === 'ally'));
+    const rules = this.rules;
+    if (rules.minimap) this.hud.minimap.update(dt, pp.x, pp.z, this.cam.yaw, range, markers);
+    this.hud.compass.update(pp.x, pp.z, this.cam.yaw, !rules.compassMarkers ? [] : markers.filter((m) => m.kind === 'target' || m.kind === 'waypoint' || m.kind === 'ping' || m.kind === 'boss' || m.kind === 'site-red' || m.kind === 'site-siege' || m.kind === 'ally'));
   }
 
   /** Arrow glyph pointing toward a world position relative to the camera. */
@@ -7544,13 +7968,17 @@ export class Game implements GameContext {
     u.uFar.value = this.cam.camera.far;
     u.uLine.value.copy(this.palette.current.colors.line);
     const pl = this.photo?.active ? this.photo.look : null;
-    u.uLineStrength.value = s.lineStrength * this.settings.outlines * (pl?.outlines ?? 1);
-    u.uGrain.value = s.grain * this.settings.grain * (pl?.grain ?? 1);
+    const lp = LOOK_PARAMS[this.settings.worldLook];
+    u.uLineStrength.value = s.lineStrength * this.settings.outlines * (pl?.outlines ?? 1) * lp.lines;
+    u.uGrain.value = s.grain * this.settings.grain * (pl?.grain ?? 1) * lp.grain;
+    if (u.uTone) u.uTone.value = lp.tone;
+    if (u.uAerial) u.uAerial.value = lp.aerial;
+    if (u.uRealSky) u.uRealSky.value = lp.sky;
     // Sharpening (K1): the player's amount, up to all of it when the scene is upscaled.
     if (u.uSharpen) u.uSharpen.value = this.settings.sharpness * (0.6 + 0.4 * clamp((1 - internalScale(this.settings.renderScale, this.dynScale)) / 0.35, 0, 1));
     u.uVignette.value = s.vignette * (pl?.vignette ?? 1);
-    u.uHatch.value = s.hatch;
-    u.uSaturation.value = s.saturation * (pl?.saturation ?? 1);
+    u.uHatch.value = s.hatch * lp.hatch;
+    u.uSaturation.value = s.saturation * (pl?.saturation ?? 1) * lp.saturation;
     u.uTime.value = this.time;
     u.uWave.value = this.palette.wave;
     u.uWaveColor.value.set(INKS[this.palette.ink].trail);
@@ -7622,7 +8050,7 @@ export class Game implements GameContext {
     u.uValleyColor.value.copy(this.valleyCol);
     // Moss (or snow) and grime on this land's buildings (P4); none on low quality.
     const wt = WEATHERING[this.zone.id] ?? WEATHERING[0];
-    const on = this.settings.quality !== 'low' ? 1 : 0;
+    const on = this.settings.quality !== 'low' && this.settings.quality !== 'verylow' ? 1 : 0;
     weathering.moss.value = wt.moss * on;
     weathering.grime.value = wt.grime * on;
     weathering.mossColor.value.set(wt.snow ? 0xf4f6f8 : 0x4f6b32);

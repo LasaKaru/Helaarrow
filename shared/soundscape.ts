@@ -68,6 +68,26 @@ export const LANDS: LandSound[] = [
   { wind: 0.35, windTone: 0.4, day: ['koel', 'songbird', 'dove', 'parakeet'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
   // The Southern Shore: surf, gulls and peacocks in the scrub.
   { wind: 0.55, windTone: 0.5, day: ['gull', 'peacock', 'gull', 'koel'], night: ['nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'surf', ground: 'sand' },
+  // The Middle Kingdom: songbirds and doves over the river, frogs in the paddies at night.
+  { wind: 0.4, windTone: 0.45, day: ['songbird', 'dove', 'songbird', 'crow'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
+  // The Birch Kingdom: cuckoos and crows in the birches, owls and wolves at night, the lake lapping.
+  { wind: 0.5, windTone: 0.4, day: ['songbird', 'crow', 'songbird', 'dove'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
+  // The Green Sea: parrots and songbirds all day, frogs and nightjars at night, the river always there.
+  { wind: 0.3, windTone: 0.5, day: ['songbird', 'songbird', 'dove', 'crow'], night: ['nightjar', 'owl'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'leaves' },
+  // The Rhineland: blackbirds and cuckoos in the woods, owls at night, the river always running.
+  { wind: 0.45, windTone: 0.45, day: ['songbird', 'dove', 'songbird', 'crow'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
+  // Anatolia: larks and doves on the plateau, owls in the rock at night, the wind always there.
+  { wind: 0.65, windTone: 0.55, day: ['songbird', 'dove', 'crow', 'songbird'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: false, water: 'lake', ground: 'grass' },
+  // Poland: larks over the rye, crows in the old forest, owls and frogs at night, the wind off the Tatras.
+  { wind: 0.5, windTone: 0.45, day: ['lark', 'songbird', 'crow', 'lark'], night: ['owl', 'nightjar'], dayInsects: 'none', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
+  // France: larks over the lavender, doves in the villages, gulls on the bay, crickets and owls at night.
+  { wind: 0.4, windTone: 0.4, day: ['lark', 'dove', 'gull', 'songbird'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
+  // The Valley of Mexico: doves and grackles in the city, egrets on the lake, crickets and owls at night.
+  { wind: 0.45, windTone: 0.45, day: ['dove', 'crow', 'songbird', 'dove'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'grass' },
+  // Ayutthaya and Hạ Long Bay: koels and doves in the temple trees, hornbills in the palms, gulls over the bay, frogs and geckos at night.
+  { wind: 0.35, windTone: 0.4, day: ['koel', 'dove', 'hornbill', 'gull'], night: ['nightjar', 'owl'], dayInsects: 'cicadas', nightInsects: 'jungle', frogs: true, water: 'surf', ground: 'grass' },
+  // The Nile: doves and crows in the palms, larks over the desert, frogs in the reeds, crickets and owls at night.
+  { wind: 0.5, windTone: 0.5, day: ['dove', 'crow', 'lark', 'dove'], night: ['owl', 'nightjar'], dayInsects: 'cicadas', nightInsects: 'crickets', frogs: true, water: 'lake', ground: 'sand' },
 ];
 
 export function landSound(zone: number): LandSound {

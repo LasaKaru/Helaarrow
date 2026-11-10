@@ -14,7 +14,10 @@ describe('lag guard (H3)', () => {
     expect(labels[0]).toBe('Graphics lowered to High');
     expect(labels).toContain('Graphics lowered to Low');
     expect(labels).toContain('Shadows turned off');
-    expect(k).toEqual({ quality: 'low', renderScale: 0.75, shadows: false, crowdDensity: 0.4, weather: false });
+    // Very low (W5) comes after crowds, shadows and weather, before resolution.
+    expect(labels).toContain('Graphics lowered to Very low');
+    expect(labels.indexOf('Graphics lowered to Very low')).toBeGreaterThan(labels.indexOf('Weather effects turned off'));
+    expect(k).toEqual({ quality: 'verylow', renderScale: 0.75, shadows: false, crowdDensity: 0.4, weather: false });
     // Resolution is the last thing to go (K1).
     expect(labels.at(-1)).toBe('Render scale lowered');
     expect(labels.indexOf('Render scale lowered')).toBeGreaterThan(labels.indexOf('Weather effects turned off'));
@@ -48,4 +51,12 @@ describe('lag guard (H3)', () => {
     expect(stepsToFix(1 / 20, 1 / 60)).toBe(5);
     expect(stepsToFix(1, 1 / 60)).toBe(6);
   });
+
+  it('gives up the Realistic look first (R5)', () => {
+    const k = { quality: 'high' as const, renderScale: 1, shadows: true, crowdDensity: 1, weather: true, worldLook: 'realistic' as const };
+    expect(nextLighter(k)).toEqual({ label: 'Look set to Painted', patch: { worldLook: 'painted' } });
+    expect(nextLighter({ ...k, worldLook: 'painted' })?.patch).toEqual({ quality: 'medium' });
+    expect(nextLighter({ ...k, worldLook: 'ink' })?.patch).toEqual({ quality: 'medium' });
+  });
 });
+

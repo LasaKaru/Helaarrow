@@ -33,7 +33,7 @@ export const VILLAGE_LIFE = {
   animate: 55,
 } as const;
 
-const QUALITY_MUL: Record<CrowdQuality, number> = { low: 0.5, medium: 0.75, high: 1, ultra: 1.2 };
+const QUALITY_MUL: Record<CrowdQuality, number> = { verylow: 0.3, low: 0.5, medium: 0.75, high: 1, ultra: 1.2 };
 
 /** How many of each kind a village gets at a density (0–2) and quality. */
 export function lifeCounts(density: number, quality: CrowdQuality): { farmersPerField: number; children: number; washers: number; fishers: number } {

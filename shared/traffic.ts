@@ -34,7 +34,7 @@ export const TRAFFIC = {
   rest: [3, 10] as [number, number],
 } as const;
 
-const QUALITY_MUL: Record<CrowdQuality, number> = { low: 0.45, medium: 0.7, high: 1, ultra: 1.25 };
+const QUALITY_MUL: Record<CrowdQuality, number> = { verylow: 0.25, low: 0.45, medium: 0.7, high: 1, ultra: 1.25 };
 
 export function roadLength(road: readonly [number, number][]): number {
   let n = 0;

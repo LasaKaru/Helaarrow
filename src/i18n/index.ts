@@ -5,14 +5,15 @@
  * (banners, toasts, objectives, prompts) goes through `t()`.
  */
 
-export type Lang = 'en' | 'zh-cn' | 'ru' | 'es' | 'pt-br' | 'de' | 'ja' | 'fr' | 'pl' | 'ko' | 'tr' | 'zh-tw' | 'it' | 'uk' | 'th' | 'vi' | 'si' | 'ta' | 'hi';
+export type Lang = 'en' | 'zh-cn' | 'ru' | 'es' | 'es-419' | 'pt-br' | 'de' | 'ja' | 'fr' | 'pl' | 'ko' | 'tr' | 'zh-tw' | 'it' | 'uk' | 'th' | 'vi' | 'si' | 'ta' | 'hi';
 
 /** Ordered roughly by Steam's language share, then the Sri Lankan and Indian languages. `tag` is the BCP 47 code. */
 export const LANGUAGES: { id: Lang; name: string; tag: string }[] = [
   { id: 'en', name: 'English', tag: 'en' },
   { id: 'zh-cn', name: '简体中文', tag: 'zh-CN' },
   { id: 'ru', name: 'Русский', tag: 'ru' },
-  { id: 'es', name: 'Español', tag: 'es' },
+  { id: 'es', name: 'Español (España)', tag: 'es' },
+  { id: 'es-419', name: 'Español (Latinoamérica)', tag: 'es-419' },
   { id: 'pt-br', name: 'Português (Brasil)', tag: 'pt-BR' },
   { id: 'de', name: 'Deutsch', tag: 'de' },
   { id: 'ja', name: '日本語', tag: 'ja' },
@@ -35,6 +36,14 @@ export const LANGUAGES: { id: Lang; name: string; tag: string }[] = [
  * language you play in is downloaded (README §20, bundle size).
  */
 const DICT_FILES = import.meta.glob<Record<string, Record<string, string>>>(['./*.ts', '!./index.ts']);
+
+/**
+ * Regional variants (W2) are a few changes over a base language: Latin
+ * American Spanish is the Spanish text with its own words for the controls
+ * (presiona, control, mouse, manejar) and ustedes for vosotros. Their files
+ * hold only what differs; the rest comes from the base.
+ */
+export const BASE_LANG: Partial<Record<Lang, Lang>> = { 'es-419': 'es' };
 const DICTS = new Map<Lang, Record<string, string>>();
 const ready = new Map<Lang, Promise<void>>();
 const listeners: (() => void)[] = [];
@@ -45,7 +54,11 @@ export function loadLanguage(l: Lang): Promise<void> {
   let p = ready.get(l);
   if (!p) {
     const load = DICT_FILES[`./${l}.ts`];
-    p = load ? load().then((m) => { DICTS.set(l, Object.values(m)[0]); }).catch(() => undefined) : Promise.resolve();
+    const base = BASE_LANG[l];
+    const own = load ? load().then((m) => Object.values(m)[0]) : Promise.resolve({});
+    p = Promise.all([base ? loadLanguage(base).then(() => DICTS.get(base) ?? {}) : Promise.resolve({}), own])
+      .then(([b, o]) => { DICTS.set(l, { ...b, ...o }); })
+      .catch(() => undefined);
     ready.set(l, p);
   }
   return p;
@@ -66,12 +79,14 @@ const CONTENT = import.meta.glob<{ default: Record<string, string> }>('./content
 let storyReady: Promise<void> = Promise.resolve();
 
 function loadStory(l: Lang): void {
-  const packs = [STORY[`./story/${l}.json`], CONTENT[`./content/${l}.json`]].filter((x) => x !== undefined);
+  // A regional variant's own lines first, so they win over its base language's (W2).
+  const langs = [l, BASE_LANG[l]].filter((x): x is Lang => !!x);
+  const packs = langs.flatMap((x) => [STORY[`./story/${x}.json`], CONTENT[`./content/${x}.json`]]).filter((x) => x !== undefined);
   if (!packs.length) return;
-  storyReady = Promise.all(packs.map((load) => load().then((m) => {
+  storyReady = Promise.all(packs.map((load) => load().then((m) => m.default).catch(() => ({} as Record<string, string>)))).then((dicts) => {
     if (lang !== l) return;
-    for (const [k, v] of Object.entries(m.default)) if (!exact.has(k) && v) exact.set(k, v);
-  }).catch(() => undefined))).then(() => undefined);
+    for (const d of dicts) for (const [k, v] of Object.entries(d)) if (!exact.has(k) && v) exact.set(k, v);
+  });
 }
 
 /** Resolves once the current language's story text is in (tests, loading screen). */
@@ -85,6 +100,9 @@ export function detectLanguage(prefs: readonly string[]): Lang {
     const p = raw.toLowerCase();
     if (p.startsWith('zh')) return /tw|hk|mo|hant/.test(p) ? 'zh-tw' : 'zh-cn';
     if (p.startsWith('pt')) return 'pt-br';
+    // Spanish from Spain keeps Spain's Spanish; every other Spanish-speaking region gets Latin American (W2).
+    if (p === 'es' || p.startsWith('es-es')) return 'es';
+    if (p.startsWith('es-')) return 'es-419';
     const hit = LANGUAGES.find((l) => l.id === p.split('-')[0]);
     if (hit) return hit.id;
   }

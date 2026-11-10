@@ -48,6 +48,16 @@ const SPAWNS: Record<ZoneId, [Species, number, number, number][]> = {
   [ZoneId.Lankapura]: [['peacock', 180, 120, 6], ['peacock', -100, 60, 4], ['monkey', -150, 60, 6], ['egret', -150, -100, 6], ['elephant', 160, 260, 3], ['deer', 260, 0, 5], ['leopard', -320, 100, 1], ['eagle', 0, 0, 4]],
   // Egrets on the lake, monkeys in the temple trees, deer and a leopard in the tea hills, eagles over Sri Pada.
   // Yala: leopards on the rocks and in the scrub, elephant herds at the waterholes, spotted deer, peafowl, egrets on the shore.
+  [ZoneId.China]: [['egret', -200, -100, 8], ['egret', -210, 150, 6], ['monkey', 250, 200, 6], ['monkey', -160, -150, 4], ['deer', 150, 60, 5], ['deer', -60, 120, 4], ['peacock', 200, 90, 3], ['eagle', 0, 0, 4]],
+  [ZoneId.Rus]: [['deer', -60, 80, 6], ['deer', 140, 200, 5], ['deer', -150, -120, 4], ['egret', -180, 220, 6], ['egret', -150, 80, 4], ['eagle', 0, 0, 4]],
+  [ZoneId.Amazon]: [['monkey', -200, -110, 8], ['monkey', 150, 260, 6], ['monkey', -260, 230, 5], ['egret', 200, 160, 8], ['egret', -120, 90, 6], ['leopard', 360, 280, 1], ['eagle', 0, 0, 4]],
+  [ZoneId.Rhine]: [['deer', 60, 120, 6], ['deer', 220, 220, 5], ['deer', -40, -60, 4], ['egret', -150, 40, 6], ['egret', -160, 220, 4], ['eagle', 0, 0, 4]],
+  [ZoneId.Anatolia]: [['eagle', 100, 120, 4], ['eagle', 210, 330, 3], ['egret', -230, 60, 6], ['egret', -260, 190, 4], ['deer', -100, 280, 3], ['eagle', 0, 0, 3]],
+  [ZoneId.Poland]: [['deer', -230, 60, 6], ['deer', -280, 120, 4], ['egret', 80, 40, 5], ['egret', 0, 260, 4], ['eagle', -110, 330, 3], ['eagle', 130, 360, 3]],
+  [ZoneId.France]: [['deer', 40, 330, 5], ['deer', -60, 300, 4], ['egret', -200, -10, 6], ['egret', -280, 110, 5], ['eagle', 60, 300, 3], ['eagle', 0, 0, 3]],
+  [ZoneId.Mexico]: [['eagle', 260, -250, 4], ['eagle', -110, 200, 3], ['egret', 140, -170, 6], ['egret', 330, -150, 5], ['deer', -40, 300, 4], ['deer', 60, 200, 3]],
+  [ZoneId.Ayutthaya]: [['elephant', 40, -40, 3], ['elephant', -60, 220, 3], ['monkey', -70, 140, 6], ['monkey', 10, 205, 4], ['egret', -110, 30, 6], ['egret', -40, -205, 5], ['eagle', 300, 30, 2], ['deer', 60, 300, 4]],
+  [ZoneId.Nile]: [['camel', 120, 260, 4], ['camel', -60, 300, 3], ['camel', 200, -120, 3], ['egret', 0, 40, 6], ['egret', -40, -200, 5], ['eagle', -230, 30, 2], ['eagle', 130, -40, 2]],
   [ZoneId.Yala]: [['leopard', -140, -110, 2], ['leopard', -60, 150, 1], ['leopard', -220, 120, 1], ['leopard', 40, 220, 1], ['elephant', -40, -10, 4], ['elephant', 90, 80, 3], ['elephant', -150, 190, 3], ['deer', -100, 0, 6], ['deer', 20, 120, 5], ['peacock', -20, -60, 4], ['peacock', -180, 20, 3], ['egret', 160, -100, 6], ['egret', 170, 120, 5], ['monkey', -200, 70, 5], ['eagle', 0, 0, 4]],
   [ZoneId.Kandy]: [['egret', 40, 20, 8], ['monkey', 60, 110, 6], ['peacock', -200, -60, 4], ['deer', 260, 120, 5], ['leopard', 300, -40, 1], ['elephant', -60, -120, 2], ['eagle', -130, 250, 4]],
   [ZoneId.Margin]: [['egret', 0, 40, 8], ['egret', 150, 150, 6], ['deer', -60, -80, 4], ['eagle', 0, 0, 5]],

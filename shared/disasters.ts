@@ -41,6 +41,16 @@ export const LAND_DISASTERS: Partial<Record<ZoneId, DisasterKind[]>> = {
   [ZoneId.Lankapura]: ['wildfire', 'quake'],
   [ZoneId.Kandy]: ['quake', 'wildfire'],
   [ZoneId.Yala]: ['wildfire', 'sandstorm'],
+  [ZoneId.China]: ['quake', 'wildfire'],
+  [ZoneId.Rus]: ['wildfire'],
+  [ZoneId.Amazon]: ['wildfire'],
+  [ZoneId.Rhine]: ['wildfire'],
+  [ZoneId.Anatolia]: ['quake'],
+  [ZoneId.Poland]: ['wildfire'],
+  [ZoneId.France]: ['wildfire'],
+  [ZoneId.Mexico]: ['quake'],
+  [ZoneId.Ayutthaya]: ['wildfire'],
+  [ZoneId.Nile]: ['sandstorm'],
 };
 
 export const DISASTER = {

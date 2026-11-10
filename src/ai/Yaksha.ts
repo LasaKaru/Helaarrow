@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type { DeathStyle } from '../../shared/feel';
 import { HeroModel } from '../characters/HeroModel';
+import { HorseModel } from '../characters/HorseModel';
+import { PetModel } from '../characters/PetModel';
+import { ROLE_DEFS, ROLE_TUNING, type HumanRole } from '../../shared/factions';
+import { torchLit } from '../../shared/morale';
+import { POSE } from '../../shared/emotes';
 import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
 import { YakshaModel } from '../characters/YakshaModel';
@@ -24,6 +29,8 @@ export enum AIState {
   Idle = 8,
   /** Boss signature move or phase roar (scripted by the BossDirector). */
   Cast = 9,
+  /** A person who has thrown down their weapon and kneels (X3). */
+  Yield = 10,
 }
 
 /** Body, armour and crown of each kind (cutscene stand-ins wear the same, J1). */
@@ -44,6 +51,21 @@ const teleMat = (opacity: number): THREE.MeshBasicMaterial => new THREE.MeshBasi
 const AREA_MAT = teleMat(0.16);
 const WEAK_GEO = new THREE.SphereGeometry(1, 16, 12);
 const FILL_MAT = teleMat(0.42);
+// Role gear (X2): a round shield and a tall wooden pavise.
+const SHIELD_GEO = new THREE.CylinderGeometry(0.34, 0.34, 0.05, 18).rotateX(Math.PI / 2);
+const SHIELD_MATS = new Map<string, THREE.MeshLambertMaterial>();
+const shieldMat = (c: string): THREE.MeshLambertMaterial => {
+  let m = SHIELD_MATS.get(c);
+  if (!m) SHIELD_MATS.set(c, (m = new THREE.MeshLambertMaterial({ color: c })));
+  return m;
+};
+const PAVISE_GEO = new THREE.BoxGeometry(0.75, 1.3, 0.08);
+const PAVISE_MAT = new THREE.MeshLambertMaterial({ color: 0x6a4a2a });
+// A sentry's torch after dark (X3).
+const TORCH_STICK = new THREE.CylinderGeometry(0.025, 0.03, 0.55, 6);
+const TORCH_FLAME = new THREE.ConeGeometry(0.08, 0.26, 7);
+const TORCH_WOOD = new THREE.MeshLambertMaterial({ color: 0x4a3222 });
+const TORCH_FIRE = new THREE.MeshBasicMaterial({ color: 0xffa23a });
 
 export class Yaksha {
   readonly def: EnemyDef;
@@ -125,6 +147,8 @@ export class Yaksha {
       this.human.root.visible = !on;
       this.human.cape.mesh.visible = !on;
     }
+    if (this.horse) this.horse.root.visible = !on;
+    if (this.beast) this.beast.root.visible = !on;
     if (on) this.bar.visible = false;
   }
   private readonly sceneRef: THREE.Object3D;
@@ -167,6 +191,44 @@ export class Yaksha {
   shotT = 0;
   /** Rival archer (F31): looses arrows instead of rocks; resists arrows; leaps away when crowded. */
   archer: { damage: number } | null = null;
+  /** Faction human (X1): packed faction and role (0 = none), sent to co-op clients so they draw the same person. */
+  humanCode = 0;
+  /** Its fighting role (X2), and the role's gear and state. */
+  role: HumanRole | null = null;
+  /** Shield (X2): what it can still soak before it splinters. */
+  shieldHp = 0;
+  /** Pavise (X2): planted while a crossbow reloads; what it can still soak. */
+  paviseHp = 0;
+  /** Archer sidestep and spear brace cooldowns, the captain's next call. */
+  dodgeT = 0;
+  braceT = 0;
+  callT = 0;
+  /** A brace is set: the next blow comes fast and hard. */
+  bracing = false;
+  private shield: THREE.Mesh | null = null;
+  private pavise: THREE.Mesh | null = null;
+  private horse: HorseModel | null = null;
+  private beast: PetModel | null = null;
+  /** Riders on the ground after a bad hit (the horse bolts). */
+  dismounted = false;
+  /** Jiangshi (X5): already rose once. Leshy: when it was last hurt. */
+  risen = false;
+  hurtAt = -99;
+  /** Blows land this much harder (a raging warlord, X4). */
+  dmgMul = 1;
+  /** A warlord (X4): its name shows over the fight and it cannot be taken down in one blow. */
+  warlord = false;
+  /** Morale (X3): where it started, where it is, whether the badly-hurt blow has been felt. */
+  morale = 1;
+  moraleBase = 1;
+  hurtNoted = false;
+  /** Broke and ran (X3); `fled` once it got away. */
+  routed = false;
+  routedAt = 0;
+  fled = false;
+  private torch: THREE.Group | null = null;
+  /** How dark it is (set each frame by the enemy manager): sentries light torches (X3). */
+  static night = 0;
   warded = false;
   wary = false;
   evadeT = 0;
@@ -240,7 +302,84 @@ export class Yaksha {
   }
 
   get isHuman(): boolean {
-    return this.human !== null;
+    return this.human !== null || this.beast !== null;
+  }
+
+  /** A round shield on the left forearm (X2). */
+  addShield(colour: string, hp: number): void {
+    if (!this.human || this.shield) return;
+    const m = new THREE.Mesh(SHIELD_GEO, shieldMat(colour));
+    m.position.set(0.06, -0.05, 0.08);
+    m.rotation.set(0, Math.PI / 2, 0);
+    this.human.rig.foreArmL.add(m);
+    this.shield = m;
+    this.shieldHp = hp;
+  }
+
+  /** The shield splinters (X2). */
+  breakShield(): void {
+    if (!this.shield) return;
+    this.shield.parent?.remove(this.shield);
+    this.shield = null;
+    this.shieldHp = 0;
+  }
+
+  get hasShield(): boolean {
+    return this.shield !== null && this.shieldHp > 0;
+  }
+
+  /** A saddled horse under a rider (X2). */
+  mount(coat: number): void {
+    if (!this.human || this.horse) return;
+    this.horse = new HorseModel({ coat, mane: 0x1a1210, tack: 'saddle', tackColor: 0x3a2214 });
+    this.sceneRef.add(this.horse.root);
+  }
+
+  get mounted(): boolean {
+    return this.horse !== null;
+  }
+
+  /** The rider comes down; the horse bolts and is gone (X2). */
+  dismount(): void {
+    if (!this.horse) return;
+    this.sceneRef.remove(this.horse.root);
+    this.horse.dispose();
+    this.horse = null;
+    this.dismounted = true;
+    // On foot it is no faster than anyone else.
+    this.speedMul *= ROLE_TUNING.rider.footSpeed / ROLE_DEFS.rider.speed;
+  }
+
+  /** A four-legged body instead of a person (X2: a scout's hound). */
+  setBeast(): void {
+    if (this.human || this.beast) return;
+    this.beast = new PetModel('dog');
+    this.beast.root.scale.setScalar(1.35);
+    this.sceneRef.add(this.beast.root);
+    this.model.root.visible = false;
+  }
+
+  /** Pavise planted in front while reloading (X2). */
+  get paviseUp(): boolean {
+    return this.pavise !== null && this.pavise.visible && this.paviseHp > 0;
+  }
+
+  /** Crossbowmen carry a pavise; it shows while they stand to shoot and reload. */
+  addPavise(hp: number): void {
+    if (this.pavise) return;
+    const m = new THREE.Mesh(PAVISE_GEO, PAVISE_MAT);
+    m.visible = false;
+    m.castShadow = true;
+    this.sceneRef.add(m);
+    this.pavise = m;
+    this.paviseHp = hp;
+  }
+
+  breakPavise(): void {
+    if (!this.pavise) return;
+    this.sceneRef.remove(this.pavise);
+    this.pavise = null;
+    this.paviseHp = 0;
   }
 
   setMask(id: number): void {
@@ -417,7 +556,67 @@ export class Yaksha {
       const s = h.root.scale.x;
       const ha = { ...a, speed: a.speed / s, upper: a.upper === 'club' ? 'melee' as const : a.upper, melee: 'slash' as const, hitAt: 0.5 };
       if (a.upper === 'club') ha.action = a.actionStage === 1 ? a.action * 0.45 : a.actionStage === 2 ? 0.45 + a.action * 0.35 : a.actionStage === 3 ? 0.8 + a.action * 0.2 : 0;
+      // A rider sits the saddle with the reins in both hands (X2); badly hurt, the horse bolts.
+      if (this.horse && this.alive && this.hp01 < ROLE_TUNING.rider.dismountAt) this.dismount();
+      if (this.horse) {
+        const hr = this.horse.root;
+        const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+        // The same ride height and seat as the player's horse (VehicleModels: ride 0.4, seat 1.68 up, 0.02 back).
+        hr.position.copy(root.position);
+        hr.position.y += 0.4;
+        hr.rotation.set(0, this.yaw, 0);
+        this.horse.update(dt, this.alive ? Math.hypot(this.vel.x, this.vel.z) : 0);
+        h.root.position.set(hr.position.x - fx * 0.02, hr.position.y + ROLE_TUNING.rider.saddle, hr.position.z - fz * 0.02);
+        const y = h.root.position.y + 0.85;
+        ha.seated = {
+          handL: new THREE.Vector3(h.root.position.x + fx * 0.4 + rx * 0.14, y, h.root.position.z + fz * 0.4 + rz * 0.14),
+          handR: new THREE.Vector3(h.root.position.x + fx * 0.4 - rx * 0.14, y, h.root.position.z + fz * 0.4 - rz * 0.14),
+        };
+        ha.speed = 0;
+        if (!this.alive) this.dismount();
+      }
+      // Kneeling with hands up, weapon dropped (X3).
+      if (this.state === AIState.Yield) {
+        ha.emote = POSE.cower;
+        ha.emoteT = this.stateT;
+        ha.speed = 0;
+        ha.action = 0;
+      }
       h.update(ha, new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), false);
+      // A torch in the free hand after dark (X3).
+      const torchHand = this.role !== null && this.role !== 'shield' && this.role !== 'archer' && this.role !== 'crossbow' && this.role !== 'fire';
+      const lit = torchHand && this.alive && this.state !== AIState.Yield && !this.cineHidden && torchLit(Yaksha.night, this.role!);
+      if (lit && !this.torch) {
+        this.torch = new THREE.Group();
+        const stick = new THREE.Mesh(TORCH_STICK, TORCH_WOOD);
+        stick.position.y = -0.05;
+        const flame = new THREE.Mesh(TORCH_FLAME, TORCH_FIRE);
+        flame.position.y = 0.32;
+        this.torch.add(stick, flame);
+        this.torch.position.set(0, -0.06, 0.04);
+        h.rig.handL.add(this.torch);
+      }
+      if (this.torch) {
+        this.torch.visible = lit;
+        if (lit) this.torch.children[1].scale.set(1, 0.85 + Math.sin(this.stateT * 11 + this.id) * 0.15, 1);
+      }
+    }
+    if (this.beast) {
+      this.beast.root.position.copy(root.position);
+      this.beast.root.rotation.set(this.alive ? 0 : Math.PI / 2, this.yaw, 0, 'YXZ');
+      const sp = Math.hypot(this.vel.x, this.vel.z);
+      const pose = !this.alive ? 'stand' : this.state === AIState.Windup || this.state === AIState.Strike ? 'alert' : sp > 3 ? 'run' : sp > 0.4 ? 'walk' : 'stand';
+      this.beast.update(dt, sp, pose);
+    }
+    // The pavise stands in front of a crossbowman while it aims and reloads (X2).
+    if (this.pavise) {
+      const planted = this.alive && this.paviseHp > 0 && (this.state === AIState.Windup || this.state === AIState.Strike || this.state === AIState.Recover || (this.cooldown > 0.3 && Math.hypot(this.vel.x, this.vel.z) < 0.8));
+      this.pavise.visible = planted && !this.cineHidden;
+      if (planted) {
+        const px = this.pos.x + Math.sin(this.yaw) * 0.85, pz = this.pos.z + Math.cos(this.yaw) * 0.85;
+        this.pavise.position.set(px, terrainHeight(px, pz) + 0.65, pz);
+        this.pavise.rotation.set(-0.12, this.yaw, 0, 'YXZ');
+      }
     }
 
     // Health bar.
@@ -476,6 +675,13 @@ export class Yaksha {
       this.human.removeFrom(this.sceneRef);
       this.human.dispose();
       this.human = null;
+    }
+    this.dismount();
+    this.breakPavise();
+    if (this.beast) {
+      this.sceneRef.remove(this.beast.root);
+      this.beast.dispose();
+      this.beast = null;
     }
     if (this.teleArea) scene.remove(this.teleArea);
     if (this.teleFill) scene.remove(this.teleFill);

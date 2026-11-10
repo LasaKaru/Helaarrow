@@ -38,13 +38,25 @@ shared/                 Pure data + logic, shared by client, server and tests
   crashdash.ts          Crash dashboard (Q1): CrashBook aggregate (builds, GPUs, days, signatures), crash-free rate, renderDashboard HTML, QA reports
   liveEvents.ts         Live events (L1): twelve real-calendar festivals (lunar dates from the moon), challenges, community goals, rewards
   remix.ts              New Game+ remix (L2): seeded spawn remix and escorts, phase counts, Ink Unbound, the Scribe's Test modifiers
+  castingcall.ts        Casting human voice actors (Phase 9): roles, plain-word direction, the casting call and per-role booklets
+  timeline.ts           Steam game recording markers (W6): game moments to timeline events, modes, rate limits
+  tradingcards.ts       Steam trading card set (W6): cards (hero key art), backgrounds, emoticons, badges, Steam's sizes
+  rignames.ts           Mocap import (Phase 9): joint names of common skeletons (Mixamo, Unreal, Rigify, BVH), manifest checks
+  ruleset.ts            Rules (R4): Story / Classic / Immersive: HUD, aim help, damage, regeneration, falls, timers, stealth
+  look.ts               The Living World (R1): Ink / Painted / Realistic parameters, the shading ramp levels, each land's ground palette
+  regions.ts            Online regions (W4): time zone → region, neighbours, server list parsing, picking the closest server
   photoshare.ts         Weekly featured photos (L3): submission checks, one per player per week, featured list, pruning
   deck.ts               Steam Deck (G24): detection, the Deck profile, frame pacing under a cap, dynamic-resolution thresholds
   fastmath.ts           hypot/hypot3 for per-frame hot paths (V8's Math.hypot is ~15× slower and allocates)
   emotes.ts             Emotes and townsfolk poses (POSE), emote/ping wheel slots, chat sanitiser
   protocol.ts           Wire messages, validators, sanitisers, room meta
   masks.ts              Sanni-mask Yaksha variants and traits
-  families.ts           eastern enemy families per zone: names, colours, head style, trait tuning
+  families.ts           enemy families per zone (eastern lands and, X5, the five newest): names, colours, head style, trait tuning
+  factions.ts           human factions (X1): roles, dress per land, sellsword companies, roadside camp spots, network code
+  trades.ts             land trades (X7): what each land works at, where, and each job's working pose
+  props.ts              props that answer back (X8): kinds and tuning, where each place gets which, loot, land kits, breakables inside rooms, log slopes
+  forts.ts              forts and warlords (X4): a warlord per land, fort tuning, garrisons, phases, ids
+  morale.ts             human morale (X3): nerve per faction, breaking into kneeling or flight, questioning, torches
   mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
   companions.ts         companion bond levels, stats, abilities and revive tuning
   rival.ts              the rival archer: ranks, adaptive traits, stats, lines
@@ -167,9 +179,17 @@ desktop/                Electron shell (main/preload), embedded server, optional
 scripts/build-desktop.mjs   Bundles the server and copies dist/ (or dist-demo/) into desktop/
 scripts/levels-doc.mjs      Regenerates the level table in docs/LEVELS.md from shared/levels.ts (H8)
 scripts/qa-windows.mjs      Windows path and code checks (H5): npm run qa:windows
+scripts/anim-bake.mjs       Bakes animation clips onto the rig (P1); --manifest bakes recorded mocap from any common skeleton (Phase 9)
+scripts/casting-call.mjs    The casting call and actor booklets (Phase 9) into voice/casting/
+scripts/store-text.mjs      Steam store text in 17 languages (W6): checks the limits, prints Steam markup to paste
+scripts/trading-cards.mjs   Renders the Steam trading card set (W6): cards, backgrounds, emoticons, badges
+scripts/hd-textures.mjs     HD texture pack (R2): picks and downloads CC0 ground textures from Poly Haven into public/hd/
+scripts/look-shots.mjs      The same view in each Living World look (R1), for comparing
 scripts/crash-dashboard.mjs Offline crash + QA dashboard from telemetry files and nightly reports (Q1): npm run dashboard
 tests/browser/leak.mjs      Memory-leak run (Q2): repeated play cycles, heap/GPU/scene/DOM growth per cycle: npm run test:leak
+tests/browser/deck.mjs      Steam Deck legibility (Phase 9): twelve screens at 1280×800, every drawn text ≥ 9 px: npm run test:deck
 desktop/screenshots.cjs     Photo mode pictures (L3): PNG to Pictures/HELARROW, Steam screenshot library through koffi
+desktop/timeline.cjs        Steam game recording markers (W6): ISteamTimeline through koffi (mode, state, events), requests checked again
 desktop/updater.cjs         Auto-updater (I2): electron-updater over GitHub Releases, off in dev, under Steam and in
                             portable/unpacked builds; status to the page over IPC (updates:*), install on restart
 shared/changelog.ts         What's new notes per version, compareVersions, newSince (I2)
@@ -277,6 +297,61 @@ src/
                         Hikkaduwa reef (corals, a bleached patch, sea grass, clams), the Trincomalee wreck
                         (hull built in its own frame, bell, anchor), Swami Rock with its gopuram and stair, and
                         instanced fish schools and turtles. The sea is one water rectangle east of yalaCoastX
+    zones/china.ts      The Middle Kingdom (Phase 8, Act XIII): the Giant Buddha in its red sandstone cliff over the
+                        Li River (chinaRiverX), bamboo rafts, the Terracotta Army in rows in its pit with the Lishan
+                        mound and spirit way, paddy water on the Dragon's Backbone (terraceSteps in the CPU and GLSL
+                        terrain), the stone stair up the Yellow Mountain to the summit pavilion and welcoming pine,
+                        the Firecracker Court hung with red lanterns (Nian's arena) and karst towers on the horizon.
+                        Chang'an uses the 'tang' city style (the hanok plan with Tang materials and the Great Wild
+                        Goose Pagoda)
+    zones/rus.ts        The Birch Kingdom (Phase 8, Act XIV): Kizhi (log tiers of lathe-turned onion domes, the
+                        tent-roofed bell tower, fence, landing stage and the ferry jetty), drowned Kitezh under
+                        Lake Svetloyar, Baba Yaga's hut on hen's legs behind a fence of skull lamps, the stone at
+                        the crossroads, the oak of Buyan with its golden chain and Koschei's chest, Koschei's black
+                        tower on its crag and his court of cages, birch groves, and taiga ridges on the horizon.
+                        Novgorod uses the 'terem' style (the baronial plan with St Sophia for its keep); its
+                        villages the new 'izba' style in Village.ts
+    zones/amazon.ts     The Green Sea (Phase 8, Act XV): the dark band of the Rio Negro at the Meeting of the
+                        Waters, the plank bridge on stilts, the lily lagoon with its landing, the kapok tree with
+                        a spiral stair and canopy platform, the tepui's fluted walls, waterfall and rock garden,
+                        the Marajoara mound with painted urns, Boiúna's sandbar, and forest and tepuis on the
+                        horizon. Manaus uses the 'belle' style (the Victorian plan in pastel stucco with the
+                        Teatro Amazonas dome for its tower)
+    zones/rhine.ts      The Rhineland (Phase 8, Act XVI): the Pfalz toll castle on its island, the Lorelei's slate
+                        cliff with a stair up its back and her statue, vineyard rows on the terraces, the Black
+                        Forest castle on its hill, the gingerbread house with its oven and cage, Triberg's giant
+                        cuckoo clock, the Lorelei's meadow and the Rhinegold, and wooded hills and Alps on the
+                        horizon. Cologne uses the 'rhenish' style (the Tudor plan with the cathedral's twin
+                        spires for its tower); its villages the new 'fachwerk' style in Village.ts
+    zones/anatolia.ts   Anatolia (Phase 8, Act XVII): the fairy chimneys with cave doors and their balloons,
+                        Pamukkale's travertine pools, the stone heads on Mount Nemrut's terrace, Göbekli Tepe's
+                        carved pillars, the Akdamar church on its island in Lake Van, the giant's stony plain,
+                        and steppe ridges and Ararat on the horizon. Istanbul uses the 'ottoman' style (the oasis
+                        plan in whitewash and lead domes with the Great Dome for its tower); its villages the new
+                        'konak' style in Village.ts
+    zones/poland.ts     Poland (Phase 10, X9, Act XVIII): the Tatra crags with snow on Rysy and Giewont's cross,
+                        Morskie Oko and its mountain hut, Wieliczka's shaft house and salt chapel door, Malbork's
+                        brick walls and High Castle, Białowieża's fallen giants and wisent, Wawel's crag with the
+                        Dragon's Den and statue. Kraków uses the 'polish' style (the Tudor plan in pastel and red
+                        brick, St Mary's two towers); its villages the new 'chata' style in Village.ts
+    zones/france.ts     France (Phase 10, X9, Act XIX): Mont-Saint-Michel's ramparts, houses and abbey spire,
+                        Chambord's keep, towers and chimneys, the lavender rows, Carnac's alignments, the Beast's
+                        clearing, and Mont Blanc on the horizon. Paris uses the 'parisian' style (the Victorian plan
+                        in limestone and slate, Notre-Dame's towers and gallery); its villages the new 'mas' style
+    zones/mexico.ts     The Valley of Mexico (Phase 10, X9, Act XX): stone faces, stairs and shrines over the
+                        terrain's stepped Pyramids of the Sun and the Moon, the Avenue of the Dead's platforms,
+                        the Great Ball Court's walls and rings, the chinampas, the causeway walls, and
+                        Popocatépetl and Iztaccíhuatl on the horizon. Tenochtitlan uses the 'aztec' style (the
+                        oasis plan in white stucco, the Templo Mayor's twin shrines); its villages use 'adobe'
+    zones/ayutthaya.ts  Ayutthaya and Hạ Long Bay (Phase 10, X9, Act XXI): Wat Phra Si Sanphet's three bell chedis,
+                        the Buddha's head in the banyan roots, the floating market's boats, the bridge railings,
+                        junks and floating houses in the bay, the hidden cove and the pearl, and the stone islands
+                        on the horizon. Ayutthaya uses the 'siamese' style (the Khmer plan in whitewash and brick,
+                        Wat Chaiwatthanaram's prang); its villages use 'stilt'
+    zones/nile.ts       The Nile (Phase 10, X9, Act XXII): the pyramids' gilded capstones, temples and causeways,
+                        the Sphinx, the Colossi of Memnon, the tomb doorways and broken scales in the Valley of the
+                        Kings, reeds and shadufs along the banks, and the desert ridges. Thebes uses the 'egyptian'
+                        style (the oasis plan in plastered mud brick, the pylon of Karnak); its villages use 'adobe'
     Perahera.ts         The full Esala Perahera (I13): ~90 performers and 8 tuskers, every body part one
                         InstancedMesh (≈26 draw calls); Route samples a polyline by distance (closed loops wrap);
                         peraheraState keeps the zone's ambient night parade home while the festival runs
@@ -370,6 +445,11 @@ src/
     LevelFlow.ts        Level flow (H9): timed level runs, checkpoint banners and respawns, banish count, stars, milestones, star chests, HUD strip, level map rows
     Contracts.ts        Act V assassination targets: spawn, guard, marker, unseen bonus
     Bounties.ts         City contract board; host-run co-op contracts shared with the party
+    Warbands.ts         Roadside camps of human factions (X1): bands come out near a camp, go away when nobody is near, pay out when scattered
+    Trades.ts           Workers at each land's trade outside its villages (X7): one batch of figures, work poses and props
+    Props.ts            Shootable and breakable props (X8): jars, lanterns, hives, bells, logs, crates and pots; the host deals their damage, everyone sees them go ({k:'prop'} events)
+    Forts.ts            One fort per land (X4): palisade and gate colliders, watchtowers, alarm and reinforcements, a three-phase warlord, taken for good
+    Captives.ts         Prisoners (X3): question a kneeling fighter for its purse, the next camp and an outlaw's cloak (a timed disguise)
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Crowd.ts            Background crowd (G1): ~140 batched walkers per city, full bodies lent up close
     Figures.ts          Batched low-poly people in eight instanced meshes, shared by Crowd and Traffic
@@ -466,7 +546,7 @@ src/
                         most specific {0} pattern (placeholders are translated in turn, so
                         "A {0}" ← "wild {0} horse" ← "bay"), then splits " · " / " + " lists, a
                         leading icon, or "name: text" and translates the pieces (G23)
-    <lang>.ts           18 interface dictionaries (keys = English source strings)
+    <lang>.ts           18 interface dictionaries (keys = English source strings), plus es-419.ts: Latin American Spanish as changes over es.ts (W2)
                         (H11 adds the studio, credits, recovery, Safe Mode, Troubleshooting,
                         unstuck, level flow, milestones, seals and streak text)
     story/<lang>.json   Story text per language (loaded on demand)
@@ -477,6 +557,7 @@ src/
                         shared/contentstrings.ts, checked by tests/content-i18n
   platform/
     Native.ts           Desktop bridge (window.helarrowNative): quit, achievements, stats, cloud, presence
+    DeckKeyboard.ts     Steam Deck on-screen keyboard over focused text fields (Phase 9, Deck Verified)
     edition.ts          DEMO flag (VITE_DEMO=1, `npm run build:demo`)
     Updates.ts          Desktop updater bridge, status lines for Settings › Updates, What's new after an update (I2)
     CrashGuard.ts       Crash guard (H2): guarded background systems, frame-loop recovery screen, WebGL context loss,
@@ -556,7 +637,7 @@ Dedicated rooms (`meta.ded`; allowed unless the server runs with `DEDICATED=0`) 
 - **A new mission:** add an NPC and a `MissionDef` to `shared/missions.ts`. The four mission types need no code.
 - **A new power:** add it to `shared/abilities.ts` and a branch in `combat/Powers.cast` (send an `fx` event for co-op visuals).
 - **A new emote:** add it to `shared/emotes.ts` and a pose in `Humanoid.solveArms` (plus body motion in `Humanoid.update`).
-- **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names.
+- **A new UI string:** write it in English as usual; add the same key to every file in `src/i18n/` (the i18n test fails if a dictionary is missing a key). Use `{0}` placeholders for numbers and names. Regional variants (`es-419.ts`, W2) hold only their differences from their base language (`BASE_LANG`); add a key there only when Latin America says it differently.
 - **New mission, achievement or codex text, or a new item or system name:** add its translation to every `src/i18n/content/<lang>.json` (`tests/content-i18n.test.ts` lists anything missing).
 - **A new music cue or stinger:** add it to `shared/music.ts` (`CUES` mix, `talaFor`, `pickCue` priority or `STINGERS`) and call `audio.stinger(kind)` where it should play.
 - **A new analytics event:** add the name to `ANALYTICS_EVENTS` in `shared/telemetry.ts` (the server drops unknown names) and call `telemetry.track()`.

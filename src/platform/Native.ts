@@ -17,6 +17,11 @@ export interface NativeBridge {
   cloudWrite?(file: string, text: string): Promise<boolean>;
   /** Photo mode (L3): save a PNG (data URL) to Pictures/HELARROW and add it to the Steam screenshot library. */
   savePhoto?(dataUrl: string, location: string): Promise<{ ok: boolean; steam: boolean; path: string; error?: string }>;
+  /** Steam game recording markers (W6): mode, state description and moments (shared/timeline.ts). */
+  timeline?(req: import('../../shared/timeline').TimelineRequest): void;
+  /** Steam's floating keyboard (Phase 9, Deck Verified): whether it applies here (Deck or Big Picture), and showing or hiding it over a field. */
+  keyboardWanted?(): Promise<boolean>;
+  showKeyboard?(req: { mode: 'single' | 'multi' | 'email' | 'numeric'; x: number; y: number; w: number; h: number } | { hide: true }): Promise<boolean>;
   /** True when Steam launched the game on a Steam Deck (G24). */
   steamDeck?(): Promise<boolean>;
   toggleFullscreen(): Promise<void>;

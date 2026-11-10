@@ -53,6 +53,16 @@ export const GROUNDS: Partial<Record<ZoneId, [QuarryKind, number][]>> = {
   [ZoneId.Lankapura]: [['boar', 3], ['stag', 3], ['hare', 2]],
   [ZoneId.Kandy]: [['stag', 3], ['boar', 2], ['hare', 3]],
   [ZoneId.Yala]: [['boar', 3], ['stag', 3], ['hare', 2]],
+  [ZoneId.China]: [['boar', 3], ['stag', 3], ['hare', 3]],
+  [ZoneId.Rus]: [['boar', 4], ['stag', 3], ['hare', 3]],
+  [ZoneId.Amazon]: [['boar', 4], ['stag', 2], ['hare', 3]],
+  [ZoneId.Rhine]: [['boar', 4], ['stag', 3], ['hare', 3]],
+  [ZoneId.Anatolia]: [['boar', 3], ['stag', 2], ['hare', 4]],
+  [ZoneId.Poland]: [['boar', 4], ['stag', 3], ['hare', 3]],
+  [ZoneId.France]: [['boar', 4], ['stag', 3], ['hare', 4]],
+  [ZoneId.Mexico]: [['stag', 3], ['hare', 4], ['boar', 2]],
+  [ZoneId.Ayutthaya]: [['boar', 4], ['stag', 2], ['hare', 2]],
+  [ZoneId.Nile]: [['ibex', 3], ['hare', 4], ['boar', 1]],
 };
 
 export const HUNT = {

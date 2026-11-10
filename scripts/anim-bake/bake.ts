@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { removeRootMotion, resolveBones, type Joint } from '../../shared/rignames';
 
 const FPS = 30;
 
@@ -19,38 +20,37 @@ async function bake(spec: Spec): Promise<Record<string, unknown>> {
   const gltf = await loader.loadAsync(spec.url);
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
-  // The loader sanitises node names ('UpperArm.L' becomes 'UpperArmL').
-  const clean = (n: string): string => THREE.PropertyBinding.sanitizeNodeName(n);
-  const bone = (n: string): THREE.Object3D => {
-    const b = scene.getObjectByName(clean(n));
-    if (!b) throw new Error(`no bone ${n} in ${spec.url}`);
-    return b;
-  };
-  const has = (n: string): boolean => !!scene.getObjectByName(clean(n));
-  const chestName = has('Chest') ? 'Chest' : 'Torso';
+  // Any common skeleton (Quaternius, Mixamo, Unreal / Rokoko, Rigify, BVH names): match its joints by name (Phase 9).
+  const names: string[] = [];
+  scene.traverse((o) => { if (o.name) names.push(o.name); });
+  const map = resolveBones(names);
+  if (map.missing.length) throw new Error(`${spec.url}: no bone for ${map.missing.join(', ')} (bones: ${names.slice(0, 40).join(', ')}…)`);
+  const get = (j: Joint): THREE.Object3D => scene.getObjectByName(map.bones[j]!)!;
+  const opt = (j: Joint): THREE.Object3D | null => (map.bones[j] ? scene.getObjectByName(map.bones[j]!) ?? null : null);
   const J = {
-    hips: bone('Hips'), chest: bone(chestName), head: bone('Head'),
-    upL: bone('UpperArm.L'), loL: bone('LowerArm.L'), upR: bone('UpperArm.R'), loR: bone('LowerArm.R'),
-    thL: bone('UpperLeg.L'), shL: bone('LowerLeg.L'), thR: bone('UpperLeg.R'), shR: bone('LowerLeg.R'),
+    hips: get('hips'), chest: get('chest'), head: get('head'),
+    upL: get('upL'), loL: get('loL'), upR: get('upR'), loR: get('loR'),
+    thL: get('thL'), shL: get('shL'), thR: get('thR'), shR: get('shR'),
   };
+  const ends = { handL: opt('handL'), handR: opt('handR'), footL: opt('footL'), footR: opt('footR') };
   const wp = (o: THREE.Object3D): THREE.Vector3 => o.getWorldPosition(new THREE.Vector3());
   const wq = (o: THREE.Object3D): THREE.Quaternion => o.getWorldQuaternion(new THREE.Quaternion());
-  // The end of a limb: along the bone's own +Y axis (Blender bones), by its rest length.
-  const restLen = (o: THREE.Object3D, child: string[]): number => {
-    for (const c of child) if (has(c)) return wp(o).distanceTo(wp(bone(c)));
-    return 0.3;
+  // The end of a limb: the wrist or ankle joint when the skeleton has one; otherwise along the bone's own +Y axis
+  // (Blender and Mixamo bones point that way), by the limb's rest length.
+  const lenFore = ends.handL ? wp(J.loL).distanceTo(wp(ends.handL)) : 0.3;
+  const lenShin = ends.footL ? wp(J.shL).distanceTo(wp(ends.footL)) : 0.45;
+  const endOf: Map<THREE.Object3D, THREE.Object3D | null> = new Map([[J.loL, ends.handL], [J.loR, ends.handR], [J.shL, ends.footL], [J.shR, ends.footR]]);
+  const end = (o: THREE.Object3D, len: number): THREE.Vector3 => {
+    const tip = endOf.get(o);
+    return tip ? wp(tip) : wp(o).add(new THREE.Vector3(0, 1, 0).applyQuaternion(wq(o)).multiplyScalar(len));
   };
-  const sideOf = (n: string): string => n.slice(-2);
-  const lenFore = restLen(J.loL, ['Wrist' + sideOf('.L'), 'Middle1.L']);
-  const lenShin = restLen(J.shL, ['Foot.L']);
-  const end = (o: THREE.Object3D, len: number): THREE.Vector3 => wp(o).add(new THREE.Vector3(0, 1, 0).applyQuaternion(wq(o)).multiplyScalar(len));
   // Rest pose: scale and the rest turns of hips, chest and head.
   const H = wp(J.hips).y - Math.min(end(J.shL, lenShin).y, end(J.shR, lenShin).y);
   const armLen = wp(J.upL).distanceTo(wp(J.loL)) + lenFore;
   const rest = { hips: wq(J.hips), chest: wq(J.chest), head: wq(J.head) };
   const floor = Math.min(end(J.shL, lenShin).y, end(J.shR, lenShin).y);
   // Check the limb-end guess against the real ankle at rest.
-  const ankleErr = has('Foot.L') ? end(J.shL, lenShin).distanceTo(wp(bone('Foot.L'))) : 0;
+  const ankleErr = ends.footL ? wp(J.shL).add(new THREE.Vector3(0, 1, 0).applyQuaternion(wq(J.shL)).multiplyScalar(lenShin)).distanceTo(wp(ends.footL)) : 0;
 
   const mixer = new THREE.AnimationMixer(scene);
   const out: Record<string, unknown> = { _meta: { url: spec.url, H, armLen, ankleErr } };
@@ -88,6 +88,7 @@ async function bake(spec: Spec): Promise<Record<string, unknown>> {
       frames.push(f);
     }
     action.stop();
+    removeRootMotion(frames);
     out[name] = { fps: FPS, n, dur: clip.duration, frames };
   }
   return out;

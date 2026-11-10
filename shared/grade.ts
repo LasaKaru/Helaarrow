@@ -59,6 +59,26 @@ export const GRADES: Record<ZoneId, Grade> = {
   [ZoneId.Kandy]: g([0.0, 0.01, 0.01], [1.0, 1.02, 0.98], 1.0, 1.02, 0.8, [0.9, 0.95, 0.94]),
   // The Southern Shore: bright tropic, cyan shade.
   [ZoneId.Yala]: g([-0.015, 0.01, 0.02], [1.04, 1.02, 0.97], 1.05, 1.12, 0.25, [0.92, 0.96, 0.98]),
+  // The Middle Kingdom: jade-green karsts in river mist, a little warm red in the lights.
+  [ZoneId.China]: g([-0.005, 0.01, 0.005], [1.03, 1.01, 0.97], 1.02, 1.04, 0.85, [0.9, 0.95, 0.93]),
+  // The Birch Kingdom: cool northern light, white birch bark, a touch of gold on the domes.
+  [ZoneId.Rus]: g([-0.01, 0.0, 0.015], [1.0, 1.01, 1.03], 1.03, 1.0, 0.95, [0.92, 0.95, 0.98]),
+  // The Green Sea: deep humid greens, warm haze over the water.
+  [ZoneId.Amazon]: g([0.0, 0.015, 0.0], [1.02, 1.04, 0.98], 1.05, 1.08, 0.9, [0.92, 0.96, 0.9]),
+  // The Rhineland: cool green river light, a little silver mist on the water.
+  [ZoneId.Rhine]: g([0.0, 0.005, 0.01], [0.99, 1.02, 1.03], 1.03, 1.06, 0.95, [0.95, 0.98, 1.0]),
+  // Anatolia: warm dry light, apricot and dust, a soft haze over the plateau.
+  [ZoneId.Anatolia]: g([0.015, 0.008, 0.0], [1.04, 1.01, 0.96], 1.04, 1.07, 0.97, [1.02, 0.98, 0.92]),
+  // Poland: cool northern light, a little green in the shadows, gold on the rye.
+  [ZoneId.Poland]: g([0.0, 0.006, 0.012], [1.0, 1.01, 1.03], 1.02, 1.05, 1.0, [0.99, 1.0, 1.03]),
+  // France: soft, warm light with a touch of lavender in the shadows.
+  [ZoneId.France]: g([0.006, 0.0, 0.012], [1.02, 1.0, 1.01], 1.02, 1.06, 0.99, [1.02, 0.99, 1.02]),
+  // The Valley of Mexico: high, thin, golden light, deep blue shadows.
+  [ZoneId.Mexico]: g([0.01, 0.006, 0.0], [1.03, 1.0, 0.98], 1.05, 1.08, 0.98, [1.03, 1.0, 0.95]),
+  // Ayutthaya and Hạ Long Bay: warm, wet, golden haze over green water.
+  [ZoneId.Ayutthaya]: g([0.01, 0.012, 0.0], [1.02, 1.02, 0.96], 1.03, 1.1, 0.7, [0.96, 0.98, 0.9]),
+  // The Nile: hard white desert light, deep blue shadows, green by the river.
+  [ZoneId.Nile]: g([0.012, 0.006, -0.004], [1.04, 1.0, 0.95], 1.06, 1.06, 0.9, [1.04, 0.99, 0.92]),
 };
 
 export const NEUTRAL: Grade = g([0, 0, 0], [1, 1, 1], 1, 1, 0, [1, 1, 1]);

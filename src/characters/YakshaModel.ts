@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Humanoid, YAKSHA_DIMS, type AnimInput } from './Humanoid';
 import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
-import { characterToon, flat } from '../render/Materials';
+import { characterToon, flat, type CharSurface } from '../render/Materials';
 import type { MaskDef } from '../../shared/masks';
 import type { HeadStyle } from '../../shared/families';
 
@@ -39,15 +39,16 @@ export class YakshaModel {
     // Heavy, wide-stanced motion from the ogre clips (P1).
     this.rig.clipSet = 'ogre';
     const r = this.rig;
-    const mat = (c: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial => {
-      const m = characterToon(c, { side });
+    const mat = (c: number, side: THREE.Side = THREE.FrontSide, surface: CharSurface = 'plain'): THREE.MeshToonMaterial => {
+      const m = characterToon(c, { side, surface });
       this.materials.push(m);
       this.baseEmissive.push(m.emissive.clone());
       return m;
     };
-    const body = mat(look.body);
-    const armor = mat(look.armor);
-    const armorDark = mat(new THREE.Color(look.armor).multiplyScalar(0.55).getHex());
+    // Demon hide takes the skin's warm light, armour the metal's shine (R3).
+    const body = mat(look.body, THREE.FrontSide, 'skin');
+    const armor = mat(look.armor, THREE.FrontSide, 'metal');
+    const armorDark = mat(new THREE.Color(look.armor).multiplyScalar(0.55).getHex(), THREE.FrontSide, 'metal');
     const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1): THREE.Mesh => {
       const mesh = new THREE.Mesh(geo, m);
       mesh.position.set(x, y, z);
@@ -124,6 +125,33 @@ export class YakshaModel {
       // Ghul: a sand-wrap round the brow, its tail hanging down the back.
       add(r.head, new THREE.TorusGeometry(0.1, 0.03, 6, 16), armorDark, 0, 0.14, 0, 1, 1, 0.95).rotation.x = Math.PI / 2;
       add(r.head, new THREE.BoxGeometry(0.06, 0.22, 0.015), armorDark, 0, 0.02, -0.11).rotation.x = 0.2;
+    } else if (head === 'qing') {
+      // Jiangshi (X5): an official's round cap with a flat brim, and a paper talisman over the face.
+      add(r.head, new THREE.CylinderGeometry(0.13, 0.13, 0.015, 16), armorDark, 0, 0.17, 0);
+      add(r.head, new THREE.CylinderGeometry(0.08, 0.095, 0.09, 14), armorDark, 0, 0.215, 0);
+      add(r.head, new THREE.SphereGeometry(0.02, 8, 6), mat(0xc8201e), 0, 0.27, 0);
+      add(r.head, new THREE.PlaneGeometry(0.05, 0.12), mat(0xf2d64a, THREE.DoubleSide), 0, 0.06, 0.112).rotation.x = -0.1;
+    } else if (head === 'antlers') {
+      // Leshy (X5): branching antlers like dead birch.
+      for (const s of [1, -1]) {
+        const beam = add(r.head, new THREE.CylinderGeometry(0.012, 0.022, 0.26, 5), armorDark, s * 0.07, 0.25, -0.02);
+        beam.rotation.set(0, 0, -s * 0.5);
+        for (let k = 0; k < 3; k++) {
+          const tine = add(r.head, new THREE.CylinderGeometry(0.006, 0.012, 0.1, 4), armorDark, s * (0.1 + k * 0.035), 0.27 + k * 0.05, -0.02);
+          tine.rotation.set(0, 0, s * 0.6);
+        }
+      }
+    } else if (head === 'mane') {
+      // Curupira (X5): a crest of flame-red hair.
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 6 - 0.5) * 2.2;
+        const flame = add(r.head, new THREE.ConeGeometry(0.03, 0.16 - Math.abs(a) * 0.03, 5), armor, Math.sin(a) * 0.07, 0.18, Math.cos(a) * 0.03 - 0.03);
+        flame.rotation.set(-0.3, 0, -a * 0.35);
+      }
+    } else if (head === 'pointed') {
+      // Kobold (X5): a tall pointed miner's cap that flops over.
+      add(r.head, new THREE.ConeGeometry(0.105, 0.26, 10), armor, 0, 0.24, -0.02).rotation.x = -0.25;
+      add(r.head, new THREE.TorusGeometry(0.1, 0.018, 6, 14), armorDark, 0, 0.13, 0).rotation.x = Math.PI / 2;
     }
 
     // Arms and legs (long, thin).
