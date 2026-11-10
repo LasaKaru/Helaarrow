@@ -211,6 +211,7 @@ import { Tournament } from './Tournament';
 import { FortRaid } from './FortRaid';
 import { BITE, isGearId, mountArmour, mountNerve, mountStats } from '../../shared/breeding';
 import { RECRUIT } from '../../shared/stronghold';
+import { gatheringHost } from '../../shared/command';
 import { Ascension } from './Ascension';
 import { Vault } from './Vault';
 import { Trading } from './Trading';
@@ -7207,6 +7208,7 @@ export class Game implements GameContext {
     if (playing) this.maybeKillCam();
     if (playing && this.storyOn && !this.photo.active) this.story.update();
     this.trial.update(dt, playing && this.storyOn ? this.story.activeTrial() : null);
+    this.updateGathering();
     this.contracts.update(dt, playing && this.storyOn ? this.story.activeContract() : null);
     if (this.state !== 'title') this.guard.system('bounties', () => this.bounties.update(dt));
     if (this.state !== 'title') this.guard.system('warbands', () => this.warbands.update(dt));
@@ -7729,6 +7731,32 @@ export class Game implements GameContext {
       this.hud.showBanner(t('The militia musters'), t('Siege orders: hold / charge (tap) · volley where you aim (hold)').replace(/^/, `[${this.keyFor('command')}] `), 5);
     }
     return `<b>[${this.keyFor('interact')}]</b> Blow the war horn — muster the militia`;
+  }
+
+  private gathered: string | null = null;
+
+  /**
+   * The Gathering of Inks (X10 finale): while the final battle's trial runs,
+   * every ally you recruited and townsfolk from every land hold the blank page
+   * beside you; they cheer and go home when it ends.
+   */
+  private updateGathering(): void {
+    const tr = this.storyOn && !this.net && this.story.chapter?.id === 'gathering' && this.trial.running ? this.story.activeTrial() : null;
+    if (tr && this.gathered !== tr.key) {
+      this.gathered = tr.key;
+      const roster = gatheringHost(Object.keys(ALLIES).filter((id) => this.allies.isRecruited(id)), Object.keys(CITIES).length);
+      const zones = Object.values(CITIES);
+      const looks = [...roster.allies.map((id) => heroById(id).look), ...roster.folk.map((k, i) => civilianLook(zones[k % zones.length].style, 91000 + i * 13).look)];
+      const at = new THREE.Vector3(tr.goal.x, this.world.heightAt(tr.goal.x, tr.goal.z), tr.goal.z);
+      // They come in from the side the archer came from.
+      const back = this.player.pos.clone().sub(at).setY(0);
+      const from = at.clone().add(back.lengthSq() > 1 ? back.normalize().multiplyScalar(30) : new THREE.Vector3(0, 0, -30));
+      this.keepGuard.muster(at, from, looks.length, looks);
+      this.hud.showBanner(t('Allies from every land answer the horn'), `🛡️ ${roster.allies.length} + ${roster.folk.length}`, 5);
+    } else if (!tr && this.gathered) {
+      this.keepGuard.standDown(this.trial.done(this.gathered));
+      this.gathered = null;
+    }
   }
 
   /** Every militia archer looses at once where you aim (X10). */

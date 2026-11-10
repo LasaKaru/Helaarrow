@@ -76,3 +76,21 @@ export const SIEGE_TEXT = [
   'The militia batters the gate', 'The militia breaks the gate', 'The militia goes home',
   'Siege orders: hold / charge (tap) · volley where you aim (hold)',
 ] as const;
+
+/**
+ * The Gathering of Inks (X10 finale): when the horn at your keep has called
+ * every land, the allies you recruited fight beside you on the blank page,
+ * with townsfolk from every land's city to make up the host.
+ */
+export const GATHERING = { least: 10, most: 24 } as const;
+
+/** Who stands with you in the final battle: every recruited ally, then townsfolk of each land in turn, between `least` and `most`. */
+export function gatheringHost(allies: string[], lands: number): { allies: string[]; folk: number[] } {
+  const named = allies.slice(0, GATHERING.most);
+  const folk: number[] = [];
+  const total = Math.max(GATHERING.least, Math.min(GATHERING.most, named.length + Math.max(4, lands)));
+  for (let i = 0; named.length + folk.length < total; i++) folk.push(i % Math.max(1, lands));
+  return { allies: named, folk };
+}
+
+export const GATHERING_TEXT = ['Allies from every land answer the horn'] as const;

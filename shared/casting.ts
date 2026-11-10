@@ -45,6 +45,7 @@ const FIXED: Record<string, Casting> = {
   'Old Scribe Piyal': { voice: 'bm_george:0.6+am_onyx:0.4', speed: 0.88, pitch: -1, lang: 'en-gb' },
   'Archivist Rhea': { voice: 'bf_emma', speed: 0.95, pitch: 0, lang: 'en-gb' },
   'Lord Ashgrave': { voice: 'am_onyx:0.7+bm_george:0.3', speed: 0.86, pitch: -2, lang: 'en-gb' },
+  'The Erasure': { voice: 'af_nicole:0.5+am_onyx:0.5', speed: 0.8, pitch: -3, lang: 'en-us' },
   'Morwen, the Grey Lady': { voice: 'bf_isabella', speed: 0.84, pitch: -1.5, lang: 'en-gb' },
   'Lady Hester Vane': { voice: 'bf_emma:0.6+bf_isabella:0.4', speed: 0.92, pitch: -0.5, lang: 'en-gb' },
   'Lunu Yakinni, the Salt Witch': { voice: 'af_nicole', speed: 0.86, pitch: -2, lang: 'en-us' },

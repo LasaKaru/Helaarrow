@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMAND, SIEGE_TEXT, batterRate, nextOrder, rallyPoint, siegeArchers, siegeVolunteers, volleyDamage } from '../shared/command';
+import { COMMAND, GATHERING, SIEGE_TEXT, gatheringHost, batterRate, nextOrder, rallyPoint, siegeArchers, siegeVolunteers, volleyDamage } from '../shared/command';
 import { FORT } from '../shared/forts';
 import { MILITIA, militiaCount } from '../shared/militia';
 import { contentStrings } from '../shared/contentstrings';
@@ -46,5 +46,18 @@ describe('leading a siege (Phase 10, X10)', () => {
     const c = contentStrings();
     const all = new Set([...c.missions, ...c.achievements, ...c.codex, ...c.systems]);
     for (const s of SIEGE_TEXT) expect(all.has(s), s).toBe(true);
+  });
+
+  it('gathers every recruited ally for the finale, made up to a host with townsfolk from every land', () => {
+    const none = gatheringHost([], 25);
+    expect(none.allies).toEqual([]);
+    expect(none.folk.length).toBeGreaterThanOrEqual(GATHERING.least);
+    const some = gatheringHost(['tomoe', 'kiya', 'ulrich'], 25);
+    expect(some.allies).toEqual(['tomoe', 'kiya', 'ulrich']);
+    expect(some.allies.length + some.folk.length).toBeGreaterThanOrEqual(GATHERING.least);
+    const all = gatheringHost(Array.from({ length: 30 }, (_, i) => `a${i}`), 25);
+    expect(all.allies.length + all.folk.length).toBeLessThanOrEqual(GATHERING.most);
+    // Townsfolk come from different lands in turn.
+    expect(new Set(none.folk).size).toBeGreaterThan(5);
   });
 });

@@ -16,6 +16,8 @@ export const VILLAINS: Record<string, { look: PlayerLook; weapon: 'kastane' | 'v
   'Lord Kurogane': { look: look({ skin: '#e6c39a', hair: '#141414', cape: '#1a1a1a', top: '#2a1a1a', skirt: '#141414', legs: '#2a2a2a', bow: '#b00d1e', hairStyle: 'bun', outfit: 'pants', capeStyle: 'short', headgear: 'mask', height: 1.08, build: 1.2 }), weapon: 'kastane', scale: 1.14 },
   'Minister Gwak': { look: look({ skin: '#e0bc94', hair: '#1a1a1a', cape: '#2a1030', top: '#4a1a3a', skirt: '#1a0a1a', legs: '#f0ece0', bow: '#b00d1e', hairStyle: 'bun', outfit: 'robe', capeStyle: 'long', headgear: 'hat', height: 1.06, build: 1.05 }), weapon: 'vel', scale: 1.18 },
   'Lord Ashgrave': { look: look({ skin: '#d8c0b0', hair: '#e8e8e8', cape: '#b00d1e', top: '#1a1a1a', skirt: '#2a0a0a', legs: '#111111', bow: '#b00d1e', hairStyle: 'long', outfit: 'robe', capeStyle: 'long', headgear: 'mask', height: 1.1, build: 1.1 }), weapon: 'vel', scale: 1.25 },
+  // The Wardens' master (X10 finale): a figure cut out of the page, white on white.
+  'The Erasure': { look: look({ skin: '#f4f2ec', hair: '#f4f2ec', cape: '#e8e6e0', top: '#f4f2ec', skirt: '#ecebe6', legs: '#f4f2ec', bow: '#f4f2ec', hairStyle: 'long', outfit: 'robe', capeStyle: 'long', headgear: 'mask' }), weapon: 'gada', scale: 1.35 },
 };
 
 /** Ashgrave's fight: phase by remaining health. */
@@ -46,9 +48,16 @@ export const GWAK_PHASES: BossPhase[] = [
   { at: 0.33, title: 'THE LAST EDICT', line: 'Then I decree the sky itself against you.', summons: 3, rain: 2.4, speed: 1.35 },
 ];
 
+/** The Erasure's fight (X10 finale): the white shadows of old Wardens first, then the page itself goes blank around you. */
+export const ERASURE_PHASES: BossPhase[] = [
+  { at: 1, title: 'THE ERASURE', line: 'Hush now. Nothing needs to be written.', summons: 0, rain: 0, speed: 1 },
+  { at: 0.66, title: 'WHITE SHADOWS', line: 'Come back, my Wardens. Come back blank.', summons: 6, rain: 0, speed: 1.15 },
+  { at: 0.33, title: 'THE BLANK PAGE', line: 'Then I will unwrite the ground beneath you.', summons: 4, rain: 2, speed: 1.4 },
+];
+
 /** Boss phases for a named target (Ashgrave's by default). */
 export function phasesFor(name: string): BossPhase[] {
-  return name === 'Morwen, the Grey Lady' ? MORWEN_PHASES : name === 'Minister Gwak' ? GWAK_PHASES : ASHGRAVE_PHASES;
+  return name === 'Morwen, the Grey Lady' ? MORWEN_PHASES : name === 'Minister Gwak' ? GWAK_PHASES : name === 'The Erasure' ? ERASURE_PHASES : ASHGRAVE_PHASES;
 }
 
 export const ASHGRAVE_PHASES: BossPhase[] = [

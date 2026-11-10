@@ -56,6 +56,11 @@ shared/                 Pure data + logic, shared by client, server and tests
   trades.ts             land trades (X7): what each land works at, where, and each job's working pose
   props.ts              props that answer back (X8): kinds and tuning, where each place gets which, loot, land kits, breakables inside rooms, log slopes
   forts.ts              forts and warlords (X4): a warlord per land, fort tuning, garrisons, phases, ids
+  command.ts            Leading a siege (X10): the war horn, orders, volleys, battering the gate; the finale's allied host
+  raidplan.ts           Co-op fort raids (X10): plans, the vote count, pay multipliers
+  stronghold.ts         Your own fort (X10): the keep, works and costs, recruits, raid rules, save parsing
+  breeding.ts           Horses and hunting dogs (X10): traits, training, offspring, gear, what traits do, save parsing
+  tournament.ts         The tournament circuit (X10): the nine stops and rivals, contest rules and scoring, field siting
   morale.ts             human morale (X3): nerve per faction, breaking into kneeling or flight, questioning, torches
   mounted.ts            mounted combat: which mounts can fight, the saddle strike, momentum and charge bonuses
   companions.ts         companion bond levels, stats, abilities and revive tuning
@@ -449,6 +454,7 @@ src/
     Trades.ts           Workers at each land's trade outside its villages (X7): one batch of figures, work poses and props
     Props.ts            Shootable and breakable props (X8): jars, lanterns, hives, bells, logs, crates and pots; the host deals their damage, everyone sees them go ({k:'prop'} events)
     Forts.ts            One fort per land (X4): palisade and gate colliders, watchtowers, alarm and reinforcements, a three-phase warlord, taken for good
+    FortRaid.ts         Co-op fort raids (X10): the planning table by the war horn, loud/silent votes counted by the host, the plan's effects and bonus
     Captives.ts         Prisoners (X3): question a kneeling fighter for its purse, the next camp and an outlaw's cloak (a timed disguise)
     Civilians.ts        Townsfolk crowds (walk, loiter, poses, flee, cower) and rescue raids
     Crowd.ts            Background crowd (G1): ~140 batched walkers per city, full bodies lent up close
@@ -458,6 +464,8 @@ src/
     Spectators.ts       Onlookers (G5): gather at archery rounds and fights near towns; cheer, gasp, flee, leave
     FestivalCrowd.ts    Festival crowds (G6): hundreds of batched festival-goers, parade dancers, fireworks
     Militia.ts          Militia (G8): townsfolk spear-carriers and archers who hold siege banners with you
+    Stronghold.ts       Your own fort (X10): the keep's seven works, recruits from the freed, live and offline raids, the forge and kennel dailies
+    Husbandry.ts        Horses and hunting dogs (X10): the stables and kennel posts — training, gear, breeding and births, your hunting dog
     Regulars.ts         Named regulars (G9): street-graph routines, speech bubbles, chapter dialogs, saved progress
     Stealth.ts          Hiding (hay, crowds), takedowns, viewpoint sync, leap-of-faith steering
     Pets.ts             Companion pets (yours and partners'): follow, sit, sniff out Yakshas, commands
@@ -473,6 +481,7 @@ src/
     Trial.ts            Arena trials: waves around a ring, fail / retry
     Outposts.ts         Yaksha camps (garrisons, freeing) and ink shrines
     Archery.ts          Archery rounds: start gate / judge, hit scoring from arrow impacts, bests, leaderboards
+    Tournament.ts       The tournament circuit (X10): a contest field and rival per host land, butts / running target / popinjay rounds, the final
     Gauntlet.ts         Warden Gauntlet runs (EnemyManager.bossZone gives each Warden its own moves)
     Tower.ts            Ink Tower climbs (boons/curses feed applyRunMods and EnemyManager.curse via Game.activeCurses)
     Rival.ts            Akane's ambushes (EnemyManager archer/warded/wary flags fire arrows and adapt)

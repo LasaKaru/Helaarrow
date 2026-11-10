@@ -15,7 +15,7 @@ api_name,name,description,hidden,progress_stat,goal
 "GIANT_SLAYER","Giant Slayer","Bring down the walking Colossus","0","","1"
 "MASK_COLLECTOR","Mask Collector","Shatter 25 Sanni masks","0","","25"
 "HELPING_HAND","Helping Hand","Complete 10 missions","0","STAT_MISSION","10"
-"SCROLL","The Scroll Is Finished","Complete the story","0","STAT_CHAPTER","97"
+"SCROLL","The Scroll Is Finished","Complete the story","0","STAT_CHAPTER","100"
 "ARTISAN","Artisan","Craft or upgrade 20 times","0","","20"
 "MASTERWORK","Masterwork","Upgrade a piece of gear to +5","0","","5"
 "FREERUNNER","Freerunner","Vault, mantle, climb or wall-run 100 times","0","","100"

@@ -8,6 +8,7 @@ import { COMMAND, batterRate, volleyDamage, type SiegeOrder } from '../../shared
 import { POSE } from '../../shared/emotes';
 import { dampAngle } from '../core/math';
 import type { CityStyle } from '../../shared/terrain';
+import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
 import type { VoiceKind } from '../../shared/barks';
 import type { Yaksha } from '../ai/Yaksha';
@@ -135,8 +136,8 @@ export class Militia {
     return 'loosed';
   }
 
-  /** Call `n` volunteers from `town` to hold the banner at `site`. */
-  muster(site: THREE.Vector3, town: THREE.Vector3, n: number): void {
+  /** Call `n` volunteers from `town` to hold the banner at `site` (X10 finale: `looks` dresses them as particular allies). */
+  muster(site: THREE.Vector3, town: THREE.Vector3, n: number, looks?: PlayerLook[]): void {
     this.clear();
     if (n <= 0) return;
     this.site.copy(site);
@@ -144,7 +145,8 @@ export class Militia {
     const spots = holdSpots(site.x, site.z, n, facing);
     const weapon = POLEARM[this.style] ?? 'vel';
     spots.forEach((spot, i) => {
-      const { look, voice } = civilianLook(this.style, 31000 + this.next++ * 17);
+      const folk = civilianLook(this.style, 31000 + this.next++ * 17);
+      const look = looks?.[i] ?? folk.look, voice = folk.voice;
       const model = new HeroModel(look);
       model.freeze();
       const archer = i % MILITIA.archerEvery === MILITIA.archerEvery - 1;

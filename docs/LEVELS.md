@@ -56,11 +56,12 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | XX · The Fifth Sun | 86–89 | The Valley of Mexico | The fading sun over the Templo Mayor, the City of the Gods, the floating gardens, Cipactli |
 | XXI · The Dragon’s Pearl | 90–93 | Ayutthaya and Hạ Long Bay | The rising river and the flood bells, the three chedis, the bay of descending dragons, Thuồng Luồng |
 | XXII · The Weighing of the Heart | 94–97 | The Nile | The erased names and the lamps of Thebes, the pyramids at dawn, the river of life, Ammit |
+| XXIII · The Gathering of Inks | 98–100 | Bone Meadows, the Margin | The Wardens' master revealed, the war horn at your keep, the final battle with allies from every land, the Erasure |
 
 ## Every level
 
 <!-- levels:start -->
-97 levels plus Training, 308 checkpoints, 291 stars. ⚔ = boss level.
+100 levels plus Training, 314 checkpoints, 300 stars. ⚔ = boss level.
 
 | Level | Title | Land | Checkpoints | Par | Steps | Milestone |
 | ---: | --- | --- | ---: | ---: | --- | --- |
@@ -184,4 +185,8 @@ Par time comes from the steps themselves. Each kind of step has a typical time: 
 | 95 | The Pyramids at Dawn | The Nile | 3 | 18 min | 1. Talk to Inenet the Mason<br>2. Banish the Yakshas at the Great Pyramid<br>3. Reach hero level 49 | 🏅 Keeper of the Two Lands: 2400 ◆ + 🏹 Bow of Ta-Seti |
 | 96 | The River of Life | The Nile | 3 | 12 min | 1. Talk to Old Bata the Boatman<br>2. Race the felucca along the river through the rings<br>3. Reach Edfu on the east bank |  |
 | 97 | Ammit ⚔ | The Nile | 2 | 21 min | 1. Finish missions on the Nile<br>2. Defeat Ammit, the Devourer of the Dead |  |
+| | **Act 23 · The Gathering of Inks** | | | | | |
+| 98 | The Blank Page | Bone Meadows | 3 | 15 min | 1. Return to the Bone Meadows<br>2. Blow the war horn at your keep to call every land<br>3. Reach hero level 52 |  |
+| 99 | The Gathering of Inks | The Margin | 2 | 9 min | 1. Travel to the Margin<br>2. Hold the blank page with your allies from every land |  |
+| 100 | The Last Line ⚔ | The Margin | 1 | 8 min | 1. Strike down the Erasure, master of the Wardens |  |
 <!-- levels:end -->

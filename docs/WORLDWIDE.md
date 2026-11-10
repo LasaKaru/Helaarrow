@@ -794,6 +794,11 @@ into all 18 languages.
   Ta-Seti), the River of Life (reach Edfu) and Ammit. The Thebes gear set
   is that bow, the Quiver of the Two Lands and the Heart Scarab. Saves
   that had finished the story (story v18) continue into the new act.
+- **Act XXIII · The Gathering of Inks (the finale):** the Blank Page (at
+  your keep, Rhea finds every Warden served one master, the Erasure; a hero
+  level 52 gate), the Gathering of Inks (the final battle on the blank page in
+  the Margin, with every recruited ally and townsfolk from every city beside
+  you) and the Last Line (the Erasure, in three phases).
 - **Tests:** `tests/nile.test.ts` (the river and its fords, floodplain and
   desert, the cliffs and the Valley of the Kings, the pyramids, city,
   villages, missions, boats, family, warlord, act and milestone), terrain

@@ -11,6 +11,7 @@
  */
 import { BAGAN, LANKAPURA, KANDY, sriPadaPath, YALA, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, NILE, nileRiverX, CITIES, HIGHLANDS, JOSEON, MARGIN, YAMATO, ZoneId } from './terrain';
 import { parseChoices } from './choices';
+import { KEEP } from './stronghold';
 import type { CutActor, CutAct, Cue, Cut, Frame } from './cinema';
 
 export type StoryGoal =
@@ -105,7 +106,7 @@ export interface Chapter {
   reward: { shards: number; item?: string; weapon?: string };
 }
 
-export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan', 'ACT XX · The Fifth Sun', 'ACT XXI · The Dragon’s Pearl', 'ACT XXII · The Weighing of the Heart'];
+export const ACTS = ['', 'ACT I · The Meadow', 'ACT II · The Island of Lions', 'ACT III · The Silent Wonders', 'ACT IV · Ink Never Dries', 'ACT V · The Red Quill', 'ACT VI · The Unwritten North', 'ACT VII · The Eastern Road', 'ACT VIII · The Scribe’s Past', 'ACT IX · The Thousand Temples', 'ACT X · Ravana’s Kingdom', 'ACT XI · The Lantern Road', 'ACT XII · The Salt Witch', 'ACT XIII · The Middle Kingdom', 'ACT XIV · The Deathless', 'ACT XV · The Great Serpent', 'ACT XVI · The Siren', 'ACT XVII · The One-Eyed Giant', 'ACT XVIII · The Wawel Dragon', 'ACT XIX · The Beast of the Gévaudan', 'ACT XX · The Fifth Sun', 'ACT XXI · The Dragon’s Pearl', 'ACT XXII · The Weighing of the Heart', 'ACT XXIII · The Gathering of Inks'];
 
 /** A point in a zone's secret city: `rad` metres from the centre at angle `ang` (radians, clockwise from +z). */
 function cityAt(zone: ZoneId, rad: number, ang: number): [number, number] {
@@ -212,6 +213,8 @@ const [ayX, ayZ] = [CITIES[ZoneId.Ayutthaya].x, CITIES[ZoneId.Ayutthaya].z];
 const [spX, spZ] = AYUTTHAYA.sanphet;
 const [cvX, cvZ] = AYUTTHAYA.field;
 const AMMIT = 'Ammit, the Devourer of the Dead';
+const ERASE = 'The Erasure';
+const [homeX, homeZ] = [KEEP.x, KEEP.z];
 const [thX, thZ] = [CITIES[ZoneId.Nile].x, CITIES[ZoneId.Nile].z];
 const [gzX, gzZ] = [NILE.pyramids[0][0], NILE.pyramids[0][1]];
 const [vkX, vkZ] = NILE.field;
@@ -1846,6 +1849,56 @@ export const CHAPTERS: readonly Chapter[] = [
     ] },
     reward: { shards: 7500, item: 'charm-sun' },
   },
+  // --- Act XXIII · The Gathering of Inks (Phase 10, X10): the Wardens' master, and every land against it ----------
+  {
+    id: 'erasure', act: 23, numeral: 'CHAPTER', title: 'The Blank Page', zone: ZoneId.Meadows,
+    synopsis: 'At the edges of every map the colour is draining away again. Archivist Rhea has laid the last words of every Warden side by side, and each was promised the same thing by the same quiet voice: a clean page. The Wardens had a master all along — the Erasure, the white that was there before the first line was drawn.',
+    intro: { zone: ZoneId.Meadows, shots: [
+      { dur: 7, from: [homeX + 40, 30, homeZ - 40], to: [homeX + 20, 18, homeZ - 20], look: [homeX, 4, homeZ], lines: [{ speaker: 'Archivist Rhea', text: 'Mahasona, the Wawel Dragon, the Devourer — every Warden you ever beat. Read their last words side by side, archer. “A clean page.” “A quiet page.” “Nothing written.” They all served the same master.' }] },
+      talk([{ speaker: S, text: 'Before I drew the first line there was only white. I thought it was nothing. It was waiting.' }], 7),
+    ] },
+    steps: [
+      { text: 'Return to the Bone Meadows', goal: { kind: 'zone', zone: ZoneId.Meadows } },
+      { text: 'Blow the war horn at your keep to call every land', goal: { kind: 'reach', x: homeX, z: homeZ, radius: 10 } },
+      { text: 'Reach hero level 52', goal: { kind: 'level', level: 52 } },
+    ],
+    outro: { zone: ZoneId.Meadows, shots: [
+      talk([{ speaker: 'Archivist Rhea', text: 'The horn carried, archer. Kandy has answered, and Kyōhana, and Cologne, and the Nile — every land you painted back.' }, { speaker: S, text: 'Then we meet the Erasure where I first met it: on the blank page, in the Margin.' }], 9),
+    ] },
+    reward: { shards: 7600 },
+  },
+  {
+    id: 'gathering', act: 23, numeral: 'CHAPTER', title: 'The Gathering of Inks', zone: ZoneId.Margin,
+    synopsis: 'On the blank page in the Margin the Erasure is unwriting the world from the edges in, and every Warden it ever sent is rising again as a white shadow. But this time the archer does not come alone: allies from every land have answered the horn.',
+    intro: { zone: ZoneId.Margin, shots: [
+      { dur: 7, from: [pageX - 70, 36, pageZ - 70], to: [pageX - 36, 20, pageZ - 36], look: [pageX, 4, pageZ], lines: [{ speaker: ERASE, text: 'So many colours. So much noise. Lie down on the page, little archer, and I will make it quiet for you.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Look behind you, archer. Everyone you ever fought beside is here. Hold the page together.' }], 7),
+    ] },
+    steps: [
+      { text: 'Travel to the Margin', goal: { kind: 'zone', zone: ZoneId.Margin } },
+      { text: 'Hold the blank page with your allies from every land', goal: { kind: 'trial', name: 'The Gathering of Inks', x: pageX, z: pageZ, radius: 26, waves: [[10, 4, 3, 5], [10, 5, 4, 7], [8, 6, 5, 9], [8, 6, 6, 11], [6, 6, 8, 12], [0, 6, 8, 14]] } },
+    ],
+    outro: { zone: ZoneId.Margin, shots: [
+      talk([{ speaker: ERASE, text: 'You brought the whole world with you. How loud. How very, very loud.' }, { speaker: S, text: 'That is what a world sounds like.' }], 8),
+    ] },
+    reward: { shards: 7800 },
+  },
+  {
+    id: 'last-line', act: 23, numeral: 'FINALE', title: 'The Last Line', zone: ZoneId.Margin,
+    synopsis: 'Only the Erasure is left: a figure cut out of the page itself, white on white, with every colour it ever took swirling inside it. Strike it down and write the last line of Hela yourself.',
+    intro: { zone: ZoneId.Margin, shots: [
+      { dur: 6, from: [pageX + 40, 18, pageZ - 40], to: [pageX + 20, 8, pageZ - 18], look: [pageX, 3, pageZ], lines: [{ speaker: ERASE, text: 'Every story ends on a blank page, archer. I am only the ending, arriving early.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'It has no face to aim at. Aim at the colours inside it.' }], 5),
+    ] },
+    steps: [
+      { text: 'Strike down the Erasure, master of the Wardens', goal: { kind: 'assassinate', name: ERASE, x: pageX, z: pageZ, hp: 12, guards: 6, boss: true } },
+    ],
+    outro: { zone: ZoneId.Margin, shots: [
+      { dur: 7, from: [pageX - 60, 40, pageZ - 60], to: [pageX - 30, 24, pageZ - 30], look: [pageX, 6, pageZ], lines: [{ speaker: S, text: 'The Erasure tore like a page torn in two, and every colour it had ever swallowed came flooding out across the Margin at once.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Every land, archer, and every one written in its own colours.' }, { speaker: S, text: 'And the last line of Hela was written by the one who drew the bow. Not by me. I am very glad of that.' }], 10),
+    ] },
+    reward: { shards: 10000, item: 'charm-elephant' },
+  },
 ];
 
 /** Chapter numbers are assigned in order (the prologue and finale keep their names). */
@@ -1855,7 +1908,7 @@ CHAPTERS.forEach((c, i) => {
 });
 
 export interface StoryProgress {
-  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX, 17 Act XX, 18 Act XXI, 19 Act XXII (older finished saves continue into them). */
+  /** Story version: 2 added Act V, 3 Act VI, 4 Act VII, 5 Act VIII, 6 Act IX, 7 Act X, 8 Act XI, 9 Act XII, 10 Act XIII, 11 Act XIV, 12 Act XV, 13 Act XVI, 14 Act XVII, 15 Act XVIII, 16 Act XIX, 17 Act XX, 18 Act XXI, 19 Act XXII, 20 Act XXIII (older finished saves continue into them). */
   v?: number;
   chapter: number;
   step: number;
@@ -1877,7 +1930,7 @@ export interface StoryProgress {
   pending?: string;
 }
 
-export const STORY_VERSION = 19;
+export const STORY_VERSION = 20;
 export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0, count: 0, seen: false, id: 'prologue' };
 
 /** Chapter order before the four-act campaign (saves without an id use it). */
@@ -1966,6 +2019,10 @@ function parseStoryProgress(raw: unknown): StoryProgress {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'fifth-sun'), step: 0, count: 0, seen: false, id: 'fifth-sun' };
   }
   // A story finished before Act XXII existed travels on to the Nile.
+  // A story finished before Act XXIII existed goes home to the keep, where the Wardens' master is revealed.
+  if (r.v === 19 && r.id === 'done') {
+    return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'erasure'), step: 0, count: 0, seen: false, id: 'erasure' };
+  }
   if (r.v === 18 && r.id === 'done') {
     return { v, chapter: CHAPTERS.findIndex((c) => c.id === 'erased-names'), step: 0, count: 0, seen: false, id: 'erased-names' };
   }
