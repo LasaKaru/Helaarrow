@@ -227,10 +227,11 @@ export class Militia {
 
   private step(v: Volunteer, dt: number, foes: Yaksha[], camera: THREE.Vector3, gate: THREE.Vector3 | null = null): void {
     if (v.state === 'gone') return;
-    // Yakshas in reach wear them down.
+    // Yakshas in reach wear them down (the battering crew works under the ram's hide roof, X10).
     if (v.state === 'hold' || v.state === 'fight' || v.state === 'come') {
+      const cover = v.battering ? COMMAND.batter.shelter : 1;
       for (const e of foes) {
-        if (e.pos.distanceTo(v.pos) < MILITIA.reach * Math.max(1, e.def.scale)) v.hp -= MILITIA.hurt * dt;
+        if (e.pos.distanceTo(v.pos) < MILITIA.reach * Math.max(1, e.def.scale)) v.hp -= MILITIA.hurt * cover * dt;
       }
       if (v.hp <= 0) {
         v.state = 'wounded';

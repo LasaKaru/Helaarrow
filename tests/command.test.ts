@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMMAND, SIEGE_TEXT, batterRate, nextOrder, rallyPoint, siegeArchers, siegeVolunteers, volleyDamage } from '../shared/command';
 import { FORT } from '../shared/forts';
-import { militiaCount } from '../shared/militia';
+import { MILITIA, militiaCount } from '../shared/militia';
 import { contentStrings } from '../shared/contentstrings';
 
 describe('leading a siege (Phase 10, X10)', () => {
@@ -36,6 +36,8 @@ describe('leading a siege (Phase 10, X10)', () => {
     expect(batterRate(1)).toBeLessThan(batterRate(2));
     expect(batterRate(6)).toBe(batterRate(COMMAND.batter.crew));
     expect(batterRate(0)).toBe(0);
+    // The crew works under cover, or the garrison cuts it down before the gate gives.
+    expect(MILITIA.hp / (MILITIA.hurt * COMMAND.batter.shelter)).toBeGreaterThan(COMMAND.batter.seconds);
   });
 
   it('switches between holding and charging, and has its text translated', () => {

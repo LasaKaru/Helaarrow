@@ -29,8 +29,8 @@ export const COMMAND = {
   engage: FORT.radius + 14,
   /** A volley: every archer at once, then this long to nock again (s); damage within `radius` of the mark. */
   volley: { every: 10, radius: 5, dmg: 26, perLevel: 2, flight: 1.3, nerve: 0.15 },
-  /** Battering the gate: a full crew breaks it in this long (s); fewer take longer. */
-  batter: { seconds: 16, crew: 3, reach: 2.4 },
+  /** Battering the gate: a full crew breaks it in this long (s); fewer take longer. The ram's hide roof turns aside most blows (`shelter` of the harm gets through). */
+  batter: { seconds: 16, crew: 3, reach: 2.4, shelter: 0.3 },
   /** The siege is called off if you wander this far from the fort (m). */
   leave: FORT.far,
 } as const;
