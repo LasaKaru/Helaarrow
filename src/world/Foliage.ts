@@ -7,7 +7,7 @@ import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGH
 /** The world grew from 300 m to 480 m: plant more so it stays lush (LOD chunks keep the cost down). */
 const WORLD_DENSITY = 2;
 import type { Palette } from '../render/Palette';
-import { toonRamp } from '../render/Materials';
+import { lookUniforms, toonRamp } from '../render/Materials';
 import type { ColliderGrid } from './Colliders';
 import { rng, randRange, TAU } from '../core/math';
 
@@ -181,7 +181,25 @@ function swayMaterial(color: number, uniforms: { uTime: { value: number }; uWind
         float hk = clamp(position.y / ${height.toFixed(1)}, 0.0, 1.2);
         float sw = (sin(uTime * 1.3 + ph) * 0.7 + sin(uTime * 2.9 + ph * 1.7) * 0.3) * ${amount.toFixed(3)} * uWind * hk * hk;
         transformed.x += sw;
-        transformed.z += sw * 0.4;`);
+        transformed.z += sw * 0.4;
+        vLeafH = hk;
+        vLeafP = position;
+        vLeafVar = fract(sin(ph * 12.9898) * 43758.5453);`)
+      .replace('#include <common>', '#include <common>\nvarying float vLeafH;\nvarying float vLeafVar;\nvarying vec3 vLeafP;');
+    // Living foliage (V4): a crown lighter than its shaded base, each tree a little different from its
+    // neighbour, and leaf dapple across the flat faces. Nothing in the ink look (detail 0).
+    shader.uniforms.uLeafDetail = lookUniforms.detail;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uLeafDetail;\nvarying float vLeafH;\nvarying float vLeafVar;\nvarying vec3 vLeafP;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if (uLeafDetail > 0.001) {
+          vec3 lc = diffuseColor.rgb;
+          lc *= mix(0.7, 1.2, smoothstep(0.2, 1.0, vLeafH));
+          lc = mix(lc, lc * vec3(1.12, 1.05, 0.82), vLeafVar * 0.55);
+          lc *= 0.88 + fract(vLeafVar * 7.31) * 0.26;
+          lc *= 1.0 + sin(vLeafP.x * 5.0 + vLeafP.y * 3.0) * sin(vLeafP.z * 5.0 - vLeafP.y * 4.0) * 0.07;
+          diffuseColor.rgb = mix(diffuseColor.rgb, lc, uLeafDetail);
+        }`);
   };
   m.customProgramCacheKey = () => `sway-${amount}-${height}`;
   // The WebGPU renderer reads this instead of the GLSL hook (G22).

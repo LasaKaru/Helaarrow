@@ -491,14 +491,21 @@ export class InkPost implements PostPass {
               float drawn = clamp(length(col - mix(uSkyBottom, uSkyTop, smoothstep(0.0, 0.6, hgt))) * 3.5, 0.0, 1.0);
               float ridge = 1.0 - smoothstep(0.085, 0.12, vd.y);
               float keep = drawn * max(ridge, 1.0 - smoothstep(0.5, 0.95, uRealSky));
-              vec3 kept = mix(col * vec3(0.97, 0.99, 1.03), mix(col, realHorizon, 0.5), ridge * uRealSky);
+              vec3 kept = mix(col * vec3(0.97, 0.99, 1.03), mix(col, realHorizon, 0.72), ridge * uRealSky);
               sky = mix(sky, kept, keep);
               col = mix(col, sky, uRealSky);
             }
           }
           if (uAerial > 0.001 && isSky < 0.5) {
-            float air = 1.0 - exp(-d * 0.0015);
-            col = mix(col, mix(uSkyBottom, realHorizon, uRealSky), air * uAerial * 0.75);
+            // Air between you and the distance (V5): thicker low down than up high, warm where you look
+            // toward the sun and cool away from it, the way far hills step back in layers.
+            vec3 ad = viewDir(uv);
+            float low = mix(1.0, exp(-max(uCamPos.y + ad.y * d, 0.0) * 0.012) * 1.25, uRealSky);
+            float air = 1.0 - exp(-d * 0.0019 * low);
+            float sunSide = pow(max(dot(ad, normalize(uSunDir)), 0.0), 4.0);
+            vec3 haze = mix(uSkyBottom, realHorizon, uRealSky);
+            haze = mix(haze, haze * vec3(1.10, 0.98, 0.84) + uSunColor * 0.06, sunSide * uRealSky * 0.7);
+            col = mix(col, haze, air * uAerial * 0.85);
           }
           if (uTone > 0.001) {
             vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2)) * 1.1;

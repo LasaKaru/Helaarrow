@@ -344,6 +344,18 @@ export function characterToon(color: THREE.ColorRepresentation, opts: ToonOption
         // The inker's white rim (K4), fading as the world turns real.
         float rim = smoothstep(0.58, 0.72, 1.0 - cNV) * uRim * (1.0 - uCharLook);
         outgoingLight = mix(outgoingLight, min(diffuseColor.rgb * 1.5 + 0.22, vec3(1.0)), rim);
+        // Form (V3): a figure reads as round when its undersides sit in the ground's shade, its edges
+        // turn away from the light, and the sky leaves a cool edge on the side the sun misses.
+        if (uCharLook > 0.001) {
+          vec3 cUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          float cSky = dot(normal, cUp) * 0.5 + 0.5;
+          float cGraze = pow(1.0 - cNV, 2.5);
+          outgoingLight *= mix(1.0, mix(0.5, 1.08, smoothstep(0.0, 1.0, cSky)) * (1.0 - cGraze * 0.4), uCharLook);
+          #if NUM_DIR_LIGHTS > 0
+          float cAway = clamp(-dot(normal, directionalLights[0].direction), 0.0, 1.0);
+          outgoingLight += vec3(0.42, 0.56, 0.82) * pow(1.0 - cNV, 3.5) * cAway * 0.22 * uCharLook;
+          #endif
+        }
         // Living World characters (R3): each surface answers the sun its own way.
         #if NUM_DIR_LIGHTS > 0 && CHAR_SURFACE > 0
         if (uCharLook > 0.001) {

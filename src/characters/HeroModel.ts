@@ -147,16 +147,16 @@ export class HeroModel {
       const upper = s > 0 ? r.upperArmL : r.upperArmR;
       const fore = s > 0 ? r.foreArmL : r.foreArmR;
       const hand = s > 0 ? r.handL : r.handR;
-      add(upper, limbGeometry(0.27, 0.041, 0.035), this.mats.skin, 0, 0, 0, 1, 1, 1, true);
-      add(fore, limbGeometry(0.25, 0.042, 0.036), this.mats.topDark, 0, 0, 0, 1, 1, 1, true);
-      add(fore, limbGeometry(0.1, 0.048, 0.046), this.mats.top, 0, -0.04, 0, 1, 1, 1, true);
+      add(upper, limbGeometry(0.27, 0.045, 0.037), this.mats.skin, 0, 0, 0, 1, 1, 1, true);
+      add(fore, limbGeometry(0.25, 0.044, 0.036), this.mats.topDark, 0, 0, 0, 1, 1, 1, true);
+      add(fore, limbGeometry(0.1, 0.056, 0.052), this.mats.top, 0, -0.04, 0, 1, 1, 1, true);
       add(hand, new THREE.SphereGeometry(0.04, 10, 8), this.mats.skin, 0, -0.035, 0.005, 0.85, 1.15, 0.75);
     }
     // Boots and feet (legs themselves belong to the outfit).
     for (const s of [1, -1]) {
       const shin = s > 0 ? r.shinL : r.shinR;
       const foot = s > 0 ? r.footL : r.footR;
-      add(shin, limbGeometry(0.24, 0.052, 0.045), this.mats.boots, 0, -0.17, 0, 1, 1, 1, true);
+      add(shin, limbGeometry(0.24, 0.06, 0.05), this.mats.boots, 0, -0.17, 0, 1, 1, 1, true);
       const f = add(foot, limbGeometry(0.17, 0.04, 0.036), this.mats.boots, 0, -0.03, -0.04);
       f.rotation.x = -Math.PI / 2;
     }

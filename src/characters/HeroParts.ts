@@ -120,8 +120,8 @@ export function buildOutfit(outfit: Outfit, rig: Humanoid, mats: PartMaterials):
   const out: BuiltParts = { meshes: [], head: [], sway: [] };
   if (outfit === 'skirt') {
     mesh(rig.hips, skirtGeometry(0.13, 0.25, 0.22), mats.skirt, out, 0, -0.07, 0, 1, 1, 0.86);
-    for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.068, 0.05), mats.legs, out);
-    for (const shin of [rig.shinL, rig.shinR]) mesh(shin, limbGeometry(0.42, 0.05, 0.036), mats.legs, out);
+    for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.074, 0.054), mats.legs, out);
+    for (const shin of [rig.shinL, rig.shinR]) mesh(shin, limbGeometry(0.42, 0.054, 0.038), mats.legs, out);
   } else if (outfit === 'pants') {
     for (const thigh of [rig.thighL, rig.thighR]) {
       mesh(thigh, limbGeometry(0.43, 0.078, 0.06), mats.skirt, out);

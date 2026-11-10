@@ -33,14 +33,24 @@ export function disposeOwnedGeometry(root: THREE.Object3D): void {
 }
 
 /** Tapered limb running from y=0 down to y=-len, with rounded ends. */
-export function limbGeometry(len: number, r0: number, r1: number, segments = 10): THREE.BufferGeometry {
+export function limbGeometry(len: number, r0: number, r1: number, segments = 12): THREE.BufferGeometry {
   return cached(`limb|${len}|${r0}|${r1}|${segments}`, () => {
+    // A rounded cap at each end and, between them, a muscle's curve (V3): the limb swells a
+    // little below its top (a thigh, a calf, a forearm) before it narrows to the joint.
     const pts: THREE.Vector2[] = [];
     for (let i = 0; i <= 4; i++) {
       const a = (i / 4) * (Math.PI / 2);
       pts.push(new THREE.Vector2(Math.sin(a) * r0, Math.cos(a) * r0));
     }
-    for (let i = 1; i <= 4; i++) {
+    const long = len > Math.max(r0, r1) * 3;
+    if (long) {
+      for (let i = 1; i < 6; i++) {
+        const t = i / 6;
+        const belly = 1 + 0.2 * Math.sin(Math.PI * Math.pow(t, 0.7)) * (1 - t * 0.35);
+        pts.push(new THREE.Vector2((r0 + (r1 - r0) * t) * belly, -len * t));
+      }
+    }
+    for (let i = long ? 0 : 1; i <= 4; i++) {
       const a = Math.PI / 2 + (i / 4) * (Math.PI / 2);
       pts.push(new THREE.Vector2(Math.sin(a) * r1, -len + Math.cos(a) * r1));
     }
