@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight, VILLAGES } from '../../shared/terrain';
 import { FORT_SITE, fortSpot } from '../../shared/factions';
+import { KEEP } from '../../shared/stronghold';
 import { buildCity, type CityInfo } from './City';
 import { Foliage } from './Foliage';
 import { Colossi } from './Colossi';
@@ -100,6 +101,8 @@ export class World {
     this.group.add(this.kit.group);
     this.kit.avoid.push(...zone.sites.map(([x, z]): [number, number, number] => [x, z, 22]));
     this.kit.avoid.push([zone.boss[0], zone.boss[1], 26], [zone.spawn[0], zone.spawn[1], 15]);
+    // Your own fort (X10): the ruined keep's ground stays clear of props, trees, forts and camps.
+    if (zone.id === KEEP.zone) this.kit.avoid.push([KEEP.x, KEEP.z, KEEP.radius + 8]);
     if (zone.id === ZoneId.Lanka) buildLanka(this.kit);
     else if (zone.id === ZoneId.Wonders) buildWonders(this.kit);
     else if (zone.id === ZoneId.Highlands) buildHighlands(this.kit);
@@ -135,7 +138,8 @@ export class World {
     // Cooking fires and the potter's wheel (F19), placed once the houses stand.
     this.cookSpots = buildCrafts(this.kit, zone.id);
     // The land's fort (X4): sited now, so groves, farmsteads and trees keep out of its walls.
-    this.fortAt = fortSpot(zone.id, (x, z) => this.waterAt(x, z) !== null || this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z)));
+    const keep = (x: number, z: number): boolean => zone.id === KEEP.zone && Math.hypot(x - KEEP.x, z - KEEP.z) < KEEP.radius + FORT_SITE.radius + 30;
+    this.fortAt = fortSpot(zone.id, (x, z) => keep(x, z) || this.waterAt(x, z) !== null || this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z)));
     if (this.fortAt) this.kit.avoid.push([this.fortAt.x, this.fortAt.z, FORT_SITE.radius + 5]);
     // The open land between them (H7): groves, fields, farmsteads, ruins, camps, shrines…
     this.countryside = buildCountryside(this.kit, zone.id, (x, z) => this.waterAt(x, z) === null);

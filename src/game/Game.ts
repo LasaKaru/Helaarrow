@@ -205,6 +205,8 @@ import { Hunting } from './Hunting';
 import { Taming } from './Taming';
 import { Territory } from './Territory';
 import { Rebuilding } from './Rebuilding';
+import { Stronghold } from './Stronghold';
+import { RECRUIT } from '../../shared/stronghold';
 import { Ascension } from './Ascension';
 import { Vault } from './Vault';
 import { Trading } from './Trading';
@@ -479,6 +481,9 @@ export class Game implements GameContext {
   taming!: Taming;
   territory!: Territory;
   rebuilding!: Rebuilding;
+  /** Your own fort (X10): the keep in the Bone Meadows, and the recruits who defend it in a raid. */
+  stronghold!: Stronghold;
+  keepGuard!: Militia;
   ascension!: Ascension;
   vault!: Vault;
   trading!: Trading;
@@ -1143,6 +1148,8 @@ export class Game implements GameContext {
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
+    this.stronghold?.load(this.zone.id);
+    this.keepGuard?.setStyle(this.world.city.def.style);
     this.vault?.load(this.zone.id);
     this.disasters?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
@@ -1570,6 +1577,54 @@ export class Game implements GameContext {
     });
     this.scene.add(this.rebuilding.group);
     this.rebuilding.load();
+    this.keepGuard = new Militia({
+      groundAt: (x, z, y) => self.world.groundAt(x, z, y),
+      resolve: (pos) => { self.world.colliders.resolve(pos, 0.35, 1.7); },
+      enemies: () => self.enemies.enemies.values(),
+      arrow: (o, v) => self.arrows.fire(o, v, 0, 1, false, false, false, 'ally'),
+      hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
+      bark: (pos, key, voice, speaker) => self.bark(key, pos, voice, speaker, 1, 6),
+      // The forge's steel: recruits fight as if you were a few levels higher.
+      level: () => self.progression.level(self.settings.hero) + (self.stronghold?.forged ? RECRUIT.forgeLevels : 0),
+    });
+    this.keepGuard.setStyle(this.world.city.def.style);
+    this.scene.add(this.keepGuard.group);
+    this.stronghold = new Stronghold({
+      zone: () => self.zone.id,
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      raidsAllowed: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
+        && self.siege.phase === 'explore' && self.unlocked('outlaws'),
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      addCollider: (c) => self.world.colliders.add(c),
+      removeCollider: (c) => self.world.colliders.remove(c),
+      day: () => dayIndex(self.time),
+      saved: () => self.profile.get('saved'),
+      shards: () => self.inventory.shards,
+      spend: (n) => {
+        if (self.inventory.shards < n) return false;
+        self.inventory.addShards(-n);
+        return true;
+      },
+      addShards: (n) => self.inventory.addShards(n),
+      count: (id) => self.inventory.count(id),
+      add: (id, n) => self.inventory.add(id, n),
+      remove: (id, n) => { self.inventory.remove(id, n); },
+      toast: (msg) => self.hud.toast(msg),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      xp: (n) => self.gainXp(n),
+      sound: (k) => (k === 'build' ? self.audio.victory('discovery') : k === 'horn' ? self.audio.horn() : self.audio.pickup()),
+      raider: (x, z, role) => {
+        const e = self.enemies.spawn(EnemyKind.Grunt, x, z, -1, -1);
+        self.enemies.makeHuman(e, 'bandits', role);
+        return e;
+      },
+      despawn: (e) => self.enemies.despawn(e.id),
+      muster: (at, from, n) => self.keepGuard.muster(at, from, n),
+      standDown: (won) => self.keepGuard.standDown(won),
+    });
+    this.scene.add(this.stronghold.group);
+    this.stronghold.load(this.zone.id);
     this.vault = new Vault({
       allowed: () => self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active,
       today: () => calendarDay(Date.now()),
@@ -3076,6 +3131,8 @@ export class Game implements GameContext {
     this.hunting?.load(this.zone.id);
     this.taming?.load(this.zone.id);
     this.rebuilding?.load();
+    this.stronghold?.load(this.zone.id);
+    this.keepGuard?.setStyle(this.world.city.def.style);
     this.vault?.load(this.zone.id);
     this.disasters?.load(this.zone.id);
     this.scrolls?.load(this.zone.id);
@@ -7053,6 +7110,10 @@ export class Game implements GameContext {
     if (this.state === 'playing' && this.taming.group.visible) this.guard.system('taming', () => this.taming.update(dt));
     this.introduceFeatures(realDt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('rebuilding', () => this.rebuilding.update(dt));
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.guard.system('stronghold', () => {
+      this.stronghold.update(dt);
+      this.keepGuard.update(dt, this.cam.camera.position);
+    });
     if (this.state === 'playing') this.ascension.update(dt);
     if (this.state === 'playing') this.guard.system('vault', () => this.vault.update(dt));
     if (this.state === 'playing') this.guard.system('disasters', () => this.disasters.update(dt));
@@ -7453,6 +7514,7 @@ export class Game implements GameContext {
         ?? (this.unlocked('taming') ? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt) : null)
         ?? this.hornPrompt()
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
+        ?? (this.siege.mode === 'campaign' ? this.stronghold.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.trading.interact(this.input.pressed('interact'), this.keyFor('interact'))

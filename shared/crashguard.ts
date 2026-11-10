@@ -41,7 +41,7 @@ export const SYSTEM_ERRORS = { windowMs: 10_000, limit: 3 };
  * When one keeps throwing it is paused rather than taking the game down.
  */
 export const BACKGROUND_SYSTEMS = [
-  'bounties', 'warbands', 'forts', 'props', 'trades', 'shrines', 'crafts', 'hunting', 'taming', 'rebuilding', 'vault', 'disasters', 'trading', 'scrolls',
+  'bounties', 'warbands', 'forts', 'props', 'trades', 'shrines', 'crafts', 'hunting', 'taming', 'rebuilding', 'stronghold', 'vault', 'disasters', 'trading', 'scrolls',
   'lore', 'home', 'rival', 'events', 'champions', 'outposts', 'territory', 'civilians', 'crowd', 'traffic',
   'villagers', 'villageLife', 'spectators', 'festivalCrowd', 'regulars', 'chases', 'harbour', 'pets', 'stream',
   'colossus', 'wildlife', 'sides', 'allies',
@@ -51,7 +51,7 @@ export type BackgroundSystem = (typeof BACKGROUND_SYSTEMS)[number];
 /** Readable names for the toast when a system is paused. */
 export const SYSTEM_NAMES: Record<BackgroundSystem, string> = {
   bounties: 'Bounties', warbands: 'Roadside camps', forts: 'Forts', props: 'Props', trades: 'Workers at their trades', shrines: 'Puzzle shrines', crafts: 'Crafts', hunting: 'Hunting', taming: 'Wild mounts',
-  rebuilding: 'Village rebuilding', vault: 'Daily dungeons', disasters: 'Natural disasters', trading: 'Trading',
+  rebuilding: 'Village rebuilding', stronghold: 'Your keep', vault: 'Daily dungeons', disasters: 'Natural disasters', trading: 'Trading',
   scrolls: 'Lore scrolls', lore: 'Lore pages', home: 'Player home', rival: 'The rival archer', events: 'World events',
   champions: 'Champions', outposts: 'Outposts', territory: 'Yaksha territory', civilians: 'Civilians', crowd: 'City crowds',
   traffic: 'Road traffic', villagers: 'Villagers', villageLife: 'Village life', spectators: 'Spectators',

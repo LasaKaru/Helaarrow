@@ -863,14 +863,14 @@ try {
 
   // 22b. Leading a siege (X10): blow the war horn outside a held fort, the militia muster, a charge batters the gate
   // down, a volley lands on the garrison and shakes it, a second is still nocking, and walking away sends them home.
-  const cpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
-  cpg.setDefaultTimeout(180000);
-  const cerr = [];
-  cpg.on('pageerror', (e) => cerr.push(e.message));
-  await cpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
-  await cpg.goto('http://localhost:5199/?syncload&nointro');
-  await cpg.waitForFunction(() => window.helarrow !== undefined);
-  const cres = await cpg.evaluate(() => {
+  const sgpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  sgpg.setDefaultTimeout(180000);
+  const sgerr = [];
+  sgpg.on('pageerror', (e) => sgerr.push(e.message));
+  await sgpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await sgpg.goto('http://localhost:5199/?syncload&nointro');
+  await sgpg.waitForFunction(() => window.helarrow !== undefined);
+  const sgres = await sgpg.evaluate(() => {
     const g = window.helarrow;
     g.renderer.setAnimationLoop(null);
     const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
@@ -908,9 +908,69 @@ try {
     step(5);
     return { mustered, order0, battering, opened, first, second, hurt, home: g.militia.orders };
   });
-  if (cres.mustered >= 5 && cres.order0 === 'hold' && cres.battering && cres.opened && cres.first === 'loosed' && cres.second === 'nocking' && cres.hurt && cres.home === null && !cerr.length) ok(`siege command: ${cres.mustered} militia mustered at the war horn, a charge battered the gate down, a volley struck the garrison (the next still nocking), and they went home when you left`);
-  else fail(`siege command: ${JSON.stringify(cres)} ${cerr.slice(0, 3).join(' | ')}`);
-  await cpg.close();
+  if (sgres.mustered >= 5 && sgres.order0 === 'hold' && sgres.battering && sgres.opened && sgres.first === 'loosed' && sgres.second === 'nocking' && sgres.hurt && sgres.home === null && !sgerr.length) ok(`siege command: ${sgres.mustered} militia mustered at the war horn, a charge battered the gate down, a volley struck the garrison (the next still nocking), and they went home when you left`);
+  else fail(`siege command: ${JSON.stringify(sgres)} ${sgerr.slice(0, 3).join(' | ')}`);
+  await sgpg.close();
+
+  // 22c. Your own fort (X10): the ruined keep in the Bone Meadows asks for what you lack, rebuilds work by work
+  // (solid walls, an open gate), the forge gives once a day, freed townsfolk come as recruits, a live raid is fought
+  // off beside them and pays, and a raid while you are away is settled on the keep's strength.
+  const kpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  kpg.setDefaultTimeout(180000);
+  const kerr = [];
+  kpg.on('pageerror', (e) => kerr.push(e.message));
+  await kpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await kpg.goto('http://localhost:5199/?syncload&nointro');
+  await kpg.waitForFunction(() => window.helarrow !== undefined);
+  const kres = await kpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    g.settings.allies = true;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const K = { x: 60, z: -20, r: 11, gate: Math.atan2(6 - 60, -70 + 20) };
+    const V = g.player.pos.constructor;
+    const put = (ang, d) => { const b = K.gate + ang, x = K.x + Math.sin(b) * d, z = K.z + Math.cos(b) * d; g.player.pos.set(x, g.world.heightAt(x, z) + 0.1, z); };
+    put(0.32, 13.5);
+    const poor = /still need/.test(g.stronghold.interact(false, 'E') ?? '');
+    g.inventory.addShards(5000);
+    for (const [id, n] of [['mat-clay', 20], ['mat-resin', 30], ['mat-horn', 20], ['game-hide', 20], ['game-antler', 10], ['game-tusk', 10], ['game-meat', 10]]) g.inventory.add(id, n);
+    g.input.press('KeyE'); step(1); g.input.release('KeyE'); step(1);
+    for (const [ang, d] of [[0, 11], [2.4, 8], [-2.3, 6], [1.3, 5], [-1.1, 6.5]]) { put(ang, d); g.stronghold.interact(true, 'E'); }
+    const built = g.stronghold.state.done.length;
+    const y = g.world.heightAt(K.x, K.z) + 1, back = K.gate + Math.PI;
+    const walls = g.world.colliders.pointInside(new V(K.x + Math.sin(back) * K.r, y, K.z + Math.cos(back) * K.r)) && !g.world.colliders.pointInside(new V(K.x + Math.sin(K.gate) * K.r, y, K.z + Math.cos(K.gate) * K.r));
+    put(1.3, 5);
+    g.player.pos.x += 2;
+    const v0 = g.inventory.count('vial');
+    g.stronghold.interact(true, 'E');
+    const forge = g.inventory.count('vial') > v0 && /tomorrow/.test(g.stronghold.interact(false, 'E') ?? '');
+    g.profile.add('saved', 12);
+    const recruits = g.stronghold.recruits;
+    put(0, 0);
+    g.stronghold.state.nextRaid = Math.floor(g.time / 300);
+    step(3);
+    const raiders = g.stronghold.raiding, guards = g.keepGuard.states().length;
+    step(600);
+    const fought = g.keepGuard.states().some((v) => v.state === 'fight');
+    const s0 = g.inventory.shards;
+    for (const e of [...g.enemies.enemies.values()]) if (e.alive) g.enemies.applyDamage(e.id, 99999, 0, false, new V(0, 0, 1), g.localId);
+    step(30);
+    const held = g.stronghold.state.held, paid = g.inventory.shards - s0;
+    g.player.pos.set(-150, g.world.heightAt(-150, 60) + 0.1, 60);
+    g.time += 1200;
+    g.stronghold.state.nextRaid = Math.floor(g.time / 300) - 1;
+    step(3);
+    const away = g.stronghold.state.held + g.stronghold.state.fallen;
+    return { poor, built, walls, forge, recruits, raiders, guards, fought, held, paid, away };
+  });
+  if (kres.poor && kres.built === 6 && kres.walls && kres.forge && kres.recruits === 4 && kres.raiders >= 4 && kres.guards === 4 && kres.fought && kres.held === 1 && kres.paid > 0 && kres.away === 2 && !kerr.length) ok(`your own fort: rebuilt all ${kres.built} works, ${kres.recruits} recruits fought off ${kres.raiders} raiders (+${kres.paid} ◆), and a raid while away was settled`);
+  else fail(`your own fort: ${JSON.stringify(kres)} ${kerr.slice(0, 3).join(' | ')}`);
+  await kpg.close();
 
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
