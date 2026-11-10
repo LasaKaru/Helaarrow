@@ -127,6 +127,10 @@ export class Arrows {
   static prey: ((p0: THREE.Vector3, p1: THREE.Vector3) => { t: number; head: boolean; root: THREE.Object3D; id: number } | null) | null = null;
   static onPrey: (hit: { local: boolean; id: number; head: boolean; draw: number; perfect: boolean; ink: number; pos: THREE.Vector3; dir: THREE.Vector3 }) => void = () => undefined;
 
+  /** Contest marks (X10 tournament: boards, a running target, the popinjay): hit test along a segment, and the hit callback. */
+  static marks: ((p0: THREE.Vector3, p1: THREE.Vector3) => { t: number; root: THREE.Object3D } | null) | null = null;
+  static onMark: (hit: { local: boolean; pos: THREE.Vector3; root: THREE.Object3D }) => void = () => undefined;
+
   /** Weather wind pushing arrows in flight (m/s²). */
   static readonly wind = new THREE.Vector3();
 
@@ -288,6 +292,13 @@ export class Arrows {
       const p = a.prev.clone().lerp(a.pos, prey.t);
       Arrows.onPrey({ local: a.local, id: prey.id, head: prey.head, draw: a.draw, perfect: a.perfect, ink: a.ink, pos: p, dir: dir.clone().normalize() });
       this.stick(a, p, prey.root);
+      return;
+    }
+    const mark = Arrows.marks && !a.paint ? Arrows.marks(a.prev, a.pos) : null;
+    if (mark && (!hit || mark.t < hit.t)) {
+      const p = a.prev.clone().lerp(a.pos, mark.t);
+      Arrows.onMark({ local: a.local, pos: p, root: mark.root });
+      this.stick(a, p, mark.root);
       return;
     }
     if (hit) {

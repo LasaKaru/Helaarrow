@@ -29,6 +29,7 @@ import { FORT_TEXT, WARLORDS, fortName } from './forts';
 import { SIEGE_TEXT } from './command';
 import { STRONGHOLD_TEXT } from './stronghold';
 import { HUSBANDRY_TEXT } from './breeding';
+import { TOURNAMENT_TEXT } from './tournament';
 
 /** Labels the content screens add around that text. */
 export const CONTENT_LABELS = ['Achievements', 'Codex', 'Achievement unlocked', 'Secret achievement', 'Keep playing to reveal it.', 'You can do it!'] as const;
@@ -79,6 +80,7 @@ export function contentStrings(): { missions: string[]; achievements: string[]; 
   add(...SIEGE_TEXT);
   add(...STRONGHOLD_TEXT);
   add(...HUSBANDRY_TEXT);
+  add(...TOURNAMENT_TEXT);
   add(...FRIEND_TEXT);
   for (const [z, w] of Object.entries(WARLORDS)) if (w) add(w.name, w.title, w.lore, fortName(Number(z)));
   for (const r of Object.values(REGULAR_DEFS)) {

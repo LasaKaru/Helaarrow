@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight, VILLAGES } from '../../shared/terrain';
 import { FORT_SITE, fortSpot } from '../../shared/factions';
 import { KEEP } from '../../shared/stronghold';
+import { CONTEST, fieldSpot, stopIn } from '../../shared/tournament';
 import { buildCity, type CityInfo } from './City';
 import { Foliage } from './Foliage';
 import { Colossi } from './Colossi';
@@ -71,6 +72,8 @@ export class World {
   countryside: Countryside | null = null;
   /** Where the land's fort stands (X4), or null. */
   fortAt: { x: number; z: number; yaw: number } | null = null;
+  /** The tournament field's shooting line and the way the targets lie (X10), in a land that hosts a stop. */
+  fieldAt: { x: number; z: number; yaw: number } | null = null;
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
@@ -141,6 +144,14 @@ export class World {
     const keep = (x: number, z: number): boolean => zone.id === KEEP.zone && Math.hypot(x - KEEP.x, z - KEEP.z) < KEEP.radius + FORT_SITE.radius + 30;
     this.fortAt = fortSpot(zone.id, (x, z) => keep(x, z) || this.waterAt(x, z) !== null || this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z)));
     if (this.fortAt) this.kit.avoid.push([this.fortAt.x, this.fortAt.z, FORT_SITE.radius + 5]);
+    // The tournament field (X10) in a land that hosts a stop: open ground outside the walls, kept clear of trees.
+    const fort = this.fortAt;
+    this.fieldAt = stopIn(zone.id) ? fieldSpot(zone.id, (x, z) => keep(x, z) || (!!fort && Math.hypot(x - fort.x, z - fort.z) < FORT_SITE.radius + 14)
+      || this.waterAt(x, z) !== null || this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z))) : null;
+    if (this.fieldAt) {
+      const f = this.fieldAt;
+      for (let d = -6; d <= CONTEST.field.clear; d += 10) this.kit.avoid.push([f.x + Math.sin(f.yaw) * d, f.z + Math.cos(f.yaw) * d, CONTEST.field.width / 2 + 3]);
+    }
     // The open land between them (H7): groves, fields, farmsteads, ruins, camps, shrines…
     this.countryside = buildCountryside(this.kit, zone.id, (x, z) => this.waterAt(x, z) === null);
     this.group.add(this.countryside.group);

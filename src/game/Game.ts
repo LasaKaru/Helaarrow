@@ -207,6 +207,7 @@ import { Territory } from './Territory';
 import { Rebuilding } from './Rebuilding';
 import { Stronghold } from './Stronghold';
 import { Husbandry } from './Husbandry';
+import { Tournament } from './Tournament';
 import { BITE, isGearId, mountArmour, mountNerve, mountStats } from '../../shared/breeding';
 import { RECRUIT } from '../../shared/stronghold';
 import { Ascension } from './Ascension';
@@ -488,6 +489,8 @@ export class Game implements GameContext {
   keepGuard!: Militia;
   /** Horses and hunting dogs (X10): the keep's stables and kennel. */
   husbandry!: Husbandry;
+  /** The tournament circuit (X10): a contest field and a famous rival in each host land. */
+  tournament!: Tournament;
   ascension!: Ascension;
   vault!: Vault;
   trading!: Trading;
@@ -1146,6 +1149,7 @@ export class Game implements GameContext {
     this.warbands?.load(this.zone.id, this.world.fortAt);
     this.captives?.clear();
     this.archery?.load(this.zone.id);
+    this.tournament?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
@@ -1455,6 +1459,27 @@ export class Game implements GameContext {
     });
     this.scene.add(this.archery.group);
     this.archery.load(this.zone.id);
+    this.tournament = new Tournament({
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      isCrow: () => self.player.isCrow,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      field: () => self.world.fieldAt,
+      style: () => self.world.city.def.style,
+      toast: (msg) => self.hud.toast(msg),
+      banner: (a, b) => self.hud.showBanner(a, b, 4),
+      dialog: (html) => {
+        self.dialogOpen = !!html;
+        self.hud.setDialog(html);
+      },
+      pay: (n) => self.inventory.addShards(n),
+      xp: (n) => self.gainXp(n),
+      give: (id) => self.inventory.add(id, 1),
+      sound: (k) => (k === 'win' ? self.audio.victory('discovery') : k === 'hit' ? self.audio.pickup() : self.audio.thud()),
+      confetti: (at) => self.effects.confettiBurst(at, 24, [0xe0102f, 0xf2c22e, 0xf4f0e6], 6),
+    });
+    this.scene.add(this.tournament.group);
+    this.tournament.load(this.zone.id);
     this.shrines = new Shrines({
       playerPos: () => self.player.pos,
       toast: (t) => self.hud.toast(t),
@@ -2009,7 +2034,7 @@ export class Game implements GameContext {
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
-      busy: () => self.missions.busy || !!self.events?.active || !!self.bossRaid?.active || !!self.missions.active || self.tower.active || self.gauntlet.active || !!self.archery.objective() || !!self.festivals.kind
+      busy: () => self.missions.busy || !!self.events?.active || !!self.bossRaid?.active || !!self.missions.active || self.tower.active || self.gauntlet.active || !!self.archery.objective() || self.tournament?.active || !!self.festivals.kind
         || self.civilians.raiding || self.notoriety.inCity() || !!self.player.vehicle || self.underground > 0,
       playerPos: () => self.player.pos,
       downed: () => self.player.downed,
@@ -3171,6 +3196,7 @@ export class Game implements GameContext {
     this.villagers?.load(this.world.villages);
     this.bounties?.load(this.zone.id);
     this.archery?.load(this.zone.id);
+    this.tournament?.load(this.zone.id);
     this.shrines?.load(this.zone.id);
     this.champions?.load(this.zone.id);
     this.crafts?.load(this.zone.id);
@@ -3803,6 +3829,7 @@ export class Game implements GameContext {
     if (!i.local) return;
     this.festivals.inkImpact(i.pos, i.ink);
     this.archery.onImpact(i.pos);
+    this.tournament.onImpact();
     this.disasters.onImpact(i.pos, i.ink);
     this.shrines.onImpact(i.pos, i.ink);
     // A near miss makes people look the way it came from (X3).
@@ -7156,6 +7183,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('forts', () => this.forts.update(dt));
     if (this.state !== 'title') this.guard.system('props', () => this.props.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.tournament.update(dt);
     if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
     if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));
     // Hunting and wild herds open with the story (G28); until then their prints and herds stay hidden.
@@ -7557,6 +7585,7 @@ export class Game implements GameContext {
       }
       const zipPrompt = !p.downed ? this.restoration.interact(this.input.pressed('interact'), this.keyFor('interact')) ?? this.ziplines.interact(p, this.input.pressed('interact'), this.keyFor('interact')) ?? this.chases.interact(this.input.pressed('interact') || this.input.pressed('melee'), this.keyFor('interact')) ?? this.harbour.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.archery.interact(this.input.pressed('interact'), this.keyFor('interact'))
+        ?? (this.siege.mode === 'campaign' && !this.net ? this.tournament.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' ? this.regulars.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.festivals.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.shrines.interact(this.input.pressed('interact'), this.keyFor('interact'))
@@ -7865,7 +7894,7 @@ export class Game implements GameContext {
       }
       if (best) obj = `Reclaim the banner sites (${this.siege.capturedCount}/${this.siege.sites.length}) · ${Math.round(best.d)} m ${this.arrowTo(best.x, best.z)}`;
     }
-    const contest = this.taming.objective() ?? this.vault.objective() ?? this.disasters.objective() ?? this.archery.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
+    const contest = this.taming.objective() ?? this.vault.objective() ?? this.disasters.objective() ?? this.archery.objective() ?? this.tournament.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
     if (!contest && !this.missions.active) { const side = this.tales.objective() ?? this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
     if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;

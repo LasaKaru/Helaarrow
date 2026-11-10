@@ -1055,6 +1055,77 @@ try {
   else fail(`horses and hounds: ${JSON.stringify(hhres)} ${hherr.slice(0, 3).join(' | ')}`);
   await hhpg.close();
 
+  // 22e. The tournament circuit (X10): every host land sites a contest field outside its walls; a round of butts at
+  // Kyōhana, the running target at Hanyang and the popinjay at Marakanda each beat the rival, and the Cologne final
+  // (open once the rest are won) makes you Champion of the Circuit.
+  const tnpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  tnpg.setDefaultTimeout(300000);
+  const tnerr = [];
+  tnpg.on('pageerror', (e) => tnerr.push(e.message));
+  await tnpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await tnpg.goto('http://localhost:5199/?syncload&nointro');
+  await tnpg.waitForFunction(() => window.helarrow !== undefined);
+  const tnres = await tnpg.evaluate(async () => {
+  const g = window.helarrow;
+  g.renderer.setAnimationLoop(null);
+  const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+  const out = {};
+  for (const zone of [4, 5, 15, 6, 7, 19, 20, 21, 18]) {
+    g.startGame('campaign', zone);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const f = g.world.fieldAt;
+    out[zone] = { field: f ? [Math.round(f.x), Math.round(f.z)] : null, stop: g.tournament.stop?.id };
+  }
+  const play = (zone) => {
+    g.startGame('campaign', zone);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    g.enemies.maxAlive = 0;
+    const tm = g.tournament, j = tm.judge, f = g.world.fieldAt;
+    if (zone === 18) tm.data.won = ['kyohana', 'hanyang', 'changan', 'vijithapura', 'marakanda', 'istanbul', 'krakow', 'paris'];
+    g.player.pos.set(j.x, g.world.heightAt(j.x, j.z) + 0.1, j.z);
+    const ask = tm.interact(false, 'E');
+    tm.interact(true, 'E');
+    tm.interact(true, 'E');
+    const started = tm.active;
+    g.player.pos.set(f.x, g.world.heightAt(f.x, f.z) + 0.1, f.z);
+    const V = g.player.pos.constructor;
+    const origin = () => new V(f.x, g.world.heightAt(f.x, f.z) + 1.5, f.z);
+    const shoot = (target, lead) => {
+      const o = origin();
+      const vel = g.arrows.constructor.aimVelocity(o, target, 1);
+      g.arrows.fire(o, vel, 0, 1, false, true);
+    };
+    const W = (root) => { const p = new V(); root.getWorldPosition(p); return p; };
+    let n = 0;
+    while (tm.active && n < 200) {
+      n++;
+      const kind = tm.round.stop.kind;
+      if (kind === 'butts') { shoot(W(tm.marks[2].root)); step(150); }
+      else if (kind === 'popinjay') {
+        const vis = tm.marks.filter((m) => m.root.visible);
+        const m = vis.find((x) => x.index < 4) ?? vis[0];
+        shoot(W(m.root)); step(60);
+      } else {
+        const a = W(tm.marks[0].root); step(1); const b = W(tm.marks[0].root);
+        const d = a.distanceTo(origin());
+        const flight = d / g.arrows.constructor.aimVelocity(origin(), b, 1).length();
+        shoot(b.clone().add(b.clone().sub(a).multiplyScalar(60 * flight * 1.05))); step(50);
+      }
+    }
+    return { ask, started, best: tm.state.best[tm.stop.id], par: tm.stop.par, won: tm.state.won.includes(tm.stop.id), champion: tm.state.champion, shots: n };
+  };
+  out.butts = play(4);
+  out.running = play(5);
+  out.popinjay = play(7);
+  out.final = play(18);
+  return out;
+});
+  const fields = [4, 5, 15, 6, 7, 19, 20, 21, 18].filter((z) => tnres[z].field && tnres[z].stop).length;
+  if (fields === 9 && ['butts', 'running', 'popinjay', 'final'].every((k) => tnres[k].started && tnres[k].won) && tnres.final.champion && !tnerr.length) ok(`tournament circuit: 9 fields sited; butts ${tnres.butts.best}, running ${tnres.running.best} and popinjay ${tnres.popinjay.best} beat their rivals, and the Cologne final crowned a champion`);
+  else fail(`tournament circuit: ${JSON.stringify(tnres)} ${tnerr.slice(0, 3).join(' | ')}`);
+  await tnpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });
