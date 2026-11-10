@@ -1173,6 +1173,54 @@ try {
   else fail(`tournament circuit: ${JSON.stringify(tnres)} ${tnerr.slice(0, 3).join(' | ')}`);
   await tnpg.close();
 
+  // 22f. The finale (X10, Act XXIII): the Gathering of Inks trial on the blank page musters every recruited ally with
+  // townsfolk from every land; they go home when the trial ends, and the Last Line's target is the Erasure.
+  const fnpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  fnpg.setDefaultTimeout(240000);
+  const fnerr = [];
+  fnpg.on('pageerror', (e) => fnerr.push(e.message));
+  await fnpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await fnpg.goto('http://localhost:5199/?syncload&nointro');
+  await fnpg.waitForFunction(() => window.helarrow !== undefined);
+  const fnres = await fnpg.evaluate(async () => {
+  const g = window.helarrow;
+  g.renderer.setAnimationLoop(null);
+  const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+  g.startGame('campaign', 10);
+  for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+  for (const id of ['edmund', 'tomoe', 'ulrich', 'kiya', 'mai']) g.allies.recruited.add(id);
+  const out = { storyOn: g.storyOn };
+  // Jump the story to the Gathering's trial step.
+  const find = (id) => { for (let i = 0; i < 200; i++) { g.story.load({ v: 20, chapter: i, step: 0, count: 0, seen: true, id }); if (g.story.chapter?.id === id) return i; } return -1; };
+  const gi = find('gathering');
+  g.story.load({ v: 20, chapter: gi, step: 1, count: 0, seen: true, id: 'gathering' });
+  out.chapter = g.story.chapter?.id;
+  const tr = g.story.activeTrial();
+  out.trial = tr ? [tr.goal.x, tr.goal.z, tr.goal.radius] : null;
+  if (tr) {
+    g.player.pos.set(tr.goal.x + 5, g.world.heightAt(tr.goal.x + 5, tr.goal.z) + 0.1, tr.goal.z);
+    step(60);
+    out.running = g.trial.running;
+    out.host = g.keepGuard.states().length;
+    step(400);
+    out.fighting = g.keepGuard.states().filter((v) => v.state === 'fight' || v.state === 'hold').length;
+    // Leave the ring: the trial stops and the host goes home.
+    g.player.pos.set(tr.goal.x + 120, g.world.heightAt(tr.goal.x + 120, tr.goal.z), tr.goal.z);
+    step(60);
+    out.after = g.trial.running;
+    out.home = g.keepGuard.states().filter((v) => v.state === 'home' || v.state === 'gone').length;
+  }
+  // The finale's boss.
+  const li = find('last-line');
+  g.story.load({ v: 20, chapter: li, step: 0, count: 0, seen: true, id: 'last-line' });
+  out.final = g.story.chapter?.id;
+  out.goal = g.story.chapter?.steps[0].goal.name;
+  return out;
+});
+  if (fnres.chapter === 'gathering' && fnres.running && fnres.host >= 10 && fnres.fighting > 0 && !fnres.after && fnres.home === fnres.host && fnres.final === 'last-line' && fnres.goal === 'The Erasure' && !fnerr.length) ok(`finale: ${fnres.host} allies held the blank page and went home after, and the Last Line hunts the Erasure`);
+  else fail(`finale: ${JSON.stringify(fnres)} ${fnerr.slice(0, 3).join(' | ')}`);
+  await fnpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });
