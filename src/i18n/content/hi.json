@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "तुमने रेखा छोड़ दी — यह दौर रद्द",
 "Champion of the Circuit": "प्रतियोगिता का विजेता",
 "arrows": "तीर",
-"seconds": "सेकंड"
+"seconds": "सेकंड",
+"Silent": "चुपके से",
+"Loud": "धूम-धड़ाके से",
+"Plan the raid": "धावे की योजना बनाओ",
+"Vote": "वोट",
+"waiting for": "इंतज़ार:",
+"The raid begins in": "धावा शुरू होने में",
+"The raid begins!": "धावा शुरू!",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "चुपके वाली योजना: पहरा बदलते समय घुसो — घंटा बजने से पहले क़िला लो तो इनाम दोगुना",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "धूम-धड़ाके वाली योजना: फाटक उड़ा दो, पीछे की सड़क काट दो — जल्दी क़िला लो तो इनाम डेढ़ गुना",
+"The plan is blown — fight it out!": "योजना खुल गई — लड़ो!",
+"The plan held": "योजना कामयाब रही",
+"Taken fast": "जल्दी जीता",
+"Raid bonus": "धावे का बोनस"
 }

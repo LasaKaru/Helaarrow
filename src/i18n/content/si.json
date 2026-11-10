@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "ඔබ රේඛාවෙන් ඉවත් වුණා — මේ වටය අවලංගුයි",
 "Champion of the Circuit": "තරඟාවලියේ ශූරයා",
 "arrows": "ඊතල",
-"seconds": "තත්පර"
+"seconds": "තත්පර",
+"Silent": "නිහඬව",
+"Loud": "ඝෝෂාකාරීව",
+"Plan the raid": "වැටලීම සැලසුම් කරන්න",
+"Vote": "ඡන්දය",
+"waiting for": "බලා සිටින්නේ",
+"The raid begins in": "වැටලීම ආරම්භ වීමට",
+"The raid begins!": "වැටලීම ආරම්භයි!",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "නිහඬ සැලැස්ම: මුර මාරුවේදී ඇතුළු වන්න — සීනුව නාද වීමට පෙර බලකොටුව ගත්තොත් ත්‍යාගය දෙගුණයි",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "ඝෝෂාකාරී සැලැස්ම: දොරටුව පුපුරවා, පිටුපස පාර කපා දමන්න — ඉක්මනින් බලකොටුව ගත්තොත් ත්‍යාගය එකහමාරක්",
+"The plan is blown — fight it out!": "සැලැස්ම හෙළි වුණා — සටන් කරන්න!",
+"The plan held": "සැලැස්ම සාර්ථකයි",
+"Taken fast": "ඉක්මනින් අල්ලා ගත්තා",
+"Raid bonus": "වැටලීමේ ප්‍රසාද ත්‍යාගය"
 }

@@ -77,6 +77,8 @@ export class Forts {
   private lordPhase = 0;
   private alarmT = -1;
   private reinforced = false;
+  /** A co-op raid's plan (X10): how wary the garrison is. */
+  private watch = 1;
   private introduced = false;
   private time = 0;
   private readonly flagMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
@@ -102,6 +104,32 @@ export class Forts {
 
   get gateOpen(): boolean {
     return this.gateCollider === null;
+  }
+
+  /** The bell has rung (X10: a silent plan is blown). */
+  get alarmed(): boolean {
+    return this.alarmT >= 0;
+  }
+
+  /** A loud plan (X10): the powder charge blows the gate and the whole garrison is roused. */
+  blowGate(): void {
+    if (!this.def || this.isTaken) return;
+    if (!this.gateOpen) this.openGate(true);
+    for (const e of [...this.garrison, ...(this.lord ? [this.lord] : [])]) {
+      if (!e.alive) continue;
+      e.aware = true;
+      e.alert = 1;
+    }
+  }
+
+  /** A loud plan cuts the road behind the fort: no reinforcements this time (X10). */
+  cutRoad(): void {
+    this.reinforced = true;
+  }
+
+  /** A silent plan at the change of the watch: the garrison notices more slowly (1 = as usual). */
+  setWatch(mul: number): void {
+    this.watch = mul;
   }
 
   /** The rally point and its war horn, outside the gate of a fort still held (X10). */
@@ -336,6 +364,8 @@ export class Forts {
     // The fallen, the kneeling and the fled are beaten; anyone something else took away comes back later.
     const beaten = (e: Yaksha): boolean => !e.alive || e.routed || e.state === AIState.Yield;
     const lord = this.lord;
+    for (const e of this.garrison) e.watchMul = this.watch;
+    if (lord) lord.watchMul = this.watch;
     if (lord && !beaten(lord)) this.lordFight(lord, dt);
     const anyAware = this.garrison.some((e) => e.alive && e.aware) || (lord?.alive && lord.aware);
     // Someone raised the alarm: the bell, then reinforcements.

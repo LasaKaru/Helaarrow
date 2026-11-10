@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "Ти зійшов із рубежу — раунд не зараховано",
 "Champion of the Circuit": "Чемпіон турніру",
 "arrows": "стріл",
-"seconds": "секунд"
+"seconds": "секунд",
+"Silent": "Тихо",
+"Loud": "Гучно",
+"Plan the raid": "Спланувати напад",
+"Vote": "Голосувати",
+"waiting for": "чекаємо на",
+"The raid begins in": "Напад почнеться через",
+"The raid begins!": "Напад починається!",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "Тихий план: зайти під час зміни варти — візьми форт, поки не вдарив дзвін, і нагорода подвоїться",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "Гучний план: браму підірвано, дорогу позаду перерізано — візьми форт швидко, і нагорода зросте наполовину",
+"The plan is blown — fight it out!": "План викрито — бийтеся!",
+"The plan held": "План вдався",
+"Taken fast": "Взято швидко",
+"Raid bonus": "Нагорода за напад"
 }

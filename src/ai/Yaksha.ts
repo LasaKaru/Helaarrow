@@ -131,6 +131,8 @@ export class Yaksha {
   invuln = false;
   /** Extra move-speed multiplier (boss phases). */
   speedMul = 1;
+  /** How quickly an unaware sentry notices intruders (a raid planned for the change of the watch lowers it, X10). */
+  watchMul = 1;
   /** Patrol route for a sentry (walks waypoint to waypoint instead of loitering). */
   route: THREE.Vector3[] | null = null;
   routeI = 0;

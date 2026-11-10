@@ -912,6 +912,53 @@ try {
   else fail(`siege command: ${JSON.stringify(sgres)} ${sgerr.slice(0, 3).join(' | ')}`);
   await sgpg.close();
 
+  // 22b2. Co-op fort raids (X10): vote at the planning table by the war horn; a silent plan makes the garrison slower to
+  // notice and pays double if the fort falls before the bell, a loud plan blows the gate, rouses the garrison, cuts off
+  // the reinforcements and pays half again for a fast win.
+  const frpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  frpg.setDefaultTimeout(240000);
+  const frerr = [];
+  frpg.on('pageerror', (e) => frerr.push(e.message));
+  await frpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await frpg.goto('http://localhost:5199/?syncload&nointro');
+  await frpg.waitForFunction(() => window.helarrow !== undefined);
+  const frres = await frpg.evaluate(async () => {
+  const g = window.helarrow;
+  g.renderer.setAnimationLoop(null);
+  const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+  const V = g.player.pos.constructor;
+  const raid = (zone, loud) => {
+    g.startGame('campaign', zone);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    const r = g.forts.rally;
+    const tx = r.x + Math.cos(r.yaw) * 4.5, tz = r.z - Math.sin(r.yaw) * 4.5;
+    g.player.pos.set(tx, g.world.heightAt(tx, tz) + 0.1, tz);
+    step(30);
+    const prompt = g.fortRaid.interact(false, 'E');
+    g.fortRaid.interact(true, 'E');
+    if (loud) g.fortRaid.interact(true, 'E');
+    const tallies = g.fortRaid.tallies.slice();
+    step(5 * 60 + 10);
+    const plan = g.fortRaid.active;
+    const members = g.forts.members;
+    const watch = members.length ? members[0].watchMul : -1;
+    const gate = g.forts.gateOpen, aware = members.filter((e) => e.aware).length;
+    step(12 * 60);
+    const after = g.forts.members.length;
+    const s0 = g.inventory.shards;
+    for (const e of [...g.forts.members, g.forts.warlord].filter(Boolean)) g.enemies.applyDamage(e.id, 999999, 0, false, new V(0, 0, 1), g.localId);
+    step(20);
+    return { prompt, tallies, plan, watch, gate, aware, members: members.length, after, taken: g.forts.taken, paid: g.inventory.shards - s0, active: g.fortRaid.active };
+  };
+  return { silent: raid(18, false), loud: raid(4, true) };
+});
+  const fs_ = frres.silent, fl = frres.loud;
+  if (fs_.plan === 'silent' && fs_.watch < 1 && !fs_.gate && fs_.taken && fs_.paid >= 1000 && fl.plan === 'loud' && fl.gate && fl.aware === fl.members && fl.after === fl.members && fl.taken && fl.paid >= 750 && fl.paid < fs_.paid && !frerr.length) ok(`fort raids: a silent plan (watch ×${fs_.watch}) paid +${fs_.paid} ◆, a loud plan blew the gate, roused all ${fl.members}, cut the reinforcements and paid +${fl.paid} ◆`);
+  else fail(`fort raids: ${JSON.stringify(frres)} ${frerr.slice(0, 3).join(' | ')}`);
+  await frpg.close();
+
   // 22c. Your own fort (X10): the ruined keep in the Bone Meadows asks for what you lack, rebuilds work by work
   // (solid walls, an open gate), the forge gives once a day, freed townsfolk come as recruits, a live raid is fought
   // off beside them and pays, and a raid while you are away is settled on the keep's strength.

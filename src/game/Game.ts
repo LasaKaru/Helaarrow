@@ -107,7 +107,7 @@ import { Warbands } from './Warbands';
 import { Captives } from './Captives';
 import { Forts } from './Forts';
 import { Trades } from './Trades';
-import { fortId } from '../../shared/forts';
+import { FORT, fortId } from '../../shared/forts';
 import { Props } from './Props';
 import { slopePlaces, type Place } from '../../shared/props';
 import { Villagers } from './Villagers';
@@ -208,6 +208,7 @@ import { Rebuilding } from './Rebuilding';
 import { Stronghold } from './Stronghold';
 import { Husbandry } from './Husbandry';
 import { Tournament } from './Tournament';
+import { FortRaid } from './FortRaid';
 import { BITE, isGearId, mountArmour, mountNerve, mountStats } from '../../shared/breeding';
 import { RECRUIT } from '../../shared/stronghold';
 import { Ascension } from './Ascension';
@@ -491,6 +492,8 @@ export class Game implements GameContext {
   husbandry!: Husbandry;
   /** The tournament circuit (X10): a contest field and a famous rival in each host land. */
   tournament!: Tournament;
+  /** Co-op fort raids (X10): the planning table by each fort's war horn. */
+  fortRaid!: FortRaid;
   ascension!: Ascension;
   vault!: Vault;
   trading!: Trading;
@@ -1408,6 +1411,30 @@ export class Game implements GameContext {
       bark: (e, key) => self.enemies.voiceOf(e, key, 3),
     });
     this.scene.add(this.forts.group);
+    this.fortRaid = new FortRaid({
+      authority: () => self.authority,
+      localId: () => self.localId,
+      players: () => 1 + [...self.remotes.values()].filter((r) => !r.spectator).length,
+      playerPositions: () => [self.player.pos, ...[...self.remotes.values()].filter((r) => !r.spectator).map((r) => r.pos)],
+      playerPos: () => self.player.pos,
+      canAct: () => !self.player.vehicle && !self.player.isCrow && !self.player.downed,
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      rally: () => self.forts.rally,
+      fortTaken: () => self.forts.taken,
+      bellRang: () => self.forts.alarmed,
+      blowGate: () => self.forts.blowGate(),
+      cutRoad: () => self.forts.cutRoad(),
+      setWatch: (m) => self.forts.setWatch(m),
+      send: (e) => self.send(e),
+      toast: (msg) => self.hud.toast(msg),
+      banner: (a, b) => self.hud.showBanner(a, b, 4.5),
+      sound: (k) => (k === 'horn' ? self.audio.horn() : k === 'boom' ? self.audio.explosion() : k === 'won' ? self.audio.victory('discovery') : self.audio.pickup()),
+      bonus: (m) => {
+        self.gainXp(Math.round(FORT.reward.xp * m));
+        self.inventory.addShards(Math.round(FORT.reward.shards * m));
+      },
+    });
+    this.scene.add(this.fortRaid.group);
     this.props = new Props({
       get authority() { return self.authority; },
       groundAt: (x, z) => self.world.heightAt(x, z),
@@ -3308,6 +3335,7 @@ export class Game implements GameContext {
     if (mode === 'campaign' && !this.customMap) {
       this.forts.load(this.zone.id, (zp?.camps ?? []).includes(fortId(this.zone.id)), this.world.fortAt);
     } else this.forts.clear();
+    this.fortRaid.load();
     // Jars, lanterns, hives, bells, logs, crates and pots round the land (X8).
     if (mode === 'campaign' && !this.customMap) this.loadProps();
     else this.props.clear();
@@ -3709,6 +3737,9 @@ export class Game implements GameContext {
       case 'bossraid':
         this.bossRaid.remote(e);
         break;
+      case 'fortplan':
+        this.fortRaid.remote(id, e);
+        break;
       case 'trade':
         this.trading.remote(id, e);
         break;
@@ -3791,7 +3822,7 @@ export class Game implements GameContext {
         this.focusStreak = i.head ? this.focusStreak + 1 : 0;
         if (this.focusStreak >= 2) tricks.push('streak');
         const bonus = tricks.reduce((m, k) => m * trickById(k).bonus, 1) * focus;
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * bonus);
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * this.fortRaid.damageMul() * bonus);
         this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
         const struck = this.enemies.enemies.get(i.enemyId);
         if (struck) this.allies?.focus(struck);
@@ -4146,7 +4177,7 @@ export class Game implements GameContext {
 
   private weaponHit(def: WeaponDef, sw: Swing, heavy: boolean, e: Yaksha, level: number, dir: THREE.Vector3): void {
     const crit = this.weaponCrit(def);
-    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) * this.nerve() : 1) });
+    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) * this.nerve() : 1) * this.fortRaid.damageMul() });
     this.lastStrike.set(e.id, [def.id]);
     this.allies?.focus(e);
     // Mask-breaking heavies count as head blows so they crack Sanni masks.
@@ -7184,6 +7215,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('props', () => this.props.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.tournament.update(dt);
+    if (this.state === 'playing' && this.siege.mode === 'campaign') this.fortRaid.update(dt);
     if (this.state !== 'title') this.guard.system('shrines', () => this.shrines.update(dt));
     if (this.state === 'playing') this.guard.system('crafts', () => this.crafts.update(dt));
     // Hunting and wild herds open with the story (G28); until then their prints and herds stay hidden.
@@ -7597,6 +7629,7 @@ export class Game implements GameContext {
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.unlocked('hunting') ? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.unlocked('taming') ? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt) : null)
+        ?? (this.siege.mode === 'campaign' ? this.fortRaid.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.hornPrompt()
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' ? this.husbandry.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)

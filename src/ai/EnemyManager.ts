@@ -1435,7 +1435,7 @@ export class EnemyManager {
       }
     }
     if (seen && gain > 0) {
-      e.alert = Math.min(1, e.alert + gain * dt / EnemyManager.stealthLeniency);
+      e.alert = Math.min(1, e.alert + gain * e.watchMul * dt / EnemyManager.stealthLeniency);
       e.lastSeen.copy(seen.pos);
       if (e.alert > 0.35 && !e.suspicious) {
         e.suspicious = true;

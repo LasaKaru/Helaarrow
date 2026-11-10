@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "Hai lasciato la linea — il turno è nullo",
 "Champion of the Circuit": "Campione del Circuito",
 "arrows": "frecce",
-"seconds": "secondi"
+"seconds": "secondi",
+"Silent": "Silenzioso",
+"Loud": "Rumoroso",
+"Plan the raid": "Pianifica l’assalto",
+"Vote": "Vota",
+"waiting for": "in attesa di",
+"The raid begins in": "L’assalto inizia tra",
+"The raid begins!": "L’assalto ha inizio!",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "Piano silenzioso: dentro al cambio della guardia — prendi il forte prima che suoni la campana per una ricompensa doppia",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "Piano rumoroso: la porta salta, la strada alle spalle è tagliata — prendi il forte in fretta per la metà in più",
+"The plan is blown — fight it out!": "Il piano è saltato — combattete!",
+"The plan held": "Il piano ha retto",
+"Taken fast": "Preso in fretta",
+"Raid bonus": "Premio dell’assalto"
 }

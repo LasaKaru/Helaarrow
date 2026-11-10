@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "เจ้าออกจากเส้นยิง — รอบนี้เป็นโมฆะ",
 "Champion of the Circuit": "แชมป์แห่งการแข่งขัน",
 "arrows": "ดอก",
-"seconds": "วินาที"
+"seconds": "วินาที",
+"Silent": "เงียบ",
+"Loud": "บุกโจ่งแจ้ง",
+"Plan the raid": "วางแผนบุก",
+"Vote": "ลงคะแนน",
+"waiting for": "รออีก",
+"The raid begins in": "การบุกเริ่มในอีก",
+"The raid begins!": "เริ่มบุก!",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "แผนเงียบ: แทรกเข้าไปตอนเปลี่ยนเวร — ยึดป้อมก่อนระฆังดังเพื่อรับรางวัลสองเท่า",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "แผนโจ่งแจ้ง: ระเบิดประตู ตัดถนนด้านหลัง — ยึดป้อมให้เร็วเพื่อรับเพิ่มอีกครึ่ง",
+"The plan is blown — fight it out!": "แผนแตก — สู้ให้ถึงที่สุด!",
+"The plan held": "แผนสำเร็จ",
+"Taken fast": "ยึดได้เร็ว",
+"Raid bonus": "โบนัสการบุก"
 }

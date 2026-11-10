@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "사대를 벗어났다 — 이번 회는 무효",
 "Champion of the Circuit": "대회 챔피언",
 "arrows": "발",
-"seconds": "초"
+"seconds": "초",
+"Silent": "은밀",
+"Loud": "강습",
+"Plan the raid": "습격 계획하기",
+"Vote": "투표",
+"waiting for": "기다리는 중:",
+"The raid begins in": "습격 시작까지",
+"The raid begins!": "습격 시작!",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "은밀 작전: 경비 교대 때 잠입한다 — 종이 울리기 전에 요새를 점령하면 보상 두 배",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "강습 작전: 성문을 폭파하고 뒤쪽 길을 끊는다 — 빨리 점령하면 보상 1.5배",
+"The plan is blown — fight it out!": "작전이 들통났다 — 싸워라!",
+"The plan held": "작전 성공",
+"Taken fast": "신속 점령",
+"Raid bonus": "습격 보너스"
 }

@@ -13,6 +13,7 @@ import { EMOTES, CHAT_MAX } from './emotes';
 import { ZoneId } from './terrain';
 import { isRegion } from './regions';
 import { sanitizeOffer, type TradeOffer } from './trade';
+import { isPlan, type Plan } from './raidplan';
 
 export const PROTOCOL_VERSION = 1;
 export const MAX_ROOM_PLAYERS = 4;
@@ -191,6 +192,8 @@ export type GameEvent =
   | { k: 'duel'; s: 'hi' | 'race'; r: number }
   /** Player trading (G19), addressed to one peer: invite, accept, a new offer (o, revision r), a lock against their revision r, or cancel. */
   | { k: 'trade'; s: 'invite' | 'accept' | 'offer' | 'lock' | 'cancel'; to: string; o?: TradeOffer; r?: number }
+  /** Co-op fort raids (X10): a vote at the planning table (anyone → host), the count (host → all), the raid begins with the plan, the silent plan is blown, the raid ends (m: the reward multiplier, 0 called off). */
+  | { k: 'fortplan'; s: 'vote' | 'tally' | 'go' | 'blown' | 'end'; v?: Plan; c?: [number, number]; m?: number }
   /** Props (X8): a player set off prop i (a jar, lantern, hive, bell, logs, crate or pot). */
   | { k: 'prop'; i: number };
 
@@ -412,6 +415,14 @@ export function isGameEvent(e: unknown): e is GameEvent {
       if (!['ask', 'start', 'end'].includes(a.s as string)) return false;
       if (a.e !== undefined && !(isNum(a.e) && Number.isInteger(a.e) && a.e >= 0)) return false;
       return a.won === undefined || typeof a.won === 'boolean';
+    }
+    case 'fortplan': {
+      const a = e as Record<string, unknown>;
+      if (!['vote', 'tally', 'go', 'blown', 'end'].includes(a.s as string)) return false;
+      if (a.v !== undefined && !isPlan(a.v)) return false;
+      if ((a.s === 'vote' || a.s === 'go') && a.v === undefined) return false;
+      if (a.c !== undefined && !(Array.isArray(a.c) && a.c.length === 2 && a.c.every((x) => isNum(x) && Number.isInteger(x) && x >= 0 && x <= 4))) return false;
+      return a.m === undefined || (isNum(a.m) && a.m >= 0 && a.m <= 3);
     }
     case 'duel': {
       const a = e as Record<string, unknown>;

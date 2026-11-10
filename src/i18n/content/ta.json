@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "நீ கோட்டை விட்டு விலகினாய் — இந்தச் சுற்று செல்லாது",
 "Champion of the Circuit": "போட்டியின் சாம்பியன்",
 "arrows": "அம்புகள்",
-"seconds": "நொடிகள்"
+"seconds": "நொடிகள்",
+"Silent": "அமைதியாக",
+"Loud": "ஆரவாரமாக",
+"Plan the raid": "தாக்குதலைத் திட்டமிடு",
+"Vote": "வாக்களி",
+"waiting for": "காத்திருப்பது",
+"The raid begins in": "தாக்குதல் தொடங்க",
+"The raid begins!": "தாக்குதல் தொடங்கியது!",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "அமைதித் திட்டம்: காவல் மாறும் நேரத்தில் உள்ளே நுழை — மணி ஒலிக்கும் முன் கோட்டையைக் கைப்பற்றினால் இரட்டிப்புப் பரிசு",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "ஆரவாரத் திட்டம்: வாயில் தகர்க்கப்படும், பின்னால் சாலை துண்டிக்கப்படும் — விரைவாகக் கைப்பற்றினால் ஒன்றரை மடங்கு பரிசு",
+"The plan is blown — fight it out!": "திட்டம் வெளிப்பட்டது — போராடுங்கள்!",
+"The plan held": "திட்டம் வென்றது",
+"Taken fast": "விரைவில் கைப்பற்றப்பட்டது",
+"Raid bonus": "தாக்குதல் போனஸ்"
 }

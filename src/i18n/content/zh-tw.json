@@ -3604,5 +3604,18 @@
 "You left the line — the round is void": "你離開了射擊線——本輪作廢",
 "Champion of the Circuit": "巡迴賽冠軍",
 "arrows": "支箭",
-"seconds": "秒"
+"seconds": "秒",
+"Silent": "潛行",
+"Loud": "強攻",
+"Plan the raid": "策劃突襲",
+"Vote": "投票",
+"waiting for": "等待",
+"The raid begins in": "突襲開始倒計時",
+"The raid begins!": "突襲開始！",
+"Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward": "潛行計劃：趁換崗時潛入——在鐘聲響起前拿下要塞，獎勵翻倍",
+"Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again": "強攻計劃：炸開大門，切斷後方道路——迅速拿下要塞，獎勵增加一半",
+"The plan is blown — fight it out!": "計劃敗露——硬拼吧！",
+"The plan held": "計劃成功",
+"Taken fast": "速戰速決",
+"Raid bonus": "突襲獎勵"
 }
