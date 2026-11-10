@@ -95,6 +95,7 @@ import { Militia } from './Militia';
 import { Regulars } from './Regulars';
 import { dayIndex, ROUTINE } from '../../shared/civilians';
 import { militiaCount } from '../../shared/militia';
+import { COMMAND, nextOrder, siegeVolunteers } from '../../shared/command';
 import { festivalCrowdSize } from '../../shared/festivalcrowd';
 import { SPECTATE, arcSpots, ringSpots } from '../../shared/spectators';
 import { DEMO } from '../platform/edition';
@@ -542,6 +543,8 @@ export class Game implements GameContext {
   private readonly rammed = new Map<number, number>();
   private hoofT = 0;
   private petHold = 0;
+  /** How long the siege-orders key has been held (X10). */
+  private commandHold = 0;
   private readonly enemies: EnemyManager;
   private siege: Siege;
   private readonly player: Player;
@@ -1028,6 +1031,9 @@ export class Game implements GameContext {
       hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
       bark: (pos, key, voice, speaker) => self.bark(key, pos, voice, speaker, 1, 6),
       level: () => self.progression.level(self.settings.hero),
+      gate: () => self.forts.gateSpot,
+      batter: (share) => self.forts.batter(share),
+      shake: (e, amount) => self.enemies.shake(e, amount),
     });
     this.scene.add(this.militia.group);
     this.regulars = new Regulars({
@@ -5400,6 +5406,18 @@ export class Game implements GameContext {
   private updateMilitia(dt: number): void {
     const phase = this.siege.phase;
     const ok = this.state === 'playing' && this.siege.mode === 'campaign' && !this.net && !this.customMap && this.settings.allies && !this.tutorial.active;
+    if (this.militia.orders) {
+      // A siege you lead (X10): it ends when the fort falls, or if you walk away from it.
+      const fort = this.forts.position;
+      const away = !fort || Math.hypot(fort.x - this.player.pos.x, fort.z - this.player.pos.z) > COMMAND.leave;
+      if (this.forts.taken || away || !ok) {
+        this.militia.standDown(this.forts.taken);
+        this.hud.toast(t('The militia goes home'));
+      }
+      this.militiaPhase = phase;
+      this.militia.update(dt, this.cam.camera.position);
+      return;
+    }
     if (phase === 'siege' && this.militiaPhase !== 'siege' && ok) {
       const site = this.siege.activeSite();
       const n = militiaCount(this.reputation.of(this.zone.id));
@@ -7103,6 +7121,21 @@ export class Game implements GameContext {
           }
           this.petHold = 0;
         }
+        // Siege orders (X10): tap to switch between holding and charging, hold to call a volley where you aim.
+        if (this.militia.orders) {
+          if (this.input.isDown('command')) {
+            this.commandHold += dt;
+            if (this.commandHold >= 0.5 && this.commandHold - dt < 0.5) this.callVolley();
+          } else {
+            if (this.commandHold > 0 && this.commandHold < 0.5) {
+              const o = nextOrder(this.militia.orders);
+              this.militia.setOrder(o);
+              this.audio.horn();
+              this.hud.toast(`📯 ${t(o === 'charge' ? 'Charge!' : 'Hold the line!')}`);
+            }
+            this.commandHold = 0;
+          }
+        }
       }
     }
     this.guard.system('allies', () => this.allies.update(dt));
@@ -7418,6 +7451,7 @@ export class Game implements GameContext {
         ?? this.crafts.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? (this.unlocked('hunting') ? this.hunting.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.unlocked('taming') ? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt) : null)
+        ?? this.hornPrompt()
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.ascension.interact(this.input.pressed('interact'), this.keyFor('interact'))
         ?? this.vault.interact(this.input.pressed('interact'), this.keyFor('interact'))
@@ -7491,6 +7525,40 @@ export class Game implements GameContext {
     }
     if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad && !this.input.touchMode) prompt = '<b>Click</b> to capture the mouse';
     this.hud.setPrompt(prompt);
+  }
+
+  /**
+   * Leading a siege (X10): the war horn on the road outside a fort still held.
+   * Blow it in a land that counts you a Friend and its militia muster beside you.
+   */
+  private hornPrompt(): string | null {
+    const r = this.forts.rally;
+    const p = this.player;
+    if (!r || this.militia.orders || this.siege.mode !== 'campaign' || this.net || p.isCrow || p.downed) return null;
+    if (Math.hypot(r.x - p.pos.x, r.z - p.pos.z) > COMMAND.horn) return null;
+    const n = siegeVolunteers(this.reputation.of(this.zone.id));
+    if (!n) return t('The land does not trust you enough to march for you yet');
+    if (this.input.pressed('interact') && this.settings.allies) {
+      const rally = new THREE.Vector3(r.x, this.world.heightAt(r.x, r.z), r.z);
+      const towns = [new THREE.Vector3(this.world.city.def.x, 0, this.world.city.def.z), ...this.world.villages.map((v) => new THREE.Vector3(v.def.x, 0, v.def.z))];
+      const town = towns.reduce((a, b) => (a.distanceTo(rally) < b.distanceTo(rally) ? a : b));
+      const from = rally.clone().add(town.clone().sub(rally).setY(0).normalize().multiplyScalar(Math.min(40, town.distanceTo(rally))));
+      this.militia.command(rally, this.forts.position!, from, n);
+      this.audio.horn();
+      this.hud.showBanner(t('The militia musters'), t('Siege orders: hold / charge (tap) · volley where you aim (hold)').replace(/^/, `[${this.keyFor('command')}] `), 5);
+    }
+    return `<b>[${this.keyFor('interact')}]</b> Blow the war horn — muster the militia`;
+  }
+
+  /** Every militia archer looses at once where you aim (X10). */
+  private callVolley(): void {
+    const at = this.aimGround(90) ?? this.forts.position;
+    if (!at) return;
+    const r = this.militia.volley(at);
+    if (r === 'loosed') {
+      this.audio.horn();
+      this.hud.toast(`🏹 ${t('Volley!')}`);
+    } else if (r === 'nocking') this.hud.toast(`${t('The archers are still nocking')} (${Math.ceil(this.militia.volleyIn)}s)`);
   }
 
   /** Driving into Yakshas knocks them flying (damage scales with speed). */

@@ -810,6 +810,13 @@ export class EnemyManager {
     }
   }
 
+  /** Something frightening happened near a person (a volley landing round it, X10): its nerve drops and it may break. */
+  shake(e: Yaksha, amount: number): void {
+    if (!e.humanCode || !e.alive || e.routed || e.state === AIState.Yield) return;
+    e.morale = Math.max(0, e.morale - amount);
+    this.checkBreak(e);
+  }
+
   private checkBreak(e: Yaksha): void {
     const f = this.factionOf(e);
     if (!f || !e.role || !broken(e.morale, e.role)) return;

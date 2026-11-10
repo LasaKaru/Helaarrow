@@ -3,6 +3,7 @@ import { EnemyKind } from '../../shared/rules';
 import { ROLE_DEFS, type FactionId, type HumanRole } from '../../shared/factions';
 import { FORT, WARLORDS, fortColour, fortGarrison, fortId, fortName, warlordPhase, type WarlordDef } from '../../shared/forts';
 import type { ZoneId } from '../../shared/terrain';
+import { rallyPoint } from '../../shared/command';
 import { AIState, type Yaksha } from '../ai/Yaksha';
 import type { Collider } from '../world/Colliders';
 import type { MapMarker } from '../ui/MapView';
@@ -42,6 +43,7 @@ const HALL_ROOF_GEO = new THREE.ConeGeometry(4.6, 2, 4);
 const BELL_GEO = new THREE.CylinderGeometry(0.25, 0.42, 0.55, 10, 1, true);
 const FLAG_GEO = new THREE.PlaneGeometry(1.4, 0.9);
 const FIRE_GEO = new THREE.ConeGeometry(0.6, 1.6, 7);
+const HORN_GEO = new THREE.ConeGeometry(0.12, 0.7, 8, 1, true);
 
 /**
  * Forts (Phase 10, X4): one per land, beside a road far from the city. A
@@ -65,6 +67,8 @@ export class Forts {
   private flag: THREE.Mesh | null = null;
   private fire: THREE.Mesh | null = null;
   private burning = -1;
+  /** How far a militia's battering has got with the gate (X10), 0..1. */
+  private battered = 0;
   private garrison: Yaksha[] = [];
   private lord: Yaksha | null = null;
   /** Who is left (put away and brought back out keeps the same people). */
@@ -98,6 +102,30 @@ export class Forts {
 
   get gateOpen(): boolean {
     return this.gateCollider === null;
+  }
+
+  /** The rally point and its war horn, outside the gate of a fort still held (X10). */
+  get rally(): { x: number; z: number; yaw: number } | null {
+    return this.def && !this.isTaken ? rallyPoint(this.at.x, this.at.z, this.gateYaw) : null;
+  }
+
+  /** Just outside the gate while it still stands (where a militia batters it). */
+  get gateSpot(): THREE.Vector3 | null {
+    if (!this.def || this.isTaken || this.gateOpen) return null;
+    const r = FORT.radius + 1;
+    return new THREE.Vector3(this.at.x + Math.sin(this.gateYaw) * r, this.at.y, this.at.z + Math.cos(this.gateYaw) * r);
+  }
+
+  /** A militia heaves at the gate (X10): it gives way once the share reaches one. */
+  batter(share: number): void {
+    if (!this.gateSpot) return;
+    if (this.battered === 0) this.host.toast('The militia batters the gate');
+    this.battered += share;
+    if (this.battered >= 1) {
+      this.openGate(false);
+      this.host.sound('break');
+      this.host.toast('The militia breaks the gate');
+    }
   }
 
   /** Where it stands (null in a land without a fort). */
@@ -142,6 +170,7 @@ export class Forts {
     this.alarmT = -1;
     this.reinforced = this.introduced = false;
     this.burning = -1;
+    this.battered = 0;
   }
 
   private build(): void {
@@ -236,6 +265,20 @@ export class Forts {
     this.flag.position.set(hx + 0.7, 7.5, hz);
     g.add(bellPost, bell, pole, this.flag);
     this.group.add(g);
+    // The war horn on its post at the rally point, while the fort is held against you (X10).
+    const r = this.rally;
+    if (r) {
+      const post = new THREE.Mesh(POST_GEO, dark);
+      post.scale.set(1, 1.6, 1);
+      post.position.set(r.x, this.host.groundAt(r.x, r.z) + 0.8, r.z);
+      const horn = new THREE.Mesh(HORN_GEO, toon(0xd8c8a0));
+      horn.position.set(r.x, post.position.y + 0.9, r.z);
+      horn.rotation.set(0, r.yaw, Math.PI / 2.4);
+      const cord = new THREE.Mesh(POST_GEO, toon(0xa8201e));
+      cord.scale.set(0.3, 0.5, 0.3);
+      cord.position.set(r.x, post.position.y + 0.55, r.z);
+      this.group.add(post, horn, cord);
+    }
   }
 
   private addCollider(c: Collider): void {

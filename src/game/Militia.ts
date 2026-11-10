@@ -4,6 +4,7 @@ import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { civilianLook } from '../../shared/civilians';
 import { ARROW_GRAVITY, solveLaunchAngle } from '../../shared/rules';
 import { MILITIA, holdSpots, militiaDamage } from '../../shared/militia';
+import { COMMAND, batterRate, volleyDamage, type SiegeOrder } from '../../shared/command';
 import { POSE } from '../../shared/emotes';
 import { dampAngle } from '../core/math';
 import type { CityStyle } from '../../shared/terrain';
@@ -19,6 +20,10 @@ export interface MilitiaHost {
   hit(e: Yaksha, dmg: number, dir: THREE.Vector3): void;
   bark(pos: THREE.Vector3, key: 'cheer' | 'spot' | 'hurt' | 'thanks', voice: VoiceKind, speaker: string): void;
   level(): number;
+  /** Leading a siege (X10): the fort's gate while it still stands, battering it, and a fighter's nerve shaken by a volley. */
+  gate?(): THREE.Vector3 | null;
+  batter?(share: number): void;
+  shake?(e: Yaksha, amount: number): void;
 }
 
 type State = 'come' | 'hold' | 'fight' | 'wounded' | 'home' | 'gone';
@@ -44,6 +49,8 @@ interface Volunteer {
   restT: number;
   cheerT: number;
   flights: { e: Yaksha; t: number; dmg: number; dir: THREE.Vector3 }[];
+  /** At the gate with the battering crew (X10). */
+  battering: boolean;
 }
 
 /** The polearm each land's militia carries. */
@@ -62,6 +69,11 @@ export class Militia {
   private site = new THREE.Vector3();
   private style: CityStyle = 'tudor';
   private next = 0;
+  /** Leading a siege (X10): the standing order (null when they only hold a banner), the fort, and the volley. */
+  private order: SiegeOrder | null = null;
+  private fortAt = new THREE.Vector3();
+  private volleyCool = 0;
+  private pending: { t: number; mark: THREE.Vector3; dmg: number }[] = [];
 
   constructor(private readonly host: MilitiaHost) {}
 
@@ -75,8 +87,52 @@ export class Militia {
   }
 
   /** Each volunteer's state (tests). */
-  states(): { state: State; archer: boolean; hp: number; x: number; z: number }[] {
-    return this.list.map((v) => ({ state: v.state, archer: v.archer, hp: v.hp, x: v.pos.x, z: v.pos.z }));
+  states(): { state: State; archer: boolean; hp: number; x: number; z: number; battering: boolean }[] {
+    return this.list.map((v) => ({ state: v.state, archer: v.archer, hp: v.hp, x: v.pos.x, z: v.pos.z, battering: v.battering }));
+  }
+
+  /** The order they follow in a siege you lead (null when they only hold a banner). */
+  get orders(): SiegeOrder | null {
+    return this.order;
+  }
+
+  /** Seconds before the archers can loose another volley. */
+  get volleyIn(): number {
+    return Math.max(0, this.volleyCool);
+  }
+
+  /** Lead a siege (X10): muster at the rally point outside a fort and wait for orders. */
+  command(rally: THREE.Vector3, fort: THREE.Vector3, town: THREE.Vector3, n: number): void {
+    this.muster(rally, town, n);
+    if (!this.list.length) return;
+    this.order = 'hold';
+    this.fortAt.copy(fort);
+    this.volleyCool = 0;
+  }
+
+  setOrder(o: SiegeOrder): void {
+    if (this.order) this.order = o;
+  }
+
+  /** Every archer still on their feet looses at once at `mark`. */
+  volley(mark: THREE.Vector3): 'loosed' | 'nocking' | 'none' {
+    const bows = this.list.filter((v) => v.archer && (v.state === 'hold' || v.state === 'fight' || v.state === 'come'));
+    if (!this.order || !bows.length) return 'none';
+    if (this.volleyCool > 0) return 'nocking';
+    this.volleyCool = COMMAND.volley.every;
+    for (const v of bows) {
+      v.yaw = Math.atan2(mark.x - v.pos.x, mark.z - v.pos.z);
+      v.action = 0;
+      v.cool = COMMAND.volley.every * 0.4;
+      const from = v.pos.clone().setY(v.pos.y + 1.45);
+      const spread = mark.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3));
+      const flat = Math.hypot(spread.x - from.x, spread.z - from.z);
+      const speed = flat / COMMAND.volley.flight / Math.cos(0.6);
+      const dir = new THREE.Vector3(spread.x - from.x, 0, spread.z - from.z).normalize();
+      this.host.arrow(from, dir.multiplyScalar(Math.cos(0.6) * speed).setY(Math.sin(0.6) * speed));
+    }
+    this.pending.push({ t: COMMAND.volley.flight, mark: mark.clone(), dmg: volleyDamage(bows.length, this.host.level()) });
+    return 'loosed';
   }
 
   /** Call `n` volunteers from `town` to hold the banner at `site`. */
@@ -100,7 +156,7 @@ export class Militia {
       pos.y = this.host.groundAt(pos.x, pos.z, pos.y + 2);
       this.list.push({
         id: i, model, anim: defaultAnimInput((x, z) => this.host.groundAt(x, z, pos.y + 1)), voice, archer, pos, yaw: facing + Math.PI, speed: 0,
-        hp: MILITIA.hp, state: 'come', spot, home, target: null, cool: 1 + i * 0.3, action: 0, restT: 0, cheerT: 0, flights: [],
+        hp: MILITIA.hp, state: 'come', spot, home, target: null, cool: 1 + i * 0.3, action: 0, restT: 0, cheerT: 0, flights: [], battering: false,
       });
     });
     const first = this.list[0];
@@ -109,6 +165,8 @@ export class Militia {
 
   /** The site is won: everyone still standing cheers, then they all go home. */
   standDown(won: boolean): void {
+    this.order = null;
+    this.pending = [];
     for (const v of this.list) {
       if (v.state === 'gone') continue;
       v.target = null;
@@ -120,6 +178,8 @@ export class Militia {
   }
 
   clear(): void {
+    this.order = null;
+    this.pending = [];
     for (const v of this.list) {
       v.model.removeFrom(this.group);
       v.model.dispose();
@@ -130,12 +190,42 @@ export class Militia {
   update(dt: number, camera: THREE.Vector3): void {
     if (!this.list.length) return;
     const foes = [...this.host.enemies()].filter((e) => e.alive && !e.removed);
-    for (const v of this.list) this.step(v, dt, foes, camera);
+    this.volleyCool -= dt;
+    this.landVolleys(dt, foes);
+    // Charging at a gate that still stands: the first few spear-carriers on their feet are the battering crew.
+    const gate = this.order === 'charge' ? this.host.gate?.() ?? null : null;
+    let crew = 0;
+    for (const v of this.list) {
+      const able = !v.archer && (v.state === 'come' || v.state === 'hold' || v.state === 'fight');
+      v.battering = !!gate && able && crew < COMMAND.batter.crew;
+      if (v.battering) crew++;
+    }
+    let atGate = 0;
+    for (const v of this.list) {
+      this.step(v, dt, foes, camera, gate);
+      if (v.battering && gate && Math.hypot(gate.x - v.pos.x, gate.z - v.pos.z) < COMMAND.batter.reach) atGate++;
+    }
+    if (gate && atGate) this.host.batter?.(batterRate(atGate) * dt);
     // Drop those who made it home.
     if (this.list.every((v) => v.state === 'gone')) this.clear();
   }
 
-  private step(v: Volunteer, dt: number, foes: Yaksha[], camera: THREE.Vector3): void {
+  /** A volley lands: everyone near the mark is hurt and shaken. */
+  private landVolleys(dt: number, foes: Yaksha[]): void {
+    for (let i = this.pending.length - 1; i >= 0; i--) {
+      const p = this.pending[i];
+      if ((p.t -= dt) > 0) continue;
+      this.pending.splice(i, 1);
+      for (const e of foes) {
+        const d = Math.hypot(e.pos.x - p.mark.x, e.pos.z - p.mark.z);
+        if (d > COMMAND.volley.radius) continue;
+        this.host.hit(e, p.dmg, new THREE.Vector3(e.pos.x - p.mark.x, -2, e.pos.z - p.mark.z).normalize());
+        if (e.alive) this.host.shake?.(e, COMMAND.volley.nerve);
+      }
+    }
+  }
+
+  private step(v: Volunteer, dt: number, foes: Yaksha[], camera: THREE.Vector3, gate: THREE.Vector3 | null = null): void {
     if (v.state === 'gone') return;
     // Yakshas in reach wear them down.
     if (v.state === 'hold' || v.state === 'fight' || v.state === 'come') {
@@ -150,14 +240,28 @@ export class Militia {
       }
     }
     let gx = v.pos.x, gz = v.pos.z, pace = 0;
-    if (v.state === 'come' || v.state === 'hold' || v.state === 'fight') {
-      // Pick a Yaksha: spears take one near the banner, bows anything in range.
-      if (!v.target || !v.target.alive || v.target.removed || (v.archer ? v.target.pos.distanceTo(v.pos) > MILITIA.range : v.target.pos.distanceTo(this.site) > MILITIA.engage + 4)) {
+    // In a charge the spear-carriers fight anything round the fort, and the archers close to half way.
+    const charging = this.order === 'charge';
+    const anchor = charging && !v.archer ? this.fortAt : this.site;
+    const engage = charging && !v.archer ? COMMAND.engage : MILITIA.engage;
+    if (v.battering && gate && (v.state === 'come' || v.state === 'hold' || v.state === 'fight')) {
+      // The battering crew go to the gate and heave at it, whatever else is happening.
+      v.target = null;
+      v.state = 'fight';
+      const d = Math.hypot(gate.x - v.pos.x, gate.z - v.pos.z);
+      if (d > COMMAND.batter.reach * 0.6) { gx = gate.x; gz = gate.z; pace = MILITIA.run; }
+      else {
+        v.yaw = dampAngle(v.yaw, Math.atan2(this.fortAt.x - v.pos.x, this.fortAt.z - v.pos.z), 8, dt);
+        v.action = (v.action + dt * 1.2) % 1;
+      }
+    } else if (v.state === 'come' || v.state === 'hold' || v.state === 'fight') {
+      // Pick a Yaksha: spears take one near the banner (or the fort, charging), bows anything in range.
+      if (!v.target || !v.target.alive || v.target.removed || (v.archer ? v.target.pos.distanceTo(v.pos) > MILITIA.range : v.target.pos.distanceTo(anchor) > engage + 4)) {
         v.target = null;
         let best = Infinity;
         for (const e of foes) {
-          const d = v.archer ? e.pos.distanceTo(v.pos) : e.pos.distanceTo(this.site);
-          if (d < (v.archer ? MILITIA.range : MILITIA.engage) && d < best) { best = d; v.target = e; }
+          const d = v.archer ? e.pos.distanceTo(v.pos) : e.pos.distanceTo(anchor);
+          if (d < (v.archer ? MILITIA.range : engage) && d < best) { best = d; v.target = e; }
         }
       }
       if (v.state !== 'come') v.state = v.target ? 'fight' : 'hold';
@@ -166,6 +270,13 @@ export class Militia {
         const t = v.target.pos, d = Math.hypot(t.x - v.pos.x, t.z - v.pos.z);
         if (d > MILITIA.spear.reach) { gx = t.x; gz = t.z; pace = MILITIA.run; }
         v.yaw = dampAngle(v.yaw, Math.atan2(t.x - v.pos.x, t.z - v.pos.z), 10, dt);
+      } else if (charging) {
+        // No foe in reach: spear-carriers press up to the gate, archers to their place half way there.
+        const k = v.archer ? 0.45 : 0;
+        const tx = v.archer ? v.spot.x + (this.fortAt.x - v.spot.x) * k : this.fortAt.x + (this.site.x - this.fortAt.x) * 0.5;
+        const tz = v.archer ? v.spot.z + (this.fortAt.z - v.spot.z) * k : this.fortAt.z + (this.site.z - this.fortAt.z) * 0.5;
+        gx = tx; gz = tz;
+        pace = MILITIA.run;
       } else {
         gx = v.spot.x; gz = v.spot.z;
         pace = v.state === 'come' ? MILITIA.run : MILITIA.walk * 1.6;
@@ -266,8 +377,8 @@ export class Militia {
       a.action = v.action;
       a.melee = null;
     } else {
-      a.upper = v.action > 0 ? 'melee' : 'relaxed';
-      a.melee = v.action > 0 ? 'thrust' : null;
+      a.upper = v.action > 0 || v.battering ? 'melee' : 'relaxed';
+      a.melee = v.action > 0 || v.battering ? 'thrust' : null;
       a.action = v.action;
     }
     a.aimPitch = 0;

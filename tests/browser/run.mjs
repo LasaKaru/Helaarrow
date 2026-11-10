@@ -861,6 +861,57 @@ try {
   else fail(`forts: ${JSON.stringify(ores)} ${oerr.slice(0, 3).join(' | ')}`);
   await opg.close();
 
+  // 22b. Leading a siege (X10): blow the war horn outside a held fort, the militia muster, a charge batters the gate
+  // down, a volley lands on the garrison and shakes it, a second is still nocking, and walking away sends them home.
+  const cpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  cpg.setDefaultTimeout(180000);
+  const cerr = [];
+  cpg.on('pageerror', (e) => cerr.push(e.message));
+  await cpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await cpg.goto('http://localhost:5199/?syncload&nointro');
+  await cpg.waitForFunction(() => window.helarrow !== undefined);
+  const cres = await cpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 18);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.unlocked = () => true;
+    g.sinceStart = 999;
+    g.settings.allies = true;
+    g.reputation.points[18] = 60;
+    const r = g.forts.rally;
+    g.player.pos.set(r.x, g.world.heightAt(r.x, r.z) + 0.1, r.z);
+    step(30);
+    g.input.press('KeyE');
+    step(1);
+    g.input.release('KeyE');
+    step(1);
+    const mustered = g.militia.states().length, order0 = g.militia.orders;
+    step(360);
+    g.militia.setOrder('charge');
+    let battering = false;
+    for (let i = 0; i < 2400 && !g.forts.gateOpen; i++) {
+      step(1);
+      if (g.militia.states().some((v) => v.battering)) battering = true;
+    }
+    const opened = g.forts.gateOpen;
+    const target = g.forts.members.find((e) => e.alive && !e.routed);
+    const hp0 = target ? target.hp : 0;
+    const first = target ? g.militia.volley(target.pos.clone()) : 'none';
+    const second = target ? g.militia.volley(target.pos.clone()) : 'none';
+    step(120);
+    const hurt = target ? (!target.alive || target.hp < hp0) : false;
+    const F = g.forts.position, fl = Math.hypot(F.x, F.z) || 1;
+    g.player.pos.set(F.x - (F.x / fl) * 240, 0, F.z - (F.z / fl) * 240);
+    g.player.pos.y = g.world.heightAt(g.player.pos.x, g.player.pos.z) + 0.1;
+    step(5);
+    return { mustered, order0, battering, opened, first, second, hurt, home: g.militia.orders };
+  });
+  if (cres.mustered >= 5 && cres.order0 === 'hold' && cres.battering && cres.opened && cres.first === 'loosed' && cres.second === 'nocking' && cres.hurt && cres.home === null && !cerr.length) ok(`siege command: ${cres.mustered} militia mustered at the war horn, a charge battered the gate down, a volley struck the garrison (the next still nocking), and they went home when you left`);
+  else fail(`siege command: ${JSON.stringify(cres)} ${cerr.slice(0, 3).join(' | ')}`);
+  await cpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });
