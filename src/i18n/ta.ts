@@ -1425,6 +1425,8 @@ export const TA: Record<string, string> = {
   'Graphics lowered to Very low': 'கிராபிக்ஸ் மிகக் குறைவுக்குக் குறைக்கப்பட்டது',
   // R1: the Living World look
   'Look': 'தோற்றம்',
+  'Character style': 'கதாபாத்திர பாணி',
+  'Chunky': 'தடித்த',
   'Ink (the scroll)': 'மை (சுருள்)',
   'Painted': 'ஓவியம்',
   'Realistic (preview)': 'யதார்த்தம் (முன்னோட்டம்)',

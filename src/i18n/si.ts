@@ -1425,6 +1425,8 @@ export const SI: Record<string, string> = {
   'Graphics lowered to Very low': 'ග්‍රැෆික්ස් ඉතා අඩු දක්වා අඩු කළා',
   // R1: the Living World look
   'Look': 'පෙනුම',
+  'Character style': 'චරිත ශෛලිය',
+  'Chunky': 'තඩි',
   'Ink (the scroll)': 'තීන්ත (ලියවිල්ල)',
   'Painted': 'සිතුවම්',
   'Realistic (preview)': 'යථාර්ථවාදී (පෙරදසුන)',

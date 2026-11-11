@@ -1425,6 +1425,8 @@ export const ZH_TW: Record<string, string> = {
   'Graphics lowered to Very low': '畫質已降至極低',
   // R1: the Living World look
   'Look': '畫風',
+  'Character style': '角色風格',
+  'Chunky': '敦實',
   'Ink (the scroll)': '水墨（卷軸）',
   'Painted': '彩繪',
   'Realistic (preview)': '寫實（預覽）',

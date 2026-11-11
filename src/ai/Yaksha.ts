@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { DeathStyle } from '../../shared/feel';
-import { HeroModel } from '../characters/HeroModel';
+import { HeroModel, styleScale } from '../characters/HeroModel';
 import { HorseModel } from '../characters/HorseModel';
 import { PetModel } from '../characters/PetModel';
 import { ROLE_DEFS, ROLE_TUNING, type HumanRole } from '../../shared/factions';
@@ -292,9 +292,14 @@ export class Yaksha {
     h.freeze();
     h.rig.socketL.visible = weapon === 'bow';
     h.addTo(this.sceneRef);
-    h.root.scale.setScalar(scale);
+    h.root.scale.setScalar(styleScale(scale));
     this.human = h;
     this.model.root.visible = false;
+  }
+
+  /** A musketeer's long gun in place of the bow (V6). */
+  carryGun(): void {
+    this.human?.setGun();
   }
 
   /** Move the mouth while a bark is spoken. */
@@ -586,7 +591,7 @@ export class Yaksha {
       }
       h.update(ha, new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), false);
       // A torch in the free hand after dark (X3).
-      const torchHand = this.role !== null && this.role !== 'shield' && this.role !== 'archer' && this.role !== 'crossbow' && this.role !== 'fire';
+      const torchHand = this.role !== null && this.role !== 'shield' && this.role !== 'archer' && this.role !== 'crossbow' && this.role !== 'gunner' && this.role !== 'fire';
       const lit = torchHand && this.alive && this.state !== AIState.Yield && !this.cineHidden && torchLit(Yaksha.night, this.role!);
       if (lit && !this.torch) {
         this.torch = new THREE.Group();

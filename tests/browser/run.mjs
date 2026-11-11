@@ -1221,6 +1221,45 @@ try {
   else fail(`finale: ${JSON.stringify(fnres)} ${fnerr.slice(0, 3).join(' | ')}`);
   await fnpg.close();
 
+  // 22g. Chunky characters and musketeers (V6): the chunky style gives the hero a big head, short legs and big hands
+  // (and back again for classic), and a musketeer backs off to range, shoulders his gun and lands a heavy shot.
+  const mkpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  mkpg.setDefaultTimeout(240000);
+  const mkerr = [];
+  mkpg.on('pageerror', (e) => mkerr.push(e.message));
+  await mkpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false, characterStyle: 'chunky' })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await mkpg.goto('http://localhost:5199/?syncload&nointro');
+  await mkpg.waitForFunction(() => window.helarrow !== undefined);
+  const mkres = await mkpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    g.sinceStart = 999;
+    const r = g.player.model.rig;
+    const chunky = { head: r.head.scale.x, hip: Math.round(r.dims.hipHeight * 100) / 100, hand: r.handL.scale.x };
+    g.settings.characterStyle = 'classic';
+    g.applySettings();
+    const classic = { head: r.head.scale.x, hip: Math.round(r.dims.hipHeight * 100) / 100 };
+    g.settings.characterStyle = 'chunky';
+    g.applySettings();
+    const p = g.player.pos;
+    const e = g.enemies.spawn(2, p.x + 6, p.z + 6, -1, -1);
+    g.enemies.makeHuman(e, 'mercs', 'gunner');
+    step(180);
+    const hits = [];
+    const dp = g.damagePlayer.bind(g);
+    g.damagePlayer = (id, dmg, from) => { hits.push(dmg); return dp(id, dmg, from); };
+    g.enemies.alarm(e);
+    for (let i = 0; i < 900 && !hits.includes(30); i++) step(1);
+    return { chunky, classic, gun: e.role, archer: e.archer?.damage, dist: Math.round(e.pos.distanceTo(p)), hits: hits.slice(0, 3) };
+  });
+  if (mkres.chunky.head > 1.3 && mkres.chunky.hand > 1.3 && mkres.chunky.hip < mkres.classic.hip && mkres.classic.head === 1 && mkres.gun === 'gunner' && mkres.hits.includes(30) && mkres.dist > 9 && !mkerr.length) ok(`chunky characters: big head (×${mkres.chunky.head}), shorter legs (hips ${mkres.chunky.hip} m vs ${mkres.classic.hip} m), and a musketeer fell back to ${mkres.dist} m and landed a 30-point shot`);
+  else fail(`chunky characters: ${JSON.stringify(mkres)} ${mkerr.slice(0, 3).join(' | ')}`);
+  await mkpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });

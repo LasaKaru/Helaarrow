@@ -42,7 +42,7 @@ import { NetClient } from '../net/NetClient';
 import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
 import { fontsFor } from '../ui/fonts';
-import { HeroModel } from '../characters/HeroModel';
+import { HeroModel, characterStyle } from '../characters/HeroModel';
 import { YakshaModel } from '../characters/YakshaModel';
 import { detectedGpu } from '../render/detectGpu';
 import { gpuProfile } from '../../shared/gpuTier';
@@ -4481,6 +4481,11 @@ export class Game implements GameContext {
    */
   private applyWorldLook(): void {
     const lp = LOOK_PARAMS[this.settings.worldLook];
+    // Character style (V6): figures built from now on take it; yours changes at once.
+    if (characterStyle.chunky !== (this.settings.characterStyle === 'chunky')) {
+      characterStyle.chunky = this.settings.characterStyle === 'chunky';
+      this.player?.model.applyLook(this.settings.look);
+    }
     if (this.lookApplied !== lp.ramp) {
       setRampStyle(lp.ramp);
       this.lookApplied = lp.ramp;

@@ -1425,6 +1425,8 @@ export const KO: Record<string, string> = {
   'Graphics lowered to Very low': '그래픽을 \'매우 낮음\'으로 낮췄습니다',
   // R1: the Living World look
   'Look': '화풍',
+  'Character style': '캐릭터 스타일',
+  'Chunky': '땅딸막한',
   'Ink (the scroll)': '먹 (두루마리)',
   'Painted': '채색화',
   'Realistic (preview)': '사실적 (미리 보기)',

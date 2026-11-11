@@ -1425,6 +1425,8 @@ export const TH: Record<string, string> = {
   'Graphics lowered to Very low': 'ลดกราฟิกลงเป็นต่ำมาก',
   // R1: the Living World look
   'Look': 'รูปลักษณ์',
+  'Character style': 'สไตล์ตัวละคร',
+  'Chunky': 'ล่ำสัน',
   'Ink (the scroll)': 'หมึก (ม้วนคัมภีร์)',
   'Painted': 'ภาพวาด',
   'Realistic (preview)': 'สมจริง (ตัวอย่าง)',

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HeroModel, type FaceMood } from '../characters/HeroModel';
+import { HeroModel, styleScale, type FaceMood } from '../characters/HeroModel';
 import { YakshaModel } from '../characters/YakshaModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { YAKSHA_LOOKS } from '../ai/Yaksha';
@@ -135,7 +135,7 @@ export class CutsceneCast {
     at ??= [h.pos.x + 2, h.pos.z + 2];
     if (hero) {
       hero.addTo(this.host.scene);
-      if (scale !== 1) hero.root.scale.setScalar(scale);
+      if (scale !== 1) hero.root.scale.setScalar(styleScale(scale));
       if (def.mood) hero.mood = def.mood as FaceMood;
     }
     if (yaksha) this.host.scene.add(yaksha.root);

@@ -153,7 +153,9 @@ export class Humanoid {
   private emoteT = 0;
   private lean = 0;
   private time = 0;
-  private readonly rollPivot: number;
+  private rollPivot: number;
+  /** The proportions the rig was built with (a character style rescales from these). */
+  private readonly baseDims: RigDims;
   /** World-space foot locks for planted feet (reduces sliding). */
   readonly footWorld = [new THREE.Vector3(), new THREE.Vector3()];
 
@@ -186,6 +188,7 @@ export class Humanoid {
 
   constructor(readonly dims: RigDims) {
     this.dims = { ...dims };
+    this.baseDims = { ...dims };
     const d = this.dims;
     this.root.add(this.fallRoot);
     this.fallRoot.add(this.rollRoot);
@@ -296,6 +299,30 @@ export class Humanoid {
       if (b.matrixAutoUpdate) b.updateMatrix();
       b.matrixWorld.multiplyMatrices(b.parent!.matrixWorld, b.matrix);
     }
+  }
+
+  /**
+   * Restyle the skeleton (chunky characters): leg and arm lengths and the shoulder width as fractions
+   * of what the rig was built with. The walk, the foot planting and the arm reach all follow, since
+   * they read these lengths.
+   */
+  setProportions(leg: number, arm: number, shoulder: number): void {
+    const b = this.baseDims, d = this.dims;
+    d.thigh = b.thigh * leg;
+    d.shin = b.shin * leg;
+    d.upperArm = b.upperArm * arm;
+    d.foreArm = b.foreArm * arm;
+    d.shoulderWidth = b.shoulderWidth * shoulder;
+    d.hipHeight = b.hipHeight - (b.thigh + b.shin) * (1 - leg);
+    this.rollPivot = d.hipHeight * 0.55;
+    this.rollRoot.position.y = this.rollPivot;
+    this.hips.position.y = d.hipHeight - this.rollPivot;
+    this.shinL.position.y = this.shinR.position.y = -d.thigh;
+    this.footL.position.y = this.footR.position.y = -d.shin;
+    this.foreArmL.position.y = this.foreArmR.position.y = -d.upperArm;
+    this.handL.position.y = this.handR.position.y = -d.foreArm;
+    this.upperArmL.position.x = d.shoulderWidth;
+    this.upperArmR.position.x = -d.shoulderWidth;
   }
 
   /** Uniformly rescale the character (height slider, giants). */

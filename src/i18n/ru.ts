@@ -1425,6 +1425,8 @@ export const RU: Record<string, string> = {
   'Graphics lowered to Very low': 'Графика снижена до «Очень низкое»',
   // R1: the Living World look
   'Look': 'Стиль',
+  'Character style': 'Стиль персонажей',
+  'Chunky': 'Коренастый',
   'Ink (the scroll)': 'Тушь (свиток)',
   'Painted': 'Живопись',
   'Realistic (preview)': 'Реалистичный (предпросмотр)',

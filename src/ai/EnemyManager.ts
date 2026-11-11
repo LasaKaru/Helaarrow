@@ -247,6 +247,7 @@ export class EnemyManager {
     e.setHuman(look, roleWeapon(h.role), 1.02);
     if (h.role === 'shield') e.addShield(look.cape, RT.shield.hp);
     if (h.role === 'crossbow') e.addPavise(RT.crossbow.paviseHp);
+    if (h.role === 'gunner') e.carryGun();
     if (h.role === 'rider') e.mount([0x6a4024, 0x2a1a12, 0x8a6a4a, 0x3a2418, 0xd8c8b0][e.id % 5]);
   }
 
@@ -1337,7 +1338,7 @@ export class EnemyManager {
       case AIState.Recover:
         if (e.stateT >= d.recover) {
           this.releaseToken(e);
-          e.cooldown = e.role === 'crossbow' ? RT.crossbow.reload + Math.random() * 0.6 : e.role === 'fire' ? RT.fire.reload + Math.random()
+          e.cooldown = e.role === 'gunner' ? RT.gunner.reload + Math.random() * 0.8 : e.role === 'crossbow' ? RT.crossbow.reload + Math.random() * 0.6 : e.role === 'fire' ? RT.fire.reload + Math.random()
             : e.archer ? RT.archer.reload + Math.random() * 0.6 : e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
           // A rider strikes in passing and wheels away to come round again (X2).
           if (e.mounted) e.backoffT = RT.rider.passAway;
@@ -1499,17 +1500,23 @@ export class EnemyManager {
     const hand = e.model.rig.handWorld(false, new THREE.Vector3());
     const aim = target.pos.clone().setY(target.pos.y + 1.0);
     if (e.archer) {
-      // A rival archer looses a fast, nearly flat arrow.
+      // A rival archer looses a fast, nearly flat arrow; a musket ball flies faster still.
       const from = e.pos.clone().setY(e.pos.y + 1.5 * e.def.scale);
+      const gun = e.role === 'gunner';
+      const shotSpeed = gun ? RT.gunner.speed : 42;
       const vel = this.targetVel.get(target.id);
       if (vel) {
-        const lead = leadAim(from, aim, vel, (dd) => clamp(dd / 42, 0.15, 1.2), 0.9);
+        const lead = leadAim(from, aim, vel, (dd) => clamp(dd / shotSpeed, 0.1, 1.2), 0.9);
         aim.set(lead.x, lead.y, lead.z);
       }
-      const T = clamp(from.distanceTo(aim) / 42, 0.15, 1.2);
+      const T = clamp(from.distanceTo(aim) / shotSpeed, 0.1, 1.2);
       const v = new THREE.Vector3((aim.x - from.x) / T, (aim.y - from.y + 0.5 * 9.81 * T * T) / T, (aim.z - from.z) / T);
       this.spawnRock(from, v, true, e.archer.damage);
-      this.ctx.audio.release(1, false);
+      if (gun) {
+        // The bang, and powder smoke hanging at the muzzle.
+        this.ctx.audio.thud();
+        this.ctx.effects.dust(from.clone().addScaledVector(v.clone().normalize(), 1.1), 7, 0.7);
+      } else this.ctx.audio.release(1, false);
       return;
     }
     const fire = e.role === 'fire';
@@ -1586,6 +1593,10 @@ export class EnemyManager {
     }
   }
 
+  private readonly _rockPrev = new THREE.Vector3();
+  private readonly _rockHit = new THREE.Vector3();
+  private readonly _rockSeg = new THREE.Line3();
+
   private updateRocks(dt: number): void {
     const targets = this.rocks.length > 0 && this.ctx.isAuthority ? this.ctx.targets() : [];
     for (let i = this.rocks.length - 1; i >= 0; i--) {
@@ -1594,6 +1605,8 @@ export class EnemyManager {
       r.age += dt;
       if (r.marker) r.marker.scale.setScalar(0.3 + 1.1 * Math.min(1, r.age / r.flight));
       r.vel.y -= 9.81 * dt;
+      // Where it flew from this frame: a fast shot is tested along its whole path (V6), not just where it ends up.
+      const prev = this._rockPrev.copy(r.pos);
       r.pos.addScaledVector(r.vel, dt);
       r.mesh.position.copy(r.pos);
       if (r.arrow) r.mesh.lookAt(this._to.copy(r.pos).add(r.vel));
@@ -1606,7 +1619,7 @@ export class EnemyManager {
         for (const t of targets) {
           if (!t.alive) continue;
           const c = t.pos.clone().setY(t.pos.y + (t.crow ? 0 : 1));
-          if (c.distanceTo(r.pos) < (t.crow ? 1.2 : 0.9)) {
+          if (this._rockSeg.set(prev, r.pos).closestPointToPoint(c, true, this._rockHit).distanceTo(c) < (t.crow ? 1.2 : 0.9)) {
             this.ctx.damagePlayer(t.id, r.arrow ?? ENEMIES[EnemyKind.Thrower].damage, r.pos);
             done = true;
           }

@@ -132,6 +132,8 @@ export interface Settings {
   renderer: RendererSetting;
   /** How the world is drawn (R1, the Living World): the ink scroll, painted, or realistic. */
   worldLook: Look;
+  /** How people are drawn (V6): the slender scroll figures, or chunky ones with big heads and short thick limbs. */
+  characterStyle: 'classic' | 'chunky';
   /** How much the game helps (R4): Story, Classic or Immersive. */
   rules: Ruleset;
   /** Assists (F49), per system. Aim assist pull for pad and touch (0–1). */
@@ -237,6 +239,7 @@ export const DEFAULT_SETTINGS: Settings = {
   touchLefty: false,
   renderer: 'webgl',
   worldLook: 'ink',
+  characterStyle: 'chunky',
   rules: 'classic',
   aimAssistStrength: 0.6,
   stealthLeniency: 1,
@@ -283,6 +286,7 @@ export function loadSettings(): Settings {
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
     if (s.renderer !== 'webgl' && s.renderer !== 'webgpu') s.renderer = 'webgl';
     if (!isLook(s.worldLook)) s.worldLook = 'ink';
+    if (s.characterStyle !== 'classic' && s.characterStyle !== 'chunky') s.characterStyle = 'chunky';
     if (!isRuleset(s.rules)) s.rules = 'classic';
     const clampN = (v: unknown, lo: number, hi: number, d: number): number => Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) ? Number(v) : d));
     s.aimAssistStrength = clampN(s.aimAssistStrength, 0, 1, 0.6);

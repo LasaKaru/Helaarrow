@@ -15,11 +15,11 @@ import type { WeaponId } from './weapons';
  */
 
 export type FactionId = 'bandits' | 'redquill' | 'mercs' | 'poachers' | 'guild';
-export type HumanRole = 'blade' | 'archer' | 'shield' | 'spear' | 'rider' | 'crossbow' | 'scout' | 'fire' | 'captain' | 'hound';
+export type HumanRole = 'blade' | 'archer' | 'shield' | 'spear' | 'rider' | 'crossbow' | 'scout' | 'fire' | 'captain' | 'hound' | 'gunner';
 
 export const FACTION_IDS: readonly FactionId[] = ['bandits', 'redquill', 'mercs', 'poachers', 'guild'];
 // New roles go on the end: the network code is the index.
-export const HUMAN_ROLES: readonly HumanRole[] = ['blade', 'archer', 'shield', 'spear', 'rider', 'crossbow', 'scout', 'fire', 'captain', 'hound'];
+export const HUMAN_ROLES: readonly HumanRole[] = ['blade', 'archer', 'shield', 'spear', 'rider', 'crossbow', 'scout', 'fire', 'captain', 'hound', 'gunner'];
 
 export interface RoleDef {
   name: string;
@@ -48,6 +48,8 @@ export const ROLE_DEFS: Record<HumanRole, RoleDef> = {
   captain: { name: 'Captain', kind: EnemyKind.Brute, weapon: 'katana', hp: 0.75, speed: 1.05, height: 1.08, build: 1.15 },
   // A scout's tracking dog (X2): quick, fragile, bites low.
   hound: { name: 'Hound', kind: EnemyKind.Grunt, weapon: null, hp: 0.4, speed: 1.6, height: 1, build: 1 },
+  // A musketeer (V6): a long gun held like a drawn bow. One heavy, fast ball, then a long reload.
+  gunner: { name: 'Musketeer', kind: EnemyKind.Thrower, weapon: 'bow', hp: 0.9, speed: 0.85, shot: 30, height: 1.02, build: 1.1 },
 };
 
 /**
@@ -68,6 +70,8 @@ export const ROLE_TUNING = {
   fire: { radius: 2.2, burn: 4, dps: 14, reload: 3.4 },
   captain: { rally: 14, guard: 0.85, callEvery: 7 },
   hound: { reach: 1.4 },
+  /** Seconds to reload, and how fast the ball flies against an arrow's 42 m/s. */
+  gunner: { reload: 3.8, speed: 78 },
 } as const;
 
 /**
@@ -104,19 +108,19 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   bandits: {
     id: 'bandits', name: 'Highwaymen',
     lore: 'Hungry men and women who took to the roads when the Yakshas emptied the fields: they rob caravans, hold travellers for ransom and run when the fight turns.',
-    roles: { blade: 4, archer: 2, spear: 2, scout: 2, fire: 1, captain: 1 },
+    roles: { blade: 4, archer: 2, spear: 2, scout: 2, fire: 1, gunner: 1, captain: 1 },
     size: [3, 5], zones: ALL_REAL, weight: 4, reward: { xp: 60, shards: 40 },
   },
   redquill: {
     id: 'redquill', name: 'The Red Quill',
     lore: 'The cult that wants the story rewritten in red. Its army now marches beyond the cities: masked blades, slingers of the corrupted Watch, zealots with maces and their officers.',
-    roles: { blade: 3, shield: 2, archer: 2, crossbow: 1, fire: 1, captain: 1 },
+    roles: { blade: 3, shield: 2, archer: 2, crossbow: 1, gunner: 1, fire: 1, captain: 1 },
     size: [4, 6], zones: ALL_REAL, weight: 2, reward: { xp: 90, shards: 60 },
   },
   mercs: {
     id: 'mercs', name: 'Sellswords',
     lore: 'Each Warden pays a company of hired soldiers in stolen colour. Every land has its own: drilled, armoured and loyal only to the purse.',
-    roles: { shield: 3, spear: 3, crossbow: 2, archer: 1, rider: 2, captain: 1 },
+    roles: { shield: 3, spear: 3, crossbow: 2, gunner: 2, archer: 1, rider: 2, captain: 1 },
     size: [4, 6], zones: ALL_REAL, weight: 3, reward: { xp: 110, shards: 75 },
   },
   poachers: {

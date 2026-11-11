@@ -92,7 +92,9 @@ describe('human factions (X1)', () => {
     expect(factionDoctrine('guild').attackers).toBe(1);
     for (const f of FACTION_IDS) expect(factionDoctrine(f).id).toBe(`f-${f}`);
     // A new role keeps the network codes of the old ones.
-    expect(HUMAN_ROLES.indexOf('hound')).toBe(HUMAN_ROLES.length - 1);
+    expect(HUMAN_ROLES.indexOf('hound')).toBe(9);
+    expect(HUMAN_ROLES.indexOf('gunner')).toBe(HUMAN_ROLES.length - 1);
+    expect(HUMAN_ROLES.length).toBeLessThanOrEqual(16);
     expect(packHuman('bandits', 'blade')).toBe(1);
   });
 

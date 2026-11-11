@@ -1425,6 +1425,8 @@ export const JA: Record<string, string> = {
   'Graphics lowered to Very low': 'グラフィックを「最低」に下げました',
   // R1: the Living World look
   'Look': '見た目',
+  'Character style': 'キャラクタースタイル',
+  'Chunky': 'ずんぐり',
   'Ink (the scroll)': '墨（巻物）',
   'Painted': '絵画',
   'Realistic (preview)': 'リアル（プレビュー）',

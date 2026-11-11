@@ -1425,6 +1425,8 @@ export const VI: Record<string, string> = {
   'Graphics lowered to Very low': 'Đồ họa đã hạ xuống Rất thấp',
   // R1: the Living World look
   'Look': 'Phong cách',
+  'Character style': 'Kiểu nhân vật',
+  'Chunky': 'Chắc nịch',
   'Ink (the scroll)': 'Mực (cuộn giấy)',
   'Painted': 'Tranh vẽ',
   'Realistic (preview)': 'Chân thực (xem trước)',

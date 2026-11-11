@@ -849,6 +849,12 @@ export class Menu {
       s.worldLook = isLook(lookSel.value) ? lookSel.value : 'ink';
       changed();
     });
+    // Character style (V6): slender scroll figures or chunky ones.
+    const styleSel = h('select', { class: 'field' }, ...(['chunky', 'classic'] as const).map((v) => h('option', { value: v, text: t(v === 'chunky' ? 'Chunky' : 'Classic'), selected: s.characterStyle === v }))) as HTMLSelectElement;
+    styleSel.addEventListener('change', () => {
+      s.characterStyle = styleSel.value === 'classic' ? 'classic' : 'chunky';
+      changed();
+    });
     // Rules (R4): Story, Classic or Immersive, with what each one means under it.
     const rulesHint = h('p', { class: 'small', text: t(RULE_HINTS[s.rules]) });
     const rulesSel = h('select', { class: 'field' }, ...RULESETS.map((r) => h('option', { value: r, text: t(RULE_NAMES[r]), selected: s.rules === r }))) as HTMLSelectElement;
@@ -925,6 +931,7 @@ export class Menu {
           h('h3', { text: 'Graphics' }),
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
           h('label', { class: 'row' }, h('span', { text: 'Look' }), lookSel),
+          h('label', { class: 'row' }, h('span', { text: 'Character style' }), styleSel),
           h('p', { class: 'small', text: 'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.' }),
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
           gpuRow,

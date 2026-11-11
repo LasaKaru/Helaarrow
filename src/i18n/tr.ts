@@ -1425,6 +1425,8 @@ export const TR: Record<string, string> = {
   'Graphics lowered to Very low': 'Grafikler Çok düşük seviyesine indirildi',
   // R1: the Living World look
   'Look': 'Görünüm',
+  'Character style': 'Karakter tarzı',
+  'Chunky': 'Tıknaz',
   'Ink (the scroll)': 'Mürekkep (parşömen)',
   'Painted': 'Boyalı',
   'Realistic (preview)': 'Gerçekçi (önizleme)',

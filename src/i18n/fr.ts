@@ -1425,6 +1425,8 @@ export const FR: Record<string, string> = {
   'Graphics lowered to Very low': 'Graphismes abaissés à Très basse',
   // R1: the Living World look
   'Look': 'Rendu',
+  'Character style': 'Style des personnages',
+  'Chunky': 'Trapu',
   'Ink (the scroll)': 'Encre (le rouleau)',
   'Painted': 'Peint',
   'Realistic (preview)': 'Réaliste (aperçu)',

@@ -43,6 +43,15 @@ const CAPE_DIMS: Record<CapeStyle, { width: number; length: number; cols: number
 /** A face detail's colour when none is chosen (X6). */
 const FACE_DEFAULT: Record<string, string> = { scar: '#8a3a32', paint: '#c8281e', tattoo: '#2a3a6a', freckles: '#a86a4a' };
 
+/** The character style every human figure is drawn in (V6); set from the settings. */
+export const characterStyle = { chunky: false };
+/** A chunky figure is drawn this much larger, so it stands as tall as a slender one (heads, hit areas and the camera stay where they were). */
+export const CHUNKY_SCALE = 1.16;
+/** The scale a human figure should be drawn at in the current style. */
+export function styleScale(scale = 1): number {
+  return scale * (characterStyle.chunky ? CHUNKY_SCALE : 1);
+}
+
 export class HeroModel {
   readonly rig = new Humanoid(HERO_DIMS);
   cape: Cape;
@@ -243,6 +252,65 @@ export class HeroModel {
       }
     }
     this.look = { ...look };
+    this.stylize();
+  }
+
+  private readonly styleBase = new WeakMap<THREE.Object3D, { px: number; py: number; pz: number; sx: number; sy: number; sz: number }>();
+  private chunkyFace: THREE.Group | null = null;
+
+  /**
+   * The character style (V6). Chunky: short thick legs, a wide stocky trunk, a big head, large hands
+   * and feet, and a nose and ears on the face. Each part is restyled from the shape it was built
+   * with, so switching back and forth, or changing outfit, never compounds.
+   */
+  private stylize(): void {
+    const on = characterStyle.chunky;
+    const r = this.rig;
+    const leg = on ? 0.62 : 1, arm = on ? 0.86 : 1, wide = on ? 1.32 : 1;
+    r.setProportions(leg, arm, on ? 1.34 : 1);
+    r.setScale(styleScale(this.look.height));
+    const restyle = (bone: THREE.Object3D, len: number, thick: number, spread = 1): void => {
+      for (const o of bone.children) {
+        if (!(o as THREE.Mesh).isMesh) continue;
+        let b = this.styleBase.get(o);
+        if (!b) {
+          b = { px: o.position.x, py: o.position.y, pz: o.position.z, sx: o.scale.x, sy: o.scale.y, sz: o.scale.z };
+          this.styleBase.set(o, b);
+        }
+        o.position.set(b.px * spread, b.py * len, b.pz * spread);
+        o.scale.set(b.sx * thick, b.sy * len, b.sz * thick);
+      }
+    };
+    for (const b of [r.thighL, r.thighR, r.shinL, r.shinR]) restyle(b, leg, on ? 1.5 : 1);
+    for (const b of [r.upperArmL, r.upperArmR, r.foreArmL, r.foreArmR]) restyle(b, arm, on ? 1.55 : 1);
+    restyle(r.hips, 1, wide, wide);
+    restyle(r.spine, 1, on ? 1.42 : 1, wide);
+    restyle(r.chest, 1, wide, wide);
+    restyle(r.neck, 1, on ? 1.5 : 1);
+    r.head.scale.setScalar(on ? 1.5 : 1);
+    r.handL.scale.setScalar(on ? 1.75 : 1);
+    r.handR.scale.setScalar(on ? 1.75 : 1);
+    r.footL.scale.setScalar(on ? 1.5 : 1);
+    r.footR.scale.setScalar(on ? 1.5 : 1);
+    if (on && !this.chunkyFace) {
+      // A broad nose and a pair of ears: the features a big head needs to read at a distance.
+      const g = new THREE.Group();
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), this.mats.skin);
+      nose.position.set(0, 0.03, 0.112);
+      nose.scale.set(1.25, 0.95, 1);
+      g.add(nose);
+      for (const s of [1, -1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 6), this.mats.skin);
+        ear.position.set(s * 0.108, 0.058, 0.0);
+        ear.scale.set(0.45, 1, 0.75);
+        g.add(ear);
+      }
+      r.head.add(g);
+      this.chunkyFace = g;
+      this.baseHead.push(...g.children);
+      r.headMeshes.push(...g.children);
+    }
+    if (this.chunkyFace) this.chunkyFace.visible = on && !this.firstPerson;
   }
 
   get root(): THREE.Group {
@@ -368,6 +436,34 @@ export class HeroModel {
       this.weaponModels.set(id, m);
     }
     this.rig.socketL.visible = id === 'bow';
+  }
+
+  private gun = false;
+
+  /** Carry a musket in the bow hand (V6): aimed the way a drawn bow is, so the stance reads as shouldering it. */
+  setGun(): void {
+    if (this.gun) return;
+    this.gun = true;
+    const s = this.rig.socketL;
+    for (const o of s.children) o.visible = false;
+    const wood = characterToon(0x5a3a22), steel = characterToon(0x4a4a52, { surface: 'metal' }), brass = characterToon(0xc8a040, { surface: 'metal' });
+    const g = new THREE.Group();
+    const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0): void => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.x = rx;
+      m.castShadow = true;
+      g.add(m);
+    };
+    // Stock, fore-end, barrel, lock and ramrod.
+    part(new THREE.BoxGeometry(0.05, 0.11, 0.34), wood, 0, -0.035, -0.26, 0.12);
+    part(new THREE.BoxGeometry(0.045, 0.06, 0.62), wood, 0, -0.01, 0.2);
+    part(new THREE.CylinderGeometry(0.016, 0.02, 1.0, 8), steel, 0, 0.03, 0.42, Math.PI / 2);
+    part(new THREE.BoxGeometry(0.02, 0.06, 0.1), brass, 0.035, 0.03, -0.04);
+    part(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 5), steel, 0, -0.045, 0.3, Math.PI / 2);
+    part(new THREE.TorusGeometry(0.024, 0.006, 5, 10), brass, 0, 0.02, 0.5);
+    g.position.z = BOW_Z;
+    s.add(g);
   }
 
   setVisible(v: boolean): void {
@@ -521,7 +617,7 @@ export class HeroModel {
       s[3] = 0; s[4] = 0; s[5] = BOW_Z;
     }
     (this.string.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    this.nocked.visible = showNocked && aiming;
+    this.nocked.visible = showNocked && aiming && !this.gun;
     if (this.nocked.visible) {
       this.nocked.position.set(s[3], s[4], s[5]);
       this._n.set(0.0, 0.0, 0.15).sub(this.nocked.position).normalize();

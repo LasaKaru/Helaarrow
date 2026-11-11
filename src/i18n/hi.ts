@@ -1425,6 +1425,8 @@ export const HI: Record<string, string> = {
   'Graphics lowered to Very low': 'ग्राफ़िक्स बहुत कम पर किए गए',
   // R1: the Living World look
   'Look': 'रूप',
+  'Character style': 'पात्र शैली',
+  'Chunky': 'गठीला',
   'Ink (the scroll)': 'स्याही (पत्रक)',
   'Painted': 'चित्रित',
   'Realistic (preview)': 'यथार्थवादी (पूर्वावलोकन)',
