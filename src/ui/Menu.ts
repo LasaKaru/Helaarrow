@@ -1,3 +1,4 @@
+import { GUNS, RANGED, isRanged } from '../../shared/firearms';
 import { allFonts } from './fonts';
 import { DECK_PROFILE, FRAME_CAPS } from '../../shared/deck';
 import { TIER_QUALITY, VENDOR_NAMES, gpuProfile } from '../../shared/gpuTier';
@@ -855,6 +856,12 @@ export class Menu {
       s.characterStyle = styleSel.value === 'classic' ? 'classic' : 'chunky';
       changed();
     });
+    // The hero's ranged weapon (W3): the ink bow, or a musket or pistol in its place.
+    const rangedSel = h('select', { class: 'field' }, ...RANGED.map((v) => h('option', { value: v, text: t(v === 'bow' ? 'Ink bow' : GUNS[v].name), selected: s.ranged === v }))) as HTMLSelectElement;
+    rangedSel.addEventListener('change', () => {
+      s.ranged = isRanged(rangedSel.value) ? rangedSel.value : 'bow';
+      changed();
+    });
     // Rules (R4): Story, Classic or Immersive, with what each one means under it.
     const rulesHint = h('p', { class: 'small', text: t(RULE_HINTS[s.rules]) });
     const rulesSel = h('select', { class: 'field' }, ...RULESETS.map((r) => h('option', { value: r, text: t(RULE_NAMES[r]), selected: s.rules === r }))) as HTMLSelectElement;
@@ -932,6 +939,7 @@ export class Menu {
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
           h('label', { class: 'row' }, h('span', { text: 'Look' }), lookSel),
           h('label', { class: 'row' }, h('span', { text: 'Character style' }), styleSel),
+          h('label', { class: 'row' }, h('span', { text: 'Ranged weapon' }), rangedSel),
           h('p', { class: 'small', text: 'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.' }),
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
           gpuRow,

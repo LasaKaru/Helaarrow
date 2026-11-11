@@ -331,6 +331,24 @@ export class GameAudio {
   /** Accessibility: called with a caption for notable sounds (sound captions). */
   onCue: ((text: string) => void) | null = null;
 
+  /** A gunshot (W3): a sharp crack with a short boom under it; `big` for a musket. */
+  gunshot(big = true): void {
+    this.onCue?.('[Gunshot]');
+    this.noise(big ? 0.28 : 0.18, 2400, 0.6, big ? 0.7 : 0.5, 'bandpass', 300);
+    this.tone(big ? 95 : 130, big ? 0.25 : 0.15, big ? 0.4 : 0.28, 'sine', 45);
+  }
+
+  /** Reloading (W3): the ramrod's rattle, then the click of the lock coming to full cock. */
+  reloadStart(): void {
+    this.noise(0.12, 1800, 2, 0.12, 'bandpass', 900);
+    this.noise(0.1, 1500, 2, 0.1, 'bandpass', 800, undefined);
+  }
+
+  reloadDone(): void {
+    this.tone(1400, 0.04, 0.12, 'square', 900);
+    this.tone(900, 0.05, 0.1, 'square', 600, 0.07);
+  }
+
   /** A war drum (W4): two deep beats, felt as much as heard. */
   drum(near = 1): void {
     const k = Math.max(0.1, Math.min(1, near));

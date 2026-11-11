@@ -3623,5 +3623,12 @@
 "Grenadier": "Granatiere",
 "War-drummer": "Tamburino di guerra",
 "Armoured Brute": "Bruto corazzato",
-"Cannoneer": "Cannoniere"
+"Cannoneer": "Cannoniere",
+"Musket": "Moschetto",
+"Pistol": "Pistola",
+"Ranged weapon": "Arma a distanza",
+"Ink bow": "Arco d’inchiostro",
+"Reload the gun": "Ricarica l’arma",
+"Reloading…": "Ricarica…",
+"Empty — reload!": "Scarica — ricarica!"
 }

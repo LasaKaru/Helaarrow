@@ -132,7 +132,7 @@ import { WEAPONS, WEAPON_ORDER, inSwing, unlockedWeapons, weaponDamage, type Swi
 import { MAX_EVENT_DMG } from '../../shared/protocol';
 import type { GameContext, TargetInfo } from './context';
 import { INKS, type InkId } from '../../shared/inks';
-import { arrowDamage, BASE_CRIT, MAX_HIT, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
+import { arrowDamage, ARROW_GRAVITY, BASE_CRIT, MAX_HIT, EnemyKind, ENEMIES, WAVES_PER_SITE, PLAYER_MAX_HEALTH } from '../../shared/rules';
 import type { GameEvent, PlayerLook, WorldSnapshot, PeerInfo, FxKind } from '../../shared/protocol';
 import { Powers } from '../combat/Powers';
 import { Weather } from './Weather';
@@ -211,6 +211,7 @@ import { Tournament } from './Tournament';
 import { FortRaid } from './FortRaid';
 import { BITE, isGearId, mountArmour, mountNerve, mountStats } from '../../shared/breeding';
 import { RECRUIT } from '../../shared/stronghold';
+import { GUNS, gunVelocity, isGunTag, isRanged } from '../../shared/firearms';
 import { gatheringHost } from '../../shared/command';
 import { Ascension } from './Ascension';
 import { Vault } from './Vault';
@@ -717,7 +718,7 @@ export class Game implements GameContext {
           this.hud.toast(`${this.scribe ? 'The Scribe’s Test' : 'No Second Draft'}: −${n} ◆`);
         }
       },
-      onMessage: (t) => this.hud.toast(t),
+      onMessage: (m) => this.hud.toast(t(m)),
     });
     this.player.spawn(this.zone.spawn[0], this.zone.spawn[1], this.zone.spawnYaw);
     this.player.inkCostMul = this.mastery.inkCost;
@@ -3776,6 +3777,19 @@ export class Game implements GameContext {
       this.profile.add('perfect');
     }
     if (r.ink !== 0) this.tutStats.inkFired++;
+    // A gun (W3): a fast, nearly flat ball carrying the same ink; the crack carries, so sentries come to look.
+    if (r.gun) {
+      const gun = GUNS[r.gun];
+      const gv = new THREE.Vector3(...gunVelocity(r.origin, r.aimPoint, gun.speed, ARROW_GRAVITY));
+      const ball = this.arrows.fire(r.origin, gv, r.ink, 1, false, true, false, '', r.gun);
+      ball.mesh.scale.set(0.5, 0.5, 0.3);
+      this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [gv.x, gv.y, gv.z], i: r.ink });
+      this.audio.gunshot(r.gun === 'musket');
+      this.effects.inkStar(r.origin, 0.45, 0xffb040);
+      this.effects.dust(r.origin, gun.smoke, 0.9);
+      if (this.authority) this.enemies.distract(r.origin, r.gun === 'musket' ? 45 : 30);
+      return;
+    }
     const v = Arrows.aimVelocity(r.origin, r.aimPoint, r.draw);
     // Crouch + Azure/Dream: a paint shot.
     const paint = this.state === 'playing' && this.input.isDown('crouch') && (r.ink === 2 || r.ink === 3);
@@ -3823,7 +3837,7 @@ export class Game implements GameContext {
         this.focusStreak = i.head ? this.focusStreak + 1 : 0;
         if (this.focusStreak >= 2) tricks.push('streak');
         const bonus = tricks.reduce((m, k) => m * trickById(k).bonus, 1) * focus;
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * this.fortRaid.damageMul() * bonus);
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * this.fortRaid.damageMul() * (i.tag && isGunTag(i.tag) ? GUNS[i.tag].damage : 1) * bonus);
         this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
         const struck = this.enemies.enemies.get(i.enemyId);
         if (struck) this.allies?.focus(struck);
@@ -4117,7 +4131,7 @@ export class Game implements GameContext {
     const fresh = list.filter((w) => !this.player.weapons.includes(w));
     this.player.weapons = list;
     if (!list.includes(this.player.weapon)) this.player.equip('bow');
-    this.hud.setWeapons(list, this.player.weapon, this.keyFor('weaponNext'));
+    this.weaponHud();
     if (this.state === 'playing') for (const w of fresh) if (w !== 'bow' && this.weaponsSeen) this.hud.showBanner('NEW WEAPON', `${WEAPONS[w].icon} ${WEAPONS[w].name} — [${this.keyFor('weaponNext')}] to switch`, 3.5);
     this.weaponsSeen = true;
   }
@@ -4134,8 +4148,16 @@ export class Game implements GameContext {
     this.refreshWeapons();
   }
 
+  /** The weapon bar, with the gun (its rounds, or that it is being reloaded) in the bow's place (W3). */
+  private weaponHud(): void {
+    const p = this.player;
+    const gun = p.ranged !== 'bow' ? GUNS[p.ranged] : null;
+    const label = gun ? { icon: gun.icon, name: p.gunReload !== null ? t('Reloading…') : `${t(gun.name)} ${p.gunRounds}/${gun.rounds}` } : undefined;
+    this.hud.setWeapons(p.weapons, p.weapon, this.keyFor('weaponNext'), label);
+  }
+
   private onWeaponChange(id: WeaponId): void {
-    this.hud.setWeapons(this.player.weapons, id, this.keyFor('weaponNext'));
+    this.weaponHud();
     this.hud.toast(`${WEAPONS[id].icon} ${WEAPONS[id].name}`);
     this.audio.inkSwap(WEAPON_ORDER.indexOf(id) % 4);
   }
@@ -4481,6 +4503,11 @@ export class Game implements GameContext {
    */
   private applyWorldLook(): void {
     const lp = LOOK_PARAMS[this.settings.worldLook];
+    // The hero's ranged weapon (W3).
+    if (this.player && isRanged(this.settings.ranged) && this.player.ranged !== this.settings.ranged) {
+      this.player.setRanged(this.settings.ranged);
+      this.weaponHud();
+    }
     // Character style (V6): figures built from now on take it; yours changes at once.
     if (characterStyle.chunky !== (this.settings.characterStyle === 'chunky')) {
       characterStyle.chunky = this.settings.characterStyle === 'chunky';
@@ -7920,6 +7947,9 @@ export class Game implements GameContext {
     }
     this.hud.setTeam(this.siege.capturedCount, this.siege.sites.length);
     // Immersive rules (R4): the reticle only at full draw.
+    // The gun in the weapon bar (W3): rounds left, or that it is being reloaded; and the setting's choice of weapon.
+    if (isRanged(this.settings.ranged) && p.ranged !== this.settings.ranged) p.setRanged(this.settings.ranged);
+    this.weaponHud();
     this.hud.setReticle(p.aiming && !this.player.isCrow && (this.rules.reticle === 'aiming' || p.drawAmount >= 0.98), p.drawAmount, p.inPerfectWindow);
     if (this.net?.connected) {
       this.hud.setNetInfo(`ROOM ${this.settings.hideRoomCodes ? '••••' : this.net.room} · ${this.net.ping} ms${this.authority ? ' · HOST' : ''}`);

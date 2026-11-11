@@ -3623,5 +3623,12 @@
 "Grenadier": "බෝම්බකරු",
 "War-drummer": "යුද බෙරකරු",
 "Armoured Brute": "සන්නාහ සහිත දැවැන්තයා",
-"Cannoneer": "කාලතුවක්කුකරු"
+"Cannoneer": "කාලතුවක්කුකරු",
+"Musket": "මස්කට් තුවක්කුව",
+"Pistol": "පිස්තෝලය",
+"Ranged weapon": "දුර ප්‍රහාරක ආයුධය",
+"Ink bow": "තීන්ත දුන්න",
+"Reload the gun": "තුවක්කුව පුරවන්න",
+"Reloading…": "පුරවමින්…",
+"Empty — reload!": "හිස් — පුරවන්න!"
 }

@@ -348,14 +348,16 @@ export class Hud {
   }
 
   /** Weapon bar: owned weapons, the equipped one highlighted (README §7.4). */
-  setWeapons(list: WeaponId[], active: WeaponId, key: string): void {
-    const sig = `${list.join(',')}|${active}|${key}`;
+  setWeapons(list: WeaponId[], active: WeaponId, key: string, ranged?: { icon: string; name: string }): void {
+    const sig = `${list.join(',')}|${active}|${key}|${ranged?.name ?? ''}`;
     if (sig === this.weaponKey) return;
     this.weaponKey = sig;
     this.weaponBar.innerHTML = '';
-    this.weaponBar.classList.toggle('hidden', list.length < 2);
+    // A gun's rounds matter even when it is the only weapon you have.
+    this.weaponBar.classList.toggle('hidden', list.length < 2 && !ranged);
     for (const id of list) {
-      const w = WEAPONS[id];
+      // The bow's place shows whatever you shoot with (W3): a gun, its rounds, or that it is being reloaded.
+      const w = id === 'bow' && ranged ? { ...WEAPONS[id], icon: ranged.icon, name: ranged.name } : WEAPONS[id];
       this.weaponBar.append(h('div', { class: `weapon${id === active ? ' on' : ''}`, title: tr(w.name) }, h('span', { class: 'weapon-icon', text: w.icon }), h('span', { class: 'weapon-name', text: tr(w.name) })));
     }
     this.weaponBar.append(h('span', { class: 'weapon-key', text: key }));

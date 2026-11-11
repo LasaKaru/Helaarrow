@@ -1368,6 +1368,83 @@ try {
   else fail(`new enemies: ${JSON.stringify(w4res)} ${w4err.slice(0, 3).join(' | ')}`);
   await w4pg.close();
 
+  // 22j. A gun for the hero (W3): the musket hits harder than a full-drawn bow and is then empty; the trigger on an
+  // empty barrel starts the reload and nothing fires until it is done; the pistol fires twice and reloads on the key.
+  const gnpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  gnpg.setDefaultTimeout(240000);
+  const gnerr = [];
+  gnpg.on('pageerror', (e) => gnerr.push(e.message));
+  await gnpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await gnpg.goto('http://localhost:5199/?syncload&nointro');
+  await gnpg.waitForFunction(() => window.helarrow !== undefined);
+  const gnres = await gnpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    g.sinceStart = 999;
+    const p = g.player;
+    // A brute of a target straight ahead, and the crosshair pinned on its chest.
+    const fwd = g.cam.flatForward(new p.pos.constructor());
+    const e = g.enemies.spawn(1, p.pos.x + fwd.x * 14, p.pos.z + fwd.z * 14, -1, -1);
+    g.enemies.makeSentry(e);
+    step(60);
+    e.maxHp = e.hp = 100000;
+    p.aimPoint = () => e.pos.clone().setY(e.pos.y + 1.3 * e.def.scale);
+    const pull = (hold) => { g.input.press('Mouse0'); step(hold); g.input.release('Mouse0'); step(45); };
+    const out = {};
+    // The bow, for comparison: a full draw.
+    let hp = e.hp;
+    pull(80);
+    out.bow = Math.round(hp - e.hp);
+    // The musket.
+    g.settings.ranged = 'musket';
+    step(2);
+    out.musket = { ranged: p.ranged, rounds0: p.gunRounds };
+    hp = e.hp;
+    pull(30);
+    out.musket.hit = Math.round(hp - e.hp);
+    out.musket.rounds1 = p.gunRounds;
+    // Empty: the trigger starts the reload instead, and nothing fires until it is done.
+    hp = e.hp;
+    g.input.press('Mouse0'); step(2); g.input.release('Mouse0'); step(2);
+    out.musket.reloading = p.gunReload !== null;
+    pull(20);
+    out.musket.firedEmpty = Math.round(hp - e.hp);
+    let frames = 0;
+    while (p.gunReload !== null && frames < 600) { step(1); frames++; }
+    out.musket.reloadSeconds = Math.round((frames + 69) / 6) / 10;
+    out.musket.rounds2 = p.gunRounds;
+    hp = e.hp;
+    pull(30);
+    out.musket.hit2 = Math.round(hp - e.hp);
+    // The pistol: two quick shots, then the reload key.
+    g.settings.ranged = 'pistol';
+    step(2);
+    out.pistol = { rounds0: p.gunRounds };
+    hp = e.hp;
+    pull(15);
+    const first = Math.round(hp - e.hp);
+    hp = e.hp;
+    pull(15);
+    out.pistol.hits = [first, Math.round(hp - e.hp)];
+    out.pistol.rounds1 = p.gunRounds;
+    g.input.press('Digit9'); step(2); g.input.release('Digit9');
+    out.pistol.reloading = p.gunReload !== null;
+    // Back to the bow.
+    g.settings.ranged = 'bow';
+    step(2);
+    out.back = p.ranged;
+    return out;
+  });
+  const gunM = gnres.musket, gunP = gnres.pistol;
+  if (gnres.bow > 0 && gunM.ranged === 'musket' && gunM.rounds0 === 1 && gunM.hit > gnres.bow && gunM.rounds1 === 0 && gunM.reloading && gunM.firedEmpty === 0 && gunM.reloadSeconds > 2 && gunM.rounds2 === 1 && gunM.hit2 > 0
+    && gunP.rounds0 === 2 && gunP.hits.every((h) => h > gnres.bow) && gunP.rounds1 === 0 && gunP.reloading && gnres.back === 'bow' && !gnerr.length) ok(`hero's gun: the musket hit for ${gunM.hit} (bow ${gnres.bow}), reloaded in ${gunM.reloadSeconds} s from an empty trigger pull, and the pistol fired twice for ${gunP.hits.join(' and ')}`);
+  else fail(`hero's gun: ${JSON.stringify(gnres)} ${gnerr.slice(0, 3).join(' | ')}`);
+  await gnpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });

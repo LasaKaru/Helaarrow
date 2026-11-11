@@ -3623,5 +3623,12 @@
 "Grenadier": "척탄병",
 "War-drummer": "전쟁 북잡이",
 "Armoured Brute": "중무장 거한",
-"Cannoneer": "포수"
+"Cannoneer": "포수",
+"Musket": "머스킷",
+"Pistol": "권총",
+"Ranged weapon": "원거리 무기",
+"Ink bow": "먹의 활",
+"Reload the gun": "총 장전하기",
+"Reloading…": "장전 중…",
+"Empty — reload!": "비었다 — 장전해!"
 }

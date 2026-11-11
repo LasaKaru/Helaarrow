@@ -3623,5 +3623,12 @@
 "Grenadier": "Bombacı",
 "War-drummer": "Savaş davulcusu",
 "Armoured Brute": "Zırhlı dev",
-"Cannoneer": "Topçu"
+"Cannoneer": "Topçu",
+"Musket": "Misket tüfeği",
+"Pistol": "Tabanca",
+"Ranged weapon": "Menzilli silah",
+"Ink bow": "Mürekkep yayı",
+"Reload the gun": "Silahı doldur",
+"Reloading…": "Dolduruluyor…",
+"Empty — reload!": "Boş — doldur!"
 }

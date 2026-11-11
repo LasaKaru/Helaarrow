@@ -3623,5 +3623,12 @@
 "Grenadier": "Grenadier",
 "War-drummer": "Dobosz wojenny",
 "Armoured Brute": "Opancerzony osiłek",
-"Cannoneer": "Kanonier"
+"Cannoneer": "Kanonier",
+"Musket": "Muszkiet",
+"Pistol": "Pistolet",
+"Ranged weapon": "Broń dystansowa",
+"Ink bow": "Atramentowy łuk",
+"Reload the gun": "Przeładuj broń",
+"Reloading…": "Przeładowywanie…",
+"Empty — reload!": "Pusto — przeładuj!"
 }

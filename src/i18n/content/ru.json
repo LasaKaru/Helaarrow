@@ -3623,5 +3623,12 @@
 "Grenadier": "Гренадер",
 "War-drummer": "Боевой барабанщик",
 "Armoured Brute": "Бронированный громила",
-"Cannoneer": "Канонир"
+"Cannoneer": "Канонир",
+"Musket": "Мушкет",
+"Pistol": "Пистолет",
+"Ranged weapon": "Оружие дальнего боя",
+"Ink bow": "Чернильный лук",
+"Reload the gun": "Перезарядить оружие",
+"Reloading…": "Перезарядка…",
+"Empty — reload!": "Пусто — перезаряди!"
 }

@@ -3623,5 +3623,12 @@
 "Grenadier": "ग्रेनेडियर",
 "War-drummer": "युद्ध-ढोलची",
 "Armoured Brute": "कवचधारी दैत्य",
-"Cannoneer": "तोपची"
+"Cannoneer": "तोपची",
+"Musket": "मस्कट",
+"Pistol": "पिस्तौल",
+"Ranged weapon": "दूर का हथियार",
+"Ink bow": "स्याही धनुष",
+"Reload the gun": "बंदूक भरें",
+"Reloading…": "भर रहे हैं…",
+"Empty — reload!": "ख़ाली — फिर भरो!"
 }

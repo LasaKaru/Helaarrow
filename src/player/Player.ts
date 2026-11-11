@@ -1,3 +1,4 @@
+import { GUNS, type GunDef, type GunId, type RangedWeapon } from '../../shared/firearms';
 import { MOUNTED, MOUNTED_SWING, canFightFrom } from '../../shared/mounted';
 import * as THREE from 'three';
 import { weaponById, nextCombo, WEAPON_ORDER, type WeaponDef, type WeaponId, type Swing } from '../../shared/weapons';
@@ -41,6 +42,8 @@ export interface FireRequest {
   draw: number;
   perfect: boolean;
   ink: InkId;
+  /** Fired from a gun (W3), not the bow. */
+  gun?: GunId;
 }
 
 export interface PlayerEvents {
@@ -163,6 +166,11 @@ export class Player {
   private perfectCued = false;
   private aimHeld = false;
   private bashT = -1;
+  /** What the hero shoots with (W3): the ink bow, or a musket or pistol in its place. */
+  ranged: RangedWeapon = 'bow';
+  /** Rounds left in the gun, and seconds into a reload (-1 = not reloading). */
+  gunRounds = 1;
+  gunReloadT = -1;
   /** Equipped weapon and the ones the hero can switch to (README §7.4). */
   weapon: WeaponId = 'bow';
   weapons: WeaponId[] = ['bow', 'kastane'];
@@ -304,7 +312,35 @@ export class Player {
   }
 
   private get drawTime(): number {
+    // A gun only has to come up to the shoulder.
+    if (this.ranged !== 'bow') return GUNS[this.ranged].ready;
     return DRAW_TIME / this.stats.drawSpeed / (this.vehicle ? MOUNTED.drawSlow : 1);
+  }
+
+  /** Carry the ink bow, or a musket or pistol in its place (W3). A gun comes loaded. */
+  setRanged(r: RangedWeapon): void {
+    if (r === this.ranged) return;
+    if (this.drawing) {
+      this.drawing = false;
+      this.ctx.audio.drawStop();
+    }
+    this.ranged = r;
+    this.gunReloadT = -1;
+    this.gunRounds = r === 'bow' ? 0 : GUNS[r].rounds;
+    this.model.setGun(r === 'bow' ? null : r);
+  }
+
+  /** 0..1 through a reload, or null when not reloading. */
+  get gunReload(): number | null {
+    return this.ranged !== 'bow' && this.gunReloadT >= 0 ? clamp(this.gunReloadT / GUNS[this.ranged].reload, 0, 1) : null;
+  }
+
+  /** Start reloading (W3): nothing to do with a full gun, a bow, or mid-shot. */
+  reloadGun(): boolean {
+    if (this.ranged === 'bow' || this.gunReloadT >= 0 || this.drawing || this.gunRounds >= GUNS[this.ranged].rounds) return false;
+    this.gunReloadT = 0;
+    this.ctx.audio.reloadStart();
+    return true;
   }
 
   get drawAmount(): number {
@@ -312,7 +348,7 @@ export class Player {
   }
 
   get inPerfectWindow(): boolean {
-    return this.drawing && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW * this.skills.perfectWindow * this.perfectScale;
+    return this.drawing && this.ranged === 'bow' && this.drawT >= this.drawTime && this.drawT <= this.drawTime + PERFECT_WINDOW * this.skills.perfectWindow * this.perfectScale;
   }
 
   get dodging(): boolean {
@@ -519,13 +555,37 @@ export class Player {
     if (on && input.pressed('weaponNext') && !this.drawing && this.swingT < 0) this.cycleWeapon(1);
     const canShoot = this.dodgeT < 0 && this.bashT < 0 && this.weapon === 'bow' && !this.underwater;
     if (this.weapon !== 'bow') this.updateWeapon(dt, input, cam, on);
-    if (on && input.pressed('draw') && canShoot && !this.drawing) {
+    // A gun (W3): reload on the key, or by pulling the trigger on an empty barrel; no shot while the ramrod is out.
+    const gun = this.ranged !== 'bow' ? GUNS[this.ranged] : null;
+    if (gun) {
+      if (this.gunReloadT >= 0) {
+        this.gunReloadT += dt;
+        if (this.gunReloadT >= gun.reload) {
+          this.gunReloadT = -1;
+          this.gunRounds = gun.rounds;
+          this.ctx.audio.reloadDone();
+        }
+        // Switching to a blade puts the half-loaded gun away.
+        if (this.weapon !== 'bow') this.gunReloadT = -1;
+      }
+      if (on && input.pressed('reload') && canShoot) this.reloadGun();
+      if (on && input.pressed('draw') && canShoot && !this.drawing && this.gunReloadT < 0 && this.gunRounds <= 0) {
+        this.events.onMessage('Empty — reload!');
+        this.reloadGun();
+      }
+    }
+    const loaded = !gun || (this.gunRounds > 0 && this.gunReloadT < 0);
+    if (on && input.pressed('draw') && canShoot && !this.drawing && loaded) {
       this.drawing = true;
       this.drawT = 0;
       this.perfectCued = false;
-      this.ctx.audio.drawStart();
+      if (!gun) this.ctx.audio.drawStart();
     }
-    if (this.drawing) {
+    if (this.drawing && gun) {
+      // Shouldered: it fires the moment the trigger is let go, steady however long you hold.
+      this.drawT += dt;
+      if (!on || input.released('draw') || !input.isDown('draw')) this.release(cam);
+    } else if (this.drawing) {
       this.drawT += dt;
       this.ctx.audio.drawUpdate(this.drawAmount);
       if (!this.perfectCued && this.drawT >= this.drawTime) {
@@ -1067,6 +1127,10 @@ export class Player {
   }
 
   private release(cam: CameraRig): void {
+    if (this.ranged !== 'bow') {
+      this.fireGun(cam, GUNS[this.ranged]);
+      return;
+    }
     const draw = this.drawAmount;
     const perfect = this.inPerfectWindow;
     this.drawing = false;
@@ -1090,12 +1154,33 @@ export class Player {
     if (perfect) this.ctx.shake(0.12);
   }
 
+  /** Fire the gun (W3): only once it is at the shoulder; one round gone, a hard kick, and smoke (the game adds it). */
+  private fireGun(cam: CameraRig, gun: GunDef): void {
+    const ready = this.drawT >= gun.ready;
+    this.drawing = false;
+    if (!ready) return;
+    let ink = this.inkId;
+    const cost = Math.round(inkById(ink).cost * (this.inkCostMul[ink] ?? 1));
+    if (this.ink < cost) {
+      this.events.onMessage(`Not enough ink for ${inkById(ink).name} — firing a plain ball`);
+      ink = 0;
+    } else {
+      this.ink -= cost;
+    }
+    this.gunRounds--;
+    const origin = this.model.arrowOrigin(new THREE.Vector3());
+    origin.addScaledVector(cam.forward(new THREE.Vector3()), 0.25 + 0.9 * gun.length);
+    this.events.onFire({ origin, aimPoint: this.aimPoint(cam), draw: 1, perfect: false, ink, gun: gun.id });
+    cam.kick(gun.kick, 9);
+    this.ctx.shake(gun.shake);
+  }
+
   /** World point under the crosshair (terrain, props), up to 300 m. */
   aimPoint(cam: CameraRig): THREE.Vector3 {
     const origin = cam.camera.position.clone();
     const dir = cam.camera.getWorldDirection(new THREE.Vector3());
     // Tremor sway after holding too long.
-    if (this.drawing && this.drawT > this.drawTime + TREMOR_AFTER) {
+    if (this.drawing && this.ranged === 'bow' && this.drawT > this.drawTime + TREMOR_AFTER) {
       const k = Math.min(1, (this.drawT - this.drawTime - TREMOR_AFTER) / 2) * 0.025;
       dir.x += (Math.random() - 0.5) * k;
       dir.y += (Math.random() - 0.5) * k;
@@ -1369,6 +1454,10 @@ export class Player {
     this.model.root.rotation.set(this.vehicle ? -this.vehicle.pitch : 0, this.yaw + this.spinYaw, this.vehicle ? this.vehicle.roll : 0, 'YXZ');
     cam.forward(this.aimDir);
     this.model.weaponShown = !this.thrownOut;
+    // Reloading a gun (W3): it stands upright in front of you while the ramrod goes down the barrel.
+    const reloading = this.weapon === 'bow' ? this.gunReload : null;
+    this.model.setReload(reloading);
+    if (reloading !== null && (a.upper === 'bow' || a.upper === 'relaxed')) a.upper = 'relaxed';
     this.model.update(a, this.aimDir, this.drawing);
     this.updateEye(dt);
 

@@ -3623,5 +3623,12 @@
 "Grenadier": "擲弾兵",
 "War-drummer": "陣太鼓打ち",
 "Armoured Brute": "重装の巨漢",
-"Cannoneer": "砲手"
+"Cannoneer": "砲手",
+"Musket": "マスケット銃",
+"Pistol": "ピストル",
+"Ranged weapon": "遠距離武器",
+"Ink bow": "墨の弓",
+"Reload the gun": "銃を装填する",
+"Reloading…": "装填中…",
+"Empty — reload!": "弾切れ——装填しろ！"
 }

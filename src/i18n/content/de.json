@@ -3623,5 +3623,12 @@
 "Grenadier": "Grenadier",
 "War-drummer": "Kriegstrommler",
 "Armoured Brute": "Gepanzerter Hüne",
-"Cannoneer": "Kanonier"
+"Cannoneer": "Kanonier",
+"Musket": "Muskete",
+"Pistol": "Pistole",
+"Ranged weapon": "Fernwaffe",
+"Ink bow": "Tintenbogen",
+"Reload the gun": "Waffe nachladen",
+"Reloading…": "Lädt nach…",
+"Empty — reload!": "Leer — nachladen!"
 }

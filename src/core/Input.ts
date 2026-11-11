@@ -13,7 +13,7 @@ export type Action =
   | 'camera' | 'shoulder' | 'pause'
   | 'inventory' | 'journal' | 'skills' | 'codex' | 'item1' | 'item2' | 'item3'
   | 'ability1' | 'ability2' | 'ability3' | 'ultimate' | 'chat' | 'emote' | 'map' | 'photo' | 'sigil'
-  | 'whistle' | 'throwStone' | 'petCommand' | 'command'
+  | 'whistle' | 'throwStone' | 'petCommand' | 'command' | 'reload'
   | 'lookLeft' | 'lookRight' | 'lookUp' | 'lookDown';
 
 export const ACTION_LABELS: Record<Action, string> = {
@@ -26,7 +26,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   camera: 'First / third person', shoulder: 'Swap shoulder', pause: 'Pause menu',
   inventory: 'Inventory', journal: 'Mission journal', skills: 'Hero skills', codex: 'Achievements & codex', item1: 'Use Kothala herb', item2: 'Use ink vial', item3: 'Use Ceylon tea',
   ability1: 'Power 1', ability2: 'Power 2', ability3: 'Power 3', ultimate: 'Ultimate (Thunder Sigil)', chat: 'Chat', emote: 'Emote wheel', map: 'World map', photo: 'Photo mode', sigil: 'Brush Sigil (hold, draw)',
-  whistle: 'Whistle (lure a sentry)', throwStone: 'Throw a stone (distraction)', petCommand: 'Pet: send (tap) / stay (hold)', command: 'Siege orders: hold / charge (tap) · volley where you aim (hold)',
+  whistle: 'Whistle (lure a sentry)', throwStone: 'Throw a stone (distraction)', petCommand: 'Pet: send (tap) / stay (hold)', command: 'Siege orders: hold / charge (tap) · volley where you aim (hold)', reload: 'Reload the gun',
   lookLeft: 'Look left (keys)', lookRight: 'Look right (keys)', lookUp: 'Look up (keys)', lookDown: 'Look down (keys)',
 };
 
@@ -42,7 +42,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   camera: ['KeyV'], shoulder: ['Tab'], pause: ['Escape', 'KeyP'],
   inventory: ['KeyI'], journal: ['KeyJ'], skills: ['KeyK'], codex: ['KeyL'], item1: ['Digit5'], item2: ['Digit6'], item3: ['Digit7'],
   ability1: ['KeyZ'], ability2: ['KeyR'], ability3: ['KeyT'], ultimate: ['KeyG'], chat: ['Enter'], emote: ['KeyB'], map: ['KeyM'], photo: ['F2'], sigil: ['Mouse1', 'KeyH'],
-  whistle: ['KeyY'], throwStone: ['KeyU'], petCommand: ['KeyO'], command: ['Digit8'],
+  whistle: ['KeyY'], throwStone: ['KeyU'], petCommand: ['KeyO'], command: ['Digit8'], reload: ['Digit9', 'Mouse3'],
   lookLeft: [], lookRight: [], lookUp: [], lookDown: [],
 };
 

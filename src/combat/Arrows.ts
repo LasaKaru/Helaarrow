@@ -74,6 +74,8 @@ interface Arrow {
 
 /** A fired arrow, for the arrow cam to follow (L3). */
 export interface ArrowHandle {
+  /** The arrow's mesh (a gun's ball is the same mesh, shrunk). */
+  readonly mesh: THREE.Mesh;
   readonly pos: THREE.Vector3;
   readonly vel: THREE.Vector3;
   readonly stuck: boolean;

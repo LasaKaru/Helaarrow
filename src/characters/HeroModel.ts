@@ -4,6 +4,7 @@ import { Humanoid, HERO_DIMS, type AnimInput } from './Humanoid';
 import { Cape } from './Cape';
 import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
 import { buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
+import { GUNS, type GunId } from '../../shared/firearms';
 import { characterToon, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
 import { buildWeapon } from './WeaponModels';
@@ -469,7 +470,8 @@ export class HeroModel {
 
   /** The upright gun's socket in the body's own space (in front of the belly, muzzle up). */
   private gunSocket(out: THREE.Vector3): THREE.Vector3 {
-    return out.set(0.06, this.rig.dims.hipHeight * 0.55, 0.34);
+    // A pistol is held higher, at the chest; a musket stands on the ground in front of you.
+    return out.set(0.06, this.rig.dims.hipHeight * (this.gunLen < 1 ? 1.05 : 0.55), 0.34);
   }
 
   /** Before the rig moves: set both hands on the reloading gun. */
@@ -483,8 +485,9 @@ export class HeroModel {
     const s = this.gunSocket(this._gp);
     const rod = this.rodAt(this.reloadT);
     // Gun space z runs up the barrel; its y (the barrel's height over the stock) faces forward.
-    const handL = root.localToWorld(new THREE.Vector3(s.x, s.y + BOW_Z + 0.38, s.z + 0.0));
-    const top = rod.out ? rod.z + 0.33 : 0.62;
+    const L = this.gunLen;
+    const handL = root.localToWorld(new THREE.Vector3(s.x, s.y + BOW_Z + 0.38 * L, s.z + 0.0));
+    const top = (rod.out ? rod.z + 0.33 : 0.62) * L;
     const handR = root.localToWorld(new THREE.Vector3(s.x - 0.02, s.y + BOW_Z + top, s.z + (rod.out ? 0.03 : -0.02)));
     input.hands = { handL, handR };
   }
@@ -512,11 +515,25 @@ export class HeroModel {
   }
 
   /** Carry a musket in the bow hand (V6): aimed the way a drawn bow is, so the stance reads as shouldering it. */
-  setGun(): void {
-    if (this.gun) return;
-    this.gun = true;
+  setGun(kind: GunId | null = 'musket'): void {
     const s = this.rig.socketL;
-    for (const o of s.children) o.visible = false;
+    // The bow, its string and the nocked arrow are every child of the socket that is not a gun.
+    for (const o of s.children) if (!this.gunGroups.has(o as THREE.Group)) o.visible = kind === null;
+    if (kind && !this.gunBuilt.has(kind)) this.buildGun(kind);
+    for (const [k, g] of this.gunBuilt) g.visible = k === kind;
+    this.gun = kind !== null;
+    this.gunLen = kind ? GUNS[kind].length : 1;
+    this.ramrod = kind ? this.gunRods.get(kind) ?? null : null;
+    if (!kind) this.reloadT = null;
+  }
+
+  private readonly gunBuilt = new Map<GunId, THREE.Group>();
+  private readonly gunGroups = new Set<THREE.Group>();
+  private readonly gunRods = new Map<GunId, THREE.Mesh>();
+  private gunLen = 1;
+
+  private buildGun(kind: GunId): void {
+    const s = this.rig.socketL;
     const wood = characterToon(0x5a3a22), steel = characterToon(0x4a4a52, { surface: 'metal' }), brass = characterToon(0xc8a040, { surface: 'metal' });
     const g = new THREE.Group();
     const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0): THREE.Mesh => {
@@ -532,10 +549,14 @@ export class HeroModel {
     part(new THREE.BoxGeometry(0.045, 0.06, 0.62), wood, 0, -0.01, 0.2);
     part(new THREE.CylinderGeometry(0.016, 0.02, 1.0, 8), steel, 0, 0.03, 0.42, Math.PI / 2);
     part(new THREE.BoxGeometry(0.02, 0.06, 0.1), brass, 0.035, 0.03, -0.04);
-    this.ramrod = part(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 5), steel, 0, -0.045, 0.3, Math.PI / 2);
+    this.gunRods.set(kind, part(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 5), steel, 0, -0.045, 0.3, Math.PI / 2));
     part(new THREE.TorusGeometry(0.024, 0.006, 5, 10), brass, 0, 0.02, 0.5);
     g.position.z = BOW_Z;
+    // A pistol is the same lock and barrel, cut short.
+    g.scale.set(kind === 'pistol' ? 0.85 : 1, kind === 'pistol' ? 0.85 : 1, GUNS[kind].length);
     s.add(g);
+    this.gunBuilt.set(kind, g);
+    this.gunGroups.add(g);
   }
 
   setVisible(v: boolean): void {

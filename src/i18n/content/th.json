@@ -3623,5 +3623,12 @@
 "Grenadier": "ทหารขว้างระเบิด",
 "War-drummer": "มือกลองศึก",
 "Armoured Brute": "ยักษ์ชุดเกราะ",
-"Cannoneer": "พลปืนใหญ่"
+"Cannoneer": "พลปืนใหญ่",
+"Musket": "ปืนคาบศิลา",
+"Pistol": "ปืนพก",
+"Ranged weapon": "อาวุธระยะไกล",
+"Ink bow": "ธนูหมึก",
+"Reload the gun": "บรรจุกระสุน",
+"Reloading…": "กำลังบรรจุ…",
+"Empty — reload!": "กระสุนหมด — บรรจุเร็ว!"
 }
