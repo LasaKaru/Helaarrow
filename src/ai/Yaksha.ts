@@ -323,6 +323,85 @@ export class Yaksha {
     this.shieldHp = hp;
   }
 
+  /** W4: the drum's beat lifting this fighter (seconds left), and a cannoneer's gun. */
+  beatT = 0;
+  cannon: THREE.Group | null = null;
+  private cannonKick = 0;
+
+  /**
+   * What a W4 role carries: a grenadier's bomb and bandolier, a war-drummer's drum and sticks,
+   * a brute's helmet (his tower shield comes with addShield), a cannoneer's linstock and gun.
+   */
+  carry(role: string): void {
+    const h = this.human;
+    if (!h) return;
+    const r = h.rig;
+    const mesh = (geo: THREE.BufferGeometry, color: number, parent: THREE.Object3D, x: number, y: number, z: number, rx = 0, rz = 0): THREE.Mesh => {
+      const m = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color }));
+      m.position.set(x, y, z);
+      m.rotation.set(rx, 0, rz);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    if (role === 'grenadier') {
+      // A bomb in the throwing hand, fuse up, and three more across the chest.
+      mesh(new THREE.SphereGeometry(0.085, 10, 8), 0x1a1a1e, r.handR, 0, -0.06, 0.02);
+      mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 4), 0xd8a050, r.handR, 0, 0.01, 0.02);
+      mesh(new THREE.TorusGeometry(0.17, 0.018, 4, 18, Math.PI), 0x5a3a22, r.chest, 0, 0.1, 0.02, 0, 0.7);
+      for (const k of [-1, 0, 1]) mesh(new THREE.SphereGeometry(0.05, 8, 6), 0x1a1a1e, r.chest, k * 0.07, 0.12 + k * 0.05, 0.14);
+    } else if (role === 'drummer') {
+      // A red war drum slung at the hip, heads up and out, and a stick in each hand.
+      const drum = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 14), 0xa0161e, r.hips, 0, 0.0, 0.26, 1.2);
+      for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.02, 14), 0xeee4cc, drum, 0, s * 0.135, 0);
+      mesh(new THREE.TorusGeometry(0.205, 0.012, 4, 16), 0xd8a830, drum, 0, 0, 0, Math.PI / 2);
+      for (const hand of [r.handL, r.handR]) {
+        mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.36, 5), 0x8a6a44, hand, 0, -0.12, 0.06, 1.2);
+        mesh(new THREE.SphereGeometry(0.03, 6, 4), 0xeee4cc, hand, 0, -0.28, 0.16);
+      }
+    } else if (role === 'brute') {
+      // An iron helmet with a nose guard.
+      mesh(new THREE.SphereGeometry(0.13, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), 0x5a5a62, r.head, 0, 0.1, 0);
+      mesh(new THREE.BoxGeometry(0.02, 0.09, 0.02), 0x5a5a62, r.head, 0, 0.04, 0.13);
+    } else if (role === 'cannoneer') {
+      // The linstock: a pole with a smouldering match at its tip.
+      mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.9, 5), 0x6a4a2a, r.handR, 0, -0.1, 0.05, 0.4);
+      mesh(new THREE.SphereGeometry(0.02, 6, 4), 0xff6a1a, r.handR, 0, 0.32, 0.22);
+      // The gun on its carriage, beside him in the world.
+      const g = new THREE.Group();
+      const iron = new THREE.MeshToonMaterial({ color: 0x2a2a30 }), oak = new THREE.MeshToonMaterial({ color: 0x6a4a2a });
+      const part = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0, rz = 0): void => {
+        const o = new THREE.Mesh(geo, m);
+        o.position.set(x, y, z);
+        o.rotation.set(rx, 0, rz);
+        o.castShadow = true;
+        g.add(o);
+      };
+      part(new THREE.CylinderGeometry(0.13, 0.19, 1.7, 12), iron, 0, 0.72, 0.2, Math.PI / 2 - 0.12);
+      part(new THREE.TorusGeometry(0.15, 0.03, 6, 14), iron, 0, 0.82, 1.02, -0.12);
+      part(new THREE.SphereGeometry(0.12, 8, 6), iron, 0, 0.62, -0.62);
+      part(new THREE.BoxGeometry(0.5, 0.22, 1.3), oak, 0, 0.45, -0.05);
+      for (const s of [-1, 1]) {
+        part(new THREE.CylinderGeometry(0.36, 0.36, 0.08, 14), oak, s * 0.32, 0.36, 0.05, 0, Math.PI / 2);
+        part(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 8), iron, s * 0.37, 0.36, 0.05, 0, Math.PI / 2);
+      }
+      part(new THREE.BoxGeometry(0.16, 0.12, 0.9), oak, 0, 0.12, -0.9, -0.25);
+      this.sceneRef.add(g);
+      this.cannon = g;
+    }
+  }
+
+  /** The cannon kicks back as it fires (W4). */
+  fireCannon(): void {
+    this.cannonKick = 1;
+  }
+
+  /** Where a cannon's muzzle is, and which way it points (W4). */
+  cannonMuzzle(out: THREE.Vector3): THREE.Vector3 {
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    return out.set(this.pos.x + fx * 2.75, this.pos.y + 0.95, this.pos.z + fz * 2.75);
+  }
+
   /** The shield splinters (X2). */
   breakShield(): void {
     if (!this.shield) return;
@@ -597,6 +676,13 @@ export class Yaksha {
         if (reloading) ha.upper = 'relaxed';
       }
       h.update(ha, new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), false);
+      // The cannon stands just in front of its crewman, laid on whatever he faces (W4).
+      if (this.cannon) {
+        this.cannonKick = Math.max(0, this.cannonKick - dt * 2.5);
+        const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), back = this.cannonKick * this.cannonKick * 0.5;
+        this.cannon.position.set(this.pos.x + fx * (1.6 - back), this.pos.y, this.pos.z + fz * (1.6 - back));
+        this.cannon.rotation.y = this.yaw;
+      }
       // A torch in the free hand after dark (X3).
       const torchHand = this.role !== null && this.role !== 'shield' && this.role !== 'archer' && this.role !== 'crossbow' && this.role !== 'gunner' && this.role !== 'fire';
       const lit = torchHand && this.alive && this.state !== AIState.Yield && !this.cineHidden && torchLit(Yaksha.night, this.role!);
@@ -692,6 +778,11 @@ export class Yaksha {
     }
     this.dismount();
     this.breakPavise();
+    if (this.cannon) {
+      this.sceneRef.remove(this.cannon);
+      this.cannon.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
+      this.cannon = null;
+    }
     if (this.beast) {
       this.sceneRef.remove(this.beast.root);
       this.beast.dispose();

@@ -15,11 +15,13 @@ import type { WeaponId } from './weapons';
  */
 
 export type FactionId = 'bandits' | 'redquill' | 'mercs' | 'poachers' | 'guild';
-export type HumanRole = 'blade' | 'archer' | 'shield' | 'spear' | 'rider' | 'crossbow' | 'scout' | 'fire' | 'captain' | 'hound' | 'gunner';
+export type HumanRole = 'blade' | 'archer' | 'shield' | 'spear' | 'rider' | 'crossbow' | 'scout' | 'fire' | 'captain' | 'hound' | 'gunner'
+  | 'grenadier' | 'drummer' | 'brute' | 'cannoneer';
 
 export const FACTION_IDS: readonly FactionId[] = ['bandits', 'redquill', 'mercs', 'poachers', 'guild'];
 // New roles go on the end: the network code is the index.
-export const HUMAN_ROLES: readonly HumanRole[] = ['blade', 'archer', 'shield', 'spear', 'rider', 'crossbow', 'scout', 'fire', 'captain', 'hound', 'gunner'];
+export const HUMAN_ROLES: readonly HumanRole[] = ['blade', 'archer', 'shield', 'spear', 'rider', 'crossbow', 'scout', 'fire', 'captain', 'hound', 'gunner',
+  'grenadier', 'drummer', 'brute', 'cannoneer'];
 
 export interface RoleDef {
   name: string;
@@ -50,6 +52,14 @@ export const ROLE_DEFS: Record<HumanRole, RoleDef> = {
   hound: { name: 'Hound', kind: EnemyKind.Grunt, weapon: null, hp: 0.4, speed: 1.6, height: 1, build: 1 },
   // A musketeer (V6): a long gun held like a drawn bow. One heavy, fast ball, then a long reload.
   gunner: { name: 'Musketeer', kind: EnemyKind.Thrower, weapon: 'bow', hp: 0.9, speed: 0.85, shot: 30, height: 1.02, build: 1.1 },
+  // W4. A grenadier lobs fused powder bombs that burst where they land.
+  grenadier: { name: 'Grenadier', kind: EnemyKind.Thrower, weapon: null, hp: 0.95, speed: 0.95, height: 1.02, build: 1.15 },
+  // A war-drummer keeps to the back and beats the band on: faster, and harder-hitting, while the drum sounds.
+  drummer: { name: 'War-drummer', kind: EnemyKind.Thrower, weapon: null, hp: 0.8, speed: 0.95, height: 1, build: 1.05 },
+  // An armoured brute: huge, slow, plated, with a tower shield and a heavy mace.
+  brute: { name: 'Armoured Brute', kind: EnemyKind.Brute, weapon: 'gada', hp: 2.4, speed: 0.72, height: 1.22, build: 1.45 },
+  // A cannoneer stays at his gun and lobs cannonballs from long range.
+  cannoneer: { name: 'Cannoneer', kind: EnemyKind.Thrower, weapon: null, hp: 1, speed: 0, height: 1, build: 1.1 },
 };
 
 /**
@@ -72,6 +82,14 @@ export const ROLE_TUNING = {
   hound: { reach: 1.4 },
   /** Seconds to reload, and how fast the ball flies against an arrow's 42 m/s. */
   gunner: { reload: 3.8, speed: 78 },
+  /** W4. A powder bomb: seconds between throws, blast radius (m) and damage at its heart. */
+  grenadier: { reload: 4.4, radius: 3.4, damage: 34 },
+  /** The drum: a beat every few seconds lifts everyone of the band within `radius` for `lasts` seconds. */
+  drummer: { every: 4.5, radius: 16, lasts: 6, speed: 1.22, damage: 1.3 },
+  /** Plate turns a share of every body shot; the tower shield is far tougher than a shield-bearer's. */
+  brute: { armour: 0.6, shieldHp: 300, hits: 1.7 },
+  /** The cannon: reload, reach (m), shell flight time, blast radius and damage. */
+  cannon: { reload: 7.5, range: 80, flight: [1.4, 3.4] as const, radius: 4.4, damage: 46 },
 } as const;
 
 /**
@@ -108,19 +126,19 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   bandits: {
     id: 'bandits', name: 'Highwaymen',
     lore: 'Hungry men and women who took to the roads when the Yakshas emptied the fields: they rob caravans, hold travellers for ransom and run when the fight turns.',
-    roles: { blade: 4, archer: 2, spear: 2, scout: 2, fire: 1, gunner: 1, captain: 1 },
+    roles: { blade: 4, archer: 2, spear: 2, scout: 2, fire: 1, gunner: 1, grenadier: 1, captain: 1 },
     size: [3, 5], zones: ALL_REAL, weight: 4, reward: { xp: 60, shards: 40 },
   },
   redquill: {
     id: 'redquill', name: 'The Red Quill',
     lore: 'The cult that wants the story rewritten in red. Its army now marches beyond the cities: masked blades, slingers of the corrupted Watch, zealots with maces and their officers.',
-    roles: { blade: 3, shield: 2, archer: 2, crossbow: 1, gunner: 1, fire: 1, captain: 1 },
+    roles: { blade: 3, shield: 2, archer: 2, crossbow: 1, gunner: 1, grenadier: 1, drummer: 1, brute: 1, fire: 1, captain: 1 },
     size: [4, 6], zones: ALL_REAL, weight: 2, reward: { xp: 90, shards: 60 },
   },
   mercs: {
     id: 'mercs', name: 'Sellswords',
     lore: 'Each Warden pays a company of hired soldiers in stolen colour. Every land has its own: drilled, armoured and loyal only to the purse.',
-    roles: { shield: 3, spear: 3, crossbow: 2, gunner: 2, archer: 1, rider: 2, captain: 1 },
+    roles: { shield: 3, spear: 3, crossbow: 2, gunner: 2, archer: 1, rider: 2, drummer: 1, brute: 1, cannoneer: 1, captain: 1 },
     size: [4, 6], zones: ALL_REAL, weight: 3, reward: { xp: 110, shards: 75 },
   },
   poachers: {

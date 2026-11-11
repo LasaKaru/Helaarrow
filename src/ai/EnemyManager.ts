@@ -39,6 +39,8 @@ interface Rock {
   age: number;
   /** A fire pot (X2): bursts into burning ground. */
   fire?: boolean;
+  /** W4: a grenadier's bomb or a cannonball, bursting where it lands. */
+  blast?: 'bomb' | 'shell';
 }
 
 /** Burning ground from a fire pot (X2). */
@@ -85,6 +87,9 @@ export class EnemyManager {
   private readonly arrowGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5).rotateX(Math.PI / 2);
   private readonly arrowMat = toon(0xb5121b);
   private readonly potMat = toon(0x8a4a2a);
+  /** W4: a powder bomb and a cannonball. */
+  private readonly bombMat = toon(0x1a1a1e);
+  private readonly camAt = new THREE.Vector3();
   private readonly fires: Fire[] = [];
   private hornAt = -99;
   /** Poison ticking on players from curupira bites (X5). */
@@ -225,6 +230,10 @@ export class EnemyManager {
     e.speedMul *= rd.speed;
     if (rd.shot && role !== 'fire') e.archer = { damage: rd.shot };
     if (role === 'shield') e.shieldHp = RT.shield.hp;
+    if (role === 'brute') {
+      e.shieldHp = RT.brute.shieldHp;
+      e.dmgMul = RT.brute.hits;
+    }
     if (role === 'crossbow') e.paviseHp = RT.crossbow.paviseHp;
     e.morale = e.moraleBase = MORALE_BASE[faction];
     e.dodgeT = Math.random() * RT.archer.dodgeEvery;
@@ -248,6 +257,8 @@ export class EnemyManager {
     if (h.role === 'shield') e.addShield(look.cape, RT.shield.hp);
     if (h.role === 'crossbow') e.addPavise(RT.crossbow.paviseHp);
     if (h.role === 'gunner') e.carryGun();
+    if (h.role === 'brute') e.addShield(look.cape, RT.brute.shieldHp);
+    if (h.role === 'grenadier' || h.role === 'drummer' || h.role === 'brute' || h.role === 'cannoneer') e.carry(h.role);
     if (h.role === 'rider') e.mount([0x6a4024, 0x2a1a12, 0x8a6a4a, 0x3a2418, 0xd8c8b0][e.id % 5]);
   }
 
@@ -476,6 +487,8 @@ export class EnemyManager {
         }
       }
     }
+    // An armoured brute's plate turns part of every body shot (W4); aim for the head.
+    if (e.role === 'brute' && !head && ink !== 9) dmg *= RT.brute.armour;
     // A captain nearby steadies the band (X2).
     if (e.humanCode && this.rallied(e)) dmg *= RT.captain.guard;
     // Bilu hide, hardened on the stone they eat, turns body shots (F26, Act IX).
@@ -707,6 +720,7 @@ export class EnemyManager {
   // --- Authority: AI -------------------------------------------------------------------------
   update(dt: number, camera: THREE.Camera): void {
     const now = this.ctx.time;
+    this.camAt.copy(camera.position);
     for (let i = this.zones.length - 1; i >= 0; i--) if (this.zones[i].until < now) this.zones.splice(i, 1);
     for (let i = this.walls.length - 1; i >= 0; i--) if (this.walls[i].until < now) this.walls.splice(i, 1);
     this.hazards.update(dt);
@@ -1045,7 +1059,7 @@ export class EnemyManager {
     if (rage && Math.random() < dt * 3) this.ctx.effects.ring(e.pos, 1.4 * e.def.scale, 0xc8201e, 0.3);
     // A loup-garou runs faster with its pack about it (X9).
     const pack = e.family?.trait === 'pack' && this.kinNear(e, FT.packRange) >= FT.packKin;
-    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * (rage ? FT.rageSpeed : 1) * (pack ? FT.packSpeed : 1) * EnemyManager.curse.speed * e.speedMul;
+    const slow = (e.rooted ? 0.35 : 1) * (e.maskDef?.trait === 'swift' ? 1.3 : 1) * (rage ? FT.rageSpeed : 1) * (pack ? FT.packSpeed : 1) * EnemyManager.curse.speed * e.speedMul * (e.beatT > 0 ? RT.drummer.speed : 1);
     // Deva masks mend nearby Yakshas.
     if (e.maskDef?.trait === 'healer') {
       for (const o of this.enemies.values()) {
@@ -1152,6 +1166,8 @@ export class EnemyManager {
         e.impulse.z += (ax / al) * side * RT.archer.dodge * 2.2;
       }
     }
+    // The war drum's lift wears off (W4).
+    if (e.beatT > 0) e.beatT = Math.max(0, e.beatT - dt);
     // A captain calls the band on (X2).
     if (e.role === 'captain' && target && e.aware) {
       e.callT -= dt;
@@ -1255,7 +1271,7 @@ export class EnemyManager {
           } else if (dist < 13) want.copy(toN).multiplyScalar(-d.walkSpeed);
           else if (dist > 26) want.copy(toN).multiplyScalar(d.runSpeed);
           else if (!hide) want.set(-toN.z, 0, toN.x).multiplyScalar(d.walkSpeed * 0.5 * e.circleDir);
-          if (dist < 34 && e.cooldown <= 0 && e.stateT > 0.6 && e.shotClear) {
+          if (dist < (e.role === 'cannoneer' ? RT.cannon.range : 34) && e.cooldown <= 0 && e.stateT > 0.6 && (e.shotClear || e.role === 'cannoneer' || e.role === 'drummer')) {
             e.setState(AIState.Windup);
             this.ctx.audio.telegraph(0.6);
           }
@@ -1338,7 +1354,8 @@ export class EnemyManager {
       case AIState.Recover:
         if (e.stateT >= d.recover) {
           this.releaseToken(e);
-          e.cooldown = e.role === 'gunner' ? RT.gunner.reload + Math.random() * 0.8 : e.role === 'crossbow' ? RT.crossbow.reload + Math.random() * 0.6 : e.role === 'fire' ? RT.fire.reload + Math.random()
+          e.cooldown = e.role === 'cannoneer' ? RT.cannon.reload + Math.random() * 1.5 : e.role === 'grenadier' ? RT.grenadier.reload + Math.random() * 0.8
+            : e.role === 'drummer' ? RT.drummer.every + Math.random() * 0.5 : e.role === 'gunner' ? RT.gunner.reload + Math.random() * 0.8 : e.role === 'crossbow' ? RT.crossbow.reload + Math.random() * 0.6 : e.role === 'fire' ? RT.fire.reload + Math.random()
             : e.archer ? RT.archer.reload + Math.random() * 0.6 : e.kind === EnemyKind.Thrower ? 2.4 + Math.random() * 1.5 : 0.4;
           // A rider strikes in passing and wheels away to come round again (X2).
           if (e.mounted) e.backoffT = RT.rider.passAway;
@@ -1457,7 +1474,7 @@ export class EnemyManager {
     const fwd = new THREE.Vector3(Math.sin(e.yaw), 0, Math.cos(e.yaw));
     const slam = e.kind === EnemyKind.Brute || e.kind === EnemyKind.Warden;
     const reach = this.reachOf(e);
-    const dmg = d.damage * e.dmgMul * (e.bracing ? RT.spear.damage : 1);
+    const dmg = d.damage * e.dmgMul * (e.bracing ? RT.spear.damage : 1) * (e.beatT > 0 ? RT.drummer.damage : 1);
     e.bracing = false;
     const center = e.pos.clone().addScaledVector(fwd, reach * 0.55);
     if (slam) {
@@ -1519,7 +1536,24 @@ export class EnemyManager {
       } else this.ctx.audio.release(1, false);
       return;
     }
+    // W4: the drum beats instead of throwing; a cannoneer fires his gun.
+    if (e.role === 'drummer') {
+      this.beat(e);
+      return;
+    }
+    if (e.role === 'cannoneer') {
+      const from = e.cannonMuzzle(new THREE.Vector3());
+      const T = clamp(from.distanceTo(aim) / 24, RT.cannon.flight[0], RT.cannon.flight[1]);
+      const v = new THREE.Vector3((aim.x - from.x) / T, (target.pos.y - from.y + 0.5 * 9.81 * T * T) / T, (aim.z - from.z) / T);
+      e.fireCannon();
+      this.spawnRock(from, v, true, undefined, false, 'shell');
+      this.ctx.send({ k: 'rock', o: [from.x, from.y, from.z], v: [v.x, v.y, v.z], f: 3 });
+      this.ctx.audio.cannon(this.near(from));
+      this.ctx.effects.dust(from, 12, 1.4);
+      return;
+    }
     const fire = e.role === 'fire';
+    const bomb = e.role === 'grenadier';
     // Lead the target: aim where it will be when the rock lands (D1); throwers miss a little on purpose.
     const flight = (dd: number): number => clamp(dd / 16, 0.6, 1.8);
     const lead = leadAim(hand, aim, this.targetVel.get(target.id) ?? ZERO, flight, 0.75 + Math.random() * 0.25);
@@ -1528,12 +1562,53 @@ export class EnemyManager {
     const T = flight(dist);
     const g = 9.81;
     const v = new THREE.Vector3((aim.x - hand.x) / T, (aim.y - hand.y + 0.5 * g * T * T) / T, (aim.z - hand.z) / T);
-    this.spawnRock(hand, v, true, undefined, fire);
-    this.ctx.send(fire ? { k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z], f: 1 } : { k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z] });
+    this.spawnRock(hand, v, true, undefined, fire, bomb ? 'bomb' : undefined);
+    this.ctx.send(fire ? { k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z], f: 1 } : bomb ? { k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z], f: 2 } : { k: 'rock', o: [hand.x, hand.y, hand.z], v: [v.x, v.y, v.z] });
   }
 
-  spawnRock(o: THREE.Vector3, v: THREE.Vector3, authoritative: boolean, arrow?: number, fire = false): void {
-    const mesh = new THREE.Mesh(arrow ? this.arrowGeo : this.rockGeo, arrow ? this.arrowMat : fire ? this.potMat : this.rockMat);
+  /** How close a sound is to the listener (0..1). */
+  private near(p: THREE.Vector3): number {
+    return 1 - Math.min(1, p.distanceTo(this.camAt) / 120);
+  }
+
+  /** The war drum (W4): everyone of the band within reach fights faster and harder for a while. */
+  private beat(e: Yaksha): void {
+    const f = Math.floor((e.humanCode - 1) / 16);
+    let lifted = 0;
+    for (const o of this.enemies.values()) {
+      if (!o.alive || !o.humanCode || Math.floor((o.humanCode - 1) / 16) !== f) continue;
+      if (o.pos.distanceToSquared(e.pos) > RT.drummer.radius * RT.drummer.radius) continue;
+      o.beatT = RT.drummer.lasts;
+      lifted++;
+    }
+    this.ctx.audio.drum(this.near(e.pos));
+    this.ctx.effects.ring(e.pos.clone().setY(e.pos.y + 0.15), RT.drummer.radius * 0.5, 0xa0161e, 0.6);
+    if (lifted > 1) this.voiceOf(e, 'squad', 1);
+  }
+
+  /** A bomb or cannonball bursting (W4): hurts every player in reach, less toward the edge. */
+  private burst(p: THREE.Vector3, kind: 'bomb' | 'shell', authoritative: boolean): void {
+    const R = kind === 'shell' ? RT.cannon.radius : RT.grenadier.radius;
+    const dmg = kind === 'shell' ? RT.cannon.damage : RT.grenadier.damage;
+    const at = p.clone().setY(Math.max(p.y, terrainHeight(p.x, p.z)) + 0.2);
+    this.ctx.effects.inkStar(at, R * 0.7, 0xe0601e);
+    this.ctx.effects.ring(at, R, 0x1a1a1a, 0.5);
+    this.ctx.effects.dust(at, kind === 'shell' ? 18 : 10, kind === 'shell' ? 3 : 2);
+    for (let k = 0; k < (kind === 'shell' ? 12 : 7); k++) this.ctx.effects.ember(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * R, Math.random(), (Math.random() - 0.5) * R)));
+    this.ctx.audio.explosion();
+    const d = at.distanceTo(this.camAt);
+    if (d < 30) this.ctx.shake((kind === 'shell' ? 0.45 : 0.28) * (1 - d / 30));
+    if (!authoritative || !this.ctx.isAuthority) return;
+    for (const t of this.ctx.targets()) {
+      if (!t.alive) continue;
+      const dd = t.pos.distanceTo(at);
+      if (dd < R) this.ctx.damagePlayer(t.id, dmg * (1 - 0.6 * dd / R), at);
+    }
+  }
+
+  spawnRock(o: THREE.Vector3, v: THREE.Vector3, authoritative: boolean, arrow?: number, fire = false, blast?: 'bomb' | 'shell'): void {
+    const mesh = new THREE.Mesh(arrow ? this.arrowGeo : this.rockGeo, arrow ? this.arrowMat : fire ? this.potMat : blast ? this.bombMat : this.rockMat);
+    if (blast === 'shell') mesh.scale.setScalar(1.25);
     mesh.castShadow = true;
     mesh.position.copy(o);
     this.ctx.scene.add(mesh);
@@ -1554,7 +1629,8 @@ export class EnemyManager {
     marker.scale.setScalar(0.3);
     marker.renderOrder = 3;
     this.ctx.scene.add(marker);
-    this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 4, authoritative, marker, flight: Math.max(0.2, flight), age: 0, fire });
+    if (blast) marker.scale.multiplyScalar(blast === 'shell' ? 2.2 : 1.6);
+    this.rocks.push({ mesh, pos: o.clone(), vel: v.clone(), life: 5, authoritative, marker, flight: Math.max(0.2, flight), age: 0, fire, blast });
   }
 
   /** Burning ground where a fire pot burst (X2): hurts players standing in it. */
@@ -1620,7 +1696,7 @@ export class EnemyManager {
           if (!t.alive) continue;
           const c = t.pos.clone().setY(t.pos.y + (t.crow ? 0 : 1));
           if (this._rockSeg.set(prev, r.pos).closestPointToPoint(c, true, this._rockHit).distanceTo(c) < (t.crow ? 1.2 : 0.9)) {
-            this.ctx.damagePlayer(t.id, r.arrow ?? ENEMIES[EnemyKind.Thrower].damage, r.pos);
+            if (!r.blast) this.ctx.damagePlayer(t.id, r.arrow ?? ENEMIES[EnemyKind.Thrower].damage, r.pos);
             done = true;
           }
         }
@@ -1632,6 +1708,7 @@ export class EnemyManager {
       }
       // A fire pot bursts into a patch of burning ground wherever it lands, on someone or on the ground (X2).
       if (done && r.fire && r.life > 0) this.addFire(r.pos.clone().setY(terrainHeight(r.pos.x, r.pos.z)), r.authoritative);
+      if (done && r.blast) this.burst(r.pos, r.blast, r.authoritative);
       if (done) {
         if (r.marker) this.ctx.scene.remove(r.marker);
         this.ctx.scene.remove(r.mesh);

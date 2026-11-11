@@ -159,7 +159,7 @@ export type GameEvent =
   | { k: 'hit'; e: number; dmg: number; i: number; head: boolean; dir: [number, number, number] }
   | { k: 'hurt'; to: string; dmg: number; from: [number, number, number] }
   | { k: 'fx'; f: FxKind; p: [number, number, number]; c?: number }
-  | { k: 'rock'; o: [number, number, number]; v: [number, number, number]; f?: 1 }
+  | { k: 'rock'; o: [number, number, number]; v: [number, number, number]; f?: 1 | 2 | 3 }
   | { k: 'plant'; site: number }
   | { k: 'revive'; to: string }
   | { k: 'kill'; by: string; kind: number }
@@ -336,7 +336,7 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'rock': {
       const a = e as Record<string, unknown>;
-      return isVec3(a.o) && isVec3(a.v);
+      return isVec3(a.o) && isVec3(a.v) && (a.f === undefined || a.f === 1 || a.f === 2 || a.f === 3);
     }
     case 'plant':
       return isNum((e as Record<string, unknown>).site);

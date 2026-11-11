@@ -3678,7 +3678,7 @@ export class Game implements GameContext {
         this.handleFx(e.f, new THREE.Vector3(...e.p), e.c, id);
         break;
       case 'rock':
-        if (!this.authority) this.enemies.spawnRock(new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), false, undefined, e.f === 1);
+        if (!this.authority) this.enemies.spawnRock(new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), false, undefined, e.f === 1, e.f === 2 ? 'bomb' : e.f === 3 ? 'shell' : undefined);
         break;
       case 'plant':
         if (this.authority) this.siege.plant(e.site);

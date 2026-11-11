@@ -331,6 +331,23 @@ export class GameAudio {
   /** Accessibility: called with a caption for notable sounds (sound captions). */
   onCue: ((text: string) => void) | null = null;
 
+  /** A war drum (W4): two deep beats, felt as much as heard. */
+  drum(near = 1): void {
+    const k = Math.max(0.1, Math.min(1, near));
+    this.onCue?.('[War drum]');
+    this.tone(78, 0.22, 0.42 * k, 'sine', 52);
+    this.noise(0.08, 220, 1, 0.18 * k, 'lowpass', 90);
+    this.tone(78, 0.22, 0.38 * k, 'sine', 52, 0.28);
+  }
+
+  /** A cannon firing (W4): a deep boom with a rolling tail. */
+  cannon(near = 1): void {
+    const k = Math.max(0.1, Math.min(1, near));
+    this.onCue?.('[Cannon fire]');
+    this.noise(1.1, 900, 0.7, 0.85 * k, 'lowpass', 60);
+    this.tone(52, 0.8, 0.55 * k, 'sine', 28);
+  }
+
   explosion(): void {
     this.onCue?.('[Explosion]');
     this.noise(0.7, 1200, 0.7, 0.7, 'lowpass', 80);

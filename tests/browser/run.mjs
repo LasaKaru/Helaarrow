@@ -1304,6 +1304,70 @@ try {
   else fail(`ambient and reload: ${JSON.stringify(amres)} ${amerr.slice(0, 3).join(' | ')}`);
   await ampg.close();
 
+  // 22i. New enemy types (W4): a grenadier's bomb bursts beside you, a war-drummer's beat lifts the blades round him,
+  // an armoured brute's plate turns body shots (not headshots) behind his tower shield, and a cannoneer stays at his
+  // gun and lands a shell from long range.
+  const w4pg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  w4pg.setDefaultTimeout(300000);
+  const w4err = [];
+  w4pg.on('pageerror', (e) => w4err.push(e.message));
+  await w4pg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await w4pg.goto('http://localhost:5199/?syncload&nointro');
+  await w4pg.waitForFunction(() => window.helarrow !== undefined);
+  const w4res = await w4pg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 4);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.sinceStart = 999;
+    const clear = () => { for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id); };
+    const p = g.player.pos;
+    const V = p.constructor;
+    const make = (role, dx, dz, kind) => { const e = g.enemies.spawn(kind, p.x + dx, p.z + dz, -1, -1); g.enemies.makeHuman(e, 'mercs', role); return e; };
+    const hits = [];
+    const dp = g.damagePlayer.bind(g);
+    g.damagePlayer = (id, dmg, from) => { hits.push(Math.round(dmg)); return dp(id, dmg, from); };
+    const out = {};
+    // Grenadier: a bomb lands and its burst hurts.
+    clear(); hits.length = 0;
+    const gr = make('grenadier', 4, 14, 2);
+    step(180); g.enemies.alarm(gr);
+    for (let i = 0; i < 900 && !hits.length; i++) step(1);
+    out.grenadier = { hits: hits.slice(0, 2), props: gr.human.rig.handR.children.length };
+    // Drummer: his beat lifts the blades round him.
+    clear();
+    const dr = make('drummer', 3, 14, 2);
+    const mates = [make('blade', 5, 16, 0), make('blade', 1, 16, 0)];
+    step(180); g.enemies.alarm(dr); for (const m of mates) g.enemies.alarm(m);
+    let lifted = 0;
+    for (let i = 0; i < 900 && !lifted; i++) { step(1); lifted = mates.filter((m) => m.beatT > 0).length; }
+    out.drummer = { lifted, beat: Math.round(mates[0].beatT * 10) / 10 };
+    // Brute: plate and a tower shield.
+    clear();
+    const br = make('brute', 2, 10, 1);
+    step(180);
+    const hp0 = br.hp;
+    g.enemies.applyDamage(br.id, 100, 0, false, new V(-Math.sin(br.yaw + Math.PI), 0, -Math.cos(br.yaw + Math.PI)), g.localId);
+    const backHit = hp0 - br.hp;
+    const hp1 = br.hp;
+    g.enemies.applyDamage(br.id, 100, 0, true, new V(0, 0, 1), g.localId);
+    const headHit = hp1 - br.hp;
+    out.brute = { maxHp: Math.round(br.maxHp), back: Math.round(backHit), head: Math.round(headHit), shield: br.hasShield, dmgMul: br.dmgMul };
+    // Cannoneer: a shell from long range.
+    clear(); hits.length = 0;
+    const cn = make('cannoneer', 10, 45, 2);
+    step(180); g.enemies.alarm(cn);
+    const start = cn.pos.clone();
+    for (let i = 0; i < 1500 && !hits.length; i++) step(1);
+    out.cannoneer = { hits: hits.slice(0, 2), cannon: !!cn.cannon, moved: Math.round(cn.pos.distanceTo(start) * 10) / 10, dist: Math.round(cn.pos.distanceTo(p)) };
+    return out;
+  });
+  const { grenadier: w4g, drummer: w4d, brute: w4b, cannoneer: w4c } = w4res;
+  if (w4g.hits.length && w4g.hits[0] > 0 && w4d.lifted >= 2 && w4b.shield && w4b.back < w4b.head && w4b.dmgMul > 1 && w4c.cannon && w4c.moved < 0.5 && w4c.hits.length && w4c.dist > 34 && !w4err.length) ok(`new enemies: a grenadier's bomb hit for ${w4g.hits[0]}, a drum beat lifted ${w4d.lifted} blades, a brute's plate cut a body shot to ${w4b.back} (headshot ${w4b.head}), and a cannoneer hit for ${w4c.hits[0]} from ${w4c.dist} m`);
+  else fail(`new enemies: ${JSON.stringify(w4res)} ${w4err.slice(0, 3).join(' | ')}`);
+  await w4pg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });

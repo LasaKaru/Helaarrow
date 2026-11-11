@@ -59,12 +59,18 @@ describe('human factions (X1)', () => {
   });
 
   it('roles borrow a sensible body: ranged roles throw, captains are heavies', () => {
+    // W4: grenadiers lob bombs and cannoneers shells (no direct shot), the drummer beats rather than throws,
+    // and a cannoneer stays at his gun.
+    const lobs = new Set(['grenadier', 'drummer', 'cannoneer']);
     for (const role of HUMAN_ROLES) {
       const d = ROLE_DEFS[role];
       expect(d.hp).toBeGreaterThan(0.35);
-      expect(d.speed).toBeGreaterThan(0.7);
-      expect(d.kind === EnemyKind.Thrower).toBe(d.shot !== undefined);
+      if (role !== 'cannoneer') expect(d.speed).toBeGreaterThan(0.7);
+      expect(d.kind === EnemyKind.Thrower, role).toBe(d.shot !== undefined || lobs.has(role));
     }
+    expect(ROLE_DEFS.cannoneer.speed).toBe(0);
+    expect(ROLE_DEFS.brute.hp).toBeGreaterThan(ROLE_DEFS.shield.hp * 1.5);
+    expect(ROLE_DEFS.brute.kind).toBe(EnemyKind.Brute);
     expect(ROLE_DEFS.captain.kind).toBe(EnemyKind.Brute);
     expect(ROLE_DEFS.crossbow.shot!).toBeGreaterThan(ROLE_DEFS.archer.shot!);
     expect(ROLE_DEFS.rider.speed).toBeGreaterThan(ROLE_DEFS.blade.speed);
@@ -93,7 +99,8 @@ describe('human factions (X1)', () => {
     for (const f of FACTION_IDS) expect(factionDoctrine(f).id).toBe(`f-${f}`);
     // A new role keeps the network codes of the old ones.
     expect(HUMAN_ROLES.indexOf('hound')).toBe(9);
-    expect(HUMAN_ROLES.indexOf('gunner')).toBe(HUMAN_ROLES.length - 1);
+    expect(HUMAN_ROLES.indexOf('gunner')).toBe(10);
+    expect(HUMAN_ROLES.slice(11)).toEqual(['grenadier', 'drummer', 'brute', 'cannoneer']);
     expect(HUMAN_ROLES.length).toBeLessThanOrEqual(16);
     expect(packHuman('bandits', 'blade')).toBe(1);
   });
@@ -110,7 +117,8 @@ describe('human factions (X1)', () => {
           expect(HEADGEAR).toContain(l.headgear);
           expect(l.inkReactive).toBe(false);
           expect(l.height).toBeGreaterThan(0.85);
-          expect(l.height).toBeLessThan(1.2);
+          // Only the armoured brute stands taller (W4).
+          expect(l.height).toBeLessThan(role === 'brute' ? 1.32 : 1.2);
         }
       }
     }
