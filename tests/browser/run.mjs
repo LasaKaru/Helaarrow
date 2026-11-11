@@ -1445,6 +1445,67 @@ try {
   else fail(`hero's gun: ${JSON.stringify(gnres)} ${gnerr.slice(0, 3).join(' | ')}`);
   await gnpg.close();
 
+  // 22k. Living towns (W2): by day the stalls are open, the washing is out, smoke rises and the hens are about with a
+  // child after them; a hen runs from your feet; at night the stalls are covered, the washing is in and hens and
+  // children are indoors; in the morning it all comes back; and Yakshas in the village send them in by day.
+  const twpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  twpg.setDefaultTimeout(240000);
+  const twerr = [];
+  twpg.on('pageerror', (e) => twerr.push(e.message));
+  await twpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await twpg.goto('http://localhost:5199/?syncload&nointro');
+  await twpg.waitForFunction(() => window.helarrow !== undefined);
+  const twres = await twpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    // Yakshas wandering into a village send everyone indoors (that is the rule), so the check keeps the land clear of them.
+    const step = (n) => { for (let i = 0; i < n; i++) { if (i % 30 === 0) for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id); g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 4);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.sinceStart = 999;
+    const tl = g.townLife, out = {};
+    out.day = tl.state();
+    // Stand in the first village: its hens peck about, and a child sets off after one.
+    const [hx, hz] = tl.sites().flock;
+    g.player.pos.set(hx + 11, g.world.heightAt(hx + 11, hz + 11), hz + 11);
+    out.chased = false;
+    for (let i = 0; i < 60 * 20 && !out.chased; i++) { step(1); out.chased = tl.state().chasers.chasing > 0; }
+    // Step up to a hen: she runs.
+    const hen = tl.hens().find((h) => h.village === 0 && !h.inside && h.mode !== 'flee');
+    const before = { x: hen.x, z: hen.z };
+    g.player.pos.set(hen.x + 1.2, g.world.heightAt(hen.x, hen.z), hen.z);
+    step(45);
+    const now = tl.hens().reduce((best, h) => (h.village === 0 && Math.hypot(h.x - before.x, h.z - before.z) < Math.hypot(best.x - before.x, best.z - before.z) ? h : best), { x: 1e9, z: 1e9 });
+    out.scattered = tl.state().hens.fleeing;
+    out.ran = Math.round(Math.hypot(now.x - before.x, now.z - before.z) * 10) / 10;
+    // Night: every stall is covered in its own time, the washing comes in, hens and children go indoors.
+    g.player.pos.set(hx + 11, g.world.heightAt(hx + 11, hz + 11), hz + 11);
+    const night = tl.host.night;
+    tl.host.night = () => 0.8;
+    step(60 * 30);
+    out.night = tl.state();
+    out.homeHens = tl.hens().filter((h) => h.village === 0 && h.inside).length;
+    out.flock = tl.hens().filter((h) => h.village === 0).length;
+    // Yakshas in the village by day: the same, at once.
+    tl.host.night = night;
+    step(60 * 30);
+    out.morning = tl.state();
+    out.outHens = tl.hens().filter((h) => h.village === 0 && !h.inside).length;
+    const raider = g.enemies.spawn(0, hx + 6, hz, -1, -1);
+    g.enemies.makeSentry(raider);
+    for (let i = 0; i < 60 * 25; i++) { g.update(1 / 60); g.input.endFrame(); }
+    out.raid = { hens: tl.hens().filter((h) => h.village === 0 && h.inside).length, stalls: tl.state().stalls.shut };
+    return out;
+  });
+  const twn = twres.night;
+  if (twres.day.stalls.total >= 4 && twres.day.stalls.shut === 0 && twres.day.vents >= 10 && twres.day.lines >= 3 && twres.day.washing === 1 && twres.day.hens.out === twres.day.hens.total && twres.day.hens.total >= 9
+    && twres.chased && twres.scattered >= 1 && twres.ran > 1.5
+    && twn.stalls.shut === twn.stalls.total && twn.washing === 0 && twres.homeHens === twres.flock && twn.chasers.out < twn.chasers.total
+    && twres.morning.stalls.shut === 0 && twres.morning.washing === 1 && twres.outHens === twres.flock && twres.raid.hens === twres.flock && twres.raid.stalls === 0 && !twerr.length)
+    ok(`living towns: ${twres.day.stalls.total} stalls open by day and all shut at night, ${twres.day.vents} chimneys smoking, ${twres.day.lines} washing lines taken in for the dark, a hen ran ${twres.ran} m from the hero, and ${twres.flock} hens roosted at night and when Yakshas came`);
+  else fail(`living towns: ${JSON.stringify(twres)} ${twerr.slice(0, 3).join(' | ')}`);
+  await twpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });

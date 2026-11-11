@@ -43,7 +43,7 @@ export const SYSTEM_ERRORS = { windowMs: 10_000, limit: 3 };
 export const BACKGROUND_SYSTEMS = [
   'bounties', 'warbands', 'forts', 'props', 'trades', 'shrines', 'crafts', 'hunting', 'taming', 'rebuilding', 'stronghold', 'husbandry', 'vault', 'disasters', 'trading', 'scrolls',
   'lore', 'home', 'rival', 'events', 'champions', 'outposts', 'territory', 'civilians', 'crowd', 'traffic',
-  'villagers', 'villageLife', 'spectators', 'festivalCrowd', 'regulars', 'chases', 'harbour', 'pets', 'stream',
+  'villagers', 'villageLife', 'townLife', 'spectators', 'festivalCrowd', 'regulars', 'chases', 'harbour', 'pets', 'stream',
   'colossus', 'wildlife', 'sides', 'allies',
 ] as const;
 export type BackgroundSystem = (typeof BACKGROUND_SYSTEMS)[number];
@@ -54,7 +54,7 @@ export const SYSTEM_NAMES: Record<BackgroundSystem, string> = {
   rebuilding: 'Village rebuilding', stronghold: 'Your keep', husbandry: 'Stables and kennel', vault: 'Daily dungeons', disasters: 'Natural disasters', trading: 'Trading',
   scrolls: 'Lore scrolls', lore: 'Lore pages', home: 'Player home', rival: 'The rival archer', events: 'World events',
   champions: 'Champions', outposts: 'Outposts', territory: 'Yaksha territory', civilians: 'Civilians', crowd: 'City crowds',
-  traffic: 'Road traffic', villagers: 'Villagers', villageLife: 'Village life', spectators: 'Spectators',
+  traffic: 'Road traffic', villagers: 'Villagers', villageLife: 'Village life', townLife: 'Town life', spectators: 'Spectators',
   festivalCrowd: 'Festival crowds', regulars: 'Named regulars', chases: 'Chases', harbour: 'The harbour',
   pets: 'Your pet', stream: 'Stream mode', colossus: 'The colossus', wildlife: 'Wildlife', sides: 'Side stories',
   allies: 'Allies',

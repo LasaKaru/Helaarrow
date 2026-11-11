@@ -89,6 +89,7 @@ import { trafficCount } from '../../shared/traffic';
 import { MONK_ROBES, Traffic } from './Traffic';
 import { CROWD_AUDIO, cheerLevel, falloff, murmurLevel, nextIn } from '../../shared/crowdaudio';
 import { VillageLife } from './VillageLife';
+import { TownLife } from './TownLife';
 import { Spectators } from './Spectators';
 import { FestivalCrowd } from './FestivalCrowd';
 import { Militia } from './Militia';
@@ -452,6 +453,8 @@ export class Game implements GameContext {
   villagers!: Villagers;
   /** Farmers, children, washers and fishers filling out every village (G4). */
   villageLife!: VillageLife;
+  /** Living towns (W2): stalls that open and close, chimney smoke, washing lines, hens and the children after them. */
+  townLife!: TownLife;
   trades!: Trades;
   /** Onlookers at fights near towns and at archery rounds (G5). */
   spectators!: Spectators;
@@ -1011,6 +1014,19 @@ export class Game implements GameContext {
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
     });
     this.scene.add(this.villageLife.group);
+    this.townLife = new TownLife({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      blocked: (x, z) => self.world.colliders.pointInside(new THREE.Vector3(x, self.world.heightAt(x, z) + 0.4, z)),
+      night: () => self.palette.night,
+      rain: () => self.weather.mix.rain,
+      wind: () => self.palette.uniforms.uWind.value,
+      dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
+      playerPos: () => self.player.pos,
+      threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
+      inkLook: () => self.settings.worldLook === 'ink',
+      cluck: () => self.audio.cluck(),
+    });
+    this.scene.add(this.townLife.group);
     this.trades = new Trades({
       clock: () => self.time,
       groundAt: (x, z) => self.world.heightAt(x, z),
@@ -5736,6 +5752,7 @@ export class Game implements GameContext {
     const t = trafficCount(ROADS[this.zone.id], this.settings.crowdDensity, this.settings.quality);
     this.traffic.load(ROADS[this.zone.id], this.world.city.def.style, this.zone.id * 59 + 3, t);
     this.villageLife.load(this.world.villages, this.settings.crowdDensity, this.settings.quality, this.zone.id * 71 + 9);
+    this.townLife.load(this.world.city, this.world.villages, this.world.countryside?.smokes ?? [], this.settings.quality, this.zone.id * 43 + 7);
     this.trades.load(this.zone.id);
     this.spectators.setStyle(this.world.city.def.style);
     this.festivalCrowd.clear();
@@ -7290,6 +7307,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('traffic', () => this.traffic.update(dt, this.cam.camera.position));
     if (this.state !== 'title') this.guard.system('villagers', () => this.villagers.update(dt, this.cam.camera.position));
     if (this.state !== 'title') this.guard.system('villageLife', () => this.villageLife.update(dt, this.cam.camera.position));
+    if (this.state !== 'title') this.guard.system('townLife', () => this.townLife.update(dt, this.cam.camera.position));
     if (this.state !== 'title') this.guard.system('trades', () => this.trades.update(dt, this.cam.camera.position));
     if (this.state !== 'title') {
       this.updateOnlookers(dt);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { burmeseStupa } from './zones/burmese';
 import { toonUnique } from '../render/Materials';
 import { villageHeight, type VillageDef } from '../../shared/terrain';
+import { HOUSES } from '../../shared/townlife';
 import type { ZoneKit } from './zones/kit';
 import { eaveRoof, ridge, stoneLantern, torii } from './zones/eastern';
 import { dagoba, hipRoof } from './zones/shapes';
@@ -16,6 +17,8 @@ export interface VillageInfo {
   y: number;
   /** Where villagers stand: x, z, facing, and what they are doing there. */
   spots: { x: number; z: number; yaw: number; kind: 'door' | 'field' | 'well' | 'chat' }[];
+  /** Every house (W2): its centre and which way its front faces, for chimney smoke and washing lines. */
+  houses: { x: number; z: number; yaw: number }[];
 }
 
 function rng(seed: number): () => number {
@@ -83,7 +86,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
     pepper: t(0xc8281e, 0.05), green: t(0x4a7a2e, 0.15), water: k.mats.water, paper: t(0xf4f0e6, 0.08), redTile: t(0xa8452e, 0.15), blue: t(0x5a8ab8, 0.08),
   };
   const r = rng(def.key.length * 131 + Math.round(def.x * 7 - def.z * 3));
-  const info: VillageInfo = { def, y, spots: [] };
+  const info: VillageInfo = { def, y, spots: [], houses: [] };
   const { x: cx, z: cz } = def;
   k.avoid.push([cx, cz, def.r + 4]);
 
@@ -222,6 +225,10 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
     };
     const [dx, dz] = at(0, 4.6);
     info.spots.push({ x: dx, z: dz, yaw, kind: 'door' });
+    info.houses.push({ x: hx, z: hz, yaw });
+    // A chimney stack where the style builds one (W2); the smoke itself is the game's.
+    const shape = HOUSES[def.style];
+    if (shape.stack) add(def.style === 'adobe' || def.style === 'mas' ? m.mud : m.stone, shape.smoke[0], y + shape.smoke[1] - shape.stack / 2, shape.smoke[2], 0.7, shape.stack, 0.7);
     if (def.style === 'gassho') {
       // Gassho-zukuri: hands joined in prayer — a huge steep thatch roof over a low timber frame.
       const w = 7, d = 10;

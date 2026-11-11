@@ -76,6 +76,8 @@ export interface Countryside {
   group: THREE.Group;
   features: Feature[];
   plants: FoliageRule[];
+  /** Tops of the cottage chimneys (W2): where their smoke rises from. */
+  smokes: [number, number, number][];
 }
 
 /** Spots the countryside keeps clear of: mission givers and points, camps, shrines, lore, story goals, bounties, ranges (H7). */
@@ -142,6 +144,7 @@ export function buildCountryside(k: ZoneKit, zone: ZoneId, dry: (x: number, z: n
     if (!rule) plants.set(key, (rule = { species, count: 0, canopy, trunk, at: [] }));
     rule.at!.push([x, z, s]);
   };
+  const smokes: [number, number, number][] = [];
   for (const f of features) {
     const r = rng(f.seed);
     if (PLANTED.has(f.kind)) {
@@ -149,14 +152,14 @@ export function buildCountryside(k: ZoneKit, zone: ZoneId, dry: (x: number, z: n
       continue;
     }
     const B = batchAt(f.x, f.z);
-    const b: Builder = { B, k, m: mats, r, zone };
+    const b: Builder = { B, k, m: mats, r, zone, smokes };
     BUILDERS[f.kind]?.(b, f);
     k.avoid.push([f.x, f.z, f.r]);
   }
   const group = new THREE.Group();
   group.name = 'countryside';
   for (const b of batches.values()) group.add(b.build(true, true));
-  return { group, features, plants: [...plants.values()] };
+  return { group, features, plants: [...plants.values()], smokes };
 }
 
 function plantFeature(f: Feature, zone: ZoneId, r: () => number, plant: (s: Species, canopy: number, trunk: number, x: number, z: number, scale: number) => void): void {
@@ -200,6 +203,7 @@ interface Builder {
   m: { soil: THREE.Material; crop: THREE.Material; hay: THREE.Material; cloth: THREE.Material; cloth2: THREE.Material; cloth3: THREE.Material; wall: THREE.Material; water: THREE.Material };
   r: () => number;
   zone: ZoneId;
+  smokes: [number, number, number][];
 }
 
 /** Local frame of a feature: (lx, lz) → world (x, z). */
@@ -285,6 +289,7 @@ function cottage(b: Builder, f: Feature, lx: number, lz: number): void {
   }
   const [cx2, cz2] = fw(wd * 0.3, -dp * 0.2);
   box(b, b.k.mats.stone, cx2, y + ht + 1.6, cz2, 0.7, 2, 0.7, f.yaw);
+  b.smokes.push([cx2, y + ht + 2.7, cz2]);
 }
 
 const BUILDERS: Partial<Record<Feature['kind'], (b: Builder, f: Feature) => void>> = {

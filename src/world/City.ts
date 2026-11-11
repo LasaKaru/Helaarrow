@@ -28,6 +28,8 @@ export interface CityInfo {
   doors: { x: number; z: number; yaw: number; name: string; w?: number; d?: number }[];
   /** Benches and stalls civilians can loiter at. */
   spots: { x: number; z: number; yaw: number; kind: 'bench' | 'stall' | 'door' | 'plaza' }[];
+  /** Market stalls (W2): centre, facing (customers stand at local +Z) and ground height. */
+  stalls: { x: number; z: number; yaw: number; y: number }[];
   /** Street lamps (x, z) the lamplighter walks to at dusk. */
   lamps: [number, number][];
   /** Windows that glow warm after dark (the game sets the emissive from the night). */
@@ -247,7 +249,8 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   // Bigger cities (H6) get an outer ring street with its own rows of houses.
   const RR2 = R >= 72 ? Math.round(R * 0.84) : 0;
   const PL = 13; // plaza half size
-  const info: CityInfo = { def: def0, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [], lamps: [], windowLit: m.windowLit };
+  const info: CityInfo = { def: def0, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [], stalls: [], lamps: [], windowLit: m.windowLit };
+  stallLog = info.stalls;
   const footprints: { x: number; z: number; rad: number }[] = [];
   const free = (x: number, z: number, rad: number): boolean => footprints.every((f) => Math.hypot(f.x - x, f.z - z) > f.rad + rad);
   const reserve = (x: number, z: number, rad: number): void => { footprints.push({ x, z, rad }); };
@@ -1582,7 +1585,11 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
   }
 }
 
+/** Where the stalls of the city being built are noted down (W2). */
+let stallLog: CityInfo['stalls'] = [];
+
 function stall(B: GB, m: Mats, x: number, z: number, yaw: number, y: number, cloth: THREE.Material): void {
+  stallLog.push({ x, z, yaw, y });
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const at = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
   B.add(BOX, m.wood, x, y + 0.5, z, 0, yaw, 0, 3, 1, 1.8);

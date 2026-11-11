@@ -731,6 +731,17 @@ export class GameAudio {
     this.noise(0.05, 1800, 2.5, 0.07, 'bandpass', 900);
   }
 
+  /** A startled hen (W2): a few quick squawks falling away. */
+  cluck(): void {
+    this.onCue?.('[Hen squawks]');
+    const n = 3 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      const f = 760 + Math.random() * 220 - i * 40;
+      this.tone(f, 0.07, 0.035, 'square', f * 0.62, i * 0.085);
+    }
+    this.noise(0.12, 2400, 2, 0.02, 'bandpass', 1500);
+  }
+
   /** Mount calls: a horse whinnies, an elephant trumpets. */
   animal(kind: 'horse' | 'elephant'): void {
     if (kind === 'horse') {
