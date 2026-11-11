@@ -70,6 +70,8 @@ export interface AnimInput {
   flinch: number;
   /** Seated (driving): world-space hand targets on the handlebar/wheel. */
   seated: { handL: THREE.Vector3; handR: THREE.Vector3 } | null;
+  /** Standing with both hands on something (world space): a musket being reloaded (V8). */
+  hands?: { handL: THREE.Vector3; handR: THREE.Vector3 } | null;
   /** Social emote id (shared/emotes.ts) or -1, and seconds since it started. */
   emote: number;
   emoteT: number;
@@ -1017,11 +1019,12 @@ export class Humanoid {
       poleR = poleR.clone().lerp(new THREE.Vector3(0, -1, -0.3), w);
     }
 
-    if (inp.seated && inp.upper !== 'bow') {
-      // Hands on the handlebar / steering wheel (given in world space).
-      tL.copy(inp.seated.handL);
+    const grip = inp.seated ?? inp.hands ?? null;
+    if (grip && inp.upper !== 'bow') {
+      // Hands on the handlebar / steering wheel, or on a gun being reloaded (given in world space).
+      tL.copy(grip.handL);
       this.chest.worldToLocal(tL);
-      tR.copy(inp.seated.handR);
+      tR.copy(grip.handR);
       this.chest.worldToLocal(tR);
       poleL = new THREE.Vector3(0.7, -0.6, -0.2);
       poleR = new THREE.Vector3(-0.7, -0.6, -0.2);

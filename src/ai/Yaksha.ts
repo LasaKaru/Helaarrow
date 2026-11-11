@@ -561,7 +561,7 @@ export class Yaksha {
       h.root.position.copy(root.position);
       h.root.rotation.copy(root.rotation);
       const s = h.root.scale.x;
-      const ha = { ...a, speed: a.speed / s, upper: a.upper === 'club' ? 'melee' as const : a.upper, melee: 'slash' as const, hitAt: 0.5 };
+      const ha: AnimInput = { ...a, speed: a.speed / s, upper: a.upper === 'club' ? 'melee' : a.upper, melee: 'slash', hitAt: 0.5 };
       if (a.upper === 'club') ha.action = a.actionStage === 1 ? a.action * 0.45 : a.actionStage === 2 ? 0.45 + a.action * 0.35 : a.actionStage === 3 ? 0.8 + a.action * 0.2 : 0;
       // A rider sits the saddle with the reins in both hands (X2); badly hurt, the horse bolts.
       if (this.horse && this.alive && this.hp01 < ROLE_TUNING.rider.dismountAt) this.dismount();
@@ -588,6 +588,13 @@ export class Yaksha {
         ha.emoteT = this.stateT;
         ha.speed = 0;
         ha.action = 0;
+      }
+      // A musketeer reloads between shots (V8): the gun stands upright and the ramrod goes down the barrel.
+      if (this.role === 'gunner') {
+        const reloading = this.alive && this.state !== AIState.Yield && this.cooldown > 0.35
+          && this.state !== AIState.Windup && this.state !== AIState.Strike && this.state !== AIState.Recover;
+        h.setReload(reloading ? clamp(1 - (this.cooldown - 0.35) / (ROLE_TUNING.gunner.reload - 0.35), 0, 1) : null);
+        if (reloading) ha.upper = 'relaxed';
       }
       h.update(ha, new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), false);
       // A torch in the free hand after dark (X3).

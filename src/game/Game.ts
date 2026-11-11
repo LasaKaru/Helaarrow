@@ -7409,6 +7409,7 @@ export class Game implements GameContext {
     if (playing) this.tutorial.update(dt);
     for (const r of this.remotes.values()) r.update(dt, this.cam.camera, this.width, this.height);
     this.world.update(this.time, dt);
+    this.world.updateAmbient(this.time, dt, this.cam.camera.position, this.palette.night, this.weather.mix.rain);
     this.guard.system('colossus', () => this.colossus.update(dt, this.cam.camera));
     this.updateTrainRaid();
     // Riding the train: warn before it dives into the tunnel.

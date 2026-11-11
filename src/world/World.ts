@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight, VILLAGES } from '../../shared/terrain';
 import { FORT_SITE, fortSpot } from '../../shared/factions';
 import { KEEP } from '../../shared/stronghold';
+import { Ambient } from './Ambient';
 import { CONTEST, fieldSpot, stopIn } from '../../shared/tournament';
 import { buildCity, type CityInfo } from './City';
 import { Foliage } from './Foliage';
@@ -72,6 +73,8 @@ export class World {
   countryside: Countryside | null = null;
   /** Where the land's fort stands (X4), or null. */
   fortAt: { x: number; z: number; yaw: number } | null = null;
+  /** Ambient detail and small life (V7). */
+  ambient: Ambient | null = null;
   /** The tournament field's shooting line and the way the targets lie (X10), in a land that hosts a stop. */
   fieldAt: { x: number; z: number; yaw: number } | null = null;
   private readonly terrainMat: THREE.MeshToonMaterial;
@@ -174,6 +177,14 @@ export class World {
     this.foliage = new Foliage(zone.id, this.palette, this.colliders, this.kit.avoid, this.countryside?.plants ?? []);
     this.foliage.group.name = 'foliage';
     this.group.add(this.foliage.group);
+    // Ambient detail (V7): logs, stumps, mushrooms, ferns and boulders, reeds and lily pads, and small life.
+    this.ambient = new Ambient(zone.id, {
+      waterAt: (x, z) => this.waterAt(x, z),
+      blocked: (x, z) => this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z)),
+      avoid: this.kit.avoid,
+      addCollider: (c) => this.colliders.add(c),
+    });
+    this.group.add(this.ambient.group);
     yield 'Planting the trees';
     this.colossi = new Colossi(zone.id, this.palette);
     this.colossi.group.name = 'colossi';
@@ -536,6 +547,11 @@ export class World {
     const wind = this.palette.uniforms.uWind.value;
     for (const p of this.pennants) p.update(time, wind);
     for (const s of this.siteBanners) if (s.group.visible) s.update(time, wind);
+  }
+
+  /** Butterflies, dragonflies and fireflies round the camera, and lily pads on the water (V7). */
+  updateAmbient(time: number, dt: number, cam: THREE.Vector3, night: number, rain: number): void {
+    this.ambient?.update(time, dt, cam, night, rain, this.frozen, this.kit.waterOffset);
   }
 
   /** March a ray against the terrain. Returns distance or -1. */

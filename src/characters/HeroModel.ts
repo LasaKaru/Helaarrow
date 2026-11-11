@@ -439,6 +439,77 @@ export class HeroModel {
   }
 
   private gun = false;
+  private ramrod: THREE.Mesh | null = null;
+  private reloadT: number | null = null;
+  private readonly _gp = new THREE.Vector3();
+  private readonly _gu = new THREE.Vector3();
+  private readonly _gf = new THREE.Vector3();
+
+  /**
+   * Reload the musket (V8): 0..1 through it, or null when it is shouldered. The gun stands upright
+   * in front of the body, the ramrod is drawn, rammed down the barrel twice and stowed again.
+   */
+  setReload(phase: number | null): void {
+    this.reloadT = this.gun ? phase : null;
+  }
+
+  /** Where the ramrod's middle sits along the barrel (gun space z), and whether it is out of its pipe. */
+  private rodAt(p: number): { z: number; out: boolean; blend: number } {
+    const stowed = 0.3, drawn = 1.32;
+    const ease = (t: number): number => t * t * (3 - 2 * t);
+    if (p < 0.15) return { z: stowed, out: false, blend: 0 };
+    if (p < 0.3) return { z: stowed + (drawn - stowed) * ease((p - 0.15) / 0.15), out: true, blend: ease((p - 0.15) / 0.15) };
+    if (p < 0.75) {
+      const u = (p - 0.3) / 0.45;
+      return { z: drawn - 0.55 * (1 - Math.cos(u * Math.PI * 4)) / 2, out: true, blend: 1 };
+    }
+    if (p < 0.9) return { z: drawn + (stowed - drawn) * ease((p - 0.75) / 0.15), out: true, blend: 1 - ease((p - 0.75) / 0.15) };
+    return { z: stowed, out: false, blend: 0 };
+  }
+
+  /** The upright gun's socket in the body's own space (in front of the belly, muzzle up). */
+  private gunSocket(out: THREE.Vector3): THREE.Vector3 {
+    return out.set(0.06, this.rig.dims.hipHeight * 0.55, 0.34);
+  }
+
+  /** Before the rig moves: set both hands on the reloading gun. */
+  private reloadHands(input: AnimInput): void {
+    if (this.reloadT === null) {
+      input.hands = null;
+      return;
+    }
+    const root = this.rig.root;
+    root.updateMatrixWorld();
+    const s = this.gunSocket(this._gp);
+    const rod = this.rodAt(this.reloadT);
+    // Gun space z runs up the barrel; its y (the barrel's height over the stock) faces forward.
+    const handL = root.localToWorld(new THREE.Vector3(s.x, s.y + BOW_Z + 0.38, s.z + 0.0));
+    const top = rod.out ? rod.z + 0.33 : 0.62;
+    const handR = root.localToWorld(new THREE.Vector3(s.x - 0.02, s.y + BOW_Z + top, s.z + (rod.out ? 0.03 : -0.02)));
+    input.hands = { handL, handR };
+  }
+
+  /** After the rig moves: stand the gun upright and move the ramrod. */
+  private reloadGun(): void {
+    const rod = this.ramrod;
+    if (this.reloadT === null) {
+      if (rod) rod.position.set(0, -0.045, 0.3);
+      return;
+    }
+    const r = this.rig, root = r.root;
+    const p = root.localToWorld(this.gunSocket(this._gp));
+    root.getWorldQuaternion(this._q);
+    this._gu.set(0, 0, 1).applyQuaternion(this._q);
+    this._gf.set(0, 1, 0).applyQuaternion(this._q);
+    // A little tilted back toward the shoulder, the way a man rams a charge home.
+    this._gf.addScaledVector(this._gu, -0.18).normalize();
+    r.orientSocket(r.socketL, p, this._gu, this._gf);
+    r.socketL.visible = true;
+    if (rod) {
+      const at = this.rodAt(this.reloadT);
+      rod.position.set(0, -0.045 + (0.03 + 0.045) * at.blend, at.z);
+    }
+  }
 
   /** Carry a musket in the bow hand (V6): aimed the way a drawn bow is, so the stance reads as shouldering it. */
   setGun(): void {
@@ -448,19 +519,20 @@ export class HeroModel {
     for (const o of s.children) o.visible = false;
     const wood = characterToon(0x5a3a22), steel = characterToon(0x4a4a52, { surface: 'metal' }), brass = characterToon(0xc8a040, { surface: 'metal' });
     const g = new THREE.Group();
-    const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0): void => {
+    const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0): THREE.Mesh => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.rotation.x = rx;
       m.castShadow = true;
       g.add(m);
+      return m;
     };
     // Stock, fore-end, barrel, lock and ramrod.
     part(new THREE.BoxGeometry(0.05, 0.11, 0.34), wood, 0, -0.035, -0.26, 0.12);
     part(new THREE.BoxGeometry(0.045, 0.06, 0.62), wood, 0, -0.01, 0.2);
     part(new THREE.CylinderGeometry(0.016, 0.02, 1.0, 8), steel, 0, 0.03, 0.42, Math.PI / 2);
     part(new THREE.BoxGeometry(0.02, 0.06, 0.1), brass, 0.035, 0.03, -0.04);
-    part(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 5), steel, 0, -0.045, 0.3, Math.PI / 2);
+    this.ramrod = part(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 5), steel, 0, -0.045, 0.3, Math.PI / 2);
     part(new THREE.TorusGeometry(0.024, 0.006, 5, 10), brass, 0, 0.02, 0.5);
     g.position.z = BOW_Z;
     s.add(g);
@@ -571,6 +643,7 @@ export class HeroModel {
 
   update(input: AnimInput, aimDir: THREE.Vector3, showNocked: boolean): void {
     const r = this.rig;
+    if (this.gun) this.reloadHands(input);
     r.update(input);
     this.cape.mesh.layers.set(r.lodLevel === 2 ? CULLED_LAYER : 0);
     if (r.lodLevel === 2) return;
@@ -592,6 +665,7 @@ export class HeroModel {
       this._f.set(1, 0, 0).applyQuaternion(this._q);
     }
     r.orientSocket(r.socketL, this._p, this._u, this._f);
+    if (this.gun) this.reloadGun();
     if (this.firstPerson) {
       // First person: the bow only comes up to aim (carried, it is a pole at the edge of the view), and the
       // drawing hand sits at your cheek, out of sight.

@@ -1260,6 +1260,50 @@ try {
   else fail(`chunky characters: ${JSON.stringify(mkres)} ${mkerr.slice(0, 3).join(' | ')}`);
   await mkpg.close();
 
+  // 22h. Ambient detail and the musket reload (V7, V8): Yamato is dressed with logs, stumps, mushrooms, ferns,
+  // boulders, reeds and lily pads, butterflies fly by day, and a musketeer who has fired stands his gun up and works
+  // the ramrod down the barrel before he shoulders it again.
+  const ampg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  ampg.setDefaultTimeout(240000);
+  const amerr = [];
+  ampg.on('pageerror', (e) => amerr.push(e.message));
+  await ampg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await ampg.goto('http://localhost:5199/?syncload&nointro');
+  await ampg.waitForFunction(() => window.helarrow !== undefined);
+  const amres = await ampg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 4);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    g.sinceStart = 999;
+    const placed = { ...g.world.ambient.placed };
+    const wings = g.world.ambient.wingL.count;
+    const p = g.player.pos;
+    const e = g.enemies.spawn(2, p.x + 3, p.z + 12, -1, -1);
+    g.enemies.makeHuman(e, 'mercs', 'gunner');
+    step(180);
+    g.enemies.alarm(e);
+    let fired = false, reloading = 0;
+    const rods = new Set();
+    for (let i = 0; i < 1500; i++) {
+      step(1);
+      if (e.state === 4) fired = true;
+      const h = e.human;
+      if (fired && h.reloadT !== null) {
+        reloading++;
+        rods.add(Math.round(h.ramrod.position.z * 10));
+      }
+      if (fired && reloading > 0 && h.reloadT === null && e.cooldown <= 0.35) break;
+    }
+    return { placed, wings, fired, reloading, rods: rods.size };
+  });
+  const amp = amres.placed;
+  if (['log', 'stump', 'mushrooms', 'fern', 'boulders', 'reeds', 'lily'].every((k) => amp[k] > 10) && amres.wings > 0 && amres.fired && amres.reloading > 60 && amres.rods > 4 && !amerr.length) ok(`ambient and reload: ${amp.log} logs, ${amp.fern} ferns, ${amp.reeds} reed clumps and ${amp.lily} lily pads in Yamato, ${amres.wings} butterflies, and a musketeer worked his ramrod through ${amres.rods} positions over ${(amres.reloading / 60).toFixed(1)} s of reload`);
+  else fail(`ambient and reload: ${JSON.stringify(amres)} ${amerr.slice(0, 3).join(' | ')}`);
+  await ampg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });
