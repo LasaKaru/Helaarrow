@@ -51,12 +51,19 @@ export interface SkillEffects {
   sprintCost: number;
   /** Extra critical-hit chance (added to BASE_CRIT). */
   crit: number;
+  /** Damage multiplier against stunned or frozen foes (W1). */
+  controlDamage: number;
+  /** Reach, radius and duration multiplier for Ink Step, Winter Brush, Mending Circle and Ink Vortex (W1). */
+  powerReach: number;
+  /** Extra move speed (a fraction) for 4 seconds after casting a power (W1). */
+  castHaste: number;
 }
 
 export const BASE_EFFECTS: SkillEffects = {
   maxHealth: 1, stamina: 1, drawSpeed: 1, damage: 1, inkRegen: 1, maxInk: 1, crowSpeed: 1, moveSpeed: 1,
   volley: false, markTime: 0, reactionDamage: 1, cooldown: 1, reactionInk: 0, reactionUlt: 0,
   climbCost: 1, featherfall: false, perfectWindow: 1, damageTaken: 1, bloom: 1, killHeal: 0, sprintCost: 1, crit: 0,
+  controlDamage: 1, powerReach: 1, castHaste: 0,
 };
 
 export interface SkillDef {
@@ -87,6 +94,7 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'quiver', tree: 'bow', name: 'Deep Inkwell', icon: '🫙', text: '+10% maximum ink per rank', ranks: 2, level: 6, requires: 'keen', apply: mul('maxInk', 0.1) },
   { id: 'poise', tree: 'bow', name: 'Poise', icon: '🪶', text: '+25% perfect-draw window per rank', ranks: 2, level: 9, requires: 'quiver', apply: mul('perfectWindow', 0.25) },
   { id: 'volley', tree: 'bow', name: 'Twin Volley', icon: '➶', text: 'Perfect releases loose a second arrow', ranks: 1, level: 14, requires: 'poise', apply: (e) => { e.volley = true; } },
+  { id: 'hunter', tree: 'bow', name: 'Hunter’s Mark', icon: '🎯', text: '+10% damage per rank to stunned or frozen foes', ranks: 2, level: 20, requires: 'volley', apply: mul('controlDamage', 0.1) },
   { id: 'eagle', tree: 'bow', name: 'Eagle’s Eye', icon: '🦅', text: '+5% damage and +4% critical chance per rank', ranks: 2, level: 32, requires: 'volley', apply: (e, r) => { e.damage *= 1 + 0.05 * r; e.crit += 0.04 * r; } },
   { id: 'deadeye', tree: 'bow', name: 'Deadeye', icon: '◎', text: 'Perfect-draw window +40%, +10% damage', ranks: 1, level: 38, requires: 'eagle', apply: (e) => { e.perfectWindow *= 1.4; e.damage *= 1.1; } },
   // Ink: marks, reactions and powers.
@@ -95,6 +103,7 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'focus', tree: 'ink', name: 'Focus', icon: '✴', text: '-8% power cooldowns per rank', ranks: 2, level: 7, requires: 'potent', apply: (e, r) => { e.cooldown *= 1 - 0.08 * r; } },
   { id: 'siphon', tree: 'ink', name: 'Siphon', icon: '⟲', text: 'Reactions you set off refund 8 ink per rank', ranks: 2, level: 10, requires: 'focus', apply: (e, r) => { e.reactionInk += 8 * r; } },
   { id: 'overflow', tree: 'ink', name: 'Overflow', icon: '⚡', text: 'Reactions charge your ultimate twice as fast', ranks: 1, level: 15, requires: 'siphon', apply: (e) => { e.reactionUlt += 1; } },
+  { id: 'longbrush', tree: 'ink', name: 'Long Brush', icon: '🖌', text: 'Ink Step, Winter Brush, Mending Circle and Ink Vortex reach 12% further and last 12% longer per rank', ranks: 2, level: 20, requires: 'overflow', apply: mul('powerReach', 0.12) },
   { id: 'wellspring', tree: 'ink', name: 'Wellspring', icon: '⛲', text: '+10% maximum ink and ink regeneration per rank', ranks: 2, level: 31, requires: 'overflow', apply: (e, r) => { e.maxInk *= 1 + 0.1 * r; e.inkRegen *= 1 + 0.1 * r; } },
   { id: 'catalyst', tree: 'ink', name: 'Catalyst', icon: '⚗', text: '+30% reaction damage, -10% power cooldowns', ranks: 1, level: 37, requires: 'wellspring', apply: (e) => { e.reactionDamage *= 1.3; e.cooldown *= 0.9; } },
   // Wing: movement and the crow.
@@ -103,6 +112,7 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'wing', tree: 'wing', name: 'Swift Wing', icon: '🐦', text: '+8% crow speed per rank', ranks: 2, level: 6, requires: 'lungs', apply: mul('crowSpeed', 0.08) },
   { id: 'grip', tree: 'wing', name: 'Sure Grip', icon: '🧗', text: 'Climbing costs 25% less stamina per rank', ranks: 2, level: 9, requires: 'wing', apply: (e, r) => { e.climbCost *= 1 - 0.25 * r; } },
   { id: 'feather', tree: 'wing', name: 'Featherfall', icon: '🍃', text: 'No fall damage; gliding costs half the stamina', ranks: 1, level: 13, requires: 'grip', apply: (e) => { e.featherfall = true; } },
+  { id: 'slipstream', tree: 'wing', name: 'Slipstream', icon: '💨', text: 'After casting a power, move 12% faster per rank for 4 seconds', ranks: 2, level: 20, requires: 'feather', apply: (e, r) => { e.castHaste += 0.12 * r; } },
   { id: 'tempest', tree: 'wing', name: 'Tempest', icon: '🌪', text: '+5% move speed and +6% crow speed per rank', ranks: 2, level: 33, requires: 'feather', apply: (e, r) => { e.moveSpeed *= 1 + 0.05 * r; e.crowSpeed *= 1 + 0.06 * r; } },
   { id: 'stormrider', tree: 'wing', name: 'Stormrider', icon: '⛈', text: '+20% stamina, take 8% less damage', ranks: 1, level: 39, requires: 'tempest', apply: (e) => { e.stamina *= 1.2; e.damageTaken *= 0.92; } },
   // Signatures: one per hero, from level 10.

@@ -3853,7 +3853,7 @@ export class Game implements GameContext {
         this.focusStreak = i.head ? this.focusStreak + 1 : 0;
         if (this.focusStreak >= 2) tricks.push('streak');
         const bonus = tricks.reduce((m, k) => m * trickById(k).bonus, 1) * focus;
-        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.damageMul(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * this.fortRaid.damageMul() * (i.tag && isGunTag(i.tag) ? GUNS[i.tag].damage : 1) * bonus);
+        const dmg = Math.round(arrowDamage({ ink: i.ink, draw: i.draw, perfect: i.perfect, head: i.head, crit }) * this.player.stats.damage * this.powers.strike(i.enemyId) * this.mastery.weapon.bow * (this.mastery.ink[i.ink] ?? 1) * this.momentum() * this.fortRaid.damageMul() * (i.tag && isGunTag(i.tag) ? GUNS[i.tag].damage : 1) * bonus);
         this.lastStrike.set(i.enemyId, ['bow', inkTrack(i.ink)]);
         const struck = this.enemies.enemies.get(i.enemyId);
         if (struck) this.allies?.focus(struck);
@@ -4216,7 +4216,7 @@ export class Game implements GameContext {
 
   private weaponHit(def: WeaponDef, sw: Swing, heavy: boolean, e: Yaksha, level: number, dir: THREE.Vector3): void {
     const crit = this.weaponCrit(def);
-    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.damageMul(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) * this.nerve() : 1) * this.fortRaid.damageMul() });
+    const dmg = weaponDamage({ weapon: def.id, swing: sw, level, crit, mul: this.player.stats.damage * this.powers.strike(e.id) * this.mastery.weapon[def.id] * (sw === MOUNTED_SWING ? chargeBonus(this.player.vehicle?.speed ?? 0) * this.nerve() : 1) * this.fortRaid.damageMul() });
     this.lastStrike.set(e.id, [def.id]);
     this.allies?.focus(e);
     // Mask-breaking heavies count as head blows so they crack Sanni masks.

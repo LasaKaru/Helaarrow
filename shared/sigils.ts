@@ -15,6 +15,13 @@ const circle: Pt[] = Array.from({ length: 25 }, (_, i) => {
   return [Math.cos(a), Math.sin(a)];
 });
 const wave: Pt[] = Array.from({ length: 25 }, (_, i) => [i / 24, Math.sin((i / 24) * Math.PI * 2) * 0.28]);
+/** An arch, feet down (y grows downward on screen). */
+const arch: Pt[] = Array.from({ length: 25 }, (_, i) => [-Math.cos((i / 24) * Math.PI), -Math.sin((i / 24) * Math.PI)]);
+/** A turn and a half winding outward from the middle, in even paces along the line. */
+const spiral: Pt[] = resample(Array.from({ length: 97 }, (_, i) => {
+  const t = i / 96, a = t * Math.PI * 3, r = 0.15 + t * 0.85;
+  return [Math.cos(a) * r, Math.sin(a) * r] as Pt;
+}), 33);
 
 /** Brush Sigils: draw a shape to cast a power (README §7.6). */
 export const SIGILS: SigilDef[] = [
@@ -24,6 +31,11 @@ export const SIGILS: SigilDef[] = [
   { id: 'eagle', name: 'Eagle Eye', glyph: '△', stroke: [[0.5, 0], [1, 0.87], [0, 0.87], [0.5, 0]] },
   { id: 'swarm', name: 'Crow Swarm', glyph: '∿', stroke: wave },
   { id: 'thunder', name: 'Thunder Sigil', glyph: 'Z', stroke: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+  // The new powers (W1): an arrowhead to step ahead, a zigzag of frost, an arch of shelter, a spiral.
+  { id: 'step', name: 'Ink Step', glyph: '>', stroke: [[0, 0], [1, 0.5], [0, 1]] },
+  { id: 'frost', name: 'Winter Brush', glyph: 'W', stroke: [[0, 0], [0.25, 1], [0.5, 0], [0.75, 1], [1, 0]] },
+  { id: 'mend', name: 'Mending Circle', glyph: '∩', stroke: arch },
+  { id: 'vortex', name: 'Ink Vortex', glyph: '@', stroke: spiral },
 ];
 
 const N = 48;

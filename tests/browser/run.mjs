@@ -1506,6 +1506,108 @@ try {
   else fail(`living towns: ${JSON.stringify(twres)} ${twerr.slice(0, 3).join(' | ')}`);
   await twpg.close();
 
+  // 22l. New powers (W1): Ink Step carries the hero ahead and cuts what stood in the way; Winter Brush freezes what is
+  // in front and the next blow shatters it; Mending Circle heals only while you stand in it; Ink Vortex drags foes to
+  // the middle and bursts; and the loadout takes them.
+  const pwpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  pwpg.setDefaultTimeout(240000);
+  const pwerr = [];
+  pwpg.on('pageerror', (e) => pwerr.push(e.message));
+  await pwpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await pwpg.goto('http://localhost:5199/?syncload&nointro');
+  await pwpg.waitForFunction(() => window.helarrow !== undefined);
+  const pwres = await pwpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    const clear = () => { for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id); };
+    clear();
+    g.sinceStart = 999;
+    const p = g.player, V = p.pos.constructor, pw = g.powers;
+    const ready = () => { for (const k of Object.keys(pw.cooldown)) pw.cooldown[k] = 0; p.ink = p.maxInk; };
+    const fwd = () => g.cam.flatForward(new V());
+    const foe = (d, side = 0, kind = 0) => { const f = fwd(); const e = g.enemies.spawn(kind, p.pos.x + f.x * d + f.z * side, p.pos.z + f.z * d - f.x * side, -1, -1); g.enemies.makeSentry(e); return e; };
+    const tough = (...list) => { step(30); for (const e of list) e.maxHp = e.hp = 1000; };
+    const out = {};
+    // Ink Step: the hero lands ahead; a foe in the way is cut and staggered, one off to the side is not.
+    {
+      const a = foe(6), b = foe(6, 6);
+      tough(a, b);
+      ready();
+      const from = p.pos.clone();
+      const ok = pw.castId('step');
+      step(2);
+      out.step = { ok, moved: Math.round(p.pos.distanceTo(from) * 10) / 10, cut: 1000 - a.hp, stun: a.stun > 0, spared: 1000 - b.hp, safe: p.iFrames > 0, cd: Math.round(pw.cooldown.step) };
+    }
+    // Winter Brush: the three in front freeze (the one behind does not); the next blow shatters the ice, once.
+    {
+      clear(); step(30);
+      const a = foe(7, -2), b = foe(11, 3), c = foe(-6), d = foe(8, 0, 1);
+      tough(a, b, c, d);
+      ready();
+      const ok = pw.castId('frost');
+      step(6);
+      out.frost = { ok, frozen: [a, b, c, d].map((e) => pw.frozen.has(e.id)), stunned: [a, b, d].every((e) => e.stun > 3), hurt: [a, b, c, d].map((e) => 1000 - e.hp) };
+      out.frost.shatter = pw.strike(a.id);
+      out.frost.again = pw.strike(a.id);
+      step(60 * 5);
+      out.frost.melted = pw.frozen.size === 0;
+    }
+    // Mending Circle: heals while you stand in it, not once you leave.
+    {
+      clear(); step(10);
+      ready();
+      p.health = 20;
+      const ok = pw.castId('mend');
+      step(60 * 3);
+      const inside = Math.round(p.health);
+      const f = fwd();
+      p.pos.x += f.x * 12; p.pos.z += f.z * 12;
+      const left = p.health;
+      step(60);
+      out.mend = { ok, inside, outsideGain: Math.round((p.health - left) * 10) / 10 };
+      step(60 * 5);
+      out.mend.gone = pw.circles.length === 0;
+    }
+    // Ink Vortex: drags the ring of foes to the middle unhurt, then bursts.
+    {
+      clear(); step(10);
+      const f = fwd();
+      const centre = new V(p.pos.x + f.x * 18, 0, p.pos.z + f.z * 18);
+      centre.y = g.world.heightAt(centre.x, centre.z);
+      const foes = [[14, -5], [22, 6], [24, -3], [13, 4], [18, 8]].map(([d, s]) => foe(d, s));
+      tough(...foes);
+      ready();
+      const aim = p.aimPoint;
+      p.aimPoint = () => centre.clone();
+      const dist = () => foes.map((e) => Math.round(Math.hypot(e.pos.x - centre.x, e.pos.z - centre.z) * 10) / 10);
+      const before = dist();
+      const ok = pw.castId('vortex');
+      step(60 * 3 - 4);
+      const packed = dist(), unhurt = foes.every((e) => e.hp === 1000);
+      step(20);
+      p.aimPoint = aim;
+      out.vortex = { ok, before, packed, unhurt, burst: foes.map((e) => 1000 - e.hp), gone: pw.whirls.length === 0 };
+    }
+    // The loadout takes the new powers, and the fourth slot stays the ultimate.
+    g.settings.loadout = ['step', 'frost', 'vortex'];
+    g.applySettings();
+    out.loadout = pw.loadout.join(',');
+    out.hud = pw.hudState().map((s) => s.name);
+    return out;
+  });
+  const pwS = pwres.step, pwF = pwres.frost, pwM = pwres.mend, pwV = pwres.vortex;
+  if (pwS.ok && pwS.moved > 12 && pwS.cut > 0 && pwS.stun && pwS.spared === 0 && pwS.safe && pwS.cd === 9
+    && pwF.ok && pwF.frozen.join() === 'true,true,false,true' && pwF.stunned && pwF.hurt[2] === 0 && pwF.hurt[0] > 0 && pwF.shatter === 1.5 && pwF.again === 1 && pwF.melted
+    && pwM.ok && pwM.inside >= 45 && pwM.outsideGain < 6 && pwM.gone
+    && pwV.ok && pwV.packed.every((d) => d < 2.5) && pwV.before.every((d) => d > 5) && pwV.unhurt && pwV.burst.every((d) => d > 30) && pwV.gone
+    && pwres.loadout === 'step,frost,vortex,thunder' && pwres.hud[0] === 'Ink Step' && !pwerr.length)
+    ok(`new powers: Ink Step carried the hero ${pwS.moved} m and cut for ${pwS.cut}; Winter Brush froze the three in front and the ice shattered for ×${pwF.shatter}; Mending Circle healed 20 → ${pwM.inside}; Ink Vortex packed five foes to ${Math.max(...pwV.packed)} m and burst for ${pwV.burst[0]}`);
+  else fail(`new powers: ${JSON.stringify(pwres)} ${pwerr.slice(0, 3).join(' | ')}`);
+  await pwpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });

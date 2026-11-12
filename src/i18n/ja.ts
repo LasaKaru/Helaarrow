@@ -915,6 +915,7 @@ export const JA: Record<string, string> = {
   'Villagers': '村人',
   'Village life': '村の暮らし',
   'Town life': '町の暮らし',
+  'No room to step': '踏み込む場所がない',
   'Spectators': '観客',
   'Festival crowds': '祭りの群衆',
   'Named regulars': '名前のある常連',

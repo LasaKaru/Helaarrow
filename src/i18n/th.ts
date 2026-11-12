@@ -915,6 +915,7 @@ export const TH: Record<string, string> = {
   'Villagers': 'ชาวบ้าน',
   'Village life': 'ชีวิตในหมู่บ้าน',
   'Town life': 'ชีวิตในเมือง',
+  'No room to step': 'ไม่มีที่ให้ก้าวไป',
   'Spectators': 'ผู้ชม',
   'Festival crowds': 'ฝูงชนในงานเทศกาล',
   'Named regulars': 'ขาประจำที่มีชื่อ',

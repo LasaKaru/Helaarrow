@@ -671,7 +671,10 @@ export class Menu {
         this.show('wardrobe');
       });
       const key = ['Z', 'R', 'T'][slot];
-      return h('label', { class: 'row' }, h('span', { text: `Power ${slot + 1} (${key})` }), sel);
+      // What the equipped power does, its cost and its cooldown (W1: there are nine to choose from now).
+      const equipped = ABILITIES[this.settings.loadout[slot] as AbilityId];
+      const about = equipped ? h('p', { class: 'lead small', text: `${equipped.description} · ${equipped.inkCost} ink · ${equipped.cooldown} s` }) : null;
+      return h('div', {}, h('label', { class: 'row' }, h('span', { text: `Power ${slot + 1} (${key})` }), sel), ...(about ? [about] : []));
     });
     const stats = this.actions.petStats();
     const pets = PET_IDS.map((id) => {

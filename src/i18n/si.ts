@@ -915,6 +915,7 @@ export const SI: Record<string, string> = {
   'Villagers': 'ගැමියෝ',
   'Village life': 'ගම් ජීවිතය',
   'Town life': 'නගර ජීවිතය',
+  'No room to step': 'පියවර තැබීමට ඉඩක් නැත',
   'Spectators': 'නරඹන්නෝ',
   'Festival crowds': 'උත්සව සෙනඟ',
   'Named regulars': 'නම් සහිත නිත්‍ය අමුත්තෝ',

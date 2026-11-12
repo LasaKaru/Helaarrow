@@ -110,6 +110,9 @@ export class Player {
   downedTime = 0;
   /** Accumulated invulnerability after respawn / dodge. */
   iFrames = 0;
+  /** A burst of speed: seconds left and how much faster. */
+  hasteT = 0;
+  private hasteMul = 1;
   private coyote = 0;
   private jumpBuffer = 0;
   private crouching = false;
@@ -485,6 +488,12 @@ export class Player {
     this.iFrames = 2;
   }
 
+  /** Run faster for a few seconds (the Slipstream skill, W1). */
+  haste(mul: number, seconds: number): void {
+    this.hasteMul = Math.max(1, mul);
+    this.hasteT = Math.max(this.hasteT, seconds);
+  }
+
   heal(amount: number): void {
     if (this.downed) return;
     this.health = Math.min(this.maxHealth, this.health + amount);
@@ -504,6 +513,7 @@ export class Player {
 
   update(dt: number, input: InputLike, cam: CameraRig, inputEnabled: boolean): void {
     this.iFrames = Math.max(0, this.iFrames - dt);
+    this.hasteT = Math.max(0, this.hasteT - dt);
     this.lastHurt += dt;
     this.flinch = damp(this.flinch, 0, 6, dt);
     this.hurtPulse = Math.max(0, this.hurtPulse - dt * 1.6);
@@ -669,7 +679,7 @@ export class Player {
       this.drownT = 0;
     }
 
-    let maxSpeed = wishLen * (this.sprinting ? SPRINT : RUN) * this.stats.moveSpeed;
+    let maxSpeed = wishLen * (this.sprinting ? SPRINT : RUN) * this.stats.moveSpeed * (this.hasteT > 0 ? this.hasteMul : 1);
     if (!this.sprinting && wishLen < 0.6) maxSpeed = wishLen * WALK / 0.6;
     if (this.aiming) maxSpeed = Math.min(maxSpeed, AIM_SPEED);
     if (this.swingT >= 0) maxSpeed *= this.swing?.style === 'spin' ? 0.6 : 0.3;

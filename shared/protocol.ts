@@ -150,7 +150,7 @@ export interface WorldSnapshot {
 /** Largest damage a melee swing event may carry. */
 export const MAX_EVENT_DMG = 3000;
 
-export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder', 'bwave', 'bbone', 'bpool', 'bline', 'bleap', 'bphase', 'storm', 'react', 'bring'] as const;
+export const FX_KINDS = ['explode', 'flowers', 'shards', 'slam', 'rain', 'decoy', 'wall', 'swarm', 'thunder', 'bwave', 'bbone', 'bpool', 'bline', 'bleap', 'bphase', 'storm', 'react', 'bring', 'step', 'frost', 'mend', 'vortex'] as const;
 export type FxKind = (typeof FX_KINDS)[number];
 
 /** Gameplay events relayed to everyone in the room. */

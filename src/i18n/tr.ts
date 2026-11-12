@@ -915,6 +915,7 @@ export const TR: Record<string, string> = {
   'Villagers': 'Köylüler',
   'Village life': 'Köy hayatı',
   'Town life': 'Kasaba hayatı',
+  'No room to step': 'Adım için yer yok',
   'Spectators': 'Seyirciler',
   'Festival crowds': 'Festival kalabalıkları',
   'Named regulars': 'Tanıdık müdavimler',

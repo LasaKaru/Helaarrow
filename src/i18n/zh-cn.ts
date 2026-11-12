@@ -915,6 +915,7 @@ export const ZH_CN: Record<string, string> = {
   'Villagers': '村民',
   'Village life': '村庄生活',
   'Town life': '城镇生活',
+  'No room to step': '前方没有落脚之地',
   'Spectators': '观众',
   'Festival crowds': '节日人群',
   'Named regulars': '有名字的常客',
