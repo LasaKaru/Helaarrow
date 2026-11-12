@@ -30,3 +30,6 @@ public/hd/
 
 # Actor booklets (Phase 9), made by scripts/casting-call.mjs
 voice/casting/roles/
+
+# Trailer work files (scripts/trailer): frames, voice takes, the Kokoro model
+build/trailer/
