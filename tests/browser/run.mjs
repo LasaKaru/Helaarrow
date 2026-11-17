@@ -945,6 +945,12 @@ try {
     const members = g.forts.members;
     const watch = members.length ? members[0].watchMul : -1;
     const gate = g.forts.gateOpen, aware = members.filter((e) => e.aware).length;
+    // Wait out of the sentries' sight (whether one happens to look toward the gate in these seconds is chance, and a
+    // look rings the bell): what is tested is how each plan pays once the fort falls.
+    if (!loud) {
+      const bx = r.x - Math.sin(r.yaw) * 40, bz = r.z - Math.cos(r.yaw) * 40;
+      g.player.pos.set(bx, g.world.heightAt(bx, bz) + 0.1, bz);
+    }
     step(12 * 60);
     const after = g.forts.members.length;
     const s0 = g.inventory.shards;

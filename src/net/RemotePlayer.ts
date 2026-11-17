@@ -184,13 +184,15 @@ export class RemotePlayer {
       const aiming = (f & 2) !== 0;
       const weapon = WEAPON_ORDER[s.w ?? 0] ?? 'bow';
       if (weapon !== this.model.weapon) this.model.setWeapon(weapon);
-      // Their gun in the bow's place (W3), and the ramrod when they reload it.
-      const ranged = RANGED[s.g ?? 0] ?? 'bow';
+      // Their gun in the bow's place (W3), and the ramrod when they reload it: from their latest state, not the
+      // one being played back a moment behind (what they hold should change the moment they change it).
+      const live = this.lastState ?? s;
+      const ranged = RANGED[live.g ?? 0] ?? 'bow';
       if (ranged !== this.ranged) {
         this.ranged = ranged;
         this.model.setGun(ranged === 'bow' ? null : ranged);
       }
-      this.model.setReload(ranged !== 'bow' && s.rl !== undefined ? s.rl : null);
+      this.model.setReload(ranged !== 'bow' && live.rl !== undefined ? live.rl : null);
       an.upper = aiming ? 'bow' : (f & 64) !== 0 ? 'glide' : 'relaxed';
       an.action = s.d;
       an.melee = null;
