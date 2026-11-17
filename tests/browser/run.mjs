@@ -1652,6 +1652,40 @@ try {
   else fail(`partner's gun: ${JSON.stringify(cgres)} ${cgerr.slice(0, 3).join(' | ')}`);
   await cgpg.close();
 
+  // 22n. Chunky Yakshas (V6 follow-up): with the chunky style a Yaksha has short legs and a big head (its head hit area grows less than the head); classic gives the old body back.
+  const ykpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  ykpg.setDefaultTimeout(240000);
+  const ykerr = [];
+  ykpg.on('pageerror', (e) => ykerr.push(e.message));
+  await ykpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await ykpg.goto('http://localhost:5199/?syncload&nointro');
+  await ykpg.waitForFunction(() => window.helarrow !== undefined);
+  const ykres = await ykpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.sinceStart = 999;
+    const p = g.player.pos;
+    const body = (style) => {
+      g.settings.characterStyle = style;
+      g.applySettings();
+      step(2);
+      const e = g.enemies.spawn(0, p.x + 8, p.z + 8, -1, -1);
+      g.enemies.makeSentry(e);
+      step(10);
+      const r = { chunky: e.model.chunky, hip: +e.model.rig.dims.hipHeight.toFixed(3), head: +e.model.rig.head.scale.x.toFixed(2), headHit: +e.headRadius.toFixed(3) };
+      g.enemies.despawn(e.id);
+      step(2);
+      return r;
+    };
+    return { chunky: body('chunky'), classic: body('classic'), again: body('chunky') };
+  });
+  if (ykres.chunky.chunky && ykres.chunky.hip < ykres.classic.hip - 0.2 && ykres.chunky.head > 1.3 && ykres.classic.chunky === false && ykres.classic.head === 1 && ykres.chunky.headHit > ykres.classic.headHit && ykres.chunky.headHit < ykres.classic.headHit * 1.3 && ykres.again.chunky && !ykerr.length) ok(`chunky Yakshas: short legs (hips at ${ykres.chunky.hip} against ${ykres.classic.hip}) and a head 1.45 times the size in the chunky style, the old body in classic`);
+  else fail(`chunky Yakshas: ${JSON.stringify(ykres)} ${ykerr.slice(0, 3).join(' | ')}`);
+  await ykpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });

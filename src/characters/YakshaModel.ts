@@ -4,6 +4,7 @@ import { limbGeometry, latheGeometry, sphereShell, clubGeometry, disposeOwnedGeo
 import { characterToon, flat, type CharSurface } from '../render/Materials';
 import type { MaskDef } from '../../shared/masks';
 import type { HeadStyle } from '../../shared/families';
+import { characterStyle } from './HeroModel';
 
 export interface YakshaLook {
   scale: number;
@@ -22,8 +23,14 @@ export interface YakshaLook {
 const TELEGRAPH = new THREE.Color(0xff1a2e);
 
 function lookKey(l: YakshaLook): string {
-  return `${l.scale}|${l.body}|${l.armor}|${l.weapon}|${l.crownSpikes}|${l.head ?? ''}`;
+  return `${l.scale}|${l.body}|${l.armor}|${l.weapon}|${l.crownSpikes}|${l.head ?? ''}|${characterStyle.chunky ? 'c' : ''}`;
 }
+
+/**
+ * The chunky style (V6) for Yakshas: what the heroes have — short sturdy legs, a big head, big hands and feet,
+ * broad shoulders, thick limbs — but kept a demon's: the arms stay long and the whole figure a little taller.
+ */
+export const YAKSHA_CHUNKY = { leg: 0.72, arm: 0.92, shoulder: 1.3, wide: 1.3, limb: 1.5, head: 1.45, hand: 1.6, foot: 1.4, height: 1.1 } as const;
 
 export class YakshaModel {
   readonly rig: Humanoid;
@@ -183,10 +190,41 @@ export class YakshaModel {
     }
     // Fold each bone's decorative pieces into one draw per material (README §26).
     mergeRigParts(r.root, new Set([this.weapon, this.rock].filter((m): m is THREE.Mesh => !!m)));
+    this.chunky = characterStyle.chunky;
+    if (this.chunky) this.chunkify();
     this.key = lookKey(look);
     this.baseMaterials = this.materials.length;
     this.baseScale = r.root.scale.clone();
     r.root.traverse((o) => this.own.add(o));
+  }
+
+  /** Drawn in the chunky style (V6). */
+  readonly chunky: boolean;
+
+  /** Restyle the merged body to the chunky proportions (each bone's pieces scaled about the bone, as HeroModel does). */
+  private chunkify(): void {
+    const c = YAKSHA_CHUNKY, r = this.rig;
+    r.setProportions(c.leg, c.arm, c.shoulder);
+    r.setScale(r.dims.scale * c.height);
+    const keep = new Set([this.weapon, this.rock]);
+    const restyle = (bone: THREE.Object3D, len: number, thick: number, spread = 1): void => {
+      for (const o of bone.children) {
+        if (!(o as THREE.Mesh).isMesh || keep.has(o as THREE.Mesh)) continue;
+        o.position.set(o.position.x * spread, o.position.y * len, o.position.z * spread);
+        o.scale.set(o.scale.x * thick, o.scale.y * len, o.scale.z * thick);
+      }
+    };
+    for (const b of [r.thighL, r.thighR, r.shinL, r.shinR]) restyle(b, c.leg, c.limb);
+    for (const b of [r.upperArmL, r.upperArmR, r.foreArmL, r.foreArmR]) restyle(b, c.arm, c.limb);
+    restyle(r.hips, 1, c.wide, c.wide);
+    restyle(r.spine, 1, c.wide * 1.08, c.wide);
+    restyle(r.chest, 1, c.wide, c.wide);
+    restyle(r.neck, 1, 1.4);
+    r.head.scale.setScalar(c.head);
+    r.handL.scale.setScalar(c.hand);
+    r.handR.scale.setScalar(c.hand);
+    r.footL.scale.setScalar(c.foot);
+    r.footR.scale.setScalar(c.foot);
   }
 
   // --- Reuse (K5) ---------------------------------------------------------------------------

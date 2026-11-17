@@ -536,7 +536,8 @@ export class Yaksha {
   }
 
   get headRadius(): number {
-    return 0.17 * this.def.scale;
+    // A chunky Yaksha's head is drawn bigger; the hit area grows less, so headshots stay a skill.
+    return 0.17 * this.def.scale * (this.model.chunky ? 1.22 : 1);
   }
 
   /** Drive model animation from AI state. */
