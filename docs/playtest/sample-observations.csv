@@ -1,0 +1,15 @@
+session,tester,time,area,observation,quote,type,severity,repro,build,hardware
+P01,first-timer,02:10,tutorial,Didn't know how to draw the bow; pressed right mouse first,"""how do I shoot?""",,,,0.9.0-rc1,i5-8250U / UHD 620 / 8 GB
+P02,deck player,01:45,tutorial,didn't know how to draw the bow with the trigger,"""which one fires?""",,,,0.9.0-rc1,Steam Deck
+P03,action fan,01:20,tutorial,Did not know how to draw the bow at first,,,,,0.9.0-rc1,Ryzen 5 3600 / RTX 2060 / 16 GB
+P01,first-timer,09:30,village,Couldn't find the village chief for the first mission,"""where is he?""",,,,0.9.0-rc1,i5-8250U / UHD 620 / 8 GB
+P04,story lover,11:05,village,could not find the chief in the village,,,,,0.9.0-rc1,i7-10700 / GTX 1660 / 16 GB
+P03,action fan,14:40,combat,Warlord is too hard; one-shots the hero with the axe sweep,"""that's cheap""",,,,0.9.0-rc1,Ryzen 5 3600 / RTX 2060 / 16 GB
+P05,speedrunner,22:10,combat,Warlord too hard for a first meeting,,,,,0.9.0-rc1,i9-12900K / RTX 3080 / 32 GB
+P02,deck player,18:00,siege,Big stutter when the siege starts; fps drops for two seconds,,,,start a siege in Lanka Highlands,0.9.0-rc1,Steam Deck
+P04,story lover,25:30,loading,Loading Angkor Jungle took forever,"""is it frozen?""",performance,,,0.9.0-rc1,i7-10700 / GTX 1660 / 16 GB
+P05,speedrunner,30:00,world,Fell through the ground near the river bank,,,,walk down the east bank at the ford,0.9.0-rc1,i9-12900K / RTX 3080 / 32 GB
+P01,first-timer,35:20,menus,Text in the skill tree is tiny on the laptop,,,,,0.9.0-rc1,i5-8250U / UHD 620 / 8 GB
+P04,story lover,40:00,save,Quit to the title and the save didn't load; started over,"""I lost everything""",,,,0.9.0-rc1,i7-10700 / GTX 1660 / 16 GB
+P03,action fan,42:00,economy,Bows are too expensive at the smith for what you earn,,,,,0.9.0-rc1,Ryzen 5 3600 / RTX 2060 / 16 GB
+P05,speedrunner,45:00,audio,Loved the drums when the battle starts,,praise,,,0.9.0-rc1,i9-12900K / RTX 3080 / 32 GB

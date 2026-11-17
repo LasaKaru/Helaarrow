@@ -13,6 +13,8 @@
 //  - fullscreen fills the screen, and windowed sizes from 800×600 to a 3440×1440 ultrawide keep the canvas and
 //    camera matched to the window, and the window keeps its 960×540 minimum;
 //  - at 150 % display scaling (DPR=1.5) the renderer draws at the display's density.
+//  - it is a release shell: packaged, no menu bar (so no developer-tools shortcuts), Ctrl+Shift+I and F12 open
+//    nothing, no test flags in the address, and the page is sandboxed with no Node.
 import { _electron as electron } from 'playwright';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -84,6 +86,19 @@ const watchdog = setTimeout(() => {
   check('files load from the archive', assets.logo > 0 && assets.fonts.every(Boolean) && assets.clips > 1000 && assets.sfx > 1000 && assets.voice > 1000, JSON.stringify(assets));
   const throttling = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getBackgroundThrottling());
   check('background throttling is off (the game pauses itself)', throttling === false, `getBackgroundThrottling() = ${throttling}`);
+  // A release build: packaged, no menu (so no developer-tools shortcuts), no test flags in the page address,
+  // the sandboxed renderer without Node, and the developer tools don't open from the keyboard.
+  await win.keyboard.press('Control+Shift+I');
+  await win.keyboard.press('F12');
+  await win.waitForTimeout(800);
+  const shell = await app.evaluate(({ app, BrowserWindow, Menu }) => {
+    const w = BrowserWindow.getAllWindows()[0], prefs = w.webContents.getLastWebPreferences?.() ?? {};
+    return { packaged: app.isPackaged, menu: Menu.getApplicationMenu() !== null, devtools: w.webContents.isDevToolsOpened(), url: w.webContents.getURL(), node: prefs.nodeIntegration, isolated: prefs.contextIsolation, sandbox: prefs.sandbox, windows: BrowserWindow.getAllWindows().length };
+  });
+  const page = await win.evaluate(() => ({ require: typeof window.require, process: typeof window.process }));
+  check('a release shell: packaged, no menu, no dev tools, no test flags, sandboxed',
+    shell.packaged && !shell.menu && !shell.devtools && !/[?&](syncload|nointro|safe|renderer|gpudetect)/.test(shell.url) && shell.node === false && shell.isolated === true && shell.sandbox === true && shell.windows === 1 && page.require === 'undefined' && page.process === 'undefined',
+    `${JSON.stringify(shell)} · page sees require: ${page.require}, process: ${page.process}`);
 
   // Into a game.
   await win.evaluate(() => {

@@ -14,6 +14,7 @@ GitHub Actions builds and tests the game on every push. No Windows PC is needed.
 
 ## Making a release
 
+0. **Before the first Steam release, and before each Gold Master:** run the release QA in [RELEASE-QA.md](RELEASE-QA.md) (the automated `test:release:*` tests, the hardware and ANGLE checklists, and a think-aloud playtest round from [playtest/](playtest/README.md) triaged with `npm run triage`). The Gold Master gate is no open S1 or S2 bug and no S1 performance ticket.
 1. Add the player-facing notes for the new version at the top of `shared/changelog.ts`, and set the version with `node scripts/set-version.mjs 1.2.0`. They are shown in-game as *What's new* after the update, and the release fails its tests without them. Commit and push, and make sure `CI` is green on that commit.
 2. Tag it and push the tag:
    ```bash
