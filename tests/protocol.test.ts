@@ -10,6 +10,18 @@ describe('protocol validation', () => {
     expect(isAvatarState(null)).toBe(false);
   });
 
+  it('carries a partner\'s gun and reload (W3), and the gun on a shot', () => {
+    const base = { p: [1, 2, 3], y: 0, ap: 0, sp: 1, f: 1, d: 0, i: 0, h: 100 };
+    expect(isAvatarState({ ...base, g: 1 })).toBe(true);
+    expect(isAvatarState({ ...base, g: 2, rl: 0.4 })).toBe(true);
+    expect(isAvatarState({ ...base, g: 3 })).toBe(false);
+    expect(isAvatarState({ ...base, g: 1, rl: 1.5 })).toBe(false);
+    expect(isAvatarState({ ...base, g: 'musket' })).toBe(false);
+    expect(isGameEvent({ k: 'arrow', o: [0, 1, 0], v: [0, 0, 90], i: 0, g: 1 })).toBe(true);
+    expect(isGameEvent({ k: 'arrow', o: [0, 1, 0], v: [0, 0, 40], i: 0 })).toBe(true);
+    expect(isGameEvent({ k: 'arrow', o: [0, 1, 0], v: [0, 0, 90], i: 0, g: 7 })).toBe(false);
+  });
+
   it('validates events and caps damage', () => {
     expect(isGameEvent({ k: 'hit', e: 1, dmg: 50, i: 0, head: true, dir: [0, 0, 1] })).toBe(true);
     expect(isGameEvent({ k: 'hit', e: 1, dmg: 99999, i: 0, head: true, dir: [0, 0, 1] })).toBe(false);

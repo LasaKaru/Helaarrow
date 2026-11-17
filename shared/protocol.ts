@@ -112,6 +112,10 @@ export interface AvatarState {
   v?: number[];
   /** Equipped weapon (index into WEAPON_ORDER in shared/weapons.ts; 0 = bow). */
   w?: number;
+  /** The gun carried in the bow's place (W3): 1 musket, 2 pistol (index into RANGED in shared/firearms.ts); absent for the bow. */
+  g?: number;
+  /** How far through a reload the gun is, 0..1; absent when it is not being reloaded. */
+  rl?: number;
 }
 
 /** Enemy snapshot row: [id, kind, x, y, z, yaw, hp01, state, burning(0/1), siteId] */
@@ -155,7 +159,7 @@ export type FxKind = (typeof FX_KINDS)[number];
 
 /** Gameplay events relayed to everyone in the room. */
 export type GameEvent =
-  | { k: 'arrow'; o: [number, number, number]; v: [number, number, number]; i: number }
+  | { k: 'arrow'; o: [number, number, number]; v: [number, number, number]; i: number; g?: number }
   | { k: 'hit'; e: number; dmg: number; i: number; head: boolean; dir: [number, number, number] }
   | { k: 'hurt'; to: string; dmg: number; from: [number, number, number] }
   | { k: 'fx'; f: FxKind; p: [number, number, number]; c?: number }
@@ -302,7 +306,8 @@ export function isAvatarState(s: unknown): s is AvatarState {
   const a = s as Record<string, unknown>;
   const vehicleOk = a.v === undefined || (Array.isArray(a.v) && a.v.length === 9 && a.v.every(isNum));
   const weaponOk = a.w === undefined || (isNum(a.w) && a.w >= 0 && a.w < 8);
-  return isVec3(a.p) && isNum(a.y) && isNum(a.ap) && isNum(a.sp) && isNum(a.f) && isNum(a.d) && isNum(a.i) && isNum(a.h) && vehicleOk && weaponOk;
+  const gunOk = (a.g === undefined || a.g === 1 || a.g === 2) && (a.rl === undefined || (isNum(a.rl) && a.rl >= 0 && a.rl <= 1));
+  return isVec3(a.p) && isNum(a.y) && isNum(a.ap) && isNum(a.sp) && isNum(a.f) && isNum(a.d) && isNum(a.i) && isNum(a.h) && vehicleOk && weaponOk && gunOk;
 }
 
 export function isGameEvent(e: unknown): e is GameEvent {
@@ -320,7 +325,7 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'arrow': {
       const a = e as Record<string, unknown>;
-      return isVec3(a.o) && isVec3(a.v) && isNum(a.i);
+      return isVec3(a.o) && isVec3(a.v) && isNum(a.i) && (a.g === undefined || a.g === 1 || a.g === 2);
     }
     case 'hit': {
       const a = e as Record<string, unknown>;

@@ -1,4 +1,4 @@
-import { GUNS, type GunDef, type GunId, type RangedWeapon } from '../../shared/firearms';
+import { GUNS, type GunDef, type GunId, type RangedWeapon, RANGED } from '../../shared/firearms';
 import { MOUNTED, MOUNTED_SWING, canFightFrom } from '../../shared/mounted';
 import * as THREE from 'three';
 import { weaponById, nextCombo, WEAPON_ORDER, type WeaponDef, type WeaponId, type Swing } from '../../shared/weapons';
@@ -1492,6 +1492,9 @@ export class Player {
       i: this.inkId,
       h: Math.round((this.health / this.maxHealth) * 100),
       w: Math.max(0, WEAPON_ORDER.indexOf(this.weapon)),
+      // The gun in the bow's place, and how far through a reload (so partners see it, W3).
+      ...(this.ranged !== 'bow' ? { g: RANGED.indexOf(this.ranged) } : {}),
+      ...(this.gunReload !== null ? { rl: q(this.gunReload) } : {}),
     };
   }
 

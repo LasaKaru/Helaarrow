@@ -332,10 +332,10 @@ export class GameAudio {
   onCue: ((text: string) => void) | null = null;
 
   /** A gunshot (W3): a sharp crack with a short boom under it; `big` for a musket. */
-  gunshot(big = true): void {
+  gunshot(big = true, near = 1): void {
     this.onCue?.('[Gunshot]');
-    this.noise(big ? 0.28 : 0.18, 2400, 0.6, big ? 0.7 : 0.5, 'bandpass', 300);
-    this.tone(big ? 95 : 130, big ? 0.25 : 0.15, big ? 0.4 : 0.28, 'sine', 45);
+    this.noise(big ? 0.28 : 0.18, 2400, 0.6, (big ? 0.7 : 0.5) * near, 'bandpass', 300);
+    this.tone(big ? 95 : 130, big ? 0.25 : 0.15, (big ? 0.4 : 0.28) * near, 'sine', 45);
   }
 
   /** Reloading (W3): the ramrod's rattle, then the click of the lock coming to full cock. */

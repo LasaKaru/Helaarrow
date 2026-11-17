@@ -1,3 +1,4 @@
+import { RANGED, type RangedWeapon } from '../../shared/firearms';
 import * as THREE from 'three';
 import type { PetId, PetOutfit } from '../../shared/pets';
 import { HeroModel } from '../characters/HeroModel';
@@ -46,6 +47,8 @@ export class RemotePlayer {
   private downedT = 0;
   private readonly aimDir = new THREE.Vector3();
   private lastState: AvatarState | null = null;
+  /** The weapon in their bow hand: the bow, or a gun (W3). */
+  ranged: RangedWeapon = 'bow';
   private emote = -1;
   private emoteT = 0;
   private readonly bubble: HTMLDivElement;
@@ -181,6 +184,13 @@ export class RemotePlayer {
       const aiming = (f & 2) !== 0;
       const weapon = WEAPON_ORDER[s.w ?? 0] ?? 'bow';
       if (weapon !== this.model.weapon) this.model.setWeapon(weapon);
+      // Their gun in the bow's place (W3), and the ramrod when they reload it.
+      const ranged = RANGED[s.g ?? 0] ?? 'bow';
+      if (ranged !== this.ranged) {
+        this.ranged = ranged;
+        this.model.setGun(ranged === 'bow' ? null : ranged);
+      }
+      this.model.setReload(ranged !== 'bow' && s.rl !== undefined ? s.rl : null);
       an.upper = aiming ? 'bow' : (f & 64) !== 0 ? 'glide' : 'relaxed';
       an.action = s.d;
       an.melee = null;

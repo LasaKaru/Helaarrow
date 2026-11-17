@@ -212,7 +212,7 @@ import { Tournament } from './Tournament';
 import { FortRaid } from './FortRaid';
 import { BITE, isGearId, mountArmour, mountNerve, mountStats } from '../../shared/breeding';
 import { RECRUIT } from '../../shared/stronghold';
-import { GUNS, gunVelocity, isGunTag, isRanged } from '../../shared/firearms';
+import { GUNS, RANGED, gunVelocity, isGunTag, isRanged } from '../../shared/firearms';
 import { gatheringHost } from '../../shared/command';
 import { Ascension } from './Ascension';
 import { Vault } from './Vault';
@@ -3663,7 +3663,16 @@ export class Game implements GameContext {
       case 'arrow': {
         const o = new THREE.Vector3(...e.o);
         const v = new THREE.Vector3(...e.v);
-        this.arrows.fire(o, v, e.i, 1, false, false, false, id);
+        const gun = e.g ? RANGED[e.g] : 'bow';
+        const shot = this.arrows.fire(o, v, e.i, 1, false, false, false, id, gun === 'bow' ? '' : gun);
+        // A partner's gun (W3): the ball, the crack (quieter with distance), the flash and the smoke.
+        if (gun !== 'bow') {
+          shot.mesh.scale.set(0.5, 0.5, 0.3);
+          const near = Math.max(0.15, 1 - o.distanceTo(this.player.pos) / 120);
+          this.audio.gunshot(gun === 'musket', near);
+          this.effects.inkStar(o, 0.45, 0xffb040);
+          this.effects.dust(o, GUNS[gun].smoke, 0.9);
+        }
         break;
       }
       case 'pvp':
@@ -3799,7 +3808,7 @@ export class Game implements GameContext {
       const gv = new THREE.Vector3(...gunVelocity(r.origin, r.aimPoint, gun.speed, ARROW_GRAVITY));
       const ball = this.arrows.fire(r.origin, gv, r.ink, 1, false, true, false, '', r.gun);
       ball.mesh.scale.set(0.5, 0.5, 0.3);
-      this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [gv.x, gv.y, gv.z], i: r.ink });
+      this.send({ k: 'arrow', o: [r.origin.x, r.origin.y, r.origin.z], v: [gv.x, gv.y, gv.z], i: r.ink, g: RANGED.indexOf(r.gun) });
       this.audio.gunshot(r.gun === 'musket');
       this.effects.inkStar(r.origin, 0.45, 0xffb040);
       this.effects.dust(r.origin, gun.smoke, 0.9);

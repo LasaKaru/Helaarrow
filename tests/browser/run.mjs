@@ -1608,6 +1608,50 @@ try {
   else fail(`new powers: ${JSON.stringify(pwres)} ${pwerr.slice(0, 3).join(' | ')}`);
   await pwpg.close();
 
+  // 22m. A partner's gun (W3): their musket shows in place of the bow, the ramrod comes out as they reload, their shot is a ball, and the pistol and bow switch over.
+  const cgpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  cgpg.setDefaultTimeout(240000);
+  const cgerr = [];
+  cgpg.on('pageerror', (e) => cgerr.push(e.message));
+  await cgpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await cgpg.goto('http://localhost:5199/?syncload&nointro');
+  await cgpg.waitForFunction(() => window.helarrow !== undefined);
+  const cgres = await cgpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.sinceStart = 999;
+    const p = g.player.pos;
+    // A partner joins, carrying a musket.
+    g.addRemote({ id: 'p2', name: 'Kavi', look: g.player.model.currentLook });
+    const r = g.remotes.get('p2');
+    const st = (extra) => ({ p: [p.x + 3, p.y, p.z + 2], y: 0, ap: 0, sp: 0, f: 1, d: 0, i: 0, h: 100, w: 0, ...extra });
+    const out = {};
+    for (let k = 0; k < 6; k++) { r.push(st({ g: 1 })); step(5); }
+    out.musket = { ranged: r.ranged, shown: !!r.model.gunBuilt.get('musket')?.visible, bowHidden: r.model.rig.socketL.children.filter((o) => !r.model.gunGroups.has(o)).every((o) => !o.visible) };
+    // Reloading: the ramrod comes out.
+    for (let k = 0; k < 6; k++) { r.push(st({ g: 1, rl: 0.5 })); step(5); }
+    out.reload = { phase: r.model.reloadT, rodOut: r.model.ramrod ? +r.model.ramrod.position.y.toFixed(3) : null };
+    for (let k = 0; k < 4; k++) { r.push(st({ g: 1 })); step(5); }
+    out.reloadDone = r.model.reloadT;
+    // Their shot arrives: a ball, not an arrow.
+    const before = g.arrows.arrows.length;
+    g.onNetEvent('p2', { k: 'arrow', o: [p.x + 3, p.y + 1.5, p.z + 2], v: [0, 0, 90], i: 0, g: 1 });
+    const ball = g.arrows.arrows[g.arrows.arrows.length - 1];
+    out.shot = { added: g.arrows.arrows.length - before, tag: ball?.tag, small: ball ? ball.mesh.scale.z < 0.5 : false };
+    // A pistol, then back to the bow.
+    for (let k = 0; k < 4; k++) { r.push(st({ g: 2 })); step(5); }
+    out.pistol = { ranged: r.ranged, shown: !!r.model.gunBuilt.get('pistol')?.visible, musketHidden: !r.model.gunBuilt.get('musket')?.visible };
+    for (let k = 0; k < 4; k++) { r.push(st({})); step(5); }
+    out.bow = { ranged: r.ranged, gunsHidden: [...r.model.gunBuilt.values()].every((x) => !x.visible) };
+    return out;
+  });
+  if (cgres.musket.ranged === 'musket' && cgres.musket.shown && cgres.musket.bowHidden && cgres.reload.phase === 0.5 && cgres.reload.rodOut > 0 && cgres.reloadDone === null && cgres.shot.added === 1 && cgres.shot.tag === 'musket' && cgres.shot.small && cgres.pistol.shown && cgres.pistol.musketHidden && cgres.bow.ranged === 'bow' && cgres.bow.gunsHidden && !cgerr.length) ok(`a partner's gun: their musket replaced the bow, the ramrod came out on reload, their shot arrived as a ball, and the pistol and bow switched over`);
+  else fail(`partner's gun: ${JSON.stringify(cgres)} ${cgerr.slice(0, 3).join(' | ')}`);
+  await cgpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });
