@@ -250,6 +250,10 @@ html, body {
   .title-screen .stack { gap: 7px; }
   .title-screen .footnote { margin-top: 8px; }
 }
+/* 1280×720: the controls line under the title menu would run off the bottom (release QA). */
+@media (max-height: 740px) {
+  .title-screen .footnote { display: none; }
+}
 @media (max-height: 460px) {
   .title-screen { padding: 10px 16px; }
   .title-screen .logo { font-size: 36px; }
@@ -560,15 +564,17 @@ body.sub-backdrop .cine-line-text { background: rgba(14, 12, 10, 0.72); padding:
 .boss-bar::after { left: 33%; }
 
 /* --- Accessibility -------------------------------------------------------------------------- */
-:root { --ui-scale: 1; }
+:root { --ui-scale: 1; --ui-res: 1; }
+/* Scaled clusters stack down the right edge: each moves down by as much as the ones above it grew. */
 .hud-tl { transform: scale(var(--ui-scale)); transform-origin: top left; }
 .hud-tr { transform: scale(var(--ui-scale)); transform-origin: top right; }
 .hud-bc { scale: var(--ui-scale); transform-origin: bottom center; }
-.minimap { scale: var(--ui-scale); transform-origin: top right; }
+.minimap { scale: var(--ui-scale); transform-origin: top right; translate: 0 calc(112px * (var(--ui-scale) - 1)); }
 .compass { scale: var(--ui-scale); transform-origin: top center; }
 .chat-log, .chat-entry, .tutorial { scale: var(--ui-scale); transform-origin: left center; }
 .dialog, .captions { scale: var(--ui-scale); transform-origin: bottom center; }
-.menu .panel { scale: min(var(--ui-scale), 1.25); max-height: calc((100vh - 32px) / min(var(--ui-scale), 1.25)); }
+/* Menus grow with the screen too (--ui-res), but the player's own scale stops at 1.25 so a panel still fits. */
+.menu .panel { scale: min(var(--ui-scale), calc(1.25 * var(--ui-res))); max-height: calc((100vh - 32px) / min(var(--ui-scale), calc(1.25 * var(--ui-res)))); }
 body.readable-font { --hand: 'Atkinson Hyperlegible', Verdana, system-ui, sans-serif; --brush: 'Trebuchet MS', Verdana, system-ui, sans-serif; }
 body.readable-font .logo, body.readable-font .tut-title, body.readable-font .zone-name { letter-spacing: 0.02em; }
 body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; }
@@ -610,7 +616,7 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .sigil-result.bad { color: #666; text-shadow: none; font-size: 28px; }
 
 /* Weather chip under the minimap (README §8.4). */
-.weather-chip { position: absolute; top: 290px; right: 16px; font-family: var(--brush); font-size: 14px; background: var(--paper); border: 2px solid var(--ink); padding: 1px 8px; box-shadow: 3px 3px 0 rgba(17, 17, 17, 0.85); scale: var(--ui-scale); transform-origin: top right; }
+.weather-chip { position: absolute; top: 290px; right: 16px; font-family: var(--brush); font-size: 14px; background: var(--paper); border: 2px solid var(--ink); padding: 1px 8px; box-shadow: 3px 3px 0 rgba(17, 17, 17, 0.85); scale: var(--ui-scale); transform-origin: top right; translate: 0 calc(290px * (var(--ui-scale) - 1)); }
 @media (max-width: 760px) { .weather-chip { top: 246px; } }
 
 /* Story cutscenes hide the HUD (README §5.6). */
@@ -734,7 +740,7 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .boon b { font-family: var(--brush); font-size: 20px; }
 .boon small { font-size: 13px; text-align: center; }
 .boon-key { position: absolute; left: 6px; top: 4px; font-family: var(--brush); opacity: 0.6; }
-.omen-chip { position: absolute; top: 320px; right: 16px; font-size: 15px; background: #111; color: #efede6; border: 2px solid #b5121b; padding: 1px 8px; scale: var(--ui-scale); transform-origin: top right; }
+.omen-chip { position: absolute; top: 320px; right: 16px; font-size: 15px; background: #111; color: #efede6; border: 2px solid #b5121b; padding: 1px 8px; scale: var(--ui-scale); transform-origin: top right; translate: 0 calc(320px * (var(--ui-scale) - 1)); }
 .omen-chip.hidden { display: none; }
 
 /* Banner War (README §14.9). */
@@ -816,6 +822,8 @@ html[data-lang='si'] .banner-text, html[data-lang='ta'] .banner-text, html[data-
 
 /* First-run privacy question (README §22). */
 .title-screen .consent { position: absolute; right: clamp(16px, 4vw, 48px); bottom: clamp(56px, 9vh, 96px); width: min(380px, calc(100vw - 32px)); padding: 14px 16px; margin: 0; }
+/* It scales with the menus (big screens): grow from its own corner, not off the edge. */
+.title-screen .consent { transform-origin: bottom right; }
 .consent .row { display: flex; flex-wrap: wrap; gap: 6px; }
 .consent .btn { font-size: 13px; padding: 6px 10px; width: auto; }
 

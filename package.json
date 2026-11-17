@@ -33,7 +33,9 @@
     "test:release:subpath": "node tests/release/subpath.mjs dist",
     "test:release:packaged": "node tests/release/packaged.mjs",
     "test:release:pacing": "node tests/release/pacing.mjs",
-    "test:release:profile": "node tests/release/profile.mjs"
+    "test:release:profile": "node tests/release/profile.mjs",
+    "test:release:sweep": "node tests/release/sweep.mjs",
+    "triage": "node scripts/triage.mjs"
   },
   "engines": {
     "node": ">=20"

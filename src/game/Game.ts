@@ -23,6 +23,7 @@ import { Player, BASE_STATS, type FireRequest, type PlayerStats } from '../playe
 import { perksFor, HEROES } from '../../shared/heroes';
 import { Inventory } from './Inventory';
 import { inventoryScreen } from '../ui/InventoryPanel';
+import { applyUiScale } from '../ui/screenScale';
 import { journalScreen, type JournalEntry } from '../ui/JournalPanel';
 import { ITEMS, rollLoot } from '../../shared/items';
 import { ULT_KILLS, type AbilityId } from '../../shared/abilities';
@@ -4660,7 +4661,8 @@ export class Game implements GameContext {
     this.cam.shakeEnabled = s.cameraShake && !s.reducedMotion;
     this.cam.headBob = s.headBob && !s.reducedMotion;
     // Accessibility: UI scale, readable fonts, reduced motion, colour-blind filter, toggles, captions.
-    document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
+    // The player's UI scale, times the screen's (release QA: a 1440p or 4K monitor at 100 % gets a bigger HUD).
+    applyUiScale(s.uiScale, window.innerHeight);
     document.body.classList.toggle('readable-font', s.readableFont);
     document.body.classList.toggle('sub-backdrop', s.subtitleBackdrop);
     document.documentElement.style.setProperty('--sub-scale', String(s.subtitleSize));
@@ -4764,6 +4766,14 @@ export class Game implements GameContext {
   /** The sun's shadow area and how far characters cast shadows, from the quality preset (G24). */
   private applyShadowBudget(q: (typeof QUALITY_PRESETS)[keyof typeof QUALITY_PRESETS]): void {
     const sc = this.sun.shadow.camera;
+    // The shadow map's resolution follows the preset when it changes mid-game (release QA: it used to keep the size
+    // the game started with until a restart). Dropping the old map makes three.js allocate one at the new size.
+    const sh = this.sun.shadow;
+    if (sh.mapSize.x !== q.shadowSize) {
+      sh.mapSize.set(q.shadowSize, q.shadowSize);
+      sh.map?.dispose();
+      sh.map = null;
+    }
     if (sc.right !== q.shadowBox) {
       sc.left = sc.bottom = -q.shadowBox;
       sc.right = sc.top = q.shadowBox;
@@ -6602,6 +6612,7 @@ export class Game implements GameContext {
     this.post.setSize(Math.max(1, Math.floor(w * r.scene)), Math.max(1, Math.floor(h * r.scene)), Math.floor(w * r.out), Math.floor(h * r.out));
     this.cam.camera.aspect = w / h;
     this.cam.camera.updateProjectionMatrix();
+    applyUiScale(this.settings.uiScale, window.innerHeight);
   }
 
   // --- Gyro aiming and rumble (L2) ----------------------------------------------------------

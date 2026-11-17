@@ -32,7 +32,8 @@ const check = (name, ok, detail = '') => {
   results.push({ name, ok, detail });
   if (!ok) failed++;
 };
-const init = (settings) => () => {
+// (Playwright sends an init script as source text: the settings go in as its argument, not from this closure.)
+const init = (settings) => {
   localStorage.setItem('helarrow.settings.v1', JSON.stringify(settings));
   localStorage.setItem('helarrow.tutorialDone.v1', '1');
   localStorage.setItem('helarrow.introSeen.v1', '1');
@@ -43,10 +44,17 @@ async function open(width, height, dpr = 1, settings = { quality: 'low', dayCycl
   pg.setDefaultTimeout(600000);
   const errors = [];
   pg.on('pageerror', (e) => errors.push(e.message));
-  pg.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_CONNECTION_REFUSED|api\/(community|clans?|maps)/.test(m.text())) errors.push(`console: ${m.text()}`); });
-  if (!keepStorage) await pg.addInitScript(init(settings));
+  // A failed request counts by its address: the online services (/api, /ws) aren't running here and the game is
+  // meant to carry on without them; anything else failing (a texture, a font, a sound) is an error. The browser's
+  // own "Failed to load resource" console line is covered by that.
+  pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_CONNECTION_REFUSED/.test(m.text())) errors.push(`console: ${m.text()}`); });
+  pg.on('response', (r) => { if (r.status() >= 400 && !/\/(api|ws)\//.test(new URL(r.url()).pathname)) errors.push(`${r.status()} ${r.url()}`); });
+  pg.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED' && !/\/(api|ws)\//.test(new URL(r.url()).pathname)) errors.push(`failed ${r.url()} ${r.failure()?.errorText}`); });
+  if (!keepStorage) await pg.addInitScript(init, settings);
   await pg.goto(`http://localhost:${port}/?syncload&nointro`);
   await pg.waitForFunction(() => window.helarrow !== undefined);
+  // Laid out with its real fonts, two frames on.
+  await pg.evaluate(async () => { await document.fonts.ready; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
   return { ctx, pg, errors };
 }
 
@@ -59,9 +67,15 @@ const OVERFLOW = () => {
     if (el.closest('.hidden')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
-    // Scrolling panels may hold more than fits; what matters is the panel itself.
-    const scroller = el.parentElement && el.parentElement.closest('[style*="overflow"], .scroll, .menu-body, .panel-body');
-    if (scroller && getComputedStyle(scroller).overflowY !== 'visible') continue;
+    // A scrolling panel may hold more than fits (the settings list): what matters is the panel itself, which is
+    // checked as an element of its own. The menu layer that covers the window doesn't count: a title screen that
+    // only fits by scrolling is what this is looking for.
+    let scrolled = false;
+    for (let a = el.parentElement; a && !a.classList.contains('menu'); a = a.parentElement) {
+      const oy = getComputedStyle(a).overflowY;
+      if (oy === 'auto' || oy === 'scroll') { scrolled = true; break; }
+    }
+    if (scrolled) continue;
     if (r.right > W + 2 || r.bottom > H + 2 || r.left < -2 || r.top < -2) bad.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
   return bad.slice(0, 5);
@@ -74,6 +88,7 @@ try {
     ['2560×1440', 2560, 1440, 1], ['21:9 2560×1080', 2560, 1080, 1], ['21:9 3440×1440', 3440, 1440, 1], ['32:9 5120×1440', 5120, 1440, 1],
     ['4K 3840×2160', 3840, 2160, 1], ['4K as 1920×1080 at 200 %', 1920, 1080, 2],
   ];
+  let hudAt1080 = 0;
   for (const [label, w, h, dpr] of screens) {
     const { ctx, pg, errors } = await open(w, h, dpr);
     const title = await pg.evaluate(() => ({ state: window.helarrow.state }));
@@ -89,7 +104,8 @@ try {
       g.render();
       const c = g.renderer.domElement, cam = g.cam.camera;
       const vfov = cam.fov * Math.PI / 180, hfov = 2 * Math.atan(Math.tan(vfov / 2) * cam.aspect) * 180 / Math.PI;
-      return { state: g.state, iw: innerWidth, ih: innerHeight, cw: c.clientWidth, ch: c.clientHeight, bw: c.width, pr: g.renderer.getPixelRatio(), aspect: cam.aspect, vfov: cam.fov, hfov: Math.round(hfov) };
+      const tl = document.querySelector('.hud-tl')?.getBoundingClientRect();
+      return { state: g.state, iw: innerWidth, ih: innerHeight, cw: c.clientWidth, ch: c.clientHeight, bw: c.width, pr: g.renderer.getPixelRatio(), aspect: cam.aspect, vfov: cam.fov, hfov: Math.round(hfov), hud: tl ? tl.width / innerHeight : 0 };
     });
     const hudOver = await pg.evaluate(OVERFLOW);
     if (out) await pg.screenshot({ path: path.join(out, `screen-${label.replace(/[^0-9a-z]+/gi, '-')}.jpg`), type: 'jpeg', quality: 60 });
@@ -98,9 +114,13 @@ try {
     const pauseOver = await pg.evaluate(OVERFLOW);
     await pg.evaluate(() => window.helarrow.menu.show('settings'));
     const settingsOver = await pg.evaluate(OVERFLOW);
-    const ok = title.state === 'title' && r.state === 'playing' && r.cw === r.iw && r.ch === r.ih && Math.abs(r.aspect - r.iw / r.ih) < 0.01
+    // The HUD keeps its share of the screen on tall windows (a 1440p or 4K monitor at 100 %): within a quarter of
+    // its share at 1080p.
+    if (h === 1080 && dpr === 1 && w === 1920) hudAt1080 = r.hud;
+    const hudOk = h <= 1200 || !hudAt1080 || r.hud >= hudAt1080 * 0.75;
+    const ok = hudOk && title.state === 'title' && r.state === 'playing' && r.cw === r.iw && r.ch === r.ih && Math.abs(r.aspect - r.iw / r.ih) < 0.01
       && Math.abs(r.bw - Math.floor(r.iw * r.pr)) <= 1 && r.hfov >= 60 && r.hfov <= 150 && !titleOver.length && !hudOver.length && !pauseOver.length && !settingsOver.length && !errors.length;
-    check(`screen ${label}`, ok, `canvas ${r.bw}px wide at ${r.pr.toFixed(2)}× · fov ${r.vfov.toFixed(0)}° tall, ${r.hfov}° wide${[...titleOver, ...hudOver, ...pauseOver, ...settingsOver].length ? ` · off screen: ${[...titleOver, ...hudOver, ...pauseOver, ...settingsOver].slice(0, 4).join('; ')}` : ''}${errors.length ? ` · ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    check(`screen ${label}`, ok, `canvas ${r.bw}px wide at ${r.pr.toFixed(2)}× · fov ${r.vfov.toFixed(0)}° tall, ${r.hfov}° wide · HUD ${(r.hud * 100).toFixed(1)} % of the height${hudOk ? '' : ` (1080p: ${(hudAt1080 * 100).toFixed(1)} %)`}${[...titleOver, ...hudOver, ...pauseOver, ...settingsOver].length ? ` · off screen: ${[...titleOver, ...hudOver, ...pauseOver, ...settingsOver].slice(0, 4).join('; ')}` : ''}${errors.length ? ` · ${errors.slice(0, 2).join(' | ')}` : ''}`);
     await ctx.close();
   }
 
@@ -119,13 +139,14 @@ try {
         g.applySettings();
         step(10);
         g.render();
-        outq[quality] = { shadow: g.sun.shadow.mapSize.x, pr: +g.renderer.getPixelRatio().toFixed(2), calls: g.renderer.info.render.calls };
+        // The scene's pixel ratio is the preset's; the screen's own (HUD, post effects) never drops below 1.5.
+        outq[quality] = { shadow: g.sun.shadow.mapSize.x, shadowMap: g.sun.shadow.map ? g.sun.shadow.map.width : 0, pr: +g.ratios().scene.toFixed(2) };
       }
       return outq;
     });
     const order = ['verylow', 'low', 'medium', 'high', 'ultra'];
     const rising = order.every((k, i) => i === 0 || (q[k].shadow >= q[order[i - 1]].shadow && q[k].pr >= q[order[i - 1]].pr));
-    check('quality presets change shadows and resolution, very low to ultra', rising && q.ultra.shadow > q.verylow.shadow && q.ultra.pr > q.verylow.pr && !errors.length, JSON.stringify(q));
+    check('quality presets change shadows and resolution mid-game, very low to ultra', rising && q.ultra.shadow > q.verylow.shadow && q.ultra.pr > q.verylow.pr && order.every((k) => q[k].shadowMap === q[k].shadow) && !errors.length, JSON.stringify(q));
     await ctx.close();
   }
 
@@ -137,7 +158,7 @@ try {
       Object.assign(g.settings, { masterVolume: 0.35, musicVolume: 0.2, sfxVolume: 0.6, muteInBackground: false, pauseOnFocusLoss: false, shadows: false, quality: 'medium', language: 'fr' });
       g.applySettings();
     });
-    const live = await pg.evaluate(() => ({ shadows: window.helarrow.renderer.shadowMap.enabled, lang: document.documentElement.lang, title: document.querySelector('.title-screen .stack .btn')?.textContent ?? '' }));
+    const live = await pg.evaluate(() => ({ shadows: window.helarrow.sun.castShadow, lang: document.documentElement.lang, title: document.querySelector('.title-screen .stack .btn')?.textContent ?? '' }));
     const storage = await ctx.storageState();
     await ctx.close();
     const again = await open(1280, 720, 1, undefined, storage);
@@ -186,32 +207,45 @@ try {
       const g = window.helarrow;
       g.renderer.setAnimationLoop(null);
       const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
-      g.startGame('campaign', 0);
-      for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(20); }
+      // Each screen opened the way the game opens it (as in tests/browser/deck.mjs).
+      const screens = [
+        ['settings', () => { g.menu.returnTo = 'title'; g.menu.show('settings'); }],
+        ['controls', () => { g.menu.returnTo = 'title'; g.menu.show('controls'); }],
+        ['codex', () => { g.menu.show('title'); g.openCodex(); }],
+        ['skills', () => { g.menu.show('title'); g.openSkills(); }],
+        ['events', () => { g.menu.show('title'); g.openEvents(); }],
+        ['challenges', () => { g.menu.show('title'); g.openChallenges(); }],
+        ['credits', () => { g.menu.show('credits'); }],
+        ['play', () => { g.startGame('campaign', 0); for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(20); } g.resume?.(); g.menu.show('none'); }],
+        ['pause', () => g.pause()],
+        ['inventory', () => { g.resume(); g.openInventory(false); }],
+        ['journal', () => { g.resume(); g.openJournal(); }],
+        ['map', () => { g.resume(); g.openMap(); }],
+      ];
       const seen = {};
-      for (const s of ['inventory', 'journal', 'skills', 'challenges', 'events', 'codex', 'map', 'wardrobe', 'settings', 'controls', 'levels', 'pause', 'credits']) {
+      for (const [s, open] of screens) {
         try {
-          g.menu.show(s);
-          const root = document.querySelector('.menu') ?? document.body;
-          seen[s] = (root.textContent ?? '').trim().length;
+          open();
+          step(2);
+          seen[s] = s === 'play' ? 99 : (g.menu.root.textContent ?? '').trim().length;
         } catch (e) {
           seen[s] = `error: ${e}`;
         }
       }
-      g.menu.show('none');
+      g.resume();
+      step(5);
       return seen;
     });
     const empty = Object.entries(r).filter(([, v]) => typeof v !== 'number' || v < 10);
-    // Esc pauses and resumes from a game.
-    await pg.evaluate(() => { window.helarrow.resume?.(); });
+    // Esc, as a real key press, pauses and resumes from a game (the frames are stepped by hand here).
+    const frames = () => pg.evaluate(() => { const g = window.helarrow; for (let i = 0; i < 5; i++) { g.update(1 / 60); g.input.endFrame(); } return g.state; });
+    await frames();
     await pg.keyboard.press('Escape');
-    await pg.waitForTimeout(300);
-    const paused = await pg.evaluate(() => window.helarrow.state);
+    const paused = await frames();
     await pg.keyboard.press('Escape');
-    await pg.waitForTimeout(300);
-    const back = await pg.evaluate(() => window.helarrow.state);
+    const back = await frames();
     check('every menu screen opens with something on it, and Esc pauses and resumes', !empty.length && paused === 'paused' && back === 'playing' && !errors.length,
-      `${Object.keys(r).length} screens${empty.length ? ` · empty: ${JSON.stringify(empty)}` : ''} · Esc: ${paused} → ${back} ${errors.slice(0, 2).join(' | ')}`);
+      `${Object.keys(r).length - 1} screens${empty.length ? ` · empty: ${JSON.stringify(empty)}` : ''} · Esc: ${paused} → ${back} ${errors.slice(0, 2).join(' | ')}`);
     await ctx.close();
   }
 

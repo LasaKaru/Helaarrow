@@ -16,11 +16,11 @@ any machine.
 | Area | Result |
 |---|---|
 | Build, unit tests, sub-folder hosting | Pass (after fix 1) |
-| Electron desktop smoke test, packaged Linux build, Windows package | Pass (after fixes 2 and 3) |
+| Electron desktop smoke test, packaged Linux build, Windows package | Pass (after fixes 2, 3 and 5) |
 | Frame pacing at 30, 60, 120, 144 Hz; CPU throttled 4× | Pass (after fix 4) |
 | GPU and memory profile of all 25 lands; leak test | Pass; 2 lands over budget (tickets P1, P2) |
-| Compatibility matrix, 10 screens from 1280×720 to 32:9 and 4K | Pass (after fix 5) |
-| Settings, save/load, menus, core loop | Pass |
+| Compatibility matrix, 10 screens from 1280×720 to 32:9 and 4K | Pass (after fixes 6 and 8) |
+| Settings, save/load, menus, core loop | Pass (after fix 7) |
 | Steam Deck pass, story and campaign browser suites | See [Browser suites](#browser-suites) |
 | Real hardware, Windows GPU vendors, real players | Hands-on checklists below |
 
@@ -32,11 +32,14 @@ any machine.
 | 2 | Packaged test | **Minimising or Alt-Tabbing the desktop game didn't pause or mute it.** The shell keeps background throttling off (so co-op keeps its connection), which also means the page always reports itself visible: the game never knew it was in the background. | The shell sends the window's focus, blur, minimise, restore, hide and show to the page (`window:state`). A solo game pauses when the window loses focus, and the game falls silent while in the background. Two new settings (default on, translated into all 18 languages): **Mute when the game is in the background** and **Pause when the game loses focus**. |
 | 3 | Packaged test | **Sound came back while the game was still in the background.** Opening the pause menu resumed the audio, even when the pause was caused by minimising. | `Audio` keeps an "away" flag; nothing resumes it until the window is back. |
 | 4 | Pacing test | **Jumps and arrows came out differently at different frame rates.** Gravity was integrated with plain Euler steps, so a jump at 30 FPS went 5 % higher and stayed longer in the air than at 60, and arrow drop changed with the frame rate. Over many frames this made a 144 Hz player's arrows land differently from a 60 Hz player's. | Trapezoid steps (half the old velocity plus half the new) for the hero, arrows and thrown rocks: exact under constant gravity at any frame rate. Now within 3 % at every rate, which is the one frame of rounding the test can see. |
-| 5 | Compatibility sweep | **Moving the game to a monitor with a different scaling (100 % → 150 %) kept the old sharpness**, and a 4K or 1440p monitor at 100 % showed the HUD at its 1080p size: small text on a big screen. | The renderer follows the display's pixel ratio when it changes (multi-monitor). The HUD and menus grow with the window above 1296 px tall (×1.33 at 1440p, ×2 at 4K), on top of the player's own UI scale. |
+| 5 | Packaged test (150 % scaling) | **Moving the game to a monitor with a different scaling (100 % → 150 %) kept the old sharpness.** The renderer read the display's pixel ratio once. | The renderer follows the pixel ratio whenever it changes (a `resolution` media query, and every resize). |
+| 6 | Compatibility sweep | **On a 4K or 1440p monitor at 100 % scaling the HUD and menus stayed at their 1080p size**: on a 4K screen the HUD took a quarter of the height it takes at 1080p, with 7 px text. | The HUD and menus grow with the window above 1296 px tall (×1.33 at 1440p, ×2 at 4K), on top of the player's own UI scale (`src/ui/screenScale.ts`). The minimap and the weather and omen chips move down by as much as the clusters above them grow, so nothing overlaps (this also fixes overlaps at UI scale 1.5); the first-launch privacy box grows from its corner instead of off the right edge. A 4K monitor at 200 % scaling is unchanged. |
+| 7 | Compatibility sweep | **Changing the graphics quality mid-game didn't change the shadow resolution** until the game was restarted: Very Low kept a 2,048 px shadow map, Ultra didn't get its 4,096. | The shadow map is reallocated at the preset's size when the preset changes. |
+| 8 | Compatibility sweep | **At 1280×720 the controls line under the title menu ran 13 px off the bottom of the screen.** | Hidden on screens under 740 px tall (the tutorial teaches the same keys). |
 
 ## Smoke and build verification
 
-- `npm run build`: passes; `npm test`: 172 files, all unit tests pass.
+- `npm run build`: passes; `npm test`: 173 files, 940 tests, all pass.
 - `npm run test:release:subpath`: the built game boots from `/games/helarrow/` with no failed requests.
 - **Release build hygiene** (checked in `tests/release/packaged.mjs` on the shipped build):
   packaged (`app.isPackaged`), no menu bar, so no developer-tools shortcuts;
@@ -61,8 +64,9 @@ any machine.
 - **Settings**: master, music and effects volume, background mute, focus
   pause, shadows, quality and language apply at once and are all still set
   after the game is restarted.
-- **Quality presets**: very low → ultra each raise the shadow map
-  (512 → 4,096) and the pixel-ratio cap (1 → 2).
+- **Quality presets**: changed mid-game, very low → ultra each raise the
+  shadow map (512 → 4,096, reallocated at once: fix 7) and the scene's pixel
+  ratio (1 → 2).
 - **Save and load**: a campaign save in Yamato Province with the hero moved
   and shards earned comes back identical after quitting to the title and
   loading the slot.
@@ -83,7 +87,20 @@ settings menus drawn; canvas fills the window; camera aspect matches it;
 horizontal field of view sane; nothing of the HUD or menus off screen; no
 errors.
 
-SWEEP_TABLE
+| Screen | Result | Canvas | Field of view (tall / wide) | HUD share of the height |
+|---|---|---|---|---|
+| 1280×720 | Pass | 1,280 px at 1.00× | 62° / 94° | 41.7 % |
+| 1366×768 | Pass | 1,366 px at 1.00× | 62° / 94° | 39.1 % |
+| Steam Deck 1280×800 | Pass | 1,280 px at 1.00× | 62° / 88° | 37.5 % |
+| 1920×1080 | Pass | 1,920 px at 1.00× | 62° / 94° | 27.8 % |
+| 2560×1440 | Pass | 2,560 px at 1.00× | 62° / 94° | 27.7 % |
+| 21:9 2560×1080 | Pass | 2,560 px at 1.00× | 62° / 110° | 27.8 % |
+| 21:9 3440×1440 | Pass | 3,440 px at 1.00× | 62° / 110° | 27.7 % |
+| 32:9 5120×1440 | Pass | 5,120 px at 1.00× | 62° / 130° | 27.7 % |
+| 4K 3840×2160 | Pass | 3,840 px at 1.00× | 62° / 94° | 27.8 % |
+| 4K as 1920×1080 at 200 % | Pass | 2,880 px at 1.50× | 62° / 94° | 27.8 % |
+
+Wider screens see more to the sides at the same vertical field of view (hor+), never a stretched or cropped picture. The HUD's share of the height stays at 1080p's on 1440p and 4K (fix 6); on short screens it is a larger share, as designed.
 
 The packaged Electron build was also resized live from 960×540 to 3440×1440,
 taken to fullscreen and back, and started at 150 % display scaling: all pass.
@@ -109,7 +126,35 @@ The window keeps a 960×540 minimum on purpose (smaller and the HUD crowds).
 All 25 lands at 1920×1080 on High (`REPORT=dir` writes this table and a
 picture per land):
 
-PROFILE_TABLE
+| # | Land | Load (s) | First frame (s) | Draw calls | Triangles | Programs | Geometries | Textures | Heap (MB) |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Bone Meadows | 1.4 | 31.5 | 1953 | 2.11 M | 111 | 1115 | 11 | 122 |
+| 1 | Lanka Highlands | 1.6 | 1.1 | **2543** | 2.48 M | 105 | 1235 | 11 | 200 |
+| 2 | Atlas of Wonders | 1.1 | 0.5 | 1519 | 2.18 M | 107 | 679 | 11 | 192 |
+| 3 | Northern Highlands | 1.0 | 0.3 | 2062 | 1.99 M | 104 | 1156 | 11 | 165 |
+| 4 | Yamato Province | 1.4 | 0.6 | 2104 | 2.26 M | 110 | 1263 | 11 | 208 |
+| 5 | Joseon Valley | 1.2 | 0.5 | 1511 | 2.20 M | 108 | 837 | 11 | 232 |
+| 6 | Kingdom of Anuradhapura | 1.3 | 0.5 | 2107 | 2.69 M | 107 | 1114 | 11 | 236 |
+| 7 | The Silk Road | 1.1 | 0.4 | 1719 | 1.90 M | 106 | 1025 | 11 | 216 |
+| 8 | Angkor Jungle | 1.3 | 0.5 | 1896 | **3.05 M** | 108 | 883 | 11 | 211 |
+| 9 | The High Himalaya | 1.3 | 0.5 | 2023 | 2.08 M | 105 | 996 | 11 | 220 |
+| 10 | The Margin | 0.9 | 0.4 | 1389 | 1.64 M | 103 | 681 | 11 | 175 |
+| 11 | Bagan | 1.2 | 0.4 | 1448 | 2.43 M | 107 | 755 | 11 | 206 |
+| 12 | Ravana’s Kingdom | 1.3 | 0.4 | 1907 | 2.44 M | 107 | 875 | 11 | 243 |
+| 13 | The Hill Country | 1.4 | 0.6 | 1782 | 2.26 M | 111 | 921 | 11 | 222 |
+| 14 | The Southern Shore | 1.4 | 0.5 | 1799 | 1.93 M | 111 | 1174 | 11 | 218 |
+| 15 | The Middle Kingdom | 1.3 | 0.6 | 1584 | 2.52 M | 113 | 851 | 11 | 231 |
+| 16 | The Birch Kingdom | 1.3 | 0.5 | 1894 | 2.34 M | 109 | 1014 | 11 | 234 |
+| 17 | The Green Sea | 1.1 | 0.5 | 1540 | 2.40 M | 109 | 703 | 11 | 212 |
+| 18 | The Rhineland | 1.4 | 0.6 | 1818 | 2.62 M | 109 | 987 | 11 | 222 |
+| 19 | Anatolia | 1.3 | 0.4 | 1501 | 2.27 M | 109 | 843 | 11 | 219 |
+| 20 | Poland | 1.4 | 0.4 | 1537 | 2.22 M | 109 | 960 | 11 | 216 |
+| 21 | France | 1.3 | 0.5 | 1510 | 2.05 M | 113 | 832 | 11 | 225 |
+| 22 | The Valley of Mexico | 1.3 | 0.6 | 1431 | 2.01 M | 113 | 781 | 11 | 221 |
+| 23 | Ayutthaya and Hạ Long Bay | 2.0 | 0.6 | 1375 | 1.84 M | 113 | 850 | 11 | 215 |
+| 24 | The Nile | 1.6 | 0.5 | 1609 | 2.12 M | 110 | 1018 | 11 | 221 |
+
+Bold: over the budget (2,500 draw calls, 3 M triangles); tickets P1 and P2. These pictures are now the visual baseline (`tests/release/baseline.json`).
 
 - **Shader compile**: the first land's first frame took 31.5 s in software
   rendering. That frame compiles ~110 shader programs. In the game this

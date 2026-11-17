@@ -1,5 +1,5 @@
 export type Kind = 'bug' | 'balance' | 'performance' | 'usability';
-export type Row = Record<string, string>;
+export type Row = Record<string, string | undefined>;
 export interface Ticket {
   id: number; kind: Kind; area: string; title: string; severity: 1 | 2 | 3 | 4;
   reports: { text: string; quote: string; session: string; tester: string; time: string; repro: string }[];
