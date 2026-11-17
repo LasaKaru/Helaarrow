@@ -784,6 +784,9 @@ export class Player {
 
   /** Gravity, integration, ground, water and prop collision for one step. */
   private stepBody(dt: number): void {
+    // The vertical speed before this step's forces: the move below uses the average of before and after, which is
+    // exact under gravity, so a jump reaches the same height at 30, 60 or 144 frames a second (release QA).
+    const vy0 = this.vel.y;
     // Vertical.
     if (this.climbing) {
       // Held on the vine: no gravity.
@@ -807,7 +810,9 @@ export class Player {
         this.grounded = false;
       }
     }
-    this.pos.addScaledVector(this.vel, dt);
+    this.pos.x += this.vel.x * dt;
+    this.pos.z += this.vel.z * dt;
+    this.pos.y += (vy0 + this.vel.y) * 0.5 * dt;
 
     // Ground: terrain, prop tops and painted bridges.
     const ground = this.ctx.world.groundAt(this.pos.x, this.pos.z, this.pos.y);

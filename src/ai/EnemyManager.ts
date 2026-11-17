@@ -1680,10 +1680,12 @@ export class EnemyManager {
       r.life -= dt;
       r.age += dt;
       if (r.marker) r.marker.scale.setScalar(0.3 + 1.1 * Math.min(1, r.age / r.flight));
-      r.vel.y -= 9.81 * dt;
       // Where it flew from this frame: a fast shot is tested along its whole path (V6), not just where it ends up.
       const prev = this._rockPrev.copy(r.pos);
-      r.pos.addScaledVector(r.vel, dt);
+      // Half a step at the old velocity, half at the new: the same arc at any frame rate (release QA).
+      r.pos.addScaledVector(r.vel, dt * 0.5);
+      r.vel.y -= 9.81 * dt;
+      r.pos.addScaledVector(r.vel, dt * 0.5);
       r.mesh.position.copy(r.pos);
       if (r.arrow) r.mesh.lookAt(this._to.copy(r.pos).add(r.vel));
       else {

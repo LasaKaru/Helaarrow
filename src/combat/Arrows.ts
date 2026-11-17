@@ -194,9 +194,11 @@ export class Arrows {
     const none = new Set<number>();
     for (let t = 0; t < maxT; t += dt) {
       prev.copy(p);
+      // Exact for a constant pull (release QA): half a step at the old velocity, half at the new.
+      p.addScaledVector(v, dt * 0.5);
       v.y -= ARROW_GRAVITY * dt;
       v.addScaledVector(Arrows.wind, dt);
-      p.addScaledVector(v, dt);
+      p.addScaledVector(v, dt * 0.5);
       const hit = this.query.raycastEnemies(prev, p, none);
       if (hit) return { pos: prev.clone().lerp(p, hit.t), enemyId: hit.id, head: hit.head, t };
       const len = prev.distanceTo(p);
@@ -260,9 +262,12 @@ export class Arrows {
         continue;
       }
       a.prev.copy(a.pos);
+      // Half a step at the old velocity and half at the new: exact under gravity and wind, so an arrow lands in the
+      // same place at 30, 60 or 144 frames a second (release QA), and where the aim solver expects it.
+      a.pos.addScaledVector(a.vel, dt * 0.5);
       a.vel.y -= ARROW_GRAVITY * dt;
       a.vel.addScaledVector(Arrows.wind, dt);
-      a.pos.addScaledVector(a.vel, dt);
+      a.pos.addScaledVector(a.vel, dt * 0.5);
       this.collide(a);
       if (!a.stuck) {
         a.mesh.position.copy(a.pos);
