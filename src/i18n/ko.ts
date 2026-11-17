@@ -221,6 +221,8 @@ export const KO: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'LB를 누르고 있으면 두 번째 레이어: 페이스 버튼으로 권능 사용, D-pad로 아이템 사용 및 감정 표현 휠 열기 (오른쪽 스틱으로 선택). 메뉴: D-pad로 이동, A로 선택, B로 뒤로. 지도: 왼쪽 스틱으로 이동, 트리거로 확대/축소, A로 경유지 표시.',
   'Skip tutorial': '튜토리얼 건너뛰기',
   'Adaptive soundtrack': '적응형 사운드트랙',
+  'Mute when the game is in the background': '백그라운드에서는 음소거',
+  'Pause when the game loses focus': '포커스를 잃으면 일시 정지',
   // Privacy
   'Privacy': '개인정보',
   'Send crash reports': '오류 보고서 보내기',

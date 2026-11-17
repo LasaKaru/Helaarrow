@@ -60,7 +60,7 @@ export class GameAudio {
   /** Must be called from a user gesture (browser autoplay policy). */
   init(): void {
     if (this.ctx) {
-      void this.ctx.resume();
+      if (!this.away) void this.ctx.resume();
       return;
     }
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -227,7 +227,19 @@ export class GameAudio {
   }
 
   resume(): void {
-    void this.ctx?.resume();
+    if (!this.away) void this.ctx?.resume();
+  }
+
+  /** The window is in the background (release QA): silent until it comes back, whatever else asks for sound meanwhile. */
+  private away = false;
+  setBackground(away: boolean): void {
+    this.away = away;
+    if (away) void this.ctx?.suspend();
+    else void this.ctx?.resume();
+  }
+
+  get inBackground(): boolean {
+    return this.away;
   }
 
   // --- Low-level voices --------------------------------------------------------------------

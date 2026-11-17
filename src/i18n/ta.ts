@@ -221,6 +221,8 @@ export const TA: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'இரண்டாம் அடுக்குக்கு LB ஐப் பிடி: முகப் பொத்தான்கள் சக்திகளை ஏவும், D-pad பொருட்களைப் பயன்படுத்தி உணர்ச்சிச் சக்கரத்தைத் திறக்கும். மெனுக்களில்: D-pad நகர்த்தும், A தேர்வு, B பின். வரைபடத்தில்: இடது stick நகர்த்தும், triggers பெரிதாக்கும், A குறியிடும்.',
   'Skip tutorial': 'பயிற்சியைத் தவிர்',
   'Adaptive soundtrack': 'தகவமைக்கும் இசை',
+  'Mute when the game is in the background': 'விளையாட்டு பின்னணியில் இருக்கும்போது ஒலியடக்கு',
+  'Pause when the game loses focus': 'விளையாட்டு கவனத்தை இழக்கும்போது இடைநிறுத்து',
   // Privacy
   'Privacy': 'தனியுரிமை',
   'Send crash reports': 'செயலிழப்பு அறிக்கைகளை அனுப்பு',

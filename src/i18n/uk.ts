@@ -221,6 +221,8 @@ export const UK: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'Утримуйте LB для другого шару: лицьові кнопки застосовують сили, D-pad використовує предмети й відкриває колесо емоцій (вибір правим стиком). У меню: D-pad — переміщення, A — вибір, B — назад. На мапі: лівий стик рухає мапу, курки змінюють масштаб, A ставить мітку.',
   'Skip tutorial': 'Пропустити навчання',
   'Adaptive soundtrack': 'Адаптивний саундтрек',
+  'Mute when the game is in the background': 'Вимикати звук, коли гра у фоні',
+  'Pause when the game loses focus': 'Пауза, коли гра втрачає фокус',
   // Privacy
   'Privacy': 'Конфіденційність',
   'Send crash reports': 'Надсилати звіти про збої',

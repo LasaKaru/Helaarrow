@@ -221,6 +221,8 @@ export const SI: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'දෙවන ස්තරය සඳහා LB අල්ලාගෙන සිටින්න: මුහුණත බොත්තම් බලයන් භාවිත කරයි, D-pad බඩු භාවිත කර හැඟීම් රෝදය විවෘත කරයි. මෙනු තුළ: D-pad චලනය, A තේරීම, B ආපසු. සිතියමේ: වම් stick චලනය, triggers විශාලනය, A ලකුණක් තබයි.',
   'Skip tutorial': 'පුහුණුව මඟහරින්න',
   'Adaptive soundtrack': 'අනුවර්තී සංගීතය',
+  'Mute when the game is in the background': 'ක්‍රීඩාව පසුබිමේ ඇති විට ශබ්දය නවත්වන්න',
+  'Pause when the game loses focus': 'ක්‍රීඩාවෙන් අවධානය ඉවත් වූ විට විරාම කරන්න',
   // Privacy
   'Privacy': 'පෞද්ගලිකත්වය',
   'Send crash reports': 'බිඳවැටීම් වාර්තා යවන්න',

@@ -221,6 +221,8 @@ export const JA: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'LB長押しで第2レイヤー：フェイスボタンで能力発動、D-padでアイテム使用とエモートホイール（右スティックで選択）。メニュー：D-padで移動、Aで決定、Bで戻る。マップ：左スティックで移動、トリガーでズーム、Aでウェイポイント設置。',
   'Skip tutorial': 'チュートリアルをスキップ',
   'Adaptive soundtrack': '適応型サウンドトラック',
+  'Mute when the game is in the background': 'バックグラウンドではミュート',
+  'Pause when the game loses focus': 'フォーカスが外れたら一時停止',
   // Privacy
   'Privacy': 'プライバシー',
   'Send crash reports': 'クラッシュレポートを送信',

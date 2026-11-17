@@ -301,6 +301,13 @@ function start() {
       log('page responsive again');
     });
     for (const ev of ['focus', 'blur', 'minimize', 'restore']) win.on(ev, updateSleepBlock);
+    // Tell the page when the window goes to the background and comes back (release QA): with background throttling
+    // off the page always counts as visible, and a minimised window that never had focus sends it no blur.
+    for (const ev of ['focus', 'blur', 'minimize', 'restore', 'hide', 'show']) {
+      win.on(ev, () => {
+        if (!win.isDestroyed()) win.webContents.send('window:state', ev);
+      });
+    }
     for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(ev, rememberWindow);
     win.on('close', () => {
       rememberWindow();

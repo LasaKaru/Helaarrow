@@ -221,6 +221,8 @@ export const TR: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'İkinci katman için LB basılı tut: ön düğmeler güç kullanır, D-pad eşya kullanır ve ifade çarkını açar (sağ çubukla yönlendir). Menülerde: D-pad gezinir, A seçer, B geri döner. Haritada: sol çubuk kaydırır, tetikler yakınlaştırır, A işaret noktası bırakır.',
   'Skip tutorial': 'Eğitimi atla',
   'Adaptive soundtrack': 'Uyarlanabilir müzik',
+  'Mute when the game is in the background': 'Oyun arka plandayken sesi kapat',
+  'Pause when the game loses focus': 'Oyun odağı kaybedince duraklat',
   // Privacy
   'Privacy': 'Gizlilik',
   'Send crash reports': 'Çökme raporları gönder',

@@ -29,7 +29,9 @@
     "voice:check": "tsx scripts/voice.mjs check",
     "voice:jobs": "tsx scripts/voice.mjs jobs",
     "dashboard": "tsx scripts/crash-dashboard.mjs",
-    "test:leak": "node tests/browser/leak.mjs"
+    "test:leak": "node tests/browser/leak.mjs",
+    "test:release:subpath": "node tests/release/subpath.mjs dist",
+    "test:release:packaged": "node tests/release/packaged.mjs"
   },
   "engines": {
     "node": ">=20"

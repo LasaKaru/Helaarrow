@@ -221,6 +221,8 @@ export const ZH_TW: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': '按住 LB 切換到第二層：功能鍵施放能力，D-pad 使用道具並開啟表情輪盤（用右搖桿選擇）。選單中：D-pad 移動，A 確認，B 返回。地圖上：左搖桿平移，扳機鍵縮放，A 放置路標。',
   'Skip tutorial': '跳過教學',
   'Adaptive soundtrack': '自適應配樂',
+  'Mute when the game is in the background': '遊戲在背景時靜音',
+  'Pause when the game loses focus': '遊戲失去焦點時暫停',
   // Privacy
   'Privacy': '隱私權',
   'Send crash reports': '傳送當機報告',

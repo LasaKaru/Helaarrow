@@ -930,6 +930,8 @@ export class Menu {
           slider('Effects', 'sfxVolume', 0, 1, 0.05),
           slider('Voices', 'voiceVolume', 0, 1, 0.05),
           toggle('Spoken voice lines', 'voices'),
+          toggle('Mute when the game is in the background', 'muteInBackground'),
+          toggle('Pause when the game loses focus', 'pauseOnFocusLoss'),
           h('label', { class: 'row' }, h('span', { text: 'Voice language' }), voiceLangSel),
           h('h3', { text: 'Online' }),
           h('label', { class: 'row' }, h('span', { text: 'Online region' }), regionSel),

@@ -21,6 +21,12 @@ contextBridge.exposeInMainWorld('helarrowNative', {
   showKeyboard: (req) => ipcRenderer.invoke('keyboard:show', req && typeof req === 'object' ? { ...req } : null),
   steamDeck: () => ipcRenderer.invoke('app:deck'),
   toggleFullscreen: () => ipcRenderer.invoke('app:fullscreen'),
+  // The window going to the background and coming back (focus, blur, minimize, restore, hide, show).
+  onWindowState: (cb) => {
+    const listener = (_e, state) => cb(String(state));
+    ipcRenderer.on('window:state', listener);
+    return () => ipcRenderer.removeListener('window:state', listener);
+  },
   quit: () => ipcRenderer.invoke('app:quit'),
   openLogs: () => ipcRenderer.invoke('app:open-logs'),
   storeRead: () => ipcRenderer.invoke('store:read'),

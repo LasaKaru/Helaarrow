@@ -221,6 +221,8 @@ export const VI: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'Giữ LB để dùng lớp thứ hai: các nút mặt tung sức mạnh, D-pad dùng vật phẩm và mở vòng biểu cảm (ngắm bằng cần phải). Trong menu: D-pad di chuyển, A chọn, B quay lại. Trên bản đồ: cần trái kéo bản đồ, cò để phóng to, A đặt điểm đánh dấu.',
   'Skip tutorial': 'Bỏ qua hướng dẫn',
   'Adaptive soundtrack': 'Nhạc nền thích ứng',
+  'Mute when the game is in the background': 'Tắt tiếng khi trò chơi chạy nền',
+  'Pause when the game loses focus': 'Tạm dừng khi trò chơi mất tiêu điểm',
   // Privacy
   'Privacy': 'Quyền riêng tư',
   'Send crash reports': 'Gửi báo cáo sự cố',

@@ -68,6 +68,9 @@ export interface Settings {
   hideRoomCodes: boolean;
   /** Adaptive score; off = drums-only bed (README §21.2). */
   adaptiveMusic: boolean;
+  /** When the window loses focus (Alt-Tab, another app): pause a solo game, and silence the sound (release QA). */
+  pauseOnFocusLoss: boolean;
+  muteInBackground: boolean;
   /** Spoken voice lines (barks) and their volume (README §21.3). */
   voices: boolean;
   voiceVolume: number;
@@ -199,6 +202,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hideRoomCodes: false,
   language: 'en',
   adaptiveMusic: true,
+  pauseOnFocusLoss: true,
+  muteInBackground: true,
   voices: true,
   voiceVolume: 0.8,
   voiceLanguage: 'auto',

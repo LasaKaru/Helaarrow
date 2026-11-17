@@ -221,6 +221,8 @@ export const ES: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'Mantén LB para la segunda capa: los botones frontales lanzan poderes y la cruceta usa objetos y abre la rueda de gestos. En menús: la cruceta mueve, A selecciona, B vuelve. En el mapa: el stick izquierdo desplaza, los gatillos hacen zoom y A marca un punto.',
   'Skip tutorial': 'Saltar tutorial',
   'Adaptive soundtrack': 'Banda sonora adaptativa',
+  'Mute when the game is in the background': 'Silenciar cuando el juego está en segundo plano',
+  'Pause when the game loses focus': 'Pausar cuando el juego pierde el foco',
   // Privacy
   'Privacy': 'Privacidad',
   'Send crash reports': 'Enviar informes de errores',

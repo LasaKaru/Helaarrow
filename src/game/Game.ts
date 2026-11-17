@@ -2681,6 +2681,15 @@ export class Game implements GameContext {
     void this.gyro.start();
     this.palette.setInk(0, true);
     window.addEventListener('resize', () => this.resize());
+    // A change of display scaling without a change of window size fires no resize: watch the density itself.
+    const watchDpr = (): void => {
+      const mq = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      mq.addEventListener('change', () => {
+        this.resize();
+        watchDpr();
+      }, { once: true });
+    };
+    watchDpr();
     this.resize();
     this.renderer.domElement.addEventListener('click', () => {
       if (this.state === 'playing' || this.photo.active) this.input.requestPointerLock();
@@ -2695,6 +2704,20 @@ export class Game implements GameContext {
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.pause();
+      this.backgroundAudio(document.hidden);
+    });
+    // Losing focus (release QA): Alt-Tab with a controller, or another window on top, keeps the pointer unlocked, so
+    // nothing above pauses the game. A solo game pauses (online, the world goes on), and the sound goes quiet.
+    window.addEventListener('blur', () => {
+      if (this.settings.pauseOnFocusLoss && this.state === 'playing' && !this.net) this.pause();
+      this.backgroundAudio(true);
+    });
+    window.addEventListener('focus', () => this.backgroundAudio(false));
+    // In the desktop build the shell says so directly (a minimised window may never send the page a blur).
+    native()?.onWindowState?.((st) => {
+      const away = st === 'blur' || st === 'minimize' || st === 'hide';
+      if (away && this.settings.pauseOnFocusLoss && this.state === 'playing' && !this.net) this.pause();
+      this.backgroundAudio(away);
     });
     const mapLink = new URLSearchParams(location.search).get('map');
     if (mapLink && /^[a-z0-9]{1,12}$/.test(mapLink)) window.setTimeout(() => void this.editor.fetchMap(mapLink, true), 300);
@@ -6572,8 +6595,10 @@ export class Game implements GameContext {
     const h = this.container.clientHeight || window.innerHeight;
     this.width = w;
     this.height = h;
-    this.renderer.setSize(w, h);
     const r = this.ratios();
+    // The display's pixel density can change under us (dragged to a monitor with other scaling, release QA).
+    if (Math.abs(this.renderer.getPixelRatio() - r.out) > 1e-3) this.renderer.setPixelRatio(r.out);
+    this.renderer.setSize(w, h);
     this.post.setSize(Math.max(1, Math.floor(w * r.scene)), Math.max(1, Math.floor(h * r.scene)), Math.floor(w * r.out), Math.floor(h * r.out));
     this.cam.camera.aspect = w / h;
     this.cam.camera.updateProjectionMatrix();
@@ -7824,6 +7849,11 @@ export class Game implements GameContext {
     }
     if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad && !this.input.touchMode) prompt = '<b>Click</b> to capture the mouse';
     this.hud.setPrompt(prompt);
+  }
+
+  /** Silence the game while its window is hidden or out of focus (if the setting asks), and bring the sound back after. */
+  private backgroundAudio(away: boolean): void {
+    this.audio.setBackground(this.settings.muteInBackground && (away || document.hidden));
   }
 
   /** Field battles (W5): the standard at the near end of the land's battlefield. */

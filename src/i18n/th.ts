@@ -221,6 +221,8 @@ export const TH: Record<string, string> = {
   'Hold LB for the second layer: face buttons cast powers, the D-pad uses items and opens the emote wheel (aim it with the right stick). In menus: D-pad moves, A selects, B goes back. On the map: left stick pans, triggers zoom, A drops a waypoint.': 'กด LB ค้างเพื่อใช้ชั้นที่สอง: ปุ่มหน้าใช้พลัง D-pad ใช้ไอเทมและเปิดวงล้ออีโมต (เล็งด้วยสติกขวา) ในเมนู: D-pad เลื่อน A เลือก B ย้อนกลับ บนแผนที่: สติกซ้ายเลื่อนแผนที่ ทริกเกอร์ซูม A ปักจุดหมาย',
   'Skip tutorial': 'ข้ามบทฝึกสอน',
   'Adaptive soundtrack': 'ดนตรีประกอบปรับตามสถานการณ์',
+  'Mute when the game is in the background': 'ปิดเสียงเมื่อเกมอยู่เบื้องหลัง',
+  'Pause when the game loses focus': 'หยุดชั่วคราวเมื่อเกมไม่ได้อยู่ในโฟกัส',
   // Privacy
   'Privacy': 'ความเป็นส่วนตัว',
   'Send crash reports': 'ส่งรายงานข้อขัดข้อง',

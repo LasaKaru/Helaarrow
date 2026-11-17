@@ -25,6 +25,8 @@ export interface NativeBridge {
   /** True when Steam launched the game on a Steam Deck (G24). */
   steamDeck?(): Promise<boolean>;
   toggleFullscreen(): Promise<void>;
+  /** The window going to the background and back (release QA): focus, blur, minimize, restore, hide, show. */
+  onWindowState?(cb: (state: string) => void): () => void;
   quit(): Promise<void>;
   /** The shell's copy of the page's saved data (H5), and sending it a fresh copy. */
   storeRead?(): Promise<Record<string, string> | null>;

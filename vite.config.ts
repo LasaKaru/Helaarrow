@@ -7,6 +7,9 @@ const version = (JSON.parse(readFileSync(new URL('./package.json', import.meta.u
 // dev server proxies the WebSocket endpoint so the client can always connect
 // to same-origin `/ws`, exactly like in production.
 export default defineConfig({
+  // Relative asset paths (release QA): the build runs from any folder, not only a site's root (web portals host
+  // games in a sub-folder); the desktop shell and the game server serve it at the root, where './' resolves the same.
+  base: './',
   // Build id for error reports (README §22).
   // __VERSION__: the release version for the updater's What's new screen (I2).
   define: { __BUILD__: JSON.stringify(`${version}+${new Date().toISOString().slice(0, 10)}`), __VERSION__: JSON.stringify(version) },
