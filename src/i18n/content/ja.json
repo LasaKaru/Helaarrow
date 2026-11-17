@@ -3630,5 +3630,22 @@
 "Ink bow": "墨の弓",
 "Reload the gun": "銃を装填する",
 "Reloading…": "装填中…",
-"Empty — reload!": "弾切れ——装填しろ！"
+"Empty — reload!": "弾切れ——装填しろ！",
+"Raise the standard — call your army to battle": "軍旗を掲げよ——軍勢を戦へ呼べ",
+"Battle": "合戦",
+"Your army": "お前の軍勢",
+"The battle is lost": "合戦は敗れた",
+"The field is won": "戦場を制した",
+"His host routs!": "敵軍が総崩れだ！",
+"Your line breaks": "陣が崩れる",
+"They loose!": "敵が放った！",
+"They advance!": "敵が進軍してくる！",
+"He rides in himself!": "大将自ら斬り込んできた！",
+"Form up — they are watching you": "陣を組め——敵が見ている",
+"You left the field": "戦場を離れた",
+"The army is not ready to march again yet": "軍勢はまだ再び出陣できない",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "陣中の命令：守れ／突撃（タップ）・狙った所へ一斉射（長押し）",
+"A host in the field": "戦場の軍勢",
+"Field won": "戦場を制圧",
+"Morale": "士気"
 }

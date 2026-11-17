@@ -915,6 +915,7 @@ export const HI: Record<string, string> = {
   'Villagers': 'ग्रामीण',
   'Village life': 'गाँव का जीवन',
   'Town life': 'कस्बे का जीवन',
+  'Field battles': 'मैदानी युद्ध',
   'No room to step': 'क़दम रखने की जगह नहीं',
   'Spectators': 'दर्शक',
   'Festival crowds': 'उत्सव की भीड़',

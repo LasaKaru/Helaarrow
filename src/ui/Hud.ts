@@ -83,6 +83,9 @@ export class Hud {
   private readonly comboEl: HTMLDivElement;
   private readonly omenChip: HTMLDivElement;
   private readonly warBar: HTMLDivElement;
+  /** Field battles (W5): both armies' morale. */
+  private readonly battleBar: HTMLDivElement;
+  private battleKey = '';
   private readonly huntBar: HTMLDivElement;
   private huntKey = '';
   readonly streamWidget: HTMLDivElement;
@@ -163,10 +166,11 @@ export class Hud {
     this.comboEl = h('div', { class: 'combo hidden' });
     this.omenChip = h('div', { class: 'omen-chip hidden' });
     this.warBar = h('div', { class: 'warbar hidden' });
+    this.battleBar = h('div', { class: 'battlebar hidden' });
     this.huntBar = h('div', { class: 'huntbar hidden' });
     this.streamWidget = h('div', { class: 'stream-widget hidden' });
     this.root.append(this.streamWidget);
-    this.root.append(this.weatherChip, this.comboEl, this.omenChip, this.warBar, this.huntBar);
+    this.root.append(this.weatherChip, this.comboEl, this.omenChip, this.warBar, this.huntBar, this.battleBar);
     this.compass = new Compass(this.root);
     this.root.append(this.dialogEl, this.speedo, this.windEl, this.toasts, this.party, this.feed, this.downed, this.fps, this.numberLayer, this.labels);
     parent.append(this.root);
@@ -397,6 +401,27 @@ export class Hud {
   }
 
   /** Banner War scoreboard: team scores, site owners and the clock. */
+  /** Field battles (W5): your army and his host, each with its morale, how many still stand, and what he is doing. */
+  setBattle(b: {
+    you: { name: string; morale: number; able: number; total: number };
+    foe: { name: string; morale: number; able: number; total: number; commander: number };
+    order: string; phase: string; deployIn: number;
+  } | null): void {
+    this.battleBar.classList.toggle('hidden', !b);
+    if (!b) {
+      this.battleKey = '';
+      return;
+    }
+    const what = b.phase === 'deploy' ? `${tr('Form up — they are watching you')} · ${Math.ceil(b.deployIn)}`
+      : b.order === 'volley' ? tr('They loose!') : b.order === 'advance' ? tr('They advance!') : b.order === 'all-in' ? tr('He rides in himself!') : '';
+    const key = `${b.you.morale}|${b.you.able}|${b.foe.morale}|${b.foe.able}|${what}`;
+    if (key === this.battleKey) return;
+    this.battleKey = key;
+    const side = (cls: string, name: string, m: number, able: number, total: number): string =>
+      `<div class="bb-side ${cls}"><b>${name}</b><span class="bb-bar"><i style="width:${Math.max(0, Math.min(100, m))}%"></i></span><small>${tr('Morale')} ${m} · ${able}/${total}</small></div>`;
+    this.battleBar.innerHTML = side('you', b.you.name, b.you.morale, b.you.able, b.you.total) + `<span class="bb-vs">⚔</span>` + side('foe', b.foe.name, b.foe.morale, b.foe.able, b.foe.total) + (what ? `<div class="bb-order">${what}</div>` : '');
+  }
+
   setWar(w: { score: [number, number]; owners: number[]; progress: number[]; time: number; myTeam: number } | null): void {
     this.warBar.classList.toggle('hidden', !w);
     if (!w) return;

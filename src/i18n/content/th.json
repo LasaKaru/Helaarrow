@@ -3630,5 +3630,22 @@
 "Ink bow": "ธนูหมึก",
 "Reload the gun": "บรรจุกระสุน",
 "Reloading…": "กำลังบรรจุ…",
-"Empty — reload!": "กระสุนหมด — บรรจุเร็ว!"
+"Empty — reload!": "กระสุนหมด — บรรจุเร็ว!",
+"Raise the standard — call your army to battle": "ชูธงรบ — เรียกกองทัพของเจ้าออกรบ",
+"Battle": "การรบ",
+"Your army": "กองทัพของเจ้า",
+"The battle is lost": "แพ้การรบ",
+"The field is won": "ยึดสนามรบได้",
+"His host routs!": "กองทัพของเขาแตกพ่าย!",
+"Your line breaks": "แนวรบของเจ้าแตก",
+"They loose!": "พวกมันยิงแล้ว!",
+"They advance!": "พวกมันบุกเข้ามา!",
+"He rides in himself!": "เขาลงสนามเอง!",
+"Form up — they are watching you": "ตั้งแถว — พวกมันกำลังจับตาดู",
+"You left the field": "เจ้าออกจากสนามรบแล้ว",
+"The army is not ready to march again yet": "กองทัพยังไม่พร้อมจะเดินทัพอีก",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "คำสั่งในสนาม: ตั้งรับ / บุก (แตะ) · ระดมยิงตรงที่เล็ง (กดค้าง)",
+"A host in the field": "กองทัพในสนามรบ",
+"Field won": "ชนะในสนามรบ",
+"Morale": "ขวัญกำลังใจ"
 }

@@ -3630,5 +3630,22 @@
 "Ink bow": "Чернильный лук",
 "Reload the gun": "Перезарядить оружие",
 "Reloading…": "Перезарядка…",
-"Empty — reload!": "Пусто — перезаряди!"
+"Empty — reload!": "Пусто — перезаряди!",
+"Raise the standard — call your army to battle": "Подними знамя — позови войско в бой",
+"Battle": "Битва",
+"Your army": "Твоё войско",
+"The battle is lost": "Битва проиграна",
+"The field is won": "Поле за тобой",
+"His host routs!": "Его войско бежит!",
+"Your line breaks": "Твой строй ломается",
+"They loose!": "Они стреляют!",
+"They advance!": "Они наступают!",
+"He rides in himself!": "Он сам вступает в бой!",
+"Form up — they are watching you": "Стройтесь — они следят за вами",
+"You left the field": "Ты покинул поле боя",
+"The army is not ready to march again yet": "Войско ещё не готово снова выступить",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "Полевые приказы: держать / в атаку (нажать) · залп туда, куда целишься (удерживать)",
+"A host in the field": "Войско в поле",
+"Field won": "Поле взято",
+"Morale": "Боевой дух"
 }

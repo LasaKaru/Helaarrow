@@ -3630,5 +3630,22 @@
 "Ink bow": "மை வில்",
 "Reload the gun": "துப்பாக்கியை நிரப்பு",
 "Reloading…": "நிரப்புகிறது…",
-"Empty — reload!": "காலி — நிரப்பு!"
+"Empty — reload!": "காலி — நிரப்பு!",
+"Raise the standard — call your army to battle": "கொடியை உயர்த்து — உன் படையைப் போருக்கு அழை",
+"Battle": "போர்",
+"Your army": "உன் படை",
+"The battle is lost": "போர் தோற்றது",
+"The field is won": "களம் வென்றது",
+"His host routs!": "அவன் படை சிதறி ஓடுகிறது!",
+"Your line breaks": "உன் அணி உடைகிறது",
+"They loose!": "அவர்கள் எய்கிறார்கள்!",
+"They advance!": "அவர்கள் முன்னேறுகிறார்கள்!",
+"He rides in himself!": "அவனே களத்தில் இறங்குகிறான்!",
+"Form up — they are watching you": "அணிவகுங்கள் — அவர்கள் பார்க்கிறார்கள்",
+"You left the field": "நீ களத்தை விட்டு விலகினாய்",
+"The army is not ready to march again yet": "படை இன்னும் மீண்டும் புறப்படத் தயாராக இல்லை",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "களக் கட்டளைகள்: நிலைகொள் / பாய் (தட்டு) · குறிவைத்த இடத்தில் அம்புமழை (அழுத்திப் பிடி)",
+"A host in the field": "களத்தில் ஒரு படை",
+"Field won": "களம் வெற்றி",
+"Morale": "மன உறுதி"
 }

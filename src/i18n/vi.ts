@@ -915,6 +915,7 @@ export const VI: Record<string, string> = {
   'Villagers': 'Dân làng',
   'Village life': 'Cuộc sống làng',
   'Town life': 'Cuộc sống thị trấn',
+  'Field battles': 'Trận dã chiến',
   'No room to step': 'Không có chỗ để bước tới',
   'Spectators': 'Khán giả',
   'Festival crowds': 'Đám đông lễ hội',

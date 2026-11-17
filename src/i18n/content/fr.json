@@ -3630,5 +3630,22 @@
 "Ink bow": "Arc d’encre",
 "Reload the gun": "Recharger l’arme",
 "Reloading…": "Rechargement…",
-"Empty — reload!": "Vide — recharge !"
+"Empty — reload!": "Vide — recharge !",
+"Raise the standard — call your army to battle": "Lève l’étendard — appelle ton armée au combat",
+"Battle": "Bataille",
+"Your army": "Ton armée",
+"The battle is lost": "La bataille est perdue",
+"The field is won": "Le champ est à toi",
+"His host routs!": "Son armée est en déroute !",
+"Your line breaks": "Ta ligne cède",
+"They loose!": "Ils tirent !",
+"They advance!": "Ils avancent !",
+"He rides in himself!": "Il entre lui-même dans la mêlée !",
+"Form up — they are watching you": "En formation — ils vous observent",
+"You left the field": "Tu as quitté le champ de bataille",
+"The army is not ready to march again yet": "L’armée n’est pas encore prête à repartir",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "Ordres de bataille : tenir / charger (appui) · salve où tu vises (maintien)",
+"A host in the field": "Une armée en campagne",
+"Field won": "Champ conquis",
+"Morale": "Moral"
 }

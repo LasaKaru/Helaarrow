@@ -915,6 +915,7 @@ export const IT: Record<string, string> = {
   'Villagers': 'Abitanti del villaggio',
   'Village life': 'Vita di villaggio',
   'Town life': 'Vita di paese',
+  'Field battles': 'Battaglie campali',
   'No room to step': 'Non c’è spazio per il passo',
   'Spectators': 'Spettatori',
   'Festival crowds': 'Folle in festa',

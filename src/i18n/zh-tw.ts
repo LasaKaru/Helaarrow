@@ -915,6 +915,7 @@ export const ZH_TW: Record<string, string> = {
   'Villagers': '村民',
   'Village life': '村莊生活',
   'Town life': '城鎮生活',
+  'Field battles': '野戰',
   'No room to step': '前方沒有落腳之地',
   'Spectators': '觀眾',
   'Festival crowds': '節慶人群',

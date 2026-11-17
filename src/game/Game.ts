@@ -1,3 +1,4 @@
+import { battleWarlord } from '../../shared/fieldbattle';
 import * as THREE from 'three';
 import { Palette } from '../render/Palette';
 import { InkPost, type PostPass } from '../render/InkPost';
@@ -90,6 +91,7 @@ import { MONK_ROBES, Traffic } from './Traffic';
 import { CROWD_AUDIO, cheerLevel, falloff, murmurLevel, nextIn } from '../../shared/crowdaudio';
 import { VillageLife } from './VillageLife';
 import { TownLife } from './TownLife';
+import { FieldBattle } from './FieldBattle';
 import { Spectators } from './Spectators';
 import { FestivalCrowd } from './FestivalCrowd';
 import { Militia } from './Militia';
@@ -455,6 +457,8 @@ export class Game implements GameContext {
   villageLife!: VillageLife;
   /** Living towns (W2): stalls that open and close, chimney smoke, washing lines, hens and the children after them. */
   townLife!: TownLife;
+  /** Field battles (W5): your army against the land's warlord and his host. */
+  battle!: FieldBattle;
   trades!: Trades;
   /** Onlookers at fights near towns and at archery rounds (G5). */
   spectators!: Spectators;
@@ -1061,14 +1065,58 @@ export class Game implements GameContext {
       resolve: (pos) => { self.world.colliders.resolve(pos, 0.35, 1.7); },
       enemies: () => self.enemies.enemies.values(),
       arrow: (o, v) => self.arrows.fire(o, v, 0, 1, false, false, false, 'ally'),
-      hit: (e, dmg, dir) => self.damageEnemy(e.id, dmg, 0, false, dir),
+      // A warlord's mail turns most militia blows (bringing him down is the hero's work, W5).
+      hit: (e, dmg, dir) => self.damageEnemy(e.id, e.warlord ? dmg * 0.25 : dmg, 0, false, dir),
       bark: (pos, key, voice, speaker) => self.bark(key, pos, voice, speaker, 1, 6),
       level: () => self.progression.level(self.settings.hero),
-      gate: () => self.forts.gateSpot,
+      gate: () => (self.battle?.active ? null : self.forts.gateSpot),
       batter: (share) => self.forts.batter(share),
       shake: (e, amount) => self.enemies.shake(e, amount),
     });
     this.scene.add(this.militia.group);
+    this.battle = new FieldBattle({
+      groundAt: (x, z) => self.world.heightAt(x, z),
+      playerPos: () => self.player.pos,
+      playerDown: () => self.player.downed,
+      playerHealth01: () => self.player.health / self.player.maxHealth,
+      level: () => self.progression.level(self.settings.hero),
+      reputation: () => self.reputation.of(self.zone.id),
+      spawn: (kind, x, z) => self.enemies.spawn(kind, x, z, -1, -1),
+      dress: (e, f, role) => self.enemies.makeHuman(e, f, role),
+      sentry: (e) => self.enemies.makeSentry(e),
+      alarm: (e) => self.enemies.alarm(e),
+      rout: (e) => self.enemies.rout(e),
+      despawn: (e) => self.enemies.despawn(e.id),
+      muster: (rally, enemy, from, n, line) => {
+        self.militia.command(rally, enemy, from, n, line);
+        self.militia.battle = true;
+        self.hud.showBanner(t('Your army'), `[${self.keyFor('command')}] ${t('Field orders: hold / charge (tap) · volley where you aim (hold)')}`, 5);
+      },
+      standDown: (won) => {
+        self.militia.standDown(won);
+        self.militia.battle = false;
+      },
+      army: () => self.militia.standing,
+      banner: (a, b) => self.hud.showBanner(t(a), b.split(' · ').map((x) => t(x)).join(' · '), 4.5),
+      toast: (msg) => self.hud.toast(msg.split(': ').map((x) => t(x)).join(': ')),
+      sound: (k) => {
+        if (k === 'horn') self.audio.horn();
+        else if (k === 'drum') self.audio.drum(1);
+        else if (k === 'won') { self.audio.victory('banner'); self.audio.bell(3, 25); }
+        else self.audio.telegraph(1);
+      },
+      reward: (coins, xp, rep) => {
+        void rep;
+        self.gainXp(xp);
+        self.inventory.addShards(coins);
+        self.reputation.earn('battle');
+        self.saveNow(true);
+      },
+      setHud: (s) => self.hud.setBattle(s ? { ...s, you: { ...s.you, name: t(s.you.name) } } : null),
+      free: () => self.state === 'playing' && !self.net && self.siege.mode === 'campaign' && !self.customMap && !self.militia.orders && !self.player.downed
+        && !self.player.vehicle && !self.player.isCrow && !self.cutscene.active && !self.tutorial.active,
+    });
+    this.scene.add(this.battle.group);
     this.regulars = new Regulars({
       groundAt: (x, z) => self.world.heightAt(x, z),
       playerPos: () => self.player.pos,
@@ -2931,6 +2979,8 @@ export class Game implements GameContext {
     for (const r of this.remotes.values()) if (!r.spectator) list.push({ id: r.id, pos: r.pos, alive: !r.downed, crow: r.isCrow, name: r.name });
     list.push(...this.powers.targets());
     if (this.state === 'playing' || this.state === 'paused') list.push(...this.festivals.targets());
+    // A field battle (W5): the enemy host fights your army as well as you.
+    if (this.state === 'playing' && this.militia?.battle) list.push(...this.militia.targets());
     return list;
   }
 
@@ -2943,6 +2993,7 @@ export class Game implements GameContext {
       this.powers.damageDecoy(id, dmg);
       return;
     }
+    if (this.militia.hurt(id, dmg)) return;
     if (id === this.localId) this.player.takeDamage(this.state === 'title' ? dmg * 0.35 : dmg * (this.siege.mode === 'campaign' ? (1 + 0.25 * this.ngPlus) * this.ascension.mods().enemyDamage * (this.scribe ? SCRIBES_TEST.enemyDamage : 1) : 1) * this.damageTaken(), from, this.cam.yaw);
     else this.send({ k: 'hurt', to: id, dmg, from: [from.x, from.y, from.z] });
   }
@@ -3353,6 +3404,8 @@ export class Game implements GameContext {
     if (mode === 'campaign' && !this.customMap) {
       this.forts.load(this.zone.id, (zp?.camps ?? []).includes(fortId(this.zone.id)), this.world.fortAt);
     } else this.forts.clear();
+    // The land's battlefield and its standards (W5).
+    this.battle.load(this.zone.id, mode === 'campaign' && !this.customMap ? this.world.battleAt : null);
     this.fortRaid.load();
     // Jars, lanterns, hives, bells, logs, crates and pots round the land (X8).
     if (mode === 'campaign' && !this.customMap) this.loadProps();
@@ -4782,7 +4835,7 @@ export class Game implements GameContext {
       if (o.kind === 'shrine' && !near(o.x, o.z) && !this.stealth.syncedHere) continue;
       out.push(threatened && o.label === threatened.name ? { ...o, kind: 'camp-red', label: `⚔ ${o.label} · under attack` } : o);
     }
-    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.warbands.markers(), ...this.forts.markers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
+    out.push(...this.civilians.markers(), ...this.stealth.markers(), ...this.contracts.markers(), ...this.bounties.mapMarkers(), ...this.warbands.markers(), ...this.forts.markers(), ...this.battle.markers(), ...this.champions.mapMarkers(), ...this.scrolls.mapMarkers(), ...this.chases.markers(), ...this.harbour.markers());
     for (const id of this.pets.sensed.keys()) {
       const e = this.enemies.enemies.get(id);
       if (e?.alive && !near(e.pos.x, e.pos.z)) out.push({ kind: e.kind === EnemyKind.Brute ? 'brute' : 'enemy', x: e.pos.x, z: e.pos.z });
@@ -5630,7 +5683,8 @@ export class Game implements GameContext {
       // A siege you lead (X10): it ends when the fort falls, or if you walk away from it.
       const fort = this.forts.position;
       const away = !fort || Math.hypot(fort.x - this.player.pos.x, fort.z - this.player.pos.z) > COMMAND.leave;
-      if (this.forts.taken || away || !ok) {
+      // In a field battle (W5) the army answers to the battle, not the fort.
+      if (!this.battle.active && (this.forts.taken || away || !ok)) {
         this.militia.standDown(this.forts.taken);
         this.hud.toast(t('The militia goes home'));
       }
@@ -7272,6 +7326,7 @@ export class Game implements GameContext {
     if (this.state !== 'title') this.guard.system('warbands', () => this.warbands.update(dt));
     if (this.state !== 'title') this.captives.update(dt);
     if (this.state !== 'title') this.guard.system('forts', () => this.forts.update(dt));
+    if (this.state !== 'title') this.guard.system('battle', () => this.battle.update(dt, this.time));
     if (this.state !== 'title') this.guard.system('props', () => this.props.update(dt));
     if (this.state === 'playing') this.archery.update(dt);
     if (this.state === 'playing' && this.siege.mode === 'campaign') this.tournament.update(dt);
@@ -7693,6 +7748,7 @@ export class Game implements GameContext {
         ?? (this.unlocked('taming') ? this.taming.interact(this.input.isDown('interact'), this.input.pressed('interact'), this.keyFor('interact'), dt) : null)
         ?? (this.siege.mode === 'campaign' ? this.fortRaid.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? this.hornPrompt()
+        ?? (this.siege.mode === 'campaign' ? this.battlePrompt() : null)
         ?? (this.siege.mode === 'campaign' ? this.rebuilding.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' ? this.husbandry.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
         ?? (this.siege.mode === 'campaign' ? this.stronghold.interact(this.input.pressed('interact'), this.keyFor('interact')) : null)
@@ -7768,6 +7824,14 @@ export class Game implements GameContext {
     }
     if (!prompt && !this.input.pointerLocked && !this.input.usingGamepad && !this.input.touchMode) prompt = '<b>Click</b> to capture the mouse';
     this.hud.setPrompt(prompt);
+  }
+
+  /** Field battles (W5): the standard at the near end of the land's battlefield. */
+  private battlePrompt(): string | null {
+    const s = this.battle.prompt(this.input.pressed('interact') && this.settings.allies, this.keyFor('interact'));
+    if (!s) return null;
+    // The prompt's own words (the warlord's name stays as it is).
+    return s.startsWith('<b>') ? s.replace('Raise the standard — call your army to battle', t('Raise the standard — call your army to battle')) : t(s);
   }
 
   /**
@@ -8036,6 +8100,8 @@ export class Game implements GameContext {
     for (const e of this.enemies.enemies.values()) {
       if (e.kind === EnemyKind.Warden && e.alive) boss = { name: this.gauntlet.bossName() ?? this.tower.bossName() ?? this.bossRaid.bossName() ?? this.zone.bossName.split(',')[0].toUpperCase(), hp: e.hp01 };
     }
+    const lord = this.battle.active ? this.battle.enemyCommander : null;
+    if (!boss && lord && lord.alive) boss = { name: battleWarlord(this.zone.id)?.name.toUpperCase() ?? '', hp: lord.hp01 };
     if (!boss) boss = this.rival.bossBar();
     if (!boss) boss = this.contracts.bossBar();
     if (!boss) boss = this.champions.bossBar(this.player.pos);

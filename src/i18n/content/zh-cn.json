@@ -3630,5 +3630,22 @@
 "Ink bow": "墨弓",
 "Reload the gun": "装填",
 "Reloading…": "装填中…",
-"Empty — reload!": "没子弹了——快装填！"
+"Empty — reload!": "没子弹了——快装填！",
+"Raise the standard — call your army to battle": "竖起军旗——召集你的军队出战",
+"Battle": "会战",
+"Your army": "你的军队",
+"The battle is lost": "会战失败",
+"The field is won": "战场已归你",
+"His host routs!": "他的军队溃逃了！",
+"Your line breaks": "你的阵线崩溃了",
+"They loose!": "他们放箭了！",
+"They advance!": "他们进军了！",
+"He rides in himself!": "他亲自上阵了！",
+"Form up — they are watching you": "列阵——他们在看着你们",
+"You left the field": "你离开了战场",
+"The army is not ready to march again yet": "军队还没准备好再次出征",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "战场号令：坚守 / 冲锋（轻按）· 向瞄准处齐射（长按）",
+"A host in the field": "战场上的大军",
+"Field won": "战场告捷",
+"Morale": "士气"
 }

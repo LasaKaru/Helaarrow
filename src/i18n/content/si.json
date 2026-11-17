@@ -3630,5 +3630,22 @@
 "Ink bow": "තීන්ත දුන්න",
 "Reload the gun": "තුවක්කුව පුරවන්න",
 "Reloading…": "පුරවමින්…",
-"Empty — reload!": "හිස් — පුරවන්න!"
+"Empty — reload!": "හිස් — පුරවන්න!",
+"Raise the standard — call your army to battle": "ධජය ඔසවන්න — ඔබේ සේනාව සටනට කැඳවන්න",
+"Battle": "සටන",
+"Your army": "ඔබේ සේනාව",
+"The battle is lost": "සටන පැරදුණා",
+"The field is won": "යුද බිම දිනුවා",
+"His host routs!": "ඔහුගේ සේනාව පලා යයි!",
+"Your line breaks": "ඔබේ පෙළ බිඳෙයි",
+"They loose!": "ඔවුන් විදිනවා!",
+"They advance!": "ඔවුන් ඉදිරියට එනවා!",
+"He rides in himself!": "ඔහුම සටනට බසියි!",
+"Form up — they are watching you": "පෙළ ගැසෙන්න — ඔවුන් බලා සිටිනවා",
+"You left the field": "ඔබ යුද බිමෙන් ඉවත් වුණා",
+"The army is not ready to march again yet": "සේනාව තවම නැවත ගමන් කිරීමට සූදානම් නැහැ",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "යුද බිමේ නියෝග: රැඳී සිටින්න / පහර දෙන්න (තට්ටු) · ඉලක්ක කළ තැනට ඊතල වැස්ස (තදකර)",
+"A host in the field": "යුද බිමේ සේනාවක්",
+"Field won": "යුද බිම දිනුවා",
+"Morale": "මනෝ ධෛර්යය"
 }

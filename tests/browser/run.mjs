@@ -1686,6 +1686,65 @@ try {
   else fail(`chunky Yakshas: ${JSON.stringify(ykres)} ${ykerr.slice(0, 3).join(' | ')}`);
   await ykpg.close();
 
+  // 22o. Field battles (W5): raise your standard and both armies form up; he looses, then advances; the two armies fight each other; bring the warlord down and his host routs and pays; break your line and the day is his, and the army needs a rest.
+  const btpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  btpg.setDefaultTimeout(240000);
+  const bterr = [];
+  btpg.on('pageerror', (e) => bterr.push(e.message));
+  await btpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await btpg.goto('http://localhost:5199/?syncload&nointro');
+  await btpg.waitForFunction(() => window.helarrow !== undefined);
+  const btres = await btpg.evaluate(() => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.player.iFrames = 99; g.update(1 / 60); g.input.endFrame(); } };
+    g.startGame('campaign', 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.sinceStart = 999;
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const b = g.battle, f = b.spot, out = { field: f && [Math.round(f.x), Math.round(f.z)] };
+    // Walk up to your standard and raise it.
+    const sx = f.x + Math.sin(f.yaw) * (-32 - 6), sz = f.z + Math.cos(f.yaw) * (-32 - 6);
+    g.player.spawn(sx + Math.sin(f.yaw) * 1.5, sz + Math.cos(f.yaw) * 1.5, f.yaw);
+    g.cam.yaw = f.yaw;
+    step(5);
+    g.input.press('KeyE'); step(2); g.input.release('KeyE'); step(2);
+    out.raised = b.phase;
+    out.host = b.enemies.length;
+    out.commander = !!b.enemyCommander;
+    out.army = g.militia.standing;
+    step(60 * 9);
+    out.afterDeploy = { phase: b.phase, order: b.enemyOrders };
+    step(60 * 9);
+    out.afterAdvance = { order: b.enemyOrders };
+    // Let the armies fight a while without the hero.
+    const shards0 = g.inventory.shards;
+    step(60 * 20);
+    out.fight = { army: g.militia.standing, foes: b.enemies.filter((e) => e.alive && !e.routed).length, foeMorale: b.foeMorale, yourMorale: b.yourMorale, phase: b.phase, hud: !document.querySelector('.battlebar')?.classList.contains('hidden') };
+    // Bring the warlord down: his host routs.
+    if (b.phase === 'fight' || b.phase === 'deploy') {
+      const c = b.enemyCommander;
+      g.enemies.applyDamage(c.id, 1e7, 0, false, new c.pos.constructor(0, 0, 1), g.localId);
+      step(10);
+    }
+    out.won = { phase: b.phase, routed: b.enemies.filter((e) => e.alive && e.routed).length, alive: b.enemies.filter((e) => e.alive).length, fields: [...b.fieldsWon], purse: g.inventory.shards - shards0 };
+    step(60 * 7);
+    out.after = { phase: b.phase, hud: document.querySelector('.battlebar')?.classList.contains('hidden') };
+    // Again, and this time the line breaks.
+    b.start();
+    step(60 * 9);
+    for (const t of g.militia.targets()) g.militia.hurt(t.id, 999);
+    g.player.health = 8;
+    step(30);
+    out.lost = { phase: b.phase, yourMorale: b.yourMorale };
+    step(60 * 6);
+    out.retry = b.prompt(false, 'E');
+    return out;
+  });
+  if (btres.raised === 'deploy' && btres.host >= 12 && btres.commander && btres.army.able === btres.army.total && btres.army.total >= 8 && btres.afterDeploy.phase === 'fight' && btres.afterDeploy.order === 'volley' && btres.afterAdvance.order === 'advance' && btres.fight.hud && (btres.fight.army.able < btres.fight.army.total || btres.fight.foes < btres.host) && btres.won.phase === 'won' && btres.won.routed >= 1 && btres.won.fields.includes(0) && btres.won.purse > 0 && btres.after.phase === 'idle' && btres.after.hud && btres.lost.phase === 'lost' && btres.retry === 'The army is not ready to march again yet' && !bterr.length) ok(`field battles: ${btres.army.total} against ${btres.host} and their warlord; he loosed then advanced, the armies fought (${btres.fight.army.able}/${btres.army.total} of yours and ${btres.fight.foes}/${btres.host} of his standing), his fall routed ${btres.won.routed} and paid ${btres.won.purse} ◆, and a broken line lost the next`);
+  else fail(`field battles: ${JSON.stringify(btres)} ${bterr.slice(0, 3).join(' | ')}`);
+  await btpg.close();
+
   // 23. The newest lands' Yaksha families (X5): a jiangshi rises once, a leshy heals when left alone, a curupira's
   // bite poisons, a kobold bursts when it falls, a div is tougher and shrugs off an ordinary hit.
   const ypg = await browser.newPage({ viewport: { width: 960, height: 540 } });

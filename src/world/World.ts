@@ -1,3 +1,4 @@
+import { BATTLE, battleSpot, fieldPoint, type FieldSpot } from '../../shared/fieldbattle';
 import * as THREE from 'three';
 import { terrainHeight, PLAY_RADIUS, ZoneId, WONDERS, ROADS, ROAD_HALF_WIDTH, CITIES, cityHeight, VILLAGES } from '../../shared/terrain';
 import { FORT_SITE, fortSpot } from '../../shared/factions';
@@ -77,6 +78,8 @@ export class World {
   ambient: Ambient | null = null;
   /** The tournament field's shooting line and the way the targets lie (X10), in a land that hosts a stop. */
   fieldAt: { x: number; z: number; yaw: number } | null = null;
+  /** The battlefield (W5): where the warlord's host meets your army; yaw points from your line to theirs. */
+  battleAt: FieldSpot | null = null;
   private readonly terrainMat: THREE.MeshToonMaterial;
   private readonly roadMats: THREE.MeshToonMaterial[] = [];
   private foliage!: Foliage;
@@ -154,6 +157,20 @@ export class World {
     if (this.fieldAt) {
       const f = this.fieldAt;
       for (let d = -6; d <= CONTEST.field.clear; d += 10) this.kit.avoid.push([f.x + Math.sin(f.yaw) * d, f.z + Math.cos(f.yaw) * d, CONTEST.field.width / 2 + 3]);
+    }
+    // The battlefield (W5): open ground clear of the fort, the tournament field and the water, kept clear of trees.
+    const tourney = this.fieldAt;
+    this.battleAt = battleSpot(zone.id, (x, z) => keep(x, z) || (!!fort && Math.hypot(x - fort.x, z - fort.z) < FORT_SITE.radius + 20)
+      || (!!tourney && Math.hypot(x - tourney.x, z - tourney.z) < CONTEST.field.clear + 20)
+      || this.waterAt(x, z) !== null || this.colliders.pointInside(new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z)));
+    if (this.battleAt) {
+      const b = this.battleAt;
+      for (let a = -BATTLE.apart / 2 - BATTLE.margin; a <= BATTLE.apart / 2 + BATTLE.margin; a += 12) {
+        for (const c of [-BATTLE.width / 3, BATTLE.width / 3]) {
+          const p = fieldPoint(b, a, c);
+          this.kit.avoid.push([p.x, p.z, BATTLE.width / 3 + 4]);
+        }
+      }
     }
     // The open land between them (H7): groves, fields, farmsteads, ruins, camps, shrines…
     this.countryside = buildCountryside(this.kit, zone.id, (x, z) => this.waterAt(x, z) === null);

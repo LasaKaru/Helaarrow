@@ -32,6 +32,8 @@ export const REP_GAIN = {
   chapter: 6,
   /** A cup of tea for a city's regular (X7). */
   gift: 3,
+  /** A field won against the land's warlord (W5). */
+  battle: 10,
 } as const;
 
 export type RepDeed = keyof typeof REP_GAIN;

@@ -742,6 +742,20 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 .nameplate.team-crimson { color: #b5121b; }
 .warbar { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; font-family: var(--brush); background: var(--paper); border: 3px solid var(--ink); padding: 3px 12px; box-shadow: 3px 3px 0 rgba(17, 17, 17, 0.8); }
 .warbar.hidden { display: none; }
+.battlebar { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 12px; align-items: center; font-family: var(--brush); background: var(--paper); border: 3px solid var(--ink); padding: 5px 14px 6px; box-shadow: 3px 3px 0 rgba(17, 17, 17, 0.8); min-width: min(560px, 92vw); }
+.battlebar.hidden { display: none; }
+.battlebar .bb-side { display: grid; gap: 2px; }
+.battlebar .bb-side.foe { text-align: right; }
+.battlebar .bb-side b { font-size: 17px; letter-spacing: 0.04em; }
+.battlebar .bb-side.you b { color: #1e3bd6; }
+.battlebar .bb-side.foe b { color: #b5121b; }
+.battlebar .bb-bar { display: block; height: 8px; border: 2px solid var(--ink); background: rgba(17, 17, 17, 0.12); }
+.battlebar .bb-bar i { display: block; height: 100%; transition: width 0.3s; }
+.battlebar .you .bb-bar i { background: #1e3bd6; }
+.battlebar .foe .bb-bar i { background: #b5121b; margin-left: auto; }
+.battlebar small { font-family: var(--hand); font-size: 12px; opacity: 0.8; }
+.battlebar .bb-vs { font-size: 22px; }
+.battlebar .bb-order { grid-column: 1 / -1; text-align: center; font-family: var(--hand); font-size: 14px; color: #b5121b; }
 .warbar b { font-size: 18px; }
 .warbar .t0 { color: #1e3bd6; }
 .warbar .t1 { color: #b5121b; }

@@ -915,6 +915,7 @@ export const TA: Record<string, string> = {
   'Villagers': 'கிராமவாசிகள்',
   'Village life': 'கிராம வாழ்க்கை',
   'Town life': 'நகர வாழ்க்கை',
+  'Field battles': 'களப் போர்கள்',
   'No room to step': 'அடியெடுத்து வைக்க இடமில்லை',
   'Spectators': 'பார்வையாளர்கள்',
   'Festival crowds': 'திருவிழாக் கூட்டம்',

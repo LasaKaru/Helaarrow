@@ -3630,5 +3630,22 @@
 "Ink bow": "Mürekkep yayı",
 "Reload the gun": "Silahı doldur",
 "Reloading…": "Dolduruluyor…",
-"Empty — reload!": "Boş — doldur!"
+"Empty — reload!": "Boş — doldur!",
+"Raise the standard — call your army to battle": "Sancağı dik — ordunu savaşa çağır",
+"Battle": "Savaş",
+"Your army": "Ordun",
+"The battle is lost": "Savaş kaybedildi",
+"The field is won": "Meydan kazanıldı",
+"His host routs!": "Ordusu bozguna uğradı!",
+"Your line breaks": "Hattın çöküyor",
+"They loose!": "Ateş ediyorlar!",
+"They advance!": "İlerliyorlar!",
+"He rides in himself!": "Kendisi savaşa giriyor!",
+"Form up — they are watching you": "Saf tutun — sizi izliyorlar",
+"You left the field": "Meydanı terk ettin",
+"The army is not ready to march again yet": "Ordu henüz yeniden yürümeye hazır değil",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "Meydan emirleri: tut / hücum (dokun) · nişan aldığın yere ok yağmuru (basılı tut)",
+"A host in the field": "Meydanda bir ordu",
+"Field won": "Meydan kazanıldı",
+"Morale": "Moral"
 }

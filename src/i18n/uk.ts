@@ -915,6 +915,7 @@ export const UK: Record<string, string> = {
   'Villagers': 'Селяни',
   'Village life': 'Сільське життя',
   'Town life': 'Міське життя',
+  'Field battles': 'Польові битви',
   'No room to step': 'Немає місця для кроку',
   'Spectators': 'Глядачі',
   'Festival crowds': 'Святкові натовпи',

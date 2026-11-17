@@ -3630,5 +3630,22 @@
 "Ink bow": "Чорнильний лук",
 "Reload the gun": "Перезарядити зброю",
 "Reloading…": "Перезаряджання…",
-"Empty — reload!": "Порожньо — перезаряди!"
+"Empty — reload!": "Порожньо — перезаряди!",
+"Raise the standard — call your army to battle": "Підніми стяг — поклич військо до бою",
+"Battle": "Битва",
+"Your army": "Твоє військо",
+"The battle is lost": "Битву програно",
+"The field is won": "Поле за тобою",
+"His host routs!": "Його військо тікає!",
+"Your line breaks": "Твій стрій ламається",
+"They loose!": "Вони стріляють!",
+"They advance!": "Вони наступають!",
+"He rides in himself!": "Він сам вступає в бій!",
+"Form up — they are watching you": "Шикуйтеся — вони стежать за вами",
+"You left the field": "Ти покинув поле бою",
+"The army is not ready to march again yet": "Військо ще не готове знову виступити",
+"Field orders: hold / charge (tap) · volley where you aim (hold)": "Польові накази: тримати / в атаку (натиснути) · залп туди, куди цілишся (утримувати)",
+"A host in the field": "Військо в полі",
+"Field won": "Поле здобуто",
+"Morale": "Бойовий дух"
 }

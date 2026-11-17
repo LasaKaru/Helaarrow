@@ -915,6 +915,7 @@ export const RU: Record<string, string> = {
   'Villagers': 'Селяне',
   'Village life': 'Деревенская жизнь',
   'Town life': 'Городская жизнь',
+  'Field battles': 'Полевые сражения',
   'No room to step': 'Нет места для шага',
   'Spectators': 'Зрители',
   'Festival crowds': 'Праздничные толпы',

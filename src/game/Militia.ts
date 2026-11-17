@@ -54,6 +54,13 @@ interface Volunteer {
   battering: boolean;
 }
 
+/** A blow from the enemy host does this share of its damage to a volunteer's 100 (they wear mail and a helmet). */
+const MILITIA_BLOW = 0.17;
+/** Drilled for a pitched battle (W5): their thrusts and arrows land this much harder there. */
+const BATTLE_DRILL = 1.7;
+/** ...and stand this much longer in the line. */
+const BATTLE_HARDY = 1.75;
+
 /** The polearm each land's militia carries. */
 const POLEARM: Partial<Record<CityStyle, WeaponId>> = { hanok: 'woldo', edo: 'katana' };
 
@@ -102,10 +109,15 @@ export class Militia {
     return Math.max(0, this.volleyCool);
   }
 
-  /** Lead a siege (X10): muster at the rally point outside a fort and wait for orders. */
-  command(rally: THREE.Vector3, fort: THREE.Vector3, town: THREE.Vector3, n: number): void {
-    this.muster(rally, town, n);
+  /** In a field battle (W5) the enemy host fights them too: they are targets, and blows land on them. */
+  battle = false;
+
+  /** Lead a siege (X10): muster at the rally point outside a fort and wait for orders (a field battle, W5: form up on `formation`). */
+  command(rally: THREE.Vector3, fort: THREE.Vector3, town: THREE.Vector3, n: number, formation?: { x: number; z: number; yaw: number }[]): void {
+    this.muster(rally, town, n, undefined, formation);
     if (!this.list.length) return;
+    // Mustered for a pitched battle (W5): mail, helmets and a shield wall — they last longer in the line.
+    if (formation) for (const v of this.list) v.hp = MILITIA.hp * BATTLE_HARDY;
     this.order = 'hold';
     this.fortAt.copy(fort);
     this.volleyCool = 0;
@@ -137,12 +149,12 @@ export class Militia {
   }
 
   /** Call `n` volunteers from `town` to hold the banner at `site` (X10 finale: `looks` dresses them as particular allies). */
-  muster(site: THREE.Vector3, town: THREE.Vector3, n: number, looks?: PlayerLook[]): void {
+  muster(site: THREE.Vector3, town: THREE.Vector3, n: number, looks?: PlayerLook[], formation?: { x: number; z: number; yaw: number }[]): void {
     this.clear();
     if (n <= 0) return;
     this.site.copy(site);
     const facing = Math.atan2(town.x - site.x, town.z - site.z);
-    const spots = holdSpots(site.x, site.z, n, facing);
+    const spots = formation?.length === n ? formation : holdSpots(site.x, site.z, n, facing);
     const weapon = POLEARM[this.style] ?? 'vel';
     spots.forEach((spot, i) => {
       const folk = civilianLook(this.style, 31000 + this.next++ * 17);
@@ -179,7 +191,27 @@ export class Militia {
     if (v) this.host.bark(v.pos.clone().setY(v.pos.y + 2), 'cheer', v.voice, 'militia-cheer');
   }
 
+  /** Everyone still in the fight, as targets for the enemy (a field battle, W5). */
+  targets(): { id: string; pos: THREE.Vector3; alive: boolean; crow: boolean; name: string }[] {
+    if (!this.battle) return [];
+    return this.list.filter((v) => v.state === 'come' || v.state === 'hold' || v.state === 'fight').map((v) => ({ id: `militia:${v.id}`, pos: v.pos, alive: true, crow: false, name: 'Militia' }));
+  }
+
+  /** A blow lands on one of them (by target id); true if it was theirs. */
+  hurt(id: string, dmg: number): boolean {
+    if (!id.startsWith('militia:')) return false;
+    const v = this.list.find((x) => `militia:${x.id}` === id);
+    if (v && (v.state === 'come' || v.state === 'hold' || v.state === 'fight')) v.hp -= dmg * MILITIA_BLOW;
+    return true;
+  }
+
+  /** How many still stand of how many mustered. */
+  get standing(): { able: number; total: number } {
+    return { able: this.list.filter((v) => v.state === 'come' || v.state === 'hold' || v.state === 'fight').length, total: this.list.length };
+  }
+
   clear(): void {
+    this.battle = false;
     this.order = null;
     this.pending = [];
     for (const v of this.list) {
@@ -232,8 +264,11 @@ export class Militia {
     // Yakshas in reach wear them down (the battering crew works under the ram's hide roof, X10).
     if (v.state === 'hold' || v.state === 'fight' || v.state === 'come') {
       const cover = v.battering ? COMMAND.batter.shelter : 1;
-      for (const e of foes) {
-        if (e.pos.distanceTo(v.pos) < MILITIA.reach * Math.max(1, e.def.scale)) v.hp -= MILITIA.hurt * cover * dt;
+      // In a field battle (W5) the enemy's own blows land on them (see hurt), so being near is not harm in itself.
+      if (!this.battle) {
+        for (const e of foes) {
+          if (e.pos.distanceTo(v.pos) < MILITIA.reach * Math.max(1, e.def.scale)) v.hp -= MILITIA.hurt * cover * dt;
+        }
       }
       if (v.hp <= 0) {
         v.state = 'wounded';
@@ -332,7 +367,7 @@ export class Militia {
         const ang = solveLaunchAngle(flat, aim.y - from.y, speed, ARROW_GRAVITY) ?? 0.05;
         const dir = new THREE.Vector3(aim.x - from.x, 0, aim.z - from.z).normalize();
         this.host.arrow(from, dir.clone().multiplyScalar(Math.cos(ang) * speed).setY(Math.sin(ang) * speed));
-        v.flights.push({ e: t, t: flat / (Math.cos(ang) * speed), dmg: militiaDamage('bow', this.host.level()), dir });
+        v.flights.push({ e: t, t: flat / (Math.cos(ang) * speed), dmg: militiaDamage('bow', this.host.level()) * (this.battle ? BATTLE_DRILL : 1), dir });
       }
       return;
     }
@@ -342,7 +377,7 @@ export class Militia {
       v.action = Math.min(1, v.action + dt * 2.4);
       // The thrust lands halfway through the move.
       if (before < 0.5 && v.action >= 0.5 && d < MILITIA.spear.reach + 0.6) {
-        this.host.hit(t, militiaDamage('spear', this.host.level()), new THREE.Vector3(t.pos.x - v.pos.x, 0, t.pos.z - v.pos.z).normalize());
+        this.host.hit(t, militiaDamage('spear', this.host.level()) * (this.battle ? BATTLE_DRILL : 1), new THREE.Vector3(t.pos.x - v.pos.x, 0, t.pos.z - v.pos.z).normalize());
       }
       if (v.action >= 1) v.action = 0;
     } else if (v.cool <= 0 && d < MILITIA.spear.reach + 0.3) {

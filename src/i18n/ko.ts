@@ -915,6 +915,7 @@ export const KO: Record<string, string> = {
   'Villagers': '마을 사람',
   'Village life': '마을 생활',
   'Town life': '마을 풍경',
+  'Field battles': '야전',
   'No room to step': '내디딜 자리가 없다',
   'Spectators': '관중',
   'Festival crowds': '축제 군중',
