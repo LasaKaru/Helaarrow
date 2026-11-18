@@ -188,6 +188,19 @@ Bug 1 above. Also checked: every file loads from inside `app.asar` in the
 packaged app (logo, fonts, animation clips, recorded sounds, a voice line
 from `app.asar.unpacked`) with no failed requests.
 
+## Browser suites
+
+| Suite | What it plays | Result |
+|---|---|---|
+| `npm run test:deck` | Steam Deck legibility at 1280×800: title, settings, controls, codex, skills, events, challenges, the HUD in play, pause, inventory, journal, map. Valve's guideline is at least 9 px text. | Pass: 12 screens; smallest text 9 px (a star glyph), body text 10–12 px |
+| `npm run test:story` | Acts V to IX, the first secret-city chapter to the epilogue, through the game's own systems | Running (results added when done) |
+| `npm run test:campaign` | A new game in slot 1, all 45 levels from Level 1 to the last page, the way a player would: every checkpoint, story choices, the Level Complete card and its "Next level" button | Running (results added when done) |
+| `npm run test:browser` | The full suite: every land boots and plays, the WebGPU path, sounds, set pieces, factions, forts, trades, props | Queued after the campaign |
+
+Run one at a time on a machine without a GPU: two software-rendered games at once
+ran this container out of memory, and the system killed one game's page (the test
+then waits for a page that has gone). On a normal machine this is not a concern.
+
 ## Electron
 
 | Check | Result |
@@ -204,8 +217,11 @@ from `app.asar.unpacked`) with no failed requests.
 | Release shell: no dev tools, no menu, sandboxed page | Pass |
 
 The Windows package carries the native modules of every platform
-(`koffi`, `steamworks.js` for Linux, macOS and FreeBSD too): about 30 MB that
-a Windows player never uses. Harmless; see ticket P4.
+(`koffi`, `steamworks.js` for Linux, macOS and FreeBSD too): about 22 MB of
+the 673 MB folder that a Windows player never uses. Harmless; see ticket P4.
+
+The smoke test (`npm run test:desktop`) and the packaged test were run again
+on the final build, after every fix: all pass.
 
 ## Tickets for before the Gold Master
 
