@@ -21,7 +21,7 @@ any machine.
 | GPU and memory profile of all 25 lands; leak test | Pass; 2 lands over budget (tickets P1, P2) |
 | Compatibility matrix, 10 screens from 1280×720 to 32:9 and 4K | Pass (after fixes 6 and 8) |
 | Settings, save/load, menus, core loop | Pass (after fix 7) |
-| Steam Deck pass, story and campaign browser suites | See [Browser suites](#browser-suites) |
+| Steam Deck pass, story and campaign browser suites | Pass (after fix 9); see [Browser suites](#browser-suites) |
 | Real hardware, Windows GPU vendors, real players | Hands-on checklists below |
 
 ## Bugs found and fixed
@@ -36,10 +36,11 @@ any machine.
 | 6 | Compatibility sweep | **On a 4K or 1440p monitor at 100 % scaling the HUD and menus stayed at their 1080p size**: on a 4K screen the HUD took a quarter of the height it takes at 1080p, with 7 px text. | The HUD and menus grow with the window above 1296 px tall (×1.33 at 1440p, ×2 at 4K), on top of the player's own UI scale (`src/ui/screenScale.ts`). The minimap and the weather and omen chips move down by as much as the clusters above them grow, so nothing overlaps (this also fixes overlaps at UI scale 1.5); the first-launch privacy box grows from its corner instead of off the right edge. A 4K monitor at 200 % scaling is unchanged. |
 | 7 | Compatibility sweep | **Changing the graphics quality mid-game didn't change the shadow resolution** until the game was restarted: Very Low kept a 2,048 px shadow map, Ultra didn't get its 4,096. | The shadow map is reallocated at the preset's size when the preset changes. |
 | 8 | Compatibility sweep | **At 1280×720 the controls line under the title menu ran 13 px off the bottom of the screen.** | Hidden on screens under 740 px tall (the tutorial teaches the same keys). |
+| 9 | Story suite | **The story could never get past Act XVIII.** The Salt Cathedral (Poland) asked for hero level 41, but heroes stop at level 40, so every player would have been stuck there for good. The five chapters after it asked for levels 43 to 52. | The Salt Cathedral asks for level 40, the highest level. The impossible level steps in the five later chapters are removed (each still has its "Finish missions" step), and every translation follows. A unit test now checks that no story step asks for more than the level cap. |
 
 ## Smoke and build verification
 
-- `npm run build`: passes; `npm test`: 173 files, 940 tests, all pass.
+- `npm run build`: passes; `npm test`: 173 files, 941 tests, all pass.
 - `npm run test:release:subpath`: the built game boots from `/games/helarrow/` with no failed requests.
 - **Release build hygiene** (checked in `tests/release/packaged.mjs` on the shipped build):
   packaged (`app.isPackaged`), no menu bar, so no developer-tools shortcuts;
@@ -193,13 +194,21 @@ from `app.asar.unpacked`) with no failed requests.
 | Suite | What it plays | Result |
 |---|---|---|
 | `npm run test:deck` | Steam Deck legibility at 1280×800: title, settings, controls, codex, skills, events, challenges, the HUD in play, pause, inventory, journal, map. Valve's guideline is at least 9 px text. | Pass: 12 screens; smallest text 9 px (a star glyph), body text 10–12 px |
-| `npm run test:story` | Acts V to IX, the first secret-city chapter to the epilogue, through the game's own systems | Running (results added when done) |
-| `npm run test:campaign` | A new game in slot 1, all 45 levels from Level 1 to the last page, the way a player would: every checkpoint, story choices, the Level Complete card and its "Next level" button | Running (results added when done) |
+| `npm run test:story` | From Act V, the first secret-city chapter, to the last chapter, through the game's own systems | Pass (after fix 9): 82 chapters in order, 218 cutscenes, 82 Level Complete cards, 6 story choices, no page errors |
+| `npm run test:campaign` | A new game in slot 1, all 100 levels from Level 1 to the last page, the way a player would: every checkpoint, story choices, the Level Complete card and its "Next level" button | Pass, 4 runs in a row: 100/100 levels in order, 300 ★, 209 checkpoints announced, 243 cutscenes, 6 choices, no page errors |
 | `npm run test:browser` | The full suite: every land boots and plays, the WebGPU path, sounds, set pieces, factions, forts, trades, props | Queued after the campaign |
 
 Run one at a time on a machine without a GPU: two software-rendered games at once
 ran this container out of memory, and the system killed one game's page (the test
 then waits for a page that has gone). On a normal machine this is not a concern.
+
+Three faults in the suites themselves were fixed on the way, so that they test the
+game and not themselves: the story suite allowed 200 steps (the story now has 254);
+the trial and assassination loops kept killing enemies after their step had
+finished, which could kill the next chapter's target (the Erasure) before it was
+logged; and both suites pressed E at a story character during the chapter's intro
+cutscene, which the game never allows, so a talk already open could be turned into
+accepting a mission. A step that cannot finish now fails the test instead of hanging it.
 
 ## Electron
 
