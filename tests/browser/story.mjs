@@ -82,7 +82,10 @@ try {
           g.missions.away.delete(goal.npc);
           g.player.spawn(n.def.pos[0] + 1, n.def.pos[1] + 1, 0);
           step(2);
-          g.missions.interact(true, 'E');
+          // As a player would: talk once the cutscene is over (the game takes no input during one), and press only to open
+          // the talk (a second press while it is open accepts the mission and closes it before the story can count it).
+          for (let k = 0; k < 300 && (g.cutscene.active || g.story.busy); k++) step(2);
+          if (g.missions.talkingTo?.def.id !== goal.npc) g.missions.interact(true, 'E');
           break;
         }
         case 'viewpoint': {
