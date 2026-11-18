@@ -4,6 +4,7 @@ import { CHAPTERS, NEW_STORY, advance, parseStory, storyComplete, storyFraction,
 import { WEAPONS } from '../shared/weapons';
 import { MISSIONS } from '../shared/missions';
 import { ITEMS } from '../shared/items';
+import { MAX_LEVEL } from '../shared/skills';
 
 describe('story chapters', () => {
   it('references real NPCs, missions and items', () => {
@@ -14,6 +15,13 @@ describe('story chapters', () => {
         if (s.goal.kind === 'mission') expect(MISSIONS[c.zone].missions.some((m) => m.id === (s.goal as { id: string }).id)).toBe(true);
       }
       expect(c.intro.shots.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('never asks for a hero level above the cap', () => {
+    // A level step past MAX_LEVEL can never finish, and the whole story stops there.
+    for (const c of CHAPTERS) for (const s of c.steps) {
+      if (s.goal.kind === 'level') expect(s.goal.level, `${c.id}: ${s.text}`).toBeLessThanOrEqual(MAX_LEVEL);
     }
   });
 

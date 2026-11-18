@@ -142,7 +142,7 @@ try {
         }
         case 'count': for (let i = p.count; i < goal.count; i++) g.story.onEvent(goal.stat); break;
         case 'banish': for (let i = p.count; i < goal.count; i++) g.story.onBanish(); break;
-        case 'level': while (g.progression.level(g.settings.hero) < goal.level) g.gainXp(5000); break;
+        case 'level': for (let k = 0; k < 200 && g.progression.level(g.settings.hero) < goal.level; k++) g.gainXp(5000); break;
         case 'mission': {
           const run = g.missions.runs.get(goal.id);
           if (run && run.status !== 'done') g.missions.complete(run);

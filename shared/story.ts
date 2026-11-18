@@ -1533,7 +1533,7 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { text: 'Talk to Old Kinga the Salt Miner', goal: { kind: 'talk', npc: 'kinga' } },
       { text: 'Banish the Yakshas in the mine yard at Wieliczka', goal: { kind: 'mission', id: 'pl-mine' } },
-      { text: 'Reach hero level 41', goal: { kind: 'level', level: 41 } },
+      { text: 'Reach hero level 40', goal: { kind: 'level', level: 40 } },
     ],
     outro: { zone: ZoneId.Poland, shots: [
       talk([{ speaker: 'Old Kinga the Salt Miner', text: 'Take a little salt with you, archer. Not for the dragon, for the road. A pinch on your tongue and you remember who you are.' }, { speaker: 'Archivist Rhea', text: 'Then the Tatras next. Something up there has been asleep a very long time.' }], 9),
@@ -1602,7 +1602,6 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { text: 'Talk to Sister Yvonne of the Mount', goal: { kind: 'talk', npc: 'yvonne' } },
       { text: 'Banish the Yakshas on Mont-Saint-Michel', goal: { kind: 'mission', id: 'fr-mount' } },
-      { text: 'Reach hero level 43', goal: { kind: 'level', level: 43 } },
     ],
     outro: { zone: ZoneId.France, shots: [
       talk([{ speaker: 'Sister Yvonne of the Mount', text: 'The tide is going out, and the colour is going with it, out of the sea and back into the sand. Blue water, gold sand. Listen: the abbey bell.' }, { speaker: 'Archivist Rhea', text: 'One bell is a start. Now the hills of Provence.' }], 9),
@@ -1671,7 +1670,6 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { text: 'Talk to Nochtli the Stonecutter', goal: { kind: 'talk', npc: 'nochtli' } },
       { text: 'Banish the Yakshas on the Pyramid of the Sun', goal: { kind: 'mission', id: 'mx-sun' } },
-      { text: 'Reach hero level 45', goal: { kind: 'level', level: 45 } },
     ],
     outro: { zone: ZoneId.Mexico, shots: [
       talk([{ speaker: 'Nochtli the Stonecutter', text: 'Look, the light on the top terrace. Gold, just for a moment. The pyramid remembers.' }, { speaker: 'Archivist Rhea', text: 'Then the lake next. Something moved under the water this morning.' }], 9),
@@ -1740,7 +1738,6 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { text: 'Talk to Somsak the Gilder', goal: { kind: 'talk', npc: 'somsak' } },
       { text: 'Banish the Yakshas at Wat Phra Si Sanphet', goal: { kind: 'mission', id: 'ay-chedi' } },
-      { text: 'Reach hero level 47', goal: { kind: 'level', level: 47 } },
     ],
     outro: { zone: ZoneId.Ayutthaya, shots: [
       talk([{ speaker: 'Somsak the Gilder', text: 'Look, the light is on them again. And the water has gone back down the steps, a little.' }, { speaker: 'Archivist Rhea', text: 'A little is not enough. Whatever is pulling the river is out at sea. Let us go and see the bay.' }], 9),
@@ -1809,7 +1806,6 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { text: 'Talk to Inenet the Mason', goal: { kind: 'talk', npc: 'inenet' } },
       { text: 'Banish the Yakshas at the Great Pyramid', goal: { kind: 'mission', id: 'eg-pyramid' } },
-      { text: 'Reach hero level 49', goal: { kind: 'level', level: 49 } },
     ],
     outro: { zone: ZoneId.Nile, shots: [
       talk([{ speaker: 'Inenet the Mason', text: 'Look, the dawn on the casing. White as a lily. And the names are still inside, every one.' }, { speaker: 'Archivist Rhea', text: 'Then the river next. The boatmen say something swims against the current at night.' }], 9),
@@ -1860,7 +1856,6 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { text: 'Return to the Bone Meadows', goal: { kind: 'zone', zone: ZoneId.Meadows } },
       { text: 'Blow the war horn at your keep to call every land', goal: { kind: 'reach', x: homeX, z: homeZ, radius: 10 } },
-      { text: 'Reach hero level 52', goal: { kind: 'level', level: 52 } },
     ],
     outro: { zone: ZoneId.Meadows, shots: [
       talk([{ speaker: 'Archivist Rhea', text: 'The horn carried, archer. Kandy has answered, and Kyōhana, and Cologne, and the Nile, every land you painted back.' }, { speaker: S, text: 'Then we meet the Erasure where I first met it: on the blank page, in the Margin.' }], 9),
