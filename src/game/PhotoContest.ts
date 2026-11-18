@@ -37,7 +37,7 @@ export class PhotoContest {
   /** Announce the theme when photo mode opens. */
   announce(): void {
     const t = this.theme, b = this.best();
-    this.host.toast(`📸 This week’s photo contest: ${t.name} — ${t.text}${b ? ` · your best ${b.score}` : ''}`);
+    this.host.toast(`📸 This week’s photo contest: ${t.name} · ${t.text}${b ? ` · your best ${b.score}` : ''}`);
   }
 
   /** Judge a picture just taken from this camera; `canvas` is the frame for the thumbnail. */
@@ -56,7 +56,7 @@ export class PhotoContest {
     }
     const { score, parts } = scorePhoto(t, seen, this.host.conditions());
     if (score <= 0) {
-      this.host.toast(`📸 ${t.name}: no score — ${t.when && seen.length ? `it needs ${t.when === 'day' ? 'daylight' : t.when}` : t.text}`);
+      this.host.toast(`📸 ${t.name}: no score, ${t.when && seen.length ? `it needs ${t.when === 'day' ? 'daylight' : t.when}` : t.text}`);
       return 0;
     }
     const prev = this.best();

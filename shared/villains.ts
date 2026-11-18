@@ -44,7 +44,7 @@ export const MORWEN_PHASES: BossPhase[] = [
 /** Minister Gwak's fight: the palace guard first, then ink rains from the eaves. */
 export const GWAK_PHASES: BossPhase[] = [
   { at: 1, title: 'MINISTER GWAK', line: 'Kneel, archer. Every edict in this kingdom is written by my hand.', summons: 0, rain: 0, speed: 1 },
-  { at: 0.66, title: 'THE ROYAL SEAL', line: 'Guards! The seal commands you — seize them!', summons: 5, rain: 0, speed: 1.1 },
+  { at: 0.66, title: 'THE ROYAL SEAL', line: 'Guards! The seal commands you, seize them!', summons: 5, rain: 0, speed: 1.1 },
   { at: 0.33, title: 'THE LAST EDICT', line: 'Then I decree the sky itself against you.', summons: 3, rain: 2.4, speed: 1.35 },
 ];
 

@@ -29,7 +29,7 @@ const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--use-
 
 let failed = 0;
 const check = (name, ok, detail = '') => {
-  console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`);
+  console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` · ${detail}` : ''}`);
   if (!ok) failed++;
 };
 

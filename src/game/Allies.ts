@@ -176,7 +176,7 @@ export class Allies {
     const after = bondLevel(this.bonds[id]);
     if (after > before) {
       const ab = ABILITIES[id];
-      const extra = after === BOND.abilityAt && ab ? ` · new ability: ${ab.name} — ${ab.text}` : after === BOND.reviveAt ? ' · will pull you up when you fall' : '';
+      const extra = after === BOND.abilityAt && ab ? ` · new ability: ${ab.name} · ${ab.text}` : after === BOND.reviveAt ? ' · will pull you up when you fall' : '';
       this.host.announce(`${ALLIES[id].name.toUpperCase()} · BOND ${after}`, `Arrows hit harder and come faster${extra}`);
     }
     this.saveBondsSoon();

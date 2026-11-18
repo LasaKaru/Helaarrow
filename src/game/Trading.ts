@@ -90,7 +90,7 @@ export class Trading {
       case 'invite':
         if (s) return;
         this.invites.set(from, this.t + TRADE.inviteFor);
-        this.host.toast(`🤝 ${this.name(from)} offers you a trade — walk up to them and press interact`);
+        this.host.toast(`🤝 ${this.name(from)} offers you a trade, walk up to them and press interact`);
         return;
       case 'accept':
         if (s || this.sent?.to !== from) return;
@@ -197,7 +197,7 @@ export class Trading {
     lockBtn.addEventListener('click', () => this.lock());
     const leave = h('button', { class: 'btn ghost' }, 'Call it off') as HTMLButtonElement;
     leave.addEventListener('click', () => this.cancel(true, 'You called off the trade'));
-    const status = s.myLock === s.theirRev ? (s.theirLock === s.myRev ? 'Both locked…' : 'Waiting for them to lock') : s.theirLock === s.myRev ? 'They have locked — lock yours to trade' : 'Change anything and both locks fall';
+    const status = s.myLock === s.theirRev ? (s.theirLock === s.myRev ? 'Both locked…' : 'Waiting for them to lock') : s.theirLock === s.myRev ? 'They have locked, lock yours to trade' : 'Change anything and both locks fall';
     this.host.open(h('div', { class: 'panel wide journal' },
       h('h2', { text: `Trade with ${this.name(s.peer)}` }),
       h('p', { class: 'lead small', text: status }),

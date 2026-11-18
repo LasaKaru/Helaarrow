@@ -154,7 +154,7 @@ export class Powers {
     }
     if (def.ultimate) {
       if (h.ultCharge < ULT_KILLS) {
-        h.toast(`${def.name} charging — ${ULT_KILLS - h.ultCharge} more banishments`);
+        h.toast(`${def.name} charging, ${ULT_KILLS - h.ultCharge} more banishments`);
         return;
       }
     } else if (this.cooldown[id] > 0) {
@@ -441,7 +441,7 @@ export class Powers {
       this.marks.set(e.id, until);
       n++;
     }
-    h.toast(n ? `Eagle Eye: ${n} marked — they take 25% more damage` : 'Eagle Eye: no Yakshas nearby');
+    h.toast(n ? `Eagle Eye: ${n} marked, they take 25% more damage` : 'Eagle Eye: no Yakshas nearby');
   }
 
   /** Damage multiplier for marked enemies. */

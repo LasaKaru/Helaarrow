@@ -416,7 +416,7 @@ export class Tournament {
     r.t -= dt;
     const p = this.host.playerPos();
     if (this.host.isCrow() || Math.hypot(p.x - this.at!.x, p.z - this.at!.z) > CONTEST.line + 6) {
-      this.host.toast(t('You left the line — the round is void'));
+      this.host.toast(t('You left the line, the round is void'));
       this.host.sound('miss');
       this.end();
       return;
@@ -446,7 +446,7 @@ export class Tournament {
         this.host.banner(t('Champion of the Circuit'), `${t('You beat')} ${stop.rival.name} · ${score} – ${stop.par} · +${CHAMPION.shards + stop.prize} ◆`);
       } else this.host.banner(t('Stop won!'), `${t('You beat')} ${stop.rival.name} · ${score} – ${stop.par}${first ? ` · +${stop.prize} ◆` : ''}`);
     } else {
-      this.host.banner(`${score} – ${stop.par}`, t('The rival keeps the prize — try again'));
+      this.host.banner(`${score} – ${stop.par}`, t('The rival keeps the prize, try again'));
       this.host.sound('miss');
     }
     this.save();

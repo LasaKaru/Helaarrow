@@ -40,8 +40,8 @@ export function worldState(choices: Readonly<Record<string, string>>): WorldStat
     cities[key] = { prosper: c.prosper + prosper, lost: [...c.lost, ...lost], why: why || c.why };
   };
   const galle = choices['galle-lanterns'];
-  if (galle === 'people') fate('galle', -1, 'Galle lost its spice stores to the fire, and prices are high — but every face you saved is here.');
-  if (galle === 'stores') fate('galle', 1, 'Galle’s spice stores stand and its markets are busy — but one of its own did not come out of the fire.', [1]);
+  if (galle === 'people') fate('galle', -1, 'Galle lost its spice stores to the fire, and prices are high, but every face you saved is here.');
+  if (galle === 'stores') fate('galle', 1, 'Galle’s spice stores stand and its markets are busy, but one of its own did not come out of the fire.', [1]);
   const militia = choices.magistrate;
   if (militia === 'ravensmoor') {
     fate('ravensmoor', 1, 'Ravensmoor thrives behind the magistrate’s militia.');

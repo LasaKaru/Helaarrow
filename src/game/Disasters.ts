@@ -73,7 +73,7 @@ export class Disasters {
     const s = Math.max(0, Math.ceil(r.t));
     if (r.kind === 'wildfire') return `🔥 ${d.title} · ${r.fires.length} fire${r.fires.length === 1 ? '' : 's'} burning · ${s}s · Dream ink smothers them`;
     if (r.kind === 'sandstorm') return `🌪 ${d.title} · wave ${r.wave + 1}/${DISASTER.raiders.length} · ${r.foes.size} raiders`;
-    if (r.kind === 'avalanche') return r.t > 0 && r.travelled === 0 ? `🏔 ${d.title} in ${s}s — get out of its path!` : `🏔 ${d.title} — keep clear!`;
+    if (r.kind === 'avalanche') return r.t > 0 && r.travelled === 0 ? `🏔 ${d.title} in ${s}s, get out of its path!` : `🏔 ${d.title}, keep clear!`;
     return `🌋 ${d.title} · ${s}s · stay off the slopes`;
   }
 

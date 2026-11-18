@@ -142,7 +142,7 @@ export class Restoration {
     this.save();
     this.refresh();
     this.host.sound('build');
-    this.host.toast(`${def.name} — done`);
+    this.host.toast(`${def.name}, done`);
     return true;
   }
 
@@ -185,7 +185,7 @@ export class Restoration {
         if (!this.host.spend(item.price)) return;
         this.host.give!(id);
         this.host.sound('coin');
-        this.host.toast(`${item.name} — yours`);
+        this.host.toast(`${item.name}, yours`);
         this.host.open(this.panel());
       });
       return h('div', { class: `quest ${owned ? 'done' : 'open'}` },

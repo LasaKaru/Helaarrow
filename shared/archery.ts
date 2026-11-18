@@ -51,12 +51,12 @@ export const ARCHERY: ArcheryRange[] = [
   },
   {
     id: 'gungdo', zone: ZoneId.Joseon, kind: 'gungdo', title: 'Gungdo',
-    rules: 'Ten arrows from the pavilion at the gwanyeok, a hundred and forty-five metres off. One point a hit, two for the centre — and mind the wind.',
+    rules: 'Ten arrows from the pavilion at the gwanyeok, a hundred and forty-five metres off. One point a hit, two for the centre, and mind the wind.',
     judge: [46, -208], line: [40, -212], targets: [{ x: 40, z: -357, h: 1.6, yaw: 0, w: 1.0, hh: 1.35 }], time: 120, arrows: 10, board: 'gungdo-weekly', pay: 12,
   },
   {
     id: 'dunu', zone: ZoneId.Anuradhapura, kind: 'popup', title: 'Dunu Shilpa',
-    rules: 'The old art of the bow. When a target’s red cloth is raised, hit it before it drops. Sixty seconds — the quicker and truer, the more it scores.',
+    rules: 'The old art of the bow. When a target’s red cloth is raised, hit it before it drops. Sixty seconds, the quicker and truer, the more it scores.',
     judge: [-360, -22],
     targets: [[-384, 2], [-372, 14], [-356, 20], [-340, 10], [-392, 28], [-368, 40], [-346, 44], [-328, 30]].map(([x, z]) => ({ x, z, h: 1.5, yaw: Math.atan2(-360 - x, -22 - z), w: 0.5, hh: 0.5 })),
     time: 60, board: 'dunu-weekly', pay: 3,

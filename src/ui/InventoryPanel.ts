@@ -122,7 +122,7 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
       return h('div', { class: 'equip-slot' },
         h('span', { class: 'equip-label', text: label }),
         def ? itemCard(def, 1, selected === id && !selectedFromShop, () => { actions.click(); selected = id; selectedFromShop = false; render(); }, inv.level(def.id)) : h('div', { class: 'item empty' }),
-        h('span', { class: 'equip-name', text: def ? `${def.name}${inv.level(def.id) ? ` +${inv.level(def.id)}` : ''}` : '—' }));
+        h('span', { class: 'equip-name', text: def ? `${def.name}${inv.level(def.id) ? ` +${inv.level(def.id)}` : ''}` : '-' }));
     };
     const cells: HTMLElement[] = [];
     for (let i = 0; i < BAG_SLOTS; i++) {
@@ -186,7 +186,7 @@ export function inventoryScreen(inv: Inventory, actions: InventoryActions, shopS
           equipSlot('Charm', inv.equipped.charm),
           h('div', { class: 'stat-summary', text: summary.length ? summary.join(' · ') : 'No bonuses from gear yet.' }),
           ...setProgress([inv.equipped.bow, inv.equipped.quiver, inv.equipped.charm]).map(({ set, worn }) =>
-            h('div', { class: `stat-summary set${worn === 3 ? ' full' : ''}`, text: `${set.name} ${worn}/3${worn === 3 ? ` — ${set.text}` : ''}` }))),
+            h('div', { class: `stat-summary set${worn === 3 ? ' full' : ''}`, text: `${set.name} ${worn}/3${worn === 3 ? ` · ${set.text}` : ''}` }))),
         h('div', { class: 'inv-mid' }, h('h3', { text: `Bag (${inv.bag.length}/${BAG_SLOTS})` }), h('div', { class: 'bag' }, ...cells)),
         h('div', { class: 'inv-right' }, detail, shop)),
       h('p', { class: 'lead small', text: 'Quick-use: 5 Kothala herb · 6 Ink vial · 7 Ceylon tea' }),

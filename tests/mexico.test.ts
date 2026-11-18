@@ -58,7 +58,7 @@ describe('the Valley of Mexico (Phase 10, X9, Act XX)', () => {
     }
   });
 
-  it('gives eleven folk eleven missions — Citlali among them — and a canoe race on open water between the causeways', () => {
+  it('gives eleven folk eleven missions, Citlali among them, and a canoe race on open water between the causeways', () => {
     setTerrainZone(ZoneId.Mexico);
     const { npcs, missions } = MISSIONS[ZoneId.Mexico];
     expect(npcs.length).toBe(11);

@@ -163,7 +163,7 @@ export class FieldBattle {
     if (this.clock < this.retryAt) return 'The army is not ready to march again yet';
     if (!this.host.free()) return null;
     if (interact) this.start();
-    return `<b>[${keyLabel}]</b> Raise the standard — call your army to battle · ${w.name}`;
+    return `<b>[${keyLabel}]</b> Raise the standard, call your army to battle · ${w.name}`;
   }
 
   /** Raise the standard: both armies form up. */
@@ -205,7 +205,7 @@ export class FieldBattle {
     this.foeMorale = this.yourMorale = 100;
     this.host.sound('horn');
     this.host.banner(`${w.name}`, `${w.title} · ${this.foes.length + 1} against your ${n}`);
-    this.host.toast('Form up — they are watching you');
+    this.host.toast('Form up, they are watching you');
     return true;
   }
 

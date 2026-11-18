@@ -48,7 +48,7 @@ describe('France (Phase 10, X9, Act XIX)', () => {
     }
   });
 
-  it('gives eleven folk eleven missions — Aurore among them — a race round the Mount that keeps clear of the rock', () => {
+  it('gives eleven folk eleven missions, Aurore among them, a race round the Mount that keeps clear of the rock', () => {
     setTerrainZone(ZoneId.France);
     const { npcs, missions } = MISSIONS[ZoneId.France];
     expect(npcs.length).toBe(11);

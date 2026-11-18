@@ -192,9 +192,9 @@ export class Stealth {
           this.sync(v);
           return null;
         }
-        return `<b>[${keys.interact}]</b> Synchronise — ${v.name}`;
+        return `<b>[${keys.interact}]</b> Synchronise, ${v.name}`;
       }
-      return 'Leap of faith — jump towards the hay cart below';
+      return 'Leap of faith, jump towards the hay cart below';
     }
     // Takedowns.
     this.takedownTarget = this.findTakedown();

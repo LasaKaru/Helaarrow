@@ -128,7 +128,7 @@ export class Husbandry {
       if (preg.due > day) continue;
       if (!this.host.working(preg.species === 'hound' ? 'kennel' : 'stables')) continue;
       if (!this.birth(preg.species, preg.stats, preg.coat, preg.color, day)) {
-        if (!this.waiting.has(preg.species)) this.host.toast(t('No room for the newborn — it waits until there is'));
+        if (!this.waiting.has(preg.species)) this.host.toast(t('No room for the newborn, it waits until there is'));
         this.waiting.add(preg.species);
         continue;
       }
@@ -288,7 +288,7 @@ export class Husbandry {
   private train(name: string, species: Species, stats: Stats, last: number | undefined, pressed: boolean, key: string): { prompt: string | null; done: boolean } {
     const k = trainTarget(stats);
     if (k < 0) return { prompt: `🏅 ${name} · ${t('Fully trained')} · ${this.traitLine(species, stats)}`, done: false };
-    if (!canTrain(last, this.host.day())) return { prompt: `🏅 ${name} · ${t('Trained today — come back tomorrow')}`, done: false };
+    if (!canTrain(last, this.host.day())) return { prompt: `🏅 ${name} · ${t('Trained today, come back tomorrow')}`, done: false };
     const cost = trainCost(stats[k]);
     const label = `🏅 ${t('Train')} ${name}: ${t(TRAITS[species][k])} ${stats[k]} → ${stats[k] + 1} · ${cost} ◆`;
     if (this.host.shards() < cost) return { prompt: `${label} · ${t('still need')} ${cost - this.host.shards()} ◆`, done: false };

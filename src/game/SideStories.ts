@@ -81,7 +81,7 @@ export class SideStories {
       if (!prog.active) {
         prog.active = true;
         prog.count = 0;
-        this.host.banner(`${s.title.toUpperCase()} · ${['I', 'II', 'III'][prog.done]}`, `${ch.title} — ${ch.objective}`);
+        this.host.banner(`${s.title.toUpperCase()} · ${['I', 'II', 'III'][prog.done]}`, `${ch.title} · ${ch.objective}`);
         this.save();
       }
       return null;
@@ -145,7 +145,7 @@ export class SideStories {
     const name = this.host.name(c.ally);
     this.host.toast(`${name}: “${c.ch.outro}”`);
     if (c.p.done >= s.chapters.length) {
-      this.host.banner(`${s.title.toUpperCase()} · TOLD`, `${name}’s story is finished — their ability now comes round faster`);
+      this.host.banner(`${s.title.toUpperCase()} · TOLD`, `${name}’s story is finished, their ability now comes round faster`);
       this.host.reward(s.reward.shards, s.reward.item);
     } else {
       this.host.banner(`${c.ch.title.toUpperCase()} · DONE`, `${name} will have more to tell as your bond grows`);

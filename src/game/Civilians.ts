@@ -339,7 +339,7 @@ export class Civilians {
     }
     if (this.market && inside && this.marketToast !== day && this.night < ROUTINE.nightHome && this.host.cityFound()) {
       this.marketToast = day;
-      this.host.toast(isGrandMarket(day) ? `Grand market in ${city.def.name} — the whole town is out` : `Market day in ${city.def.name} — every stall is open`);
+      this.host.toast(isGrandMarket(day) ? `Grand market in ${city.def.name}, the whole town is out` : `Market day in ${city.def.name}, every stall is open`);
     }
     // Lamps: lit one by one by the lamplighters, all out at dawn. Out of sight, a
     // lamp far from you lights itself every couple of seconds so the town is lit by full dark.
@@ -926,7 +926,7 @@ export class Civilians {
       this.free(cage);
       return null;
     }
-    return `<b>[${key}]</b> Hold to break the cage lock${holding ? ` — ${pct}%` : ''}`;
+    return `<b>[${key}]</b> Hold to break the cage lock${holding ? ` · ${pct}%` : ''}`;
   }
 
   private free(cage: Cage, remote = false): void {

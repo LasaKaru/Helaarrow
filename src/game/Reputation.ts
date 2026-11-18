@@ -48,7 +48,7 @@ export class Reputation {
     }
     if (after !== before) {
       const off = Math.round((1 - after.buy) * 100);
-      this.host.banner(`${ZONES[z].name.toUpperCase()} · ${after.name.toUpperCase()}`, `Its people think more of you now — merchants here give ${off}% off and pay ${Math.round((after.sell - 1) * 100)}% more`);
+      this.host.banner(`${ZONES[z].name.toUpperCase()} · ${after.name.toUpperCase()}`, `Its people think more of you now, merchants here give ${off}% off and pay ${Math.round((after.sell - 1) * 100)}% more`);
       if (after.name === 'Hero') this.host.gift(z);
     }
   }

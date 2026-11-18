@@ -62,7 +62,7 @@ export function isPlan(v: unknown): v is Plan {
 /** Text the planning table shows (translated with the content). */
 export const RAIDPLAN_TEXT = [
   'Silent', 'Loud', 'Plan the raid', 'Vote', 'waiting for', 'The raid begins in', 'The raid begins!',
-  'Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward',
-  'Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again',
-  'The plan is blown — fight it out!', 'The plan held', 'Taken fast', 'Raid bonus',
+  'Silent plan: in at the change of the watch, take the fort before the bell rings for double the reward',
+  'Loud plan: the gate is blown, the road behind is cut, take the fort fast for half again',
+  'The plan is blown, fight it out!', 'The plan held', 'Taken fast', 'Raid bonus',
 ] as const;

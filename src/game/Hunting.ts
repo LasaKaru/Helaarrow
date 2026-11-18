@@ -159,10 +159,10 @@ export class Hunting {
     const q = t.quarry;
     const [wx, wz] = windDir(this.host.clock(), this.zone!, this.host.wind());
     const left = Math.max(0, t.prints.length - 1 - t.reached);
-    if (q.mode === 'dead') return `${q.def.icon} The ${q.def.name.toLowerCase()} is down — dress it`;
+    if (q.mode === 'dead') return `${q.def.icon} The ${q.def.name.toLowerCase()} is down, dress it`;
     const dist = Math.round(q.pos.distanceTo(this.host.playerPos()));
     const near = left < 10 || dist < 40;
-    return `${q.def.icon} Tracking a ${q.def.name.toLowerCase()} · ${near ? `close — ${dist} m` : `${Math.round(left * HUNT.stride)} m of trail`} · wind from ${windFrom(wx, wz)}${this.host.crouched() ? '' : ' · crouch to stay quiet'}`;
+    return `${q.def.icon} Tracking a ${q.def.name.toLowerCase()} · ${near ? `close, ${dist} m` : `${Math.round(left * HUNT.stride)} m of trail`} · wind from ${windFrom(wx, wz)}${this.host.crouched() ? '' : ' · crouch to stay quiet'}`;
   }
 
   interact(pressed: boolean, key: string): string | null {
@@ -240,7 +240,7 @@ export class Hunting {
     const left = t.prints.length - 1 - i;
     const blood = i >= t.bloodFrom;
     const what = blood ? 'Blood on the grass' : left < 14 ? 'Droppings, still warm' : left < 30 ? 'A fresh scrape in the earth' : 'Bark rubbed from a sapling';
-    this.host.toast(`🐾 ${what} — ${left < 14 ? 'it is close' : 'keep following'}`);
+    this.host.toast(`🐾 ${what} · ${left < 14 ? 'it is close' : 'keep following'}`);
   }
 
   /** Returns true when the prints changed. */
@@ -266,7 +266,7 @@ export class Hunting {
       if (why) {
         if (this.noticed !== t.plan.id + q.spooks) {
           this.noticed = t.plan.id + q.spooks;
-          if (t.reached >= 0) this.host.toast(why === 'scented' ? `${q.def.icon} It caught your scent — circle round with the wind in your face` : `${q.def.icon} It heard you — crouch and creep closer`);
+          if (t.reached >= 0) this.host.toast(why === 'scented' ? `${q.def.icon} It caught your scent, circle round with the wind in your face` : `${q.def.icon} It heard you, crouch and creep closer`);
         }
         this.spook(t, p, false);
         changed = true;

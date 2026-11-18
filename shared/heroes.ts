@@ -85,7 +85,7 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'leela', name: 'Leela', title: 'Galle Navigator',
-    bio: 'A harbour pilot of Galle Fort who reads the monsoon like a map. She climbed the lighthouse to warn the city — and never came down the stairs.',
+    bio: 'A harbour pilot of Galle Fort who reads the monsoon like a map. She climbed the lighthouse to warn the city, and never came down the stairs.',
     perkText: '+8% move speed, crow form flies 25% faster.',
     look: { ...base, height: 0.98, build: 0.95, skin: '#b9784f', hair: '#1b1b1b', cape: '#2a8a7a', top: '#f4f0e6', skirt: '#2a4a8a', legs: '#e8e0d0', bow: '#8a2a4a', hairStyle: 'long', outfit: 'skirt', capeStyle: 'scarf', headgear: 'none' },
     perks: { moveSpeed: 1.08, crowSpeed: 1.25 },
@@ -170,14 +170,14 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'kaya', name: 'Kaya', title: 'Horse Archer of the Steppe',
-    bio: 'Kaya learned to ride before she could walk and to shoot before she could read. She can loose three arrows before the first one lands, and she has never once looked back — except to shoot.',
+    bio: 'Kaya learned to ride before she could walk and to shoot before she could read. She can loose three arrows before the first one lands, and she has never once looked back, except to shoot.',
     perkText: '+8% move speed, +6% draw speed.',
     look: { ...base, height: 1.0, build: 1.0, skin: '#e0ac86', hair: '#1b1b1b', cape: '#2a4a8a', top: '#e8d8b0', skirt: '#2a4a8a', legs: '#4a3a2a', bow: '#8a5a2a', hairStyle: 'twin', outfit: 'pants', capeStyle: 'short', headgear: 'hat' },
     perks: { moveSpeed: 1.08, drawSpeed: 1.06 },
   },
   {
     id: 'janosik', name: 'Janosik', title: 'Highwayman of the Tatras',
-    bio: 'Janosik took up the bow the day a lord’s steward drove off his mother’s sheep, and has been taking things back ever since — from lords, for shepherds. He wears a wide belt with brass buckles, a shepherd’s axe on his shoulder and a feather in his hat, and the highlanders swear that no bullet, arrow or bailiff can touch him.',
+    bio: 'Janosik took up the bow the day a lord’s steward drove off his mother’s sheep, and has been taking things back ever since, from lords, for shepherds. He wears a wide belt with brass buckles, a shepherd’s axe on his shoulder and a feather in his hat, and the highlanders swear that no bullet, arrow or bailiff can touch him.',
     perkText: '+8% damage, +6% max health.',
     look: { ...base, height: 1.08, build: 1.08, skin: '#f0c8a8', hair: '#3a2a1a', cape: '#3a2a1e', top: '#f4f0e6', skirt: '#f2ede0', legs: '#f2ede0', bow: '#5a3a22', hairStyle: 'long', outfit: 'pants', capeStyle: 'short', headgear: 'hat' },
     perks: { damage: 1.08, maxHealth: 1.06 },

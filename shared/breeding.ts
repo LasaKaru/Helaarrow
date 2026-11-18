@@ -271,8 +271,8 @@ export const HUSBANDRY_TEXT = [
   'Build the stables', 'Breed, train and saddle your mounts here',
   ...GEAR_IDS.flatMap((g) => [GEAR[g].name, GEAR[g].text]),
   'speed', 'stamina', 'nerve', 'nose', 'bite', 'pace',
-  'Train', 'Fit', 'Take off the gear', 'Breed', 'Whistle for a mount to work with it here', 'Fully trained', 'Trained today — come back tomorrow',
-  'You need two of a kind to breed', 'A foal is on the way', 'A pup is on the way', 'due in', 'A foal is born!', 'A pup is born!', 'No room for the newborn — it waits until there is',
+  'Train', 'Fit', 'Take off the gear', 'Breed', 'Whistle for a mount to work with it here', 'Fully trained', 'Trained today, come back tomorrow',
+  'You need two of a kind to breed', 'A foal is on the way', 'A pup is on the way', 'due in', 'A foal is born!', 'A pup is born!', 'No room for the newborn, it waits until there is',
   'Take a pup from the kennel', 'The kennel’s first pup is yours', 'Call to heel as your hunting dog', 'is your hunting dog', 'The kennel is empty',
   'Your stable is full', 'Your kennel is full',
 ] as const;

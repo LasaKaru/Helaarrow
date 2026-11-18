@@ -63,7 +63,7 @@ export function buildChallengesPanel(ch: Challenges, me: string, act: { close():
     clanBox.append(h('small', { text: 'Top clans this week' }), top);
     void cl.top().then((list) => {
       if (!list) { top.replaceWith(h('p', { class: 'small', text: 'The clan board is offline (no game server).' })); return; }
-      if (!list.length) top.append(h('li', {}, h('span', { class: 'b-name', text: 'No clans yet — found the first.' })));
+      if (!list.length) top.append(h('li', {}, h('span', { class: 'b-name', text: 'No clans yet, found the first.' })));
       for (const c of list) top.append(h('li', { class: mine?.tag === c.tag ? 'me' : '' }, h('span', { class: 'b-name', style: `color:${c.color}`, text: `[${c.tag}] ${c.name}` }), h('span', { class: 'b-hero', text: `${c.members}` }), h('b', { text: String(c.points) })));
     });
   };
@@ -81,7 +81,7 @@ export function buildChallengesPanel(ch: Challenges, me: string, act: { close():
         boardBox.append(h('p', { class: 'small', text: `Leaderboards are offline (no game server). Your best: ${mine} ${BOARDS[board].unit}.` }));
         return;
       }
-      if (!r.entries.length) boardBox.append(h('p', { class: 'small', text: 'No scores yet — be the first.' }));
+      if (!r.entries.length) boardBox.append(h('p', { class: 'small', text: 'No scores yet, be the first.' }));
       boardBox.append(h('ol', { class: 'board-list' }, ...r.entries.map((e) => h('li', { class: e.name.toLowerCase() === me.toLowerCase() ? 'me' : '' },
         h('span', { class: 'b-name', text: e.name }), h('span', { class: 'b-hero', text: heroById(e.hero).name }), h('b', { text: String(e.score) })))));
       boardBox.append(h('p', { class: 'small', text: `Your best: ${mine} ${BOARDS[board].unit}` }));

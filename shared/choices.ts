@@ -31,7 +31,7 @@ export const CHOICES: readonly StoryChoice[] = [
     ],
   },
   {
-    chapter: 'magistrate', title: 'The Last Militia', prompt: 'The magistrate has bows enough to hold one city through the winter, not two. Ravensmoor or Kingsbridge — he will send them where you say.',
+    chapter: 'magistrate', title: 'The Last Militia', prompt: 'The magistrate has bows enough to hold one city through the winter, not two. Ravensmoor or Kingsbridge, he will send them where you say.',
     options: [
       { key: 'ravensmoor', label: 'Send them to Ravensmoor', effect: 'Ravensmoor thrives; Kingsbridge struggles through the winter', line: 'The carts roll north to Ravensmoor. Kingsbridge watches them go and bolts its doors.' },
       { key: 'kingsbridge', label: 'Keep them in Kingsbridge', effect: 'Kingsbridge thrives; Ravensmoor struggles through the winter', line: 'The bows stay on Kingsbridge’s walls. Far to the north, Ravensmoor lights fewer lamps.' },
@@ -52,7 +52,7 @@ export const CHOICES: readonly StoryChoice[] = [
     ],
   },
   {
-    chapter: 'margin-act', title: 'Akane', prompt: 'Akane stands at the edge of the page, bow lowered for the first time. She could go on hunting you — or not.',
+    chapter: 'margin-act', title: 'Akane', prompt: 'Akane stands at the edge of the page, bow lowered for the first time. She could go on hunting you, or not.',
     options: [
       { key: 'peace', label: 'Offer her a brush', effect: 'Akane stops hunting you and leaves you a gift', line: 'She takes the brush and turns it over in her hands. “Maybe I will draw something of my own.”' },
       { key: 'duel', label: 'Challenge her', effect: 'Akane comes for her final duel soon, at full strength', line: '“Good,” she says. “I was hoping you would.” She is gone in a swirl of red.' },
@@ -62,7 +62,7 @@ export const CHOICES: readonly StoryChoice[] = [
     chapter: 'first-page', title: 'The Scribe’s Brush', prompt: 'The Scribe’s brush lies on the clean desk. Whoever holds it can write the scroll on.',
     options: [
       { key: 'keep', label: 'Keep the brush', effect: 'Your ink flows 12% faster, for good', line: 'You tuck the brush beside your arrows. The ink in your quiver hums.' },
-      { key: 'break', label: 'Break the brush', effect: 'Your arrows hit 6% harder, for good — no one writes the world alone again', line: 'The brush snaps. Somewhere, a hundred hands pick up pens of their own.' },
+      { key: 'break', label: 'Break the brush', effect: 'Your arrows hit 6% harder, for good, no one writes the world alone again', line: 'The brush snaps. Somewhere, a hundred hands pick up pens of their own.' },
     ],
   },
 ];

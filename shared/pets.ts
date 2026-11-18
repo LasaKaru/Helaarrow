@@ -22,7 +22,7 @@ export interface PetDef {
 }
 
 export const PETS: Record<PetId, PetDef> = {
-  none: { id: 'none', name: 'No companion', icon: '—', text: 'Travel alone.', unlock: null, follow: 0, speed: 0, sense: 0 },
+  none: { id: 'none', name: 'No companion', icon: '-', text: 'Travel alone.', unlock: null, follow: 0, speed: 0, sense: 0 },
   dog: { id: 'dog', name: 'Bandit the dog', icon: '🐕', text: 'A loyal street dog. Growls at hidden Yakshas and marks them on your map.', unlock: null, follow: 2.4, speed: 9.5, sense: 30 },
   cat: { id: 'cat', name: 'Saffron the cat', icon: '🐈', text: 'Sits on walls, judges everyone. Quietly spots Yakshas close by.', unlock: null, follow: 2.0, speed: 8.5, sense: 16 },
   mongoose: { id: 'mongoose', name: 'Kiri the mongoose', icon: '🦦', text: 'Fearless and fast. Senses Yakshas from far away.', unlock: { stat: 'saved', goal: 10, text: 'Save 10 townsfolk' }, follow: 1.8, speed: 10, sense: 40 },

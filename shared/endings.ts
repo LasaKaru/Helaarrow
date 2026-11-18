@@ -21,7 +21,7 @@ export const ENDINGS: readonly Ending[] = [
   {
     id: 'many-hands', title: 'The Many Hands', lines: [
       'You broke the brush, and you spared the ones who could be spared.',
-      'Now every hand in Hela holds a pen. The scroll is messier than it ever was — and kinder.',
+      'Now every hand in Hela holds a pen. The scroll is messier than it ever was, and kinder.',
       'Nobody writes the world alone again. That was the ending you chose.',
     ],
   },
@@ -29,13 +29,13 @@ export const ENDINGS: readonly Ending[] = [
     id: 'gentle-scribe', title: 'The Gentle Scribe', lines: [
       'You kept the brush, and you used your mercy more than your arrows.',
       'The scroll is yours to write now. You write slowly, and you leave room in the margins.',
-      'Where you pass, the ink dries soft. The world is safe in your hand — for now.',
+      'Where you pass, the ink dries soft. The world is safe in your hand, for now.',
     ],
   },
   {
     id: 'balanced-page', title: 'The Balanced Page', lines: [
       'Some you spared, and some you did not. The page remembers both.',
-      'Hela is not saved, not lost — only written on, in your hand and others.',
+      'Hela is not saved, not lost, only written on, in your hand and others.',
       'The Scribe closes the book halfway, and leaves a ribbon where you stopped.',
     ],
   },

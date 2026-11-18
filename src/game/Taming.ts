@@ -158,7 +158,7 @@ export class Taming {
       near.yaw += Math.atan2(Math.sin(Math.atan2(p.x - near.pos.x, p.z - near.pos.z) - near.yaw), Math.cos(Math.atan2(p.x - near.pos.x, p.z - near.pos.z) - near.yaw)) * Math.min(1, dt * 2);
       if (near.trust >= 1) {
         this.host.audio.animal(near.kind);
-        this.host.toast(`The ${name} lowers its head. It trusts you — for now.`);
+        this.host.toast(`The ${name} lowers its head. It trusts you, for now.`);
       }
       return `Soothing the ${name}… ${Math.round(near.trust * 100)}%`;
     }

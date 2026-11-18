@@ -18,10 +18,10 @@ export interface WorldEventDef {
 }
 
 export const WORLD_EVENTS: Record<WorldEventKind, WorldEventDef> = {
-  star: { kind: 'star', title: 'A Falling Star', hook: 'Something bright fell from the sky nearby — reach it before it cools', objective: 'Reach the fallen star', time: 75, reward: { shards: 150, item: 'mat-ember' } },
+  star: { kind: 'star', title: 'A Falling Star', hook: 'Something bright fell from the sky nearby, reach it before it cools', objective: 'Reach the fallen star', time: 75, reward: { shards: 150, item: 'mat-ember' } },
   party: { kind: 'party', title: 'Hunting Party', hook: 'A band of Yakshas is out hunting, led by a masked chieftain', objective: 'Banish the hunting party’s chieftain', time: 120, reward: { shards: 220 } },
   merchant: { kind: 'merchant', title: 'Merchant Ambush', hook: 'A merchant’s cart has lost a wheel and Yakshas are closing in', objective: 'Stay by the cart until the wheel is fixed', time: 45, reward: { shards: 180, item: 'charm-feather' } },
-  procession: { kind: 'procession', title: 'Sanni Procession', hook: 'Four masked Yakshas march in procession — banish them all before they pass', objective: 'Banish the masked procession', time: 100, reward: { shards: 200, item: 'mat-ember' } },
+  procession: { kind: 'procession', title: 'Sanni Procession', hook: 'Four masked Yakshas march in procession, banish them all before they pass', objective: 'Banish the masked procession', time: 100, reward: { shards: 200, item: 'mat-ember' } },
 };
 
 export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['star', 'party', 'merchant', 'procession'];

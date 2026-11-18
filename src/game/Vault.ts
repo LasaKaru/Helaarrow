@@ -160,7 +160,7 @@ export class Vault {
     }
     const v = this.today;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 3.2) return null;
-    if (!this.host.allowed()) return 'Ink Vault · a sealed room for one — open it in a solo campaign';
+    if (!this.host.allowed()) return 'Ink Vault · a sealed room for one, open it in a solo campaign';
     const curse = CURSES.find((c) => c.id === v.curse);
     if (pressed) {
       this.enter();
@@ -213,7 +213,7 @@ export class Vault {
     if (p.y < c.y - VAULT.fallOut || Math.hypot(p.x - c.x, p.z - c.z) > VAULT.radius + 30) {
       const fell = p.y > -1e5 && Math.hypot(p.x - c.x, p.z - c.z) <= VAULT.radius + 30;
       this.leave(fell);
-      this.host.toast('The vault casts you out. Try again — it stays open all day.');
+      this.host.toast('The vault casts you out. Try again, it stays open all day.');
       return;
     }
     for (const id of [...r.foes]) if (!this.host.alive(id)) r.foes.delete(id);

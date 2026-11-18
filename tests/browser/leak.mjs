@@ -215,7 +215,7 @@ try {
   for (const [key, label, slack] of [['geometries', 'GPU geometries', 8], ['textures', 'GPU textures', 4], ['objects', 'scene objects', 40], ['dom', 'page elements', 40]]) {
     const limit = Math.ceil(base[key] * 1.05) + slack;
     if (last[key] <= limit) ok(`${label} steady: ${base[key]} → ${last[key]}`);
-    else fail(`${label} keep growing: ${base[key]} → ${last[key]} (limit ${limit}) — ${after.map((r) => r[key]).join(', ')}`);
+    else fail(`${label} keep growing: ${base[key]} → ${last[key]} (limit ${limit}), ${after.map((r) => r[key]).join(', ')}`);
   }
   const progs = Math.max(...after.map((r) => r.programs));
   if (progs <= base.programs + 6) ok(`shader programs steady: ${base.programs} → ${last.programs}`);
@@ -234,7 +234,7 @@ const secs = Math.round((Date.now() - t0) / 1000);
 fs.mkdirSync(report, { recursive: true });
 fs.writeFileSync(path.join(report, 'leak.json'), JSON.stringify({ ok: failed === 0, when: new Date().toISOString(), lines, cycles, warmup, seconds: secs, rows, errors }, null, 1));
 fs.writeFileSync(path.join(report, 'leak.md'), [
-  `## Memory-leak run — ${failed ? `${failed} problem(s)` : 'steady'}`,
+  `## Memory-leak run, ${failed ? `${failed} problem(s)` : 'steady'}`,
   '',
   ...lines.map((l) => `- ${l}`),
   '',

@@ -547,7 +547,7 @@ export class Menu {
       void this.actions.browse().then((rooms) => {
         list.innerHTML = '';
         if (!rooms) list.append(h('p', { class: 'small', text: 'No game server reachable.' }));
-        else if (!rooms.length) list.append(h('p', { class: 'small', text: 'No public rooms right now — host one!' }));
+        else if (!rooms.length) list.append(h('p', { class: 'small', text: 'No public rooms right now, host one!' }));
         for (const r of rooms ?? []) {
           list.append(h('button', { class: 'room-row', onclick: () => { saveName(); this.actions.click(); this.actions.join(r.code); } },
             h('b', { text: r.code }), h('span', { text: `${r.host} · ${MODE_NAMES[r.mode as GameMode] ?? 'Campaign'} · ${ZONES[r.zone as ZoneId]?.name ?? ''}` }),
@@ -728,7 +728,7 @@ export class Menu {
       h('div', { class: 'pet-grid' }, ...outfits),
       h('h3', { text: 'Powers' }),
       ...powerPick,
-      h('p', { class: 'lead small', text: `Ultimate (G): ${ABILITIES.thunder.icon} ${ABILITIES.thunder.name} — ${ABILITIES.thunder.description}` }),
+      h('p', { class: 'lead small', text: `Ultimate (G): ${ABILITIES.thunder.icon} ${ABILITIES.thunder.name} · ${ABILITIES.thunder.description}` }),
       h('h3', { text: 'Dyes' }),
       h('div', { class: 'swatches' }, ...fields),
       h('label', { class: 'row check' }, reactive, h('span', { text: 'Ink-reactive cape (recolours with your active ink)' })),
@@ -1008,7 +1008,7 @@ export class Menu {
           h('h3', { text: 'Privacy' }),
           toggle('Send crash reports', 'shareErrors'),
           toggle('Send anonymous gameplay stats', 'shareAnalytics'),
-          h('p', { class: 'small', text: 'Both are off unless you turn them on. Reports hold an anonymous random id, the game version, device basics and gameplay events — never your name, chat or room codes.' }),
+          h('p', { class: 'small', text: 'Both are off unless you turn them on. Reports hold an anonymous random id, the game version, device basics and gameplay events, never your name, chat or room codes.' }),
           (() => {
             const copy: HTMLButtonElement = this.button('Copy error report', () => {
               const say = (msg: string): void => { copy.textContent = t(msg); };
@@ -1035,7 +1035,7 @@ export class Menu {
     const paused = tr.paused();
     const diag: HTMLButtonElement = this.button('Copy diagnostics', () => {
       const text = tr.diagnostics();
-      if (navigator.clipboard) void navigator.clipboard.writeText(text).then(() => say('Diagnostics copied — paste them into your bug report'), () => say('Clipboard unavailable'));
+      if (navigator.clipboard) void navigator.clipboard.writeText(text).then(() => say('Diagnostics copied, paste them into your bug report'), () => say('Clipboard unavailable'));
       else say('Clipboard unavailable');
     }, 'ghost');
     return h('div', { class: 'trouble' },
@@ -1065,7 +1065,7 @@ export class Menu {
       list.innerHTML = '';
       for (const action of Object.keys(ACTION_LABELS) as Action[]) {
         const keys = this.settings.bindings[action];
-        const btn = h('button', { class: 'bind', text: keys.map(keyLabel).join(' / ') || '—' });
+        const btn = h('button', { class: 'bind', text: keys.map(keyLabel).join(' / ') || '-' });
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           btn.textContent = 'Press a key…';
@@ -1188,7 +1188,7 @@ export class Menu {
       ...acts.map((a) => h('div', { class: 'lvl-act' },
         h('h3', { text: `Act ${a}` }),
         h('div', { class: 'lvl-row' }, ...v.rows.filter((r) => r.act === a).map(card)))),
-      h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best. ✦ Each level also hides an ink seal somewhere in its land — some sit on rock tops.' }),
+      h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best. ✦ Each level also hides an ink seal somewhere in its land, some sit on rock tops.' }),
       h('div', { class: 'stack row-end' }, back));
   }
 

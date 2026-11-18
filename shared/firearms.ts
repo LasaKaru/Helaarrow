@@ -59,5 +59,5 @@ export function gunVelocity(o: { x: number; y: number; z: number }, aim: { x: nu
 
 /** Text the guns show (translated with the content). */
 export const GUN_TEXT = [
-  'Musket', 'Pistol', 'Ranged weapon', 'Ink bow', 'Reload the gun', 'Reloading…', 'Empty — reload!',
+  'Musket', 'Pistol', 'Ranged weapon', 'Ink bow', 'Reload the gun', 'Reloading…', 'Empty, reload!',
 ] as const;

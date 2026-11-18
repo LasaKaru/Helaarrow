@@ -225,8 +225,8 @@ export function readLines(text: string): { at: number; batch: TelemetryBatch }[]
 }
 
 const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const top = (c: Counts, n = 4): string => Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${esc(k)} <i>${v}</i>`).join(' · ') || '—';
-const pct = (v: number | null): string => (v === null ? '—' : `${v.toFixed(v >= 99.95 || v < 10 ? 1 : 2)}%`);
+const top = (c: Counts, n = 4): string => Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${esc(k)} <i>${v}</i>`).join(' · ') || '-';
+const pct = (v: number | null): string => (v === null ? '-' : `${v.toFixed(v >= 99.95 || v < 10 ? 1 : 2)}%`);
 const ago = (t: number, now: number): string => {
   const h = (now - t) / 3_600_000;
   return h < 1 ? 'just now' : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} d ago`;

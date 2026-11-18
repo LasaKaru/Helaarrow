@@ -68,7 +68,7 @@ export class WorldEvents {
     const p = this.host.playerPos();
     const d = Math.hypot(p.x - r.at.x, p.z - r.at.z);
     const def = WORLD_EVENTS[r.kind];
-    if (d > EVENT_TIMING.leash) return this.end(false, 'You left it behind — the moment passed');
+    if (d > EVENT_TIMING.leash) return this.end(false, 'You left it behind, the moment passed');
     switch (r.kind) {
       case 'star':
         if (d < 3) return this.end(true, null);
@@ -84,12 +84,12 @@ export class WorldEvents {
         const elapsed = def.time - r.t;
         if (r.waves === 0 && elapsed > 3) this.wave(r);
         if (r.waves === 1 && elapsed > def.time / 2) this.wave(r);
-        if (d > EVENT_TIMING.guard && elapsed > 3) return this.end(false, 'You left the cart — the merchant fled');
+        if (d > EVENT_TIMING.guard && elapsed > 3) return this.end(false, 'You left the cart, the merchant fled');
         if (r.t <= 0) return this.end(true, null);
         break;
       }
     }
-    if (r.t <= 0) this.end(false, r.kind === 'star' ? 'The star cooled to an ordinary stone' : 'Too late — the moment passed');
+    if (r.t <= 0) this.end(false, r.kind === 'star' ? 'The star cooled to an ordinary stone' : 'Too late, the moment passed');
   }
 
   /** Start an event now (also used by tests). */
@@ -166,7 +166,7 @@ export class WorldEvents {
       const [sx, sz] = this.host.freeSpot(x + Math.cos(b) * 18, z + Math.sin(b) * 18);
       r.foes.push(this.host.spawn(i === 0 && r.waves === 2 ? EnemyKind.Brute : EnemyKind.Grunt, sx, sz));
     }
-    this.host.toast(r.waves === 1 ? 'Yakshas close in on the cart!' : 'More of them — hold on, the wheel is nearly fixed');
+    this.host.toast(r.waves === 1 ? 'Yakshas close in on the cart!' : 'More of them, hold on, the wheel is nearly fixed');
   }
 
   private end(success: boolean, why: string | null): void {

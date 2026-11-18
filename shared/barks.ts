@@ -29,11 +29,11 @@ export const BARKS: Record<BarkKey, readonly string[]> = {
   gossip: ['Have you heard? The masks are breaking.', 'They say the spire sees the whole valley.', 'My cousin swears he saw a giant walking.', 'The old scribe never sleeps, you know.'],
   cheer: ['Nice shot!', 'The banner is ours!', 'Well struck!', 'Ha! That one won’t get up.'],
   rescue: ['You came for us!', 'Quickly, before they come back!', 'The cage! Break the cage!'],
-  herald: ['Hear ye, hear ye! The watch seeks a hooded archer!', 'A reward for news of the archer!', 'Lock your doors — a stranger walks the streets!', 'By order of the magistrate: report all archers!'],
-  body: ['Who did this?!', 'Someone has been here…', 'Ink on the cobbles — the archer!', 'Find them! They cannot be far!'],
+  herald: ['Hear ye, hear ye! The watch seeks a hooded archer!', 'A reward for news of the archer!', 'Lock your doors, a stranger walks the streets!', 'By order of the magistrate: report all archers!'],
+  body: ['Who did this?!', 'Someone has been here…', 'Ink on the cobbles, the archer!', 'Find them! They cannot be far!'],
   lure: ['What was that?', 'Who’s there?', 'Hm? Over there…', 'I heard something.'],
   flee: ['You will never take me alive!', 'Guards! Guards!', 'Not today, archer!', 'The Quill must hear of this!', 'Hold them off, you fools!'],
-  squad: ['Surround them!', 'Go round — cut them off!', 'Flank the archer!', 'Together, now!', 'Close the circle!'],
+  squad: ['Surround them!', 'Go round, cut them off!', 'Flank the archer!', 'Together, now!', 'Close the circle!'],
   retreat: ['Fall back!', 'Pull back, pull back!', 'Regroup!', 'I need ink…'],
 };
 

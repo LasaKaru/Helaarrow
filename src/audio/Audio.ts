@@ -864,7 +864,7 @@ export class GameAudio {
     if (this.muffleState.downed) return;
     this.muffleState.downed = true;
     this.applyMuffle();
-    this.onCue?.('[A heavy toll — you are down]');
+    this.onCue?.('[A heavy toll, you are down]');
     this.tone(55, 2.4, 0.3, 'sine', 32);
     this.tone(110, 1.6, 0.12, 'triangle', 60);
     this.noise(1.8, 1800, 0.6, 0.18, 'lowpass', 80);
@@ -882,7 +882,7 @@ export class GameAudio {
     if (!this.muffleState.downed) return;
     this.muffleState.downed = false;
     this.applyMuffle();
-    this.onCue?.('[Ink rushes back — you rise]');
+    this.onCue?.('[Ink rushes back, you rise]');
     this.noise(1.2, 300, 0.6, 0.12, 'bandpass', 5000);
     const root = 261.63;
     [0, 4, 7, 12, 16, 19].forEach((st, i) => this.tone(root * Math.pow(2, st / 12), 1.4 - i * 0.12, 0.05, 'triangle', undefined, i * 0.09));

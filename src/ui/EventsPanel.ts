@@ -18,7 +18,7 @@ export function buildEventsPanel(ev: LiveEvents, act: { close(): void; click(): 
   const bar = (frac: number): HTMLElement => h('div', { class: 'chal-bar' }, h('div', { style: `width:${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%` }));
   const running = ev.running;
   root.append(h('h2', { text: t('Events') }));
-  if (!running.length) root.append(h('p', { class: 'small', text: t('No festival is on right now. The next ones are below — they follow the real calendar.') }));
+  if (!running.length) root.append(h('p', { class: 'small', text: t('No festival is on right now. The next ones are below, they follow the real calendar.') }));
   for (const r of running) {
     const cs = ev.community.get(r.run);
     const mine = ev.yourPart(r.run);

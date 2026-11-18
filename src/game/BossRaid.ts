@@ -167,7 +167,7 @@ export class BossRaid {
     const ax = this.run?.affixes ?? [];
     this.host.banner(`RAID · ${raidName(this.host.zone()).toUpperCase()}`, ax.length
       ? `Featured this week · ${ax.map((id) => { const a = AFFIXES.find((d) => d.id === id)!; return `${a.icon} ${a.name}: ${a.text}`; }).join(' · ')}`
-      : `Fell it within ${RAID.time / 60} minutes — it calls its Yakshas at 75%, 50% and 25%`);
+      : `Fell it within ${RAID.time / 60} minutes, it calls its Yakshas at 75%, 50% and 25%`);
   }
 
   /** Network: another peer's raid event. */

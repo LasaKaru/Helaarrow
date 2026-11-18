@@ -71,7 +71,7 @@ export function nextOrder(o: SiegeOrder): SiegeOrder {
 
 /** Text the siege shows (translated with the content). */
 export const SIEGE_TEXT = [
-  'Blow the war horn — muster the militia', 'The land does not trust you enough to march for you yet',
+  'Blow the war horn, muster the militia', 'The land does not trust you enough to march for you yet',
   'The militia musters', 'Hold the line!', 'Charge!', 'Volley!', 'The archers are still nocking',
   'The militia batters the gate', 'The militia breaks the gate', 'The militia goes home',
   'Siege orders: hold / charge (tap) · volley where you aim (hold)',

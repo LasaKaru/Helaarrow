@@ -121,7 +121,7 @@ export class LiveEvents {
       if (this.s.told.includes(r.run)) continue;
       this.s.told.push(r.run);
       this.dirty = true;
-      this.host.toast(`🎉 ${r.def.name} has begun — ${r.def.blurb} (Events in the menu)`);
+      this.host.toast(`🎉 ${r.def.name} has begun, ${r.def.blurb} (Events in the menu)`);
     }
   }
 

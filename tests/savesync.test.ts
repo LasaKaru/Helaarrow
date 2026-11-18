@@ -13,7 +13,7 @@ describe('save conflicts (G29)', () => {
     expect(syncDecision(null, null, undefined)).toBe('none');
   });
 
-  it('asks when both copies moved on since they last agreed — even if one is newer', () => {
+  it('asks when both copies moved on since they last agreed, even if one is newer', () => {
     expect(syncDecision(s(300), s(200), 100)).toBe('conflict');
     expect(syncDecision(s(200), s(300), 100)).toBe('conflict');
     expect(syncDecision(s(200), s(300), undefined)).toBe('conflict');

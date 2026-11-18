@@ -19,10 +19,10 @@ export interface DisasterDef {
 }
 
 export const DISASTERS: Record<DisasterKind, DisasterDef> = {
-  wildfire: { kind: 'wildfire', title: 'Wildfire', hook: 'Fire is racing through the dry grass — Dream ink blooms smother it, Crimson only spreads it', objective: 'Put out the fires', time: 120, reward: 260 },
-  quake: { kind: 'quake', title: 'Earthquake', hook: 'The ground heaves — boulders are tumbling down the slopes', objective: 'Ride out the quake', time: 40, reward: 140 },
+  wildfire: { kind: 'wildfire', title: 'Wildfire', hook: 'Fire is racing through the dry grass, Dream ink blooms smother it, Crimson only spreads it', objective: 'Put out the fires', time: 120, reward: 260 },
+  quake: { kind: 'quake', title: 'Earthquake', hook: 'The ground heaves, boulders are tumbling down the slopes', objective: 'Ride out the quake', time: 40, reward: 140 },
   sandstorm: { kind: 'sandstorm', title: 'Sandstorm', hook: 'A wall of dust swallows the land, and raiders ride in on the wind', objective: 'Banish the raiders in the storm', time: 120, reward: 240 },
-  avalanche: { kind: 'avalanche', title: 'Avalanche', hook: 'A roar from the peaks — a wall of snow is coming down', objective: 'Get out of the avalanche’s path', time: 30, reward: 180 },
+  avalanche: { kind: 'avalanche', title: 'Avalanche', hook: 'A roar from the peaks, a wall of snow is coming down', objective: 'Get out of the avalanche’s path', time: 30, reward: 180 },
 };
 
 /** Which disasters each land can suffer. */

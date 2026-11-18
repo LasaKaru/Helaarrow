@@ -191,7 +191,7 @@ try {
       const card = seen.cards.at(-1);
       const ch = CHAPTERS[card.n - 1];
       levels.push({ n: card.n, id: ch.id, zone: g.zone.id, stars: card.stars, record: g.levels.records[ch.id]?.stars ?? 0, gameSeconds: card.seconds, ms: Math.round(performance.now() - current.started), travelMs: Math.round(current.travel), frames: frames - current.frames, heapMB: heap(), heapDeltaMB: heap() - current.heap, started: seen.banners.slice(current.banners).some((b) => b.startsWith('LEVEL ')), checkpoints: seen.checkpoints.length - current.checkpoints, steps: ch.steps.length, milestone: card.milestone, draws: g.renderer.info.render.calls, geometries: g.renderer.info.memory.geometries, textures: g.renderer.info.memory.textures, last: !card.next });
-      say(`Level ${card.n} ${ch.id}: ${'★'.repeat(card.stars)} — the end`);
+      say(`Level ${card.n} ${ch.id}: ${'★'.repeat(card.stars)}, the end`);
       await window.botShot?.(`level-${String(card.n).padStart(2, '0')}`);
       document.querySelector('.level-card button')?.click();
       step(30);

@@ -84,15 +84,15 @@ export class Gauntlet {
     r.t += dt;
     const p = this.host.playerPos();
     const [fx, fz] = MARGIN.field;
-    if (this.host.downed()) return this.stop('Banished — the gauntlet is over');
-    if (Math.hypot(p.x - fx, p.z - fz) > GAUNTLET.radius + 6 && r.i >= 0) return this.stop('You left the Blank Page — the gauntlet is over');
+    if (this.host.downed()) return this.stop('Banished, the gauntlet is over');
+    if (Math.hypot(p.x - fx, p.z - fz) > GAUNTLET.radius + 6 && r.i >= 0) return this.stop('You left the Blank Page, the gauntlet is over');
     if (r.e && r.e.alive) return;
     if (r.e && !r.e.alive) {
       r.e = null;
       if (r.i + 1 >= GAUNTLET_ORDER.length) return this.finish();
       r.rest = GAUNTLET.rest;
       this.host.heal(GAUNTLET.heal);
-      this.host.toast(`${ZONES[GAUNTLET_ORDER[r.i]].bossName.split(',')[0]} falls. Breathe — the next is being drawn`);
+      this.host.toast(`${ZONES[GAUNTLET_ORDER[r.i]].bossName.split(',')[0]} falls. Breathe, the next is being drawn`);
     }
     r.rest -= dt;
     if (r.rest > 0 || !this.host.authority) return;

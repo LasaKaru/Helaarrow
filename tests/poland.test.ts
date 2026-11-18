@@ -52,7 +52,7 @@ describe('Poland (Phase 10, X9, Act XVIII)', () => {
     expect(terrainHeight(zone.spawn[0], zone.spawn[1])).toBeGreaterThan(water.level + 2);
   });
 
-  it('gives eleven folk eleven missions — Janosik among them — a race round the lake, everyone on dry land', () => {
+  it('gives eleven folk eleven missions, Janosik among them, a race round the lake, everyone on dry land', () => {
     setTerrainZone(ZoneId.Poland);
     const { npcs, missions } = MISSIONS[ZoneId.Poland];
     expect(npcs.length).toBe(11);

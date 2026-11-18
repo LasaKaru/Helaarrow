@@ -136,7 +136,7 @@ export class TrialRunner {
   }
 
   private fail(why: string): void {
-    this.host.toast(`${why} — trial failed. Step back into the ring to try again.`);
+    this.host.toast(`${why}, trial failed. Step back into the ring to try again.`);
     this.stop();
     this.cooldown = 4;
   }

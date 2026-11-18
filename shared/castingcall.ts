@@ -78,7 +78,7 @@ function fmtTime(s: number): string {
 }
 
 /** The casting call: one Markdown page listing every role. */
-export function castingCallMarkdown(roles: readonly Role[], title = 'HELARROW — casting call'): string {
+export function castingCallMarkdown(roles: readonly Role[], title = 'HELARROW, casting call'): string {
   const story = roles.filter((r) => !r.speaker.startsWith('bark:'));
   const barks = roles.filter((r) => r.speaker.startsWith('bark:'));
   const total = roles.reduce((s, r) => s + r.seconds, 0);

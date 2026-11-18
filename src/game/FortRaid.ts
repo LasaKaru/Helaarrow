@@ -124,7 +124,7 @@ export class FortRaid {
     if (pressed) {
       this.mine = this.mine === 'silent' ? 'loud' : 'silent';
       this.host.sound('click');
-      this.host.toast(t(this.mine === 'silent' ? 'Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward' : 'Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again'));
+      this.host.toast(t(this.mine === 'silent' ? 'Silent plan: in at the change of the watch, take the fort before the bell rings for double the reward' : 'Loud plan: the gate is blown, the road behind is cut, take the fort fast for half again'));
       if (this.host.authority()) this.vote(this.host.localId(), this.mine);
       else this.host.send({ k: 'fortplan', s: 'vote', v: this.mine });
       return null;
@@ -197,7 +197,7 @@ export class FortRaid {
     this.countdown = -1;
     this.t = 0;
     this.host.sound(plan === 'loud' ? 'boom' : 'horn');
-    this.host.banner(t('The raid begins!'), `${t(plan === 'loud' ? 'Loud' : 'Silent')} · ${t(plan === 'silent' ? 'Silent plan: in at the change of the watch — take the fort before the bell rings for double the reward' : 'Loud plan: the gate is blown, the road behind is cut — take the fort fast for half again')}`);
+    this.host.banner(t('The raid begins!'), `${t(plan === 'loud' ? 'Loud' : 'Silent')} · ${t(plan === 'silent' ? 'Silent plan: in at the change of the watch, take the fort before the bell rings for double the reward' : 'Loud plan: the gate is blown, the road behind is cut, take the fort fast for half again')}`);
     if (!this.host.authority()) return;
     if (plan === 'loud') {
       this.host.blowGate();
@@ -208,7 +208,7 @@ export class FortRaid {
   private blow(): void {
     this.blown = true;
     this.host.setWatch(1);
-    this.host.toast(`🔔 ${t('The plan is blown — fight it out!')}`);
+    this.host.toast(`🔔 ${t('The plan is blown, fight it out!')}`);
   }
 
   private finish(m: number): void {

@@ -364,7 +364,7 @@ export class Editor {
       const body = (await res.json()) as { maps: { id: string; name: string; author: string; zone: number; props: number; plays: number }[] };
       this.listEl.innerHTML = '';
       this.listEl.append(h('h3', { text: 'Workshop' }));
-      if (!body.maps.length) this.listEl.append(h('p', { class: 'small', text: 'No maps yet — publish the first one!' }));
+      if (!body.maps.length) this.listEl.append(h('p', { class: 'small', text: 'No maps yet, publish the first one!' }));
       for (const w of body.maps) {
         this.listEl.append(h('div', { class: 'ws-row' },
           h('span', { text: `${w.name} · ${w.author || 'anon'} · ${ZONES[w.zone as 0]?.name ?? ''} · ${w.props} props · ${w.plays} plays` }),

@@ -49,7 +49,7 @@ describe('the Nile (Phase 10, X9, Act XXII)', () => {
     }
   });
 
-  it('gives eleven folk eleven missions — Kiya among them — and a felucca race on the river', () => {
+  it('gives eleven folk eleven missions, Kiya among them, and a felucca race on the river', () => {
     setTerrainZone(ZoneId.Nile);
     const { npcs, missions } = MISSIONS[ZoneId.Nile];
     expect(npcs.length).toBe(11);

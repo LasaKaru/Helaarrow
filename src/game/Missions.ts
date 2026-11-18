@@ -194,7 +194,7 @@ export class Missions {
             this.complete(run);
           } else {
             const who = d.suspects![d.culprit ?? 0].name;
-            this.abandon(run, `Wrong — ${sus.name} was telling the truth, and ${who} slipped away. Talk to the giver to reopen the case.`);
+            this.abandon(run, `Wrong, ${sus.name} was telling the truth, and ${who} slipped away. Talk to the giver to reopen the case.`);
             this.host.ctx.audio.hurt();
           }
           return null;
@@ -265,7 +265,7 @@ export class Missions {
     const text = run.status === 'done' ? run.def.done : run.status === 'active' ? `${t(run.def.objective)}. ${t('You can do it!')}` : run.def.pitch;
     const reward = ITEMS[run.def.reward.item ?? ''];
     this.host.dialog(`<div class="dlg-name">${near.def.name}<span>${near.def.role}</span></div><p>${text}</p>` +
-      (outOfSeason ? `<div class="dlg-reward">This festival comes in ${['spring', 'summer', 'autumn', 'winter'][due!]}. Come back then — or pin the season in Settings.</div>` : '') +
+      (outOfSeason ? `<div class="dlg-reward">This festival comes in ${['spring', 'summer', 'autumn', 'winter'][due!]}. Come back then, or pin the season in Settings.</div>` : '') +
       (run.status === 'available' && !outOfSeason ? `<div class="dlg-reward">Reward: ${run.def.reward.shards} ◆${reward ? ` + ${reward.icon} ${reward.name}` : ''}</div>` : ''));
   }
 
@@ -339,7 +339,7 @@ export class Missions {
       case 'courier': {
         const [x, z] = d.points[1];
         this.beacon(run, x, z);
-        this.host.toast('On foot — no vehicles or crow form');
+        this.host.toast('On foot, no vehicles or crow form');
         break;
       }
       case 'rooftop': {
@@ -352,7 +352,7 @@ export class Missions {
           this.group.add(m);
           run.objects.push(m);
         });
-        this.host.toast('Run, climb and zip through every ring — crow form voids the run');
+        this.host.toast('Run, climb and zip through every ring, crow form voids the run');
         break;
       }
       case 'regatta': {
@@ -366,7 +366,7 @@ export class Missions {
           this.group.add(m);
           run.objects.push(m);
         });
-        this.host.toast('Take a boat — the clock starts when you push off');
+        this.host.toast('Take a boat, the clock starts when you push off');
         break;
       }
       case 'skyrace': {
@@ -380,7 +380,7 @@ export class Missions {
           this.group.add(m);
           run.objects.push(m);
         });
-        this.host.toast('Take the Dandu Monara — the clock starts when it leaves the ground');
+        this.host.toast('Take the Dandu Monara, the clock starts when it leaves the ground');
         break;
       }
       case 'photo': {
@@ -400,7 +400,7 @@ export class Missions {
           return { mesh: m, found: false };
         });
         run.case = { clues, suspects: [] };
-        this.host.toast('Find the clues — walk up to each glowing mark to examine it');
+        this.host.toast('Find the clues, walk up to each glowing mark to examine it');
         break;
       }
       case 'escort': {
@@ -463,12 +463,12 @@ export class Missions {
       if (pts.some((p) => framed(p, range))) {
         run.shots![i] = true;
         got++;
-        this.host.toast(`📷 ${s.name} — a fine picture!`);
+        this.host.toast(`📷 ${s.name}, a fine picture!`);
       }
     });
     if (!got) {
       const next = d.shots!.find((_, i) => !run.shots![i]);
-      if (next) this.host.toast(next.when === 'night' && !cond.night ? `${next.name} needs to be shot at night` : next.when === 'snow' && !cond.snow ? `${next.name} needs snow` : `Not quite — get ${next.name} near the middle of the frame`);
+      if (next) this.host.toast(next.when === 'night' && !cond.night ? `${next.name} needs to be shot at night` : next.when === 'snow' && !cond.snow ? `${next.name} needs snow` : `Not quite, get ${next.name} near the middle of the frame`);
     }
     if (run.shots.every(Boolean)) this.complete(run);
   }
@@ -516,7 +516,7 @@ export class Missions {
   resetActive(): string | null {
     const run = this.active;
     if (!run) return null;
-    this.abandon(run, `${t(run.def.title)}: mission reset — talk to the giver to start it again`);
+    this.abandon(run, `${t(run.def.title)}: mission reset, talk to the giver to start it again`);
     return run.def.title;
   }
 
@@ -603,7 +603,7 @@ export class Missions {
     if (run.started && d.timeLimit) {
       run.timer -= dt;
       if (run.timer <= 0) {
-        this.abandon(run, `Out of time — talk to the quest-giver to try “${d.title}” again`);
+        this.abandon(run, `Out of time, talk to the quest-giver to try “${d.title}” again`);
         this.host.ctx.audio.hurt();
         return;
       }
@@ -705,7 +705,7 @@ export class Missions {
             model.root.add(mark);
             cs.suspects.push({ model, anim: defaultAnimInput(terrainHeight), pos });
           }
-          this.host.banner('ALL CLUES FOUND', 'Question the suspects — then accuse the one who did it');
+          this.host.banner('ALL CLUES FOUND', 'Question the suspects, then accuse the one who did it');
         }
         for (const s of cs.suspects) {
           const dx = p.pos.x - s.pos.x, dz = p.pos.z - s.pos.z;
@@ -825,7 +825,7 @@ export class Missions {
       case 'delivery': {
         if (!run.started && p.driving) {
           run.started = true;
-          this.host.toast('The clock is running — drive!');
+          this.host.toast('The clock is running, drive!');
         }
         const [x, z] = d.points[1];
         if (run.started && p.driving && Math.hypot(p.pos.x - x, p.pos.z - z) < 9) this.complete(run);

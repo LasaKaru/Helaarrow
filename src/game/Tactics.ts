@@ -220,7 +220,7 @@ export class Tactics {
       b.cool = 60;
       b.swing = 0.6;
       this.host.sound('bell');
-      this.host.toast('An alarm bell rings — reinforcements are coming!');
+      this.host.toast('An alarm bell rings, reinforcements are coming!');
       for (let k = 0; k < 3; k++) this.host.spawnHunter(k === 0 ? EnemyKind.Brute : EnemyKind.Grunt, b.pos.x + (k - 1) * 2, b.pos.z + 2);
     }
     const p = this.host.playerPos();

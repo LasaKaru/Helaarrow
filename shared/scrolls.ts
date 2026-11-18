@@ -38,7 +38,7 @@ export const SCROLLS: ScrollLevel[] = [
 export const RULE_TEXT: Record<ScrollRule, string> = {
   standard: 'Banish every wave',
   masked: 'Every Yaksha wears a Sanni mask',
-  grounded: 'No crow form — taking wing voids the run',
+  grounded: 'No crow form, taking wing voids the run',
   untouched: 'Lose more than half your health and the run is void',
 };
 

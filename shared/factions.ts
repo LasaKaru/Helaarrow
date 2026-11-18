@@ -190,7 +190,7 @@ export const FACTION_TEXT = [
   // Prisoners and cloaks (X3).
   'Question the prisoner', 'They hand over their purse', 'A camp is marked on your map',
   'You wear their cloak: their kind will not notice you from afar', 'Your borrowed cloak is no use now',
-  'A fighter yields — question them before they run',
+  'A fighter yields, question them before they run',
 ] as const;
 
 /** A faction's name as it is known in a land (sellswords go by their company). */

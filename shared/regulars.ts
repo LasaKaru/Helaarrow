@@ -37,8 +37,8 @@ export const REGULAR_DEFS: Record<RegularRole, RegularDef> = {
     schedule: { rise: 'stall', work: 'stall', gather: 'plaza', home: 'home' },
     chapters: [
       { text: 'Flour’s short again. The millers won’t send carts down the road while Yakshas prowl it. If someone thinned them out, I could bake for all of {city}…', need: { kills: 5 } },
-      { text: 'The carts came through this morning! The drivers said an archer had cleared the road. Sit, eat something — you look like you’ve been fighting all night.' },
-      { text: 'I’ve been up since the third bell making these. Honey cakes, my grandmother’s way. Take them — {city} owes you more than bread.' },
+      { text: 'The carts came through this morning! The drivers said an archer had cleared the road. Sit, eat something, you look like you’ve been fighting all night.' },
+      { text: 'I’ve been up since the third bell making these. Honey cakes, my grandmother’s way. Take them, {city} owes you more than bread.' },
     ],
     gift: { shards: 60, text: 'Honey cakes from {name}' },
   },
@@ -46,7 +46,7 @@ export const REGULAR_DEFS: Record<RegularRole, RegularDef> = {
     role: 'veteran', title: 'the old soldier', icon: '🛡️',
     schedule: { rise: 'bench', work: 'plaza', gather: 'bench', home: 'home' },
     chapters: [
-      { text: 'I held the gate the last time they came. Forty years ago. Show me you can hold a line, archer — banish eight of them and come back.', need: { kills: 8 } },
+      { text: 'I held the gate the last time they came. Forty years ago. Show me you can hold a line, archer, banish eight of them and come back.', need: { kills: 8 } },
       { text: 'Not bad. Not bad at all. When I was your age we had no ink, only iron and stubbornness. Tomorrow I’ll tell you about the night the bridge burned.' },
       { text: 'This arrowhead was pulled from my shoulder. Carry it. It has already been through one Yaksha and it will want another.' },
     ],
@@ -56,8 +56,8 @@ export const REGULAR_DEFS: Record<RegularRole, RegularDef> = {
     role: 'poet', title: 'the young poet', icon: '🪶',
     schedule: { rise: 'bench', work: 'bench', gather: 'stall', home: 'home' },
     chapters: [
-      { text: 'There is a flower seller at the market. I have written her eleven poems and read her none. Tell me — do archers ever feel afraid?' },
-      { text: 'I read her the twelfth one! She laughed, but it was a kind laugh. She said the townsfolk talk of you — of the ones you pulled out of the raiders’ cages.', need: { rescues: 2 } },
+      { text: 'There is a flower seller at the market. I have written her eleven poems and read her none. Tell me, do archers ever feel afraid?' },
+      { text: 'I read her the twelfth one! She laughed, but it was a kind laugh. She said the townsfolk talk of you, of the ones you pulled out of the raiders’ cages.', need: { rescues: 2 } },
       { text: 'We are to be married at the next festival. This poem is about you. It does not rhyme. Please don’t read it aloud.' },
     ],
     gift: { shards: 50, text: 'A poem that does not rhyme, from {name}' },
@@ -76,7 +76,7 @@ export const REGULAR_DEFS: Record<RegularRole, RegularDef> = {
     role: 'mother', title: 'the worried mother', icon: '🧺',
     schedule: { rise: 'door', work: 'stall', gather: 'plaza', home: 'home' },
     chapters: [
-      { text: 'My boy went to the hills to see the giants walking. He’s been gone two nights. If you’re out there, please — keep the Yakshas from his path.', need: { kills: 6 } },
+      { text: 'My boy went to the hills to see the giants walking. He’s been gone two nights. If you’re out there, please, keep the Yakshas from his path.', need: { kills: 6 } },
       { text: 'He came home! Muddy to the knees, full of stories about an archer who sent the Yakshas running. He wants to be you, now. I am not sure how I feel about that.' },
       { text: 'He made you this. It is meant to be a bow. Please pretend it is a very good bow.' },
     ],
@@ -87,8 +87,8 @@ export const REGULAR_DEFS: Record<RegularRole, RegularDef> = {
     schedule: { rise: 'plaza', work: 'plaza', gather: 'plaza', home: 'home' },
     chapters: [
       { text: 'Every song in {city} is about the old wars. Nobody has written one about now. Go and do something worth singing, and I’ll be the first to sing it.', need: { kills: 10 } },
-      { text: 'I have a verse! “The ink ran red, the arrows flew…” — no. Give me another day. Heroes are easier to fight beside than to rhyme.' },
-      { text: 'It’s finished. They sang it in the square last night — the whole street. Here is the first copy, inked in my own hand.' },
+      { text: 'I have a verse! “The ink ran red, the arrows flew…”, no. Give me another day. Heroes are easier to fight beside than to rhyme.' },
+      { text: 'It’s finished. They sang it in the square last night, the whole street. Here is the first copy, inked in my own hand.' },
     ],
     gift: { shards: 65, text: 'The first copy of a song about you, from {name}' },
   },
@@ -176,7 +176,7 @@ export const NEW_PROGRESS: Progress = { heard: 0, day: -1, kills: 0, rescues: 0,
 export const FRIEND = { item: 'tea', max: 5, reward: 150 } as const;
 
 /** Text friendship shows (translated with the content). */
-export const FRIEND_TEXT = ['Give a cup of tea', 'Thank you — I won’t forget this', 'A true friend'] as const;
+export const FRIEND_TEXT = ['Give a cup of tea', 'Thank you, I won’t forget this', 'A true friend'] as const;
 
 /** Whether a regular will take a gift today. */
 export function canGift(p: Progress, day: number, hasTea: boolean): boolean {

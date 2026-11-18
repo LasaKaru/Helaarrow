@@ -77,7 +77,7 @@ export class Chases {
     const node = nearestNode(city.nodes, p.x, p.z);
     this.thief = { model, anim: defaultAnimInput(this.host.groundAt), x: p.x + 1.2, z: p.z + 1.2, yaw: 0, node, target: fleeNode(city.nodes, this.adj, node, p.x, p.z), t: THIEF.time, stolen, caught: 0 };
     this.host.sound('steal');
-    this.host.banner('THIEF!', `${stolen} ◆ snatched — chase them down!`);
+    this.host.banner('THIEF!', `${stolen} ◆ snatched, chase them down!`);
     return true;
   }
 

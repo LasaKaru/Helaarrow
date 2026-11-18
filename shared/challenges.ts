@@ -93,16 +93,16 @@ export function weeklyFor(week: number): ChallengeDef[] {
 export type BoardId = 'endless-daily' | 'endless-best' | 'banish-weekly' | 'yabusame-weekly' | 'gungdo-weekly' | 'dunu-weekly' | 'gauntlet-weekly' | 'tower-weekly' | 'duel-rating' | 'photo-weekly';
 
 export const BOARDS: Record<BoardId, { name: string; unit: string; max: number; period: 'day' | 'week' | 'all' }> = {
-  'endless-daily': { name: 'Endless Siege — today', unit: 'wave', max: 999, period: 'day' },
-  'endless-best': { name: 'Endless Siege — all time', unit: 'wave', max: 999, period: 'all' },
+  'endless-daily': { name: 'Endless Siege, today', unit: 'wave', max: 999, period: 'day' },
+  'endless-best': { name: 'Endless Siege, all time', unit: 'wave', max: 999, period: 'all' },
   'banish-weekly': { name: 'Banishes this week', unit: 'banished', max: 200_000, period: 'week' },
-  'yabusame-weekly': { name: 'Yabusame — this week', unit: 'points', max: 120, period: 'week' },
-  'gungdo-weekly': { name: 'Gungdo — this week', unit: 'points', max: 20, period: 'week' },
-  'dunu-weekly': { name: 'Dunu Shilpa — this week', unit: 'points', max: 600, period: 'week' },
-  'gauntlet-weekly': { name: 'Warden Gauntlet — this week', unit: 'points', max: 12_000, period: 'week' },
-  'tower-weekly': { name: 'Ink Tower — this week', unit: 'points', max: 200_000, period: 'week' },
-  'duel-rating': { name: 'Duel rating — best ever', unit: 'rating', max: 5000, period: 'all' },
-  'photo-weekly': { name: 'Photo contest — this week', unit: 'points', max: 1000, period: 'week' },
+  'yabusame-weekly': { name: 'Yabusame, this week', unit: 'points', max: 120, period: 'week' },
+  'gungdo-weekly': { name: 'Gungdo, this week', unit: 'points', max: 20, period: 'week' },
+  'dunu-weekly': { name: 'Dunu Shilpa, this week', unit: 'points', max: 600, period: 'week' },
+  'gauntlet-weekly': { name: 'Warden Gauntlet, this week', unit: 'points', max: 12_000, period: 'week' },
+  'tower-weekly': { name: 'Ink Tower, this week', unit: 'points', max: 200_000, period: 'week' },
+  'duel-rating': { name: 'Duel rating, best ever', unit: 'rating', max: 5000, period: 'all' },
+  'photo-weekly': { name: 'Photo contest, this week', unit: 'points', max: 1000, period: 'week' },
 };
 
 export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];

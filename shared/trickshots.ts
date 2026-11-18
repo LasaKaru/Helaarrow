@@ -31,11 +31,11 @@ export interface TrickDef {
 export const TRICKS: readonly TrickDef[] = [
   { id: 'ricochet', name: 'Ricochet', icon: '↯', how: 'Glance a full-draw arrow off stone or wood into a Yaksha', tiers: [5, 25, 100], reward: [150, 500, 1500], title: 'Banker of Angles', bonus: 1.5 },
   { id: 'pin', name: 'Pinned', icon: '📌', how: 'Banish a Yakka or thrower with a strong shot while a wall stands right behind it', tiers: [5, 25, 100], reward: [150, 500, 1500], title: 'Nailer of Shadows', bonus: 1 },
-  { id: 'split', name: 'Split Shot', icon: '⋔', how: 'Loose a perfect, full-draw arrow in mid-air — it splits in three — and hit with the split', tiers: [10, 50, 200], reward: [150, 500, 1500], title: 'Three-Feather', bonus: 1 },
+  { id: 'split', name: 'Split Shot', icon: '⋔', how: 'Loose a perfect, full-draw arrow in mid-air, it splits in three, and hit with the split', tiers: [10, 50, 200], reward: [150, 500, 1500], title: 'Three-Feather', bonus: 1 },
   { id: 'longshot', name: 'Long Shot', icon: '⌖', how: 'Hit a Yaksha 45 metres away or more', tiers: [10, 50, 200], reward: [150, 500, 1500], title: 'Far-Sight', bonus: 1.2 },
   { id: 'windshot', name: 'Wind Reader', icon: '🌬', how: 'Land a headshot 25 metres or more through a strong wind', tiers: [5, 25, 100], reward: [200, 600, 1800], title: 'Reader of Winds', bonus: 1.25 },
   { id: 'skewer', name: 'Skewer', icon: '⇶', how: 'Banish two Yakshas with one piercing arrow', tiers: [3, 15, 50], reward: [200, 600, 1800], title: 'One Arrow, Two Ogres', bonus: 1 },
-  { id: 'streak', name: 'Focus', icon: '◉', how: 'Land headshots in a row without missing — each one adds to your Focus', tiers: [5, 10, 20], reward: [150, 500, 1500], title: 'Unblinking', bonus: 1 },
+  { id: 'streak', name: 'Focus', icon: '◉', how: 'Land headshots in a row without missing, each one adds to your Focus', tiers: [5, 10, 20], reward: [150, 500, 1500], title: 'Unblinking', bonus: 1 },
 ];
 
 export function trickById(id: Trick): TrickDef {

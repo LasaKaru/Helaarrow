@@ -272,8 +272,8 @@ export function parseBattles(raw: unknown): ZoneId[] {
 
 /** Text the battles show (translated with the content). */
 export const BATTLE_TEXT = [
-  'Raise the standard — call your army to battle', 'Battle', 'Your army', 'The battle is lost', 'The field is won',
-  'His host routs!', 'Your line breaks', 'They loose!', 'They advance!', 'He rides in himself!', 'Form up — they are watching you',
+  'Raise the standard, call your army to battle', 'Battle', 'Your army', 'The battle is lost', 'The field is won',
+  'His host routs!', 'Your line breaks', 'They loose!', 'They advance!', 'He rides in himself!', 'Form up, they are watching you',
   'You left the field', 'The army is not ready to march again yet', 'Field orders: hold / charge (tap) · volley where you aim (hold)',
   'A host in the field', 'Field won', 'Morale',
 ] as const;

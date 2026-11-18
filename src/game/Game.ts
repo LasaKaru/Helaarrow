@@ -716,7 +716,7 @@ export class Game implements GameContext {
       onLanding: (i, p) => this.stealth?.landing(i, p) ?? false,
       onDowned: () => {
         if (this.storyOn && this.remotes.size === 0) this.levels.onBanished(this.story.chapter);
-        this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on — an ally can revive you' : 'Respawning at the last checkpoint…');
+        this.downedBanner('YOU ARE DOWN', this.remotes.size > 0 ? 'Hold on, an ally can revive you' : 'Respawning at the last checkpoint…');
         // Ascension 10 (No Second Draft) and the Scribe's Test: falling with no one to revive you costs a tenth of your shards.
         const ascLoss = this.ascension?.mods().downedLoss ?? 0;
         const loss = Math.max(ascLoss, this.scribe ? SCRIBES_TEST.downedLoss : 0);
@@ -756,7 +756,7 @@ export class Game implements GameContext {
       send: (at) => game.send({ k: 'fx', f: 'storm', p: [at.x, at.y, at.z] }),
       announce: (kind, first) => {
         const d = WEATHER[kind];
-        if (!first || kind !== 'clear') game.hud.toast(`${d.icon} ${d.name} — ${d.effects}`);
+        if (!first || kind !== 'clear') game.hud.toast(`${d.icon} ${d.name} · ${d.effects}`);
       },
     });
     this.palette.weather = this.weather.mix;
@@ -1526,7 +1526,7 @@ export class Game implements GameContext {
       send: (i) => self.send({ k: 'prop', i }),
     });
     this.scene.add(this.props.group);
-    this.enemies.onYield = () => { if (self.authority) self.hud.toast(t('A fighter yields — question them before they run')); };
+    this.enemies.onYield = () => { if (self.authority) self.hud.toast(t('A fighter yields, question them before they run')); };
     this.archery = new Archery({
       playerPos: () => self.player.pos,
       onHorse: () => self.player.vehicle?.spec.kind === 'horse',
@@ -2124,7 +2124,7 @@ export class Game implements GameContext {
       submit: (score) => self.postScore('photo-weekly', score),
       toast: (t) => self.hud.toast(t),
     });
-    this.seasonPass.onUnlock = (c, tier) => self.hud.showBanner(`SEASON PASS · TIER ${tier}`, `Unlocked: ${c.kind === 'title' ? `the title “${c.value}”` : c.name} — wear it from the Challenges screen`, 4);
+    this.seasonPass.onUnlock = (c, tier) => self.hud.showBanner(`SEASON PASS · TIER ${tier}`, `Unlocked: ${c.kind === 'title' ? `the title “${c.value}”` : c.name}, wear it from the Challenges screen`, 4);
     this.rival = new Rival({
       active: () => self.state === 'playing' && self.siege.mode === 'campaign' && !self.net && !self.customMap && !self.tutorial.active && !self.cutscene.active
         && self.progression.level(self.settings.hero) >= RIVAL.minLevel,
@@ -2199,7 +2199,7 @@ export class Game implements GameContext {
     });
     this.scene.add(this.allies.group);
     this.input.onP2 = (joined) => {
-      if (joined) window.setTimeout(() => this.hud.toast(`🎮 Player 2 joined${this.allies.playing ? ` as ${this.allies.playing}` : ''} — RT to shoot, Y ability, X revive`), 50);
+      if (joined) window.setTimeout(() => this.hud.toast(`🎮 Player 2 joined${this.allies.playing ? ` as ${this.allies.playing}` : ''}, RT to shoot, Y ability, X revive`), 50);
       else this.hud.toast('🎮 Player 2 left');
       if (this.state === 'paused') this.menu.show('pause');
     };
@@ -2810,7 +2810,7 @@ export class Game implements GameContext {
       if (this.net?.connected) this.send({ k: 'chat', text });
       else if (!this.chatHintShown) {
         this.chatHintShown = true;
-        this.social.line('', 'Playing solo — host or join a co-op room to chat with friends.', 'system');
+        this.social.line('', 'Playing solo, host or join a co-op room to chat with friends.', 'system');
       }
     }, () => this.input.clear());
   }
@@ -2928,7 +2928,7 @@ export class Game implements GameContext {
       this.flyoverZone = data.zone;
       this.waypoint = data.waypoint;
       this.hud.toast(restoredSlots.has(slot)
-        ? `Slot ${slot + 1} was damaged — loaded its backup from the save before`
+        ? `Slot ${slot + 1} was damaged, loaded its backup from the save before`
         : `Loaded slot ${slot + 1} · ${formatPlayTime(data.playTime)} played`);
     });
   }
@@ -3269,7 +3269,7 @@ export class Game implements GameContext {
       this.seasonSeen = key;
       if (c !== 'none') {
         const def = seasonDef(zone, st.season);
-        this.hud.toast(`${def.icon} ${first ? '' : `${t('The season turns')}: `}${t(def.name)} — ${t(def.effects)}`);
+        this.hud.toast(`${def.icon} ${first ? '' : `${t('The season turns')}: `}${t(def.name)} · ${t(def.effects)}`);
       }
     }
   }
@@ -3627,7 +3627,7 @@ export class Game implements GameContext {
         if (this.authority && !was) {
           this.enemies.promoteToAuthority();
           this.siege.adoptAuthority();
-          this.hud.toast('The host left — you now command the Yakshas’ fate.');
+          this.hud.toast('The host left, you now command the Yakshas’ fate.');
         }
       },
       onState: (id, s) => {
@@ -3686,7 +3686,7 @@ export class Game implements GameContext {
         this.enemies.clear();
         this.powers?.clear();
       }
-      this.hud.showBanner(`ROOM ${this.settings.hideRoomCodes ? '••••' : room}`, isHost ? 'Share this code with up to 3 friends' : host === 'srv' ? 'Dedicated server — the server commands the Yakshas' : 'Joined — the host commands the Yakshas', 5);
+      this.hud.showBanner(`ROOM ${this.settings.hideRoomCodes ? '••••' : room}`, isHost ? 'Share this code with up to 3 friends' : host === 'srv' ? 'Dedicated server, the server commands the Yakshas' : 'Joined, the host commands the Yakshas', 5);
     });
   }
 
@@ -4054,7 +4054,7 @@ export class Game implements GameContext {
       names.push(k === 'streak' ? `${def.icon} ${t(def.name)} ×${focusMul(this.focusStreak).toFixed(2)}` : `${def.icon} ${t(def.name)}`);
       if (tier) {
         this.inventory.addShards(def.reward[tier - 1]);
-        this.hud.showBanner(`${t(TIER_NAMES[tier])} — ${t(def.name)}`, tier === 3 ? `${t('Title earned')}: ${t(def.title)}` : `+${def.reward[tier - 1]} ◆`, 3);
+        this.hud.showBanner(`${t(TIER_NAMES[tier])} · ${t(def.name)}`, tier === 3 ? `${t('Title earned')}: ${t(def.title)}` : `+${def.reward[tier - 1]} ◆`, 3);
         this.audio.victory('achievement');
       }
     }
@@ -4093,7 +4093,7 @@ export class Game implements GameContext {
   /** The Warden kneels for the finishing blow, rises, or is finished with a flourish (D2). */
   private onBossMoment(kind: 'kneel' | 'rise' | 'finale', pos: THREE.Vector3): void {
     if (kind === 'kneel') {
-      this.hud.showBanner('FINISH IT', 'A headshot or a blade — before it rises', 4);
+      this.hud.showBanner('FINISH IT', 'A headshot or a blade, before it rises', 4);
       this.audio.horn();
       this.audio.stinger('phase');
       this.focusT = 1.2;
@@ -4125,7 +4125,7 @@ export class Game implements GameContext {
 
   private onBossPhase(phase: number, pos: THREE.Vector3): void {
     const roman = ['', 'I', 'II', 'III', 'IV'][phase] ?? String(phase);
-    this.hud.showBanner(phase >= 4 ? 'PHASE IV · INK UNBOUND' : `PHASE ${roman}`, phase >= 4 ? 'It spills its ink — two echoes rise, and its weak point will not keep still' : PHASE_LINES[this.zone.id][phase - 1] ?? '', 3);
+    this.hud.showBanner(phase >= 4 ? 'PHASE IV · INK UNBOUND' : `PHASE ${roman}`, phase >= 4 ? 'It spills its ink, two echoes rise, and its weak point will not keep still' : PHASE_LINES[this.zone.id][phase - 1] ?? '', 3);
     // The arena turns, and the weak point moves (D2). Ink Unbound (L2): both turns at once.
     const evs = phase >= 4 ? [arenaFor(this.zone.id, 2), arenaFor(this.zone.id, 3)] : [arenaFor(this.zone.id, phase)];
     if (evs.includes('gale')) {
@@ -4134,7 +4134,7 @@ export class Game implements GameContext {
     } else this.bossWind.set(0, 0, 0);
     this.bossDark = evs.includes('dark') ? 0.8 : 0;
     window.setTimeout(() => {
-      this.hud.toast(phase >= 4 ? `◎ ${t('Its weak point moves: head, back, heart — follow the glow')}` : `◎ ${t(WEAK_TEXT[weakPointFor(this.zone.id, phase)])}`);
+      this.hud.toast(phase >= 4 ? `◎ ${t('Its weak point moves: head, back, heart, follow the glow')}` : `◎ ${t(WEAK_TEXT[weakPointFor(this.zone.id, phase)])}`);
       for (const e of evs) if (e) this.hud.toast(`⚠ ${t(ARENA_TEXT[e])}`);
     }, 1800);
     this.audio.stinger('phase');
@@ -4234,7 +4234,7 @@ export class Game implements GameContext {
     this.player.weapons = list;
     if (!list.includes(this.player.weapon)) this.player.equip('bow');
     this.weaponHud();
-    if (this.state === 'playing') for (const w of fresh) if (w !== 'bow' && this.weaponsSeen) this.hud.showBanner('NEW WEAPON', `${WEAPONS[w].icon} ${WEAPONS[w].name} — [${this.keyFor('weaponNext')}] to switch`, 3.5);
+    if (this.state === 'playing') for (const w of fresh) if (w !== 'bow' && this.weaponsSeen) this.hud.showBanner('NEW WEAPON', `${WEAPONS[w].icon} ${WEAPONS[w].name}, [${this.keyFor('weaponNext')}] to switch`, 3.5);
     this.weaponsSeen = true;
   }
 
@@ -4516,7 +4516,7 @@ export class Game implements GameContext {
     this.profile.add('banner');
     if (this.colossus.phase === 'idle' && this.siege.mode === 'campaign') this.colossusT = 70;
     window.setTimeout(() => this.saveNow(), 0);
-    this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites — the ink runs blue again`, 3.5);
+    this.hud.showBanner('BANNER RECLAIMED', `${this.siege.capturedCount} / ${this.siege.sites.length} sites, the ink runs blue again`, 3.5);
     this.audio.victory('banner');
     this.player.heal(PLAYER_MAX_HEALTH);
     this.player.addInk(100);
@@ -5067,7 +5067,7 @@ export class Game implements GameContext {
     }
     if (this.world.colliders.pointInside(new THREE.Vector3(x, this.world.heightAt(x, z) + 0.5, z)) || this.world.waterAt(x, z) !== null) return;
     this.checkpoint = { x, z, label };
-    this.hud.toast(`✓ Checkpoint — ${label}`);
+    this.hud.toast(`✓ Checkpoint, ${label}`);
     this.audio.checkpoint();
   }
 
@@ -5331,7 +5331,7 @@ export class Game implements GameContext {
       this.lastPhoto = Math.round(url.length * 0.75);
       void nat.savePhoto(url, this.zone.name).then((r) => {
         if (!r?.ok) this.hud.toast(t('Could not save the photo'));
-        else this.hud.toast(r.steam ? t('📷 Added to your Steam screenshots — share it from Steam (Shift+Tab › Screenshots)') : `📷 ${t('Saved to Pictures/HELARROW')}`);
+        else this.hud.toast(r.steam ? t('📷 Added to your Steam screenshots, share it from Steam (Shift+Tab › Screenshots)') : `📷 ${t('Saved to Pictures/HELARROW')}`);
       });
       return;
     }
@@ -5358,7 +5358,7 @@ export class Game implements GameContext {
       return;
     }
     const r = await submitPhoto({ id: photoId(), week: best.week, score: best.score, name: this.player.name, thumb: best.thumb });
-    if (!r) this.hud.toast(t('The photo board is offline — try again later'));
+    if (!r) this.hud.toast(t('The photo board is offline, try again later'));
     else if (!r.ok) this.hud.toast(`${t('The photo board refused it')}: ${r.error ?? ''}`);
     else this.hud.toast(r.pending ? t('🏆 Sent! It will be featured once a moderator has seen it') : t('🏆 Sent to this week’s featured photos'));
   }
@@ -5374,8 +5374,8 @@ export class Game implements GameContext {
     const week = (title: string, theme: string, list: { name: string; score: number; thumb: string }[]): HTMLElement =>
       h('section', {}, h('h3', { text: `${title} · ${theme}` }), list.length
         ? h('div', { class: 'gallery-grid' }, ...list.map((p, i) => h('figure', {}, h('img', { src: p.thumb, alt: '' }), h('figcaption', { text: `${i === 0 ? '🥇 ' : ''}${p.name} · ${p.score}` }))))
-        : h('p', { class: 'small', text: t('No featured photos yet — be the first.') }));
-    if (!data) box.append(h('p', { text: t('The photo board is offline — try again later') }));
+        : h('p', { class: 'small', text: t('No featured photos yet, be the first.') }));
+    if (!data) box.append(h('p', { text: t('The photo board is offline, try again later') }));
     else box.append(h('h2', { text: t('Featured photos') }), week(t('This week'), data.theme, data.featured), week(t('Last week’s winners'), data.last.theme, data.last.featured));
     box.append(h('div', { class: 'stack row-end' }, close));
     translateTree(box);
@@ -5474,7 +5474,7 @@ export class Game implements GameContext {
       const who = this.remotes.get(owner)?.name ?? 'A rival';
       if (this.wanted) {
         const v = killValue(this.wanted.state, owner, this.localId, how, incognito);
-        this.hud.showBanner(v.kind === 'stun' ? 'YOU WERE STUNNED' : 'YOU WERE CAUGHT', v.kind === 'stun' ? `${who} turned on their hunter` : `${who} was hunting you${incognito ? ' — you never saw them' : ''}`, 3);
+        this.hud.showBanner(v.kind === 'stun' ? 'YOU WERE STUNNED' : 'YOU WERE CAUGHT', v.kind === 'stun' ? `${who} turned on their hunter` : `${who} was hunting you${incognito ? ', you never saw them' : ''}`, 3);
         if (this.authority) this.wantedKill(owner, this.localId, how, incognito);
       } else {
         this.hud.feedLine(`${who} banished you`);
@@ -5571,7 +5571,7 @@ export class Game implements GameContext {
         this.input.enabled = false;
         this.input.exitPointerLock();
         this.menu.inGame = true;
-        this.menu.showEnd(title, [`Blue ${Math.floor(st.score[0])} — ${Math.floor(st.score[1])} Crimson`, `You banished ${this.player.kills} Yakshas this match.`], null);
+        this.menu.showEnd(title, [`Blue ${Math.floor(st.score[0])} · ${Math.floor(st.score[1])} Crimson`, `You banished ${this.player.kills} Yakshas this match.`], null);
       }, 4500);
     }
   }
@@ -5687,7 +5687,7 @@ export class Game implements GameContext {
       const win = w.state.winner === me;
       const title = w.state.winner === '-' ? 'DRAW' : win ? 'VICTORY' : 'DEFEAT';
       const name = (id: string): string => (id === me ? this.player.name : this.remotes.get(id)?.name ?? 'Someone');
-      const lines = ranked.map(([id, sc], i) => `${i + 1}. ${name(id)} — ${sc}`);
+      const lines = ranked.map(([id, sc], i) => `${i + 1}. ${name(id)} · ${sc}`);
       this.hud.showBanner(title, lines[0] ?? '', 5);
       if (win) {
         this.audio.victory();
@@ -5872,7 +5872,7 @@ export class Game implements GameContext {
   // --- The Steam demo (F50) --------------------------------------------------------------------
   /** A land outside the demo. */
   private demoLocked(): void {
-    this.hud.toast(t('That land is in the full game — the demo covers Bone Meadows and the Lanka Highlands'));
+    this.hud.toast(t('That land is in the full game, the demo covers Bone Meadows and the Lanka Highlands'));
   }
 
   /** The demo's story is over: thank the player and point at the full game. */
@@ -5884,7 +5884,7 @@ export class Game implements GameContext {
     this.menu.inGame = true;
     this.menu.showEnd('END OF THE DEMO', [
       'Thank you for playing the first two acts of Helarrow.',
-      'The full game goes on across nine more lands — the Silent Wonders, the Northern Highlands, Yamato, Joseon, Anuradhapura, the Silk Road, Angkor, the Himalaya and the Margin — through eight acts.',
+      'The full game goes on across nine more lands, the Silent Wonders, the Northern Highlands, Yamato, Joseon, Anuradhapura, the Silk Road, Angkor, the Himalaya and the Margin, through eight acts.',
       'Wishlist Helarrow on Steam to follow the Scribe to the edge of the page. Your demo save carries over.',
     ], 'Keep exploring', () => {
       this.state = 'playing';
@@ -5984,7 +5984,7 @@ export class Game implements GameContext {
     if (round !== null) this.duelRound(round);
     const ph = d.phaseChange();
     if (ph === 'fight') {
-      this.hud.showBanner(s.kind === 'race' ? 'RIDE!' : 'LOOSE!', s.kind === 'race' ? 'The gate is open — three boards, then the finish' : 'Down your rival before the clock runs out', 1.6);
+      this.hud.showBanner(s.kind === 'race' ? 'RIDE!' : 'LOOSE!', s.kind === 'race' ? 'The gate is open, three boards, then the finish' : 'Down your rival before the clock runs out', 1.6);
       this.audio.horn();
     } else if (ph === 'between') {
       const mine = d.isDuelist(me);
@@ -6028,12 +6028,12 @@ export class Game implements GameContext {
   private duelObjective(): string {
     const d = this.duel!;
     const s = d.state;
-    if (s.phase === 'wait') return `${MODE_NAMES[s.kind]} — waiting for a rival archer to join · ${d.rankName()} ${d.record.rating}`;
+    if (s.phase === 'wait') return `${MODE_NAMES[s.kind]}, waiting for a rival archer to join · ${d.rankName()} ${d.record.rating}`;
     const watch = d.isDuelist(this.localId) ? '' : ' · watching';
     const t = Math.ceil(s.t);
     if (s.phase === 'over') return `The ${s.kind === 'race' ? 'race' : 'duel'} is over · ${this.duelScore()}`;
     if (s.kind === 'race') {
-      if (s.phase === 'ready') return `Heat ${s.round} · on the start line — the gate opens in ${t}s · ${this.duelScore()}${watch}`;
+      if (s.phase === 'ready') return `Heat ${s.round} · on the start line, the gate opens in ${t}s · ${this.duelScore()}${watch}`;
       if (s.phase === 'fight') return `${this.archery.objective() ?? `Heat ${s.round} · ride through the red gate!`} · ${t}s left · ${this.duelScore()}${watch}`;
       return `Heat ${s.round} done · ${this.duelScore()}`;
     }
@@ -6060,7 +6060,7 @@ export class Game implements GameContext {
     if (this.input.pressed('inkNext') || this.input.pressed('interact')) this.watchIndex++;
     if (this.input.pressed('inkPrev')) this.watchIndex--;
     const r = allies[((this.watchIndex % allies.length) + allies.length) % allies.length];
-    this.hud.setDowned(`${this.spectating ? 'SPECTATING' : 'DOWN — watching'} ${r.name} · [${this.keyFor('interact')}] next`);
+    this.hud.setDowned(`${this.spectating ? 'SPECTATING' : 'DOWN, watching'} ${r.name} · [${this.keyFor('interact')}] next`);
     return r;
   }
 
@@ -6077,7 +6077,7 @@ export class Game implements GameContext {
     if (!ok) return;
     const killer = this.replay.killerId !== null ? this.enemies.enemies.get(this.replay.killerId) : undefined;
     this.overlay.show(true);
-    this.overlay.setCaption(`KILL CAM — banished by ${killer ? ENEMIES[killer.kind].name : 'the Yakshas'}`);
+    this.overlay.setCaption(`KILL CAM, banished by ${killer ? ENEMIES[killer.kind].name : 'the Yakshas'}`);
     this.hud.cinematic(true);
     const skip = (): void => {
       window.removeEventListener('keydown', skip);
@@ -6413,7 +6413,7 @@ export class Game implements GameContext {
   private postScore(board: BoardId, score: number): void {
     if (score <= 0 || this.tutorial.active) return;
     void submitScore(board, this.player.name || 'Archer', this.settings.hero, Math.floor(score)).then((r) => {
-      if (r && r.rank > 0 && r.rank <= 10) this.hud.toast(`🏆 #${r.rank} on the leaderboard — ${r.best}`);
+      if (r && r.rank > 0 && r.rank <= 10) this.hud.toast(`🏆 #${r.rank} on the leaderboard, ${r.best}`);
     });
   }
 
@@ -6424,7 +6424,7 @@ export class Game implements GameContext {
     t.onError = () => {
       if (this.errorNoticed || this.state === 'title') return;
       this.errorNoticed = true;
-      this.hud.toast(this.settings.shareErrors ? 'Something went wrong — a crash report was sent' : 'Something went wrong — Settings › Privacy › Copy error report');
+      this.hud.toast(this.settings.shareErrors ? 'Something went wrong, a crash report was sent' : 'Something went wrong, Settings › Privacy › Copy error report');
     };
     const events: Partial<Record<LifeStat, Parameters<Telemetry['track']>[0]>> = {
       mission: 'mission_complete', chapter: 'chapter_complete', banner: 'banner_reclaimed', wave: 'wave_reached', warden: 'boss_defeated', level: 'level_up',
@@ -6536,7 +6536,7 @@ export class Game implements GameContext {
     if (gained > 0) {
       const lvl = this.progression.level(hero);
       this.profile.add('level', lvl);
-      this.hud.showBanner(`LEVEL ${lvl}`, `${heroById(hero).name} earned ${gained > 1 ? `${gained} skill points` : 'a skill point'} — [${this.keyFor('skills')}] Hero Skills`, 3.5);
+      this.hud.showBanner(`LEVEL ${lvl}`, `${heroById(hero).name} earned ${gained > 1 ? `${gained} skill points` : 'a skill point'}, [${this.keyFor('skills')}] Hero Skills`, 3.5);
       this.audio.victory('levelup');
       this.effects.ring(this.player.pos, 4, 0x5a3fd6, 0.8);
       this.effects.spawnBeam(this.player.pos, 20, 1.2, 0x8f6bff);
@@ -6569,7 +6569,7 @@ export class Game implements GameContext {
   private siegeJournal(): JournalEntry[] {
     return this.siege.sites.map((s, i): JournalEntry => ({
       title: t('Reclaim {0}').replace('{0}', t(this.zone.siteNames[i] ?? `site ${i + 1}`)),
-      detail: s.state === 2 ? t('The banner flies blue again.') : s.state === 1 ? t('Siege in progress — wave {0}').replace('{0}', String(s.wave + 1)) : t('Plant the Blue Banner and hold against the waves.'),
+      detail: s.state === 2 ? t('The banner flies blue again.') : s.state === 1 ? t('Siege in progress, wave {0}').replace('{0}', String(s.wave + 1)) : t('Plant the Blue Banner and hold against the waves.'),
       state: s.state === 2 ? 'done' : s.state === 1 ? 'active' : 'open',
       kind: t('Siege'),
       reward: t('Merchant unlocked at the banner'),
@@ -6718,7 +6718,7 @@ export class Game implements GameContext {
       const atFloor = !this.settings.dynamicResolution || this.dynScale <= DYN_SCALE_FLOOR + 0.01;
       if (this.lag.tick(frameDt, this.frameAvg, 1 / (this.settings.frameCap || 60), atFloor)) {
         const done = this.lighten(1);
-        if (done) this.hud.toast(`Running slowly — ${done}. Settings › Troubleshooting to change`);
+        if (done) this.hud.toast(`Running slowly, ${done}. Settings › Troubleshooting to change`);
       }
     }
     if (!this.settings.dynamicResolution) return;
@@ -6792,7 +6792,7 @@ export class Game implements GameContext {
    * the nearest free spot around them, else the land's start. Never heals.
    */
   unstuck(manual: boolean): string {
-    if (manual && this.time - this.unstuckAt < 8) return 'Just moved you — wait a few seconds before trying again';
+    if (manual && this.time - this.unstuckAt < 8) return 'Just moved you, wait a few seconds before trying again';
     this.unstuckAt = this.time;
     const p = this.player;
     if (p.vehicle) p.exitVehicle();
@@ -6815,7 +6815,7 @@ export class Game implements GameContext {
     this.cam.snapTo(p.pivot(new THREE.Vector3()));
     this.effects.ring(p.pos, 3, 0x1e3bd6, 0.5);
     this.stuck.tick(0, { x: to[0], y: to[1], z: to[2], ground: to[1], grounded: true, input: 0, special: true, cave: false });
-    const msg = manual ? 'Moved you to safe ground' : 'You slipped out of the world — moved you back to safe ground';
+    const msg = manual ? 'Moved you to safe ground' : 'You slipped out of the world, moved you back to safe ground';
     this.hud.toast(msg);
     return msg;
   }
@@ -6839,7 +6839,7 @@ export class Game implements GameContext {
     this.inventory.addShards(reward.shards);
     if (reward.item) this.inventory.add(reward.item, reward.count ?? 1);
     const item = reward.item ? ITEMS[reward.item] : undefined;
-    this.hud.showBanner(`🔥 ${t('DAY')} ${day} ${t('STREAK')}`, `+${reward.shards} ◆${item ? ` · ${item.icon} ${t(item.name)} ×${reward.count ?? 1}` : ''} — ${t('come back tomorrow for more')}`, 4);
+    this.hud.showBanner(`🔥 ${t('DAY')} ${day} ${t('STREAK')}`, `+${reward.shards} ◆${item ? ` · ${item.icon} ${t(item.name)} ×${reward.count ?? 1}` : ''} · ${t('come back tomorrow for more')}`, 4);
   }
 
   /** The streak line on the title screen (H10). */
@@ -6946,7 +6946,7 @@ export class Game implements GameContext {
       fixLag: () => {
         if (this.lagSamples < 120) return 'Play for a little while first, so the game can measure its frame rate';
         const steps = stepsToFix(this.frameAvg, 1 / (this.settings.frameCap || 60));
-        if (steps === 0) return `Running at ${Math.round(1 / this.frameAvg)} FPS — nothing to fix`;
+        if (steps === 0) return `Running at ${Math.round(1 / this.frameAvg)} FPS, nothing to fix`;
         const done = this.lighten(steps);
         this.lag.reset();
         return done ? `Done: ${done}` : 'Graphics are already as light as they go';
@@ -6969,7 +6969,7 @@ export class Game implements GameContext {
         };
       },
       checkSaves: () => {
-        const say: Record<string, string> = { ok: 'fine', restored: 'damaged — its backup will load', damaged: 'damaged, no backup', empty: 'empty' };
+        const say: Record<string, string> = { ok: 'fine', restored: 'damaged, its backup will load', damaged: 'damaged, no backup', empty: 'empty' };
         return checkSlots().map((h, i) => `${t('Slot')} ${i + 1}: ${t(say[h])}`).join(' · ');
       },
       diagnostics: () => game.diagnostics(),
@@ -7585,7 +7585,7 @@ export class Game implements GameContext {
       else if (k.item) {
         const left = this.inventory.add(k.item, 1);
         const def = ITEMS[k.item];
-        this.hud.toast(left > 0 ? 'Bag full — item lost to the ink' : `Found: ${def?.icon ?? ''} ${def?.name ?? k.item} (${def?.rarity ?? ''})`);
+        this.hud.toast(left > 0 ? 'Bag full, item lost to the ink' : `Found: ${def?.icon ?? ''} ${def?.name ?? k.item} (${def?.rarity ?? ''})`);
       }
       this.audio.pickup();
     }
@@ -7729,7 +7729,7 @@ export class Game implements GameContext {
       prompt = `<b>[${this.keyFor('interact')}]</b> Hold to revive ${downedAlly.name}`;
       if (this.input.isDown('interact')) {
         this.reviveT += dt;
-        prompt += ` — ${Math.round((this.reviveT / 1.5) * 100)}%`;
+        prompt += ` · ${Math.round((this.reviveT / 1.5) * 100)}%`;
         if (this.reviveT >= 1.5) {
           this.send({ k: 'revive', to: downedAlly.id });
           this.hud.toast(`You revived ${downedAlly.name}`);
@@ -7841,7 +7841,7 @@ export class Game implements GameContext {
         }
       }
       if (site) {
-        prompt = `<b>[${this.keyFor('interact')}]</b> Plant the Blue Banner — begin the siege`;
+        prompt = `<b>[${this.keyFor('interact')}]</b> Plant the Blue Banner, begin the siege`;
         if (this.input.pressed('interact')) {
           if (this.authority) this.siege.plant(site.id);
           else this.send({ k: 'plant', site: site.id });
@@ -7872,7 +7872,7 @@ export class Game implements GameContext {
     const s = this.battle.prompt(this.input.pressed('interact') && this.settings.allies, this.keyFor('interact'));
     if (!s) return null;
     // The prompt's own words (the warlord's name stays as it is).
-    return s.startsWith('<b>') ? s.replace('Raise the standard — call your army to battle', t('Raise the standard — call your army to battle')) : t(s);
+    return s.startsWith('<b>') ? s.replace('Raise the standard, call your army to battle', t('Raise the standard, call your army to battle')) : t(s);
   }
 
   /**
@@ -7895,7 +7895,7 @@ export class Game implements GameContext {
       this.audio.horn();
       this.hud.showBanner(t('The militia musters'), t('Siege orders: hold / charge (tap) · volley where you aim (hold)').replace(/^/, `[${this.keyFor('command')}] `), 5);
     }
-    return `<b>[${this.keyFor('interact')}]</b> Blow the war horn — muster the militia`;
+    return `<b>[${this.keyFor('interact')}]</b> Blow the war horn, muster the militia`;
   }
 
   private gathered: string | null = null;
@@ -7965,7 +7965,7 @@ export class Game implements GameContext {
 
   private keyFor(action: Action): string {
     if (this.input.touchMode && !this.input.usingGamepad) return TOUCH_GLYPHS[action] ?? '✋';
-    if (this.input.usingGamepad) return PAD_GLYPHS[action] ? styleGlyph(PAD_GLYPHS[action]!, resolvePadStyle(this.settings.padGlyphs, this.input.padId)) : '—';
+    if (this.input.usingGamepad) return PAD_GLYPHS[action] ? styleGlyph(PAD_GLYPHS[action]!, resolvePadStyle(this.settings.padGlyphs, this.input.padId)) : '-';
     return keyLabel(this.settings.bindings[action]?.[0] ?? '') || '?';
   }
 
@@ -7977,7 +7977,7 @@ export class Game implements GameContext {
     }
     if (this.duel) {
       // Duels: you stay down until the next round puts you back on your mark.
-      this.hud.setDowned(this.duel.over ? 'The duel is over' : 'Round lost — back on your mark for the next one');
+      this.hud.setDowned(this.duel.over ? 'The duel is over' : 'Round lost, back on your mark for the next one');
       return;
     }
     const inWar = this.siege.mode === 'war';
@@ -7986,7 +7986,7 @@ export class Game implements GameContext {
     // A bonded companion (F30) gets a moment to reach you before you respawn.
     const wait = inWar ? RESPAWN_TIME : inHunt ? WANTED_RESPAWN : alliesUp ? 25 : this.allies.canRevive() ? 7 : 3.5;
     const left = Math.max(0, wait - p.downedTime);
-    this.hud.setDowned(alliesUp ? `DOWN — an ally can revive you (${Math.ceil(left)}s)` : `Respawning in ${Math.ceil(left)}…`);
+    this.hud.setDowned(alliesUp ? `DOWN, an ally can revive you (${Math.ceil(left)}s)` : `Respawning in ${Math.ceil(left)}…`);
     if (left <= 0) {
       // Respawn at the nearest reclaimed banner (or the start); in Banner War, at your team's base.
       let spawn = new THREE.Vector3(this.zone.spawn[0], 0, this.zone.spawn[1]);
@@ -8103,8 +8103,8 @@ export class Game implements GameContext {
       const away = Math.hypot(site.pos.x - p.pos.x, site.pos.z - p.pos.z);
       const back = away > 25 ? ` · ${Math.round(away)} m ${this.arrowTo(site.pos.x, site.pos.z)}` : '';
       obj = this.siege.mode === 'endless'
-        ? `Endless siege — wave ${site.wave + 1} · ${alive} left${back}`
-        : `Defend the banner — wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left${back}`;
+        ? `Endless siege, wave ${site.wave + 1} · ${alive} left${back}`
+        : `Defend the banner, wave ${site.wave + 1}/${WAVES_PER_SITE} · ${alive} left${back}`;
     } else if (!mission && this.storyOn && this.story.objective([]) && this.siege.phase !== 'boss') {
       const so = this.story.objective(this.siege.sites.map((s) => ({ x: s.pos.x, z: s.pos.z, open: s.state === 0, active: s.state === 1 })))!;
       obj = `${t(so.text)}${so.target ? ` · ${Math.round(Math.hypot(so.target[0] - p.pos.x, so.target[1] - p.pos.z))} m ${this.arrowTo(so.target[0], so.target[1])}` : ''}`;
@@ -8126,9 +8126,9 @@ export class Game implements GameContext {
     const contest = this.taming.objective() ?? this.vault.objective() ?? this.disasters.objective() ?? this.archery.objective() ?? this.tournament.objective() ?? this.territory.objective() ?? this.scrolls.objective() ?? this.gauntlet.objective() ?? this.tower.objective() ?? this.bossRaid.objective() ?? this.rival.objective() ?? this.events.objective() ?? this.hunting.objective();
     if (!contest && !this.missions.active) { const side = this.tales.objective() ?? this.sides.objective(); if (side) obj = side; }
     if (contest) obj = contest;
-    if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War — hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
+    if (this.war) obj = this.war.state.winner >= 0 ? 'The war is over' : `Banner War, hold the sites · ${TEAM_NAMES[this.war.team(this.localId) ?? 0]} team`;
     if (this.duel) obj = this.duelObjective();
-    if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted — find your target in the crowd, and watch your back' : 'Wanted — waiting for another archer to join';
+    if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted, find your target in the crowd, and watch your back' : 'Wanted, waiting for another archer to join';
     this.hud.setObjective(obj);
     // Level strip (H9): which level and step, the checkpoints and the clock against par.
     this.hud.setLevelStrip(this.storyOn && this.slot !== null && !this.story.complete && !this.cutscene.active ? this.levels.hud(this.story.chapter, this.story.progress.step) : null);

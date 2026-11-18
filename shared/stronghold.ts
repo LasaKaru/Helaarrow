@@ -46,7 +46,7 @@ export const KEEP = {
 } as const;
 
 export const WORKS: WorkDef[] = [
-  { id: 'walls', name: 'Raise the curtain walls', icon: '🧱', cost: { shards: 200, mats: { 'mat-clay': 6, 'mat-resin': 4 } }, perk: 'The keep is yours to hold — and raiders will come for it', defense: 3, at: [0.55, 11] },
+  { id: 'walls', name: 'Raise the curtain walls', icon: '🧱', cost: { shards: 200, mats: { 'mat-clay': 6, 'mat-resin': 4 } }, perk: 'The keep is yours to hold, and raiders will come for it', defense: 3, at: [0.55, 11] },
   { id: 'gate', name: 'Hang the gate', icon: '🚪', cost: { shards: 150, mats: { 'mat-horn': 3, 'game-hide': 2 } }, perk: 'A gate that bars raiders while your recruits hold the walls', defense: 2, at: [0, 11] },
   { id: 'tower', name: 'Raise the watchtower', icon: '🗼', cost: { shards: 180, mats: { 'mat-resin': 5, 'mat-horn': 2 } }, perk: 'A lookout who sees raiders coming a day ahead', defense: 2, at: [2.4, 8] },
   { id: 'barracks', name: 'Build the barracks', icon: '🛏', cost: { shards: 220, mats: { 'game-hide': 4, 'mat-resin': 6 } }, perk: 'Room for eight recruits instead of three', defense: 1, at: [-2.3, 6] },
@@ -218,8 +218,8 @@ export const STRONGHOLD_TEXT = [
   ...WORKS.flatMap((w) => [w.name, w.perk]),
   'Your keep', 'The ruined keep', 'Rebuild it stone by stone', 'Raiders are coming for your keep!', 'The keep holds!', 'The keep has fallen',
   'Raiders struck your keep while you were away', 'Repair', 'still need',
-  'recruits', 'Next raid in', 'days', 'Raiders come today', 'The lookout sees raiders on the road — they come tomorrow',
-  'Your recruits held off the raiders', 'The raiders wrecked a work at your keep — repair it for half its cost', 'Raise the walls to house recruits',
+  'recruits', 'Next raid in', 'days', 'Raiders come today', 'The lookout sees raiders on the road, they come tomorrow',
+  'Your recruits held off the raiders', 'The raiders wrecked a work at your keep, repair it for half its cost', 'Raise the walls to house recruits',
   'Freed townsfolk have come to live at your keep', 'The smith hands you ink vials', 'The hounds bring in game',
   'The smith has nothing ready today', 'The hounds have hunted today', 'come back tomorrow', 'Wrecked by raiders',
 ] as const;

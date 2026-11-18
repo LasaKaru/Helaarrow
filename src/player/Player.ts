@@ -580,7 +580,7 @@ export class Player {
       }
       if (on && input.pressed('reload') && canShoot) this.reloadGun();
       if (on && input.pressed('draw') && canShoot && !this.drawing && this.gunReloadT < 0 && this.gunRounds <= 0) {
-        this.events.onMessage('Empty — reload!');
+        this.events.onMessage('Empty, reload!');
         this.reloadGun();
       }
     }
@@ -653,7 +653,7 @@ export class Player {
       const deep = w !== null && w - this.ctx.world.groundAt(this.pos.x, this.pos.z, this.pos.y - 3) > DIVE_DEPTH;
       if (deep && !this.diveHinted) {
         this.diveHinted = true;
-        this.events.onMessage('Deep water — crouch to dive, jump to come up');
+        this.events.onMessage('Deep water, crouch to dive, jump to come up');
       }
       if (deep && on && input.pressed('crouch')) {
         this.underwater = true;
@@ -967,7 +967,7 @@ export class Player {
       this.moves.climbs++;
       if (!this.hinted) {
         this.hinted = true;
-        this.events.onMessage('Climbing drains stamina — Space to leap off, crouch to let go. Dream vines climb for free.');
+        this.events.onMessage('Climbing drains stamina, Space to leap off, crouch to let go. Dream vines climb for free.');
       }
     }
   }
@@ -1127,7 +1127,7 @@ export class Player {
     const s = heavy ? def.heavy! : def.combo[idx];
     if (!s) return;
     if (this.stamina < s.stamina * 0.5) {
-      this.events.onMessage('Too tired to swing — catch your breath');
+      this.events.onMessage('Too tired to swing, catch your breath');
       return;
     }
     this.stamina = Math.max(0, this.stamina - s.stamina);
@@ -1154,7 +1154,7 @@ export class Player {
     let ink = this.inkId;
     const cost = Math.round(inkById(ink).cost * (this.inkCostMul[ink] ?? 1));
     if (this.ink < cost) {
-      this.events.onMessage(`Not enough ink for ${inkById(ink).name} — loosing a Bone arrow`);
+      this.events.onMessage(`Not enough ink for ${inkById(ink).name}, loosing a Bone arrow`);
       ink = 0;
     } else {
       this.ink -= cost;
@@ -1177,7 +1177,7 @@ export class Player {
     let ink = this.inkId;
     const cost = Math.round(inkById(ink).cost * (this.inkCostMul[ink] ?? 1));
     if (this.ink < cost) {
-      this.events.onMessage(`Not enough ink for ${inkById(ink).name} — firing a plain ball`);
+      this.events.onMessage(`Not enough ink for ${inkById(ink).name}, firing a plain ball`);
       ink = 0;
     } else {
       this.ink -= cost;
@@ -1354,7 +1354,7 @@ export class Player {
       const f = cam.flatForward(new THREE.Vector3());
       this.events.onThrow(def, def.combo[0], false, this.pos.clone().setY(this.pos.y + 0.6).addScaledVector(f, 0.6), this.aimPoint(cam));
     } else {
-      if (this.stamina < MOUNTED_SWING.stamina * 0.5) return this.events.onMessage('Too tired to swing — catch your breath');
+      if (this.stamina < MOUNTED_SWING.stamina * 0.5) return this.events.onMessage('Too tired to swing, catch your breath');
       this.stamina = Math.max(0, this.stamina - MOUNTED_SWING.stamina);
       // Strike toward the camera: the rider leans out on that side of the mount.
       this.events.onSwing(def, MOUNTED_SWING, false, this.pos.clone(), cam.flatForward(new THREE.Vector3()));

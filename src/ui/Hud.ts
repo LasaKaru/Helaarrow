@@ -412,7 +412,7 @@ export class Hud {
       this.battleKey = '';
       return;
     }
-    const what = b.phase === 'deploy' ? `${tr('Form up — they are watching you')} · ${Math.ceil(b.deployIn)}`
+    const what = b.phase === 'deploy' ? `${tr('Form up, they are watching you')} · ${Math.ceil(b.deployIn)}`
       : b.order === 'volley' ? tr('They loose!') : b.order === 'advance' ? tr('They advance!') : b.order === 'all-in' ? tr('He rides in himself!') : '';
     const key = `${b.you.morale}|${b.you.able}|${b.foe.morale}|${b.foe.able}|${what}`;
     if (key === this.battleKey) return;

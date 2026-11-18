@@ -124,10 +124,10 @@ export class Scrolls {
     const hp = this.host.health();
     if (hp < r.lastHp) r.lost += r.lastHp - hp;
     r.lastHp = hp;
-    if (Math.hypot(p.x - r.lv.at[0], p.z - r.lv.at[1]) > SCROLL_RADIUS + 2) return this.stop('You left the ring — the run is void');
-    if (this.host.downed()) return this.stop('Banished — the run is void');
-    if (r.lv.rule === 'grounded' && this.host.isCrow()) return this.stop('You took wing — the run is void');
-    if (r.lv.rule === 'untouched' && r.lost > this.host.maxHealth() * 0.5) return this.stop('Too many wounds — the run is void');
+    if (Math.hypot(p.x - r.lv.at[0], p.z - r.lv.at[1]) > SCROLL_RADIUS + 2) return this.stop('You left the ring, the run is void');
+    if (this.host.downed()) return this.stop('Banished, the run is void');
+    if (r.lv.rule === 'grounded' && this.host.isCrow()) return this.stop('You took wing, the run is void');
+    if (r.lv.rule === 'untouched' && r.lost > this.host.maxHealth() * 0.5) return this.stop('Too many wounds, the run is void');
     if (this.ring) this.ring.rotation.z += dt * 0.2;
     if (r.ids.every((id) => !this.host.alive(id))) {
       if (r.wave + 1 < r.lv.waves.length) this.spawnWave();

@@ -201,7 +201,7 @@ export class Regulars {
         pg.gifts++;
         pg.giftDay = this.host.day();
         this.host.befriend();
-        this.host.toast(`${def.icon} ${reg.name} · ${t('Thank you — I won’t forget this')}`);
+        this.host.toast(`${def.icon} ${reg.name} · ${t('Thank you, I won’t forget this')}`);
         if (pg.gifts >= FRIEND.max) {
           this.host.reward(FRIEND.reward);
           this.host.toast(`💛 ${reg.name} · ${t('A true friend')} · +${FRIEND.reward} ◆`);
@@ -235,10 +235,10 @@ export class Regulars {
       } else foot = need?.kills ? `Banish ${need.kills} Yakshas, then come back` : need?.rescues ? `Rescue ${need.rescues} townsfolk from a raid, then come back` : 'Come back tomorrow for more';
       this.save();
     } else if (beat.kind === 'need') {
-      body = `Still out there, are they? Go on — I’ll be here.`;
+      body = `Still out there, are they? Go on, I’ll be here.`;
       foot = beat.text;
     } else if (beat.kind === 'tomorrow') {
-      body = `Come back tomorrow — I’ll have more to tell you.`;
+      body = `Come back tomorrow, I’ll have more to tell you.`;
       foot = `Chapter ${pr.heard} of ${def.chapters.length}`;
     } else {
       body = `Ah, it’s you! {city} hasn’t forgotten what you did.`.replace('{city}', city);

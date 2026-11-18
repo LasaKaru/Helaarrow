@@ -91,7 +91,7 @@ export class StreamMode {
       this.poll = null;
       this.nextPoll = POLL_EVERY;
       const win = p.winner();
-      if (win === null) this.host.toast('📺 Chat stayed quiet — no effect this time');
+      if (win === null) this.host.toast('📺 Chat stayed quiet, no effect this time');
       else this.host.apply(p.options[win], p.voters(win));
     }
     this.render();

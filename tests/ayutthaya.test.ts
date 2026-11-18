@@ -58,7 +58,7 @@ describe('Ayutthaya and Hạ Long Bay (Phase 10, X9, Act XXI)', () => {
     }
   });
 
-  it('gives eleven folk eleven missions — Mai among them — and a boat race on open water among the stone islands', () => {
+  it('gives eleven folk eleven missions, Mai among them, and a boat race on open water among the stone islands', () => {
     setTerrainZone(ZoneId.Ayutthaya);
     const { npcs, missions } = MISSIONS[ZoneId.Ayutthaya];
     expect(npcs.length).toBe(11);

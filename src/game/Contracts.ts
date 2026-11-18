@@ -116,7 +116,7 @@ export class Contracts {
       this.done.add(active.key);
       this.marker.visible = false;
       const unseen = !e.aware && !this.boss;
-      this.host.banner('TARGET ELIMINATED', unseen ? `${this.name} — unseen` : this.name);
+      this.host.banner('TARGET ELIMINATED', unseen ? `${this.name}, unseen` : this.name);
       this.host.reward(unseen ? 400 : this.boss ? 800 : 250, unseen ? 150 : this.boss ? 400 : 80);
       this.host.sound('done');
       this.host.send({ k: 'contract', s: 'done', e: e.id, n: this.name });
@@ -140,7 +140,7 @@ export class Contracts {
       if (best) {
         e.fleeTo = best.clone();
         this.host.bark('flee', e.pos.clone().setY(e.pos.y + 2.3), `contract-${this.name}`);
-        this.host.toast(`${this.name} is fleeing — stop them before they reach the gate!`);
+        this.host.toast(`${this.name} is fleeing, stop them before they reach the gate!`);
       }
     }
     if (e.escaped) {
@@ -192,7 +192,7 @@ export class Contracts {
         this.guards.push(e);
       }
     }
-    this.host.toast(`${this.name} is near — strike unseen for a bonus`);
+    this.host.toast(`${this.name} is near, strike unseen for a bonus`);
     this.host.sound('appear');
     this.host.send({ k: 'contract', s: 'spawn', e: t.id, n: this.name });
   }
@@ -201,7 +201,7 @@ export class Contracts {
   remote(e: Extract<GameEvent, { k: 'contract' }>): void {
     if (e.s === 'spawn') {
       this.remoteTarget = { id: e.e, name: e.n };
-      this.host.toast(`${e.n} is near — strike unseen for a bonus`);
+      this.host.toast(`${e.n} is near, strike unseen for a bonus`);
     } else {
       this.remoteTarget = null;
       this.marker.visible = false;

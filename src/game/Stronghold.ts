@@ -252,7 +252,7 @@ export class Stronghold {
           if (def.id === 'walls') {
             st.nextRaid = this.host.day() + RAID.every;
             this.host.banner(t('Your keep'), t(def.perk));
-          } else this.host.toast(`${def.icon} ${t(def.name)} — ${t(def.perk)}`);
+          } else this.host.toast(`${def.icon} ${t(def.name)} · ${t(def.perk)}`);
           this.host.xp(120);
         }
         this.host.sound('build');
@@ -318,7 +318,7 @@ export class Stronghold {
     // The lookout warns a day ahead.
     if (working(st, 'tower') && st.nextRaid - day === 1 && this.warned !== st.nextRaid) {
       this.warned = st.nextRaid;
-      this.host.toast(`🗼 ${t('The lookout sees raiders on the road — they come tomorrow')}`);
+      this.host.toast(`🗼 ${t('The lookout sees raiders on the road, they come tomorrow')}`);
     }
     if (this.raid) this.updateRaid(d);
     else if (raidDue(st, day) && this.host.raidsAllowed()) {
@@ -392,9 +392,9 @@ export class Stronghold {
     if (r.held) {
       this.host.addShards(r.pay);
       this.host.xp(RAID.xp);
-      this.host.toast(`⚔ ${t('Raiders struck your keep while you were away')} — ${t('Your recruits held off the raiders')} (${size}) · +${r.pay} ◆`);
+      this.host.toast(`⚔ ${t('Raiders struck your keep while you were away')} · ${t('Your recruits held off the raiders')} (${size}) · +${r.pay} ◆`);
     } else {
-      this.host.toast(`⚔ ${t('Raiders struck your keep while you were away')} — ${t(r.wrecked ? 'The raiders wrecked a work at your keep — repair it for half its cost' : 'The keep has fallen')}`);
+      this.host.toast(`⚔ ${t('Raiders struck your keep while you were away')} · ${t(r.wrecked ? 'The raiders wrecked a work at your keep, repair it for half its cost' : 'The keep has fallen')}`);
     }
     this.save();
     this.refresh();

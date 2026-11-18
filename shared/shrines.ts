@@ -27,7 +27,7 @@ export interface ShrineDef {
 export const SHRINES: ShrineDef[] = [
   {
     id: 'four-winds', zone: ZoneId.Yamato, kind: 'bells', name: 'Shrine of the Four Winds', at: [-160, 200],
-    hint: 'Four winds, four bells. Touch the stone and listen to the song the winds sing — then sing it back to them, bell by bell, with your arrows.',
+    hint: 'Four winds, four bells. Touch the stone and listen to the song the winds sing, then sing it back to them, bell by bell, with your arrows.',
     melody: [0, 2, 1, 3, 2], reward: { shards: 260, item: 'charm-kyo' },
   },
   {
@@ -37,7 +37,7 @@ export const SHRINES: ShrineDef[] = [
   },
   {
     id: 'sacred-fire', zone: ZoneId.Anuradhapura, kind: 'braziers', name: 'Shrine of the Sacred Fire', at: [-320, 160],
-    hint: 'Five lamps for the five precepts. Kindle them with Crimson fire — but a lamp burns only a little while, so all five must burn at once.',
+    hint: 'Five lamps for the five precepts. Kindle them with Crimson fire, but a lamp burns only a little while, so all five must burn at once.',
     braziers: 5, burn: 12, reward: { shards: 260, item: 'charm-vij' },
   },
   {

@@ -176,6 +176,6 @@ export const TOURNAMENT_TEXT = [
   'A painted board slides along the rail. Hit it as it runs; it comes back faster every time.',
   'A wooden bird on a tall pole. Each hit knocks off a piece; bring down the body for the big score and the seconds left as a bonus.',
   'Rival', 'Score to beat', 'Your best', 'Step up to the line',
-  'The final opens once you have won every other stop on the circuit', 'You beat', 'Stop won!', 'The rival keeps the prize — try again',
-  'You left the line — the round is void', 'Champion of the Circuit', 'arrows', 'seconds',
+  'The final opens once you have won every other stop on the circuit', 'You beat', 'Stop won!', 'The rival keeps the prize, try again',
+  'You left the line, the round is void', 'Champion of the Circuit', 'arrows', 'seconds',
 ] as const;

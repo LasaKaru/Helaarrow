@@ -246,7 +246,7 @@ export class RemotePlayer {
       this.label.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * width}px, ${(-p.y * 0.5 + 0.5) * height}px)`;
       this.label.classList.toggle('downed', this.downed);
       this.label.classList.toggle('target-mark', this.plate === 'target');
-      this.label.textContent = this.plate === 'target' ? `◎ ${t('Target')}` : this.downed ? `${this.name} — DOWN (hold E)` : this.name;
+      this.label.textContent = this.plate === 'target' ? `◎ ${t('Target')}` : this.downed ? `${this.name}, DOWN (hold E)` : this.name;
     }
     this.bubbleT = Math.max(0, this.bubbleT - dt);
     const showBubble = visible && this.bubbleT > 0;

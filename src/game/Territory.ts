@@ -92,7 +92,7 @@ export class Territory {
       this.march = march;
       if (camp && this.host.authority) {
         this.threat = { camp, march, state: 'marching', wave: 0, ids: new Set() };
-        this.host.banner('COUNTERATTACK', `The Yakshas march on ${camp.name} — defend it within ${Math.ceil(this.timeLeft() / 60)} minutes`);
+        this.host.banner('COUNTERATTACK', `The Yakshas march on ${camp.name}, defend it within ${Math.ceil(this.timeLeft() / 60)} minutes`);
       }
     }
     this.updateThreat();
@@ -102,8 +102,8 @@ export class Territory {
     if (key !== this.here) {
       if (this.here !== undefined) {
         if (!cur) this.host.toast('🏯 Under the city’s protection');
-        else if (cur.held) this.host.toast(`⚔ Yaksha land — the ${cur.camp.name} warband rules here`);
-        else this.host.toast(`🏳 Free land — you freed ${cur.camp.name}`);
+        else if (cur.held) this.host.toast(`⚔ Yaksha land, the ${cur.camp.name} warband rules here`);
+        else this.host.toast(`🏳 Free land, you freed ${cur.camp.name}`);
       }
       this.here = key;
     }

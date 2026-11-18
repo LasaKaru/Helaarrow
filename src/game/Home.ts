@@ -244,7 +244,7 @@ export class Home {
       if (!(near(0, hz + 0.8, 2.2) || Math.hypot(p.x - sx, p.z - sz) < 2)) return null;
       if (pressed) {
         if (!this.host.spend(HOME.price)) {
-          this.host.toast(`The cottage costs ${HOME.price} ◆ — you have ${this.host.shards()}`);
+          this.host.toast(`The cottage costs ${HOME.price} ◆, you have ${this.host.shards()}`);
           return null;
         }
         this.state.owned = true;
@@ -255,7 +255,7 @@ export class Home {
         this.host.banner('HOME, AT LAST', 'The cottage is yours: a bed, a trophy wall, shelves for your pottery and fish');
         return null;
       }
-      return `<b>[${key}]</b> Buy the cottage — ${HOME.price} ◆`;
+      return `<b>[${key}]</b> Buy the cottage, ${HOME.price} ◆`;
     }
     if (near(-hx + 1.3, -hz + 1.1, 1.8)) {
       if (pressed) {

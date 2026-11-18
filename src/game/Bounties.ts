@@ -146,7 +146,7 @@ export class Bounties {
     }
     if (this.active) return `Contract under way: ${this.active.def.title}`;
     const list = this.available();
-    if (!list.length) return 'No new contracts yet — come back later';
+    if (!list.length) return 'No new contracts yet, come back later';
     if (this.reading) {
       if (pressed) {
         const def = this.reading;
@@ -160,7 +160,7 @@ export class Bounties {
     if (pressed) {
       const def = list[this.pick++ % list.length];
       this.reading = def;
-      const kind = def.kind === 'twin' ? 'Twin Marks — both must fall within a few breaths of each other' : 'Silent Hand — no guard may raise the alarm';
+      const kind = def.kind === 'twin' ? 'Twin Marks, both must fall within a few breaths of each other' : 'Silent Hand, no guard may raise the alarm';
       // Taken again the same day, a contract pays less (G26).
       const before = this.repeats.peek(def.id, Date.now());
       const bonus = def.bonus ? ` · together: +${repeatPay(def.bonus.shards, before)} ◆` : '';
@@ -174,7 +174,7 @@ export class Bounties {
     if (this.host.authority) this.start(def);
     else {
       this.host.send({ k: 'bounty', s: 'ask', id: def.id });
-      this.host.toast('Contract taken — the host is sending word to the marks');
+      this.host.toast('Contract taken, the host is sending word to the marks');
     }
   }
 
@@ -220,7 +220,7 @@ export class Bounties {
   private begin(def: BountyDef, ids: number[], marks: (Yaksha | null)[], guards: Yaksha[]): void {
     this.active = { def, ids, marks, guards, down: def.marks.map(() => null), fleeing: false, t: 0 };
     const names = def.marks.map((m) => m.name).join(' and ');
-    this.host.banner(def.title.toUpperCase(), def.kind === 'twin' ? `${names} — drop both within ${TWIN_WINDOW} seconds` : `${names} — strike before anyone raises the alarm`);
+    this.host.banner(def.title.toUpperCase(), def.kind === 'twin' ? `${names}, drop both within ${TWIN_WINDOW} seconds` : `${names}, strike before anyone raises the alarm`);
     this.host.sound('appear');
   }
 
@@ -245,14 +245,14 @@ export class Bounties {
     const p = this.host.playerPos();
     const c = a.def.marks[0];
     if (Math.hypot(p.x - c.x, p.z - c.z) > 260) {
-      this.finish(false, false, 'You left the city — the marks went to ground');
+      this.finish(false, false, 'You left the city, the marks went to ground');
       return;
     }
     a.marks.forEach((e, i) => {
       if (e && !e.alive && a.down[i] === null) {
         a.down[i] = a.t;
         if (a.down.some((d) => d === null)) {
-          this.host.toast(`${a.def.marks[i].name} is down — the other mark has ${TWIN_WINDOW} seconds before they bolt!`);
+          this.host.toast(`${a.def.marks[i].name} is down, the other mark has ${TWIN_WINDOW} seconds before they bolt!`);
           this.host.sound('down');
         }
       }
@@ -265,7 +265,7 @@ export class Bounties {
       }
       if (mark && (mark.aware || a.guards.some((g) => g.alive && g.aware))) {
         this.host.despawn(mark);
-        this.finish(false, false, `The alarm was raised — ${a.def.marks[0].name} slipped away`);
+        this.finish(false, false, `The alarm was raised, ${a.def.marks[0].name} slipped away`);
       }
       return;
     }
@@ -284,7 +284,7 @@ export class Bounties {
         for (const x of this.host.exits()) if (x.distanceTo(e.pos) < best.distanceTo(e.pos)) best = x;
         e.fleeTo = best.clone();
         e.aware = true;
-        this.host.toast(`${a.def.marks[i].name} is running for the gate — stop them!`);
+        this.host.toast(`${a.def.marks[i].name} is running for the gate, stop them!`);
       }
     }
     const runner = a.marks.find((e) => e?.alive && e.escaped);
@@ -333,7 +333,7 @@ export class Bounties {
     if (!a) return null;
     if (a.def.kind === 'silent') return `${a.def.title}: take ${a.def.marks[0].name} before the alarm`;
     const first = a.down.find((d) => d !== null);
-    if (first !== undefined && first !== null && !a.fleeing) return `${a.def.title}: one down — ${Math.max(0, Math.ceil(TWIN_WINDOW - (a.t - first)))} s for the other!`;
+    if (first !== undefined && first !== null && !a.fleeing) return `${a.def.title}: one down, ${Math.max(0, Math.ceil(TWIN_WINDOW - (a.t - first)))} s for the other!`;
     return `${a.def.title}: drop ${a.def.marks.map((m) => m.name).join(' and ')} together`;
   }
 

@@ -53,7 +53,7 @@ export class TwitchChat {
       this.connected = false;
       if (!this.wanted || this.ws !== ws) return;
       this.retry = Math.min(this.retry + 1, 6);
-      this.onStatus('Twitch chat dropped — reconnecting…');
+      this.onStatus('Twitch chat dropped, reconnecting…');
       this.timer = window.setTimeout(() => this.open(), 1000 * 2 ** this.retry);
     };
   }

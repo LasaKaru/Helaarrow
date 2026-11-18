@@ -152,7 +152,7 @@ export class CrashGuard {
       if (!w) this.systems.set(name, (w = new ErrorWindow(SYSTEM_ERRORS.windowMs, SYSTEM_ERRORS.limit)));
       if (w.hit(performance.now())) {
         this.disabled.add(name);
-        this.notify(`${t(SYSTEM_NAMES[name])} paused after an error — the rest of the game carries on`);
+        this.notify(`${t(SYSTEM_NAMES[name])} paused after an error, the rest of the game carries on`);
       }
     }
   }

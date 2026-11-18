@@ -92,7 +92,7 @@ export class Crafts {
           this.host.effects.bubbleBurst(f.spot, 10, 0.5);
           this.host.toast(`${ITEMS[id].icon} You caught a ${ITEMS[id].name}!`);
         } else {
-          this.host.toast(f.wait < f.bite ? 'Too soon — the fish swims off' : 'It got away');
+          this.host.toast(f.wait < f.bite ? 'Too soon, the fish swims off' : 'It got away');
         }
         this.cancel();
         return null;
@@ -111,7 +111,7 @@ export class Crafts {
         if (pt.stage >= 3) {
           const out = potQuality(pt.scores);
           this.host.add(out, 1);
-          this.host.toast(`${ITEMS[out].icon} ${ITEMS[out].name}${out === 'pot-master' ? ' — the kiln master bows!' : ''}`);
+          this.host.toast(`${ITEMS[out].icon} ${ITEMS[out].name}${out === 'pot-master' ? ', the kiln master bows!' : ''}`);
           this.pot = null;
         }
         return null;

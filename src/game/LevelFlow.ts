@@ -97,7 +97,7 @@ export class LevelFlow {
     if (!level) return;
     this.ensure(ch);
     this.host.banner(`${t('LEVEL')} ${level.n} · ${t(level.title).toUpperCase()}`,
-      `${level.steps.length} ${t('checkpoints')} · ${t('par')} ${level.par} min — ${t('Step 1')}: ${t(level.steps[0])}`);
+      `${level.steps.length} ${t('checkpoints')} · ${t('par')} ${level.par} min, ${t('Step 1')}: ${t(level.steps[0])}`);
   }
 
   /** A step is done: checkpoint. */
@@ -150,7 +150,7 @@ export class LevelFlow {
       level, stars, before, seconds, banished: run.banished,
       reward: [reward, chestNote].filter(Boolean).join(' · '),
       milestone, teaser,
-      next: nextCh ? `${t('LEVEL')} ${level.n + 1} · ${t(nextCh.title)}${nextCh.zone !== ch.zone ? ` — ${t(ZONES[nextCh.zone].name)}` : ''}` : null,
+      next: nextCh ? `${t('LEVEL')} ${level.n + 1} · ${t(nextCh.title)}${nextCh.zone !== ch.zone ? ` · ${t(ZONES[nextCh.zone].name)}` : ''}` : null,
       act: nextCh && nextCh.act !== ch.act ? t(ACTS[nextCh.act]) : null,
       totalStars: total,
     });

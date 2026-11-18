@@ -168,7 +168,7 @@ export class Story {
     else if (this.announced !== p.chapter && !here) {
       // Chapter set somewhere else: point the way.
       this.announced = p.chapter;
-      h.toast(`${t(ch.numeral)}: ${t(ch.title)} — ${t(ch.steps[p.step]?.text ?? '')}`);
+      h.toast(`${t(ch.numeral)}: ${t(ch.title)} · ${t(ch.steps[p.step]?.text ?? '')}`);
     }
     const step = ch.steps[p.step];
     if (!step || !this.met(step.goal)) return;
@@ -273,7 +273,7 @@ export class Story {
     if (g.kind === 'missions') text += ` (${Math.min(this.host.missionsDone(g.zone), g.count)}/${g.count})`;
     if (g.kind === 'trial') {
       const st = this.host.trialStatus(`${ch.id}:${this.progress.step}`);
-      text += st ? ` — ${st}` : ` (${g.waves.length} waves, ${trialTotal(g.waves)} Yakshas)`;
+      text += st ? ` · ${st}` : ` (${g.waves.length} waves, ${trialTotal(g.waves)} Yakshas)`;
     }
     if (g.kind === 'banners' && here) text += ` (${this.host.captured()}/${g.count})`;
     if (!here && g.kind !== 'zone') text = `${t(ch.numeral)}: ${t('Travel to {0}').replace('{0}', t(ZONES[ch.zone].name))}`;
@@ -311,7 +311,7 @@ export class Story {
       const weapon = c.reward.weapon ? WEAPONS[c.reward.weapon as WeaponId] : undefined;
       const watch = replay && state === 'done' && c.intro.zone === this.host.zoneId() ? () => replay(c) : undefined;
       const where = replay && state === 'done' && !watch ? `▶ ${t('Replay in {0}').replace('{0}', t(ZONES[c.intro.zone].name))}` : undefined;
-      return { replay: watch, replayWhere: where, title: `${t(c.numeral)} — ${t(c.title)}`, detail, state, kind: t(ACTS[c.act] ?? 'Story').split(' · ')[0], reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
+      return { replay: watch, replayWhere: where, title: `${t(c.numeral)} · ${t(c.title)}`, detail, state, kind: t(ACTS[c.act] ?? 'Story').split(' · ')[0], reward: `${c.reward.shards} ◆${item ? ` + ${item.icon} ${item.name}` : ''}${weapon ? ` + ${weapon.icon} ${weapon.name}` : ''}` };
     });
   }
 }

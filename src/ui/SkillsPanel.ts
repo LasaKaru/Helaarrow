@@ -42,7 +42,7 @@ export function buildSkillsPanel(hero: string, prog: Progression, act: { rank(id
   return h('div', { class: 'panel wide skills-panel' },
     h('div', { class: 'skills-head' },
       h('div', {},
-        h('h2', { text: `${def.name} — ${wornTitle ?? def.title}${prog.stars(hero) ? ` ${'★'.repeat(prog.stars(hero))}` : ''}` }),
+        h('h2', { text: `${def.name} · ${wornTitle ?? def.title}${prog.stars(hero) ? ` ${'★'.repeat(prog.stars(hero))}` : ''}` }),
         h('p', { class: 'lead small', text: `Level ${level}${next ? ` · ${p.xp} / ${next} XP` : ' · mastered'} · ${free} skill point${free === 1 ? '' : 's'}` }),
         h('div', { class: 'xpbar' }, h('div', { class: 'xpfill', style: `width:${Math.round(prog.levelFraction(hero) * 100)}%` }))),
       h('div', { class: 'skills-roster' }, ...HEROES.map((x) => h('span', { class: x.id === hero ? 'me' : '', text: `${x.name} ${prog.level(x.id)}` })))),
@@ -71,12 +71,12 @@ function tricksBlock(counts: Readonly<Record<string, number>>): HTMLElement {
       h('span', { class: 'skill-icon', text: d.icon }),
       h('span', { class: 'skill-body' },
         h('b', { text: d.name }),
-        h('small', { text: next ? `${TIER_NAMES[tier] || '—'} · ${n} / ${next}` : `Gold · ${d.title}` }),
+        h('small', { text: next ? `${TIER_NAMES[tier] || '-'} · ${n} / ${next}` : `Gold · ${d.title}` }),
         h('span', { class: 'mbar' }, h('i', { style: `width:${Math.round(Math.min(1, n / d.tiers[2]) * 100)}%` }))));
   };
   return h('div', { class: 'mastery-block' },
     h('h3', { text: 'Trick shots' }),
-    h('p', { class: 'small', text: 'Ricochets, pins, split shots, long shots, wind shots and skewers. Each has bronze, silver and gold, with shards, and a title for gold. Headshots in a row build your Focus — a miss breaks it.' }),
+    h('p', { class: 'small', text: 'Ricochets, pins, split shots, long shots, wind shots and skewers. Each has bronze, silver and gold, with shards, and a title for gold. Headshots in a row build your Focus, a miss breaks it.' }),
     h('div', { class: 'mastery-grid' }, ...TRICKS.map(row)));
 }
 
@@ -112,7 +112,7 @@ function companionsBlock(c: CompanionsInfo, click: () => void): HTMLElement {
     const next = a.level >= BOND_MAX ? null : BOND_THRESHOLDS[a.level];
     const lines = [
       next ? `Bond ${a.level} · ${a.xp} / ${next} banished together` : `Bond ${a.level} · inseparable`,
-      ab ? `${a.level >= BOND.abilityAt ? '' : `Bond ${BOND.abilityAt}: `}${ab.name} — ${ab.text}` : '',
+      ab ? `${a.level >= BOND.abilityAt ? '' : `Bond ${BOND.abilityAt}: `}${ab.name} · ${ab.text}` : '',
       a.level >= BOND.reviveAt ? 'Pulls you up when you fall' : `Bond ${BOND.reviveAt}: pulls you up when you fall`,
       a.told !== undefined ? (a.told >= 3 ? 'Their story is told: ability comes faster' : `Their story: ${a.told} of 3 chapters (talk to them while they follow you)`) : '',
     ];

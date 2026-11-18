@@ -27,7 +27,7 @@ const spiral: Pt[] = resample(Array.from({ length: 97 }, (_, i) => {
 export const SIGILS: SigilDef[] = [
   { id: 'rain', name: 'Rain of Quills', glyph: 'V', stroke: [[0, 0], [0.5, 1], [1, 0]] },
   { id: 'decoy', name: 'Ink Decoy', glyph: '○', stroke: circle },
-  { id: 'wall', name: 'Ink Wall', glyph: '—', stroke: [[0, 0], [1, 0]] },
+  { id: 'wall', name: 'Ink Wall', glyph: '-', stroke: [[0, 0], [1, 0]] },
   { id: 'eagle', name: 'Eagle Eye', glyph: '△', stroke: [[0.5, 0], [1, 0.87], [0, 0.87], [0.5, 0]] },
   { id: 'swarm', name: 'Crow Swarm', glyph: '∿', stroke: wave },
   { id: 'thunder', name: 'Thunder Sigil', glyph: 'Z', stroke: [[0, 0], [1, 0], [0, 1], [1, 1]] },

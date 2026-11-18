@@ -141,7 +141,7 @@ export class RoomServer {
 
   private join(m: Member, msg: Extract<ClientMessage, { t: 'hello' }>): void {
     if (msg.v !== PROTOCOL_VERSION) {
-      m.conn.send({ t: 'error', message: 'Game version mismatch — please refresh.' });
+      m.conn.send({ t: 'error', message: 'Game version mismatch, please refresh.' });
       return;
     }
     let code = sanitizeRoom(msg.room);

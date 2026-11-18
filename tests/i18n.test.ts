@@ -31,9 +31,9 @@ describe('localisation', () => {
     setLanguage('ta');
     expect(t('WAVE 3 / 5')).toBe('அலை 3 / 5');
     expect(t('YAKSHAS BANISHED 12')).toBe('விரட்டிய இயக்கர்கள் 12');
-    expect(t('DOWN — an ally can revive you (4s)')).toBe('வீழ்ந்தீர் — நண்பர் உயிர்ப்பிக்கலாம் (4s)');
+    expect(t('DOWN, an ally can revive you (4s)')).toBe('வீழ்ந்தீர், நண்பர் உயிர்ப்பிக்கலாம் (4s)');
     setLanguage('es');
-    expect(t('Defend the banner — wave 2/4 · 7 left')).toBe('Defiende el estandarte — oleada 2/4 · quedan 7');
+    expect(t('Defend the banner, wave 2/4 · 7 left')).toBe('Defiende el estandarte, oleada 2/4 · quedan 7');
   });
 
   it('translates prompt words between key glyphs piece by piece', () => {

@@ -27,7 +27,7 @@ const exe = process.env.APP || path.join(root, 'desktop', 'dist', 'linux-unpacke
 let failed = 0;
 const results = [];
 const check = (name, ok, detail = '') => {
-  console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`);
+  console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` · ${detail}` : ''}`);
   results.push({ name, ok, detail });
   if (!ok) failed++;
 };

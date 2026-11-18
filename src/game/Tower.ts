@@ -150,8 +150,8 @@ export class Tower {
     r.t += dt;
     const p = this.host.playerPos();
     const [cx, cz] = TOWER.at;
-    if (this.host.downed()) return this.stop('Banished — your climb ends here');
-    if (Math.hypot(p.x - cx, p.z - cz) > TOWER.radius + 8) return this.stop('You stepped out of the ink ring — your climb ends here');
+    if (this.host.downed()) return this.stop('Banished, your climb ends here');
+    if (Math.hypot(p.x - cx, p.z - cz) > TOWER.radius + 8) return this.stop('You stepped out of the ink ring, your climb ends here');
     if (r.foes.length) {
       r.floorT += dt;
       if (r.foes.some((e) => e.alive)) return;

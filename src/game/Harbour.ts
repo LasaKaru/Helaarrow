@@ -136,7 +136,7 @@ export class Harbour {
     this.wave = 0;
     this.ashore = 0;
     this.host.sound('bell');
-    this.host.banner('HARBOUR RAID', 'Red Quill smugglers on the river — take the sloop!');
+    this.host.banner('HARBOUR RAID', 'Red Quill smugglers on the river, take the sloop!');
     this.spawnWave();
     return true;
   }

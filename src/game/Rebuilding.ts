@@ -213,7 +213,7 @@ export class Rebuilding {
         st.done.push(def.id);
         this.host.sound('build');
         this.host.xp(80);
-        this.host.toast(`${def.icon} ${vname}: ${def.name.toLowerCase()} — done! ${def.perk}.`);
+        this.host.toast(`${def.icon} ${vname}: ${def.name.toLowerCase()}, done! ${def.perk}.`);
         if (st.done.length === VPROJECTS.length && !st.feast) {
           st.feast = true;
           this.host.addShards(FEAST.shards);
@@ -266,7 +266,7 @@ export class Rebuilding {
       this.inside = key;
       if (v) {
         const n = this.progress(v.def.key);
-        this.host.toast(n === VPROJECTS.length ? `🏘 ${v.def.name} · rebuilt and thriving` : `🏘 ${v.def.name} · ${n}/${VPROJECTS.length} rebuilt — look for the stakes`);
+        this.host.toast(n === VPROJECTS.length ? `🏘 ${v.def.name} · rebuilt and thriving` : `🏘 ${v.def.name} · ${n}/${VPROJECTS.length} rebuilt, look for the stakes`);
       }
     }
     const f = this.figs;

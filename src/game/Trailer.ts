@@ -274,7 +274,7 @@ export class Trailer {
 
   private startRecording(): void {
     if (typeof MediaRecorder === 'undefined' || !this.comp.captureStream) {
-      this.host.toast(t('Recording is not supported in this browser — previewing instead'));
+      this.host.toast(t('Recording is not supported in this browser, previewing instead'));
       return;
     }
     const src = this.host.canvas;

@@ -5,7 +5,7 @@
  */
 export const INTRO_NARRATION = [
   'Long ago, the scribes of Hela drew the world in ink.',
-  'Then the Yakshas woke — and the colour bled out of the land.',
+  'Then the Yakshas woke, and the colour bled out of the land.',
   'From the Lion Rock of Sigiriya…',
   '…to the Nine Arches of Ella, every banner fell red.',
   'Even the wonders of the far world fell silent.',

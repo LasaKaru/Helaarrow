@@ -307,7 +307,7 @@ export class Notoriety {
           this.disguiseT = NOTORIETY.disguiseTime * (free ? 1.5 : 1);
           this.host.disguise(true);
           this.host.sound('disguise');
-          this.host.toast('Disguised — sentries will look past you');
+          this.host.toast('Disguised, sentries will look past you');
         } else this.host.toast('Not enough shards');
         return null;
       }

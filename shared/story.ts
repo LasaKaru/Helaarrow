@@ -245,7 +245,7 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     id: 'trial-blade', act: 1, numeral: 'CHAPTER', title: 'Trial of the Kastane', zone: ZoneId.Meadows,
     synopsis: 'Piyal keeps his grandfather’s lion-hilted sword. An archer who cannot fight up close will not last a week in Hela.',
-    intro: { zone: ZoneId.Meadows, shots: [talk([{ speaker: 'Old Scribe Piyal', text: 'Arrows win battles at a distance. But Yakshas close in. Take the Kastane — and prove you can use it.' }])] },
+    intro: { zone: ZoneId.Meadows, shots: [talk([{ speaker: 'Old Scribe Piyal', text: 'Arrows win battles at a distance. But Yakshas close in. Take the Kastane, and prove you can use it.' }])] },
     steps: [
       { text: 'Talk to Old Scribe Piyal', goal: { kind: 'talk', npc: 'piyal' } },
       { text: 'Banish Yakshas with the Kastane (N switches weapons)', goal: { kind: 'count', stat: 'weapon', weapon: 'kastane', count: 5 } },
@@ -271,7 +271,7 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'meadow-folk', act: 1, numeral: 'CHAPTER', title: 'Hands of the Meadow', zone: ZoneId.Meadows,
-    synopsis: 'With the Warden gone, the meadow folk can work again — if someone clears the way for them.',
+    synopsis: 'With the Warden gone, the meadow folk can work again, if someone clears the way for them.',
     intro: { zone: ZoneId.Meadows, shots: [talk([{ speaker: 'Old Scribe Piyal', text: 'Ama, Mala and Tissa all need a steady bow. Help them before you sail.' }])] },
     steps: [
       { text: 'Complete three missions in Bone Meadows', goal: { kind: 'missions', zone: ZoneId.Meadows, count: 3 } },
@@ -373,7 +373,7 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     id: 'arena', act: 3, numeral: 'CHAPTER', title: 'Blood on the Sand', zone: ZoneId.Wonders,
     synopsis: 'Marcus says the Colosseum still remembers how to roar. He wants to hear it once more.',
-    intro: { zone: ZoneId.Wonders, shots: [talk([{ speaker: 'Gladiator Marcus', text: 'They fill the arena every night. Take the mace, archer — the crowd wants to see it swing.' }])] },
+    intro: { zone: ZoneId.Wonders, shots: [talk([{ speaker: 'Gladiator Marcus', text: 'They fill the arena every night. Take the mace, archer, the crowd wants to see it swing.' }])] },
     steps: [
       { text: 'Talk to Gladiator Marcus', goal: { kind: 'talk', npc: 'marcus' } },
       { text: 'Banish Yakshas with the Gada', goal: { kind: 'count', stat: 'weapon', weapon: 'gada', count: 8 } },
@@ -405,7 +405,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat the Ash Gladiator in the Colosseum', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Wonders, shots: [
-      { dur: 6, from: [60, 40, 60], to: [20, 30, 110], look: [0, 14, 150], lines: [{ speaker: S, text: 'And so the scroll was finished — or so the scribes believed.' }] },
+      { dur: 6, from: [60, 40, 60], to: [20, 30, 110], look: [0, 14, 150], lines: [{ speaker: S, text: 'And so the scroll was finished, or so the scribes believed.' }] },
       { dur: 5, player: true, from: [5, 2, 5], to: [8, 4, 8], look: [0, 1.5, 0], lines: [{ speaker: S, text: 'But ink never truly dries. Back in the meadow, the grass was turning red from the roots.' }] },
     ] },
     reward: { shards: 400, item: 'quiver-lacquer' },
@@ -415,7 +415,7 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'The scroll was not finished. Back in the meadow, the blue grass is turning red again from the roots.',
     intro: { zone: ZoneId.Meadows, shots: [
       { dur: 6, from: [30, 14, -110], to: [10, 9, -90], look: [6, 2, -70], lines: [{ speaker: S, text: 'The scribes had written an ending. Something underneath was writing a different one.' }] },
-      talk([{ speaker: 'Old Scribe Piyal', text: 'You came back. Good. The red is coming up through the soil — from below, not from the masks.' }]),
+      talk([{ speaker: 'Old Scribe Piyal', text: 'You came back. Good. The red is coming up through the soil, from below, not from the masks.' }]),
     ] },
     steps: [
       { text: 'Return to Bone Meadows', goal: { kind: 'zone', zone: ZoneId.Meadows } },
@@ -428,7 +428,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'red-tide', act: 4, numeral: 'CHAPTER', title: 'The Red Tide', zone: ZoneId.Meadows,
     synopsis: 'Masked Yakshas pour out of the old Warden’s Ring in numbers nobody has seen.',
     intro: { zone: ZoneId.Meadows, shots: [
-      { dur: 5.5, from: [-60, 30, 150], to: [30, 26, 160], look: [-10, 4, 218], lines: [{ speaker: S, text: 'From the empty ring, a red tide rose — every face behind a Sanni mask.' }] },
+      { dur: 5.5, from: [-60, 30, 150], to: [30, 26, 160], look: [-10, 4, 218], lines: [{ speaker: S, text: 'From the empty ring, a red tide rose, every face behind a Sanni mask.' }] },
     ] },
     steps: [
       { text: 'Banish Yakshas in the meadow', goal: { kind: 'banish', count: 40 } },
@@ -482,7 +482,7 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'bell-ringer', act: 5, numeral: 'CHAPTER', title: 'The Bell-Ringer', zone: ZoneId.Meadows,
-    synopsis: 'Brother Malverne rings St. Corvin’s bell for a master he calls the Red Quill. Edmund wants that bell silent — and Malverne with it.',
+    synopsis: 'Brother Malverne rings St. Corvin’s bell for a master he calls the Red Quill. Edmund wants that bell silent, and Malverne with it.',
     intro: { zone: ZoneId.Meadows, shots: [
       { dur: 5.5, from: [ravenSpireX - 30, 8, ravenSpireZ - 30], to: [ravenSpireX - 18, 22, ravenSpireZ - 18], look: [ravenSpireX, 20, ravenSpireZ], lines: [{ speaker: 'Edmund', text: 'Malverne walks the ring street under the spire with a guard of masked Yakshas.' }] },
       talk([{ speaker: 'Edmund', text: 'Hide in the hay, walk with the crowd, and strike where they cannot see you. A blade from behind ends a Yaksha without a sound.' }], 6),
@@ -518,10 +518,10 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'magistrate', act: 5, numeral: 'CHAPTER', title: 'The Magistrate’s Clock', zone: ZoneId.Wonders,
-    synopsis: 'The Great Clock of Kingsbridge has not struck midnight in forty years. Inspector Ada Crane believes the city’s magistrate stopped it — and signs her warrants in red.',
+    synopsis: 'The Great Clock of Kingsbridge has not struck midnight in forty years. Inspector Ada Crane believes the city’s magistrate stopped it, and signs her warrants in red.',
     intro: { zone: ZoneId.Wonders, shots: [
       { dur: 6, from: [KINGS.x + 100, 55, KINGS.z + 100], to: [KINGS.x + 60, 45, KINGS.z + 60], look: [clockX, 30, clockZ], lines: [{ speaker: S, text: 'Kingsbridge stood in its own fog, all brick and iron, its great clock frozen a minute before midnight.' }] },
-      talk([{ speaker: 'Ada', text: 'Lady Hester Vane. Magistrate, philanthropist, and the Red Quill’s right hand. I have watched her for years.' }, { speaker: 'Ada', text: 'Climb the Great Clock and study her guards. Then we end this — quietly, if you can.' }], 8),
+      talk([{ speaker: 'Ada', text: 'Lady Hester Vane. Magistrate, philanthropist, and the Red Quill’s right hand. I have watched her for years.' }, { speaker: 'Ada', text: 'Climb the Great Clock and study her guards. Then we end this, quietly, if you can.' }], 8),
     ] },
     steps: [
       { text: 'Find Kingsbridge beyond the Wonders', goal: { kind: 'reach', x: KINGS.x, z: KINGS.z, radius: KINGS.r - 8 } },
@@ -530,7 +530,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Assassinate Lady Hester Vane', goal: { kind: 'assassinate', name: 'Lady Hester Vane', x: vaneX, z: vaneZ, hp: 4, guards: 6 } },
     ],
     outro: { zone: ZoneId.Wonders, shots: [
-      talk([{ speaker: 'Lady Hester Vane', text: 'Ashgrave waits where the first ink was spilled — beneath the arena. He has been writing you since the meadow, archer.' }, { speaker: 'Ada', text: 'Then let us go and correct his spelling.' }], 8),
+      talk([{ speaker: 'Lady Hester Vane', text: 'Ashgrave waits where the first ink was spilled, beneath the arena. He has been writing you since the meadow, archer.' }, { speaker: 'Ada', text: 'Then let us go and correct his spelling.' }], 8),
     ] },
     reward: { shards: 700, item: 'charm-sun' },
   },
@@ -552,14 +552,14 @@ export const CHAPTERS: readonly Chapter[] = [
     outro: { zone: ZoneId.Wonders, shots: [
       { dur: 6, from: [14, 4, 136], to: [10, 6, 140], look: [0, 1.5, 150], lines: [{ speaker: ASH, text: 'You cannot unwrite me. Ink never dries…' }, { speaker: 'Edmund', text: 'Then we will paint over you.' }] },
       { dur: 6, from: [60, 40, 60], to: [20, 30, 110], look: [0, 14, 150], lines: [{ speaker: S, text: 'The red quill snapped, and the red ink ran out of the world like a tide going home.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'Listen. The wonders are making sound again — and the bells of three hidden cities with them.' }, { speaker: S, text: 'And this time, the scroll was truly finished — by the hand that drew the bow.' }], 7),
+      talk([{ speaker: 'Archivist Rhea', text: 'Listen. The wonders are making sound again, and the bells of three hidden cities with them.' }, { speaker: S, text: 'And this time, the scroll was truly finished, by the hand that drew the bow.' }], 7),
     ] },
     reward: { shards: 1200, item: 'bow-swift' },
   },
   // --- ACT VI · The Unwritten North: the Northern Highlands --------------------------------------
   {
     id: 'north', act: 6, numeral: 'CHAPTER', title: 'The Margin of the Map', zone: ZoneId.Highlands,
-    synopsis: 'When the red quill snapped, its nib flew off the last page and into the margin — a northern land no scribe ever finished. Rhea’s compass has pointed there ever since.',
+    synopsis: 'When the red quill snapped, its nib flew off the last page and into the margin, a northern land no scribe ever finished. Rhea’s compass has pointed there ever since.',
     intro: { zone: ZoneId.Highlands, shots: [
       { dur: 6, from: [castX + 120, 45, castZ - 90], to: [castX + 70, 30, castZ - 50], look: [castX, 10, castZ], lines: [{ speaker: S, text: 'Past the top of the atlas, where the ink thins to pencil, there was a loch, a castle, and a mist that never lifted.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'The nib of the Red Quill is up here, archer. A broken pen still wants a hand.' }, { speaker: 'Archivist Rhea', text: 'Find the burgh of Dunmarrow. If anyone knows where the mist comes from, its people will.' }], 7),
@@ -588,7 +588,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat the Cailleach, Winter Warden', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Highlands, shots: [
-      { dur: 6, from: [stoneX - 20, 6, stoneZ - 20], to: [stoneX - 12, 4, stoneZ - 12], look: [stoneX, 3, stoneZ], lines: [{ speaker: S, text: 'The circle hummed, then sang, and for a moment the mist drew back from the loch.' }, { speaker: 'Fergus the Piper', text: 'Look — the castle. For the first time in a year, you can see the castle.' }] },
+      { dur: 6, from: [stoneX - 20, 6, stoneZ - 20], to: [stoneX - 12, 4, stoneZ - 12], look: [stoneX, 3, stoneZ], lines: [{ speaker: S, text: 'The circle hummed, then sang, and for a moment the mist drew back from the loch.' }, { speaker: 'Fergus the Piper', text: 'Look, the castle. For the first time in a year, you can see the castle.' }] },
     ] },
     reward: { shards: 850 },
   },
@@ -612,7 +612,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'causeway', act: 6, numeral: 'CHAPTER', title: 'The Thane of the Causeway', zone: ZoneId.Highlands,
     synopsis: 'Thane Corrach and his masked guard hold the stone causeway to Eilean Mhor. No boat crosses the loch while he lives.',
     intro: { zone: ZoneId.Highlands, shots: [
-      { dur: 6, from: [castX + 30, 10, castZ - 110], to: [castX + 14, 8, castZ - 90], look: [castX, 2, castZ - 70], lines: [{ speaker: 'Isla', text: 'There — on the shore end of the causeway. Corrach never sleeps, but his guards do.' }] },
+      { dur: 6, from: [castX + 30, 10, castZ - 110], to: [castX + 14, 8, castZ - 90], look: [castX, 2, castZ - 70], lines: [{ speaker: 'Isla', text: 'There, on the shore end of the causeway. Corrach never sleeps, but his guards do.' }] },
       talk([{ speaker: 'Isla', text: 'Quietly, archer. If the Grey Lady hears the alarm, she will pull the mist over the whole loch.' }], 6),
     ] },
     steps: [
@@ -631,7 +631,7 @@ export const CHAPTERS: readonly Chapter[] = [
     intro: { zone: ZoneId.Highlands, shots: [
       { dur: 6, from: [castX - 40, 30, castZ - 60], to: [castX - 20, 22, castZ - 30], look: [castX, 14, castZ], lines: [{ speaker: S, text: 'The mist rolled off the castle walls like ink off a page held upright.' }] },
       { dur: 6, from: [castX - 8, 3, castZ - 14], to: [castX - 5, 3, castZ - 9], look: [castX, 2, castZ], lines: [{ speaker: MOR, text: 'Ashgrave wrote with anger. I write with patience. Every mist I draw is a page you cannot read.' }, { speaker: MOR, text: 'Stay, archer. Be the last word in my margin.' }] },
-      talk([{ speaker: 'Isla', text: 'The causeway is ours. Go — I will hold the shore.' }], 5),
+      talk([{ speaker: 'Isla', text: 'The causeway is ours. Go, I will hold the shore.' }], 5),
     ] },
     steps: [
       { text: 'Hold the causeway shore against the mist', goal: { kind: 'trial', name: 'The Mist Rises', x: castX, z: castZ - 80, radius: 24, waves: [[10, 3, 2, 4], [10, 4, 3, 6], [8, 5, 4, 8], [6, 6, 6, 10], [0, 4, 8, 12]] } },
@@ -641,17 +641,17 @@ export const CHAPTERS: readonly Chapter[] = [
     outro: { zone: ZoneId.Highlands, shots: [
       { dur: 6, from: [castX - 8, 3, castZ - 14], to: [castX - 6, 5, castZ - 10], look: [castX, 1.5, castZ], lines: [{ speaker: MOR, text: 'It was so quiet… in the mist…' }, { speaker: 'Isla', text: 'Quiet is not the same as peace.' }] },
       { dur: 6, from: [castX + 120, 45, castZ - 90], to: [castX + 70, 30, castZ - 50], look: [castX, 10, castZ], lines: [{ speaker: S, text: 'The last shard of the Red Quill cracked in the archer’s hand, and the mist ran off the loch like a tide going home.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'The margin is blank again — truly blank. No one is writing it for us now.' }, { speaker: S, text: 'And so the scroll had room for more, and the archer picked up a brush.' }], 8),
+      talk([{ speaker: 'Archivist Rhea', text: 'The margin is blank again, truly blank. No one is writing it for us now.' }, { speaker: S, text: 'And so the scroll had room for more, and the archer picked up a brush.' }], 8),
     ] },
     reward: { shards: 1500, item: 'charm-lotus' },
   },
   // --- ACT VII · The Eastern Road: Yamato Province and the Joseon Valley ---------------------------
   {
     id: 'east', act: 7, numeral: 'CHAPTER', title: 'The Red Inkstone', zone: ZoneId.Yamato,
-    synopsis: 'Every quill needs an inkstone. When Morwen fell, Rhea found the grain of the red ink in the shard — stone ground on stone, from somewhere far to the east, where the sun rises over painted roofs.',
+    synopsis: 'Every quill needs an inkstone. When Morwen fell, Rhea found the grain of the red ink in the shard, stone ground on stone, from somewhere far to the east, where the sun rises over painted roofs.',
     intro: { zone: ZoneId.Yamato, shots: [
-      { dur: 6, from: [KYO.x - 120, 50, KYO.z + 110], to: [KYO.x - 70, 36, KYO.z + 70], look: [kyoPagodaX, 20, kyoPagodaZ], lines: [{ speaker: S, text: 'East of every map Hela had ever drawn, the scroll unrolled into cedar, rice and lacquer — and a city of a thousand roofs called Kyōhana.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'The quill is broken, but the ink was never made by the quill. It was ground — from a red inkstone, in the East.' }, { speaker: 'Archivist Rhea', text: 'Find the gatekeeper of Kyōhana. A woman named Tomoe wrote to me once, about ink that bleeds from castle walls.' }], 8),
+      { dur: 6, from: [KYO.x - 120, 50, KYO.z + 110], to: [KYO.x - 70, 36, KYO.z + 70], look: [kyoPagodaX, 20, kyoPagodaZ], lines: [{ speaker: S, text: 'East of every map Hela had ever drawn, the scroll unrolled into cedar, rice and lacquer, and a city of a thousand roofs called Kyōhana.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'The quill is broken, but the ink was never made by the quill. It was ground, from a red inkstone, in the East.' }, { speaker: 'Archivist Rhea', text: 'Find the gatekeeper of Kyōhana. A woman named Tomoe wrote to me once, about ink that bleeds from castle walls.' }], 8),
     ] },
     steps: [
       { text: 'Travel to Yamato Province', goal: { kind: 'zone', zone: ZoneId.Yamato } },
@@ -669,7 +669,7 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'Kurogane buys his servants cheap: a ronin with a debt, and a nine-tailed fox on Inari’s hill. Tomoe will not march on the castle until both are dealt with.',
     intro: { zone: ZoneId.Yamato, shots: [
       { dur: 6, from: [YAMATO.inari[0] + 50, 26, YAMATO.inari[1] + 60], to: [YAMATO.inari[0] + 26, 18, YAMATO.inari[1] + 34], look: [YAMATO.inari[0], 8, YAMATO.inari[1]], lines: [{ speaker: S, text: 'A thousand red gates climbed the hill of Inari, and something with nine tails ran through every one of them.' }] },
-      talk([{ speaker: 'Tomoe', text: 'First the ronin on the castle road — he was my brother-in-arms once. Then the fox.' }, { speaker: 'Tomoe', text: 'A lord with no servants is just a man in a tall house.' }], 7),
+      talk([{ speaker: 'Tomoe', text: 'First the ronin on the castle road, he was my brother-in-arms once. Then the fox.' }, { speaker: 'Tomoe', text: 'A lord with no servants is just a man in a tall house.' }], 7),
     ] },
     steps: [
       { text: 'Stop the Quill’s ronin with Tomoe', goal: { kind: 'mission', id: 'y-ronin' } },
@@ -677,7 +677,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reclaim banner sites in Yamato', goal: { kind: 'banners', count: 2 } },
     ],
     outro: { zone: ZoneId.Yamato, shots: [
-      talk([{ speaker: 'Tomoe', text: 'The fox spoke before it faded. Kurogane walks his courtyard alone at the hour of the ox — only his guards awake.' }], 6),
+      talk([{ speaker: 'Tomoe', text: 'The fox spoke before it faded. Kurogane walks his courtyard alone at the hour of the ox, only his guards awake.' }], 6),
     ] },
     reward: { shards: 1050 },
   },
@@ -700,9 +700,9 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'tengu', act: 7, numeral: 'CHAPTER', title: 'Storm over the Field of Swords', zone: ZoneId.Yamato,
-    synopsis: 'With Kurogane fallen, his half of the inkstone cracked — and the storm it held broke loose. Ō-Tengu, a mountain goblin of wind and ink, has taken the old battlefield.',
+    synopsis: 'With Kurogane fallen, his half of the inkstone cracked, and the storm it held broke loose. Ō-Tengu, a mountain goblin of wind and ink, has taken the old battlefield.',
     intro: { zone: ZoneId.Yamato, shots: [
-      { dur: 6, from: [YAMATO.field[0] - 60, 30, YAMATO.field[1] - 70], to: [YAMATO.field[0] - 30, 20, YAMATO.field[1] - 40], look: [YAMATO.field[0], 6, YAMATO.field[1]], lines: [{ speaker: S, text: 'The banners on the Field of Swords stood up all at once, though there was no wind — and then there was nothing but wind.' }] },
+      { dur: 6, from: [YAMATO.field[0] - 60, 30, YAMATO.field[1] - 70], to: [YAMATO.field[0] - 30, 20, YAMATO.field[1] - 40], look: [YAMATO.field[0], 6, YAMATO.field[1]], lines: [{ speaker: S, text: 'The banners on the Field of Swords stood up all at once, though there was no wind, and then there was nothing but wind.' }] },
       talk([{ speaker: 'Tomoe', text: 'Ō-Tengu. My grandmother said he taught swordsmen in the mountains. Now he teaches Yakshas.' }], 6),
     ] },
     steps: [
@@ -710,7 +710,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat Ō-Tengu, the Storm Warden', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Yamato, shots: [
-      talk([{ speaker: 'Tomoe', text: 'The storm is spent. The ship for Joseon sails from the lake at dawn — and my bow sails with you.' }, { speaker: S, text: 'Half of the red inkstone was dust. The other half was waiting across the water.' }], 8),
+      talk([{ speaker: 'Tomoe', text: 'The storm is spent. The ship for Joseon sails from the lake at dawn, and my bow sails with you.' }, { speaker: S, text: 'Half of the red inkstone was dust. The other half was waiting across the water.' }], 8),
     ] },
     reward: { shards: 1150, item: 'charm-kyo' },
   },
@@ -719,7 +719,7 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'Hanyang sits between its mountains like ink in a stone’s well. Its gates are kept by Seo-yeon, a royal archer who has watched the minister’s red seals multiply.',
     intro: { zone: ZoneId.Joseon, shots: [
       { dur: 6, from: [HAN.x + 120, 50, HAN.z + 110], to: [HAN.x + 70, 36, HAN.z + 70], look: [hanPagodaX, 20, hanPagodaZ], lines: [{ speaker: S, text: 'Across the sea, the valley of Joseon curled its roofs at the corners, as though every house were about to bow.' }] },
-      talk([{ speaker: 'Tomoe', text: 'The palace archer — Seo-yeon. She answered Rhea’s letters too. Find her at the gate.' }], 6),
+      talk([{ speaker: 'Tomoe', text: 'The palace archer, Seo-yeon. She answered Rhea’s letters too. Find her at the gate.' }], 6),
     ] },
     steps: [
       { text: 'Travel to the Joseon Valley', goal: { kind: 'zone', zone: ZoneId.Joseon } },
@@ -728,7 +728,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Climb the Palsang Pagoda and synchronise', goal: { kind: 'viewpoint', name: 'Palsang Pagoda', x: hanPagodaX, z: hanPagodaZ } },
     ],
     outro: { zone: ZoneId.Joseon, shots: [
-      talk([{ speaker: 'Seo-yeon', text: 'Minister Gwak keeps the king behind three gates and writes every edict himself — in red.' }, { speaker: 'Seo-yeon', text: 'The beacons on the mountains are how Joseon calls for help. He has had them all put out.' }], 8),
+      talk([{ speaker: 'Seo-yeon', text: 'Minister Gwak keeps the king behind three gates and writes every edict himself, in red.' }, { speaker: 'Seo-yeon', text: 'The beacons on the mountains are how Joseon calls for help. He has had them all put out.' }], 8),
     ] },
     reward: { shards: 1200 },
   },
@@ -745,7 +745,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Save townsfolk in a Hanyang rescue raid', goal: { kind: 'count', stat: 'saved', count: 4 } },
     ],
     outro: { zone: ZoneId.Joseon, shots: [
-      talk([{ speaker: 'Seo-yeon', text: 'Look — the first beacon is lit. Then the next ridge, and the next.' }, { speaker: 'Seo-yeon', text: 'Gwak will answer with iron. He has woken the fortress’s old guardian.' }], 8),
+      talk([{ speaker: 'Seo-yeon', text: 'Look, the first beacon is lit. Then the next ridge, and the next.' }, { speaker: 'Seo-yeon', text: 'Gwak will answer with iron. He has woken the fortress’s old guardian.' }], 8),
     ] },
     reward: { shards: 1250, item: 'charm-han' },
   },
@@ -762,7 +762,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat Bulgasari, the Iron Warden', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Joseon, shots: [
-      talk([{ speaker: 'Seo-yeon', text: 'Every beacon in the valley is burning. Gwak has nowhere left to hide but the throne hall.' }, { speaker: 'Tomoe', text: 'Then we go in through the Gate of Light — together.' }], 8),
+      talk([{ speaker: 'Seo-yeon', text: 'Every beacon in the valley is burning. Gwak has nowhere left to hide but the throne hall.' }, { speaker: 'Tomoe', text: 'Then we go in through the Gate of Light, together.' }], 8),
     ] },
     reward: { shards: 1300 },
   },
@@ -771,7 +771,7 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'In Gyeongbok Palace, Minister Gwak grinds the last half of the red inkstone and writes edicts no one dares to read aloud. End the ink where it began.',
     intro: { zone: ZoneId.Joseon, shots: [
       { dur: 6, from: [palX + 60, 34, palZ - 120], to: [palX + 30, 22, palZ - 80], look: [palX, 10, palZ - 50], lines: [{ speaker: S, text: 'The beacons burned on every ridge, and their light fell on the Gate of Light, which had been shut for a year.' }] },
-      { dur: 6, from: [palX - 8, 3, palZ - 26], to: [palX - 5, 3, palZ - 20], look: [palX, 2, palZ - 14], lines: [{ speaker: GWAK, text: 'Ashgrave wrote with anger, Morwen with patience. I write with law, archer — and the law has no ending.' }, { speaker: GWAK, text: 'Come in. The court is in session.' }] },
+      { dur: 6, from: [palX - 8, 3, palZ - 26], to: [palX - 5, 3, palZ - 20], look: [palX, 2, palZ - 14], lines: [{ speaker: GWAK, text: 'Ashgrave wrote with anger, Morwen with patience. I write with law, archer, and the law has no ending.' }, { speaker: GWAK, text: 'Come in. The court is in session.' }] },
       talk([{ speaker: 'Seo-yeon', text: 'His guard will pour out of the gate. Hold them, and I will open the way.' }], 5),
     ] },
     steps: [
@@ -782,7 +782,7 @@ export const CHAPTERS: readonly Chapter[] = [
     outro: { zone: ZoneId.Joseon, shots: [
       { dur: 6, from: [palX - 8, 3, palZ - 26], to: [palX - 6, 5, palZ - 22], look: [palX, 1.5, palZ - 14], lines: [{ speaker: GWAK, text: 'Without the stone… who will write the law?' }, { speaker: 'Seo-yeon', text: 'Everyone. In black ink, where we can all read it.' }] },
       { dur: 6, from: [palX + 120, 50, palZ - 150], to: [palX + 70, 36, palZ - 90], look: [palX, 10, palZ], lines: [{ speaker: S, text: 'The red inkstone split into sand, and from Kyōhana to Hanyang the red ran out of every wall like rain off a tiled roof.' }] },
-      talk([{ speaker: 'Tomoe', text: 'Two lands, one archer. Where will your road go next?' }, { speaker: S, text: 'And the archer, for once, did not answer — but dipped the brush in clear black ink, and kept walking east.' }], 8),
+      talk([{ speaker: 'Tomoe', text: 'Two lands, one archer. Where will your road go next?' }, { speaker: S, text: 'And the archer, for once, did not answer, but dipped the brush in clear black ink, and kept walking east.' }], 8),
     ] },
     reward: { shards: 1800, item: 'bow-han' },
   },
@@ -791,7 +791,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'old-capital', act: 8, numeral: 'CHAPTER', title: 'The City of Tanks', zone: ZoneId.Anuradhapura,
     synopsis: 'With the red ink gone, Rhea found something under it in the oldest scrolls: the Scribe’s own early hand. The first city he ever drew was Anuradhapura, between its great tanks.',
     intro: { zone: ZoneId.Anuradhapura, shots: [
-      { dur: 6, from: [ANU.x + 110, 50, ANU.z - 100], to: [ANU.x + 60, 34, ANU.z - 60], look: [ANU.x, 14, ANU.z], lines: [{ speaker: S, text: 'Before every other map, I drew one city — white domes, green water, and a tree that was already old.' }] },
+      { dur: 6, from: [ANU.x + 110, 50, ANU.z - 100], to: [ANU.x + 60, 34, ANU.z - 60], look: [ANU.x, 14, ANU.z], lines: [{ speaker: S, text: 'Before every other map, I drew one city, white domes, green water, and a tree that was already old.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'These lines are his earliest. If we want to know where the Blot came from, we start where he started.' }], 6),
     ] },
     steps: [
@@ -809,7 +809,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'paper-road', act: 8, numeral: 'CHAPTER', title: 'The Paper Road', zone: ZoneId.SilkRoad,
     synopsis: 'The Scribe learned to make paper on the Silk Road, from a family of mulberry-bark makers in Marakanda. The Red Quill wants that secret too.',
     intro: { zone: ZoneId.SilkRoad, shots: [
-      { dur: 6, from: [SLK.x - 120, 50, SLK.z + 100], to: [SLK.x - 70, 34, SLK.z + 60], look: [SLK.x, 14, SLK.z], lines: [{ speaker: S, text: 'Paper came east to west along the road of silk, one caravan at a time — and so did I.' }] },
+      { dur: 6, from: [SLK.x - 120, 50, SLK.z + 100], to: [SLK.x - 70, 34, SLK.z + 60], look: [SLK.x, 14, SLK.z], lines: [{ speaker: S, text: 'Paper came east to west along the road of silk, one caravan at a time, and so did I.' }] },
       talk([{ speaker: 'Aigerim', text: 'My eagle has seen a woman in red on the dunes, always a day ahead of you. She asks about the paper makers.' }], 6),
     ] },
     steps: [
@@ -865,7 +865,7 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'Past the edge of every map the world fades to pencil, and paper islands float above a blank page. The Scribe’s desk is still there, and so is the first blot.',
     intro: { zone: ZoneId.Margin, shots: [
       { dur: 6, from: [deskX + 80, 40, deskZ + 70], to: [deskX + 40, 22, deskZ + 36], look: [deskX, 4, deskZ], lines: [{ speaker: S, text: 'This is where I sat. This is where the red ink fell. I never cleaned it up; I only drew the world further and further away from it.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'The pencil lines are fading as we watch. Whatever he left unfinished is finishing itself — badly.' }], 6),
+      talk([{ speaker: 'Archivist Rhea', text: 'The pencil lines are fading as we watch. Whatever he left unfinished is finishing itself, badly.' }], 6),
     ] },
     steps: [
       { text: 'Travel to the Margin', goal: { kind: 'zone', zone: ZoneId.Margin } },
@@ -891,7 +891,7 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
     outro: { zone: ZoneId.Margin, shots: [
       { dur: 6, from: [deskX + 40, 20, deskZ + 30], to: [deskX + 20, 10, deskZ + 16], look: [deskX, 3, deskZ], lines: [{ speaker: S, text: 'The blot was gone. The desk was clean. For the first time in a hundred years, I had nothing left to hide from.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'He is not coming back to write the rest, is he?' }, { speaker: S, text: 'No. The rest belongs to whoever picks up the brush. I chose well — and I should have told her so, too.' }], 9),
+      talk([{ speaker: 'Archivist Rhea', text: 'He is not coming back to write the rest, is he?' }, { speaker: S, text: 'No. The rest belongs to whoever picks up the brush. I chose well, and I should have told her so, too.' }], 9),
     ] },
     reward: { shards: 2500, item: 'mat-ember' },
   },
@@ -910,13 +910,13 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Find the royal city of Arimaddana', goal: { kind: 'reach', x: ARI.x, z: ARI.z, radius: 40 } },
     ],
     outro: { zone: ZoneId.Bagan, shots: [
-      talk([{ speaker: 'Nanda', text: 'The mask was lacquered in Myinkaba — but the red was not lacquer. It was his ink. Someone is making more masks.' }], 7),
+      talk([{ speaker: 'Nanda', text: 'The mask was lacquered in Myinkaba, but the red was not lacquer. It was his ink. Someone is making more masks.' }], 7),
     ] },
     reward: { shards: 2200, item: 'charm-lotus' },
   },
   {
     id: 'red-lacquer', act: 9, numeral: 'CHAPTER', title: 'Red Lacquer', zone: ZoneId.Bagan,
-    synopsis: 'Daw Thiri of Myinkaba knows every lacquer recipe on the plain — and one that is not hers. The thirty-seven nats of Mount Popa remember every ink ever spilled, and someone wants them silenced.',
+    synopsis: 'Daw Thiri of Myinkaba knows every lacquer recipe on the plain, and one that is not hers. The thirty-seven nats of Mount Popa remember every ink ever spilled, and someone wants them silenced.',
     intro: { zone: ZoneId.Bagan, shots: [
       talk([{ speaker: 'Daw Thiri', text: 'A stranger bought my best red and mixed something into it that smoked. He signed the bill “the Copyist”. Bring my bowls back and I will show you.' }], 7),
     ] },
@@ -928,7 +928,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Hold Shwezigon as the Copyist’s ogres come for its gold', goal: { kind: 'trial', name: 'The Golden Bell', x: shweX, z: shweZ - 22, radius: 16, waves: [[10, 3, 2, 3], [10, 4, 3, 5], [8, 5, 4, 7], [6, 6, 6, 9]] } },
     ],
     outro: { zone: ZoneId.Bagan, shots: [
-      { dur: 6, from: [popaX + 50, 80, popaZ - 50], to: [popaX + 26, 66, popaZ - 26], look: [popaX, 54, popaZ], lines: [{ speaker: 'Zaw', text: 'The nats say the Copyist is no man at all. He is a page the Scribe tore out and threw away — a story that never got its last line.' }] },
+      { dur: 6, from: [popaX + 50, 80, popaZ - 50], to: [popaX + 26, 66, popaZ - 26], look: [popaX, 54, popaZ], lines: [{ speaker: 'Zaw', text: 'The nats say the Copyist is no man at all. He is a page the Scribe tore out and threw away, a story that never got its last line.' }] },
       talk([{ speaker: COPY, text: 'Thrown away! Every temple on this plain will be written in red, and then they will read me.' }], 6),
     ] },
     reward: { shards: 2300, item: 'charm-elephant' },
@@ -938,7 +938,7 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'The Copyist has written the old ogress of the stories back to life and given her his ink. Bilu Ma holds court among the ruined stupas in the north of the plain.',
     intro: { zone: ZoneId.Bagan, shots: [
       { dur: 6, from: [courtX - 70, 40, courtZ - 70], to: [courtX - 40, 24, courtZ - 40], look: [courtX, 4, courtZ], lines: [{ speaker: COPY, text: 'She was a story mothers told to keep children home after dark. I gave her my ink and now she is true.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'Then finish his page for him. Not in red — in black.' }], 5),
+      talk([{ speaker: 'Archivist Rhea', text: 'Then finish his page for him. Not in red, in black.' }], 5),
     ] },
     steps: [
       { text: 'Finish missions in Bagan', goal: { kind: 'missions', zone: ZoneId.Bagan, count: 3 } },
@@ -955,7 +955,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'ravana-falls', act: 10, numeral: 'CHAPTER', title: 'The Falls of Ravana', zone: ZoneId.Lankapura,
     synopsis: 'A letter from Archivist Rhea: in the old kingdom of the Hela king, the legends are coming loose from the page. Someone has stolen the king’s ten faces and is wearing them.',
     intro: { zone: ZoneId.Lankapura, shots: [
-      { dur: 6, from: [poolX + 90, 40, poolZ - 60], to: [poolX + 50, 26, poolZ - 30], look: [poolX - 30, 24, poolZ], lines: [{ speaker: 'Archivist Rhea', text: 'Every telling of this land has its king — healer, musician, builder of the flying chariot. Every telling but one, which has started to write over all the others.' }] },
+      { dur: 6, from: [poolX + 90, 40, poolZ - 60], to: [poolX + 50, 26, poolZ - 30], look: [poolX - 30, 24, poolZ], lines: [{ speaker: 'Archivist Rhea', text: 'Every telling of this land has its king, healer, musician, builder of the flying chariot. Every telling but one, which has started to write over all the others.' }] },
       talk([{ speaker: 'Ruwan', text: 'At dusk something climbs out of the spray behind the falls, wearing a face carved in red ink. It is one of the king’s faces. I would know it anywhere.' }], 7),
     ] },
     steps: [
@@ -965,15 +965,15 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Find Ravana Cave in the cliff', goal: { kind: 'reach', x: caveX + 22, z: caveZ, radius: 14 } },
     ],
     outro: { zone: ZoneId.Lankapura, shots: [
-      talk([{ speaker: 'Menaka', text: 'Look at the paintings. Someone has scratched out the king’s face in every one — ten times over. Whoever did it wanted the king to be only one thing.' }], 7),
+      talk([{ speaker: 'Menaka', text: 'Look at the paintings. Someone has scratched out the king’s face in every one, ten times over. Whoever did it wanted the king to be only one thing.' }], 7),
     ] },
     reward: { shards: 2300, item: 'charm-lotus' },
   },
   {
     id: 'peacock-chariot', act: 10, numeral: 'CHAPTER', title: 'The Peacock Chariot', zone: ZoneId.Lankapura,
-    synopsis: 'At Weragantota, the place where the aircraft landed, an old wright has mended the Dandu Monara — the peacock chariot of the stories. The red plain of Ussangoda can only be reached from the air.',
+    synopsis: 'At Weragantota, the place where the aircraft landed, an old wright has mended the Dandu Monara, the peacock chariot of the stories. The red plain of Ussangoda can only be reached from the air.',
     intro: { zone: ZoneId.Lankapura, shots: [
-      { dur: 6, from: [wgX + 40, 22, wgZ - 40], to: [wgX + 22, 12, wgZ - 22], look: [wgX, 2, wgZ], lines: [{ speaker: 'Vishva', text: 'A thousand years she has sat here, and I have spent forty of them on her wings. They say she flew on a word. I say she flies on balance — and a little stubbornness.' }] },
+      { dur: 6, from: [wgX + 40, 22, wgZ - 40], to: [wgX + 22, 12, wgZ - 22], look: [wgX, 2, wgZ], lines: [{ speaker: 'Vishva', text: 'A thousand years she has sat here, and I have spent forty of them on her wings. They say she flew on a word. I say she flies on balance, and a little stubbornness.' }] },
     ] },
     steps: [
       { text: 'Talk to Vishva the Wright at Weragantota', goal: { kind: 'talk', npc: 'vishva' } },
@@ -982,16 +982,16 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Fly up to the red plain of Ussangoda', goal: { kind: 'reach', x: usX, z: usZ, radius: 30 } },
     ],
     outro: { zone: ZoneId.Lankapura, shots: [
-      { dur: 6, from: [usX + 50, 50, usZ - 50], to: [usX + 26, 44, usZ - 26], look: [usX, 36, usZ], lines: [{ speaker: SHADOW, text: 'You fly his chariot as if it were yours. Nothing here is yours, archer. Soon nothing here will be his, either — only mine, and only one story.' }] },
+      { dur: 6, from: [usX + 50, 50, usZ - 50], to: [usX + 26, 44, usZ - 26], look: [usX, 36, usZ], lines: [{ speaker: SHADOW, text: 'You fly his chariot as if it were yours. Nothing here is yours, archer. Soon nothing here will be his, either, only mine, and only one story.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'A shadow of the Scribe’s red ink, wearing stolen faces. It wants a land with one telling. Lands like that are very quiet, and very small.' }], 7),
     ] },
     reward: { shards: 2400, item: 'charm-feather' },
   },
   {
     id: 'grove-of-sorrow', act: 10, numeral: 'CHAPTER', title: 'The Grove of Sorrow', zone: ZoneId.Lankapura,
-    synopsis: 'In Ashok Vatika the ashoka trees hold the sorrow of the old story in their blossom. The Shadow means to burn the grove — and with it the part of the tale where a captive waited, and was not forgotten.',
+    synopsis: 'In Ashok Vatika the ashoka trees hold the sorrow of the old story in their blossom. The Shadow means to burn the grove, and with it the part of the tale where a captive waited, and was not forgotten.',
     intro: { zone: ZoneId.Lankapura, shots: [
-      { dur: 6, from: [vatX - 40, 18, vatZ - 40], to: [vatX - 20, 10, vatZ - 22], look: [vatX, 4, vatZ], lines: [{ speaker: 'Padma', text: 'This grove remembers waiting. That is a kind of story too, archer — the kind that is easiest to burn.' }] },
+      { dur: 6, from: [vatX - 40, 18, vatZ - 40], to: [vatX - 20, 10, vatZ - 22], look: [vatX, 4, vatZ], lines: [{ speaker: 'Padma', text: 'This grove remembers waiting. That is a kind of story too, archer, the kind that is easiest to burn.' }] },
     ] },
     steps: [
       { text: 'Talk to Padma in Ashok Vatika', goal: { kind: 'talk', npc: 'padma' } },
@@ -1000,7 +1000,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Hold the grove as the Shadow’s Yakshas come to burn it', goal: { kind: 'trial', name: 'The Grove Besieged', x: vatX, z: vatZ - 18, radius: 16, waves: [[10, 3, 2, 3], [10, 4, 3, 5], [8, 5, 4, 7], [6, 6, 6, 9]] } },
     ],
     outro: { zone: ZoneId.Lankapura, shots: [
-      talk([{ speaker: 'Padma', text: 'Not one tree lost. The blossoms are redder than ever — sorrow kept safe is not the same as sorrow forgotten.' }, { speaker: 'Kapurala Wijesinghe', text: 'The Shadow has gone north, to the old court. It is setting the ten faces on pillars, like trophies.' }], 9),
+      talk([{ speaker: 'Padma', text: 'Not one tree lost. The blossoms are redder than ever, sorrow kept safe is not the same as sorrow forgotten.' }, { speaker: 'Kapurala Wijesinghe', text: 'The Shadow has gone north, to the old court. It is setting the ten faces on pillars, like trophies.' }], 9),
     ] },
     reward: { shards: 2500, item: 'charm-elephant' },
   },
@@ -1016,18 +1016,18 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat the Ten-Faced Shadow', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Lankapura, shots: [
-      { dur: 7, from: [triX + 60, 70, triZ - 60], to: [triX + 34, 56, triZ - 34], look: [triX, 50, triZ - 12], lines: [{ speaker: 'Kapurala Wijesinghe', text: 'Look — the tower. Ten tiers, and a lamp lit on every one. The healer, the musician, the builder, the scholar… all of him, as the old people tell it.' }] },
-      talk([{ speaker: SHADOW, text: 'One story was so simple. Now there are ten, and they all disagree…' }, { speaker: 'Archivist Rhea', text: 'That is what a living land sounds like. Well done, archer. Rest — the island has more stories waiting.' }], 9),
+      { dur: 7, from: [triX + 60, 70, triZ - 60], to: [triX + 34, 56, triZ - 34], look: [triX, 50, triZ - 12], lines: [{ speaker: 'Kapurala Wijesinghe', text: 'Look, the tower. Ten tiers, and a lamp lit on every one. The healer, the musician, the builder, the scholar… all of him, as the old people tell it.' }] },
+      talk([{ speaker: SHADOW, text: 'One story was so simple. Now there are ten, and they all disagree…' }, { speaker: 'Archivist Rhea', text: 'That is what a living land sounds like. Well done, archer. Rest, the island has more stories waiting.' }], 9),
     ] },
     reward: { shards: 2700, item: 'charm-sun' },
   },
   // --- Act XI: The Lantern Road ---------------------------------------------------------------------------
   {
     id: 'senkadagala', act: 11, numeral: 'CHAPTER', title: 'The Hill Capital', zone: ZoneId.Kandy,
-    synopsis: 'Up in the hill country the lamps are going out. Every night more of them, from the tea lines to the temple walls — and in the morning there is soot on the stones in the shape of teeth.',
+    synopsis: 'Up in the hill country the lamps are going out. Every night more of them, from the tea lines to the temple walls, and in the morning there is soot on the stones in the shape of teeth.',
     intro: { zone: ZoneId.Kandy, shots: [
       { dur: 7, from: [lakeX - 60, 30, lakeZ - 50], to: [lakeX - 30, 20, lakeZ - 20], look: [toothX, 12, toothZ], lines: [{ speaker: 'Archivist Rhea', text: 'The last royal city of the island, archer: a lake, a temple with a golden roof, and a mountain the pilgrims climb by lantern light. Something up there is eating the light.' }] },
-      talk([{ speaker: 'The Diyawadana Nilame', text: 'Three hundred lamps we light in the temple every night. Last night, by the third watch, forty were cold — and nobody had touched them.' }], 7),
+      talk([{ speaker: 'The Diyawadana Nilame', text: 'Three hundred lamps we light in the temple every night. Last night, by the third watch, forty were cold, and nobody had touched them.' }], 7),
     ] },
     steps: [
       { text: 'Travel to the Hill Country', goal: { kind: 'zone', zone: ZoneId.Kandy } },
@@ -1036,7 +1036,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Hunt the lamp-eating Yaksha in the palace grounds', goal: { kind: 'mission', id: 'kd-palace' } },
     ],
     outro: { zone: ZoneId.Kandy, shots: [
-      talk([{ speaker: 'Wijeratne of the Audience Hall', text: 'It was only a hound. Something bigger sends it — something that wants the Perahera dark. The procession goes round the lake in three nights.' }], 7),
+      talk([{ speaker: 'Wijeratne of the Audience Hall', text: 'It was only a hound. Something bigger sends it, something that wants the Perahera dark. The procession goes round the lake in three nights.' }], 7),
     ] },
     reward: { shards: 2800, item: 'charm-lotus' },
   },
@@ -1052,16 +1052,16 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 27', goal: { kind: 'level', level: 27 } },
     ],
     outro: { zone: ZoneId.Kandy, shots: [
-      { dur: 6, from: [lakeX + 70, 24, lakeZ - 40], to: [lakeX + 40, 16, lakeZ - 20], look: [lakeX, 6, lakeZ], lines: [{ speaker: LAMP, text: 'So many little lights, all walking in a circle. I can wait. The mountain has a longer road — and nobody walks it in a circle.' }] },
+      { dur: 6, from: [lakeX + 70, 24, lakeZ - 40], to: [lakeX + 40, 16, lakeZ - 20], look: [lakeX, 6, lakeZ], lines: [{ speaker: LAMP, text: 'So many little lights, all walking in a circle. I can wait. The mountain has a longer road, and nobody walks it in a circle.' }] },
       talk([{ speaker: 'The Diyawadana Nilame', text: 'It means Sri Pada. The pilgrims climb all night to see the sun rise from the top. If the lantern road goes dark, they will fall.' }], 7),
     ] },
     reward: { shards: 2900, item: 'charm-elephant' },
   },
   {
     id: 'sri-pada', act: 11, numeral: 'CHAPTER', title: 'The Lantern Road', zone: ZoneId.Kandy,
-    synopsis: 'Sri Pada, the holy mountain. All night the pilgrims climb its stairway by the light of the lanterns, to watch the sun come up out of a sea of cloud — and the peak throw its shadow across it.',
+    synopsis: 'Sri Pada, the holy mountain. All night the pilgrims climb its stairway by the light of the lanterns, to watch the sun come up out of a sea of cloud, and the peak throw its shadow across it.',
     intro: { zone: ZoneId.Kandy, shots: [
-      { dur: 7, from: [peakX + 160, 60, peakZ - 160], to: [peakX + 110, 80, peakZ - 110], look: [peakX, 120, peakZ], lines: [{ speaker: 'Sudu Amma', text: 'Look at it, child — a necklace of lights all the way to the sky. Sixty seasons I have climbed it in the dark. You do not climb Sri Pada for the mountain. You climb it for the morning.' }] },
+      { dur: 7, from: [peakX + 160, 60, peakZ - 160], to: [peakX + 110, 80, peakZ - 110], look: [peakX, 120, peakZ], lines: [{ speaker: 'Sudu Amma', text: 'Look at it, child, a necklace of lights all the way to the sky. Sixty seasons I have climbed it in the dark. You do not climb Sri Pada for the mountain. You climb it for the morning.' }] },
     ] },
     steps: [
       { text: 'Talk to Sudu Amma in Nallathanniya', goal: { kind: 'talk', npc: 'sudu-amma' } },
@@ -1069,7 +1069,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Watch the sun rise from the summit of Sri Pada', goal: { kind: 'count', stat: 'sunrise', count: 1 } },
     ],
     outro: { zone: ZoneId.Kandy, shots: [
-      { dur: 7, from: [peakX + 30, 152, peakZ - 26], to: [peakX + 14, 150, peakZ - 12], look: [peakX - 200, 70, peakZ], lines: [{ speaker: 'Sudu Amma', text: 'There — the shadow of the mountain, lying on the clouds like a pointing finger. Every morning it points the same way. Today it points at the glade in the east, where the lamps never burn.' }] },
+      { dur: 7, from: [peakX + 30, 152, peakZ - 26], to: [peakX + 14, 150, peakZ - 12], look: [peakX - 200, 70, peakZ], lines: [{ speaker: 'Sudu Amma', text: 'There, the shadow of the mountain, lying on the clouds like a pointing finger. Every morning it points the same way. Today it points at the glade in the east, where the lamps never burn.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'A sunrise is the one light nobody can eat, archer. Now go and find what has been trying.' }], 6),
     ] },
     reward: { shards: 3000, item: 'charm-sun' },
@@ -1078,25 +1078,25 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'lamp-eater', act: 11, numeral: 'CHAPTER', title: 'The Lamp-Eater', zone: ZoneId.Kandy,
     synopsis: 'In the Lampless Glade every lamp stand is cold and dribbling ink. Andhakara, the Lamp-Eater, has swallowed a hill country’s worth of light and grown fat on it. Make it give the light back.',
     intro: { zone: ZoneId.Kandy, shots: [
-      { dur: 6, from: [gladeX - 70, 40, gladeZ - 70], to: [gladeX - 40, 30, gladeZ - 40], look: [gladeX, 22, gladeZ], lines: [{ speaker: LAMP, text: 'Every lamp is a little story told against the dark. I have eaten ten thousand of them. Come closer, archer — let me see what you are burning.' }] },
+      { dur: 6, from: [gladeX - 70, 40, gladeZ - 70], to: [gladeX - 40, 30, gladeZ - 40], look: [gladeX, 22, gladeZ], lines: [{ speaker: LAMP, text: 'Every lamp is a little story told against the dark. I have eaten ten thousand of them. Come closer, archer, let me see what you are burning.' }] },
     ] },
     steps: [
       { text: 'Finish missions in the Hill Country', goal: { kind: 'missions', zone: ZoneId.Kandy, count: 3 } },
       { text: 'Defeat Andhakara, the Lamp-Eater', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Kandy, shots: [
-      { dur: 7, from: [toothX + 60, 30, toothZ - 80], to: [toothX + 30, 20, toothZ - 50], look: [toothX, 12, toothZ], lines: [{ speaker: 'The Diyawadana Nilame', text: 'Three hundred lamps, and not one cold. And look — up the mountain, all the way to the top.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'Every light it swallowed, back where it belongs. The hill country will be telling this one by lamplight for a long time. Rest, archer — the south is calling.' }], 8),
+      { dur: 7, from: [toothX + 60, 30, toothZ - 80], to: [toothX + 30, 20, toothZ - 50], look: [toothX, 12, toothZ], lines: [{ speaker: 'The Diyawadana Nilame', text: 'Three hundred lamps, and not one cold. And look, up the mountain, all the way to the top.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'Every light it swallowed, back where it belongs. The hill country will be telling this one by lamplight for a long time. Rest, archer, the south is calling.' }], 8),
     ] },
     reward: { shards: 3100, item: 'charm-feather' },
   },
   // --- Act XII: The Salt Witch ----------------------------------------------------------------------------
   {
     id: 'leopard-country', act: 12, numeral: 'CHAPTER', title: 'The Leopard Country', zone: ZoneId.Yala,
-    synopsis: 'In the dry south the waterholes are turning to brine and the reef is going white. Rhea writes that something is salting the edge of the island — and salt is the one thing ink will not take to.',
+    synopsis: 'In the dry south the waterholes are turning to brine and the reef is going white. Rhea writes that something is salting the edge of the island, and salt is the one thing ink will not take to.',
     intro: { zone: ZoneId.Yala, shots: [
-      { dur: 7, from: [lodgeX + 60, 30, lodgeZ - 40], to: [lodgeX + 30, 18, lodgeZ - 20], look: [sithX, 30, sithZ], lines: [{ speaker: 'Archivist Rhea', text: 'The south, archer: leopards on the rocks, elephants at the water, and a reef so bright it needs no ink at all. Someone is pouring salt on it. Salt keeps a page from rotting — and from ever being written on again.' }] },
-      talk([{ speaker: 'Ranger Dissanayake', text: 'Every morning I count the park. Every morning the count is shorter. Not killed, archer — gone, as if the page they were drawn on had been scrubbed white.' }], 7),
+      { dur: 7, from: [lodgeX + 60, 30, lodgeZ - 40], to: [lodgeX + 30, 18, lodgeZ - 20], look: [sithX, 30, sithZ], lines: [{ speaker: 'Archivist Rhea', text: 'The south, archer: leopards on the rocks, elephants at the water, and a reef so bright it needs no ink at all. Someone is pouring salt on it. Salt keeps a page from rotting, and from ever being written on again.' }] },
+      talk([{ speaker: 'Ranger Dissanayake', text: 'Every morning I count the park. Every morning the count is shorter. Not killed, archer, gone, as if the page they were drawn on had been scrubbed white.' }], 7),
     ] },
     steps: [
       { text: 'Travel to the Southern Shore', goal: { kind: 'zone', zone: ZoneId.Yala } },
@@ -1113,7 +1113,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'dry-waterholes', act: 12, numeral: 'CHAPTER', title: 'The Drying Waterholes', zone: ZoneId.Yala,
     synopsis: 'The big waterhole has gone brackish overnight and the herds will not drink. There are tracks round it that belong to no animal: long, dragging feet, and a crust of white wherever they stepped.',
     intro: { zone: ZoneId.Yala, shots: [
-      { dur: 6, from: [holeX + 40, 14, holeZ - 30], to: [holeX + 22, 9, holeZ - 16], look: [holeX, 5, holeZ], lines: [{ speaker: 'Kumari the Tracker', text: 'Leopard, elephant, sambar, buffalo — I can read all of them. This one I cannot. It walks like something that has never had to find water, because it carries the sea with it.' }] },
+      { dur: 6, from: [holeX + 40, 14, holeZ - 30], to: [holeX + 22, 9, holeZ - 16], look: [holeX, 5, holeZ], lines: [{ speaker: 'Kumari the Tracker', text: 'Leopard, elephant, sambar, buffalo, I can read all of them. This one I cannot. It walks like something that has never had to find water, because it carries the sea with it.' }] },
     ] },
     steps: [
       { text: 'Talk to Kumari the Tracker at the waterhole', goal: { kind: 'talk', npc: 'kumari' } },
@@ -1121,14 +1121,14 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 29', goal: { kind: 'level', level: 29 } },
     ],
     outro: { zone: ZoneId.Yala, shots: [
-      { dur: 6, from: [holeX - 30, 16, holeZ + 30], to: [holeX - 16, 10, holeZ + 16], look: [holeX, 5, holeZ], lines: [{ speaker: SALT, text: 'Sweet water, sour water, it all goes back to the sea in the end. I only hurry it along. Come and look at my reef, archer, before it is finished — white as a fresh page.' }] },
-      talk([{ speaker: 'Kumari the Tracker', text: 'The reef. She means Hikkaduwa — the coral garden. If the sea itself is going white, there will be nothing left for any of us.' }], 6),
+      { dur: 6, from: [holeX - 30, 16, holeZ + 30], to: [holeX - 16, 10, holeZ + 16], look: [holeX, 5, holeZ], lines: [{ speaker: SALT, text: 'Sweet water, sour water, it all goes back to the sea in the end. I only hurry it along. Come and look at my reef, archer, before it is finished, white as a fresh page.' }] },
+      talk([{ speaker: 'Kumari the Tracker', text: 'The reef. She means Hikkaduwa, the coral garden. If the sea itself is going white, there will be nothing left for any of us.' }], 6),
     ] },
     reward: { shards: 3300, item: 'charm-elephant' },
   },
   {
     id: 'coral-garden', act: 12, numeral: 'CHAPTER', title: 'The Coral Garden', zone: ZoneId.Yala,
-    synopsis: 'Off the southern beach the coral garden is losing its colour patch by patch, and the oysters are spitting out their pearls. Ayesha the diver will show you how to go under — and what lies out past the reef.',
+    synopsis: 'Off the southern beach the coral garden is losing its colour patch by patch, and the oysters are spitting out their pearls. Ayesha the diver will show you how to go under, and what lies out past the reef.',
     intro: { zone: ZoneId.Yala, shots: [
       { dur: 7, from: [reefX - 30, 10, reefZ - 30], to: [reefX - 14, 5, reefZ - 14], look: [reefX, 0, reefZ], lines: [{ speaker: 'Ayesha the Reef Diver', text: 'Take a breath, then crouch and let the sea have you. Down there the colours do not need anyone’s ink. That is exactly why she hates them.' }] },
     ] },
@@ -1138,7 +1138,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Dive down to the wreck off Trincomalee', goal: { kind: 'count', stat: 'wreck', count: 1 } },
     ],
     outro: { zone: ZoneId.Yala, shots: [
-      talk([{ speaker: 'Captain Fernando', text: 'You went down to her? Then you saw it — the salt crusted on her timbers, every one, like frost. It came from the south, from the pans. That is where the white begins.' }, { speaker: 'Archivist Rhea', text: 'Then that is where it ends, archer.' }], 9),
+      talk([{ speaker: 'Captain Fernando', text: 'You went down to her? Then you saw it, the salt crusted on her timbers, every one, like frost. It came from the south, from the pans. That is where the white begins.' }, { speaker: 'Archivist Rhea', text: 'Then that is where it ends, archer.' }], 9),
     ] },
     reward: { shards: 3400, item: 'charm-lotus' },
   },
@@ -1154,8 +1154,8 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat Lunu Yakinni, the Salt Witch', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Yala, shots: [
-      { dur: 7, from: [reefX - 40, 14, reefZ - 40], to: [reefX - 20, 6, reefZ - 20], look: [reefX, 0, reefZ], lines: [{ speaker: 'Ayesha the Reef Diver', text: 'The white patch on the reef — it is pink again at the edges. Coral grows slowly, archer, but it grows. And the turtles never left.' }] },
-      talk([{ speaker: SALT, text: 'Fade, then. Rot, then. Change… and see how you like it.' }, { speaker: 'Archivist Rhea', text: 'We like it very much. Well done, archer — the whole island, from the mountains to the reef, is written in its own colours again.' }], 9),
+      { dur: 7, from: [reefX - 40, 14, reefZ - 40], to: [reefX - 20, 6, reefZ - 20], look: [reefX, 0, reefZ], lines: [{ speaker: 'Ayesha the Reef Diver', text: 'The white patch on the reef, it is pink again at the edges. Coral grows slowly, archer, but it grows. And the turtles never left.' }] },
+      talk([{ speaker: SALT, text: 'Fade, then. Rot, then. Change… and see how you like it.' }, { speaker: 'Archivist Rhea', text: 'We like it very much. Well done, archer, the whole island, from the mountains to the reef, is written in its own colours again.' }], 9),
     ] },
     reward: { shards: 3500, item: 'charm-sun' },
   },
@@ -1165,7 +1165,7 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'Far to the north-east, where the Silk Road ends, the Li River is forgetting itself: its karst peaks blur a little more every night, as if someone were washing the ink off the most painted landscape in the world.',
     intro: { zone: ZoneId.China, shots: [
       { dur: 7, from: [raftX + 60, 30, raftZ - 60], to: [raftX + 30, 16, raftZ - 30], look: [-315, 40, 90], lines: [{ speaker: 'Archivist Rhea', text: 'The Middle Kingdom, archer. Every painter for two thousand years has drawn these peaks, and every one of them is fading. Someone is washing the most painted country in the world back to a blank page.' }] },
-      talk([{ speaker: 'Boatman Huang', text: 'I have poled this river since I was a boy. Last night I could not find the Nine Horses on the cliff. They have been there since before my grandfather. Now — wet stone.' }], 7),
+      talk([{ speaker: 'Boatman Huang', text: 'I have poled this river since I was a boy. Last night I could not find the Nine Horses on the cliff. They have been there since before my grandfather. Now, wet stone.' }], 7),
     ] },
     steps: [
       { text: 'Travel to the Middle Kingdom', goal: { kind: 'zone', zone: ZoneId.China } },
@@ -1180,7 +1180,7 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'silent-army', act: 13, numeral: 'CHAPTER', title: 'The Silent Army', zone: ZoneId.China,
-    synopsis: 'Below the Lishan mound the First Emperor’s clay army has stood for two thousand years. Now the soldiers are turning their heads — and the old keeper swears he heard them march.',
+    synopsis: 'Below the Lishan mound the First Emperor’s clay army has stood for two thousand years. Now the soldiers are turning their heads, and the old keeper swears he heard them march.',
     intro: { zone: ZoneId.China, shots: [
       { dur: 6, from: [pitX - 50, 16, pitZ - 40], to: [pitX - 28, 10, pitZ - 22], look: [pitX, 3, pitZ], lines: [{ speaker: 'Keeper Wu of the Clay Army', text: 'Eight thousand faces, and I know every one. Three of them looked at me this morning. Clay does not look at anyone, archer. Something is wearing them.' }] },
     ] },
@@ -1191,7 +1191,7 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
     outro: { zone: ZoneId.China, shots: [
       { dur: 6, from: [pitX + 40, 14, pitZ + 30], to: [pitX + 22, 9, pitZ + 16], look: [pitX, 3, pitZ], lines: [{ speaker: NIAN, text: 'Every year at the turning of the year I come down from the mountain, and every year they drive me back with red paper and noise. This year there will be no red, little archer. I have taken it all.' }] },
-      talk([{ speaker: 'Keeper Wu of the Clay Army', text: 'Nian. The beast of the old year. My grandmother hung red on the door to keep it away. If it has taken the red — then nothing keeps it out.' }], 6),
+      talk([{ speaker: 'Keeper Wu of the Clay Army', text: 'Nian. The beast of the old year. My grandmother hung red on the door to keep it away. If it has taken the red, then nothing keeps it out.' }], 6),
     ] },
     reward: { shards: 3700, item: 'charm-tusk' },
   },
@@ -1213,9 +1213,9 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'nian', act: 13, numeral: 'CHAPTER', title: 'Nian', zone: ZoneId.China,
-    synopsis: 'In the Firecracker Court Nian waits with every red lantern of the Middle Kingdom heaped under its claws. It fears three things — noise, fire and the colour red. Bring all three.',
+    synopsis: 'In the Firecracker Court Nian waits with every red lantern of the Middle Kingdom heaped under its claws. It fears three things, noise, fire and the colour red. Bring all three.',
     intro: { zone: ZoneId.China, shots: [
-      { dur: 6, from: [firecrackerX - 70, 30, firecrackerZ - 70], to: [firecrackerX - 40, 18, firecrackerZ - 40], look: [firecrackerX, 6, firecrackerZ], lines: [{ speaker: NIAN, text: 'Without red the year never turns. No new year, no new page — just this one, forever, slowly washing white. Is that not peaceful, archer? Nothing will ever be written over again.' }] },
+      { dur: 6, from: [firecrackerX - 70, 30, firecrackerZ - 70], to: [firecrackerX - 40, 18, firecrackerZ - 40], look: [firecrackerX, 6, firecrackerZ], lines: [{ speaker: NIAN, text: 'Without red the year never turns. No new year, no new page, just this one, forever, slowly washing white. Is that not peaceful, archer? Nothing will ever be written over again.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'Then let us make some noise.' }], 5),
     ] },
     steps: [
@@ -1223,8 +1223,8 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat Nian, the New Year Beast', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.China, shots: [
-      { dur: 7, from: [raftX + 40, 18, raftZ - 40], to: [raftX + 20, 10, raftZ - 20], look: [-315, 40, 90], lines: [{ speaker: 'Boatman Huang', text: 'There — the Nine Horses on the cliff, every one, sharp as the day they were painted. And listen: firecrackers in Yangshuo. Somebody has found the red.' }] },
-      talk([{ speaker: NIAN, text: 'Next year, then. And the year after that. I am very patient.' }, { speaker: 'Archivist Rhea', text: 'So are we. Happy new year, archer — the whole Middle Kingdom is written in its own colours again.' }], 9),
+      { dur: 7, from: [raftX + 40, 18, raftZ - 40], to: [raftX + 20, 10, raftZ - 20], look: [-315, 40, 90], lines: [{ speaker: 'Boatman Huang', text: 'There, the Nine Horses on the cliff, every one, sharp as the day they were painted. And listen: firecrackers in Yangshuo. Somebody has found the red.' }] },
+      talk([{ speaker: NIAN, text: 'Next year, then. And the year after that. I am very patient.' }, { speaker: 'Archivist Rhea', text: 'So are we. Happy new year, archer, the whole Middle Kingdom is written in its own colours again.' }], 9),
     ] },
     reward: { shards: 3900, item: 'charm-sun' },
   },
@@ -1233,7 +1233,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'birch-woods', act: 14, numeral: 'CHAPTER', title: 'The Birch Woods', zone: ZoneId.Rus,
     synopsis: 'North of the steppe the birch woods are losing their paths: roads that were there at dusk are gone by morning, and the silver domes of the island church on Lake Svetloyar grow fainter in the mist.',
     intro: { zone: ZoneId.Rus, shots: [
-      { dur: 7, from: [kizhiX + 90, 26, kizhiZ - 60], to: [kizhiX + 50, 16, kizhiZ - 30], look: [kizhiX, 14, kizhiZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Birch Kingdom, archer. Every story my grandmother told me started here — the hut on hen’s legs, the drowned city, the man who could not die. And the stories are going quiet.' }] },
+      { dur: 7, from: [kizhiX + 90, 26, kizhiZ - 60], to: [kizhiX + 50, 16, kizhiZ - 30], look: [kizhiX, 14, kizhiZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Birch Kingdom, archer. Every story my grandmother told me started here, the hut on hen’s legs, the drowned city, the man who could not die. And the stories are going quiet.' }] },
       talk([{ speaker: 'Ferryman Grigory', text: 'Forty years I have rowed to the island, and this morning I nearly missed it. The church was there, and then it was mist, and then it was there again.' }], 7),
     ] },
     steps: [
@@ -1243,15 +1243,15 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Cross the lake to the church on Kizhi', goal: { kind: 'reach', x: kizhiX + 10, z: kizhiZ, radius: 12 } },
     ],
     outro: { zone: ZoneId.Rus, shots: [
-      { dur: 7, from: [kitezhX + 40, 8, kitezhZ - 40], to: [kitezhX + 22, 4, kitezhZ - 22], look: [kitezhX, -2, kitezhZ], lines: [{ speaker: 'Fedot the Bell-Ringer', text: 'Hush — do you hear it? Under the water. The bells of Kitezh. They have not rung like that since the khan came. Something is waking the drowned city.' }] },
+      { dur: 7, from: [kitezhX + 40, 8, kitezhZ - 40], to: [kitezhX + 22, 4, kitezhZ - 22], look: [kitezhX, -2, kitezhZ], lines: [{ speaker: 'Fedot the Bell-Ringer', text: 'Hush, do you hear it? Under the water. The bells of Kitezh. They have not rung like that since the khan came. Something is waking the drowned city.' }] },
     ] },
     reward: { shards: 4000, item: 'charm-feather' },
   },
   {
     id: 'baba-yaga', act: 14, numeral: 'CHAPTER', title: 'Baba Yaga', zone: ZoneId.Rus,
-    synopsis: 'Deep in the wood the hut on hen’s legs has stopped turning, and its fence of bones is full of Yakshas wearing the skulls as masks. Old Marfa says Baba Yaga never lets anyone in — or out.',
+    synopsis: 'Deep in the wood the hut on hen’s legs has stopped turning, and its fence of bones is full of Yakshas wearing the skulls as masks. Old Marfa says Baba Yaga never lets anyone in, or out.',
     intro: { zone: ZoneId.Rus, shots: [
-      { dur: 6, from: [hutX - 46, 14, hutZ - 36], to: [hutX - 26, 9, hutZ - 20], look: [hutX, 5, hutZ], lines: [{ speaker: 'Old Marfa the Herbwife', text: 'Her fence lights up at dusk, a skull on every post. Last night every skull was looking the wrong way — at the hut, not at the road. Something has frightened Baba Yaga, archer. I did not know anything could.' }] },
+      { dur: 6, from: [hutX - 46, 14, hutZ - 36], to: [hutX - 26, 9, hutZ - 20], look: [hutX, 5, hutZ], lines: [{ speaker: 'Old Marfa the Herbwife', text: 'Her fence lights up at dusk, a skull on every post. Last night every skull was looking the wrong way, at the hut, not at the road. Something has frightened Baba Yaga, archer. I did not know anything could.' }] },
     ] },
     steps: [
       { text: 'Talk to Old Marfa at the edge of the wood', goal: { kind: 'talk', npc: 'marfa' } },
@@ -1259,7 +1259,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 33', goal: { kind: 'level', level: 33 } },
     ],
     outro: { zone: ZoneId.Rus, shots: [
-      { dur: 6, from: [hutX + 40, 12, hutZ + 30], to: [hutX + 22, 8, hutZ + 16], look: [hutX, 5, hutZ], lines: [{ speaker: KOSCHEI, text: 'The old witch was always fond of you heroes. She hid my death from me for a thousand years. Now I have her fence and her wood — and soon I will have the needle back.' }] },
+      { dur: 6, from: [hutX + 40, 12, hutZ + 30], to: [hutX + 22, 8, hutZ + 16], look: [hutX, 5, hutZ], lines: [{ speaker: KOSCHEI, text: 'The old witch was always fond of you heroes. She hid my death from me for a thousand years. Now I have her fence and her wood, and soon I will have the needle back.' }] },
       talk([{ speaker: 'Old Marfa the Herbwife', text: 'Koschei. The Deathless. His death is hidden in a needle, in an egg, in a duck, in a hare, in an iron chest up the oak on Buyan. If he finds it first, no one will ever be able to end him.' }], 7),
     ] },
     reward: { shards: 4100, item: 'charm-tusk' },
@@ -1268,7 +1268,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'kitezh', act: 14, numeral: 'CHAPTER', title: 'The Bells of Kitezh', zone: ZoneId.Rus,
     synopsis: 'Drowned Kitezh rings out of tune beneath Lake Svetloyar. Its bells have been torn loose, and only the bells can show the way to the oak on Buyan before Koschei reaches it.',
     intro: { zone: ZoneId.Rus, shots: [
-      { dur: 7, from: [kitezhX + 60, 18, kitezhZ - 50], to: [kitezhX + 30, 8, kitezhZ - 26], look: [kitezhX, -3, kitezhZ], lines: [{ speaker: 'Fedot the Bell-Ringer', text: 'When Kitezh sank, its bells went down ringing. They say only the pure in heart can hear them. I am not pure in heart, archer, but I can hear these — and they are calling for help.' }] },
+      { dur: 7, from: [kitezhX + 60, 18, kitezhZ - 50], to: [kitezhX + 30, 8, kitezhZ - 26], look: [kitezhX, -3, kitezhZ], lines: [{ speaker: 'Fedot the Bell-Ringer', text: 'When Kitezh sank, its bells went down ringing. They say only the pure in heart can hear them. I am not pure in heart, archer, but I can hear these, and they are calling for help.' }] },
     ] },
     steps: [
       { text: 'Talk to Fedot the Bell-Ringer on the shore', goal: { kind: 'talk', npc: 'fedot' } },
@@ -1276,13 +1276,13 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Climb to the great oak on the hill of Buyan', goal: { kind: 'reach', x: oakX + 6, z: oakZ - 6, radius: 10 } },
     ],
     outro: { zone: ZoneId.Rus, shots: [
-      talk([{ speaker: 'Archivist Rhea', text: 'The chest is still here, hanging in the oak. He has not found it.' }, { speaker: 'Fedot the Bell-Ringer', text: 'But the chain is cut through at the top. Someone has been climbing.' }, { speaker: 'Archivist Rhea', text: 'Then we go to him first, archer — to his court, before he comes back for it.' }], 10),
+      talk([{ speaker: 'Archivist Rhea', text: 'The chest is still here, hanging in the oak. He has not found it.' }, { speaker: 'Fedot the Bell-Ringer', text: 'But the chain is cut through at the top. Someone has been climbing.' }, { speaker: 'Archivist Rhea', text: 'Then we go to him first, archer, to his court, before he comes back for it.' }], 10),
     ] },
     reward: { shards: 4200, item: 'charm-lotus' },
   },
   {
     id: 'koschei', act: 14, numeral: 'CHAPTER', title: 'Koschei the Deathless', zone: ZoneId.Rus,
-    synopsis: 'In his court of iron cages Koschei waits for the hero who will bring him the chest from the oak. He cannot die while his death is hidden — so the archer must carry his death to him.',
+    synopsis: 'In his court of iron cages Koschei waits for the hero who will bring him the chest from the oak. He cannot die while his death is hidden, so the archer must carry his death to him.',
     intro: { zone: ZoneId.Rus, shots: [
       { dur: 6, from: [koscheiX - 70, 30, koscheiZ - 70], to: [koscheiX - 40, 18, koscheiZ - 40], look: [koscheiX, 6, koscheiZ], lines: [{ speaker: KOSCHEI, text: 'Bring me the chest, little archer. Inside it is the only thing in the world that can end me, and the only thing I fear. Open it here, in front of me. I want to watch.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'Then we open it. Carefully.' }], 5),
@@ -1293,17 +1293,17 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
     outro: { zone: ZoneId.Rus, shots: [
       { dur: 7, from: [jettyX - 20, 14, jettyZ - 40], to: [jettyX - 40, 8, jettyZ - 20], look: [kizhiX, 14, kizhiZ], lines: [{ speaker: 'Ferryman Grigory', text: 'The church! Every dome as clear as glass, and the bells of Kitezh ringing in tune under the boat. The woods have their paths back, archer.' }] },
-      talk([{ speaker: KOSCHEI, text: 'A needle. All this for a needle. Break it, then — and see how many stories still need a villain.' }, { speaker: 'Archivist Rhea', text: 'Plenty. But not you. The Birch Kingdom is written in its own colours again, archer.' }], 9),
+      talk([{ speaker: KOSCHEI, text: 'A needle. All this for a needle. Break it, then, and see how many stories still need a villain.' }, { speaker: 'Archivist Rhea', text: 'Plenty. But not you. The Birch Kingdom is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 4300, item: 'charm-sun' },
   },
   // --- Act XV: The Great Serpent -------------------------------------------------------------------------
   {
     id: 'two-rivers', act: 15, numeral: 'CHAPTER', title: 'Two Rivers', zone: ZoneId.Amazon,
-    synopsis: 'Far across the ocean, where the Rio Negro meets the Amazon, two rivers have run side by side for a thousand miles without mixing — and now the black water is bleeding into the brown, and the forest’s colours are running with it.',
+    synopsis: 'Far across the ocean, where the Rio Negro meets the Amazon, two rivers have run side by side for a thousand miles without mixing, and now the black water is bleeding into the brown, and the forest’s colours are running with it.',
     intro: { zone: ZoneId.Amazon, shots: [
-      { dur: 7, from: [meetX - 70, 26, meetZ - 70], to: [meetX - 30, 12, meetZ - 36], look: [meetX + 20, 0, meetZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Green Sea, archer. Half the colours in the world grow here, and the river is carrying them away. Look at the water — even the two rivers are forgetting which one they are.' }] },
-      talk([{ speaker: 'Captain Raimundo', text: 'Forty years I have steered between the black water and the brown. They never touched — the line was as sharp as a knife. Last night it blurred, and the river dolphins went quiet.' }], 7),
+      { dur: 7, from: [meetX - 70, 26, meetZ - 70], to: [meetX - 30, 12, meetZ - 36], look: [meetX + 20, 0, meetZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Green Sea, archer. Half the colours in the world grow here, and the river is carrying them away. Look at the water, even the two rivers are forgetting which one they are.' }] },
+      talk([{ speaker: 'Captain Raimundo', text: 'Forty years I have steered between the black water and the brown. They never touched, the line was as sharp as a knife. Last night it blurred, and the river dolphins went quiet.' }], 7),
     ] },
     steps: [
       { text: 'Travel to the Green Sea', goal: { kind: 'zone', zone: ZoneId.Amazon } },
@@ -1312,7 +1312,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Cross the plank bridge to the north bank', goal: { kind: 'reach', x: AMAZON.bridgeX, z: northBankZ, radius: 10 } },
     ],
     outro: { zone: ZoneId.Amazon, shots: [
-      { dur: 7, from: [kapokX + 40, 40, kapokZ - 40], to: [kapokX + 20, 34, kapokZ - 20], look: [kapokX, 30, kapokZ], lines: [{ speaker: 'Dona Iracema', text: 'You crossed my river, archer. Good. Now look up at my kapok — something is living in the canopy that was not there yesterday, and every parrot has gone.' }] },
+      { dur: 7, from: [kapokX + 40, 40, kapokZ - 40], to: [kapokX + 20, 34, kapokZ - 20], look: [kapokX, 30, kapokZ], lines: [{ speaker: 'Dona Iracema', text: 'You crossed my river, archer. Good. Now look up at my kapok, something is living in the canopy that was not there yesterday, and every parrot has gone.' }] },
     ] },
     reward: { shards: 4400, item: 'charm-feather' },
   },
@@ -1337,7 +1337,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'tepui', act: 15, numeral: 'CHAPTER', title: 'The Lost World', zone: ZoneId.Amazon,
     synopsis: 'On top of the tepui grow orchids found nowhere else on earth, and from up there you can see where the serpent sleeps. Professor Bento has been waiting at the foot of the cliff for someone brave enough to climb.',
     intro: { zone: ZoneId.Amazon, shots: [
-      { dur: 7, from: [tepuiX - 120, 50, tepuiZ - 120], to: [tepuiX - 80, 70, tepuiZ - 80], look: [tepuiX, 70, tepuiZ], lines: [{ speaker: 'Professor Bento', text: 'Up there is a garden older than the river — orchids that have never seen a human face. If the serpent drinks their colour too, there will be nothing left to remember them by. Will you climb? I will hold the ladder.' }] },
+      { dur: 7, from: [tepuiX - 120, 50, tepuiZ - 120], to: [tepuiX - 80, 70, tepuiZ - 80], look: [tepuiX, 70, tepuiZ], lines: [{ speaker: 'Professor Bento', text: 'Up there is a garden older than the river, orchids that have never seen a human face. If the serpent drinks their colour too, there will be nothing left to remember them by. Will you climb? I will hold the ladder.' }] },
     ] },
     steps: [
       { text: 'Talk to Professor Bento at the foot of the tepui', goal: { kind: 'talk', npc: 'bento' } },
@@ -1345,7 +1345,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Climb to the cairn on top of the tepui', goal: { kind: 'reach', x: tepuiX, z: tepuiZ, radius: 8 } },
     ],
     outro: { zone: ZoneId.Amazon, shots: [
-      talk([{ speaker: 'Professor Bento', text: 'There — look north, where the river bends. Every fisherman’s light in the Amazon is gathered on that sandbar, and not one of them is a fisherman.' }, { speaker: 'Archivist Rhea', text: 'Then that is where she is, archer.' }], 9),
+      talk([{ speaker: 'Professor Bento', text: 'There, look north, where the river bends. Every fisherman’s light in the Amazon is gathered on that sandbar, and not one of them is a fisherman.' }, { speaker: 'Archivist Rhea', text: 'Then that is where she is, archer.' }], 9),
     ] },
     reward: { shards: 4600, item: 'charm-lotus' },
   },
@@ -1353,7 +1353,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'boiuna', act: 15, numeral: 'CHAPTER', title: 'Boiúna', zone: ZoneId.Amazon,
     synopsis: 'On the sandbar where the river bends, Boiúna has gathered every stolen colour of the forest in her coils. To make her give them back, the archer must face the river itself.',
     intro: { zone: ZoneId.Amazon, shots: [
-      { dur: 6, from: [beachX - 70, 30, beachZ - 70], to: [beachX - 40, 16, beachZ - 40], look: [beachX, 4, beachZ], lines: [{ speaker: BOIUNA, text: 'Look at me, little archer. Every green leaf, every red macaw, every golden frog — all of it, here in my coils. Is it not beautiful? Why should the forest keep it when the river can hold it all?' }] },
+      { dur: 6, from: [beachX - 70, 30, beachZ - 70], to: [beachX - 40, 16, beachZ - 40], look: [beachX, 4, beachZ], lines: [{ speaker: BOIUNA, text: 'Look at me, little archer. Every green leaf, every red macaw, every golden frog, all of it, here in my coils. Is it not beautiful? Why should the forest keep it when the river can hold it all?' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'Because it was never yours to hold.' }], 5),
     ] },
     steps: [
@@ -1361,7 +1361,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat Boiúna, the Great Serpent', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Amazon, shots: [
-      { dur: 7, from: [meetX - 50, 16, meetZ - 50], to: [meetX - 26, 8, meetZ - 26], look: [meetX + 20, 0, meetZ], lines: [{ speaker: 'Captain Raimundo', text: 'The line is back — black water and brown, sharp as a knife, all the way to the sea. And listen: the river dolphins are laughing again.' }] },
+      { dur: 7, from: [meetX - 50, 16, meetZ - 50], to: [meetX - 26, 8, meetZ - 26], look: [meetX + 20, 0, meetZ], lines: [{ speaker: 'Captain Raimundo', text: 'The line is back, black water and brown, sharp as a knife, all the way to the sea. And listen: the river dolphins are laughing again.' }] },
       talk([{ speaker: BOIUNA, text: 'Rain falls, archer. Leaves fall. Sooner or later every colour comes down to the river.' }, { speaker: 'Archivist Rhea', text: 'And the forest grows them again. That is the whole trick. The Green Sea is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 4700, item: 'bow-am' },
@@ -1369,10 +1369,10 @@ export const CHAPTERS: readonly Chapter[] = [
   // --- Act XVI: The Siren --------------------------------------------------------------------------------
   {
     id: 'toll-castle', act: 16, numeral: 'CHAPTER', title: 'The Toll Castle', zone: ZoneId.Rhine,
-    synopsis: 'Back across the sea, on the Rhine, the castles along the river are fading like old prints and the boatmen have stopped singing. Someone is collecting a toll from the whole land — and the toll is colour.',
+    synopsis: 'Back across the sea, on the Rhine, the castles along the river are fading like old prints and the boatmen have stopped singing. Someone is collecting a toll from the whole land, and the toll is colour.',
     intro: { zone: ZoneId.Rhine, shots: [
       { dur: 7, from: [pfalzX + 60, 24, pfalzZ - 60], to: [pfalzX + 30, 12, pfalzZ - 30], look: [pfalzX, 8, pfalzZ], lines: [{ speaker: 'Archivist Rhea', text: 'The Rhineland, archer. A river of castles, every one of them painted by someone who loved it. And every one of them is going grey, one stone at a time.' }] },
-      talk([{ speaker: 'Skipper Anneliese', text: 'Thirty years on this ferry, and I have never seen the river so quiet. No birds. No barges. And last night, from up on the rock — singing.' }], 7),
+      talk([{ speaker: 'Skipper Anneliese', text: 'Thirty years on this ferry, and I have never seen the river so quiet. No birds. No barges. And last night, from up on the rock, singing.' }], 7),
     ] },
     steps: [
       { text: 'Travel to the Rhineland', goal: { kind: 'zone', zone: ZoneId.Rhine } },
@@ -1398,7 +1398,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 37', goal: { kind: 'level', level: 37 } },
     ],
     outro: { zone: ZoneId.Rhine, shots: [
-      talk([{ speaker: 'Old Gretel', text: 'The witch is gone, but she was only ever a cook. Somebody has been sending her the children’s laughter — bottled, like jam. The jars all have a little golden hair tied round the lid.' }, { speaker: 'Archivist Rhea', text: 'Golden hair. Then it is the same singer.' }], 9),
+      talk([{ speaker: 'Old Gretel', text: 'The witch is gone, but she was only ever a cook. Somebody has been sending her the children’s laughter, bottled, like jam. The jars all have a little golden hair tied round the lid.' }, { speaker: 'Archivist Rhea', text: 'Golden hair. Then it is the same singer.' }], 9),
     ] },
     reward: { shards: 4900, item: 'charm-tusk' },
   },
@@ -1406,7 +1406,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'cuckoo', act: 16, numeral: 'CHAPTER', title: 'The Clock Without a Heart', zone: ZoneId.Rhine,
     synopsis: 'Every clock in the Black Forest has stopped at midnight. Matthias the clockmaker says that if time stops here, the song on the Rhine will never end. The stolen cogs are on the castle hill.',
     intro: { zone: ZoneId.Rhine, shots: [
-      { dur: 7, from: [castleX - 90, 70, castleZ - 90], to: [castleX - 50, 64, castleZ - 50], look: [castleX, 60, castleZ], lines: [{ speaker: 'Matthias the Clockmaker', text: 'A clock is a promise that tomorrow will come, archer. Somebody has broken every promise in the Black Forest. Bring me the cogs, and climb up to the castle — from the top you can see the whole Rhine to the Lorelei.' }] },
+      { dur: 7, from: [castleX - 90, 70, castleZ - 90], to: [castleX - 50, 64, castleZ - 50], look: [castleX, 60, castleZ], lines: [{ speaker: 'Matthias the Clockmaker', text: 'A clock is a promise that tomorrow will come, archer. Somebody has broken every promise in the Black Forest. Bring me the cogs, and climb up to the castle, from the top you can see the whole Rhine to the Lorelei.' }] },
     ] },
     steps: [
       { text: 'Talk to Matthias the Clockmaker in Triberg', goal: { kind: 'talk', npc: 'matthias' } },
@@ -1414,23 +1414,23 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Climb to the castle on the hill', goal: { kind: 'reach', x: castleX, z: castleZ, radius: 10 } },
     ],
     outro: { zone: ZoneId.Rhine, shots: [
-      talk([{ speaker: 'Matthias the Clockmaker', text: 'Cuckoo! There — time is running again. And look west: the river is glowing gold at the bend below the rock. That is not the sunset.' }, { speaker: 'Archivist Rhea', text: 'The Rhinegold. She is wearing it.' }], 9),
+      talk([{ speaker: 'Matthias the Clockmaker', text: 'Cuckoo! There, time is running again. And look west: the river is glowing gold at the bend below the rock. That is not the sunset.' }, { speaker: 'Archivist Rhea', text: 'The Rhinegold. She is wearing it.' }], 9),
     ] },
     reward: { shards: 5000, item: 'charm-lotus' },
   },
   {
     id: 'lorelei', act: 16, numeral: 'CHAPTER', title: 'The Lorelei', zone: ZoneId.Rhine,
-    synopsis: 'In the meadow where the Rhine bends below her rock, the Lorelei sits on the river’s gold, singing the colour out of the land. To stop the song, the archer must listen to it — and keep shooting.',
+    synopsis: 'In the meadow where the Rhine bends below her rock, the Lorelei sits on the river’s gold, singing the colour out of the land. To stop the song, the archer must listen to it, and keep shooting.',
     intro: { zone: ZoneId.Rhine, shots: [
       { dur: 6, from: [meadowX - 60, 26, meadowZ - 60], to: [meadowX - 34, 12, meadowZ - 34], look: [meadowX, 3, meadowZ], lines: [{ speaker: LORELEI, text: 'Do you hear it, little archer? Every boatman who ever lived on this river is in my song. Every castle. Every vine. Why should the land keep its colours, when I can sing them so much better?' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'Do not look up, archer. Whatever you hear — keep your eyes on the gold.' }], 5),
+      talk([{ speaker: 'Archivist Rhea', text: 'Do not look up, archer. Whatever you hear, keep your eyes on the gold.' }], 5),
     ] },
     steps: [
       { text: 'Finish missions in the Rhineland', goal: { kind: 'missions', zone: ZoneId.Rhine, count: 3 } },
       { text: 'Defeat Lorelei, the Siren of the Rhine', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Rhine, shots: [
-      { dur: 7, from: [ferryX + 40, 14, -60], to: [ferryX + 20, 8, -40], look: [pfalzX, 6, pfalzZ], lines: [{ speaker: 'Skipper Anneliese', text: 'Listen to that — boatmen singing on the river again, out of tune, every one of them. I have never heard anything so beautiful.' }] },
+      { dur: 7, from: [ferryX + 40, 14, -60], to: [ferryX + 20, 8, -40], look: [pfalzX, 6, pfalzZ], lines: [{ speaker: 'Skipper Anneliese', text: 'Listen to that, boatmen singing on the river again, out of tune, every one of them. I have never heard anything so beautiful.' }] },
       talk([{ speaker: LORELEI, text: 'Rivers forget, archer. Sooner or later every song washes out to sea.' }, { speaker: 'Archivist Rhea', text: 'And the people on the banks make up new ones. The Rhineland is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 5100, item: 'charm-sun' },
@@ -1440,8 +1440,8 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'chimneys', act: 17, numeral: 'CHAPTER', title: 'Balloons at Dawn', zone: ZoneId.Anatolia,
     synopsis: 'Where Europe meets Asia, on the high plateau of Anatolia, the dawn has stopped coming. The balloons over Cappadocia rise into a grey sky, and the shepherds say a giant with one eye has been drinking the colours of the morning.',
     intro: { zone: ZoneId.Anatolia, shots: [
-      { dur: 7, from: [valX - 90, 60, valZ - 90], to: [valX - 50, 40, valZ - 50], look: [valX, 12, valZ], lines: [{ speaker: 'Archivist Rhea', text: 'Anatolia, archer — where the oldest temple in the world stands, and the sun has risen over more empires than anywhere else on the page. And this morning it did not rise at all.' }] },
-      talk([{ speaker: 'Kerem the Balloon Pilot', text: 'Twenty years I have watched the dawn from the basket. Pink, then gold, then blue. This morning — grey, grey, grey. And something huge walking on the plain, with one eye like a lamp.' }], 7),
+      { dur: 7, from: [valX - 90, 60, valZ - 90], to: [valX - 50, 40, valZ - 50], look: [valX, 12, valZ], lines: [{ speaker: 'Archivist Rhea', text: 'Anatolia, archer, where the oldest temple in the world stands, and the sun has risen over more empires than anywhere else on the page. And this morning it did not rise at all.' }] },
+      talk([{ speaker: 'Kerem the Balloon Pilot', text: 'Twenty years I have watched the dawn from the basket. Pink, then gold, then blue. This morning, grey, grey, grey. And something huge walking on the plain, with one eye like a lamp.' }], 7),
     ] },
     steps: [
       { text: 'Travel to Anatolia', goal: { kind: 'zone', zone: ZoneId.Anatolia } },
@@ -1467,15 +1467,15 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 39', goal: { kind: 'level', level: 39 } },
     ],
     outro: { zone: ZoneId.Anatolia, shots: [
-      talk([{ speaker: 'Defne the Archaeologist', text: 'Look east — a line of pink on the horizon! Only a line. But the heads saw it first, and now the mountain remembers.' }, { speaker: 'Archivist Rhea', text: 'Then let us find out where the rest of the morning went.' }], 9),
+      talk([{ speaker: 'Defne the Archaeologist', text: 'Look east, a line of pink on the horizon! Only a line. But the heads saw it first, and now the mountain remembers.' }, { speaker: 'Archivist Rhea', text: 'Then let us find out where the rest of the morning went.' }], 9),
     ] },
     reward: { shards: 5300, item: 'charm-tusk' },
   },
   {
     id: 'gobekli', act: 17, numeral: 'CHAPTER', title: 'The Oldest Temple', zone: ZoneId.Anatolia,
-    synopsis: 'Before writing, before the wheel, someone raised stone circles on a hill and carved them with foxes and cranes. Old Halil says the giant is afraid of only one thing — the oldest story in the world, carved in those stones. But five of them are missing.',
+    synopsis: 'Before writing, before the wheel, someone raised stone circles on a hill and carved them with foxes and cranes. Old Halil says the giant is afraid of only one thing, the oldest story in the world, carved in those stones. But five of them are missing.',
     intro: { zone: ZoneId.Anatolia, shots: [
-      { dur: 6, from: [gobX - 40, 24, gobZ - 40], to: [gobX - 22, 16, gobZ - 22], look: [gobX, 14, gobZ], lines: [{ speaker: 'Old Halil', text: 'My grandfather said these stones were carved to tell the giants that people had come to stay. Tepegöz knows it too. That is why he took the carved ones — the fox, the boar, the crane, the snake and the vulture.' }] },
+      { dur: 6, from: [gobX - 40, 24, gobZ - 40], to: [gobX - 22, 16, gobZ - 22], look: [gobX, 14, gobZ], lines: [{ speaker: 'Old Halil', text: 'My grandfather said these stones were carved to tell the giants that people had come to stay. Tepegöz knows it too. That is why he took the carved ones, the fox, the boar, the crane, the snake and the vulture.' }] },
     ] },
     steps: [
       { text: 'Talk to Old Halil among the stone circles', goal: { kind: 'talk', npc: 'halil' } },
@@ -1483,13 +1483,13 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Stand in the great circle of Göbekli Tepe', goal: { kind: 'reach', x: gobX - 6, z: gobZ - 4, radius: 6 } },
     ],
     outro: { zone: ZoneId.Anatolia, shots: [
-      talk([{ speaker: 'Old Halil', text: 'Hear that? Thunder on the plain — but there are no clouds. He knows the circle is whole again, archer. He is coming to see who did it.' }, { speaker: 'Archivist Rhea', text: 'Good. Then we will not have to go looking for him.' }], 9),
+      talk([{ speaker: 'Old Halil', text: 'Hear that? Thunder on the plain, but there are no clouds. He knows the circle is whole again, archer. He is coming to see who did it.' }, { speaker: 'Archivist Rhea', text: 'Good. Then we will not have to go looking for him.' }], 9),
     ] },
     reward: { shards: 5400, item: 'charm-lotus' },
   },
   {
     id: 'tepegoz', act: 17, numeral: 'CHAPTER', title: 'Tepegöz', zone: ZoneId.Anatolia,
-    synopsis: 'On the stony plain where the shepherds once walled him out, Tepegöz waits with the stolen dawn glowing in his single eye. To bring the morning back to Anatolia, the archer must look the giant in the eye — and not miss.',
+    synopsis: 'On the stony plain where the shepherds once walled him out, Tepegöz waits with the stolen dawn glowing in his single eye. To bring the morning back to Anatolia, the archer must look the giant in the eye, and not miss.',
     intro: { zone: ZoneId.Anatolia, shots: [
       { dur: 6, from: [plainX - 60, 26, plainZ - 60], to: [plainX - 34, 12, plainZ - 34], look: [plainX, 8, plainZ], lines: [{ speaker: TEPEGOZ, text: 'They blinded me once, archer, a shepherd with a hot spit. I grew a new eye, and I filled it with every sunrise I could catch. Look into it. Is it not the most beautiful morning you have ever seen?' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'It is. And it belongs to everyone. Aim for the eye, archer.' }], 5),
@@ -1499,7 +1499,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat Tepegöz, the One-Eyed Giant', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Anatolia, shots: [
-      { dur: 7, from: [valX - 70, 50, valZ - 70], to: [valX - 40, 60, valZ - 40], look: [valX, 40, valZ], lines: [{ speaker: 'Kerem the Balloon Pilot', text: 'Pink! Then gold! Then blue! Look at them all going up, archer — every balloon in Cappadocia, and every one of them has a colour again.' }] },
+      { dur: 7, from: [valX - 70, 50, valZ - 70], to: [valX - 40, 60, valZ - 40], look: [valX, 40, valZ], lines: [{ speaker: 'Kerem the Balloon Pilot', text: 'Pink! Then gold! Then blue! Look at them all going up, archer, every balloon in Cappadocia, and every one of them has a colour again.' }] },
       talk([{ speaker: TEPEGOZ, text: 'Every morning ends, archer. Every sunrise goes down in the west.' }, { speaker: 'Archivist Rhea', text: 'And comes back again in the east. That is what mornings are for. Anatolia is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 5500, item: 'charm-sun' },
@@ -1509,8 +1509,8 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'hejnal', act: 18, numeral: 'CHAPTER', title: 'The Broken Note', zone: ZoneId.Poland,
     synopsis: 'For seven hundred years a trumpeter has played the hejnał from St Mary’s tower in Kraków every hour, and broken off in the middle of a note for the one who was shot warning the city. This morning there was no note at all. The trumpet is grey, the market square is grey, and smoke is curling out of the Dragon’s Den under Wawel Hill.',
     intro: { zone: ZoneId.Poland, shots: [
-      { dur: 7, from: [krkX - 90, 60, krkZ + 90], to: [krkX - 50, 44, krkZ + 50], look: [krkX, 18, krkZ], lines: [{ speaker: 'Archivist Rhea', text: 'Kraków, archer — a city of kings, students and dragons, where they have kept a trumpeter in a tower for seven hundred years to remind everyone of a single brave note. Today it fell silent.' }] },
-      talk([{ speaker: 'Bartek the Trumpeter', text: 'I lifted the trumpet at noon, archer, and nothing came out but smoke. Grey smoke — and it smelled of sulphur and old sheep. There is only one creature in Kraków that smells like that.' }], 7),
+      { dur: 7, from: [krkX - 90, 60, krkZ + 90], to: [krkX - 50, 44, krkZ + 50], look: [krkX, 18, krkZ], lines: [{ speaker: 'Archivist Rhea', text: 'Kraków, archer, a city of kings, students and dragons, where they have kept a trumpeter in a tower for seven hundred years to remind everyone of a single brave note. Today it fell silent.' }] },
+      talk([{ speaker: 'Bartek the Trumpeter', text: 'I lifted the trumpet at noon, archer, and nothing came out but smoke. Grey smoke, and it smelled of sulphur and old sheep. There is only one creature in Kraków that smells like that.' }], 7),
     ] },
     steps: [
       { text: 'Travel to Poland', goal: { kind: 'zone', zone: ZoneId.Poland } },
@@ -1519,14 +1519,14 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Stand in Kraków’s market square', goal: { kind: 'reach', x: krkX, z: krkZ, radius: 14 } },
     ],
     outro: { zone: ZoneId.Poland, shots: [
-      { dur: 7, from: [denFX + 60, 26, denFZ - 60], to: [denFX + 34, 16, denFZ - 34], look: [denX, 10, denZ], lines: [{ speaker: SMOK, text: 'A trumpet, a sheep, a song — I have swallowed them all, little archer. The last time someone came to my cave he brought me a sheep full of sulphur. I have been hungry for revenge ever since.' }] },
+      { dur: 7, from: [denFX + 60, 26, denFZ - 60], to: [denFX + 34, 16, denFZ - 34], look: [denX, 10, denZ], lines: [{ speaker: SMOK, text: 'A trumpet, a sheep, a song, I have swallowed them all, little archer. The last time someone came to my cave he brought me a sheep full of sulphur. I have been hungry for revenge ever since.' }] },
       talk([{ speaker: 'Bartek the Trumpeter', text: 'Smok Wawelski. My grandmother said the shoemaker Skuba finished him with a sheep and a river. It seems dragons do not stay finished in this city.' }], 7),
     ] },
     reward: { shards: 5600, item: 'charm-feather' },
   },
   {
     id: 'salt', act: 18, numeral: 'CHAPTER', title: 'The Salt Cathedral', zone: ZoneId.Poland,
-    synopsis: 'Deep under Wieliczka the miners carved a cathedral out of salt — saints, chandeliers and all — and salt keeps everything it touches. Old Kinga says the dragon is afraid of it. But Yakshas have come up out of the shafts and taken the mine yard.',
+    synopsis: 'Deep under Wieliczka the miners carved a cathedral out of salt, saints, chandeliers and all, and salt keeps everything it touches. Old Kinga says the dragon is afraid of it. But Yakshas have come up out of the shafts and taken the mine yard.',
     intro: { zone: ZoneId.Poland, shots: [
       { dur: 7, from: [mineX - 50, 30, mineZ - 50], to: [mineX - 26, 18, mineZ - 26], look: [mineX, 8, mineZ], lines: [{ speaker: 'Old Kinga the Salt Miner', text: 'Salt keeps things, archer. Meat, fish, memories. A dragon is only fire and hunger, and salt does not burn. That is why he sent the Yakshas here first.' }] },
     ] },
@@ -1536,15 +1536,15 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 41', goal: { kind: 'level', level: 41 } },
     ],
     outro: { zone: ZoneId.Poland, shots: [
-      talk([{ speaker: 'Old Kinga the Salt Miner', text: 'Take a little salt with you, archer. Not for the dragon — for the road. A pinch on your tongue and you remember who you are.' }, { speaker: 'Archivist Rhea', text: 'Then the Tatras next. Something up there has been asleep a very long time.' }], 9),
+      talk([{ speaker: 'Old Kinga the Salt Miner', text: 'Take a little salt with you, archer. Not for the dragon, for the road. A pinch on your tongue and you remember who you are.' }, { speaker: 'Archivist Rhea', text: 'Then the Tatras next. Something up there has been asleep a very long time.' }], 9),
     ] },
     reward: { shards: 5700, item: 'charm-tusk' },
   },
   {
     id: 'tatras', act: 18, numeral: 'CHAPTER', title: 'The Sleeping Knight', zone: ZoneId.Poland,
-    synopsis: 'Giewont lies along the skyline above Zakopane like a knight asleep on his back, and the highlanders say a whole army sleeps in the mountain beneath him, waiting for the day they are needed. Łucja the guide says that day has come — but the knights will not wake to a grey sky.',
+    synopsis: 'Giewont lies along the skyline above Zakopane like a knight asleep on his back, and the highlanders say a whole army sleeps in the mountain beneath him, waiting for the day they are needed. Łucja the guide says that day has come, but the knights will not wake to a grey sky.',
     intro: { zone: ZoneId.Poland, shots: [
-      { dur: 7, from: [okoX - 90, 50, okoZ - 100], to: [okoX - 50, 36, okoZ - 60], look: [okoX, 10, okoZ + 40], lines: [{ speaker: 'Łucja the Mountain Guide', text: 'You see him? The nose, the chin, the crossed arms — Giewont, the Sleeping Knight. They say he wakes when the bells of every church ring at once. Today even the bells are grey.' }] },
+      { dur: 7, from: [okoX - 90, 50, okoZ - 100], to: [okoX - 50, 36, okoZ - 60], look: [okoX, 10, okoZ + 40], lines: [{ speaker: 'Łucja the Mountain Guide', text: 'You see him? The nose, the chin, the crossed arms, Giewont, the Sleeping Knight. They say he wakes when the bells of every church ring at once. Today even the bells are grey.' }] },
     ] },
     steps: [
       { text: 'Talk to Łucja the Mountain Guide', goal: { kind: 'talk', npc: 'lucja' } },
@@ -1552,15 +1552,15 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Stand on the shore of Morskie Oko', goal: { kind: 'reach', x: okoX, z: okoZ - POLAND.lakeR - 6, radius: 8 } },
     ],
     outro: { zone: ZoneId.Poland, shots: [
-      talk([{ speaker: 'Łucja the Mountain Guide', text: 'Listen. Down in the valley — every bell in Zakopane, all at once. The knight has not woken, archer, but I think he turned over in his sleep.' }, { speaker: 'Archivist Rhea', text: 'Good. Let him sleep. We will deal with the dragon ourselves.' }], 9),
+      talk([{ speaker: 'Łucja the Mountain Guide', text: 'Listen. Down in the valley, every bell in Zakopane, all at once. The knight has not woken, archer, but I think he turned over in his sleep.' }, { speaker: 'Archivist Rhea', text: 'Good. Let him sleep. We will deal with the dragon ourselves.' }], 9),
     ] },
     reward: { shards: 5800, item: 'charm-lotus' },
   },
   {
     id: 'smok', act: 18, numeral: 'CHAPTER', title: 'Smok Wawelski', zone: ZoneId.Poland,
-    synopsis: 'Before the Dragon’s Den under Wawel Hill, Smok Wawelski waits with Kraków’s colours swirling in his smoke. A shoemaker beat him once with cunning. The archer will have to do it with arrows — and keep well clear of the fire.',
+    synopsis: 'Before the Dragon’s Den under Wawel Hill, Smok Wawelski waits with Kraków’s colours swirling in his smoke. A shoemaker beat him once with cunning. The archer will have to do it with arrows, and keep well clear of the fire.',
     intro: { zone: ZoneId.Poland, shots: [
-      { dur: 6, from: [denFX - 50, 22, denFZ - 60], to: [denFX - 30, 12, denFZ - 34], look: [denX, 8, denZ], lines: [{ speaker: SMOK, text: 'No sheep this time? No sulphur? Only arrows? How disappointing, archer. Come closer — I will drink the Vistula afterwards either way.' }] },
+      { dur: 6, from: [denFX - 50, 22, denFZ - 60], to: [denFX - 30, 12, denFZ - 34], look: [denX, 8, denZ], lines: [{ speaker: SMOK, text: 'No sheep this time? No sulphur? Only arrows? How disappointing, archer. Come closer, I will drink the Vistula afterwards either way.' }] },
       talk([{ speaker: 'Archivist Rhea', text: 'He swallowed a city’s worth of colour. Hit him hard enough and he will have to give it back. Aim for the belly, archer.' }], 5),
     ] },
     steps: [
@@ -1568,7 +1568,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat Smok Wawelski, the Wawel Dragon', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Poland, shots: [
-      { dur: 7, from: [krkX - 70, 50, krkZ + 70], to: [krkX - 40, 40, krkZ + 40], look: [krkX, 24, krkZ], lines: [{ speaker: 'Bartek the Trumpeter', text: 'Listen to it, archer! North, south, east, west — and it breaks in the middle, just as it should. Seven hundred years, and I have never been so glad to stop in the middle of a note.' }] },
+      { dur: 7, from: [krkX - 70, 50, krkZ + 70], to: [krkX - 40, 40, krkZ + 40], look: [krkX, 24, krkZ], lines: [{ speaker: 'Bartek the Trumpeter', text: 'Listen to it, archer! North, south, east, west, and it breaks in the middle, just as it should. Seven hundred years, and I have never been so glad to stop in the middle of a note.' }] },
       talk([{ speaker: SMOK, text: 'Dragons always come back, archer. That is what the stories are for.' }, { speaker: 'Archivist Rhea', text: 'So do archers. Poland is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 5900, item: 'charm-sun' },
@@ -1578,8 +1578,8 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'bells', act: 19, numeral: 'CHAPTER', title: 'The Silent Bells', zone: ZoneId.France,
     synopsis: 'Every morning for eight hundred years the bells of Notre-Dame have woken Paris. This morning they did not ring, and the city woke grey: grey bread, grey river, grey flowers on the quays. And from the hills of the Gévaudan, far in the north, comes a howl that the old women say they have heard before.',
     intro: { zone: ZoneId.France, shots: [
-      { dur: 7, from: [parX - 90, 60, parZ + 90], to: [parX - 50, 44, parZ + 50], look: [parX, 18, parZ], lines: [{ speaker: 'Archivist Rhea', text: 'Paris, archer — a city of bakers, painters, booksellers and bells. Somebody once wrote that you could not be sad here for long. Somebody has been trying very hard to prove them wrong.' }] },
-      talk([{ speaker: 'Old Thibault the Bell-Ringer', text: 'I pulled the rope at dawn, archer, and the great bell did not answer. Not a hum. And at that very moment, from the north, a howl — long and low. My grandmother heard that howl once. She never told us what came after.' }], 7),
+      { dur: 7, from: [parX - 90, 60, parZ + 90], to: [parX - 50, 44, parZ + 50], look: [parX, 18, parZ], lines: [{ speaker: 'Archivist Rhea', text: 'Paris, archer, a city of bakers, painters, booksellers and bells. Somebody once wrote that you could not be sad here for long. Somebody has been trying very hard to prove them wrong.' }] },
+      talk([{ speaker: 'Old Thibault the Bell-Ringer', text: 'I pulled the rope at dawn, archer, and the great bell did not answer. Not a hum. And at that very moment, from the north, a howl, long and low. My grandmother heard that howl once. She never told us what came after.' }], 7),
     ] },
     steps: [
       { text: 'Travel to France', goal: { kind: 'zone', zone: ZoneId.France } },
@@ -1605,7 +1605,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 43', goal: { kind: 'level', level: 43 } },
     ],
     outro: { zone: ZoneId.France, shots: [
-      talk([{ speaker: 'Sister Yvonne of the Mount', text: 'The tide is going out, and the colour is going with it — out of the sea and back into the sand. Blue water, gold sand. Listen: the abbey bell.' }, { speaker: 'Archivist Rhea', text: 'One bell is a start. Now the hills of Provence.' }], 9),
+      talk([{ speaker: 'Sister Yvonne of the Mount', text: 'The tide is going out, and the colour is going with it, out of the sea and back into the sand. Blue water, gold sand. Listen: the abbey bell.' }, { speaker: 'Archivist Rhea', text: 'One bell is a start. Now the hills of Provence.' }], 9),
     ] },
     reward: { shards: 6100, item: 'charm-tusk' },
   },
@@ -1613,7 +1613,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'lavender', act: 19, numeral: 'CHAPTER', title: 'The Purple Plateau', zone: ZoneId.France,
     synopsis: 'In July the plateau of Provence should be purple to the horizon and loud with bees. Mireille, who grows the bluest lavender of all, says the Beast came down from the hills in the night and breathed on the fields, and in the morning they were ash.',
     intro: { zone: ZoneId.France, shots: [
-      { dur: 7, from: [lavX - 80, 30, lavZ - 80], to: [lavX - 46, 22, lavZ - 46], look: [lavX, 9, lavZ], lines: [{ speaker: 'Mireille the Lavender Grower', text: 'My grandmother said the Beast hated the smell of lavender — that was why the shepherds wore it in their hats. It seems the Beast has found a way to stop smelling it.' }] },
+      { dur: 7, from: [lavX - 80, 30, lavZ - 80], to: [lavX - 46, 22, lavZ - 46], look: [lavX, 9, lavZ], lines: [{ speaker: 'Mireille the Lavender Grower', text: 'My grandmother said the Beast hated the smell of lavender, that was why the shepherds wore it in their hats. It seems the Beast has found a way to stop smelling it.' }] },
     ] },
     steps: [
       { text: 'Talk to Mireille the Lavender Grower', goal: { kind: 'talk', npc: 'mireille' } },
@@ -1621,7 +1621,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach Gordes on its hill', goal: { kind: 'reach', x: 70, z: 30, radius: 14 } },
     ],
     outro: { zone: ZoneId.France, shots: [
-      talk([{ speaker: 'Mireille the Lavender Grower', text: 'Smell that, archer! The wind is blowing north, over the hills — every bee in Provence is carrying lavender straight into the Beast’s nose.' }, { speaker: 'Archivist Rhea', text: 'Then let us follow the bees.' }], 9),
+      talk([{ speaker: 'Mireille the Lavender Grower', text: 'Smell that, archer! The wind is blowing north, over the hills, every bee in Provence is carrying lavender straight into the Beast’s nose.' }, { speaker: 'Archivist Rhea', text: 'Then let us follow the bees.' }], 9),
     ] },
     reward: { shards: 6200, item: 'charm-lotus' },
   },
@@ -1637,7 +1637,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Defeat the Beast of the Gévaudan', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.France, shots: [
-      { dur: 7, from: [parX - 70, 50, parZ + 70], to: [parX - 40, 40, parZ + 40], look: [parX, 24, parZ], lines: [{ speaker: 'Old Thibault the Bell-Ringer', text: 'All of them, archer! Every bell in Paris at once — the great bell, the little ones, the churches on the hill. I have not heard that since I was a boy.' }] },
+      { dur: 7, from: [parX - 70, 50, parZ + 70], to: [parX - 40, 40, parZ + 40], look: [parX, 24, parZ], lines: [{ speaker: 'Old Thibault the Bell-Ringer', text: 'All of them, archer! Every bell in Paris at once, the great bell, the little ones, the churches on the hill. I have not heard that since I was a boy.' }] },
       talk([{ speaker: BEAST, text: 'You have not caught me, archer. Nobody catches me. I am only tired.' }, { speaker: 'Archivist Rhea', text: 'Then sleep. France is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 6300, item: 'charm-sun' },
@@ -1645,10 +1645,10 @@ export const CHAPTERS: readonly Chapter[] = [
   // --- Act XX: The Fifth Sun (Phase 10, X9) ------------------------------------------------------------------
   {
     id: 'fifth-sun', act: 20, numeral: 'CHAPTER', title: 'The Fading Sun', zone: ZoneId.Mexico,
-    synopsis: 'The people of the valley say this is the fifth sun — that four suns came before it and every one was swallowed. This week the sun has risen later and paler every morning, and the sky-watchers on the Templo Mayor say something below the earth is drinking its light.',
+    synopsis: 'The people of the valley say this is the fifth sun, that four suns came before it and every one was swallowed. This week the sun has risen later and paler every morning, and the sky-watchers on the Templo Mayor say something below the earth is drinking its light.',
     intro: { zone: ZoneId.Mexico, shots: [
-      { dur: 7, from: [tnoX - 120, 60, tnoZ + 120], to: [tnoX - 70, 44, tnoZ + 70], look: [tnoX, 14, tnoZ], lines: [{ speaker: 'Archivist Rhea', text: 'Tenochtitlan, archer — a city built on a lake because an eagle sat on a cactus there, and grown into the greatest city of its world. They keep careful watch on the sun here. They have noticed something wrong.' }] },
-      talk([{ speaker: 'Mixtli the Sky-Watcher', text: 'Four suns before this one, archer, and each was eaten — by jaguars, by wind, by fire, by flood. I have counted the days of this sun all my life. This morning it rose late, and it rose grey.' }], 7),
+      { dur: 7, from: [tnoX - 120, 60, tnoZ + 120], to: [tnoX - 70, 44, tnoZ + 70], look: [tnoX, 14, tnoZ], lines: [{ speaker: 'Archivist Rhea', text: 'Tenochtitlan, archer, a city built on a lake because an eagle sat on a cactus there, and grown into the greatest city of its world. They keep careful watch on the sun here. They have noticed something wrong.' }] },
+      talk([{ speaker: 'Mixtli the Sky-Watcher', text: 'Four suns before this one, archer, and each was eaten, by jaguars, by wind, by fire, by flood. I have counted the days of this sun all my life. This morning it rose late, and it rose grey.' }], 7),
     ] },
     steps: [
       { text: 'Travel to the Valley of Mexico', goal: { kind: 'zone', zone: ZoneId.Mexico } },
@@ -1657,7 +1657,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Stand before the Templo Mayor', goal: { kind: 'reach', x: tnoX, z: tnoZ, radius: 14 } },
     ],
     outro: { zone: ZoneId.Mexico, shots: [
-      { dur: 7, from: [bcX + 60, 30, bcZ - 70], to: [bcX + 34, 20, bcZ - 40], look: [bcX, 10, bcZ], lines: [{ speaker: CIPACTLI, text: 'They tore me apart to make the earth, little archer — my back the mountains, my scales the fields. I have been patient. Now I am swallowing the sun to warm my bones, and then I shall put myself back together.' }] },
+      { dur: 7, from: [bcX + 60, 30, bcZ - 70], to: [bcX + 34, 20, bcZ - 40], look: [bcX, 10, bcZ], lines: [{ speaker: CIPACTLI, text: 'They tore me apart to make the earth, little archer, my back the mountains, my scales the fields. I have been patient. Now I am swallowing the sun to warm my bones, and then I shall put myself back together.' }] },
       talk([{ speaker: 'Mixtli the Sky-Watcher', text: 'Cipactli. The crocodile of the first sea, older than the gods. They made the world out of it. It seems the world is being asked for it back.' }], 7),
     ] },
     reward: { shards: 6400, item: 'charm-feather' },
@@ -1674,7 +1674,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 45', goal: { kind: 'level', level: 45 } },
     ],
     outro: { zone: ZoneId.Mexico, shots: [
-      talk([{ speaker: 'Nochtli the Stonecutter', text: 'Look — the light on the top terrace. Gold, just for a moment. The pyramid remembers.' }, { speaker: 'Archivist Rhea', text: 'Then the lake next. Something moved under the water this morning.' }], 9),
+      talk([{ speaker: 'Nochtli the Stonecutter', text: 'Look, the light on the top terrace. Gold, just for a moment. The pyramid remembers.' }, { speaker: 'Archivist Rhea', text: 'Then the lake next. Something moved under the water this morning.' }], 9),
     ] },
     reward: { shards: 6500, item: 'charm-tusk' },
   },
@@ -1690,7 +1690,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach Xochimilco on the lake shore', goal: { kind: 'reach', x: 120, z: -110, radius: 14 } },
     ],
     outro: { zone: ZoneId.Mexico, shots: [
-      talk([{ speaker: 'Yaretzi of the Chinampas', text: 'It has gone north, archer — up out of the lake and into the hills. I saw the reeds bend all the way to the ball court.' }, { speaker: 'Archivist Rhea', text: 'Then that is where the game will be played.' }], 9),
+      talk([{ speaker: 'Yaretzi of the Chinampas', text: 'It has gone north, archer, up out of the lake and into the hills. I saw the reeds bend all the way to the ball court.' }, { speaker: 'Archivist Rhea', text: 'Then that is where the game will be played.' }], 9),
     ] },
     reward: { shards: 6600, item: 'charm-lotus' },
   },
@@ -1699,14 +1699,14 @@ export const CHAPTERS: readonly Chapter[] = [
     synopsis: 'In the Great Ball Court among the northern hills, Cipactli lies coiled with the fifth sun glowing faintly in its belly. The gods once tore it apart to make the world. The archer will have to stop it putting itself back together.',
     intro: { zone: ZoneId.Mexico, shots: [
       { dur: 6, from: [bcX - 50, 26, bcZ - 60], to: [bcX - 30, 14, bcZ - 34], look: [bcX, 9, bcZ], lines: [{ speaker: CIPACTLI, text: 'A ball court. How fitting. They say whoever wins here wins everything. I have a mouth at every joint, little archer, and every one of them is hungry.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'When it opens its jaws, the sun is right there. Aim inside, archer — and do not get caught when they close.' }], 5),
+      talk([{ speaker: 'Archivist Rhea', text: 'When it opens its jaws, the sun is right there. Aim inside, archer, and do not get caught when they close.' }], 5),
     ] },
     steps: [
       { text: 'Finish missions in the Valley of Mexico', goal: { kind: 'missions', zone: ZoneId.Mexico, count: 3 } },
       { text: 'Defeat Cipactli, the Crocodile of the First Sea', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Mexico, shots: [
-      { dur: 7, from: [tnoX - 70, 50, tnoZ + 70], to: [tnoX - 40, 40, tnoZ + 40], look: [tnoX, 24, tnoZ], lines: [{ speaker: 'Mixtli the Sky-Watcher', text: 'There it is, archer! Over the volcanoes, gold and enormous and exactly on time. The count goes on — the fifth sun goes on.' }] },
+      { dur: 7, from: [tnoX - 70, 50, tnoZ + 70], to: [tnoX - 40, 40, tnoZ + 40], look: [tnoX, 24, tnoZ], lines: [{ speaker: 'Mixtli the Sky-Watcher', text: 'There it is, archer! Over the volcanoes, gold and enormous and exactly on time. The count goes on, the fifth sun goes on.' }] },
       talk([{ speaker: CIPACTLI, text: 'Every sun is swallowed in the end, archer. Even this one.' }, { speaker: 'Archivist Rhea', text: 'In the end. Not today. The Valley of Mexico is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 6700, item: 'charm-sun' },
@@ -1716,8 +1716,8 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'rising-river', act: 21, numeral: 'CHAPTER', title: 'The Rising River', zone: ZoneId.Ayutthaya,
     synopsis: 'Every night for a week the river round Ayutthaya has risen past the oldest flood mark on the pillars of the wat, though no rain has fallen, and every morning it falls back and leaves the steps green with weed. Grandmother Noi says something out at sea is pulling the water up the river, the way the moon pulls the tide.',
     intro: { zone: ZoneId.Ayutthaya, shots: [
-      { dur: 7, from: [ayX + 120, 60, ayZ + 120], to: [ayX + 70, 44, ayZ + 70], look: [ayX, 14, ayZ], lines: [{ speaker: 'Archivist Rhea', text: 'Ayutthaya, archer — the island city of three rivers, where the kings of Siam built more temples than anyone has ever counted, and gilded most of them. They live by the water here. The water is misbehaving.' }] },
-      talk([{ speaker: 'Grandmother Noi the Flood-Watcher', text: 'Seventy years I have swept these steps, and the river has never come past my grandmother’s mark. This week it has come past it every night — and gone back out in the morning, like something breathing.' }], 7),
+      { dur: 7, from: [ayX + 120, 60, ayZ + 120], to: [ayX + 70, 44, ayZ + 70], look: [ayX, 14, ayZ], lines: [{ speaker: 'Archivist Rhea', text: 'Ayutthaya, archer, the island city of three rivers, where the kings of Siam built more temples than anyone has ever counted, and gilded most of them. They live by the water here. The water is misbehaving.' }] },
+      talk([{ speaker: 'Grandmother Noi the Flood-Watcher', text: 'Seventy years I have swept these steps, and the river has never come past my grandmother’s mark. This week it has come past it every night, and gone back out in the morning, like something breathing.' }], 7),
     ] },
     steps: [
       { text: 'Travel to Ayutthaya and Hạ Long Bay', goal: { kind: 'zone', zone: ZoneId.Ayutthaya } },
@@ -1743,7 +1743,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 47', goal: { kind: 'level', level: 47 } },
     ],
     outro: { zone: ZoneId.Ayutthaya, shots: [
-      talk([{ speaker: 'Somsak the Gilder', text: 'Look — the light is on them again. And the water has gone back down the steps, a little.' }, { speaker: 'Archivist Rhea', text: 'A little is not enough. Whatever is pulling the river is out at sea. Let us go and see the bay.' }], 9),
+      talk([{ speaker: 'Somsak the Gilder', text: 'Look, the light is on them again. And the water has gone back down the steps, a little.' }, { speaker: 'Archivist Rhea', text: 'A little is not enough. Whatever is pulling the river is out at sea. Let us go and see the bay.' }], 9),
     ] },
     reward: { shards: 6900, item: 'charm-tusk' },
   },
@@ -1751,7 +1751,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'ha-long', act: 21, numeral: 'CHAPTER', title: 'The Bay of Descending Dragons', zone: ZoneId.Ayutthaya,
     synopsis: 'In Hạ Long Bay the limestone islands stand out of the green water by the thousand, and the boat people say every one is a jewel the dragons spat to wreck an invading fleet. Old Hùng the junk captain says the islands have started to dim, one by one, as if something were sucking the light out of them, and the fish have all gone east.',
     intro: { zone: ZoneId.Ayutthaya, shots: [
-      { dur: 7, from: [200, 40, -160], to: [230, 30, -100], look: [300, 20, -40], lines: [{ speaker: 'Old Hùng the Junk Captain', text: 'My grandmother said the mother dragon spat these islands to break the ships of an emperor who wanted the bay. Her children came down after her and stayed to keep them. That is why we call it Hạ Long — where the dragon came down. Now look. The stone is going grey.' }] },
+      { dur: 7, from: [200, 40, -160], to: [230, 30, -100], look: [300, 20, -40], lines: [{ speaker: 'Old Hùng the Junk Captain', text: 'My grandmother said the mother dragon spat these islands to break the ships of an emperor who wanted the bay. Her children came down after her and stayed to keep them. That is why we call it Hạ Long, where the dragon came down. Now look. The stone is going grey.' }] },
     ] },
     steps: [
       { text: 'Talk to Old Hùng the Junk Captain', goal: { kind: 'talk', npc: 'hung' } },
@@ -1759,7 +1759,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach Cửa Vạn on the bay', goal: { kind: 'reach', x: 150, z: -80, radius: 14 } },
     ],
     outro: { zone: ZoneId.Ayutthaya, shots: [
-      talk([{ speaker: 'Old Hùng the Junk Captain', text: 'There — out past the last islands, in the cove with the white sand. I have seen something coil there at low tide, as big as a junk, with a green light in its belly.' }, { speaker: 'Archivist Rhea', text: 'Then that is where we go, archer. Mind the tide.' }], 9),
+      talk([{ speaker: 'Old Hùng the Junk Captain', text: 'There, out past the last islands, in the cove with the white sand. I have seen something coil there at low tide, as big as a junk, with a green light in its belly.' }, { speaker: 'Archivist Rhea', text: 'Then that is where we go, archer. Mind the tide.' }], 9),
     ] },
     reward: { shards: 7000, item: 'charm-lotus' },
   },
@@ -1767,15 +1767,15 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'thuong-luong', act: 21, numeral: 'CHAPTER', title: 'Thuồng Luồng', zone: ZoneId.Ayutthaya,
     synopsis: 'In a hidden cove beyond the last stone islands, Thuồng Luồng lies coiled on the sand with the dragon’s pearl glowing green inside its coils. Every island it has drained is a little darker, and every night the sea climbs a little further up the rivers. The archer will have to take the pearl back.',
     intro: { zone: ZoneId.Ayutthaya, shots: [
-      { dur: 6, from: [cvX - 50, 26, cvZ - 60], to: [cvX - 30, 14, cvZ - 34], look: [cvX, 4, cvZ], lines: [{ speaker: THUONG, text: 'A cove. How quiet. Did you know, little archer, that a dragon was only ever a serpent who was given a pearl? Let me keep this one, and I will be a dragon too — and then the sea will do what I say.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'It keeps the pearl in its coils. Make it uncoil, archer — every time it rears up to strike, the pearl is open to you.' }], 5),
+      { dur: 6, from: [cvX - 50, 26, cvZ - 60], to: [cvX - 30, 14, cvZ - 34], look: [cvX, 4, cvZ], lines: [{ speaker: THUONG, text: 'A cove. How quiet. Did you know, little archer, that a dragon was only ever a serpent who was given a pearl? Let me keep this one, and I will be a dragon too, and then the sea will do what I say.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'It keeps the pearl in its coils. Make it uncoil, archer, every time it rears up to strike, the pearl is open to you.' }], 5),
     ] },
     steps: [
       { text: 'Finish missions in Ayutthaya and Hạ Long Bay', goal: { kind: 'missions', zone: ZoneId.Ayutthaya, count: 3 } },
       { text: 'Defeat Thuồng Luồng, the Serpent of the Floods', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Ayutthaya, shots: [
-      { dur: 7, from: [cvX + 30, 40, cvZ - 120], to: [cvX + 50, 30, cvZ - 80], look: [310, 20, 30], lines: [{ speaker: 'Old Hùng the Junk Captain', text: 'The islands! Look, archer — green to the very top, every one of them, and the fish are back under the junk.' }] },
+      { dur: 7, from: [cvX + 30, 40, cvZ - 120], to: [cvX + 50, 30, cvZ - 80], look: [310, 20, 30], lines: [{ speaker: 'Old Hùng the Junk Captain', text: 'The islands! Look, archer, green to the very top, every one of them, and the fish are back under the junk.' }] },
       talk([{ speaker: THUONG, text: 'Every serpent dreams of being a dragon, archer. One day one of us will be.' }, { speaker: 'Archivist Rhea', text: 'One day. Not today. Ayutthaya and the bay are written in their own colours again, archer.' }], 9),
     ] },
     reward: { shards: 7100, item: 'charm-sun' },
@@ -1783,9 +1783,9 @@ export const CHAPTERS: readonly Chapter[] = [
   // --- Act XXII: The Weighing of the Heart (Phase 10, X9) ------------------------------------------------------
   {
     id: 'erased-names', act: 22, numeral: 'CHAPTER', title: 'The Erased Names', zone: ZoneId.Nile,
-    synopsis: 'In the Valley of the Kings the names of the dead are vanishing from the tomb walls, one sign at a time, and the people of Thebes say that a soul whose name is forgotten is unmade. Neferabu the scribe, who paints those names, says something is eating them — and it is getting hungrier.',
+    synopsis: 'In the Valley of the Kings the names of the dead are vanishing from the tomb walls, one sign at a time, and the people of Thebes say that a soul whose name is forgotten is unmade. Neferabu the scribe, who paints those names, says something is eating them, and it is getting hungrier.',
     intro: { zone: ZoneId.Nile, shots: [
-      { dur: 7, from: [thX + 120, 60, thZ + 120], to: [thX + 70, 44, thZ + 70], look: [thX, 14, thZ], lines: [{ speaker: 'Archivist Rhea', text: 'Thebes, archer — the city of a hundred gates, where the river runs between the land of the living on one bank and the land of the dead on the other. Here they write the names of the dead on the walls so that they will live for ever. Someone is rubbing them out.' }] },
+      { dur: 7, from: [thX + 120, 60, thZ + 120], to: [thX + 70, 44, thZ + 70], look: [thX, 14, thZ], lines: [{ speaker: 'Archivist Rhea', text: 'Thebes, archer, the city of a hundred gates, where the river runs between the land of the living on one bank and the land of the dead on the other. Here they write the names of the dead on the walls so that they will live for ever. Someone is rubbing them out.' }] },
       talk([{ speaker: 'Neferabu the Scribe', text: 'I painted the name of a king on his tomb wall forty years ago, archer, in blue and gold. This morning there was a gap where it had been, smooth as river mud. As if it had never been written.' }], 7),
     ] },
     steps: [
@@ -1796,7 +1796,7 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
     outro: { zone: ZoneId.Nile, shots: [
       { dur: 7, from: [vkX + 60, 40, vkZ - 70], to: [vkX + 34, 28, vkZ - 40], look: [vkX, 10, vkZ], lines: [{ speaker: AMMIT, text: 'I am the Devourer, little archer. At the weighing, when a heart was heavier than the feather, I ate it, and that soul was never spoken of again. Nobody has been weighed for a very long time. I grew tired of waiting, so I am eating the names instead.' }] },
-      talk([{ speaker: 'Neferabu the Scribe', text: 'Ammit. A crocodile’s head, a lion’s body and a hippopotamus behind — the Devourer of the Dead, who waits beside the scales. If she eats every name in the valley, the valley will forget it was ever full.' }], 7),
+      talk([{ speaker: 'Neferabu the Scribe', text: 'Ammit. A crocodile’s head, a lion’s body and a hippopotamus behind, the Devourer of the Dead, who waits beside the scales. If she eats every name in the valley, the valley will forget it was ever full.' }], 7),
     ] },
     reward: { shards: 7200, item: 'charm-feather' },
   },
@@ -1812,7 +1812,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 49', goal: { kind: 'level', level: 49 } },
     ],
     outro: { zone: ZoneId.Nile, shots: [
-      talk([{ speaker: 'Inenet the Mason', text: 'Look — the dawn on the casing. White as a lily. And the names are still inside, every one.' }, { speaker: 'Archivist Rhea', text: 'Then the river next. The boatmen say something swims against the current at night.' }], 9),
+      talk([{ speaker: 'Inenet the Mason', text: 'Look, the dawn on the casing. White as a lily. And the names are still inside, every one.' }, { speaker: 'Archivist Rhea', text: 'Then the river next. The boatmen say something swims against the current at night.' }], 9),
     ] },
     reward: { shards: 7300, item: 'charm-tusk' },
   },
@@ -1828,7 +1828,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach Edfu on the east bank', goal: { kind: 'reach', x: 120, z: 200, radius: 14 } },
     ],
     outro: { zone: ZoneId.Nile, shots: [
-      talk([{ speaker: 'Old Bata the Boatman', text: 'It went west, archer — up out of the river and into the Valley of the Kings. The jackals have been crying there since sunset.' }, { speaker: 'Archivist Rhea', text: 'Then that is where the weighing will be held.' }], 9),
+      talk([{ speaker: 'Old Bata the Boatman', text: 'It went west, archer, up out of the river and into the Valley of the Kings. The jackals have been crying there since sunset.' }, { speaker: 'Archivist Rhea', text: 'Then that is where the weighing will be held.' }], 9),
     ] },
     reward: { shards: 7400, item: 'charm-lotus' },
   },
@@ -1836,15 +1836,15 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'ammit', act: 22, numeral: 'CHAPTER', title: 'Ammit', zone: ZoneId.Nile,
     synopsis: 'On the floor of the Valley of the Kings, among the open tombs, Ammit the Devourer waits beside a pair of broken scales, fat on the names of kings. Every name she swallows is a life that never happened. The archer will have to make her give them back.',
     intro: { zone: ZoneId.Nile, shots: [
-      { dur: 6, from: [vkX + 50, 26, vkZ - 60], to: [vkX + 30, 16, vkZ - 34], look: [vkX, 9, vkZ], lines: [{ speaker: AMMIT, text: 'Here is a heart. Let us weigh it, little archer. I have no feather, I am afraid — I ate that too. So I shall have to guess.' }] },
-      talk([{ speaker: 'Archivist Rhea', text: 'She has a crocodile’s jaws but a hippopotamus’s hide behind. Go for the head, archer — and keep moving; she cannot turn quickly.' }], 5),
+      { dur: 6, from: [vkX + 50, 26, vkZ - 60], to: [vkX + 30, 16, vkZ - 34], look: [vkX, 9, vkZ], lines: [{ speaker: AMMIT, text: 'Here is a heart. Let us weigh it, little archer. I have no feather, I am afraid, I ate that too. So I shall have to guess.' }] },
+      talk([{ speaker: 'Archivist Rhea', text: 'She has a crocodile’s jaws but a hippopotamus’s hide behind. Go for the head, archer, and keep moving; she cannot turn quickly.' }], 5),
     ] },
     steps: [
       { text: 'Finish missions on the Nile', goal: { kind: 'missions', zone: ZoneId.Nile, count: 3 } },
       { text: 'Defeat Ammit, the Devourer of the Dead', goal: { kind: 'warden' } },
     ],
     outro: { zone: ZoneId.Nile, shots: [
-      { dur: 7, from: [vkX + 80, 40, vkZ - 40], to: [vkX + 50, 30, vkZ - 20], look: [vkX - 40, 20, vkZ], lines: [{ speaker: 'Neferabu the Scribe', text: 'The names! Look, archer — back on the walls, every one, in blue and gold, and wet as if I had only just painted them.' }] },
+      { dur: 7, from: [vkX + 80, 40, vkZ - 40], to: [vkX + 50, 30, vkZ - 20], look: [vkX - 40, 20, vkZ], lines: [{ speaker: 'Neferabu the Scribe', text: 'The names! Look, archer, back on the walls, every one, in blue and gold, and wet as if I had only just painted them.' }] },
       talk([{ speaker: AMMIT, text: 'Every name is forgotten in the end, archer. Even yours.' }, { speaker: 'Archivist Rhea', text: 'In the end. Not today. The Nile is written in its own colours again, archer.' }], 9),
     ] },
     reward: { shards: 7500, item: 'charm-sun' },
@@ -1852,9 +1852,9 @@ export const CHAPTERS: readonly Chapter[] = [
   // --- Act XXIII · The Gathering of Inks (Phase 10, X10): the Wardens' master, and every land against it ----------
   {
     id: 'erasure', act: 23, numeral: 'CHAPTER', title: 'The Blank Page', zone: ZoneId.Meadows,
-    synopsis: 'At the edges of every map the colour is draining away again. Archivist Rhea has laid the last words of every Warden side by side, and each was promised the same thing by the same quiet voice: a clean page. The Wardens had a master all along — the Erasure, the white that was there before the first line was drawn.',
+    synopsis: 'At the edges of every map the colour is draining away again. Archivist Rhea has laid the last words of every Warden side by side, and each was promised the same thing by the same quiet voice: a clean page. The Wardens had a master all along, the Erasure, the white that was there before the first line was drawn.',
     intro: { zone: ZoneId.Meadows, shots: [
-      { dur: 7, from: [homeX + 40, 30, homeZ - 40], to: [homeX + 20, 18, homeZ - 20], look: [homeX, 4, homeZ], lines: [{ speaker: 'Archivist Rhea', text: 'Mahasona, the Wawel Dragon, the Devourer — every Warden you ever beat. Read their last words side by side, archer. “A clean page.” “A quiet page.” “Nothing written.” They all served the same master.' }] },
+      { dur: 7, from: [homeX + 40, 30, homeZ - 40], to: [homeX + 20, 18, homeZ - 20], look: [homeX, 4, homeZ], lines: [{ speaker: 'Archivist Rhea', text: 'Mahasona, the Wawel Dragon, the Devourer, every Warden you ever beat. Read their last words side by side, archer. “A clean page.” “A quiet page.” “Nothing written.” They all served the same master.' }] },
       talk([{ speaker: S, text: 'Before I drew the first line there was only white. I thought it was nothing. It was waiting.' }], 7),
     ] },
     steps: [
@@ -1863,7 +1863,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { text: 'Reach hero level 52', goal: { kind: 'level', level: 52 } },
     ],
     outro: { zone: ZoneId.Meadows, shots: [
-      talk([{ speaker: 'Archivist Rhea', text: 'The horn carried, archer. Kandy has answered, and Kyōhana, and Cologne, and the Nile — every land you painted back.' }, { speaker: S, text: 'Then we meet the Erasure where I first met it: on the blank page, in the Margin.' }], 9),
+      talk([{ speaker: 'Archivist Rhea', text: 'The horn carried, archer. Kandy has answered, and Kyōhana, and Cologne, and the Nile, every land you painted back.' }, { speaker: S, text: 'Then we meet the Erasure where I first met it: on the blank page, in the Margin.' }], 9),
     ] },
     reward: { shards: 7600 },
   },

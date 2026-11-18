@@ -115,7 +115,7 @@ export class Archery {
       this.host.dialog(`<div class="dlg-name">${near.title}<span>Archery contest</span></div><p>${near.rules}</p><div class="dlg-reward">Your best: ${best} · Weekly leaderboard</div>`);
       return null;
     }
-    return `<b>[${key}]</b> ${near.title} — your best ${best}`;
+    return `<b>[${key}]</b> ${near.title}, your best ${best}`;
   }
 
   private start(range: ArcheryRange): void {
@@ -206,12 +206,12 @@ export class Archery {
     }
     r.t -= dt;
     if (this.host.isCrow()) {
-      this.fail('No crows on the range — the round is void');
+      this.fail('No crows on the range, the round is void');
       return;
     }
     if (r.range.kind === 'yabusame') {
       if (!this.host.onHorse()) {
-        this.fail('You left the saddle — the round is void');
+        this.fail('You left the saddle, the round is void');
         return;
       }
       if (p.x > 205 || r.hits.every((h) => h > 0) && p.x > r.range.targets[r.range.targets.length - 1].x + 4) {

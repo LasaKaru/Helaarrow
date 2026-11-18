@@ -317,7 +317,7 @@ export class Festivals {
       this.walkers.push({ kind: 'horse', model: h, offset });
     }
     driver(-16, 4);
-    this.host.toast('Keep the caravan moving — it halts while bandits are on it, and they spoil the cargo');
+    this.host.toast('Keep the caravan moving, it halts while bandits are on it, and they spoil the cargo');
   }
 
   // --- Defend the village (F14) ------------------------------------------------------------------------
@@ -652,7 +652,7 @@ export class Festivals {
     }
     this.timeLeft = 150;
     this.finale = -1;
-    this.host.toast('Gather the eight harvest baskets before the moon rises — the dokkaebi want them too');
+    this.host.toast('Gather the eight harvest baskets before the moon rises, the dokkaebi want them too');
   }
 
   private updateChuseok(dt: number): FestivalStatus {
@@ -686,7 +686,7 @@ export class Festivals {
       this.centre.y = terrainHeight(this.centre.x, this.centre.z);
       const hanbok = ['#c8321e', '#2a5aa8', '#e8c02a', '#2f8a4a', '#e88aa0'];
       this.danceRing(10, 6, (i) => dancer({ skin: '#f1d0b5', top: hanbok[i % 5], skirt: hanbok[(i + 1) % 5], legs: '#f4f0e6', capeStyle: 'none', headgear: 'none', hairStyle: 'long', outfit: 'skirt' }), 1.6);
-      this.host.toast('The full moon rises — the women join hands for the ganggangsullae');
+      this.host.toast('The full moon rises, the women join hands for the ganggangsullae');
     }
     return this.timeLeft <= 0 ? 'failed' : 'running';
   }
@@ -721,7 +721,7 @@ export class Festivals {
     this.group.add(ele.root);
     this.walkers.push({ kind: 'elephant', model: ele, offset: 0 });
     for (let i = 0; i < 5; i++) bearer(-7 - i * 2, i + 6);
-    this.host.toast('Walk the Lotus Lantern parade to Hanyang — keep the white elephant lantern alight!');
+    this.host.toast('Walk the Lotus Lantern parade to Hanyang, keep the white elephant lantern alight!');
   }
 
   private pointAt(s: number, out: THREE.Vector3): number {
