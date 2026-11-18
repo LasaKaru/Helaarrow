@@ -121,6 +121,8 @@ try {
       const before = `${p.chapter}:${p.step}`;
       const want = goal.kind === 'zone' ? goal.zone : ch.zone;
       if (g.zone.id !== want) travel(want);
+      // Still on this step? (Once it finishes, the next chapter can start inside the same frames: leave its enemies alone.)
+      const here = () => `${g.story.progress.chapter}:${g.story.progress.step}` === before;
       g.player.health = g.player.maxHealth;
       switch (goal.kind) {
         case 'zone': break;
@@ -166,13 +168,14 @@ try {
         }
         case 'trial': {
           g.player.spawn(goal.x, goal.z, 0);
-          for (let k = 0; k < 400 && !g.trial.done(`${ch.id}:${p.step}`); k++) { step(4); killAll(null); }
+          for (let k = 0; k < 400 && !g.trial.done(`${ch.id}:${p.step}`) && here(); k++) { step(4); if (here()) killAll(null); }
           break;
         }
         case 'assassinate': {
           g.player.spawn(goal.x + 6, goal.z + 6, 0);
-          for (let k = 0; k < 400 && !g.contracts.isDone(`${ch.id}:${p.step}`); k++) {
+          for (let k = 0; k < 400 && !g.contracts.isDone(`${ch.id}:${p.step}`) && here(); k++) {
             step(4);
+            if (!here()) break;
             const t = g.contracts.target;
             killAll(t);
             if (t?.alive) g.damageEnemy(t.id, 400, 9, false, new t.pos.constructor(0, 0, 1));

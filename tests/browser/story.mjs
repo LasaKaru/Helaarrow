@@ -1,5 +1,5 @@
 /**
- * Story playthrough (real Chromium + WebGL2): plays Acts V to IX from the
+ * Story playthrough (real Chromium + WebGL2): plays from Act V to the end, from the
  * first secret-city chapter to the epilogue. Every step is completed through
  * the game's own systems — travelling, talking to NPCs, synchronising
  * viewpoints, rescue counters, finishing missions, reclaiming banners,
@@ -57,7 +57,7 @@ try {
     const log = [];
     let zone = -1;
     g.story.load({ v: STORY_VERSION, chapter: first, step: 0, count: 0, seen: true, id: CHAPTERS[first].id });
-    for (let guard = 0; guard < 200 && !g.story.complete; guard++) {
+    for (let guard = 0; guard < 600 && !g.story.complete; guard++) {
       const p = g.story.progress;
       const ch = CHAPTERS[p.chapter];
       const goal = ch.steps[p.step].goal;
@@ -71,6 +71,8 @@ try {
         zone = want;
         step(20);
       }
+      // Still on this step? (Once it finishes, the next chapter can start inside the same frames: leave its enemies alone.)
+      const here = () => `${g.story.progress.chapter}:${g.story.progress.step}` === before;
       g.player.health = g.player.maxHealth;
       switch (goal.kind) {
         case 'zone': break;
@@ -108,13 +110,14 @@ try {
         case 'warden': g.siege.phase = 'victory'; break;
         case 'trial': {
           g.player.spawn(goal.x, goal.z, 0);
-          for (let k = 0; k < 400 && !g.trial.done(`${ch.id}:${p.step}`); k++) { step(4); killAll(null); }
+          for (let k = 0; k < 400 && !g.trial.done(`${ch.id}:${p.step}`) && here(); k++) { step(4); if (here()) killAll(null); }
           break;
         }
         case 'assassinate': {
           g.player.spawn(goal.x + 6, goal.z + 6, 0);
-          for (let k = 0; k < 400 && !g.contracts.isDone(`${ch.id}:${p.step}`); k++) {
+          for (let k = 0; k < 400 && !g.contracts.isDone(`${ch.id}:${p.step}`) && here(); k++) {
             step(4);
+            if (!here()) break;
             const t = g.contracts.target;
             // Bosses shield behind their summons: clear the guard first, then strike.
             killAll(t);
@@ -130,11 +133,11 @@ try {
       if (g.story.progress.chapter !== Number(before.split(':')[0])) log.push(ch.id);
     }
     step(120);
-    return { log, scenes, choices, cards, picked: g.story.progress.choices, complete: g.story.complete, expected: CHAPTERS.slice(first).map((c) => c.id) };
+    return { log, scenes, choices, cards, stoppedAt: g.story.complete ? null : `${CHAPTERS[g.story.progress.chapter]?.id}:${g.story.progress.step}`, picked: g.story.progress.choices, complete: g.story.complete, expected: CHAPTERS.slice(first).map((c) => c.id) };
   });
   if (result.error) fail(`${result.error} after ${result.log.join(' → ')}`);
-  else if (result.complete && JSON.stringify(result.log) === JSON.stringify(result.expected)) ok(`Acts V–IX played through (${result.scenes} cutscenes, ${result.cards} Level Complete cards, ${result.choices} choices ${JSON.stringify(result.picked)}): ${result.log.join(' → ')}`);
-  else fail(`playthrough ended early: ${JSON.stringify(result)}`);
+  else if (result.complete && JSON.stringify(result.log) === JSON.stringify(result.expected)) ok(`Act V to the last chapter played through (${result.scenes} cutscenes, ${result.cards} Level Complete cards, ${result.choices} choices ${JSON.stringify(result.picked)}): ${result.log.join(' → ')}`);
+  else fail(`playthrough ended early (stopped at ${result.stoppedAt ?? '?'}): ${JSON.stringify(result)}`);
   if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
   else ok('no page errors');
 } catch (e) {
