@@ -196,7 +196,7 @@ from `app.asar.unpacked`) with no failed requests.
 | `npm run test:deck` | Steam Deck legibility at 1280×800: title, settings, controls, codex, skills, events, challenges, the HUD in play, pause, inventory, journal, map. Valve's guideline is at least 9 px text. | Pass: 12 screens; smallest text 9 px (a star glyph), body text 10–12 px |
 | `npm run test:story` | From Act V, the first secret-city chapter, to the last chapter, through the game's own systems | Pass (after fix 9): 82 chapters in order, 218 cutscenes, 82 Level Complete cards, 6 story choices, no page errors |
 | `npm run test:campaign` | A new game in slot 1, all 100 levels from Level 1 to the last page, the way a player would: every checkpoint, story choices, the Level Complete card and its "Next level" button | Pass, 4 runs in a row: 100/100 levels in order, 300 ★, 209 checkpoints announced, 243 cutscenes, 6 choices, no page errors |
-| `npm run test:browser` | The full suite: every land boots and plays, the WebGPU path, sounds, set pieces, factions, forts, trades, props | Queued after the campaign |
+| `npm run test:browser` | The full suite: every land boots and plays, the WebGPU path, sounds, set pieces, factions, forts, trades, props | Pass: 90 checks, none failed |
 
 Run one at a time on a machine without a GPU: two software-rendered games at once
 ran this container out of memory, and the system killed one game's page (the test
