@@ -195,7 +195,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     vehicles: [['elephant', 14, -184, 0, 0x8a6a1e], ['tuktuk', 8, -180, 0, 0x2a6a4a], ['bike', 4, -178, 0, 0xc8321e], ['oruwa', 200, -60, 1.2, 0x6a4a2a], ['sampan', 252, -95, 0.4, 0x7a3a1e], ['oruwa', 22, 90, 1.57, 0x6a4a2a], ['jeep', 20, -182, 0, 0x3a4a2a]],
     water: { level: ANGKOR.waterLevel, x0: -30, x1: 312, z0: -118, z1: 200 },
     tint: {
-      0: { grassBase: 0x24401e, grassTip: 0x10200c, petalA: 0xe8a02a, petalB: 0xf2f0e8, stone: 0xb8b0a0, fog: 0xd8e0d0 },
+      0: { grassBase: 0x2c3826, grassTip: 0x0e140c, petalA: 0xe8a02a, petalB: 0xf2f0e8, stone: 0xbcb4a2, fog: 0xe8e8e0, fogNear: 60, fogFar: 430 },
     },
   },
   [ZoneId.Himalaya]: {

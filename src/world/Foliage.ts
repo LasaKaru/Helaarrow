@@ -28,20 +28,27 @@ function clean(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return n;
 }
 
+/** Merge parts, keeping their own normals: crowns of leaf balls stay round under the toon light instead of faceted. */
 function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const g = mergeGeometries(list.map(clean), false)!;
-  g.computeVertexNormals();
-  return g;
+  return mergeGeometries(list.map(clean), false)!;
 }
 
 function blob(r: number, x: number, y: number, z: number, sy = 0.8, detail = 1, seed = 0): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(r, detail);
   const p = g.attributes.position as THREE.BufferAttribute;
+  const nr = g.attributes.normal as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
     const n = 1 + 0.12 * Math.sin(vx * 3.1 + seed) * Math.cos(vz * 2.7 + seed) + 0.08 * Math.sin(vy * 4 + seed);
     p.setXYZ(i, vx * n, vy * n * sy, vz * n);
+    // A rounded crown (smooth normals of the squashed ball) when the ball is fine enough to be round.
+    if (detail > 0) {
+      v.set(vx, vy / sy, vz).normalize();
+      nr.setXYZ(i, v.x, v.y, v.z);
+    }
   }
+  if (detail === 0) g.computeVertexNormals();
   g.translate(x, y, z);
   return g;
 }
@@ -189,8 +196,9 @@ function swayMaterial(color: number, uniforms: { uTime: { value: number }; uWind
     // Living foliage (V4): a crown lighter than its shaded base, each tree a little different from its
     // neighbour, and leaf dapple across the flat faces. Nothing in the ink look (detail 0).
     shader.uniforms.uLeafDetail = lookUniforms.detail;
+    shader.uniforms.uCrowns = lookUniforms.crowns;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uLeafDetail;\nvarying float vLeafH;\nvarying float vLeafVar;\nvarying vec3 vLeafP;')
+      .replace('#include <common>', '#include <common>\nuniform float uLeafDetail, uCrowns;\nvarying float vLeafH;\nvarying float vLeafVar;\nvarying vec3 vLeafP;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (uLeafDetail > 0.001) {
           vec3 lc = diffuseColor.rgb;
@@ -199,6 +207,14 @@ function swayMaterial(color: number, uniforms: { uTime: { value: number }; uWind
           lc *= 0.88 + fract(vLeafVar * 7.31) * 0.26;
           lc *= 1.0 + sin(vLeafP.x * 5.0 + vLeafP.y * 3.0) * sin(vLeafP.z * 5.0 - vLeafP.y * 4.0) * 0.07;
           diffuseColor.rgb = mix(diffuseColor.rgb, lc, uLeafDetail);
+        }
+        // The scroll coloured in (Ink look): a crown lit on top and shaded underneath, a wash of light
+        // across each clump, and every tree a slightly different green.
+        if (uCrowns > 0.001 && uLeafDetail < 0.001) {
+          vec3 cc = diffuseColor.rgb * mix(0.72, 1.22, smoothstep(0.35, 1.0, vLeafH));
+          cc *= 0.92 + vLeafVar * 0.16;
+          cc = mix(cc, cc * vec3(1.06, 1.04, 0.9), fract(vLeafVar * 3.7) * 0.5);
+          diffuseColor.rgb = mix(diffuseColor.rgb, cc, uCrowns);
         }`);
   };
   m.customProgramCacheKey = () => `sway-${amount}-${height}`;
@@ -380,11 +396,11 @@ const ZONE_RULES: Record<ZoneId, FoliageRule[]> = {
   ],
   [ZoneId.Angkor]: [
     // Dense jungle: strangler figs and silk-cotton trees, sugar palms by the paddies, bamboo and thick undergrowth.
-    { species: 'banyan', count: 90, canopy: 0x1e4a24, trunk: 0x9a8a78, where: angkorDry, scale: [1.0, 1.7] },
-    { species: 'broadleaf', count: 260, canopy: 0x2a5a2a, trunk: 0x5a4a3a, where: angkorDry, scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 50 },
-    { species: 'palm', count: 120, canopy: 0x3a6a2a, trunk: 0x6a5a40, where: angkorDry, scale: [0.9, 1.4] },
-    { species: 'bamboo', count: 90, canopy: 0x5a8a2a, trunk: 0x7a9a3a, where: angkorDry, scale: [1.0, 1.4] },
-    { species: 'bush', count: 520, canopy: 0x2a4a1e, where: angkorDry, scale: [0.6, 1.5] },
+    { species: 'banyan', count: 90, canopy: 0x7f9364, trunk: 0x8a7a66, where: angkorDry, scale: [1.0, 1.7] },
+    { species: 'broadleaf', count: 260, canopy: 0x8a9f6a, trunk: 0x5a4a3a, where: angkorDry, scale: [1.0, 1.8], maxRadius: PLAY_RADIUS + 50 },
+    { species: 'palm', count: 120, canopy: 0x8fa266, trunk: 0x6a5a40, where: angkorDry, scale: [0.9, 1.4] },
+    { species: 'bamboo', count: 90, canopy: 0x9cae72, trunk: 0x8a9a5a, where: angkorDry, scale: [1.0, 1.4] },
+    { species: 'bush', count: 520, canopy: 0x71885c, where: angkorDry, scale: [0.6, 1.5] },
   ],
   [ZoneId.SilkRoad]: [
     // Date palms round the oasis, poplars along the northern streams, tamarisk and saxaul scrub on the gravel.

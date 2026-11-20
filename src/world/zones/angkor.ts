@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight, ANGKOR, HORIZON_SCALE } from '../../../shared/terrain';
-import { toonUnique } from '../../render/Materials';
+import { toonUnique, toonUniqueClean } from '../../render/Materials';
 import { rng, TAU } from '../../core/math';
 import type { ZoneKit } from './kit';
 import { massif, roughen, roundArchWall } from './shapes';
@@ -13,14 +13,21 @@ interface KMats {
   sandstone: THREE.MeshToonMaterial; sandDark: THREE.MeshToonMaterial; laterite: THREE.MeshToonMaterial; moss: THREE.MeshToonMaterial;
   wood: THREE.MeshToonMaterial; thatch: THREE.MeshToonMaterial; tile: THREE.MeshToonMaterial; root: THREE.MeshToonMaterial;
   gold: THREE.MeshToonMaterial; ink: THREE.MeshToonMaterial; water: THREE.MeshToonMaterial; saffron: THREE.MeshToonMaterial;
+  plaster: THREE.MeshToonMaterial; slab: THREE.MeshToonMaterial; joint: THREE.MeshToonMaterial; flags: THREE.MeshToonMaterial[];
 }
 
 function mats(k: ZoneKit): KMats {
   const t = (c: number, b = 0.25): THREE.MeshToonMaterial => k.palette.blend(toonUnique(c), c, 'stone', b);
   return {
-    sandstone: t(0xb8ae98, 0.3), sandDark: t(0x8a8270, 0.3), laterite: t(0x9a5a3a, 0.25), moss: t(0x5a6a3a, 0.2),
+    sandstone: t(0xb8ae98, 0.3), sandDark: t(0x8a8270, 0.3), laterite: t(0x9c8e78, 0.25), moss: t(0x5a6a3a, 0.2),
     wood: t(0x5a3a22, 0.08), thatch: k.mats.thatch, tile: t(0xa8452a, 0.15), root: t(0xa8a090, 0.2),
     gold: k.mats.gold, ink: k.mats.ink, water: k.mats.water, saffron: t(0xe8902a, 0.06),
+    // Kept clean of the jungle's moss: the whitewash, and the swept floor of the lookout.
+    plaster: k.palette.blend(toonUniqueClean(0xf4f1e8), 0xf4f1e8, 'stone', 0.12),
+    slab: k.palette.blend(toonUniqueClean(0xcfc6b2), 0xcfc6b2, 'stone', 0.3),
+    joint: k.palette.blend(toonUniqueClean(0x4a463e), 0x4a463e, 'line', 0.3),
+    // Prayer flags in their five colours: sky, cloud, fire, water, earth.
+    flags: [0x2a5ab8, 0xf4f1e8, 0xc8321e, 0x2a8a4a, 0xe8b02a].map((c) => k.palette.blend(toonUnique(c, { side: THREE.DoubleSide }), c, 'stone', 0.06)),
   };
 }
 
@@ -42,6 +49,7 @@ export function buildAngkor(k: ZoneKit): void {
   buildGateOfFaces(k, m);
   buildChurningField(k, m);
   buildFloatingVillage(k, m);
+  buildLookout(k, m);
   buildHorizon(k);
   // The monsoon: rain raises the lake and the moat, slowly, and they fall back as it clears.
   let flood = 0;
@@ -147,6 +155,114 @@ function buildTempleMountain(k: ZoneKit, m: KMats): void {
     if (i % 4 === 0) B.add(new THREE.SphereGeometry(0.25, 8, 6), k.mats.lotus, x + 0.2, ANGKOR.waterLevel + 0.35, z);
   }
   k.avoid.push([cx, cz, 72]);
+}
+
+// --- The stupa lookout ------------------------------------------------------------------------------------
+/**
+ * A raised stone terrace south-west of the moat, looking across the water to
+ * the temple-mountain, with a whitewashed stupa beside it and prayer flags
+ * strung from its gilded spire: the view on the scroll's frontispiece.
+ */
+function buildLookout(k: ZoneKit, m: KMats): void {
+  const B = k.batch;
+  const [lx, lz] = ANGKOR.lookout;
+  // The terrace: a stepped stone platform with its stair facing south, away from the view.
+  const base = Math.min(terrainHeight(lx - 8, lz - 8), terrainHeight(lx + 8, lz - 8), terrainHeight(lx - 8, lz + 8), terrainHeight(lx + 8, lz + 8), terrainHeight(lx, lz));
+  const top = base + 11;
+  B.add(BOX, m.sandDark, lx, base + 2.5, lz, 0, 0, 0, 18, 5, 18);
+  B.add(BOX, m.sandstone, lx, base + 8, lz, 0, 0, 0, 15, 6, 15);
+  // The paving sits a hand above the core's top (no flicker between the two).
+  B.add(BOX, m.slab, lx, top - 0.1, lz, 0, 0, 0, 15.6, 0.3, 15.6);
+  // The paving, drawn in: a grid of joints across the slabs.
+  for (let i = -2; i <= 2; i++) {
+    B.add(BOX, m.joint, lx + i * 2.6, top + 0.06, lz, 0, 0, 0, 0.05, 0.02, 15.4);
+    B.add(BOX, m.joint, lx, top + 0.06, lz + i * 2.6 + 1.3, 0, 0, 0, 15.4, 0.02, 0.05);
+  }
+  // Mouldings: a cornice on each stage, a band of carved frieze, and pilasters at the corners.
+  B.add(BOX, m.sandstone, lx, base + 5.1, lz, 0, 0, 0, 18.6, 0.35, 18.6);
+  B.add(BOX, m.sandDark, lx, top - 0.5, lz, 0, 0, 0, 15.5, 0.5, 15.5);
+  B.add(BOX, m.sandDark, lx, base + 8, lz, 0, 0, 0, 15.2, 0.9, 15.2);
+  B.add(BOX, m.joint, lx, base + 8, lz, 0, 0, 0, 15.25, 0.08, 15.25);
+  for (const [px, pz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    B.add(BOX, m.sandstone, lx + px * 7.4, base + 8, lz + pz * 7.4, 0, 0, 0, 1, 6, 1);
+    B.add(BOX, m.sandstone, lx + px * 8.9, base + 2.5, lz + pz * 8.9, 0, 0, 0, 1, 5, 1);
+  }
+  k.colliders.add({ kind: 'box', x: lx, z: lz, hx: 9, hz: 9, yaw: 0, y0: base - 2, y1: base + 5 });
+  k.colliders.add({ kind: 'box', x: lx, z: lz, hx: 7.5, hz: 7.5, yaw: 0, y0: base - 2, y1: top + 0.05 });
+  stair(k, m.sandDark, lx, base + 5, lz - 7.5, Math.PI, 5, 6, 12);
+  stair(k, m.sandDark, lx, base, lz - 9, Math.PI, 6, 5, 10);
+  // A low parapet with corner lions, open on the stair side.
+  for (const [x0, z0, x1, z1] of [[-7.5, 7.5, 7.5, 7.5], [-7.5, -7.5, -7.5, 7.5], [7.5, -7.5, 7.5, 7.5], [-7.5, -7.5, -2.6, -7.5], [2.6, -7.5, 7.5, -7.5]] as const) {
+    const len = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(x1 - x0, z1 - z0);
+    B.add(BOX, m.sandDark, lx + (x0 + x1) / 2, top + 0.35, lz + (z0 + z1) / 2, 0, yaw, 0, 0.5, 0.7, len);
+  }
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    B.add(BOX, m.sandstone, lx + sx * 7.5, top + 0.5, lz + sz * 7.5, 0, 0, 0, 1.1, 1, 1.1);
+    B.add(new THREE.SphereGeometry(0.5, 8, 6), m.sandstone, lx + sx * 7.5, top + 1.3, lz + sz * 7.5);
+  }
+  k.avoid.push([lx, lz, 16]);
+  // Keep the view open: no trees between the lookout and the moat.
+  const [wx, wz] = ANGKOR.wat;
+  for (let t = 0.15; t < 0.75; t += 0.1) k.avoid.push([lx + (wx - lx) * t, lz + (wz - lz) * t, 12 + t * 16]);
+
+  // The stupa: three square terraces, a bell dome, the square harmika and a gilded spire of rings.
+  const [sx0, sz0] = ANGKOR.stupa;
+  const sb = Math.min(terrainHeight(sx0 - 9, sz0 - 9), terrainHeight(sx0 + 9, sz0 + 9), terrainHeight(sx0 - 9, sz0 + 9), terrainHeight(sx0 + 9, sz0 - 9), terrainHeight(sx0, sz0));
+  let y = sb;
+  for (const [half, h] of [[9, 3], [7.4, 2.2], [6, 1.6]] as const) {
+    B.add(BOX, m.plaster, sx0, y + h / 2, sz0, 0, 0, 0, half * 2, h, half * 2);
+    B.add(BOX, m.sandDark, sx0, y + h + 0.08, sz0, 0, 0, 0, half * 2 + 0.3, 0.16, half * 2 + 0.3);
+    k.colliders.add({ kind: 'box', x: sx0, z: sz0, hx: half, hz: half, yaw: 0, y0: sb - 2, y1: y + h });
+    y += h;
+  }
+  stair(k, m.plaster, sx0, sb, sz0 - 9, Math.PI, 3, y - sb, Math.ceil((y - sb) / 0.4));
+  // The bell: a drum, then a dome squashed a little, with a band of lotus moulding.
+  B.add(new THREE.CylinderGeometry(4.9, 5.2, 1.2, 28), m.plaster, sx0, y + 0.6, sz0);
+  B.add(new THREE.SphereGeometry(4.8, 28, 16, 0, TAU, 0, Math.PI / 2), m.plaster, sx0, y + 1.2, sz0, 0, 0, 0, 1, 1.15, 1);
+  B.add(new THREE.TorusGeometry(4.95, 0.18, 6, 32), m.sandDark, sx0, y + 1.25, sz0, Math.PI / 2, 0, 0);
+  k.colliders.add({ kind: 'cyl', x: sx0, z: sz0, r: 5, y0: y - 1, y1: y + 6.6 });
+  const hy = y + 1.2 + 4.8 * 1.15;
+  B.add(BOX, m.plaster, sx0, hy + 0.7, sz0, 0, 0, 0, 2.4, 1.4, 2.4);
+  B.add(BOX, m.sandDark, sx0, hy + 1.5, sz0, 0, 0, 0, 2.8, 0.2, 2.8);
+  // The spire: thirteen gilded rings tapering to a parasol and a finial.
+  for (let i = 0; i < 13; i++) {
+    const r = 1.05 - i * 0.065;
+    B.add(new THREE.CylinderGeometry(r * 0.92, r, 0.36, 14), m.gold, sx0, hy + 1.8 + i * 0.38, sz0);
+  }
+  const tipY = hy + 1.8 + 13 * 0.38;
+  B.add(new THREE.ConeGeometry(0.9, 0.5, 14), m.gold, sx0, tipY + 0.25, sz0);
+  B.add(new THREE.ConeGeometry(0.2, 1.6, 8), m.gold, sx0, tipY + 1.3, sz0);
+  k.avoid.push([sx0, sz0, 14]);
+
+  // Prayer flags: strings from the spire down to the corners of the terraces and to the lookout.
+  const anchors: [number, number, number][] = [
+    [sx0 + 9, sb + 3, sz0 + 9], [sx0 - 9, sb + 3, sz0 + 9], [sx0 - 9, sb + 3, sz0 - 9], [sx0 + 9, sb + 3, sz0 - 9],
+    [lx - 7.5, top + 1.8, lz + 7.5],
+  ];
+  const from = new THREE.Vector3(sx0, tipY - 0.6, sz0);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+  const FLAG = new THREE.PlaneGeometry(0.62, 0.48).translate(0, -0.26, 0);
+  anchors.forEach(([ax, ay, az], li) => {
+    const to = new THREE.Vector3(ax, ay, az);
+    const len = from.distanceTo(to);
+    const sag = len * 0.07;
+    const n = Math.max(6, Math.floor(len / 0.85));
+    const at = (t: number, out: THREE.Vector3): THREE.Vector3 => out.lerpVectors(from, to, t).setY(from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * sag);
+    // The cord, in short straight pieces along the sag.
+    for (let i = 0; i < 12; i++) {
+      at(i / 12, a);
+      at((i + 1) / 12, b);
+      d.subVectors(b, a);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+      const e = new THREE.Euler().setFromQuaternion(q);
+      B.add(new THREE.CylinderGeometry(0.025, 0.025, d.length(), 4), m.ink, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, e.x, e.y, e.z);
+    }
+    const yaw = Math.atan2(to.x - from.x, to.z - from.z) + Math.PI / 2;
+    for (let i = 1; i < n; i++) {
+      at(i / n, a);
+      B.add(FLAG, m.flags[(i + li) % 5], a.x, a.y, a.z, 0, yaw, (i % 2 ? 1 : -1) * 0.06);
+    }
+  });
 }
 
 // --- Bayon: the temple of faces --------------------------------------------------------------------------

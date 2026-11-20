@@ -119,3 +119,31 @@ export const GROUND: Partial<Record<ZoneId, Ground>> = {
 export function groundFor(zone: ZoneId): Ground {
   return GROUND[zone] ?? TEMPERATE;
 }
+
+/**
+ * The scroll, coloured in (the Ink look only): how much soft watercolour a
+ * land's ground takes over the paper, how much its grass gathers into
+ * clumps of ink strokes with open ground between them, and the wash
+ * colours (paler and dustier than the Painted look's). A land that is not
+ * listed stays plain paper with a full carpet of grass.
+ */
+export interface InkWash {
+  /** Watercolour over the paper ground, 0..1. */
+  wash: number;
+  /** Grass in clumps (1) instead of a carpet (0). */
+  clump: number;
+  /** Wash colours for the ground, over the land's own (sRGB hex). */
+  ground?: Partial<Ground>;
+  /** Tree crowns: lighter on top and shaded underneath, 0..1. */
+  crowns: number;
+}
+
+export const INK_WASH: Partial<Record<ZoneId, InkWash>> = {
+  [ZoneId.Angkor]: { wash: 0.55, clump: 1, crowns: 1, ground: { grass: 0x939c6c, soil: 0xb0a582, rock: 0x9a9484, sand: 0xd2c6a2 } },
+};
+
+const NO_WASH: InkWash = { wash: 0, clump: 0, crowns: 0 };
+
+export function inkWashFor(zone: ZoneId): InkWash {
+  return INK_WASH[zone] ?? NO_WASH;
+}

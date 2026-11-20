@@ -45,8 +45,8 @@ export const GRADES: Record<ZoneId, Grade> = {
   [ZoneId.Anuradhapura]: g([0.02, 0.01, -0.01], [1.05, 1.01, 0.92], 1.04, 1.02, 0.3, [0.97, 0.93, 0.86]),
   // Silk Road: hot, hard light, bleached shadows.
   [ZoneId.SilkRoad]: g([0.03, 0.015, -0.01], [1.07, 1.0, 0.88], 1.1, 0.96, 0.1, [0.98, 0.9, 0.78]),
-  // Angkor: humid green, teal in the shade.
-  [ZoneId.Angkor]: g([-0.015, 0.015, 0.015], [1.0, 1.03, 0.96], 1.03, 1.08, 0.55, [0.86, 0.94, 0.9]),
+  // Angkor: a warm paper morning, the shade a neutral grey wash (the scroll coloured in, not a green filter).
+  [ZoneId.Angkor]: g([0.004, 0.004, 0.0], [1.0, 1.0, 0.97], 1.03, 1.0, 0.45, [0.93, 0.94, 0.92]),
   // Himalaya: cold, thin air, pale.
   [ZoneId.Himalaya]: g([0.0, 0.01, 0.035], [0.96, 1.0, 1.06], 1.0, 0.85, 0.5, [0.9, 0.94, 1.0]),
   // The Margin: the paper itself, low colour, cream lights.

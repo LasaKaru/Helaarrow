@@ -138,7 +138,7 @@ function cityMats(k: ZoneKit, style: CityStyle): Mats {
   if (style === 'khmer') {
     // Yasodharapura: teak and woven-bamboo houses on stilts, palm thatch and clay tile, laterite walls, saffron and jade cloth.
     return { ...base, wall: t(0x8a5a32, 0.1), wall2: t(0xa87a4a, 0.12), wall3: t(0xc8a870, 0.15), trim: t(0xc8321e, 0.06), roof: t(0x8a6a3a, 0.18), roof2: t(0xa8452a, 0.15),
-      cityWall: t(0x9a5a3a, 0.25), cloth: t(0xe8902a, 0.08), cloth2: t(0x2a6a4a, 0.08), timber: t(0x4a2a18, 0.05), curb: t(0xa89a84, 0.3) };
+      cityWall: t(0xa29480, 0.25), cloth: t(0xe8902a, 0.08), cloth2: t(0x2a6a4a, 0.08), timber: t(0x4a2a18, 0.05), curb: t(0xa89a84, 0.3) };
   }
   if (style === 'oasis') {
     // Marakanda: sun-baked adobe in three shades, turquoise and lapis tilework, carpets of madder red and indigo.

@@ -61,6 +61,7 @@ export class InkPost implements PostPass {
         uGrain: { value: 0.07 },
         uVignette: { value: 0.28 },
         uHatch: { value: 0 },
+        uCalm: { value: 0 },
         uSaturation: { value: 1 },
         uSpeed: { value: 0 },
         uWave: { value: 1 },
@@ -127,7 +128,7 @@ export class InkPost implements PostPass {
         uniform float uSharpen;
         uniform float uNear, uFar;
         uniform vec3 uLine, uPaper, uWaveColor;
-        uniform float uLineStrength, uGrain, uVignette, uHatch, uSaturation;
+        uniform float uLineStrength, uGrain, uVignette, uHatch, uSaturation, uCalm;
         uniform float uTone, uAerial, uRealSky;
         uniform float uSpeed, uWave, uDamage, uFlash, uLowHealth, uTime;
         uniform vec2 uDamageDir;
@@ -384,7 +385,9 @@ export class InkPost implements PostPass {
           float lap = (d00 + d10 + d20 + d01 + d21 + d02 + d12 + d22) - 8.0 * d;
           // Only the nearer side of a silhouette inks, giving one crisp line.
           float depthEdge = max(lap, 0.0) / max(d, 0.001);
-          depthEdge = smoothstep(0.25, 0.6, depthEdge);
+          // A coloured-in land (uCalm) leaves the distance loose: only big shapes keep their outline far off.
+          float calmFar = uCalm * smoothstep(70.0, 260.0, d);
+          depthEdge = smoothstep(0.25 + calmFar * 0.9, 0.6 + calmFar * 1.4, depthEdge);
 
           float l00 = luma(texture2D(tColor, uv + vec2(-o.x, -o.y)).rgb);
           float l20 = luma(texture2D(tColor, uv + vec2(o.x, -o.y)).rgb);
@@ -392,6 +395,7 @@ export class InkPost implements PostPass {
           float l22 = luma(texture2D(tColor, uv + vec2(o.x, o.y)).rgb);
           float colorEdge = abs(l00 - l22) + abs(l20 - l02);
           colorEdge = smoothstep(0.18, 0.42, colorEdge) * 0.7;
+          colorEdge *= 1.0 - uCalm * smoothstep(45.0, 150.0, d);
 
           // Sky (far plane) gets no colour edges, so the horizon reads as one clean stroke.
           float isSky = step(uFar * 0.95, d);

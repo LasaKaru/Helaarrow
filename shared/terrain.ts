@@ -212,6 +212,9 @@ export const ANGKOR = {
   moatOuter: [64, 56] as const,
   moatInner: [52, 44] as const,
   bayon: [-170, -30] as const,
+  /** The stupa lookout: a stone terrace looking across the moat to the temple-mountain, and its stupa. */
+  lookout: [-30, 50] as const,
+  stupa: [-46, 70] as const,
   taprohm: [-210, 210] as const,
   lake: [230, -60] as const,
   lakeA: 78,

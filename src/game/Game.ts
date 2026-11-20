@@ -169,7 +169,7 @@ import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Up
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
 import { charLook, loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
-import { LOOK_PARAMS, groundFor, isLook } from '../../shared/look';
+import { LOOK_PARAMS, groundFor, inkWashFor, isLook } from '../../shared/look';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -4625,7 +4625,14 @@ export class Game implements GameContext {
     lookUniforms.spec.value = lp.spec;
     lookUniforms.ground.value = lp.ground;
     charLook.value = lp.characters;
-    const g = groundFor(this.zone.id);
+    // The scroll coloured in (Ink look only): a land's watercolour ground, grass in clumps and shaded crowns.
+    const ink = this.settings.worldLook === 'ink' ? inkWashFor(this.zone.id) : null;
+    lookUniforms.wash.value = ink?.wash ?? 0;
+    lookUniforms.clump.value = ink?.clump ?? 0;
+    lookUniforms.crowns.value = ink?.crowns ?? 0;
+    const calm = this.post?.material.uniforms.uCalm;
+    if (calm) calm.value = ink && ink.wash > 0 ? 1 : 0;
+    const g = { ...groundFor(this.zone.id), ...(ink?.ground ?? {}) };
     lookUniforms.grass.value.set(g.grass);
     lookUniforms.soil.value.set(g.soil);
     lookUniforms.rock.value.set(g.rock);

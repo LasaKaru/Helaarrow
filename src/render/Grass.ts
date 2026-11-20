@@ -29,6 +29,21 @@ uniform sampler2D uWear;
 uniform float uWearSpan;
 /** Trample (r) and path wear (g) under a point (I10). */
 vec2 wearAt(vec2 wp) { return texture2D(uWear, wp / uWearSpan + 0.5).rg; }
+uniform float uClump;
+float gH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gN(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gH(i), gH(i + vec2(1.0, 0.0)), u.x), mix(gH(i + vec2(0.0, 1.0)), gH(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+/** The scroll coloured in (Ink look): grass grows in patches, and in tufts within them, with open ground between. 1 = keep. */
+float clumpKeep(vec2 wp, float r) {
+  if (uClump < 0.001) return 1.0;
+  float grove = smoothstep(0.42, 0.62, gN(wp * 0.075) * 0.75 + gN(wp * 0.21) * 0.25);
+  float tuft = smoothstep(0.5, 0.7, gN(wp * 0.85 + 17.0));
+  float density = grove * (0.25 + 0.75 * tuft);
+  return mix(1.0, step(r, density), uClump);
+}
 vec2 wrapToCamera(vec2 offset) {
   vec2 rel = mod(offset - uCam.xz + uTile * 0.5, uTile) - uTile * 0.5;
   return uCam.xz + rel;
@@ -85,6 +100,7 @@ export class Grass {
       uPushers: { value: this.pushers },
       uWear: { value: this.wearTex },
       uWearSpan: { value: WEAR_CELL * WEAR_SIZE },
+      uClump: lookUniforms.clump,
       uFog: u.uFog,
       uFogNear: u.uFogNear,
       uFogFar: u.uFogFar,
@@ -165,7 +181,7 @@ export class Grass {
           // Nothing right at the lens: blades beside a low (first-person) camera fade away.
           edgeFade *= mix(1.0, smoothstep(0.7, 1.9, dist), uLowCam);
           float innerFade = uInner > 0.0 ? smoothstep(uInner * 0.75, uInner, dist) : 1.0;
-          float keep = step(aRand.w, grassMask(wp));
+          float keep = step(aRand.w, grassMask(wp)) * clumpKeep(wp, fract(aRand.w * 7.31 + aRand.x));
           // Worn paths (I10): most blades gone, the rest shorter.
           vec2 wr = wearAt(wp);
           keep *= step(wr.g * 0.92, fract(aRand.w * 13.7));
@@ -211,7 +227,7 @@ export class Grass {
       `,
       fragmentShader: /* glsl */ `
         uniform vec3 uGrassBase, uGrassTip, uFog, uLookGrass;
-        uniform float uFogNear, uFogFar, uLookGround;
+        uniform float uFogNear, uFogFar, uLookGround, uClump;
         varying float vT;
         varying float vShade;
         varying float vFogDepth;
@@ -222,6 +238,8 @@ export class Grass {
           c = mix(c, real, uLookGround);
           // Strokes lighten with distance like an unfinished sketch (not in the Living World).
           float sketch = smoothstep(18.0, 150.0, vFogDepth) * 0.72 * (1.0 - uLookGround);
+          // Coloured-in lands (clumped grass): far strokes give way to the wash, like a painter leaving the distance loose.
+          sketch = max(sketch, smoothstep(35.0, 110.0, vFogDepth) * uClump);
           float fog = max(smoothstep(uFogNear, uFogFar, vFogDepth), sketch);
           gl_FragColor = vec4(mix(c, uFog, fog), 1.0);
           #include <colorspace_fragment>

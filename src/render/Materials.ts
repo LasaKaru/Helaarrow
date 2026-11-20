@@ -37,6 +37,10 @@ export const lookUniforms = {
   detail: { value: 0 },
   spec: { value: 0 },
   ground: { value: 0 },
+  // The scroll coloured in (Ink look): watercolour over the paper ground, grass in clumps, shaded tree crowns.
+  wash: { value: 0 },
+  clump: { value: 0 },
+  crowns: { value: 0 },
   grass: { value: new THREE.Color(0x5e7d3a) },
   soil: { value: new THREE.Color(0x6e5a3e) },
   rock: { value: new THREE.Color(0x7b7770) },
@@ -149,6 +153,7 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
     shader.uniforms.uLookDetail = lookUniforms.detail;
     shader.uniforms.uLookSpec = lookUniforms.spec;
     shader.uniforms.uLookGround = lookUniforms.ground;
+    shader.uniforms.uLookWash = lookUniforms.wash;
     shader.uniforms.uGGrass = lookUniforms.grass;
     shader.uniforms.uGSoil = lookUniforms.soil;
     shader.uniforms.uGRock = lookUniforms.rock;
@@ -177,7 +182,7 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `uniform float uWMoss, uWGrime;
         uniform vec3 uWMossColor;
-        uniform float uLookDetail, uLookSpec, uLookGround, uGSnowline, uGWater;
+        uniform float uLookDetail, uLookSpec, uLookGround, uLookWash, uGSnowline, uGWater;
         uniform vec3 uGGrass, uGSoil, uGRock, uGSand, uGSnow;
         varying vec3 vWPos;
         varying vec3 vWNrm;
@@ -197,6 +202,8 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
           float n1 = wN(vWPos.xz * 0.35 + vWPos.y * 0.2);
           float n2 = wN(vWPos.xz * 1.7 + vWPos.yx * 1.3);
           float moss = smoothstep(0.55, 0.85, wn.y) * smoothstep(0.62 - uWMoss * 0.25, 0.8 - uWMoss * 0.2, n1 * 0.7 + n2 * 0.3) * min(1.0, uWMoss * 1.4);
+          // A coloured-in land paints its own ground: the buildings' moss stays off it (it speckles far off).
+          ${terrain ? 'moss *= 1.0 - step(0.001, uLookWash);' : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb, uWMossColor * (0.85 + n2 * 0.3), moss * 0.8);
           float vert = 1.0 - abs(wn.y);
           float streak = wN(vec2((vWPos.x + vWPos.z) * 2.3, vWPos.y * 0.15));
@@ -205,10 +212,13 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
         }
         ${terrain ? `
         // The ground's real colours (R1): grass, soil where it is worn, rock on steep slopes, sand by the water, snow up high.
-        if (uLookGround > 0.001) {
+        float gAmt = max(uLookGround, uLookWash);
+        if (gAmt > 0.001) {
           vec3 gn = normalize(vWNrm);
           float slope = 1.0 - gn.y;
           float big = lFbm(vWPos * 0.035), fine = lFbm2(vWPos * 0.55);
+          // The fine grain would sparkle far off: let it settle into a flat wash with distance.
+          fine = mix(fine, 0.5, smoothstep(30.0, 140.0, length(vViewPosition)));
           float wSoil = smoothstep(0.48, 0.72, big + slope * 0.5);
           float wRock = smoothstep(0.3, 0.5, slope + (big - 0.5) * 0.18);
           float wSand = smoothstep(uGWater + 2.6, uGWater + 0.5, vWPos.y) * (1.0 - smoothstep(0.35, 0.6, slope));
@@ -216,7 +226,7 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
           g = mix(g, uGRock * (0.78 + 0.44 * fine), wRock);
           g = mix(g, uGSand * (0.92 + 0.16 * fine), wSand);
           // The HD pack (R2): the same blend from scanned pictures, tinted towards this land's colours.
-          if (uHdOn > 0.5) {
+          if (uHdOn > 0.5 && uLookGround > 0.001) {
             vec2 tuv = vWPos.xz * 0.25;
             vec3 an = abs(gn) / max(dot(abs(gn), vec3(1.0)), 0.001);
             vec3 rockT = texture2D(uHdRock, vWPos.zy * 0.2).rgb * an.x + texture2D(uHdRock, vWPos.xz * 0.2).rgb * an.y + texture2D(uHdRock, vWPos.xy * 0.2).rgb * an.z;
@@ -227,7 +237,7 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
           }
           g = mix(g, uGSnow * (0.95 + 0.05 * fine), smoothstep(uGSnowline, uGSnowline + 14.0, vWPos.y + big * 12.0) * (1.0 - smoothstep(0.55, 0.8, slope)));
           lRough = mix(lRough, 0.35, smoothstep(uGSnowline, uGSnowline + 14.0, vWPos.y));
-          diffuseColor.rgb = mix(diffuseColor.rgb, g, uLookGround);
+          diffuseColor.rgb = mix(diffuseColor.rgb, g, gAmt);
         }` : ''}
         // Surface detail (R1): stone, plaster and bark are never one flat colour up close.
         if (uLookDetail > 0.001) {
