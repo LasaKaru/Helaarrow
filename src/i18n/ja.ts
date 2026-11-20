@@ -1441,6 +1441,7 @@ export const JA: Record<string, string> = {
   'Ink (the scroll)': '墨（巻物）',
   'Painted': '絵画',
   'Realistic (preview)': 'リアル（プレビュー）',
+  'Anime': 'アニメ',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '生きた世界：墨の巻物のままにするか、世界を絵画やリアルにするか。リアルはプレビュー版です。',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'ルール',

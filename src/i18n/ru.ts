@@ -1441,6 +1441,7 @@ export const RU: Record<string, string> = {
   'Ink (the scroll)': 'Тушь (свиток)',
   'Painted': 'Живопись',
   'Realistic (preview)': 'Реалистичный (предпросмотр)',
+  'Anime': 'Аниме',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Живой мир: оставьте свиток тушью или позвольте миру стать живописным или настоящим. Реалистичный - предварительная версия.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'Правила',

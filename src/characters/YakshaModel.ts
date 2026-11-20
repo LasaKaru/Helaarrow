@@ -14,7 +14,12 @@ export interface YakshaLook {
   crownSpikes: number;
   /** Eastern families (F26) wear their own heads; default two horns. */
   head?: HeadStyle;
+  /** Tusks jutting up from the jaw (the Anime look's orc-like horde). */
+  tusks?: boolean;
 }
+
+/** The Anime look's horde (set by the game): grey-green hides, leather gear, tusks and wild manes. */
+export const yakshaStyle = { anime: false };
 
 /**
  * Yaksha (the "ogres" of the reference): tall, slender, red-skinned masked
@@ -23,7 +28,7 @@ export interface YakshaLook {
 const TELEGRAPH = new THREE.Color(0xff1a2e);
 
 function lookKey(l: YakshaLook): string {
-  return `${l.scale}|${l.body}|${l.armor}|${l.weapon}|${l.crownSpikes}|${l.head ?? ''}|${characterStyle.chunky ? 'c' : ''}`;
+  return `${l.scale}|${l.body}|${l.armor}|${l.weapon}|${l.crownSpikes}|${l.head ?? ''}|${l.tusks ? 't' : ''}|${characterStyle.chunky ? 'c' : ''}`;
 }
 
 /**
@@ -101,6 +106,14 @@ export class YakshaModel {
     const mouth = add(r.head, new THREE.PlaneGeometry(0.05, 0.008), flat(0x220000), 0, 0.02, 0.1);
     mouth.castShadow = false;
     this.mouth = mouth;
+    if (look.tusks) {
+      // Two tusks from the lower jaw, and a heavy brow over the eyes.
+      for (const s of [1, -1]) {
+        const tusk = add(r.head, new THREE.ConeGeometry(0.013, 0.06, 6), flat(0xf0e8d6), s * 0.032, 0.035, 0.098);
+        tusk.rotation.set(0.25, 0, -s * 0.25);
+      }
+      add(r.head, new THREE.BoxGeometry(0.11, 0.022, 0.03), body, 0, 0.115, 0.088).rotation.x = -0.25;
+    }
     add(r.head, sphereShell(0.108, 0, Math.PI * 2, 0, Math.PI * 0.38), armor, 0, 0.1, -0.005, 1, 1.05, 1);
     const spikes = look.crownSpikes;
     for (let k = 0; k < spikes; k++) {

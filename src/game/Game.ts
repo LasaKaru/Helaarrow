@@ -45,7 +45,7 @@ import { RemotePlayer } from '../net/RemotePlayer';
 import { paceFrame, resolutionThresholds } from '../../shared/deck';
 import { fontsFor } from '../ui/fonts';
 import { HeroModel, characterStyle } from '../characters/HeroModel';
-import { YakshaModel } from '../characters/YakshaModel';
+import { YakshaModel, yakshaStyle } from '../characters/YakshaModel';
 import { detectedGpu } from '../render/detectGpu';
 import { gpuProfile } from '../../shared/gpuTier';
 import { FEATURES, toIntroduce, unlocked as unlockedAt, type Feature } from '../../shared/onboarding';
@@ -169,7 +169,7 @@ import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Up
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
 import { charLook, loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
-import { LOOK_PARAMS, groundFor, inkWashFor, isLook } from '../../shared/look';
+import { LOOK_PARAMS, animeWashFor, groundFor, inkWashFor, isLook } from '../../shared/look';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
 import { steamApiName, steamStatName, STEAM_STATS } from '../../shared/steam';
@@ -1028,7 +1028,7 @@ export class Game implements GameContext {
       dayPhase: () => (self.settings.dayCycle ? dayPhase(self.time) : null),
       playerPos: () => self.player.pos,
       threatNear: (pos, r) => [...self.enemies.enemies.values()].some((e) => e.alive && e.pos.distanceTo(pos) < r),
-      inkLook: () => self.settings.worldLook === 'ink',
+      inkLook: () => self.settings.worldLook === 'ink' || self.settings.worldLook === 'anime',
       cluck: () => self.audio.cluck(),
     });
     this.scene.add(this.townLife.group);
@@ -3929,7 +3929,12 @@ export class Game implements GameContext {
       this.arrowCamDir.copy(i.dir);
     }
     const starSize = i.enemyId !== null ? (i.head ? 1.1 : 0.85) : 0.55;
-    this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
+    if (i.enemyId !== null && LOOK_PARAMS[this.settings.worldLook].inkBursts) {
+      // The Anime look: a hit bursts like a film frame, a black spiky star with red ink flaring over it.
+      const k = starSize * (i.perfect ? 1.3 : 1) * (i.head ? 1.5 : 1);
+      this.effects.inkStar(i.pos, k * 2.2);
+      this.effects.inkStar(i.pos, k * 1.6, i.ink === 0 ? 0xe0102f : ARROW_COLORS[i.ink]);
+    } else this.effects.inkStar(i.pos, starSize * (i.perfect ? 1.3 : 1), i.ink === 0 ? undefined : ARROW_COLORS[i.ink]);
     if (i.enemyId !== null) {
       if (i.local) {
         const crit = Math.random() < BASE_CRIT + this.player.skills.crit + this.mastery.weaponCrit.bow;
@@ -4625,8 +4630,11 @@ export class Game implements GameContext {
     lookUniforms.spec.value = lp.spec;
     lookUniforms.ground.value = lp.ground;
     charLook.value = lp.characters;
-    // The scroll coloured in (Ink look only): a land's watercolour ground, grass in clumps and shaded crowns.
-    const ink = this.settings.worldLook === 'ink' ? inkWashFor(this.zone.id) : null;
+    // The scroll coloured in: in the Ink look, the lands that have a wash; in the Anime look, every land.
+    const ink = lp.wash ? animeWashFor(this.zone.id) : this.settings.worldLook === 'ink' ? inkWashFor(this.zone.id) : null;
+    lookUniforms.masonry.value = cheap ? 0 : lp.masonry;
+    // Yakshas spawned from now on take the look's horde (the Anime look's grey-green, tusked brutes).
+    yakshaStyle.anime = this.settings.worldLook === 'anime';
     lookUniforms.wash.value = ink?.wash ?? 0;
     lookUniforms.clump.value = ink?.clump ?? 0;
     lookUniforms.crowns.value = ink?.crowns ?? 0;

@@ -1,3 +1,4 @@
+import type { Look } from './look';
 /**
  * Lag guard (H3): when the game keeps missing its frame budget even at the
  * lowest dynamic resolution, step the graphics down one notch at a time
@@ -14,7 +15,7 @@ export interface GraphicsKnobs {
   crowdDensity: number;
   weather: boolean;
   /** The Living World look (R5): Realistic costs the most per pixel, so it gives way to Painted first. */
-  worldLook?: 'ink' | 'painted' | 'realistic';
+  worldLook?: Look;
 }
 
 export interface LagStep {

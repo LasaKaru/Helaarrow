@@ -8,7 +8,7 @@ import { torchLit } from '../../shared/morale';
 import { POSE } from '../../shared/emotes';
 import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
-import { YakshaModel } from '../characters/YakshaModel';
+import { YakshaModel, yakshaStyle } from '../characters/YakshaModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { FamilyDef } from '../../shared/families';
 import { ENEMIES, EnemyKind, type EnemyDef } from '../../shared/rules';
@@ -39,6 +39,14 @@ export const YAKSHA_LOOKS: Record<EnemyKind, { body: number; armor: number; crow
   [EnemyKind.Brute]: { body: 0xb30d22, armor: 0x5a5a62, crown: 8 },
   [EnemyKind.Thrower]: { body: 0xe0304a, armor: 0xa8a8b0, crown: 5 },
   [EnemyKind.Warden]: { body: 0x8e0a1a, armor: 0x2e2e36, crown: 10 },
+};
+
+/** The Anime look's horde: grey-green hides and leather (the Warden darker and heavier). */
+export const ANIME_YAKSHA_LOOKS: Record<EnemyKind, { body: number; armor: number; crown: number }> = {
+  [EnemyKind.Grunt]: { body: 0x7d8670, armor: 0x6e5236, crown: 0 },
+  [EnemyKind.Brute]: { body: 0x6b755f, armor: 0x5a4430, crown: 0 },
+  [EnemyKind.Thrower]: { body: 0x8a9078, armor: 0x7a5c3c, crown: 0 },
+  [EnemyKind.Warden]: { body: 0x56604c, armor: 0x3a2c22, crown: 0 },
 };
 
 /** One Yaksha: AI state + model + health bar. */
@@ -240,11 +248,14 @@ export class Yaksha {
     this.hp = this.def.hp;
     this.maxHp = this.def.hp;
     this.family = kind === EnemyKind.Warden ? null : family;
-    const look = YAKSHA_LOOKS[kind];
+    const anime = yakshaStyle.anime;
+    // The Anime look: the horde from the reference film, grey-green and tusked; families keep their own colours.
+    const look = anime ? ANIME_YAKSHA_LOOKS[kind] : YAKSHA_LOOKS[kind];
     const fam = (this.family?.looks as [number, number][] | undefined)?.[kind];
     this.model = YakshaModel.take({
       scale: this.def.scale, body: fam?.[0] ?? look.body, armor: fam?.[1] ?? look.armor,
-      weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: this.family ? 0 : look.crown, head: this.family?.head,
+      weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: this.family || anime ? 0 : look.crown,
+      head: this.family?.head ?? (anime ? 'mane' : undefined), tusks: anime,
     });
     scene.add(this.model.root);
     this.sceneRef = scene;

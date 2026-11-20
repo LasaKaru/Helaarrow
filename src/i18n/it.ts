@@ -1441,6 +1441,7 @@ export const IT: Record<string, string> = {
   'Ink (the scroll)': 'Inchiostro (la pergamena)',
   'Painted': 'Dipinto',
   'Realistic (preview)': 'Realistico (anteprima)',
+  'Anime': 'Anime',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Il mondo vivo: tieni la pergamena d’inchiostro, o lascia che il mondo sia dipinto o reale. Realistico è un’anteprima.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'Regole',

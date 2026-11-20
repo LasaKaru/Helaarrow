@@ -1441,6 +1441,7 @@ export const VI: Record<string, string> = {
   'Ink (the scroll)': 'Mực (cuộn giấy)',
   'Painted': 'Tranh vẽ',
   'Realistic (preview)': 'Chân thực (xem trước)',
+  'Anime': 'Anime',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Thế giới sống: giữ cuộn giấy mực, hoặc để thế giới thành tranh vẽ hay chân thực. Chân thực là bản xem trước.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'Luật chơi',

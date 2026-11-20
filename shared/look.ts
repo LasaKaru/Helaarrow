@@ -9,16 +9,20 @@
  *    (grass, soil, rock, sand, snow), filmic tone mapping and aerial
  *    perspective. In the story's terms, the ink has dried and the world is
  *    real.
+ *  - Anime: the scroll as an animated film. Bold cel lines and two-tone
+ *    shading on a paper-white sky, the world washed in soft colour, grass
+ *    in clumps of ink strokes, stone drawn block by block, and hits that
+ *    burst in red and black ink.
  *
  * Pure numbers shared by the renderer and tests: the renderer reads them
  * into shader uniforms, so switching is instant and needs no reload.
  */
 import { ZoneId } from './terrain';
 
-export const LOOKS = ['ink', 'painted', 'realistic'] as const;
+export const LOOKS = ['ink', 'painted', 'realistic', 'anime'] as const;
 export type Look = (typeof LOOKS)[number];
 
-export const LOOK_NAMES: Record<Look, string> = { ink: 'Ink (the scroll)', painted: 'Painted', realistic: 'Realistic (preview)' };
+export const LOOK_NAMES: Record<Look, string> = { ink: 'Ink (the scroll)', painted: 'Painted', realistic: 'Realistic (preview)', anime: 'Anime' };
 
 export interface LookParams {
   /** Multipliers on the ink post effect. */
@@ -26,8 +30,8 @@ export interface LookParams {
   grain: number;
   hatch: number;
   saturation: number;
-  /** Shading ramp: three hard bands, a soft gradient, or smooth light. */
-  ramp: 'bands' | 'soft' | 'smooth';
+  /** Shading ramp: three hard bands, two cel tones, a soft gradient, or smooth light. */
+  ramp: 'bands' | 'cel' | 'soft' | 'smooth';
   /** Procedural surface detail (albedo variation and bump) on walls, rocks and props, 0..1. */
   detail: number;
   /** Sun highlights, 0..1. */
@@ -42,12 +46,19 @@ export interface LookParams {
   sky: number;
   /** Characters (R3): skin that glows where light wraps round it, sheen on hair, weave on cloth, shine on metal; the ink rim fades. 0..1. */
   characters: number;
+  /** Every land coloured in (the Anime look): watercolour ground, clumped grass, shaded crowns, a loose distance. */
+  wash: boolean;
+  /** Stone drawn block by block: courses and joints inked on walls, arches and statues, 0..1. */
+  masonry: number;
+  /** Hits burst in red and black ink. */
+  inkBursts: boolean;
 }
 
 export const LOOK_PARAMS: Record<Look, LookParams> = {
-  ink: { lines: 1, grain: 1, hatch: 1, saturation: 1, ramp: 'bands', detail: 0, spec: 0, ground: 0, tone: 0, aerial: 0, sky: 0, characters: 0 },
-  painted: { lines: 0.35, grain: 0.2, hatch: 0.3, saturation: 1.08, ramp: 'soft', detail: 0.35, spec: 0.15, ground: 0.7, tone: 0.35, aerial: 0.25, sky: 0.45, characters: 0.45 },
-  realistic: { lines: 0, grain: 0, hatch: 0, saturation: 1, ramp: 'smooth', detail: 1, spec: 0.6, ground: 1, tone: 1, aerial: 0.62, sky: 1, characters: 1 },
+  ink: { lines: 1, grain: 1, hatch: 1, saturation: 1, ramp: 'bands', detail: 0, spec: 0, ground: 0, tone: 0, aerial: 0, sky: 0, characters: 0, wash: false, masonry: 0, inkBursts: false },
+  painted: { lines: 0.35, grain: 0.2, hatch: 0.3, saturation: 1.08, ramp: 'soft', detail: 0.35, spec: 0.15, ground: 0.7, tone: 0.35, aerial: 0.25, sky: 0.45, characters: 0.45, wash: false, masonry: 0, inkBursts: false },
+  realistic: { lines: 0, grain: 0, hatch: 0, saturation: 1, ramp: 'smooth', detail: 1, spec: 0.6, ground: 1, tone: 1, aerial: 0.62, sky: 1, characters: 1, wash: false, masonry: 0, inkBursts: false },
+  anime: { lines: 1.2, grain: 0.3, hatch: 0, saturation: 0.96, ramp: 'cel', detail: 0, spec: 0, ground: 0, tone: 0.1, aerial: 0.3, sky: 0, characters: 0.15, wash: true, masonry: 1, inkBursts: true },
 };
 
 export function isLook(v: unknown): v is Look {
@@ -65,6 +76,8 @@ export function rampLevels(style: LookParams['ramp']): Uint8Array {
     const t = i / 63;
     let v: number;
     if (style === 'bands') v = t < 1 / 3 ? 110 : t < 2 / 3 ? 196 : 255;
+    // Cel: a lit tone and one shadow tone, the line between them where the light turns away.
+    else if (style === 'cel') v = t < 0.42 ? 158 : 255;
     else if (style === 'soft') {
       // The three tones, blended over a quarter of the range each.
       const s = (e: number): number => Math.min(1, Math.max(0, (t - e) / 0.18 + 0.5));
@@ -146,4 +159,20 @@ const NO_WASH: InkWash = { wash: 0, clump: 0, crowns: 0 };
 
 export function inkWashFor(zone: ZoneId): InkWash {
   return INK_WASH[zone] ?? NO_WASH;
+}
+
+/** The Anime look colours every land in: a land's own wash where it has one, else a soft wash of its ground colours. */
+const ANIME_WASH: InkWash = { wash: 0.5, clump: 1, crowns: 1 };
+
+export function animeWashFor(zone: ZoneId): InkWash {
+  const own = INK_WASH[zone];
+  if (own) return own;
+  // The land's ground, paled towards paper so it reads as watercolour, not paint.
+  const g = groundFor(zone);
+  const pale = (c: number, k = 0.35): number => {
+    const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
+    const m = (x: number): number => Math.round(x + (238 - x) * k);
+    return (m(r) << 16) | (m(gg) << 8) | m(b);
+  };
+  return { ...ANIME_WASH, ground: { grass: pale(g.grass), soil: pale(g.soil, 0.3), rock: pale(g.rock, 0.25), sand: pale(g.sand, 0.2) } };
 }

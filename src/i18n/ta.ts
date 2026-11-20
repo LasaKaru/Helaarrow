@@ -1441,6 +1441,7 @@ export const TA: Record<string, string> = {
   'Ink (the scroll)': 'மை (சுருள்)',
   'Painted': 'ஓவியம்',
   'Realistic (preview)': 'யதார்த்தம் (முன்னோட்டம்)',
+  'Anime': 'அனிமே',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'உயிருள்ள உலகம்: மைச் சுருளை வைத்திருங்கள், அல்லது உலகை ஓவியமாகவோ உண்மையாகவோ ஆக்குங்கள். யதார்த்தம் ஒரு முன்னோட்டம்.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'விதிகள்',

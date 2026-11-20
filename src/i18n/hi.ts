@@ -1441,6 +1441,7 @@ export const HI: Record<string, string> = {
   'Ink (the scroll)': 'स्याही (पत्रक)',
   'Painted': 'चित्रित',
   'Realistic (preview)': 'यथार्थवादी (पूर्वावलोकन)',
+  'Anime': 'एनीमे',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'जीवंत दुनिया: स्याही वाला पत्रक रखें, या दुनिया को चित्रित या असली बनने दें। यथार्थवादी अभी पूर्वावलोकन है।',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'नियम',

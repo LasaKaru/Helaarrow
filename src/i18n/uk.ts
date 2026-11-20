@@ -1441,6 +1441,7 @@ export const UK: Record<string, string> = {
   'Ink (the scroll)': 'Туш (сувій)',
   'Painted': 'Живопис',
   'Realistic (preview)': 'Реалістичний (попередній перегляд)',
+  'Anime': 'Аніме',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Живий світ: залиште сувій тушшю або дозвольте світу стати мальованим чи справжнім. Реалістичний - попередня версія.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'Правила',

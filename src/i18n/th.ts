@@ -1441,6 +1441,7 @@ export const TH: Record<string, string> = {
   'Ink (the scroll)': 'หมึก (ม้วนคัมภีร์)',
   'Painted': 'ภาพวาด',
   'Realistic (preview)': 'สมจริง (ตัวอย่าง)',
+  'Anime': 'อนิเมะ',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'โลกที่มีชีวิต: คงม้วนคัมภีร์หมึกไว้ หรือให้โลกเป็นภาพวาดหรือสมจริง โหมดสมจริงยังเป็นตัวอย่าง',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'กติกา',

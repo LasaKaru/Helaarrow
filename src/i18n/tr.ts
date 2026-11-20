@@ -1441,6 +1441,7 @@ export const TR: Record<string, string> = {
   'Ink (the scroll)': 'Mürekkep (parşömen)',
   'Painted': 'Boyalı',
   'Realistic (preview)': 'Gerçekçi (önizleme)',
+  'Anime': 'Anime',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'Yaşayan Dünya: mürekkep parşömenini koru ya da dünyayı boyalı veya gerçek yap. Gerçekçi bir önizlemedir.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'Kurallar',

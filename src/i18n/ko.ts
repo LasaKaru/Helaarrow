@@ -1441,6 +1441,7 @@ export const KO: Record<string, string> = {
   'Ink (the scroll)': '먹 (두루마리)',
   'Painted': '채색화',
   'Realistic (preview)': '사실적 (미리 보기)',
+  'Anime': '애니메이션',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '살아 있는 세계: 먹 두루마리를 그대로 두거나, 세상을 채색화나 실제처럼 바꾸세요. 사실적은 미리 보기입니다.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': '규칙',

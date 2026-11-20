@@ -1441,6 +1441,7 @@ export const SI: Record<string, string> = {
   'Ink (the scroll)': 'තීන්ත (ලියවිල්ල)',
   'Painted': 'සිතුවම්',
   'Realistic (preview)': 'යථාර්ථවාදී (පෙරදසුන)',
+  'Anime': 'ඇනිමේ',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': 'සජීවී ලෝකය: තීන්ත ලියවිල්ල තබා ගන්න, නැතහොත් ලෝකය සිතුවමක් හෝ සැබෑවක් වීමට ඉඩ දෙන්න. යථාර්ථවාදී පෙරදසුනකි.',
   // R4: rules (Story / Classic / Immersive)
   'Rules': 'නීති',

@@ -1441,6 +1441,7 @@ export const ZH_CN: Record<string, string> = {
   'Ink (the scroll)': '水墨（卷轴）',
   'Painted': '彩绘',
   'Realistic (preview)': '写实（预览）',
+  'Anime': '动画',
   'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.': '鲜活的世界：保留水墨卷轴，或让世界变成彩绘或写实。写实为预览版。',
   // R4: rules (Story / Classic / Immersive)
   'Rules': '规则',

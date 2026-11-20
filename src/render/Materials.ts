@@ -22,7 +22,7 @@ export function setRampStyle(style: LookParams['ramp']): void {
   const levels = rampLevels(style);
   const data = r.image.data as Uint8Array;
   for (let i = 0; i < 64; i++) data.set([levels[i], levels[i], levels[i], 255], i * 4);
-  const filter = style === 'bands' ? THREE.NearestFilter : THREE.LinearFilter;
+  const filter = style === 'bands' || style === 'cel' ? THREE.NearestFilter : THREE.LinearFilter;
   r.minFilter = filter;
   r.magFilter = filter;
   r.needsUpdate = true;
@@ -41,6 +41,8 @@ export const lookUniforms = {
   wash: { value: 0 },
   clump: { value: 0 },
   crowns: { value: 0 },
+  // Stone drawn block by block (Anime look): courses and joints inked on walls, arches and statues.
+  masonry: { value: 0 },
   grass: { value: new THREE.Color(0x5e7d3a) },
   soil: { value: new THREE.Color(0x6e5a3e) },
   rock: { value: new THREE.Color(0x7b7770) },
@@ -154,6 +156,7 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
     shader.uniforms.uLookSpec = lookUniforms.spec;
     shader.uniforms.uLookGround = lookUniforms.ground;
     shader.uniforms.uLookWash = lookUniforms.wash;
+    shader.uniforms.uMasonry = lookUniforms.masonry;
     shader.uniforms.uGGrass = lookUniforms.grass;
     shader.uniforms.uGSoil = lookUniforms.soil;
     shader.uniforms.uGRock = lookUniforms.rock;
@@ -182,7 +185,7 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `uniform float uWMoss, uWGrime;
         uniform vec3 uWMossColor;
-        uniform float uLookDetail, uLookSpec, uLookGround, uLookWash, uGSnowline, uGWater;
+        uniform float uLookDetail, uLookSpec, uLookGround, uLookWash, uMasonry, uGSnowline, uGWater;
         uniform vec3 uGGrass, uGSoil, uGRock, uGSand, uGSnow;
         varying vec3 vWPos;
         varying vec3 vWNrm;
@@ -210,6 +213,31 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
           diffuseColor.rgb *= 1.0 - vert * smoothstep(0.5, 0.85, streak) * 0.2 * uWGrime;
           diffuseColor.rgb += step(0.9, wN(vWPos.xy * 6.0 + vWPos.z * 4.0)) * 0.06 * uWGrime;
         }
+        ${terrain ? '' : `
+        // Drawn masonry (the Anime look): stone, and only stone (the unsaturated colours, not painted
+        // wood, cloth or tile), is drawn block by block: courses with staggered joints on walls, slabs
+        // on what faces the sky, each block a shade apart. Fades out before it would shimmer.
+        if (uMasonry > 0.001) {
+          vec3 mc0 = diffuseColor.rgb;
+          float mHi = max(mc0.r, max(mc0.g, mc0.b)), mLo = min(mc0.r, min(mc0.g, mc0.b));
+          float mSat = (mHi - mLo) / max(mHi, 0.001);
+          float mK = uMasonry * (1.0 - smoothstep(0.16, 0.32, mSat)) * smoothstep(0.12, 0.3, mHi) * (1.0 - smoothstep(30.0, 75.0, length(vViewPosition)));
+          if (mK > 0.001) {
+            vec3 mn = normalize(vWNrm);
+            bool flatTop = abs(mn.y) > 0.7;
+            vec2 mq = flatTop ? vWPos.xz : vec2(abs(mn.x) > abs(mn.z) ? vWPos.z : vWPos.x, vWPos.y);
+            vec2 mSize = flatTop ? vec2(0.95, 0.95) : vec2(0.85, 0.42);
+            float mRow = floor(mq.y / mSize.y);
+            float mCx = mq.x / mSize.x + mod(mRow, 2.0) * 0.5;
+            vec2 mIn = vec2(fract(mCx) * mSize.x, fract(mq.y / mSize.y) * mSize.y);
+            vec2 mEdge = min(mIn, mSize - mIn);
+            vec2 mAA = fwidth(mq) * 1.3 + 0.0001;
+            float mJoint = max(1.0 - smoothstep(0.022, 0.022 + mAA.x, mEdge.x), 1.0 - smoothstep(0.022, 0.022 + mAA.y, mEdge.y));
+            float mTone = 0.92 + 0.14 * wH(vec2(floor(mCx), mRow) + (flatTop ? 71.0 : 0.0));
+            vec3 mc = mix(mc0 * mTone, mc0 * 0.4, mJoint);
+            diffuseColor.rgb = mix(mc0, mc, mK);
+          }
+        }`}
         ${terrain ? `
         // The ground's real colours (R1): grass, soil where it is worn, rock on steep slopes, sand by the water, snow up high.
         float gAmt = max(uLookGround, uLookWash);
