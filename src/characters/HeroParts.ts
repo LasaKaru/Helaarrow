@@ -89,9 +89,15 @@ export function buildHair(style: HairStyle, rig: Humanoid, mats: PartMaterials):
       h.add(pivot);
       out.meshes.push(pivot);
       out.sway.push(pivot);
-      const curtain = new THREE.CylinderGeometry(0.12, 0.16, 0.5, 16, 4, true, Math.PI * 0.55, Math.PI * 0.9);
-      curtain.translate(0, -0.25, 0.04);
+      // To the shoulder blades, ending in loose strands rather than a straight edge.
+      const curtain = new THREE.CylinderGeometry(0.12, 0.15, 0.34, 16, 3, true, Math.PI * 0.6, Math.PI * 0.8);
+      curtain.translate(0, -0.17, 0.04);
       mesh(pivot, curtain, hm, out, 0, 0, 0, 1, 1, 0.75, true);
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI * 0.68 + (i / 5) * Math.PI * 0.64;
+        const strand = mesh(pivot, new THREE.ConeGeometry(0.028, 0.1 + (i % 2) * 0.05, 5), hm, out, Math.sin(a) * 0.145, -0.36 - (i % 2) * 0.025, 0.04 + Math.cos(a) * 0.145 * 0.75, 1, 1, 0.6, true);
+        strand.rotation.x = Math.PI;
+      }
       locks(0.3);
       break;
     }

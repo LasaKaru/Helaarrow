@@ -219,22 +219,27 @@ function weather(m: THREE.MeshToonMaterial, terrain = false): void {
         // on what faces the sky, each block a shade apart. Fades out before it would shimmer.
         if (uMasonry > 0.001) {
           vec3 mc0 = diffuseColor.rgb;
-          float mHi = max(mc0.r, max(mc0.g, mc0.b)), mLo = min(mc0.r, min(mc0.g, mc0.b));
+          // Judge the colour as it looks (roughly sRGB): linear light exaggerates how saturated a warm stone is.
+          vec3 mSee = sqrt(max(mc0, vec3(0.0)));
+          float mHi = max(mSee.r, max(mSee.g, mSee.b)), mLo = min(mSee.r, min(mSee.g, mSee.b));
           float mSat = (mHi - mLo) / max(mHi, 0.001);
-          float mK = uMasonry * (1.0 - smoothstep(0.16, 0.32, mSat)) * smoothstep(0.12, 0.3, mHi) * (1.0 - smoothstep(30.0, 75.0, length(vViewPosition)));
+          float mK = uMasonry * (1.0 - smoothstep(0.22, 0.4, mSat)) * smoothstep(0.3, 0.5, mHi) * (1.0 - smoothstep(60.0, 130.0, length(vViewPosition)));
           if (mK > 0.001) {
             vec3 mn = normalize(vWNrm);
             bool flatTop = abs(mn.y) > 0.7;
             vec2 mq = flatTop ? vWPos.xz : vec2(abs(mn.x) > abs(mn.z) ? vWPos.z : vWPos.x, vWPos.y);
-            vec2 mSize = flatTop ? vec2(0.95, 0.95) : vec2(0.85, 0.42);
+            vec2 mSize = flatTop ? vec2(1.1, 1.1) : vec2(1.1, 0.5);
             float mRow = floor(mq.y / mSize.y);
-            float mCx = mq.x / mSize.x + mod(mRow, 2.0) * 0.5;
-            vec2 mIn = vec2(fract(mCx) * mSize.x, fract(mq.y / mSize.y) * mSize.y);
-            vec2 mEdge = min(mIn, mSize - mIn);
+            // Each course its own block length and joint offset, so it reads as dressed stone, not brick.
+            float mLen = mSize.x * (0.75 + 0.6 * wH(vec2(mRow, 3.7)));
+            float mCx = mq.x / mLen + wH(vec2(mRow, 9.1));
+            vec2 mBlock = vec2(mLen, mSize.y);
+            vec2 mIn = vec2(fract(mCx) * mLen, fract(mq.y / mSize.y) * mSize.y);
+            vec2 mEdge = min(mIn, mBlock - mIn);
             vec2 mAA = fwidth(mq) * 1.3 + 0.0001;
-            float mJoint = max(1.0 - smoothstep(0.022, 0.022 + mAA.x, mEdge.x), 1.0 - smoothstep(0.022, 0.022 + mAA.y, mEdge.y));
+            float mJoint = max(1.0 - smoothstep(0.016, 0.016 + mAA.x, mEdge.x), 1.0 - smoothstep(0.016, 0.016 + mAA.y, mEdge.y));
             float mTone = 0.92 + 0.14 * wH(vec2(floor(mCx), mRow) + (flatTop ? 71.0 : 0.0));
-            vec3 mc = mix(mc0 * mTone, mc0 * 0.4, mJoint);
+            vec3 mc = mix(mc0 * mTone, mc0 * 0.52, mJoint);
             diffuseColor.rgb = mix(mc0, mc, mK);
           }
         }`}
