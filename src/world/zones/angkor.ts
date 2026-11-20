@@ -25,7 +25,7 @@ function mats(k: ZoneKit): KMats {
     // Kept clean of the jungle's moss: the whitewash, and the swept floor of the lookout.
     plaster: k.palette.blend(toonUniqueClean(0xf4f1e8), 0xf4f1e8, 'stone', 0.12),
     slab: k.palette.blend(toonUniqueClean(0xcfc6b2), 0xcfc6b2, 'stone', 0.3),
-    joint: k.palette.blend(toonUniqueClean(0x4a463e), 0x4a463e, 'line', 0.3),
+    joint: k.palette.blend(toonUniqueClean(0x9a9282), 0x9a9282, 'stone', 0.3),
     // Prayer flags in their five colours: sky, cloud, fire, water, earth.
     flags: [0x2a5ab8, 0xf4f1e8, 0xc8321e, 0x2a8a4a, 0xe8b02a].map((c) => k.palette.blend(toonUnique(c, { side: THREE.DoubleSide }), c, 'stone', 0.06)),
   };
@@ -175,8 +175,8 @@ function buildLookout(k: ZoneKit, m: KMats): void {
   B.add(BOX, m.slab, lx, top - 0.1, lz, 0, 0, 0, 15.6, 0.3, 15.6);
   // The paving, drawn in: a grid of joints across the slabs.
   for (let i = -2; i <= 2; i++) {
-    B.add(BOX, m.joint, lx + i * 2.6, top + 0.06, lz, 0, 0, 0, 0.05, 0.02, 15.4);
-    B.add(BOX, m.joint, lx, top + 0.06, lz + i * 2.6 + 1.3, 0, 0, 0, 15.4, 0.02, 0.05);
+    B.add(BOX, m.joint, lx + i * 2.6, top + 0.052, lz, 0, 0, 0, 0.04, 0.004, 15.4);
+    B.add(BOX, m.joint, lx, top + 0.052, lz + i * 2.6 + 1.3, 0, 0, 0, 15.4, 0.004, 0.04);
   }
   // Mouldings: a cornice on each stage, a band of carved frieze, and pilasters at the corners.
   B.add(BOX, m.sandstone, lx, base + 5.1, lz, 0, 0, 0, 18.6, 0.35, 18.6);
@@ -201,6 +201,32 @@ function buildLookout(k: ZoneKit, m: KMats): void {
     B.add(new THREE.SphereGeometry(0.5, 8, 6), m.sandstone, lx + sx * 7.5, top + 1.3, lz + sz * 7.5);
   }
   k.avoid.push([lx, lz, 16]);
+  // Below the terrace, between it and the moat: a paved way down to the water, a ruined gateway
+  // across it, and a broken colonnade along the moat's edge (the view on the scroll's frontispiece).
+  const [wx0, wz0] = ANGKOR.wat;
+  const edgeZ = wz0 - ANGKOR.moatOuter[1] - 3;
+  const path0 = lz + 9, pathX = lx + 6;
+  for (let z = path0; z < edgeZ; z += 2.2) {
+    const y = terrainHeight(pathX, z);
+    B.add(BOX, m.slab, pathX, y + 0.08, z, 0, 0, 0, 3.6, 0.22, 2.1);
+  }
+  const gz = (path0 + edgeZ) / 2, gy = terrainHeight(pathX, gz);
+  for (const sx of [-1, 1]) {
+    B.add(BOX, m.sandstone, pathX + sx * 2.6, gy + 2.2, gz, 0, 0, 0, 1.1, 4.4, 1.1);
+    k.colliders.add({ kind: 'box', x: pathX + sx * 2.6, z: gz, hx: 0.55, hz: 0.55, yaw: 0, y0: gy - 1, y1: gy + 4.4 });
+  }
+  B.add(BOX, m.sandDark, pathX - 0.8, gy + 4.7, gz, 0, 0, 0.12, 5.4, 0.7, 1.3);
+  B.add(BOX, m.sandstone, pathX + 3.6, gy + 0.35, gz + 1.4, 0.3, 0.4, 0.2, 2.2, 0.7, 1.1);
+  const rr = rng(4242);
+  for (let i = 0; i < 9; i++) {
+    const x = wx0 - ANGKOR.moatOuter[0] + 4 + i * 4.2;
+    if (Math.abs(x - pathX) < 3.5) continue;
+    const y = terrainHeight(x, edgeZ), h = 1.2 + rr() * 3.2;
+    B.add(BOX, m.sandstone, x, y + h / 2, edgeZ, 0, 0, 0, 0.8, h, 0.8);
+    B.add(BOX, m.sandDark, x, y + 0.2, edgeZ, 0, 0, 0, 1.2, 0.4, 1.2);
+    if (h > 3) B.add(BOX, m.sandDark, x + 1.6, y + h + 0.25, edgeZ, 0, 0, 0, 3.6, 0.5, 1);
+    k.colliders.add({ kind: 'box', x, z: edgeZ, hx: 0.6, hz: 0.6, yaw: 0, y0: y - 1, y1: y + h });
+  }
   // Keep the view open: no trees between the lookout and the moat.
   const [wx, wz] = ANGKOR.wat;
   for (let t = 0.15; t < 0.75; t += 0.1) k.avoid.push([lx + (wx - lx) * t, lz + (wz - lz) * t, 12 + t * 16]);
@@ -279,16 +305,25 @@ function buildBayon(k: ZoneKit, m: KMats): void {
   // A forest of face towers round the central one: each smiles in all four directions.
   const top = g + 6;
   const tower = (x: number, z: number, h: number, s: number, yaw: number): void => {
+    // A plinth course, the face storey, then receding tiers of lotus mouldings up to the bud.
+    B.add(BOX, m.sandDark, x, top + 0.4, z, 0, yaw, 0, s + 0.5, 0.8, s + 0.5);
     B.add(BOX, m.sandstone, x, top + h / 2, z, 0, yaw, 0, s, h, s);
-    towerFaces(B, m.sandstone, m.ink, x, top + h * 0.62, z, s / 2, s * 0.62, yaw);
-    B.add(prang(s * 0.42, s * 1.3), m.sandDark, x, top + h, z, 0, yaw, 0);
+    towerFaces(B, m.sandstone, m.ink, x, top + h * 0.5, z, s / 2, s * 0.82, yaw);
+    let y = top + h;
+    for (let t = 0; t < 3; t++) {
+      const w = s * (1.06 - t * 0.17);
+      B.add(BOX, m.sandDark, x, y + 0.12, z, 0, yaw, 0, w + 0.25, 0.24, w + 0.25);
+      B.add(BOX, m.sandstone, x, y + 0.24 + s * 0.11, z, 0, yaw, 0, w, s * 0.22, w);
+      y += 0.24 + s * 0.22;
+    }
+    B.add(prang(s * 0.34, s * 1.1), m.sandDark, x, y, z, 0, yaw, 0);
     k.colliders.add({ kind: 'box', x, z, hx: s / 2, hz: s / 2, yaw, y0: top - 1, y1: top + h });
   };
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU + 0.26;
-    tower(cx + Math.sin(a) * 10, cz + Math.cos(a) * 10, 5 + (i % 3) * 0.8, 3, a);
+    tower(cx + Math.sin(a) * 10, cz + Math.cos(a) * 10, 5.5 + (i % 3) * 0.8, 3.2, a);
   }
-  tower(cx, cz, 9, 5, 0);
+  tower(cx, cz, 9.5, 5.2, 0);
   k.avoid.push([cx, cz, 24]);
 }
 

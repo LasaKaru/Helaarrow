@@ -35,7 +35,13 @@ function lookKey(l: YakshaLook): string {
  * The chunky style (V6) for Yakshas: what the heroes have — short sturdy legs, a big head, big hands and feet,
  * broad shoulders, thick limbs — but kept a demon's: the arms stay long and the whole figure a little taller.
  */
-export const YAKSHA_CHUNKY = { leg: 0.72, arm: 0.92, shoulder: 1.3, wide: 1.3, limb: 1.5, head: 1.45, hand: 1.6, foot: 1.4, height: 1.1 } as const;
+export const YAKSHA_CHUNKY = { leg: 0.72, arm: 0.92, shoulder: 1.3, wide: 1.3, limb: 1.5, head: 1.45, hand: 1.6, foot: 1.4, height: 1.1, belly: 1.08 } as const;
+/**
+ * The Anime look's horde: bulky brutes like the orcs of the reference film. A barrel chest and gut on
+ * short heavy legs, massive arms that hang low, huge fists, broad shoulders and a heavy, low-set head.
+ */
+export const YAKSHA_ORC = { leg: 0.8, arm: 1.02, shoulder: 1.6, wide: 1.75, limb: 2.0, head: 1.3, hand: 1.9, foot: 1.55, height: 1.02, belly: 1.25 } as const;
+type Proportions = { readonly [K in keyof typeof YAKSHA_CHUNKY]: number };
 
 export class YakshaModel {
   readonly rig: Humanoid;
@@ -107,7 +113,12 @@ export class YakshaModel {
     mouth.castShadow = false;
     this.mouth = mouth;
     if (look.tusks) {
-      // Two tusks from the lower jaw, and a heavy brow over the eyes.
+      // Pointed ears swept out to the sides, a broad jaw, two tusks from it, and a heavy brow over the eyes.
+      for (const s of [1, -1]) {
+        const ear = add(r.head, new THREE.ConeGeometry(0.022, 0.1, 5), body, s * 0.1, 0.09, -0.01, 0.6, 1, 1);
+        ear.rotation.set(-0.3, 0, -s * 1.25);
+      }
+      add(r.head, new THREE.SphereGeometry(0.075, 12, 8), body, 0, 0.02, 0.04, 1.25, 0.7, 1);
       for (const s of [1, -1]) {
         const tusk = add(r.head, new THREE.ConeGeometry(0.013, 0.06, 6), flat(0xf0e8d6), s * 0.032, 0.035, 0.098);
         tusk.rotation.set(0.25, 0, -s * 0.25);
@@ -204,7 +215,8 @@ export class YakshaModel {
     // Fold each bone's decorative pieces into one draw per material (README §26).
     mergeRigParts(r.root, new Set([this.weapon, this.rock].filter((m): m is THREE.Mesh => !!m)));
     this.chunky = characterStyle.chunky;
-    if (this.chunky) this.chunkify();
+    if (look.tusks) this.chunkify(YAKSHA_ORC);
+    else if (this.chunky) this.chunkify(YAKSHA_CHUNKY);
     this.key = lookKey(look);
     this.baseMaterials = this.materials.length;
     this.baseScale = r.root.scale.clone();
@@ -215,8 +227,8 @@ export class YakshaModel {
   readonly chunky: boolean;
 
   /** Restyle the merged body to the chunky proportions (each bone's pieces scaled about the bone, as HeroModel does). */
-  private chunkify(): void {
-    const c = YAKSHA_CHUNKY, r = this.rig;
+  private chunkify(c: Proportions): void {
+    const r = this.rig;
     r.setProportions(c.leg, c.arm, c.shoulder);
     r.setScale(r.dims.scale * c.height);
     const keep = new Set([this.weapon, this.rock]);
@@ -230,7 +242,7 @@ export class YakshaModel {
     for (const b of [r.thighL, r.thighR, r.shinL, r.shinR]) restyle(b, c.leg, c.limb);
     for (const b of [r.upperArmL, r.upperArmR, r.foreArmL, r.foreArmR]) restyle(b, c.arm, c.limb);
     restyle(r.hips, 1, c.wide, c.wide);
-    restyle(r.spine, 1, c.wide * 1.08, c.wide);
+    restyle(r.spine, 1, c.wide * c.belly, c.wide);
     restyle(r.chest, 1, c.wide, c.wide);
     restyle(r.neck, 1, 1.4);
     r.head.scale.setScalar(c.head);
