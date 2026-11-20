@@ -1399,7 +1399,12 @@ try {
     step(60);
     e.maxHp = e.hp = 100000;
     p.aimPoint = () => e.pos.clone().setY(e.pos.y + 1.3 * e.def.scale);
-    const pull = (hold) => { g.input.press('Mouse0'); step(hold); g.input.release('Mouse0'); step(45); };
+    // Every shot here is a plain one: a 10 % critical hit (x1.8) on the bow would make the comparison a coin toss.
+    const pull = (hold) => {
+      const roll = Math.random;
+      Math.random = () => 0.99;
+      try { g.input.press('Mouse0'); step(hold); g.input.release('Mouse0'); step(45); } finally { Math.random = roll; }
+    };
     const out = {};
     // The bow, for comparison: a full draw.
     let hp = e.hp;
