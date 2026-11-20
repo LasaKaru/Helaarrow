@@ -784,10 +784,13 @@ try {
     g.player.pos.set(k.pos.x + 1, k.pos.y, k.pos.z + 1);
     const shards0 = g.inventory.shards;
     const prompt = g.captives.interact(false, 'E') ?? '';
+    // E questions the nearest kneeling prisoner, which can be the one kneeling beside k: follow whoever was questioned.
+    const ranBefore = new Set(rest.filter((e) => e.routed).map((e) => e.id));
     g.captives.interact(true, 'E');
+    const asked = rest.find((e) => e.routed && !ranBefore.has(e.id)) ?? k;
     const paid = g.inventory.shards - shards0, waypoint = !!g.waypoint, cloak = g.captives.disguisedAs;
     let gone = false;
-    for (let i = 0; i < 1800 && !gone; i++) { step(1); gone = !g.enemies.enemies.has(k.id); }
+    for (let i = 0; i < 1800 && !gone; i++) { step(1); gone = !g.enemies.enemies.has(asked.id); }
     // The cloak: a bandit sentry 15 m off, facing you, notices far more slowly.
     const notice = (disguised) => {
       const s = g.enemies.spawn(0, g.player.pos.x, g.player.pos.z + 15, -1, -1);
