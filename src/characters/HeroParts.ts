@@ -15,6 +15,8 @@ export interface PartMaterials {
   boots: THREE.MeshToonMaterial;
   gold: THREE.MeshToonMaterial;
   scarf: THREE.MeshToonMaterial;
+  /** Tooled leather: belts, bracers, pouches. */
+  leather: THREE.MeshToonMaterial;
 }
 
 export interface BuiltParts {
@@ -115,10 +117,36 @@ export function buildHair(style: HairStyle, rig: Humanoid, mats: PartMaterials):
   return out;
 }
 
-/** Lower-body garments: pleated skirt, trousers or a full robe with sleeves. */
+/** Lower-body garments: pleated skirt, trousers, a full robe with sleeves, or a ranger's tunic. */
 export function buildOutfit(outfit: Outfit, rig: Humanoid, mats: PartMaterials): BuiltParts {
   const out: BuiltParts = { meshes: [], head: [], sway: [] };
-  if (outfit === 'skirt') {
+  if (outfit === 'tunic') {
+    // A ranger's tunic: a skirt to mid-thigh over dark leggings, a wide belt with a buckle and a pouch,
+    // a strap across the chest, and laced leather bracers.
+    mesh(rig.hips, skirtGeometry(0.135, 0.24, 0.3), mats.skirt, out, 0, -0.04, 0, 1, 1, 0.86);
+    for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.07, 0.052), mats.legs, out);
+    for (const shin of [rig.shinL, rig.shinR]) mesh(shin, limbGeometry(0.42, 0.052, 0.037), mats.legs, out);
+    const belt = mesh(rig.hips, new THREE.TorusGeometry(0.138, 0.024, 6, 22), mats.leather, out, 0, 0.02, 0, 1, 1, 0.86);
+    belt.rotation.x = Math.PI / 2;
+    const belt2 = mesh(rig.hips, new THREE.TorusGeometry(0.146, 0.012, 5, 22), mats.leather, out, 0, -0.03, 0, 1, 1, 0.86);
+    belt2.rotation.set(Math.PI / 2 + 0.12, 0, 0);
+    mesh(rig.hips, new THREE.BoxGeometry(0.045, 0.04, 0.012), mats.gold, out, 0, 0.02, 0.122);
+    mesh(rig.hips, new THREE.BoxGeometry(0.07, 0.07, 0.04), mats.leather, out, 0.12, -0.03, 0.06).rotation.y = 0.9;
+    // The strap across the chest, front and back, from the right shoulder to the left hip.
+    for (const z of [0.108, -0.1]) {
+      const strap = mesh(rig.chest, new THREE.BoxGeometry(0.032, 0.34, 0.012), mats.leather, out, 0, 0.09, z);
+      strap.rotation.z = z > 0 ? 0.62 : -0.62;
+    }
+    const collar = mesh(rig.neck, new THREE.TorusGeometry(0.072, 0.042, 8, 18), mats.scarf, out, 0, 0.0, 0.006, 1.05, 1, 0.95);
+    collar.rotation.x = Math.PI / 2 - 0.15;
+    const tie = mesh(rig.chest, new THREE.BoxGeometry(0.07, 0.15, 0.022), mats.scarf, out, -0.035, 0.16, 0.115);
+    tie.rotation.set(0.15, 0, 0.18);
+    for (const fore of [rig.foreArmL, rig.foreArmR]) {
+      // A plain cylinder sleeve (it wraps the forearm, so it must face outwards).
+      mesh(fore, new THREE.CylinderGeometry(0.063, 0.057, 0.15, 12), mats.leather, out, 0, -0.115, 0);
+      for (const y of [-0.08, -0.15]) mesh(fore, new THREE.TorusGeometry(0.062, 0.007, 4, 14), mats.boots, out, 0, y, 0).rotation.x = Math.PI / 2;
+    }
+  } else if (outfit === 'skirt') {
     mesh(rig.hips, skirtGeometry(0.13, 0.25, 0.22), mats.skirt, out, 0, -0.07, 0, 1, 1, 0.86);
     for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.074, 0.054), mats.legs, out);
     for (const shin of [rig.shinL, rig.shinR]) mesh(shin, limbGeometry(0.42, 0.054, 0.038), mats.legs, out);
@@ -147,7 +175,7 @@ export function buildOutfit(outfit: Outfit, rig: Humanoid, mats: PartMaterials):
   return out;
 }
 
-/** Headgear: circlet, hood, Raksha mask, straw hat. */
+/** Headgear: circlet, hood, Raksha mask, straw hat, feathered cap. */
 export function buildHeadgear(kind: Headgear, rig: Humanoid, mats: PartMaterials): BuiltParts {
   const out: BuiltParts = { meshes: [], head: [], sway: [] };
   const h = rig.head;
@@ -185,8 +213,42 @@ export function buildHeadgear(kind: Headgear, rig: Humanoid, mats: PartMaterials
       mesh(h, new THREE.CylinderGeometry(0.135, 0.135, 0.03, 18, 1, true), mats.scarf, out, 0, HAIR_Y + 0.06, 0, 1, 1, 1, true);
       break;
     }
+    case 'cap': {
+      // A ranger's cap in the tunic's colour: a soft crown, a brim turned up at the sides, gold trim,
+      // a red jewel on the band and a long white feather sweeping back.
+      mesh(h, sphereShell(0.138, 0, Math.PI * 2, 0, Math.PI * 0.44), mats.top, out, 0, HAIR_Y + 0.005, -0.004, 1.04, 0.95, 1.1, true);
+      mesh(h, new THREE.CylinderGeometry(0.25, 0.15, 0.065, 28), mats.top, out, 0, HAIR_Y + 0.012, -0.004, 1, 1, 0.9, true);
+      mesh(h, new THREE.TorusGeometry(0.248, 0.008, 5, 32), mats.gold, out, 0, HAIR_Y + 0.045, -0.004, 1, 0.9, 1, true).rotation.x = Math.PI / 2;
+      mesh(h, new THREE.TorusGeometry(0.141, 0.011, 5, 28), mats.gold, out, 0, HAIR_Y + 0.045, -0.004, 1, 1.1, 1, true).rotation.x = Math.PI / 2;
+      mesh(h, new THREE.OctahedronGeometry(0.016), flat(0xc8102a), out, 0, HAIR_Y + 0.05, 0.152, 1, 1.2, 0.6, true);
+      // The feather: a long vane on the left side, curving up and back, with a dark quill.
+      const quill = new THREE.Group();
+      quill.position.set(0.12, HAIR_Y + 0.07, -0.02);
+      quill.rotation.set(-0.95, 0.15, -0.35);
+      h.add(quill);
+      out.meshes.push(quill);
+      const vane = new THREE.SphereGeometry(0.04, 10, 8);
+      vane.scale(0.5, 5.2, 1);
+      vane.translate(0, 0.19, 0);
+      mesh(quill, vane, flat(0xf6f3ea, THREE.DoubleSide), out, 0, 0, 0, 1, 1, 1, true);
+      mesh(quill, new THREE.CylinderGeometry(0.004, 0.004, 0.4, 4), flat(0x6a5a48), out, 0, 0.18, 0.016, 1, 1, 1, true);
+      break;
+    }
     case 'none':
       break;
+  }
+  return out;
+}
+
+/** Pointed, elf ears, swept up and back from the sides of the head. */
+export function buildEars(rig: Humanoid, mats: PartMaterials): BuiltParts {
+  const out: BuiltParts = { meshes: [], head: [], sway: [] };
+  for (const s of [1, -1]) {
+    // Long enough to clear the hair and a hat's brim, swept out and a little back, as in the reference art.
+    const ear = new THREE.ConeGeometry(0.03, 0.17, 6);
+    ear.translate(0, 0.085, 0);
+    const m = mesh(rig.head, ear, mats.skin, out, s * 0.1, 0.045, -0.015, 0.45, 1, 1, true);
+    m.rotation.set(-0.55, 0, -s * 1.3);
   }
   return out;
 }

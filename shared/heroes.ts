@@ -1,4 +1,4 @@
-import type { PlayerLook } from './protocol';
+import { DEFAULT_LOOK, type PlayerLook } from './protocol';
 
 /** Passive perks that make each hero play differently. Multipliers default to 1. */
 export interface HeroPerks {
@@ -37,7 +37,7 @@ export const HEROES: HeroDef[] = [
     id: 'nila', name: 'Nila', title: 'The Sigil-Archer',
     bio: 'A scribe’s apprentice who learned to draw on reality with a bowstring. Her red cape is the last banner of Bone Meadows.',
     perkText: 'Balanced. Perfect-draw window is easier to hit.',
-    look: { ...base, hair: '#4b3fd1', cape: '#e0102f', top: '#d9d9de', skirt: '#4a4a52', legs: '#e8752a', bow: '#b5121b', hairStyle: 'bob', outfit: 'skirt', capeStyle: 'long', headgear: 'none' },
+    look: { ...DEFAULT_LOOK, ears: 'pointed' },
     perks: { drawSpeed: 1.05 },
   },
   {

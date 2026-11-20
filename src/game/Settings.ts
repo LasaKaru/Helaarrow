@@ -174,7 +174,7 @@ export const DEFAULT_SETTINGS: Settings = {
   name: 'Nila',
   hero: 'nila',
   loadout: ['rain', 'swarm', 'wall'],
-  look: { ...DEFAULT_LOOK },
+  look: { ...DEFAULT_LOOK, ears: 'pointed' },
   mouseSensitivity: 1,
   padSensitivity: 1,
   padGlyphs: 'auto',
@@ -288,7 +288,13 @@ export function loadSettings(): Settings {
     s.uiScale = Math.min(1.5, Math.max(0.75, Number(s.uiScale) || 1));
     s.frameCap = sanitizeFrameCap(s.frameCap);
     if (Array.isArray(r.loadout) && r.loadout.length === 3 && r.loadout.every((x) => typeof x === 'string' && x in ABILITIES && x !== 'thunder')) s.loadout = r.loadout.slice();
-    s.look = sanitizeLook(r.look);
+    // No saved look yet: the hero's own, pointed ears and all.
+    s.look = r.look === undefined ? { ...DEFAULT_SETTINGS.look } : sanitizeLook(r.look);
+    // Nila's old default look (never changed by the player) becomes her new one: the ranger in the feathered cap.
+    const l = s.look;
+    if (s.hero === 'nila' && l.hair === '#4b3fd1' && l.top === '#d9d9de' && l.skirt === '#4a4a52' && l.legs === '#e8752a' && l.bow === '#b5121b' && l.hairStyle === 'bob' && l.outfit === 'skirt' && l.headgear === 'none') {
+      s.look = { ...DEFAULT_LOOK, ears: 'pointed', cape: l.cape === '#e0102f' ? DEFAULT_LOOK.cape : l.cape, skin: l.skin, height: l.height, build: l.build, capeStyle: l.capeStyle, inkReactive: l.inkReactive, ...(l.face ? { face: l.face } : {}), ...(l.faceColor ? { faceColor: l.faceColor } : {}), ...(l.pet ? { pet: l.pet } : {}), ...(l.petOutfit ? { petOutfit: l.petOutfit } : {}) };
+    }
     if (!isPetId(s.pet)) s.pet = 'dog';
     if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';

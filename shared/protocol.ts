@@ -54,9 +54,11 @@ export function sanitizeMeta(raw: unknown): RoomMeta | null {
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
 export const HAIR_STYLES = ['bob', 'ponytail', 'long', 'twin', 'short', 'bun'] as const;
-export const OUTFITS = ['skirt', 'pants', 'robe'] as const;
+export const OUTFITS = ['skirt', 'pants', 'robe', 'tunic'] as const;
 export const CAPE_STYLES = ['long', 'short', 'scarf', 'none'] as const;
-export const HEADGEAR = ['none', 'circlet', 'hood', 'mask', 'hat'] as const;
+export const HEADGEAR = ['none', 'circlet', 'hood', 'mask', 'hat', 'cap'] as const;
+/** Ear shape: round (hidden under the hair) or pointed, elf ears. */
+export const EARS = ['round', 'pointed'] as const;
 /** Face details (X6): a scar, war paint, a tattoo or freckles. */
 export const FACE_MARKS = ['none', 'scar', 'paint', 'tattoo', 'freckles'] as const;
 export type HairStyle = (typeof HAIR_STYLES)[number];
@@ -64,6 +66,7 @@ export type Outfit = (typeof OUTFITS)[number];
 export type CapeStyle = (typeof CAPE_STYLES)[number];
 export type Headgear = (typeof HEADGEAR)[number];
 export type FaceMark = (typeof FACE_MARKS)[number];
+export type Ears = (typeof EARS)[number];
 
 export interface PlayerLook {
   hair: string;
@@ -84,6 +87,8 @@ export interface PlayerLook {
   /** Face detail and its colour (X6); absent = none. */
   face?: FaceMark;
   faceColor?: string;
+  /** Pointed, elf ears; absent = round. */
+  ears?: Ears;
   /** Companion pet (README §15.4); absent = none. */
   pet?: PetId;
   /** The pet's outfit; absent = none. */
@@ -227,21 +232,22 @@ export type ServerMessage =
   | { t: 'pong'; n: number }
   | { t: 'error'; message: string };
 
+/** Nila, the Sigil-Archer: violet hair, a blue ranger's tunic and feathered cap, the red cape and scarf, a longbow. */
 export const DEFAULT_LOOK: PlayerLook = {
-  hair: '#4b3fd1',
+  hair: '#6a44b8',
   skin: '#f3c9a8',
-  cape: '#e0102f',
-  top: '#d9d9de',
-  skirt: '#4a4a52',
-  legs: '#e8752a',
-  bow: '#b5121b',
+  cape: '#d0202e',
+  top: '#2c5aa6',
+  skirt: '#264f92',
+  legs: '#2a2833',
+  bow: '#6e4426',
   inkReactive: true,
   height: 1,
   build: 1,
-  hairStyle: 'bob',
-  outfit: 'skirt',
+  hairStyle: 'long',
+  outfit: 'tunic',
   capeStyle: 'long',
-  headgear: 'none',
+  headgear: 'cap',
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -282,12 +288,13 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     inkReactive: typeof src.inkReactive === 'boolean' ? src.inkReactive : true,
     height: num(src.height, 0.9, 1.1, 1),
     build: num(src.build, 0.85, 1.2, 1),
-    hairStyle: oneOf(src.hairStyle, HAIR_STYLES, 'bob'),
-    outfit: oneOf(src.outfit, OUTFITS, 'skirt'),
-    capeStyle: oneOf(src.capeStyle, CAPE_STYLES, 'long'),
-    headgear: oneOf(src.headgear, HEADGEAR, 'none'),
+    hairStyle: oneOf(src.hairStyle, HAIR_STYLES, DEFAULT_LOOK.hairStyle),
+    outfit: oneOf(src.outfit, OUTFITS, DEFAULT_LOOK.outfit),
+    capeStyle: oneOf(src.capeStyle, CAPE_STYLES, DEFAULT_LOOK.capeStyle),
+    headgear: oneOf(src.headgear, HEADGEAR, DEFAULT_LOOK.headgear),
     ...(src.face !== 'none' && (FACE_MARKS as readonly unknown[]).includes(src.face) ? { face: src.face as FaceMark } : {}),
     ...(typeof src.faceColor === 'string' && HEX.test(src.faceColor) ? { faceColor: src.faceColor } : {}),
+    ...(src.ears === 'pointed' ? { ears: 'pointed' as const } : {}),
     ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
     ...(isPetOutfit(src.petOutfit) && src.petOutfit !== 'none' ? { petOutfit: src.petOutfit } : {}),
   };

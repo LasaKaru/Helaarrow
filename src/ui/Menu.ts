@@ -20,7 +20,7 @@ import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { REGIONS, detectRegion, regionName } from '../../shared/regions';
 import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
 import { RULESETS, RULE_HINTS, RULE_NAMES, isRuleset } from '../../shared/ruleset';
-import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS } from '../../shared/protocol';
+import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS, EARS } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
 import { MODE_NAMES, type GameMode } from '../game/Siege';
@@ -610,8 +610,8 @@ export class Menu {
       inputs.set(key, inp);
       return h('label', { class: 'swatch' }, inp, h('span', { text: label }));
     });
-    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear' | 'face', options: readonly T[], names: Record<string, string>): HTMLElement => {
-      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: (look[key] ?? 'none') === o }))) as HTMLSelectElement;
+    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear' | 'face' | 'ears', options: readonly T[], names: Record<string, string>): HTMLElement => {
+      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: (look[key] ?? options[0]) === o }))) as HTMLSelectElement;
       sel.addEventListener('change', () => {
         (look as unknown as Record<string, string>)[key] = sel.value;
         changed();
@@ -715,9 +715,10 @@ export class Menu {
       h('div', { class: 'hero-grid' }, ...roster),
       h('h3', { text: 'Style' }),
       select('Hair', 'hairStyle', HAIR_STYLES, { bob: 'Bob', ponytail: 'Ponytail', long: 'Long', twin: 'Twin tails', short: 'Short crop', bun: 'Bun' }),
-      select('Outfit', 'outfit', OUTFITS, { skirt: 'Pleated skirt', pants: 'Trousers & tabard', robe: 'Pilgrim robe' }),
+      select('Outfit', 'outfit', OUTFITS, { skirt: 'Pleated skirt', pants: 'Trousers & tabard', robe: 'Pilgrim robe', tunic: 'Ranger tunic' }),
       select('Cape', 'capeStyle', CAPE_STYLES, { long: 'Long cape', short: 'Short cape', scarf: 'Trailing scarf', none: 'None' }),
-      select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat' }),
+      select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat', cap: 'Feathered cap' }),
+      select('Ears', 'ears', EARS, { round: 'Round ears', pointed: 'Pointed ears' }),
       select('Face', 'face', FACE_MARKS, { none: 'None', scar: 'Scar', paint: 'War paint', tattoo: 'Tattoo', freckles: 'Freckles' }),
       faceColour,
       slider('Height', 'height', 0.9, 1.1),

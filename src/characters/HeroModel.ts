@@ -3,7 +3,7 @@ import { CULLED_LAYER } from '../render/PropCull';
 import { Humanoid, HERO_DIMS, type AnimInput } from './Humanoid';
 import { Cape } from './Cape';
 import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
-import { buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
+import { buildEars, buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
 import { GUNS, type GunId } from '../../shared/firearms';
 import { characterToon, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
@@ -27,7 +27,7 @@ const FACES: Record<FaceMood, { eye: number; brow: number; browY: number; mw: nu
 /** Offset so the grip (z=0.1 in bow space) sits in the hand. */
 const BOW_Z = -0.1;
 
-type MatKey = 'skin' | 'hair' | 'top' | 'topDark' | 'skirt' | 'legs' | 'boots' | 'bow' | 'gold' | 'scarf';
+type MatKey = 'skin' | 'hair' | 'top' | 'topDark' | 'skirt' | 'legs' | 'boots' | 'bow' | 'gold' | 'scarf' | 'leather';
 
 const CAPE_DIMS: Record<CapeStyle, { width: number; length: number; cols: number; rows: number } | null> = {
   long: { width: 0.5, length: 1.0, cols: 8, rows: 12 },
@@ -69,6 +69,7 @@ export class HeroModel {
   private hair: BuiltParts | null = null;
   private outfit: BuiltParts | null = null;
   private headgear: BuiltParts | null = null;
+  private ears: BuiltParts | null = null;
   /** Face detail decals (X6). */
   private faceMarks: THREE.Mesh[] = [];
   private readonly baseHead: THREE.Object3D[] = [];
@@ -89,6 +90,7 @@ export class HeroModel {
       skin: characterToon(look.skin, { surface: 'skin' }), hair: characterToon(look.hair, { side: THREE.DoubleSide, surface: 'hair' }), top: cloth(look.top),
       topDark: cloth(look.top), skirt: cloth(look.skirt, THREE.DoubleSide), legs: cloth(look.legs),
       boots: characterToon(0x2a2733), bow: characterToon(look.bow), gold: characterToon(0xe2a72e, { surface: 'metal' }), scarf: cloth(look.cape, THREE.DoubleSide),
+      leather: characterToon(0x6e4426, { surface: 'cloth' }),
     };
     this.mats.topDark.color.multiplyScalar(0.62);
     const r = this.rig;
@@ -226,6 +228,7 @@ export class HeroModel {
     if (force || prev.hairStyle !== look.hairStyle) this.hair = swap(this.hair, () => buildHair(look.hairStyle, this.rig, this.mats));
     if (force || prev.outfit !== look.outfit) this.outfit = swap(this.outfit, () => buildOutfit(look.outfit, this.rig, this.mats));
     if (force || prev.headgear !== look.headgear) this.headgear = swap(this.headgear, () => buildHeadgear(look.headgear, this.rig, this.mats));
+    if (force || prev.ears !== look.ears) this.ears = swap(this.ears, () => (look.ears === 'pointed' ? buildEars(this.rig, this.mats) : { meshes: [], head: [], sway: [] }));
     if (force || prev.face !== look.face || prev.faceColor !== look.faceColor) this.buildFace(look);
     if (force || prev.capeStyle !== look.capeStyle) {
       if (!force) {
@@ -241,7 +244,7 @@ export class HeroModel {
     // Head meshes (hidden in first person) = base face + hair + headgear.
     const head = this.rig.headMeshes;
     head.length = 0;
-    head.push(...this.baseHead, ...(this.hair?.head ?? []), ...(this.headgear?.head ?? []), ...this.faceMarks);
+    head.push(...this.baseHead, ...(this.hair?.head ?? []), ...(this.headgear?.head ?? []), ...(this.ears?.head ?? []), ...this.faceMarks);
     this.setFirstPerson(this.firstPerson);
     // Body proportions.
     this.rig.setScale(look.height);
@@ -302,6 +305,7 @@ export class HeroModel {
       g.add(nose);
       for (const s of [1, -1]) {
         const ear = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 6), this.mats.skin);
+        ear.name = 'round-ear';
         ear.position.set(s * 0.108, 0.058, 0.0);
         ear.scale.set(0.45, 1, 0.75);
         g.add(ear);
@@ -311,7 +315,11 @@ export class HeroModel {
       this.baseHead.push(...g.children);
       r.headMeshes.push(...g.children);
     }
-    if (this.chunkyFace) this.chunkyFace.visible = on && !this.firstPerson;
+    if (this.chunkyFace) {
+      this.chunkyFace.visible = on && !this.firstPerson;
+      // Pointed ears take the place of the round ones.
+      for (const o of this.chunkyFace.children) if (o.name === 'round-ear') o.visible = this.look.ears !== 'pointed';
+    }
   }
 
   get root(): THREE.Group {
