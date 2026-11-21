@@ -136,6 +136,8 @@ export interface Settings {
   renderer: RendererSetting;
   /** How the world is drawn (R1, the Living World): the ink scroll, painted, or realistic. */
   worldLook: Look;
+  /** The title screen's backdrop: the live world, or the illustrated key art brought to life. */
+  menuArt: 'live' | 'illustrated';
   /** How people are drawn (V6): the slender scroll figures, or chunky ones with big heads and short thick limbs. */
   characterStyle: 'classic' | 'chunky';
   /** What the hero shoots with (W3): the ink bow, a musket or a pistol. */
@@ -247,6 +249,7 @@ export const DEFAULT_SETTINGS: Settings = {
   touchLefty: false,
   renderer: 'webgl',
   worldLook: 'ink',
+  menuArt: 'live',
   characterStyle: 'chunky',
   ranged: 'bow',
   rules: 'classic',
@@ -301,6 +304,7 @@ export function loadSettings(): Settings {
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
     if (s.renderer !== 'webgl' && s.renderer !== 'webgpu') s.renderer = 'webgl';
     if (!isLook(s.worldLook)) s.worldLook = 'ink';
+    if (s.menuArt !== 'live' && s.menuArt !== 'illustrated') s.menuArt = 'live';
     if (s.characterStyle !== 'classic' && s.characterStyle !== 'chunky') s.characterStyle = 'chunky';
     if (!isRanged(s.ranged)) s.ranged = 'bow';
     if (!isRuleset(s.rules)) s.rules = 'classic';

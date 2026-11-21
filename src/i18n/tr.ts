@@ -1442,6 +1442,9 @@ export const TR: Record<string, string> = {
   // R1: the Living World look
   'Look': 'Görünüm',
   'Character style': 'Karakter tarzı',
+  'Title screen': 'Başlık ekranı',
+  'Live world': 'Canlı dünya',
+  'Illustrated (animated)': 'Çizim (hareketli)',
   'Chunky': 'Tıknaz',
   'Ink (the scroll)': 'Mürekkep (parşömen)',
   'Painted': 'Boyalı',

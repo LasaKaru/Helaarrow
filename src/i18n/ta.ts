@@ -1442,6 +1442,9 @@ export const TA: Record<string, string> = {
   // R1: the Living World look
   'Look': 'தோற்றம்',
   'Character style': 'கதாபாத்திர பாணி',
+  'Title screen': 'தலைப்புத் திரை',
+  'Live world': 'உயிருள்ள உலகம்',
+  'Illustrated (animated)': 'ஓவியம் (அசைவூட்டம்)',
   'Chunky': 'தடித்த',
   'Ink (the scroll)': 'மை (சுருள்)',
   'Painted': 'ஓவியம்',

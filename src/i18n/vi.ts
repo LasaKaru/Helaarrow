@@ -1442,6 +1442,9 @@ export const VI: Record<string, string> = {
   // R1: the Living World look
   'Look': 'Phong cách',
   'Character style': 'Kiểu nhân vật',
+  'Title screen': 'Màn hình tiêu đề',
+  'Live world': 'Thế giới sống động',
+  'Illustrated (animated)': 'Tranh vẽ (hoạt họa)',
   'Chunky': 'Chắc nịch',
   'Ink (the scroll)': 'Mực (cuộn giấy)',
   'Painted': 'Tranh vẽ',

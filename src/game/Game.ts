@@ -7056,7 +7056,8 @@ export class Game implements GameContext {
       this.input.endFrame();
     }
     try {
-      this.render();
+      // The illustrated title covers the screen: the world behind it is not drawn (it still runs, for the menu).
+      if (!(this.state === 'title' && this.settings.menuArt === 'illustrated' && this.menu.current === 'title')) this.render();
       this.trailer.composite();
     } catch (e) {
       if (this.guard.frameError(e)) this.haltForRecovery();

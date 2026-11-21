@@ -19,6 +19,7 @@ import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting }
 import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { REGIONS, detectRegion, regionName } from '../../shared/regions';
 import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
+import { MenuArt } from './MenuArt';
 import { RULESETS, RULE_HINTS, RULE_NAMES, isRuleset } from '../../shared/ruleset';
 import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS, EARS } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
@@ -319,10 +320,11 @@ export class Menu {
   }
 
   private title(): HTMLElement {
-    return h('div', { class: 'title-screen' },
+    const art = this.settings.menuArt === 'illustrated';
+    const screen = h('div', { class: `title-screen${art ? ' illustrated' : ''}` },
       h('div', { class: 'brand' },
         studioPresents('title-studio'),
-        h('h1', { class: 'logo', text: 'HELARROW' }),
+        art ? h('div', { class: 'logo-row' }, bowMark(), h('h1', { class: 'logo', text: 'HELARROW' })) : h('h1', { class: 'logo', text: 'HELARROW' }),
         DEMO ? h('div', { class: 'demo-tag', text: 'Demo' }) : null,
         h('p', { class: 'tagline', text: 'Draw the line. Loose the arrow. Become the crow.' }),
         (() => { const s = this.actions.streak?.(); return s ? h('p', { class: 'streak-line', text: s }) : null; })()),
@@ -357,6 +359,9 @@ export class Menu {
       studioMark('title-mark'),
       h('p', { class: 'footnote', html: `${t('WASD move')} · ${t('Mouse aim')} · <b>${t('Hold LMB')}</b> ${t('draw, release to loose')} · <b>1–4</b> ${t('inks')} · <b>Q</b> ${t('crow')} · <b>E</b> ${t('plant banner')}` }),
     );
+    // The illustrated title (a setting): the key art behind the menu, brought to life.
+    if (art) screen.prepend(new MenuArt(document.body.classList.contains('reduced-motion')).root);
+    return screen;
   }
 
   /** First-run privacy question (README §22): nothing is sent unless the player says yes. */
@@ -854,6 +859,12 @@ export class Menu {
       s.worldLook = isLook(lookSel.value) ? lookSel.value : 'ink';
       changed();
     });
+    // The title screen's backdrop: the live world behind the menu, or the illustrated key art, animated.
+    const artSel = h('select', { class: 'field' }, ...(['live', 'illustrated'] as const).map((v) => h('option', { value: v, text: t(v === 'live' ? 'Live world' : 'Illustrated (animated)'), selected: s.menuArt === v }))) as HTMLSelectElement;
+    artSel.addEventListener('change', () => {
+      s.menuArt = artSel.value === 'illustrated' ? 'illustrated' : 'live';
+      changed();
+    });
     // Character style (V6): slender scroll figures or chunky ones.
     const styleSel = h('select', { class: 'field' }, ...(['chunky', 'classic'] as const).map((v) => h('option', { value: v, text: t(v === 'chunky' ? 'Chunky' : 'Classic'), selected: s.characterStyle === v }))) as HTMLSelectElement;
     styleSel.addEventListener('change', () => {
@@ -945,6 +956,7 @@ export class Menu {
           h('label', { class: 'row' }, h('span', { text: 'Quality (reload to apply grass)' }), quality),
           h('label', { class: 'row' }, h('span', { text: 'Look' }), lookSel),
           h('label', { class: 'row' }, h('span', { text: 'Character style' }), styleSel),
+          h('label', { class: 'row' }, h('span', { text: 'Title screen' }), artSel),
           h('label', { class: 'row' }, h('span', { text: 'Ranged weapon' }), rangedSel),
           h('p', { class: 'small', text: 'The Living World: keep the ink scroll, or let the world be painted or real. Realistic is a preview.' }),
           h('label', { class: 'row' }, h('span', { text: 'Renderer (reload to apply)' }), rendererSel),
@@ -1285,4 +1297,19 @@ export class Menu {
       h('p', { class: 'small', text: `© ${new Date().getFullYear()} ${STUDIO}. All rights reserved.` }),
       h('div', { class: 'stack row-end' }, this.back('title')));
   }
+}
+
+/** The brush-drawn bow with its red arrow, beside the logo on the illustrated title. */
+function bowMark(): HTMLElement {
+  const el = document.createElement('span');
+  el.className = 'bow-mark';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">'
+    + '<path d="M70 6 C 20 30, 18 120, 70 144" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M70 6 C 52 40, 46 62, 58 75 C 46 88, 52 110, 70 144" fill="none" stroke="#111" stroke-width="2.5" opacity="0.85"/>'
+    + '<path d="M4 75 L 104 75" stroke="#d8202e" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M104 75 L 90 67 L 92 75 L 90 83 Z" fill="#d8202e"/>'
+    + '<path d="M4 75 L 14 66 M4 75 L 14 84 M12 75 L 22 66 M12 75 L 22 84" stroke="#d8202e" stroke-width="3" stroke-linecap="round"/>'
+    + '</svg>';
+  return el;
 }

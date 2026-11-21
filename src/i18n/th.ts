@@ -1442,6 +1442,9 @@ export const TH: Record<string, string> = {
   // R1: the Living World look
   'Look': 'รูปลักษณ์',
   'Character style': 'สไตล์ตัวละคร',
+  'Title screen': 'หน้าจอไตเติล',
+  'Live world': 'โลกที่มีชีวิต',
+  'Illustrated (animated)': 'ภาพวาด (เคลื่อนไหว)',
   'Chunky': 'ล่ำสัน',
   'Ink (the scroll)': 'หมึก (ม้วนคัมภีร์)',
   'Painted': 'ภาพวาด',

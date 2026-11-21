@@ -1442,6 +1442,9 @@ export const FR: Record<string, string> = {
   // R1: the Living World look
   'Look': 'Rendu',
   'Character style': 'Style des personnages',
+  'Title screen': 'Écran titre',
+  'Live world': 'Monde vivant',
+  'Illustrated (animated)': 'Illustré (animé)',
   'Chunky': 'Trapu',
   'Ink (the scroll)': 'Encre (le rouleau)',
   'Painted': 'Peint',

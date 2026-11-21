@@ -1442,6 +1442,9 @@ export const SI: Record<string, string> = {
   // R1: the Living World look
   'Look': 'පෙනුම',
   'Character style': 'චරිත ශෛලිය',
+  'Title screen': 'මාතෘකා තිරය',
+  'Live world': 'සජීවී ලෝකය',
+  'Illustrated (animated)': 'චිත්‍රිත (සජීවිකරණ)',
   'Chunky': 'තඩි',
   'Ink (the scroll)': 'තීන්ත (ලියවිල්ල)',
   'Painted': 'සිතුවම්',

@@ -1442,6 +1442,9 @@ export const KO: Record<string, string> = {
   // R1: the Living World look
   'Look': '화풍',
   'Character style': '캐릭터 스타일',
+  'Title screen': '타이틀 화면',
+  'Live world': '살아 있는 세계',
+  'Illustrated (animated)': '일러스트 (애니메이션)',
   'Chunky': '땅딸막한',
   'Ink (the scroll)': '먹 (두루마리)',
   'Painted': '채색화',

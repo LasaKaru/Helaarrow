@@ -1442,6 +1442,9 @@ export const JA: Record<string, string> = {
   // R1: the Living World look
   'Look': '見た目',
   'Character style': 'キャラクタースタイル',
+  'Title screen': 'タイトル画面',
+  'Live world': '動く世界',
+  'Illustrated (animated)': 'イラスト（アニメ付き）',
   'Chunky': 'ずんぐり',
   'Ink (the scroll)': '墨（巻物）',
   'Painted': '絵画',

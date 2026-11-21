@@ -1442,6 +1442,9 @@ export const HI: Record<string, string> = {
   // R1: the Living World look
   'Look': 'रूप',
   'Character style': 'पात्र शैली',
+  'Title screen': 'शीर्षक स्क्रीन',
+  'Live world': 'जीवंत दुनिया',
+  'Illustrated (animated)': 'चित्रित (एनिमेटेड)',
   'Chunky': 'गठीला',
   'Ink (the scroll)': 'स्याही (पत्रक)',
   'Painted': 'चित्रित',

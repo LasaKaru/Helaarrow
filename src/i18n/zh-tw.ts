@@ -1442,6 +1442,9 @@ export const ZH_TW: Record<string, string> = {
   // R1: the Living World look
   'Look': '畫風',
   'Character style': '角色風格',
+  'Title screen': '標題畫面',
+  'Live world': '動態世界',
+  'Illustrated (animated)': '插畫（動畫）',
   'Chunky': '敦實',
   'Ink (the scroll)': '水墨（卷軸）',
   'Painted': '彩繪',

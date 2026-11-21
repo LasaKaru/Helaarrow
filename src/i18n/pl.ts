@@ -1442,6 +1442,9 @@ export const PL: Record<string, string> = {
   // R1: the Living World look
   'Look': 'Wygląd',
   'Character style': 'Styl postaci',
+  'Title screen': 'Ekran tytułowy',
+  'Live world': 'Żywy świat',
+  'Illustrated (animated)': 'Ilustrowany (animowany)',
   'Chunky': 'Krępy',
   'Ink (the scroll)': 'Tusz (zwój)',
   'Painted': 'Malowany',
