@@ -4635,6 +4635,8 @@ export class Game implements GameContext {
     lookUniforms.masonry.value = cheap ? 0 : lp.masonry;
     // Yakshas spawned from now on take the look's horde (the Anime look's grey-green, tusked brutes).
     yakshaStyle.anime = this.settings.worldLook === 'anime';
+    // ...and those already on the field change into it now.
+    if (this.enemies) for (const e of this.enemies.enemies.values()) e.restyle();
     lookUniforms.wash.value = ink?.wash ?? 0;
     lookUniforms.clump.value = ink?.clump ?? 0;
     lookUniforms.crowns.value = ink?.crowns ?? 0;

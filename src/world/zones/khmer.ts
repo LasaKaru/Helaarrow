@@ -101,6 +101,8 @@ function bayonFace(): { stone: THREE.BufferGeometry; ink: THREE.BufferGeometry }
     part(arc(0.19, 0.012, Math.PI * 0.62, -Math.PI / 2), 0, -0.12, 0.215, 1, 0.75, 1),
     // Nostrils.
     ...[-1, 1].map((sd) => part(ball(0.022), sd * 0.05, -0.15, 0.245)),
+    // The carver's lightest lines: the creases the smile lifts at the corners of the mouth.
+    ...[-1, 1].map((sd) => part(arc(0.08, 0.007, Math.PI * 0.4, sd > 0 ? 0.15 : Math.PI - 0.15), sd * 0.14, -0.15, 0.22)),
   ];
   faceGeos = { stone: mergeGeometries(stone, false)!, ink: mergeGeometries(ink, false)! };
   return faceGeos;

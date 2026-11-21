@@ -8,7 +8,7 @@ import { torchLit } from '../../shared/morale';
 import { POSE } from '../../shared/emotes';
 import type { PlayerLook } from '../../shared/protocol';
 import type { WeaponId } from '../../shared/weapons';
-import { YakshaModel, yakshaStyle } from '../characters/YakshaModel';
+import { YakshaModel, yakshaStyle, type YakshaLook } from '../characters/YakshaModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { FamilyDef } from '../../shared/families';
 import { ENEMIES, EnemyKind, type EnemyDef } from '../../shared/rules';
@@ -77,7 +77,7 @@ const TORCH_FIRE = new THREE.MeshBasicMaterial({ color: 0xffa23a });
 
 export class Yaksha {
   readonly def: EnemyDef;
-  readonly model: YakshaModel;
+  model: YakshaModel;
   readonly pos = new THREE.Vector3();
   readonly vel = new THREE.Vector3();
   yaw = 0;
@@ -248,15 +248,8 @@ export class Yaksha {
     this.hp = this.def.hp;
     this.maxHp = this.def.hp;
     this.family = kind === EnemyKind.Warden ? null : family;
-    const anime = yakshaStyle.anime;
-    // The Anime look: the horde from the reference film, grey-green and tusked; families keep their own colours.
-    const look = anime ? ANIME_YAKSHA_LOOKS[kind] : YAKSHA_LOOKS[kind];
-    const fam = (this.family?.looks as [number, number][] | undefined)?.[kind];
-    this.model = YakshaModel.take({
-      scale: this.def.scale, body: fam?.[0] ?? look.body, armor: fam?.[1] ?? look.armor,
-      weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: this.family || anime ? 0 : look.crown,
-      head: this.family?.head ?? (anime ? 'mane' : undefined), tusks: anime,
-    });
+    this.anime = yakshaStyle.anime;
+    this.model = YakshaModel.take(this.bodyLook());
     scene.add(this.model.root);
     this.sceneRef = scene;
     const slam = kind === EnemyKind.Brute || kind === EnemyKind.Warden;
@@ -477,6 +470,46 @@ export class Yaksha {
     this.sceneRef.remove(this.pavise);
     this.pavise = null;
     this.paviseHp = 0;
+  }
+
+  /** Drawn as the Anime look's horde (set when the body was made). */
+  private anime: boolean;
+
+  /** The body this Yaksha wears in the current look. */
+  private bodyLook(): YakshaLook {
+    const anime = this.anime, kind = this.kind;
+    // The Anime look: the horde from the reference film, grey-green and tusked; families keep their own colours.
+    const look = anime ? ANIME_YAKSHA_LOOKS[kind] : YAKSHA_LOOKS[kind];
+    const fam = (this.family?.looks as [number, number][] | undefined)?.[kind];
+    return {
+      scale: this.def.scale, body: fam?.[0] ?? look.body, armor: fam?.[1] ?? look.armor,
+      weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: this.family || anime ? 0 : look.crown,
+      head: this.family?.head ?? (anime ? 'mane' : undefined), tusks: anime,
+    };
+  }
+
+  /**
+   * The look changed mid-game: change into the new look's body in place, keeping where it stands, its
+   * mask, its weak point and whether it is shown. Returns false when nothing needed to change.
+   */
+  restyle(): boolean {
+    if (this.anime === yakshaStyle.anime || this.removed) return false;
+    this.anime = yakshaStyle.anime;
+    const old = this.model;
+    const next = YakshaModel.take(this.bodyLook());
+    next.root.position.copy(old.root.position);
+    next.root.quaternion.copy(old.root.quaternion);
+    next.root.visible = old.root.visible;
+    if (this.weak) next.root.add(this.weak);
+    old.root.parent?.add(next.root);
+    old.root.removeFromParent();
+    this.model = next;
+    if (this.mask >= 0) {
+      next.setMask(MASKS[this.mask]);
+      if (this.maskBroken) next.breakMask();
+    }
+    YakshaModel.give(old);
+    return true;
   }
 
   setMask(id: number): void {

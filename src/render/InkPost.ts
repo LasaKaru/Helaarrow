@@ -311,6 +311,8 @@ export class InkPost implements PostPass {
               float murkW = 1.0 - exp(-deep * 0.9);
               vec3 body = mix(vec3(0.20, 0.62, 0.60), vec3(0.03, 0.22, 0.40), murkW) * day;
               col = mix(col, mix(col, body, 0.55 + 0.45 * murkW), uRealSky);
+              // A coloured-in land (uCalm): the water is a blue-grey wash, paler at the edges, deeper further out.
+              col = mix(col, mix(vec3(0.46, 0.62, 0.7), vec3(0.24, 0.4, 0.54), murkW) * day, 0.8 * uCalm * (1.0 - uRealSky));
               vec3 R = reflect(V, nrm);
               float fres = mix(0.12, 0.85, pow(1.0 - clamp(-V.y, 0.0, 1.0), mix(3.0, 4.2, uRealSky)));
               vec3 refl = mix(uSkyBottom, uSkyTop, smoothstep(0.0, 0.6, R.y));
