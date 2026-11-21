@@ -899,7 +899,18 @@ try {
       if (g.militia.states().some((v) => v.battering)) battering = true;
     }
     const opened = g.forts.gateOpen;
-    const target = g.forts.members.find((e) => e.alive && !e.routed);
+    // The charge can win the whole fight before the gate falls: then a last defender stands in the gateway.
+    let target = g.forts.members.find((e) => e.alive && !e.routed);
+    if (!target) {
+      const at = g.forts.gateSpot ?? g.forts.rally;
+      const vs = g.militia.states();
+      const mx = vs.reduce((t, v) => t + v.x, 0) / Math.max(1, vs.length), mz = vs.reduce((t, v) => t + v.z, 0) / Math.max(1, vs.length);
+      // A few metres past the gate from where the militia stand.
+      const dx = at.x - mx, dz = at.z - mz, dl = Math.hypot(dx, dz) || 1;
+      target = g.enemies.spawn(0, at.x + (dx / dl) * 6, at.z + (dz / dl) * 6, -1, -1);
+      g.enemies.makeHuman(target, 'bandits', 'blade');
+      step(10);
+    }
     const hp0 = target ? target.hp : 0;
     const first = target ? g.militia.volley(target.pos.clone()) : 'none';
     const second = target ? g.militia.volley(target.pos.clone()) : 'none';
