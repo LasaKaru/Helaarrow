@@ -70,11 +70,11 @@ export const FOLK = { count: 8, range: 32 } as const;
  */
 export function villageLook(base: PlayerLook, who: 'adult' | 'child' | 'toddler', r: () => number): PlayerLook {
   const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length) % a.length];
-  const common = { ...base, legs: base.skin, barefoot: true, capeStyle: 'none' as const, headgear: 'none' as const, face: undefined, faceColor: undefined };
-  if (who === 'toddler') return { ...common, age: 'toddler', outfit: 'drape', top: pick(['#f2ead2', '#f4eee0', '#efe4c8']), skirt: pick(['#e8b8c4', '#e0a8b8', '#f0c8a8']), hairStyle: 'bob', hair: pick(['#141218', '#2a1e16']), charm: 'rattle' };
-  if (who === 'child') return { ...common, age: 'child', outfit: 'rags', top: pick(['#6e7a52', '#7a8458', '#8a7a52', '#5e6a4a']), skirt: pick(['#7a5240', '#6a4a36', '#8a6a4a']), hairStyle: 'short', hair: pick(['#2a1e16', '#3a2a1e', '#141218']), charm: 'pendant' };
+  const common = { ...base, legs: base.skin, barefoot: true, eyes: pick(['#3a2418', '#4a2e1e', '#2a1a12']), capeStyle: 'none' as const, headgear: 'none' as const, face: undefined, faceColor: undefined };
+  if (who === 'toddler') return { ...common, age: 'toddler', build: 1.2, outfit: 'drape', top: base.skin, cape: pick(['#f2ead2', '#f4eee0', '#efe4c8']), skirt: pick(['#e8b8c4', '#e0a8b8', '#f0c8a8']), hairStyle: 'bob', hair: pick(['#141218', '#2a1e16']), charm: 'rattle' };
+  if (who === 'child') return { ...common, age: 'child', build: 0.92, outfit: 'rags', top: pick(['#6e7a52', '#7a8458', '#8a7a52', '#5e6a4a']), skirt: pick(['#7a5240', '#6a4a36', '#8a6a4a']), hairStyle: 'short', hair: pick(['#3a2a1e', '#4a3424', '#2a1e16']), charm: 'pendant' };
   return {
-    ...common, outfit: 'wrap',
+    ...common, outfit: 'wrap', hairStyle: 'bun', hair: pick(['#1a1612', '#2a221a', '#141218']),
     top: pick(['#d8ccb0', '#cfc2a2', '#e0d6bc', '#c8b898']), skirt: pick(['#8a9a74', '#7a8a68', '#9aa07a', '#a89a78']), cape: pick(['#cfc2a2', '#bfb08e', '#d8ccb0']),
   };
 }

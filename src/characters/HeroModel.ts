@@ -56,15 +56,21 @@ export function styleScale(scale = 1): number {
 /** Body proportions by age: overall scale, leg and arm length, shoulder and body width, head size. */
 const AGE = {
   adult: { scale: 1, leg: 1, arm: 1, shoulder: 1, wide: 1, head: 1 },
-  child: { scale: 0.64, leg: 0.84, arm: 0.86, shoulder: 0.92, wide: 0.95, head: 1.32 },
-  toddler: { scale: 0.46, leg: 0.6, arm: 0.72, shoulder: 0.92, wide: 1.18, head: 1.75 },
+  child: { scale: 0.66, leg: 0.86, arm: 0.88, shoulder: 0.9, wide: 0.92, head: 1.38 },
+  toddler: { scale: 0.48, leg: 0.6, arm: 0.7, shoulder: 0.95, wide: 1.3, head: 2.05 },
 } as const;
+
+const _lip = new THREE.Color(0xa83a3a);
 
 export class HeroModel {
   readonly rig = new Humanoid(HERO_DIMS);
   cape: Cape;
   private capeStyle: CapeStyle;
   private readonly mats: Record<MatKey, THREE.MeshToonMaterial>;
+  /** This figure's own eye, brow and lip colours. */
+  private readonly irisMat = new THREE.MeshBasicMaterial({ color: 0x4a2fa8 });
+  private readonly browMat = new THREE.MeshBasicMaterial({ color: 0x2a2050 });
+  private readonly lipMat = new THREE.MeshBasicMaterial({ color: 0xb06a5a });
   private readonly string: THREE.Line;
   private readonly stringPos: Float32Array;
   private readonly nocked: THREE.Mesh;
@@ -79,7 +85,7 @@ export class HeroModel {
   private ears: BuiltParts | null = null;
   private charm: BuiltParts | null = null;
   /** The archer's own kit, hidden by clothes that bring their own (or none): villagers carry no quiver. */
-  private readonly gear = { belt: [] as THREE.Mesh[], plate: [] as THREE.Mesh[], pauldrons: [] as THREE.Mesh[], sleeves: [] as THREE.Mesh[], cuffs: [] as THREE.Mesh[], quiver: [] as THREE.Mesh[] };
+  private readonly gear = { belt: [] as THREE.Mesh[], plate: [] as THREE.Mesh[], pauldrons: [] as THREE.Mesh[], sleeves: [] as THREE.Mesh[], cuffs: [] as THREE.Mesh[], quiver: [] as THREE.Mesh[], hands: [] as THREE.Mesh[] };
   /** Boot and foot meshes: skin-coloured when barefoot. */
   private readonly bootMeshes: THREE.Mesh[] = [];
   /** Face detail decals (X6). */
@@ -155,17 +161,21 @@ export class HeroModel {
         hm(mesh);
       };
       part(new THREE.CircleGeometry(0.026, 16), flat(0xffffff), 0, 0, 0, 0.85, 1.25);
-      part(new THREE.CircleGeometry(0.019, 16), flat(0x4a2fa8), 0, -0.004, 0.001, 0.85, 1.3);
+      part(new THREE.CircleGeometry(0.019, 16), this.irisMat, 0, -0.004, 0.001, 0.85, 1.3);
       part(new THREE.CircleGeometry(0.01, 12), flat(0x150d2e), 0, -0.004, 0.002, 0.85, 1.2);
       part(new THREE.CircleGeometry(0.006, 8), flat(0xffffff), -s * 0.006, 0.008, 0.003);
       part(new THREE.PlaneGeometry(0.05, 0.006), flat(0x1a1424), 0, 0.03, 0.002);
-      const brow = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.005), flat(0x2a2050));
+      const brow = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.006), this.browMat);
       brow.position.set(0, 0.052, 0.0);
       brow.rotation.z = s * -0.12;
       eyeGroup.add(brow);
       this.brows.push(brow);
       hm(brow);
     }
+    // A small nose and soft lips: the face reads as a face up close, not only as eyes.
+    hm(add(r.head, new THREE.SphereGeometry(0.011, 10, 8), this.mats.skin, 0, 0.032, 0.112, 0.95, 0.85, 1));
+    const lips = hm(add(r.head, new THREE.SphereGeometry(0.012, 10, 6), this.lipMat, 0, 0.01, 0.106, 1.35, 0.42, 0.6)) as THREE.Mesh;
+    lips.castShadow = false;
     const mouth = hm(add(r.head, new THREE.PlaneGeometry(0.018, 0.004), flat(0x7a2a2a), 0, 0.012, 0.113)) as THREE.Mesh;
     mouth.castShadow = false;
     this.mouth = mouth;
@@ -178,7 +188,7 @@ export class HeroModel {
       add(upper, limbGeometry(0.27, 0.045, 0.037), this.mats.skin, 0, 0, 0, 1, 1, 1, true);
       this.gear.sleeves.push(add(fore, limbGeometry(0.25, 0.044, 0.036), this.mats.topDark, 0, 0, 0, 1, 1, 1, true));
       this.gear.cuffs.push(add(fore, limbGeometry(0.1, 0.056, 0.052), this.mats.top, 0, -0.04, 0, 1, 1, 1, true));
-      add(hand, new THREE.SphereGeometry(0.04, 10, 8), this.mats.skin, 0, -0.035, 0.005, 0.85, 1.15, 0.75);
+      this.gear.hands.push(add(hand, new THREE.SphereGeometry(0.04, 10, 8), this.mats.skin, 0, -0.035, 0.005, 0.85, 1.15, 0.75));
     }
     // Boots and feet (legs themselves belong to the outfit).
     for (const s of [1, -1]) {
@@ -215,6 +225,7 @@ export class HeroModel {
     this.cape = this.makeCape(look.capeStyle, look.cape);
     this.capeColor.set(look.cape);
     this.rebuildParts(look, true);
+    this.faceColours(look);
   }
 
   private makeCape(style: CapeStyle, color: string): Cape {
@@ -254,8 +265,15 @@ export class HeroModel {
     for (const o of [...this.gear.belt, ...this.gear.pauldrons, ...this.gear.quiver]) o.visible = !village && !armour;
     for (const o of this.gear.sleeves) o.material = village ? this.mats.skin : this.mats.topDark;
     for (const o of this.gear.cuffs) o.visible = !village;
+    // Armour comes with dark gloves.
+    for (const o of this.gear.hands) o.material = armour ? this.mats.boots : this.mats.skin;
     // Bare feet: the boots become skin, and the shin's boot shaft thins to an ankle.
-    for (const b of this.bootMeshes) b.material = look.barefoot ? this.mats.skin : this.mats.boots;
+    this.bootMeshes.forEach((b, i) => {
+      b.material = look.barefoot ? this.mats.skin : this.mats.boots;
+      // Barefoot: no boot shaft on the shin, and a slimmer foot.
+      if (i % 2 === 0) b.visible = !look.barefoot;
+      else b.scale.set(look.barefoot ? 0.85 : 1, 1, look.barefoot ? 0.8 : 1);
+    });
     if (force || prev.ears !== look.ears) this.ears = swap(this.ears, () => (look.ears === 'pointed' ? buildEars(this.rig, this.mats) : { meshes: [], head: [], sway: [] }));
     if (force || prev.face !== look.face || prev.faceColor !== look.faceColor) this.buildFace(look);
     if (force || prev.capeStyle !== look.capeStyle) {
@@ -375,6 +393,7 @@ export class HeroModel {
     this.cape.material.dispose();
     (this.string.material as THREE.Material).dispose();
     for (const m of Object.values(this.mats)) m.dispose();
+    for (const m of [this.irisMat, this.browMat, this.lipMat]) m.dispose();
   }
 
   /** Face details (X6): small decals on the face, in their colour. */
@@ -415,6 +434,7 @@ export class HeroModel {
 
   applyLook(look: PlayerLook): void {
     this.rebuildParts(look);
+    this.faceColours(look);
     this.mats.skin.color.set(look.skin);
     this.mats.hair.color.set(look.hair);
     this.mats.top.color.set(look.top);
@@ -424,6 +444,13 @@ export class HeroModel {
     this.mats.bow.color.set(look.bow);
     this.mats.scarf.color.set(look.cape);
     this.capeColor.set(look.cape);
+  }
+
+  /** Eyes in the look's colour, brows a shade of the hair, lips a deeper tone of the skin. */
+  private faceColours(look: PlayerLook): void {
+    this.irisMat.color.set(look.eyes ?? '#4a2fa8');
+    this.browMat.color.set(look.hair).multiplyScalar(0.55);
+    this.lipMat.color.set(look.skin).lerp(_lip, 0.45).multiplyScalar(0.82);
   }
 
   /** Cape colour (ink-reactive outfits pass the ink accent). */

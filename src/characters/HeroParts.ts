@@ -137,53 +137,69 @@ export function buildOutfit(outfit: Outfit, rig: Humanoid, mats: PartMaterials):
       edge.rotation.z = z > 0 ? -0.5 : 0.5;
     }
     mesh(rig.chest, new THREE.BoxGeometry(0.03, 0.2, 0.012), mats.leather, out, 0.045, 0.02, 0.118);
+    // Sleeves to the elbow, wide and edged in brown.
     for (const upper of [rig.upperArmL, rig.upperArmR]) {
-      const sleeve = new THREE.CylinderGeometry(0.058, 0.07, 0.17, 12, 1, true);
-      sleeve.translate(0, -0.085, 0);
+      const sleeve = new THREE.CylinderGeometry(0.056, 0.075, 0.27, 12, 1, true);
+      sleeve.translate(0, -0.135, 0);
       mesh(upper, sleeve, mats.top, out);
-      mesh(upper, new THREE.TorusGeometry(0.07, 0.008, 4, 14), mats.leather, out, 0, -0.17, 0).rotation.x = Math.PI / 2;
+      mesh(upper, new THREE.TorusGeometry(0.075, 0.009, 4, 14), mats.leather, out, 0, -0.27, 0).rotation.x = Math.PI / 2;
     }
-    mesh(rig.hips, skirtGeometry(0.135, 0.2, 0.26, 12), mats.skirt, out, 0, 0.0, 0, 1, 1, 0.86);
-    mesh(rig.hips, new THREE.CylinderGeometry(0.17, 0.25, 0.44, 16, 1, true), mats.top, out, 0, -0.27, 0, 1, 1, 0.86);
-    for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.085, 0.07), mats.top, out);
+    // The tunic's lower panel (green) to mid-thigh, edged in brown, open down the front.
+    mesh(rig.hips, skirtGeometry(0.14, 0.2, 0.24, 14), mats.skirt, out, 0, 0.01, 0, 1, 1, 0.86);
+    mesh(rig.hips, new THREE.TorusGeometry(0.2, 0.008, 4, 22), mats.leather, out, 0, -0.225, 0, 1, 1, 0.86).rotation.x = Math.PI / 2;
+    mesh(rig.hips, new THREE.BoxGeometry(0.018, 0.24, 0.012), mats.leather, out, 0.03, -0.11, 0.17).rotation.x = -0.25;
+    // The wrap skirt to the knee, and gathered trousers to mid-calf below it.
+    mesh(rig.hips, new THREE.CylinderGeometry(0.17, 0.22, 0.36, 16, 1, true), mats.top, out, 0, -0.33, 0, 1, 1, 0.86);
+    mesh(rig.hips, new THREE.BoxGeometry(0.16, 0.34, 0.015), mats.top, out, -0.02, -0.33, 0.18).rotation.set(-0.12, 0, 0.06);
+    for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.085, 0.075), mats.top, out);
     for (const shin of [rig.shinL, rig.shinR]) {
-      mesh(shin, limbGeometry(0.12, 0.075, 0.06), mats.top, out);
-      mesh(shin, limbGeometry(0.42, 0.048, 0.034), mats.skin, out);
+      mesh(shin, limbGeometry(0.2, 0.08, 0.065), mats.top, out);
+      mesh(shin, new THREE.TorusGeometry(0.06, 0.012, 4, 12), mats.top, out, 0, -0.2, 0).rotation.x = Math.PI / 2;
+      mesh(shin, limbGeometry(0.42, 0.045, 0.032), mats.skin, out);
     }
     const sash = mesh(rig.hips, new THREE.TorusGeometry(0.142, 0.03, 6, 22), mats.scarf, out, 0, 0.05, 0, 1, 1, 0.86);
     sash.rotation.x = Math.PI / 2;
-    mesh(rig.hips, new THREE.SphereGeometry(0.05, 10, 8), mats.scarf, out, -0.12, 0.02, 0.09, 1, 1.2, 0.8);
-    mesh(rig.hips, new THREE.BoxGeometry(0.08, 0.2, 0.02), mats.scarf, out, 0.09, -0.07, 0.11).rotation.z = 0.08;
+    // The knot at the right hip, a pouch tied below it, and the sash's long end hanging down.
+    mesh(rig.hips, new THREE.SphereGeometry(0.035, 10, 8), mats.scarf, out, -0.1, 0.05, 0.11, 1.3, 1, 0.8);
+    mesh(rig.hips, new THREE.SphereGeometry(0.045, 10, 8), mats.scarf, out, -0.13, -0.04, 0.1, 1, 1.25, 0.85);
+    mesh(rig.hips, new THREE.BoxGeometry(0.075, 0.26, 0.018), mats.scarf, out, 0.08, -0.09, 0.13).rotation.set(-0.1, 0, 0.05);
   } else if (outfit === 'rags') {
     // A village child's ragged tunic (reference: the boy by the hut): short frayed sleeves, a hem torn
     // into tatters, and a wrap of brown cloth at the waist.
     for (const upper of [rig.upperArmL, rig.upperArmR]) {
-      const sleeve = new THREE.CylinderGeometry(0.06, 0.075, 0.14, 10, 1, true);
-      sleeve.translate(0, -0.07, 0);
+      const sleeve = new THREE.CylinderGeometry(0.06, 0.08, 0.22, 10, 1, true);
+      sleeve.translate(0, -0.11, 0);
       mesh(upper, sleeve, mats.top, out);
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
-        mesh(upper, new THREE.ConeGeometry(0.016, 0.045, 3), mats.top, out, Math.sin(a) * 0.072, -0.15, Math.cos(a) * 0.072).rotation.x = Math.PI;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        mesh(upper, new THREE.ConeGeometry(0.018, 0.04 + (i % 2) * 0.02, 3), mats.top, out, Math.sin(a) * 0.078, -0.23, Math.cos(a) * 0.078).rotation.x = Math.PI;
       }
     }
-    mesh(rig.hips, new THREE.CylinderGeometry(0.14, 0.17, 0.2, 14, 1, true), mats.top, out, 0, 0.04, 0, 1, 1, 0.86);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const t = mesh(rig.hips, new THREE.ConeGeometry(0.03, 0.05 + (i % 3) * 0.025, 3), mats.top, out, Math.sin(a) * 0.168, -0.075, Math.cos(a) * 0.168 * 0.86);
+    // The shirt hangs loose to the hip over the wrap, its hem torn into tatters; a ragged notch at the neck.
+    mesh(rig.hips, new THREE.CylinderGeometry(0.15, 0.185, 0.16, 14, 1, true), mats.top, out, 0, 0.06, 0, 1, 1, 0.88);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const t = mesh(rig.hips, new THREE.ConeGeometry(0.03, 0.04 + (i % 3) * 0.025, 3), mats.top, out, Math.sin(a) * 0.182, -0.035, Math.cos(a) * 0.182 * 0.88);
       t.rotation.x = Math.PI;
     }
-    mesh(rig.hips, skirtGeometry(0.15, 0.2, 0.26, 10), mats.skirt, out, 0, -0.1, 0, 1, 1, 0.86);
-    for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.062, 0.048), mats.skin, out);
-    for (const shin of [rig.shinL, rig.shinR]) mesh(shin, limbGeometry(0.42, 0.048, 0.034), mats.skin, out);
+    mesh(rig.chest, new THREE.ConeGeometry(0.03, 0.06, 3), mats.skin, out, 0, 0.19, 0.118).rotation.x = Math.PI;
+    // A short wrap of brown cloth, folded over in front.
+    mesh(rig.hips, skirtGeometry(0.15, 0.19, 0.2, 10), mats.skirt, out, 0, -0.1, 0, 1, 1, 0.86);
+    mesh(rig.hips, new THREE.BoxGeometry(0.1, 0.2, 0.015), mats.skirt, out, 0.03, -0.17, 0.16).rotation.set(-0.15, 0, -0.1);
+    for (const thigh of [rig.thighL, rig.thighR]) mesh(thigh, limbGeometry(0.43, 0.058, 0.045), mats.skin, out);
+    for (const shin of [rig.shinL, rig.shinR]) mesh(shin, limbGeometry(0.42, 0.045, 0.032), mats.skin, out);
   } else if (outfit === 'drape') {
     // A toddler's drape (reference: the little one with the rattle): cream cloth over one shoulder and
     // across the chest, a short wrap round the hips, and a pink sash with a hanging end.
-    for (const z of [0.12, -0.115]) {
-      const band = mesh(rig.chest, new THREE.BoxGeometry(0.12, 0.34, 0.03), mats.top, out, 0.0, 0.1, z);
-      band.rotation.z = z > 0 ? 0.55 : -0.55;
+    // From the right shoulder down across the chest to the left hip, leaving the left shoulder and arms bare.
+    for (const z of [0.118, -0.112]) {
+      const band = mesh(rig.chest, new THREE.BoxGeometry(0.075, 0.3, 0.028), mats.scarf, out, -0.02, 0.1, z);
+      band.rotation.z = z > 0 ? 0.6 : -0.6;
+      const fold = mesh(rig.chest, new THREE.BoxGeometry(0.075, 0.012, 0.03), mats.skirt, out, -0.02, 0.1, z + (z > 0 ? 0.002 : -0.002));
+      fold.rotation.z = z > 0 ? 0.6 - Math.PI / 2 : -0.6 + Math.PI / 2;
     }
-    mesh(rig.chest, sphereShell(0.08, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.top, out, -0.15, 0.17, 0, 1, 0.8, 1).rotation.z = 0.5;
-    mesh(rig.hips, skirtGeometry(0.14, 0.2, 0.24, 10), mats.top, out, 0, -0.04, 0, 1, 1, 0.86);
+    mesh(rig.chest, sphereShell(0.07, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.scarf, out, -0.14, 0.17, 0, 1, 0.75, 1).rotation.z = 0.5;
+    mesh(rig.hips, skirtGeometry(0.14, 0.2, 0.24, 10), mats.scarf, out, 0, -0.04, 0, 1, 1, 0.86);
     const sash = mesh(rig.hips, new THREE.TorusGeometry(0.14, 0.022, 6, 20), mats.skirt, out, 0, 0.02, 0, 1, 1, 0.86);
     sash.rotation.x = Math.PI / 2;
     mesh(rig.hips, new THREE.BoxGeometry(0.06, 0.2, 0.015), mats.skirt, out, 0.03, -0.16, 0.13);
@@ -209,11 +225,21 @@ export function buildOutfit(outfit: Outfit, rig: Humanoid, mats: PartMaterials):
         rim.rotation.set(0.12, yaw, 0);
       }
     }
-    // Sode: rows of plates hanging from each shoulder.
+    // Long black hair falling in front of the shoulders, either side of the mask.
+    for (const sd of [1, -1]) {
+      const lock = mesh(rig.head, new THREE.BoxGeometry(0.045, 0.4, 0.035), mats.hair, out, sd * 0.1, -0.14, 0.045, 1, 1, 1, true);
+      lock.rotation.set(0.12, 0, sd * 0.06);
+    }
+    // The robe's crossed collar, left over right, edged in gold.
+    for (const [x, rz] of [[0.035, -0.55], [-0.035, 0.55]] as const) {
+      mesh(rig.chest, new THREE.BoxGeometry(0.05, 0.26, 0.016), mats.topDark, out, x, 0.11, 0.118).rotation.z = rz;
+      mesh(rig.chest, new THREE.BoxGeometry(0.008, 0.26, 0.018), mats.gold, out, x + (rz < 0 ? 0.024 : -0.024), 0.11, 0.122).rotation.z = rz;
+    }
+    // Sode: big rows of lacquered plates hanging from each shoulder.
     for (const upper of [rig.upperArmL, rig.upperArmR]) {
-      for (let r = 0; r < 4; r++) {
-        mesh(upper, new THREE.BoxGeometry(0.14, 0.055, 0.15), mats.armor, out, 0, -0.02 - r * 0.055, 0, 1 + r * 0.05, 1, 1 + r * 0.05);
-        mesh(upper, new THREE.BoxGeometry(0.145, 0.007, 0.155), mats.gold, out, 0, -0.048 - r * 0.055, 0, 1 + r * 0.05, 1, 1 + r * 0.05);
+      for (let r = 0; r < 5; r++) {
+        mesh(upper, new THREE.BoxGeometry(0.18, 0.058, 0.17), mats.armor, out, 0, 0.0 - r * 0.058, 0, 1 + r * 0.04, 1, 1 + r * 0.04);
+        mesh(upper, new THREE.BoxGeometry(0.185, 0.008, 0.175), mats.gold, out, 0, -0.03 - r * 0.058, 0, 1 + r * 0.04, 1, 1 + r * 0.04);
       }
       const sleeve = new THREE.CylinderGeometry(0.055, 0.07, 0.26, 12, 1, true);
       sleeve.translate(0, -0.13, 0);
@@ -349,11 +375,16 @@ export function buildHeadgear(kind: Headgear, rig: Humanoid, mats: PartMaterials
         ear.rotation.z = -sd * 0.9;
         const horn = mesh(h, new THREE.ConeGeometry(0.018, 0.09, 6), flat(0xf2ead8), out, sd * 0.06, HAIR_Y + 0.11, 0.04, 1, 1, 1, true);
         horn.rotation.set(0.2, 0, -sd * 0.3);
-        mesh(h, new THREE.CircleGeometry(0.024, 12), flat(0xf6f2e8), out, sd * 0.042, 0.088, 0.134, 1.15, 1, 1, true).rotation.y = sd * 0.3;
-        mesh(h, new THREE.CircleGeometry(0.011, 10), flat(0x111111), out, sd * 0.042, 0.087, 0.136, 1, 1, 1, true).rotation.y = sd * 0.3;
+        // Glaring eyes: white, ringed in gold, with a black pupil, standing proud of the lacquer.
+        mesh(h, new THREE.SphereGeometry(0.026, 12, 8), flat(0xe2a72e), out, sd * 0.043, 0.092, 0.128, 1.15, 1, 0.45, true);
+        mesh(h, new THREE.SphereGeometry(0.022, 12, 8), flat(0xf6f2e8), out, sd * 0.043, 0.092, 0.134, 1.15, 1, 0.45, true);
+        mesh(h, new THREE.SphereGeometry(0.01, 10, 6), flat(0x111111), out, sd * 0.043, 0.091, 0.142, 1, 1, 0.4, true);
         const brow = mesh(h, new THREE.BoxGeometry(0.05, 0.012, 0.01), flat(0xf2ead8), out, sd * 0.045, 0.118, 0.13, 1, 1, 1, true);
         brow.rotation.set(0, sd * 0.3, sd * 0.35);
-        mesh(h, new THREE.CircleGeometry(0.02, 10), flat(0x2a8a5a), out, sd * 0.07, 0.04, 0.122, 1, 1.4, 1, true).rotation.y = sd * 0.6;
+        // Painted cheeks: a green swirl edged in white, and a white stroke up from the eye.
+        mesh(h, new THREE.CircleGeometry(0.02, 12), flat(0xf2ead8), out, sd * 0.078, 0.035, 0.126, 1, 1.3, 1, true).rotation.y = sd * 0.6;
+        mesh(h, new THREE.CircleGeometry(0.014, 12), flat(0x2a8a5a), out, sd * 0.079, 0.035, 0.128, 1, 1.3, 1, true).rotation.y = sd * 0.6;
+        mesh(h, new THREE.BoxGeometry(0.008, 0.05, 0.008), flat(0xf2ead8), out, sd * 0.06, 0.135, 0.126, 1, 1, 1, true).rotation.z = sd * 0.5;
       }
       mesh(h, new THREE.BoxGeometry(0.06, 0.012, 0.012), flat(0xf2ead8), out, 0, 0.135, 0.128, 1, 1, 1, true);
       mesh(h, new THREE.SphereGeometry(0.022, 8, 6), flat(0xb01818), out, 0, 0.055, 0.14, 1, 1.4, 1, true);
@@ -377,6 +408,8 @@ export function buildCharm(kind: 'pendant' | 'rattle', rig: Humanoid): BuiltPart
     mesh(rig.chest, new THREE.BoxGeometry(0.014, 0.022, 0.016), flat(0xc87a5a), out, 0.024, 0.045, 0.13);
     mesh(rig.chest, new THREE.BoxGeometry(0.014, 0.022, 0.016), flat(0xc87a5a), out, -0.024, 0.045, 0.13);
   } else {
+    // Little gold hoops in the ears.
+    for (const sd of [1, -1]) mesh(rig.head, new THREE.TorusGeometry(0.012, 0.003, 4, 10), flat(0xe2a72e), out, sd * 0.108, 0.035, 0.0, 1, 1, 1, true).rotation.y = Math.PI / 2;
     const stick = mesh(rig.handR, new THREE.CylinderGeometry(0.008, 0.008, 0.12, 5), flat(0xd8b070), out, 0, -0.08, 0.02);
     stick.castShadow = false;
     [0xe060a0, 0xf2c22e, 0x2aa86a, 0x8a5ad8].forEach((c, i) => mesh(rig.handR, new THREE.CylinderGeometry(0.03 - i * 0.004, 0.03 - i * 0.004, 0.018, 12), flat(c), out, 0, -0.15 - i * 0.02, 0.02));

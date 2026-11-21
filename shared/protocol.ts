@@ -94,6 +94,8 @@ export interface PlayerLook {
   ears?: Ears;
   /** Bare feet instead of boots. */
   barefoot?: boolean;
+  /** Eye colour (absent = the heroes' violet). */
+  eyes?: string;
   /** A child or a toddler (townsfolk and villagers only; never sent for a player). */
   age?: 'child' | 'toddler';
   /** A clay pendant or a toy rattle. */
@@ -305,6 +307,7 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     ...(typeof src.faceColor === 'string' && HEX.test(src.faceColor) ? { faceColor: src.faceColor } : {}),
     ...(src.ears === 'pointed' ? { ears: 'pointed' as const } : {}),
     ...(src.barefoot === true ? { barefoot: true } : {}),
+    ...(typeof src.eyes === 'string' && HEX.test(src.eyes) ? { eyes: src.eyes } : {}),
     ...((CHARMS as readonly unknown[]).includes(src.charm) ? { charm: src.charm as Charm } : {}),
     ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
     ...(isPetOutfit(src.petOutfit) && src.petOutfit !== 'none' ? { petOutfit: src.petOutfit } : {}),
