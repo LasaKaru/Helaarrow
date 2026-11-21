@@ -3,7 +3,7 @@ import { CULLED_LAYER } from '../render/PropCull';
 import { Humanoid, HERO_DIMS, type AnimInput } from './Humanoid';
 import { Cape } from './Cape';
 import { limbGeometry, latheGeometry, sphereShell, bowGeometry, arrowGeometry, disposeOwnedGeometry, mergeRigParts } from './parts';
-import { buildEars, buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
+import { buildCharm, buildEars, buildHair, buildOutfit, buildHeadgear, type BuiltParts } from './HeroParts';
 import { GUNS, type GunId } from '../../shared/firearms';
 import { characterToon, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
@@ -27,7 +27,7 @@ const FACES: Record<FaceMood, { eye: number; brow: number; browY: number; mw: nu
 /** Offset so the grip (z=0.1 in bow space) sits in the hand. */
 const BOW_Z = -0.1;
 
-type MatKey = 'skin' | 'hair' | 'top' | 'topDark' | 'skirt' | 'legs' | 'boots' | 'bow' | 'gold' | 'scarf' | 'leather';
+type MatKey = 'skin' | 'hair' | 'top' | 'topDark' | 'skirt' | 'legs' | 'boots' | 'bow' | 'gold' | 'scarf' | 'leather' | 'armor';
 
 const CAPE_DIMS: Record<CapeStyle, { width: number; length: number; cols: number; rows: number } | null> = {
   long: { width: 0.5, length: 1.0, cols: 8, rows: 12 },
@@ -53,6 +53,13 @@ export function styleScale(scale = 1): number {
   return scale * (characterStyle.chunky ? CHUNKY_SCALE : 1);
 }
 
+/** Body proportions by age: overall scale, leg and arm length, shoulder and body width, head size. */
+const AGE = {
+  adult: { scale: 1, leg: 1, arm: 1, shoulder: 1, wide: 1, head: 1 },
+  child: { scale: 0.64, leg: 0.84, arm: 0.86, shoulder: 0.92, wide: 0.95, head: 1.32 },
+  toddler: { scale: 0.46, leg: 0.6, arm: 0.72, shoulder: 0.92, wide: 1.18, head: 1.75 },
+} as const;
+
 export class HeroModel {
   readonly rig = new Humanoid(HERO_DIMS);
   cape: Cape;
@@ -70,6 +77,11 @@ export class HeroModel {
   private outfit: BuiltParts | null = null;
   private headgear: BuiltParts | null = null;
   private ears: BuiltParts | null = null;
+  private charm: BuiltParts | null = null;
+  /** The archer's own kit, hidden by clothes that bring their own (or none): villagers carry no quiver. */
+  private readonly gear = { belt: [] as THREE.Mesh[], plate: [] as THREE.Mesh[], pauldrons: [] as THREE.Mesh[], sleeves: [] as THREE.Mesh[], cuffs: [] as THREE.Mesh[], quiver: [] as THREE.Mesh[] };
+  /** Boot and foot meshes: skin-coloured when barefoot. */
+  private readonly bootMeshes: THREE.Mesh[] = [];
   /** Face detail decals (X6). */
   private faceMarks: THREE.Mesh[] = [];
   private readonly baseHead: THREE.Object3D[] = [];
@@ -91,6 +103,7 @@ export class HeroModel {
       topDark: cloth(look.top), skirt: cloth(look.skirt, THREE.DoubleSide), legs: cloth(look.legs),
       boots: characterToon(0x2a2733), bow: characterToon(look.bow), gold: characterToon(0xe2a72e, { surface: 'metal' }), scarf: cloth(look.cape, THREE.DoubleSide),
       leather: characterToon(0x6e4426, { surface: 'cloth' }),
+      armor: characterToon(0x7a3a24, { surface: 'metal' }),
     };
     this.mats.topDark.color.multiplyScalar(0.62);
     const r = this.rig;
@@ -108,14 +121,17 @@ export class HeroModel {
     add(r.hips, latheGeometry('hero-pelvis', [[0.115, -0.1], [0.135, -0.04], [0.13, 0.04]]), this.mats.legs, 0, 0, 0, 1, 1, 0.82, true);
     // Waist + belt.
     add(r.spine, latheGeometry('hero-waist', [[0.125, -0.06], [0.105, 0.08], [0.12, 0.2]]), this.mats.top, 0, 0, 0, 1, 1, 0.8, true);
-    add(r.spine, new THREE.TorusGeometry(0.125, 0.017, 6, 20), this.mats.gold, 0, -0.03, 0, 1, 1, 0.82, true).rotation.x = Math.PI / 2;
+    const belt = add(r.spine, new THREE.TorusGeometry(0.125, 0.017, 6, 20), this.mats.gold, 0, -0.03, 0, 1, 1, 0.82, true);
+    belt.rotation.x = Math.PI / 2;
+    this.gear.belt.push(belt);
     // Chest / bodice.
     add(r.chest, latheGeometry('hero-chest', [[0.12, 0], [0.148, 0.08], [0.14, 0.15], [0.09, 0.2], [0.04, 0.22]]), this.mats.top, 0, 0, 0, 1, 1, 0.76, true);
-    add(r.chest, latheGeometry('hero-plate', [[0.1, 0.03], [0.128, 0.09], [0.11, 0.15], [0.06, 0.17]], 10), this.mats.topDark, 0, 0, 0.03, 1, 1, 0.75, true);
+    this.gear.plate.push(add(r.chest, latheGeometry('hero-plate', [[0.1, 0.03], [0.128, 0.09], [0.11, 0.15], [0.06, 0.17]], 10), this.mats.topDark, 0, 0, 0.03, 1, 1, 0.75, true));
     // Shoulder pauldrons.
     for (const s of [1, -1]) {
       const p = add(r.chest, sphereShell(0.075, 0, Math.PI * 2, 0, Math.PI * 0.55), this.mats.topDark, s * 0.17, 0.165, -0.01, 1, 0.8, 1);
       p.rotation.z = -s * 0.5;
+      this.gear.pauldrons.push(p);
     }
     // Neck + scarf.
     add(r.neck, limbGeometry(0.12, 0.04, 0.045), this.mats.skin, 0, 0.1, 0);
@@ -160,20 +176,22 @@ export class HeroModel {
       const fore = s > 0 ? r.foreArmL : r.foreArmR;
       const hand = s > 0 ? r.handL : r.handR;
       add(upper, limbGeometry(0.27, 0.045, 0.037), this.mats.skin, 0, 0, 0, 1, 1, 1, true);
-      add(fore, limbGeometry(0.25, 0.044, 0.036), this.mats.topDark, 0, 0, 0, 1, 1, 1, true);
-      add(fore, limbGeometry(0.1, 0.056, 0.052), this.mats.top, 0, -0.04, 0, 1, 1, 1, true);
+      this.gear.sleeves.push(add(fore, limbGeometry(0.25, 0.044, 0.036), this.mats.topDark, 0, 0, 0, 1, 1, 1, true));
+      this.gear.cuffs.push(add(fore, limbGeometry(0.1, 0.056, 0.052), this.mats.top, 0, -0.04, 0, 1, 1, 1, true));
       add(hand, new THREE.SphereGeometry(0.04, 10, 8), this.mats.skin, 0, -0.035, 0.005, 0.85, 1.15, 0.75);
     }
     // Boots and feet (legs themselves belong to the outfit).
     for (const s of [1, -1]) {
       const shin = s > 0 ? r.shinL : r.shinR;
       const foot = s > 0 ? r.footL : r.footR;
-      add(shin, limbGeometry(0.24, 0.06, 0.05), this.mats.boots, 0, -0.17, 0, 1, 1, 1, true);
+      this.bootMeshes.push(add(shin, limbGeometry(0.24, 0.06, 0.05), this.mats.boots, 0, -0.17, 0, 1, 1, 1, true));
       const f = add(foot, limbGeometry(0.17, 0.04, 0.036), this.mats.boots, 0, -0.03, -0.04);
+      this.bootMeshes.push(f);
       f.rotation.x = -Math.PI / 2;
     }
     // Hip quiver (keeps the back clear for the cape).
     const quiver = add(r.hips, new THREE.CylinderGeometry(0.05, 0.042, 0.42, 10), m(0x5a3a2a), -0.17, -0.12, -0.06);
+    this.gear.quiver.push(quiver);
     quiver.rotation.set(-0.35, 0, -0.18);
     const flet = [0xf2d22e, 0xe8452a, 0x2348e8, 0xe0179a];
     flet.forEach((c, i) => {
@@ -228,6 +246,16 @@ export class HeroModel {
     if (force || prev.hairStyle !== look.hairStyle) this.hair = swap(this.hair, () => buildHair(look.hairStyle, this.rig, this.mats));
     if (force || prev.outfit !== look.outfit) this.outfit = swap(this.outfit, () => buildOutfit(look.outfit, this.rig, this.mats));
     if (force || prev.headgear !== look.headgear) this.headgear = swap(this.headgear, () => buildHeadgear(look.headgear, this.rig, this.mats));
+    if (force || prev.charm !== look.charm) this.charm = swap(this.charm, () => (look.charm ? buildCharm(look.charm, this.rig) : { meshes: [], head: [], sway: [] }));
+    // Village clothes leave out the archer's kit (bare forearms, no plate, belt or quiver); armour brings its own.
+    const village = look.outfit === 'wrap' || look.outfit === 'rags' || look.outfit === 'drape';
+    const armour = look.outfit === 'samurai';
+    for (const o of this.gear.plate) o.visible = !village;
+    for (const o of [...this.gear.belt, ...this.gear.pauldrons, ...this.gear.quiver]) o.visible = !village && !armour;
+    for (const o of this.gear.sleeves) o.material = village ? this.mats.skin : this.mats.topDark;
+    for (const o of this.gear.cuffs) o.visible = !village;
+    // Bare feet: the boots become skin, and the shin's boot shaft thins to an ankle.
+    for (const b of this.bootMeshes) b.material = look.barefoot ? this.mats.skin : this.mats.boots;
     if (force || prev.ears !== look.ears) this.ears = swap(this.ears, () => (look.ears === 'pointed' ? buildEars(this.rig, this.mats) : { meshes: [], head: [], sway: [] }));
     if (force || prev.face !== look.face || prev.faceColor !== look.faceColor) this.buildFace(look);
     if (force || prev.capeStyle !== look.capeStyle) {
@@ -270,9 +298,11 @@ export class HeroModel {
   private stylize(): void {
     const on = characterStyle.chunky;
     const r = this.rig;
-    const leg = on ? 0.62 : 1, arm = on ? 0.86 : 1, wide = on ? 1.32 : 1;
-    r.setProportions(leg, arm, on ? 1.34 : 1);
-    r.setScale(styleScale(this.look.height));
+    // Children and toddlers (townsfolk and villagers): smaller, with shorter limbs and a bigger head.
+    const ag = this.look.age === 'toddler' ? AGE.toddler : this.look.age === 'child' ? AGE.child : AGE.adult;
+    const leg = (on ? 0.62 : 1) * ag.leg, arm = (on ? 0.86 : 1) * ag.arm, wide = (on ? 1.32 : 1) * ag.wide;
+    r.setProportions(leg, arm, (on ? 1.34 : 1) * ag.shoulder);
+    r.setScale(styleScale(this.look.height) * ag.scale);
     const restyle = (bone: THREE.Object3D, len: number, thick: number, spread = 1): void => {
       for (const o of bone.children) {
         if (!(o as THREE.Mesh).isMesh) continue;
@@ -291,7 +321,7 @@ export class HeroModel {
     restyle(r.spine, 1, on ? 1.42 : 1, wide);
     restyle(r.chest, 1, wide, wide);
     restyle(r.neck, 1, on ? 1.5 : 1);
-    r.head.scale.setScalar(on ? 1.5 : 1);
+    r.head.scale.setScalar((on ? 1.5 : 1) * ag.head);
     r.handL.scale.setScalar(on ? 1.75 : 1);
     r.handR.scale.setScalar(on ? 1.75 : 1);
     r.footL.scale.setScalar(on ? 1.5 : 1);

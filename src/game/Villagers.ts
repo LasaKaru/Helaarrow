@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
-import { civilianLook } from '../../shared/civilians';
+import { civilianLook, rng } from '../../shared/civilians';
+import { villageLook } from './VillageLife';
 import { POSE } from '../../shared/emotes';
 import type { CityStyle } from '../../shared/terrain';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
@@ -68,7 +69,10 @@ export class Villagers {
       vi.spots.forEach((s, i) => {
         // Not every doorway is occupied.
         if (s.kind === 'door' && i % 2 === 1) return;
-        const { look, voice } = civilianLook(style, 5000 + vIdx * 97 + i * 13);
+        const civ = civilianLook(style, 5000 + vIdx * 97 + i * 13);
+        const voice = civ.voice;
+        // Village clothes (reference art): the wrap tunic and bare feet, or a child's ragged tunic.
+        const look = villageLook(civ.look, voice === 'child' ? 'child' : 'adult', rng(5000 + vIdx * 97 + i * 13));
         const model = new HeroModel(look);
         model.rig.cullable = true;
         model.freeze();

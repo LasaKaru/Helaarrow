@@ -210,6 +210,11 @@ export function inZone(f: FactionId, zone: ZoneId): boolean {
 const CITY_STYLE = (zone: ZoneId): CityStyle => CITIES[zone].style;
 
 /** What a member of a faction wears in a land: local clothes for outlaws, uniforms for armies. */
+/** The masked warrior (reference art: the oni on the temple stair). */
+const ONI_WARRIOR: Partial<PlayerLook> = {
+  headgear: 'oni', outfit: 'samurai', hairStyle: 'long', hair: '#141218', top: '#2a2630', skirt: '#221e28', legs: '#18161c', capeStyle: 'none', face: undefined,
+};
+
 export function humanLook(f: FactionId, role: HumanRole, zone: ZoneId, seed: number): PlayerLook {
   const r = rng(seed * 2654435761 + FACTION_IDS.indexOf(f) * 977 + HUMAN_ROLES.indexOf(role) * 131);
   const base = civilianLook(CITY_STYLE(zone), Math.floor(seed * 13 + 7)).look;
@@ -223,9 +228,13 @@ export function humanLook(f: FactionId, role: HumanRole, zone: ZoneId, seed: num
       // Local clothes gone ragged, a scarf over the face, earth-coloured cloaks.
       return { ...look, cape: pick(['#4a3a2a', '#3a3a2a', '#5a4a3a', '#2a2a22']), capeStyle: role === 'captain' ? 'long' : pick(['scarf', 'short', 'scarf']), headgear: role === 'captain' ? 'hat' : pick(['hood', 'mask', 'none', 'hood']), legs: pick(['#3a3026', '#2a2a2a', '#4a3a2a']) };
     case 'redquill':
-      return { ...look, top: role === 'captain' ? '#2a0a14' : pick(['#5a0a10', '#3a0a0a']), skirt: '#1a0505', legs: '#111111', cape: role === 'captain' ? '#e0102f' : '#8a0a14', capeStyle: role === 'captain' ? 'long' : 'scarf', headgear: role === 'archer' || role === 'crossbow' ? 'hood' : role === 'captain' ? 'hood' : 'mask', outfit: 'robe' };
+      // Their captains are the masked warriors of the cult: an oni mask, long black hair, a dark robe and lacquered armour.
+      if (role === 'captain') return { ...look, ...ONI_WARRIOR, cape: '#e0102f' };
+      return { ...look, top: pick(['#5a0a10', '#3a0a0a']), skirt: '#1a0505', legs: '#111111', cape: '#8a0a14', capeStyle: 'scarf', headgear: role === 'archer' || role === 'crossbow' ? 'hood' : 'mask', outfit: 'robe' };
     case 'mercs': {
       const [a, b] = MERC_COMPANIES[zone].colours;
+      // The Ronin of the Broken Fan follow a masked captain.
+      if (role === 'captain' && zone === ZoneId.Yamato) return { ...look, ...ONI_WARRIOR, cape: b };
       return { ...look, top: a, skirt: b, legs: '#2a2a2a', cape: role === 'captain' ? b : a, capeStyle: role === 'captain' ? 'long' : 'short', headgear: role === 'scout' ? 'hood' : 'hat', outfit: 'pants' };
     }
     case 'poachers':

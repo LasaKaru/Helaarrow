@@ -8,6 +8,8 @@ import { VILLAGE_LIFE, findShores, lifeCounts, tagStep, type Kid } from '../../s
 import type { CityStyle } from '../../shared/terrain';
 import type { CrowdQuality } from '../../shared/crowd';
 import type { PlayerLook } from '../../shared/protocol';
+import { HeroModel } from '../characters/HeroModel';
+import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { VillageInfo } from '../world/Village';
 import { hypot } from '../../shared/fastmath';
 
@@ -47,6 +49,34 @@ interface Member {
   /** Children: index into the village's tag game. */
   kid: number;
   hat: boolean;
+  /** The little ones: a toddler potters about near the game instead of running in it. */
+  toddler: boolean;
+}
+
+/** A villager drawn up close as a full figure (the rest of the village stays in the cheap batch). */
+interface Folk {
+  member: number;
+  model: HeroModel;
+  anim: AnimInput;
+}
+
+/** How many villagers near the camera are drawn as full figures, and how near. */
+export const FOLK = { count: 8, range: 32 } as const;
+
+/**
+ * Village clothes (reference art): grown-ups in a wrap tunic edged in brown with a sash and pouch,
+ * gathered trousers and bare feet; children in a ragged tunic and a brown wrap with a clay pendant;
+ * toddlers in a cream drape and a pink sash, with a toy rattle.
+ */
+export function villageLook(base: PlayerLook, who: 'adult' | 'child' | 'toddler', r: () => number): PlayerLook {
+  const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length) % a.length];
+  const common = { ...base, legs: base.skin, barefoot: true, capeStyle: 'none' as const, headgear: 'none' as const, face: undefined, faceColor: undefined };
+  if (who === 'toddler') return { ...common, age: 'toddler', outfit: 'drape', top: pick(['#f2ead2', '#f4eee0', '#efe4c8']), skirt: pick(['#e8b8c4', '#e0a8b8', '#f0c8a8']), hairStyle: 'bob', hair: pick(['#141218', '#2a1e16']), charm: 'rattle' };
+  if (who === 'child') return { ...common, age: 'child', outfit: 'rags', top: pick(['#6e7a52', '#7a8458', '#8a7a52', '#5e6a4a']), skirt: pick(['#7a5240', '#6a4a36', '#8a6a4a']), hairStyle: 'short', hair: pick(['#2a1e16', '#3a2a1e', '#141218']), charm: 'pendant' };
+  return {
+    ...common, outfit: 'wrap',
+    top: pick(['#d8ccb0', '#cfc2a2', '#e0d6bc', '#c8b898']), skirt: pick(['#8a9a74', '#7a8a68', '#9aa07a', '#a89a78']), cape: pick(['#cfc2a2', '#bfb08e', '#d8ccb0']),
+  };
 }
 
 interface Game {
@@ -68,6 +98,7 @@ const _r = new THREE.Matrix4();
 const _r2 = new THREE.Matrix4();
 const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
+const _fwd = new THREE.Vector3();
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /**
@@ -83,6 +114,10 @@ export class VillageLife {
   private games: Game[] = [];
   private centres: THREE.Vector3[] = [];
   private figs: Figures | null = null;
+  /** Villagers near the camera, drawn as full figures. */
+  private folk: Folk[] = [];
+  private readonly folkOf = new Map<number, Folk>();
+  private folkT = 0;
   private hats: THREE.InstancedMesh | null = null;
   private rods: THREE.InstancedMesh | null = null;
   private rand = rng(1);
@@ -142,11 +177,12 @@ export class VillageLife {
       this.centres.push(new THREE.Vector3(vi.def.x, vi.y, vi.def.z));
       this.scared.push(false);
       let k = 0;
-      const add = (kind: Kind, work: [number, number], face: number): Member => {
-        const { look } = civilianLook(style, seed * 53 + v * 211 + k++ * 7);
+      const add = (kind: Kind, work: [number, number], face: number, toddler = false): Member => {
+        const base = civilianLook(style, seed * 53 + v * 211 + k++ * 7).look;
+        const look = villageLook(base, toddler ? 'toddler' : kind === 'kid' ? 'child' : 'adult', this.rand);
         const door = doors.length ? doors[Math.floor(this.rand() * doors.length)] : hub;
         const m: Member = {
-          kind, village: v, look, scale: kind === 'kid' ? 0.58 + this.rand() * 0.1 : look.height, lower: lowerShape(look), work, face, door: [door.x, door.z],
+          kind, village: v, look, scale: toddler ? 0.42 : kind === 'kid' ? 0.58 + this.rand() * 0.1 : look.height, lower: lowerShape(look), work, face, door: [door.x, door.z], toddler,
           x: work[0], z: work[1], yaw: face, speed: 0, phase: this.rand() * 6.28, inside: false, dir: this.rand() < 0.5 ? 1 : -1, row: [work[0], work[1]], kid: -1,
           hat: kind === 'farmer' && HATS.has(vi.def.style),
         };
@@ -173,6 +209,11 @@ export class VillageLife {
         game.members.push(this.members.length - 1);
       }
       this.games.push(game);
+      // A toddler or two pottering about near the game, watched from the doorways.
+      for (let i = 0; i < Math.max(1, Math.round(n.children / 3)); i++) {
+        const a = this.rand() * Math.PI * 2;
+        add('kid', [hub.x + Math.sin(a) * 5.5, hub.z + Math.cos(a) * 5.5], a + Math.PI, true);
+      }
       // Washing and fishing at the water's edge.
       const shores = findShores(vi.def.x, vi.def.z, vi.def.r, (x, z) => this.host.waterAt(x, z));
       for (const sh of shores) {
@@ -213,6 +254,7 @@ export class VillageLife {
   }
 
   clear(): void {
+    for (const f of [...this.folk]) this.dropFolk(f);
     this.figs?.dispose();
     this.figs = null;
     for (const mesh of [this.hats, this.rods]) {
@@ -276,7 +318,7 @@ export class VillageLife {
       if (gd > 0.4) {
         // Walking to work or home (running, if Yakshas came).
         m.inside = false;
-        const pace = this.scared[m.village] ? 4.2 : m.kind === 'kid' ? 2.2 : STROLL;
+        const pace = this.scared[m.village] ? (m.toddler ? 2 : 4.2) : m.toddler ? 0.8 : m.kind === 'kid' ? 2.2 : STROLL;
         const step = Math.min(gd, pace * dt);
         m.x += (gx / gd) * step;
         m.z += (gz / gd) * step;
@@ -293,9 +335,17 @@ export class VillageLife {
       } else if (m.kind !== 'kid') {
         m.yaw = m.face;
         m.speed = 0;
+      } else if (m.toddler) {
+        // A toddler stands a while, then totters off to somewhere new near the well.
+        m.speed = 0;
+        if (this.rand() < dt * 0.12) {
+          const hub = this.games[m.village]?.hub ?? m.work, a = this.rand() * Math.PI * 2, rr = 3 + this.rand() * 4;
+          m.work = [hub[0] + Math.sin(a) * rr, hub[1] + Math.cos(a) * rr];
+        }
       }
       this.draw(i, m, camera);
     }
+    this.updateFolk(dt, camera);
     figs.commit();
     if (this.hats) this.hats.instanceMatrix.needsUpdate = true;
     if (this.rods) this.rods.instanceMatrix.needsUpdate = true;
@@ -316,8 +366,79 @@ export class VillageLife {
     return [m.row[0] + lx * along, m.row[1] + lz * along];
   }
 
+  /**
+   * The villagers nearest the camera are drawn as full figures in their village clothes (the rest stay
+   * in the cheap batch): chosen a few times a second, at most one new figure built per frame.
+   */
+  private updateFolk(dt: number, camera: THREE.Vector3): void {
+    this.folkT -= dt;
+    if (this.folkT <= 0) {
+      this.folkT = 0.3;
+      const want = this.members
+        .map((m, i) => ({ i, d: hypot(m.x - camera.x, m.z - camera.z), m }))
+        .filter((c) => !c.m.inside && c.d < FOLK.range)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, FOLK.count)
+        .map((c) => c.i);
+      const keep = new Set(want);
+      for (const f of [...this.folk]) if (!keep.has(f.member)) this.dropFolk(f);
+      const missing = want.find((i) => !this.folkOf.has(i));
+      if (missing !== undefined) {
+        const m = this.members[missing];
+        const model = new HeroModel(m.hat ? { ...m.look, headgear: 'hat' } : m.look);
+        model.rig.socketL.visible = false;
+        model.addTo(this.group);
+        const f: Folk = { member: missing, model, anim: defaultAnimInput(this.host.groundAt) };
+        this.folk.push(f);
+        this.folkOf.set(missing, f);
+        // Ask again soon: more may be waiting.
+        this.folkT = 0;
+      }
+    }
+    for (const f of this.folk) {
+      const m = this.members[f.member];
+      if (m.inside) { f.model.setVisible(false); continue; }
+      f.model.setVisible(true);
+      const y = this.host.groundAt(m.x, m.z);
+      f.model.root.position.set(m.x, y, m.z);
+      f.model.root.rotation.y = m.yaw;
+      const a = f.anim;
+      const walking = m.speed > 0.3;
+      a.dt = dt;
+      a.speed = walking ? m.speed : 0;
+      a.moveX = 0;
+      a.moveZ = walking ? 1 : 0;
+      a.grounded = true;
+      a.sprint = walking && m.speed > 3;
+      // Bent over the paddy or the washing.
+      a.crouch = !walking && (m.kind === 'farmer' || m.kind === 'washer') ? 1 : 0;
+      f.model.update(a, _fwd.set(Math.sin(m.yaw), 0, Math.cos(m.yaw)), false);
+    }
+  }
+
+  private dropFolk(f: Folk): void {
+    f.model.removeFrom(this.group);
+    f.model.dispose();
+    this.folk.splice(this.folk.indexOf(f), 1);
+    this.folkOf.delete(f.member);
+    this.figs?.hide(f.member);
+  }
+
+  /** Villagers drawn as full figures right now (tests). */
+  get folkCount(): number {
+    return this.folk.length;
+  }
+
   private draw(i: number, m: Member, camera: THREE.Vector3): void {
     const figs = this.figs!;
+    if (this.folkOf.has(i)) {
+      // Drawn as a full figure: the batch keeps only the fishing rod.
+      figs.hide(i);
+      this.hats?.setMatrixAt(i, _zero);
+      if (!(m.kind === 'fisher' && m.speed < 0.3)) this.rods?.setMatrixAt(i, _zero);
+      else this.drawRod(i, m);
+      return;
+    }
     const d = hypot(m.x - camera.x, m.z - camera.z);
     if (m.inside || d > VILLAGE_LIFE.draw) {
       figs.hide(i);
@@ -358,13 +479,19 @@ export class VillageLife {
       } else this.hats.setMatrixAt(i, _zero);
     }
     if (this.rods) {
-      if (m.kind === 'fisher' && !walking) {
-        // Held out over the water from the hands, dipping now and then as a fish nibbles.
-        const dip = near ? Math.max(0, Math.sin(t * 0.7)) ** 8 * 0.25 : 0;
-        _m.compose(_p.set(m.x, y, m.z), _q, _s.set(1, 1, 1));
-        _m.multiply(_r.makeTranslation(0, 1.15 * m.scale, 0.35)).multiply(_r2.makeRotationX(1.1 + dip));
-        this.rods.setMatrixAt(i, _m);
-      } else this.rods.setMatrixAt(i, _zero);
+      if (m.kind === 'fisher' && !walking) this.drawRod(i, m, near);
+      else this.rods.setMatrixAt(i, _zero);
     }
+  }
+
+  /** A fisher's rod, held out over the water from the hands, dipping now and then as a fish nibbles. */
+  private drawRod(i: number, m: Member, near = true): void {
+    if (!this.rods) return;
+    const y = this.host.groundAt(m.x, m.z), t = this.time + m.phase;
+    const dip = near ? Math.max(0, Math.sin(t * 0.7)) ** 8 * 0.25 : 0;
+    _q.setFromEuler(_e.set(0, m.yaw, 0));
+    _m.compose(_p.set(m.x, y, m.z), _q, _s.set(1, 1, 1));
+    _m.multiply(_r.makeTranslation(0, 1.15 * m.scale, 0.35)).multiply(_r2.makeRotationX(1.1 + dip));
+    this.rods.setMatrixAt(i, _m);
   }
 }

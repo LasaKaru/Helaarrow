@@ -54,9 +54,12 @@ export function sanitizeMeta(raw: unknown): RoomMeta | null {
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
 export const HAIR_STYLES = ['bob', 'ponytail', 'long', 'twin', 'short', 'bun'] as const;
-export const OUTFITS = ['skirt', 'pants', 'robe', 'tunic'] as const;
+export const OUTFITS = ['skirt', 'pants', 'robe', 'tunic', 'wrap', 'rags', 'drape', 'samurai'] as const;
 export const CAPE_STYLES = ['long', 'short', 'scarf', 'none'] as const;
-export const HEADGEAR = ['none', 'circlet', 'hood', 'mask', 'hat', 'cap'] as const;
+export const HEADGEAR = ['none', 'circlet', 'hood', 'mask', 'hat', 'cap', 'oni'] as const;
+/** Something carried or worn: a clay pendant on a cord, or a toy rattle in hand. */
+export const CHARMS = ['pendant', 'rattle'] as const;
+export type Charm = (typeof CHARMS)[number];
 /** Ear shape: round (hidden under the hair) or pointed, elf ears. */
 export const EARS = ['round', 'pointed'] as const;
 /** Face details (X6): a scar, war paint, a tattoo or freckles. */
@@ -89,6 +92,12 @@ export interface PlayerLook {
   faceColor?: string;
   /** Pointed, elf ears; absent = round. */
   ears?: Ears;
+  /** Bare feet instead of boots. */
+  barefoot?: boolean;
+  /** A child or a toddler (townsfolk and villagers only; never sent for a player). */
+  age?: 'child' | 'toddler';
+  /** A clay pendant or a toy rattle. */
+  charm?: Charm;
   /** Companion pet (README §15.4); absent = none. */
   pet?: PetId;
   /** The pet's outfit; absent = none. */
@@ -295,6 +304,8 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     ...(src.face !== 'none' && (FACE_MARKS as readonly unknown[]).includes(src.face) ? { face: src.face as FaceMark } : {}),
     ...(typeof src.faceColor === 'string' && HEX.test(src.faceColor) ? { faceColor: src.faceColor } : {}),
     ...(src.ears === 'pointed' ? { ears: 'pointed' as const } : {}),
+    ...(src.barefoot === true ? { barefoot: true } : {}),
+    ...((CHARMS as readonly unknown[]).includes(src.charm) ? { charm: src.charm as Charm } : {}),
     ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
     ...(isPetOutfit(src.petOutfit) && src.petOutfit !== 'none' ? { petOutfit: src.petOutfit } : {}),
   };
