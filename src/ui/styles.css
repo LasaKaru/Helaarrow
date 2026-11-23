@@ -190,7 +190,8 @@ html, body {
 .prompt b { font-family: var(--brush); letter-spacing: 0.05em; color: var(--red); }
 
 .banner { position: absolute; top: 22%; left: 0; right: 0; text-align: center; }
-.banner-text { font-family: var(--brush); font-size: clamp(40px, 7vw, 96px); letter-spacing: 0.06em; color: var(--ink); text-shadow: 3px 3px 0 var(--paper), -2px -2px 0 var(--paper); }
+/* A long banner (an act's name, a land's) wraps onto balanced lines instead of running off the screen. */
+.banner-text { font-family: var(--brush); font-size: clamp(40px, 7vw, 96px); letter-spacing: 0.06em; line-height: 1.05; color: var(--ink); text-shadow: 3px 3px 0 var(--paper), -2px -2px 0 var(--paper); max-width: 92vw; margin: 0 auto; overflow-wrap: break-word; text-wrap: balance; }
 .banner-sub { font-family: var(--hand); font-size: clamp(14px, 1.6vw, 20px); text-shadow: 0 0 6px var(--paper), 0 0 2px var(--paper); }
 .banner.anim .banner-text { animation: stamp 0.45s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes stamp { 0% { transform: scale(2.2) rotate(-4deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }

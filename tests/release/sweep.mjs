@@ -65,6 +65,8 @@ const OVERFLOW = () => {
     const st = getComputedStyle(el);
     if (st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) continue;
     if (el.closest('.hidden')) continue;
+    // Mid-animation (a banner stamping in at twice its size): judged once it settles, on the next screen.
+    if (el.getAnimations?.().some((an) => an.playState === 'running')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
     // A scrolling panel may hold more than fits (the settings list): what matters is the panel itself, which is
