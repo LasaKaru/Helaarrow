@@ -249,7 +249,7 @@ export const DEFAULT_SETTINGS: Settings = {
   touchLefty: false,
   renderer: 'webgl',
   worldLook: 'ink',
-  menuArt: 'live',
+  menuArt: 'illustrated',
   characterStyle: 'chunky',
   ranged: 'bow',
   rules: 'classic',
@@ -304,7 +304,7 @@ export function loadSettings(): Settings {
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
     if (s.renderer !== 'webgl' && s.renderer !== 'webgpu') s.renderer = 'webgl';
     if (!isLook(s.worldLook)) s.worldLook = 'ink';
-    if (s.menuArt !== 'live' && s.menuArt !== 'illustrated') s.menuArt = 'live';
+    if (s.menuArt !== 'live' && s.menuArt !== 'illustrated') s.menuArt = 'illustrated';
     if (s.characterStyle !== 'classic' && s.characterStyle !== 'chunky') s.characterStyle = 'chunky';
     if (!isRanged(s.ranged)) s.ranged = 'bow';
     if (!isRuleset(s.rules)) s.rules = 'classic';

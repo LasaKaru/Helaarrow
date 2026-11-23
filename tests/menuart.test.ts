@@ -7,12 +7,12 @@ const mem: Record<string, string> = {};
 afterEach(() => { for (const k of Object.keys(mem)) delete mem[k]; });
 
 describe('the illustrated title screen', () => {
-  it('is off by default, can be turned on, and drops anything unknown', () => {
-    expect(DEFAULT_SETTINGS.menuArt).toBe('live');
-    mem['helarrow.settings.v1'] = JSON.stringify({ menuArt: 'illustrated' });
-    expect(loadSettings().menuArt).toBe('illustrated');
-    mem['helarrow.settings.v1'] = JSON.stringify({ menuArt: 'movie' });
+  it('is the default, can be switched to the live world, and drops anything unknown', () => {
+    expect(DEFAULT_SETTINGS.menuArt).toBe('illustrated');
+    mem['helarrow.settings.v1'] = JSON.stringify({ menuArt: 'live' });
     expect(loadSettings().menuArt).toBe('live');
+    mem['helarrow.settings.v1'] = JSON.stringify({ menuArt: 'movie' });
+    expect(loadSettings().menuArt).toBe('illustrated');
   });
 
   it('ships its key art, small enough for the web build', () => {
