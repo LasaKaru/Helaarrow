@@ -4,6 +4,7 @@ import { writeFileAtomic } from './fsutil';
 import { weekIndex } from '../shared/challenges';
 import { themeFor } from '../shared/photocontest';
 import { cleanSubmission, featuredFor, prune, upsert, type PhotoSubmission } from '../shared/photoshare';
+import { adminAllowed, clientIp, sameSite } from './security';
 
 /**
  * The weekly featured photos (L3):
@@ -70,9 +71,7 @@ export class PhotoBoard {
   }
 
   private admin(req: http.IncomingMessage, url: URL): boolean {
-    if (this.key) return url.searchParams.get('key') === this.key;
-    const ip = req.socket.remoteAddress ?? '';
-    return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+    return adminAllowed(req, url, this.key);
   }
 
   private allow(ip: string): boolean {
@@ -114,7 +113,7 @@ export class PhotoBoard {
     };
     if (url.pathname === '/api/photos/featured' && req.method === 'GET') return json(200, this.featured());
     if (url.pathname === '/api/photos' && req.method === 'POST') {
-      if (!this.allow(req.socket.remoteAddress ?? '?')) return json(429, { error: 'slow down' });
+      if (!this.allow(clientIp(req))) return json(429, { error: 'slow down' });
       readBody(100_000, (text) => {
         try {
           const r = this.submit(JSON.parse(text));
@@ -133,6 +132,8 @@ export class PhotoBoard {
       };
       if (req.method === 'GET') return html();
       if (req.method === 'POST') {
+        // Only from this page: another site cannot make a moderator's browser approve or remove photos.
+        if (!sameSite(req)) return json(403, { error: 'cross-site request refused' });
         readBody(2000, (text) => {
           const f = new URLSearchParams(text);
           this.moderate(f.get('id') ?? '', Number(f.get('week')), f.get('action') ?? '');

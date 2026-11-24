@@ -354,7 +354,8 @@ export function isGameEvent(e: unknown): e is GameEvent {
     }
     case 'hurt': {
       const a = e as Record<string, unknown>;
-      return typeof a.to === 'string' && isNum(a.dmg) && isVec3(a.from);
+      // Damage between players is bounded like a hit (security audit: no one-shot from a tampered client).
+      return typeof a.to === 'string' && a.to.length <= 40 && isNum(a.dmg) && a.dmg >= 0 && a.dmg <= 3000 && isVec3(a.from);
     }
     case 'fx': {
       const a = e as Record<string, unknown>;

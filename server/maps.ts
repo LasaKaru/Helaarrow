@@ -3,6 +3,7 @@ import path from 'node:path';
 import type http from 'node:http';
 import { decodeMap, encodeMap, mapId } from '../shared/maps';
 import { writeFileAtomic } from './fsutil';
+import { clientIp } from './security';
 
 interface StoredMap {
   id: string;
@@ -85,7 +86,7 @@ export class MapStore {
       res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
       return true;
     };
-    const ip = req.socket.remoteAddress ?? '?';
+    const ip = clientIp(req);
     if (url.pathname === '/api/maps' && req.method === 'GET') return json(200, { maps: this.list(url.searchParams.get('sort') ?? 'top') });
     if (url.pathname === '/api/maps' && req.method === 'POST') {
       if (!this.allow(ip, 6)) return json(429, { error: 'slow down' });

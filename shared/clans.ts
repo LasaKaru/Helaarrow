@@ -123,7 +123,7 @@ export class ClanStore {
     if (!validMember(member)) return { ok: false, error: 'Invalid archer name' };
     const c = this.of(member);
     if (!c) return { ok: false, error: 'Not in a clan' };
-    if (typeof item !== 'string' || !tradable(ITEMS[item])) return { ok: false, error: 'That cannot go in the stash' };
+    if (typeof item !== 'string' || !Object.hasOwn(ITEMS, item) || !tradable(ITEMS[item])) return { ok: false, error: 'That cannot go in the stash' };
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > CLAN_STASH.perMove) return { ok: false, error: 'Invalid amount' };
     const st = (c.stash ??= {});
     if (!(item in st) && Object.keys(st).length >= CLAN_STASH.lines) return { ok: false, error: 'The stash is full' };
@@ -138,7 +138,8 @@ export class ClanStore {
     const c = this.of(member);
     if (!c) return { ok: false, error: 'Not in a clan' };
     if (typeof item !== 'string' || typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > CLAN_STASH.perMove) return { ok: false, error: 'Invalid amount' };
-    const have = c.stash?.[item] ?? 0;
+    // Own keys only: a name like 'constructor' must not reach the object's prototype (security audit).
+    const have = c.stash && Object.hasOwn(c.stash, item) ? c.stash[item] : 0;
     if (have < n) return { ok: false, error: 'Someone took it first' };
     if (have === n) delete c.stash![item];
     else c.stash![item] = have - n;

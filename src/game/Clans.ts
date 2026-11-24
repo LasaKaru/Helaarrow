@@ -1,6 +1,8 @@
 import { CLAN_POINTS, CLAN_REPORT_MAX, type ClanDeed, type ClanRecord } from '../../shared/clans';
 
 const KEY = 'helarrow.clan.v1';
+/** The secret the clan server gave this archer name (security audit), by name. */
+const SECRETS = 'helarrow.clan.secret.v1';
 
 export interface ClanView {
   tag: string;
@@ -14,7 +16,7 @@ export interface ClanView {
   stash: Record<string, number>;
 }
 
-type Post = { ok: boolean; clan?: ClanRecord | null; error?: string };
+type Post = { ok: boolean; clan?: ClanRecord | null; error?: string; secret?: string };
 
 /**
  * Clans (F42), client side: remembers your clan, talks to the clan API,
@@ -50,10 +52,31 @@ export class Clans {
     }
   }
 
-  private async post(body: Record<string, unknown>): Promise<Post | null> {
+  /** The clan server's secret for an archer name: proves to it that we are that archer. */
+  private secrets(): Record<string, string> {
     try {
-      const r = await fetch('/api/clan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, member: this.member() }) });
-      return (await r.json()) as Post;
+      const raw = JSON.parse(localStorage.getItem(SECRETS) ?? '{}') as unknown;
+      return raw && typeof raw === 'object' ? (raw as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private keepSecret(member: string, s: string): void {
+    try {
+      localStorage.setItem(SECRETS, JSON.stringify({ ...this.secrets(), [member]: s }));
+    } catch {
+      /* private */
+    }
+  }
+
+  private async post(body: Record<string, unknown>): Promise<Post | null> {
+    const member = this.member();
+    try {
+      const r = await fetch('/api/clan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, member, secret: this.secrets()[member] }) });
+      const out = (await r.json()) as Post;
+      if (typeof out.secret === 'string') this.keepSecret(member, out.secret);
+      return out;
     } catch {
       return null;
     }

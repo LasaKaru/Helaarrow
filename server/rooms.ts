@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { regionDistance } from '../shared/regions';
 import {
   MAX_ROOM_PLAYERS, PROTOCOL_VERSION, sanitizeLook, sanitizeMeta, sanitizeName, sanitizeRoom, isAvatarState, isGameEvent,
@@ -27,6 +28,10 @@ export interface Member {
   token: string;
   /** Disconnected but held for a reconnect (timer handle). */
   away: ReturnType<typeof setTimeout> | null;
+  /** Wrong room codes tried on this connection (security audit: no brute forcing private rooms). */
+  misses: number;
+  /** The address it connects from (for the per-address limits), when known. */
+  ip: string;
 }
 
 export class Room {
@@ -44,6 +49,24 @@ export class Room {
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+/** Server limits (security audit); each can be set from the environment. */
+export const ROOM_LIMITS = {
+  /** Rooms on this server at once. */
+  rooms: Number(process.env.MAX_ROOMS ?? 2000),
+  /** Rooms whose world the server simulates (each costs CPU every tick). */
+  dedicated: Number(process.env.MAX_DEDICATED ?? 64),
+  /** Wrong room codes one connection may try before it is closed. */
+  misses: 5,
+  /** Rooms one address may create per minute. */
+  createsPerMinute: 10,
+};
+
+/** This server's letter in front of its room codes, when several sit behind one load balancer (INSTANCE=B). */
+export function instancePrefix(env = process.env.INSTANCE ?? ''): string {
+  const c = env.trim().toUpperCase();
+  return c.length === 1 && ROOM_ALPHABET.includes(c) ? c : '';
+}
+
 /**
  * Room registry: joins, host election, host migration and relay with
  * validation and per-connection rate limits (README §14.7, §14.9).
@@ -57,6 +80,11 @@ export class RoomServer {
   graceMs = 20_000;
   /** Allow rooms whose world the server simulates (README §14.11). */
   allowDedicated = true;
+  /** Letter in front of every room code this server makes (load balancing by room, docs/SECURITY-AUDIT.md). */
+  prefix = instancePrefix();
+  /** Stop making new rooms (the server is draining before a restart); joining existing rooms still works. */
+  draining = false;
+  private readonly creates = new Map<string, number[]>();
 
   /** Advance every dedicated room's simulation. */
   tick(dt: number): void {
@@ -64,15 +92,35 @@ export class RoomServer {
   }
 
   connect(conn: Conn): Member {
-    return { id: `p${this.nextId++}`, conn, info: { id: '', name: '', look: sanitizeLook(null) }, room: null, tokens: this.rate * 2, lastRefill: Date.now(), chatTimes: [], token: '', away: null };
+    return { id: `p${this.nextId++}`, conn, info: { id: '', name: '', look: sanitizeLook(null) }, room: null, tokens: this.rate * 2, lastRefill: Date.now(), chatTimes: [], token: '', away: null, misses: 0, ip: '' };
   }
 
+  /** A room code from a cryptographic random source (Math.random is predictable), after this server's letter. */
   private newCode(): string {
     for (;;) {
-      let c = '';
-      for (let i = 0; i < 4; i++) c += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+      let c = this.prefix;
+      for (let i = 0; i < 4; i++) c += ROOM_ALPHABET[crypto.randomInt(ROOM_ALPHABET.length)];
       if (!this.rooms.has(c)) return c;
     }
+  }
+
+  /** Room creations per address per minute. */
+  private allowCreate(ip: string): boolean {
+    if (!ip) return true;
+    const t = Date.now();
+    const list = (this.creates.get(ip) ?? []).filter((x) => t - x < 60_000);
+    if (list.length >= ROOM_LIMITS.createsPerMinute) return false;
+    list.push(t);
+    this.creates.set(ip, list);
+    if (this.creates.size > 20_000) this.creates.clear();
+    return true;
+  }
+
+  /** A wrong room code: after a few, the connection is closed (a private room's code cannot be guessed). */
+  private miss(m: Member, message: string): void {
+    m.misses++;
+    m.conn.send({ t: 'error', message });
+    if (m.misses >= ROOM_LIMITS.misses) m.conn.close();
   }
 
   /** At most 5 chat lines per 5 seconds per player. */
@@ -166,14 +214,23 @@ export class RoomServer {
     if (code) {
       room = this.rooms.get(code);
       if (!room) {
-        m.conn.send({ t: 'error', message: `Room ${code} does not exist.` });
+        this.miss(m, `Room ${code} does not exist.`);
         return;
       }
     } else {
+      if (this.draining) {
+        m.conn.send({ t: 'error', message: 'This server is restarting. Please try again in a moment.' });
+        return;
+      }
+      if (this.rooms.size >= ROOM_LIMITS.rooms || !this.allowCreate(m.ip)) {
+        m.conn.send({ t: 'error', message: 'The server is busy. Please try again in a moment.' });
+        return;
+      }
       code = this.newCode();
       room = new Room(code);
       room.meta = sanitizeMeta(msg.meta) ?? room.meta;
-      if (room.meta.ded && this.allowDedicated && (room.meta.mode === 'campaign' || room.meta.mode === 'endless')) {
+      const dedicated = [...this.rooms.values()].filter((x) => x.sim).length;
+      if (room.meta.ded && this.allowDedicated && dedicated < ROOM_LIMITS.dedicated && (room.meta.mode === 'campaign' || room.meta.mode === 'endless')) {
         const r = room;
         r.sim = new ServerSim(r.meta.zone as ZoneId, r.meta.mode as 'campaign' | 'endless', { broadcast: (msg) => r.broadcast(msg) });
         r.hostId = SERVER_HOST_ID;
@@ -185,7 +242,8 @@ export class RoomServer {
       return;
     }
     m.info = { id: m.id, name: sanitizeName(msg.name), look: sanitizeLook(msg.look) };
-    m.token = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    // The reconnect token proves who you are for 20 s after a drop: 144 random bits, not Math.random.
+    m.token = crypto.randomBytes(18).toString('base64url');
     m.room = room;
     const peers = [...room.members.values()].map((x) => x.info);
     room.members.set(m.id, m);
@@ -210,9 +268,9 @@ export class RoomServer {
    * same region, then a neighbouring one, then anywhere — and among those,
    * one whose host shares the player's language, then the fullest.
    */
-  match(mode: string, region?: string, lang?: string): string | null {
+  match(mode: string, region?: string, lang?: string, among: RoomListing[] = this.list(mode)): string | null {
     const score = (r: RoomListing): number => regionDistance(region, r.region) * 10 + (lang && r.lang === lang ? 0 : 1);
-    return this.list(mode).sort((a, b) => score(a) - score(b) || b.players - a.players)[0]?.code ?? null;
+    return among.filter((r) => r.mode === mode).sort((a, b) => score(a) - score(b) || b.players - a.players)[0]?.code ?? null;
   }
 
   disconnect(m: Member): void {

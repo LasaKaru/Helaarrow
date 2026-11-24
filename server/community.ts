@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import type http from 'node:http';
 import { writeFileAtomic } from './fsutil';
 import { COMMUNITY_DAILY_CAP, activeEvents, eventById } from '../shared/liveEvents';
+import { clientIp } from './security';
 
 /**
  * Community goals for live events (L1):
@@ -119,7 +120,7 @@ export class CommunityGoals {
       return json(200, out);
     }
     if (req.method !== 'POST') return json(405, { error: 'method' });
-    if (!this.allow(req.socket.remoteAddress ?? '?')) return json(429, { error: 'slow down' });
+    if (!this.allow(clientIp(req))) return json(429, { error: 'slow down' });
     let body = '';
     req.on('data', (c: Buffer) => {
       body += c.toString();

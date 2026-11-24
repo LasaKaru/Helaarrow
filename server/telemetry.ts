@@ -3,6 +3,7 @@ import path from 'node:path';
 import type http from 'node:http';
 import { MAX_BATCH_BYTES, TelemetryAggregate, parseBatch } from '../shared/telemetry';
 import { CrashBook, qaFromReports, readLines, renderDashboard } from '../shared/crashdash';
+import { adminAllowed, clientIp } from './security';
 
 /**
  * Telemetry sink (README §22):
@@ -69,9 +70,7 @@ export class TelemetrySink {
 
   /** May this request see the dashboard? The key when one is set; otherwise only from this machine. */
   private admin(req: http.IncomingMessage, url: URL): boolean {
-    if (this.key) return url.searchParams.get('key') === this.key;
-    const ip = req.socket.remoteAddress ?? '';
-    return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+    return adminAllowed(req, url, this.key);
   }
 
   accept(raw: unknown): boolean {
@@ -112,7 +111,8 @@ export class TelemetrySink {
       return true;
     };
     if (url.pathname === '/api/telemetry/summary' && req.method === 'GET') {
-      if (this.key && url.searchParams.get('key') !== this.key) return json(403, { error: 'forbidden' });
+      // The summary is for the team, like the dashboard: the same admin rule.
+      if (!this.admin(req, url)) return json(403, { error: 'forbidden' });
       return json(200, this.aggregate.summary());
     }
     if ((url.pathname === '/admin/crashes' || url.pathname === '/api/telemetry/dashboard') && req.method === 'GET') {
@@ -123,7 +123,7 @@ export class TelemetrySink {
       return true;
     }
     if (url.pathname !== '/api/telemetry' || req.method !== 'POST') return false;
-    if (!this.allow(req.socket.remoteAddress ?? '?')) return json(429, { error: 'slow down' });
+    if (!this.allow(clientIp(req))) return json(429, { error: 'slow down' });
     let body = '';
     let tooBig = false;
     req.on('data', (c: Buffer) => {

@@ -60,7 +60,10 @@ export class NetClient {
   private open(room: string): void {
     const a = this.args!;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const target = a.url ?? `${proto}//${location.host}/ws`;
+    const base = a.url ?? `${proto}//${location.host}/ws`;
+    // The room code in the address too, so a load balancer in front of several servers can send everyone
+    // in one room to the same server (its first letter names the server: docs/SECURITY-AUDIT.md).
+    const target = room && !base.startsWith('steam:') ? `${base}${base.includes('?') ? '&' : '?'}room=${encodeURIComponent(room)}` : base;
     // "steam:<SteamID64>": a friend's game, reached through Steam's relay (L1).
     const bridge = native()?.steamNet;
     const ws: SocketLike = target.startsWith('steam:') && bridge ? new SteamSocket(bridge, target.slice(6)) : (new WebSocket(target) as unknown as SocketLike);

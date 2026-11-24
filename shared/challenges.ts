@@ -130,7 +130,8 @@ export interface ScoreSubmit {
 export function parseSubmit(raw: unknown): ScoreSubmit | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  if (typeof r.board !== 'string' || !(r.board in BOARDS)) return null;
+  // Own keys only: 'constructor' or 'toString' are in every object (security audit).
+  if (typeof r.board !== 'string' || !Object.hasOwn(BOARDS, r.board)) return null;
   const board = r.board as BoardId;
   if (typeof r.score !== 'number' || !Number.isInteger(r.score) || r.score <= 0 || r.score > BOARDS[board].max) return null;
   const name = typeof r.name === 'string' ? r.name.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16) : '';

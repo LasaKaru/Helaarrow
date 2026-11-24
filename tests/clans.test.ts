@@ -45,14 +45,23 @@ describe('clans (F42)', () => {
     });
     await new Promise<void>((r) => server.listen(0, r));
     const port = (server.address() as { port: number }).port;
-    const post = (b: object): Promise<{ ok: boolean; clan?: { tag: string } }> => fetch(`http://127.0.0.1:${port}/api/clan`, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
-    expect((await post({ op: 'create', tag: 'SUN', name: 'Sun Archers', color: '#f2c22e', member: 'Rani' })).ok).toBe(true);
-    expect((await post({ op: 'points', member: 'Rani', pts: 40 })).ok).toBe(true);
+    const post = (b: object): Promise<{ ok: boolean; clan?: { tag: string }; secret?: string; error?: string }> => fetch(`http://127.0.0.1:${port}/api/clan`, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
+    const made = await post({ op: 'create', tag: 'SUN', name: 'Sun Archers', color: '#f2c22e', member: 'Rani' });
+    expect(made.ok).toBe(true);
+    // Security audit: the name alone no longer speaks for Rani; her secret does.
+    const secret = made.secret!;
+    expect(secret).toMatch(/^[A-Za-z0-9_-]{24}$/);
+    expect((await post({ op: 'points', member: 'Rani', pts: 40 })).ok).toBe(false);
+    expect((await post({ op: 'leave', member: 'Rani', secret: 'guess' })).ok).toBe(false);
+    expect((await post({ op: 'join', tag: 'SUN', member: 'Rani' })).ok).toBe(false);
+    expect((await post({ op: 'points', member: 'Rani', pts: 40, secret })).ok).toBe(true);
     const top = await fetch(`http://127.0.0.1:${port}/api/clans`).then((r) => r.json()) as { clans: { tag: string; points: number }[] };
     expect(top.clans[0]).toMatchObject({ tag: 'SUN', points: 40 });
     const mine = await fetch(`http://127.0.0.1:${port}/api/clan?member=Rani`).then((r) => r.json()) as { clan: { tag: string } };
     expect(mine.clan.tag).toBe('SUN');
-    expect((await post({ op: 'leave', member: 'Rani' })).ok).toBe(true);
+    expect((await post({ op: 'leave', member: 'Rani', secret })).ok).toBe(true);
+    // Out of every clan, the name is free again.
+    expect((await post({ op: 'create', tag: 'MOON', name: 'Moon Archers', color: '#1e3bd6', member: 'Rani' })).ok).toBe(true);
     server.close();
   });
 });

@@ -3,6 +3,7 @@ import path from 'node:path';
 import type http from 'node:http';
 import { BOARD_IDS, Leaderboards, parseSubmit, periodKey, type BoardId, type ScoreEntry } from '../shared/challenges';
 import { writeFileAtomic } from './fsutil';
+import { clientIp } from './security';
 
 /**
  * Leaderboard HTTP API (README §16.2):
@@ -40,7 +41,7 @@ export class LeaderboardApi {
       return this.json(res, 200, { board, period: periodKey(board, t), entries: this.boards.top(board, t, 20) });
     }
     if (url.pathname === '/api/score' && req.method === 'POST') {
-      const ip = req.socket.remoteAddress ?? '?';
+      const ip = clientIp(req);
       if (!this.allow(ip)) return this.json(res, 429, { error: 'slow down' });
       let body = '';
       req.on('data', (c: Buffer) => {

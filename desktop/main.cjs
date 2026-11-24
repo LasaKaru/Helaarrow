@@ -98,6 +98,17 @@ if (!app.requestSingleInstanceLock()) {
 
 function start() {
   let server = null;
+  /** Is this the game's own page (http://127.0.0.1:<our port>), and not anything that got into the window? */
+  const isGamePage = (url) => {
+    try {
+      const u = new URL(url);
+      return !!server && u.protocol === 'http:' && u.hostname === '127.0.0.1' && Number(u.port) === server.port && !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  };
+  /** Only the game's own page may use the native bridge (security audit: IPC sender check). */
+  const fromGame = (e) => isGamePage(e && e.senderFrame ? e.senderFrame.url : '');
   /** Steam relay co-op (L1), when Steam is running. */
   let steamNet = null;
   let steamPump = null;
@@ -248,6 +259,13 @@ function start() {
     }
     // Gyro aiming (L2): the page may open those controllers (and only those) without a picker.
     session.defaultSession.setDevicePermissionHandler((d) => d.deviceType === 'hid' && isGyroPad(d.device));
+    // Web permissions (security audit): only what the game uses, and only for its own page. Camera,
+    // microphone, location, notifications and the rest are refused.
+    const ALLOWED_PERMISSIONS = new Set(['fullscreen', 'pointerLock', 'clipboard-sanitized-write', 'hid', 'keyboardLock']);
+    session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
+      callback(ALLOWED_PERMISSIONS.has(permission) && isGamePage(details && details.requestingUrl ? details.requestingUrl : wc.getURL()));
+    });
+    session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => ALLOWED_PERMISSIONS.has(permission) && isGamePage(origin + '/'));
     session.defaultSession.on('select-hid-device', (e, details, callback) => {
       e.preventDefault();
       callback(details.deviceList.find(isGyroPad)?.deviceId ?? '');
@@ -281,8 +299,13 @@ function start() {
       if (/^https?:/.test(url)) void shell.openExternal(url);
       return { action: 'deny' };
     });
+    // Navigation and redirects stay on the game's own page: the address is parsed and its origin compared
+    // exactly (security audit: a prefix test let "http://127.0.0.1:PORT@other.site/" through).
     win.webContents.on('will-navigate', (e, url) => {
-      if (!url.startsWith(`http://127.0.0.1:${server.port}`)) e.preventDefault();
+      if (!isGamePage(url)) e.preventDefault();
+    });
+    win.webContents.on('will-redirect', (e, url) => {
+      if (!isGamePage(url)) e.preventDefault();
     });
     win.webContents.on('before-input-event', (_e, input) => {
       if (input.type !== 'keyDown') return;
@@ -343,37 +366,42 @@ function start() {
     updater.start();
   }
 
-  ipcMain.handle('steam:active', () => steam.active);
-  ipcMain.handle('steam:name', () => steam.playerName());
-  ipcMain.handle('steam:achievement', (_e, id) => steam.unlockAchievement(id));
-  ipcMain.handle('steam:presence', (_e, text) => steam.setPresence(text));
-  ipcMain.handle('steam:stats', (_e, stats) => steam.setStats(stats));
-  ipcMain.handle('steam:cloud', () => steam.cloudEnabled());
-  ipcMain.handle('steam:cloud-read', (_e, file) => steam.cloudRead(file));
-  ipcMain.handle('steam:cloud-write', (_e, file, text) => steam.cloudWrite(file, text));
+  // Every native-bridge call is checked: it must come from the game's own page (security audit).
+  const handleIpc = (channel, fn) => ipcMain.handle(channel, (e, ...args) => (fromGame(e) ? fn(e, ...args) : null));
+  const onIpc = (channel, fn) => ipcMain.on(channel, (e, ...args) => {
+    if (fromGame(e)) fn(e, ...args);
+  });
+  handleIpc('steam:active', () => steam.active);
+  handleIpc('steam:name', () => steam.playerName());
+  handleIpc('steam:achievement', (_e, id) => steam.unlockAchievement(id));
+  handleIpc('steam:presence', (_e, text) => steam.setPresence(text));
+  handleIpc('steam:stats', (_e, stats) => steam.setStats(stats));
+  handleIpc('steam:cloud', () => steam.cloudEnabled());
+  handleIpc('steam:cloud-read', (_e, file) => steam.cloudRead(file));
+  handleIpc('steam:cloud-write', (_e, file, text) => steam.cloudWrite(file, text));
   // Photo mode (L3): save to Pictures/HELARROW and add to the Steam screenshot library.
-  ipcMain.handle('photo:save', (_e, dataUrl, location) => screenshots.savePhoto(dataUrl, location, { pictures: app.getPath('pictures'), steamActive: steam.active }));
+  handleIpc('photo:save', (_e, dataUrl, location) => screenshots.savePhoto(dataUrl, location, { pictures: app.getPath('pictures'), steamActive: steam.active }));
   // Steam game recording markers (W6): fire and forget.
-  ipcMain.on('timeline', (_e, req) => { timeline.timeline(req, { steamActive: steam.active }); });
+  onIpc('timeline', (_e, req) => { timeline.timeline(req, { steamActive: steam.active }); });
   // Steam Deck on-screen keyboard for text fields (Phase 9, Deck Verified).
-  ipcMain.handle('keyboard:wanted', () => keyboard.keyboardWanted({ steamActive: steam.active }));
-  ipcMain.handle('keyboard:show', (_e, req) => keyboard.keyboard(req, { steamActive: steam.active }));
+  handleIpc('keyboard:wanted', () => keyboard.keyboardWanted({ steamActive: steam.active }));
+  handleIpc('keyboard:show', (_e, req) => keyboard.keyboard(req, { steamActive: steam.active }));
   // Steam relay co-op (L1).
-  ipcMain.handle('steamnet:available', () => !!steamNet);
-  ipcMain.handle('steamnet:host', (_e, room, meta) => (steamNet ? steamNet.host(String(room), meta && typeof meta === 'object' ? meta : {}) : { ok: false, error: 'Steam is not running.' }));
-  ipcMain.handle('steamnet:invite', () => (steamNet ? steamNet.invite() : false));
-  ipcMain.handle('steamnet:stop-host', () => steamNet && steamNet.stopHost());
-  ipcMain.handle('steamnet:open', (_e, host) => (steamNet ? steamNet.open(String(host)) : false));
-  ipcMain.handle('steamnet:pending', () => (steamNet ? steamNet.takePending() : null));
-  ipcMain.on('steamnet:send', (_e, text) => steamNet && steamNet.send(String(text)));
-  ipcMain.on('steamnet:close', () => steamNet && steamNet.close());
+  handleIpc('steamnet:available', () => !!steamNet);
+  handleIpc('steamnet:host', (_e, room, meta) => (steamNet ? steamNet.host(String(room), meta && typeof meta === 'object' ? meta : {}) : { ok: false, error: 'Steam is not running.' }));
+  handleIpc('steamnet:invite', () => (steamNet ? steamNet.invite() : false));
+  handleIpc('steamnet:stop-host', () => steamNet && steamNet.stopHost());
+  handleIpc('steamnet:open', (_e, host) => (steamNet ? steamNet.open(String(host)) : false));
+  handleIpc('steamnet:pending', () => (steamNet ? steamNet.takePending() : null));
+  onIpc('steamnet:send', (_e, text) => steamNet && steamNet.send(String(text)));
+  onIpc('steamnet:close', () => steamNet && steamNet.close());
   // Steam sets SteamDeck=1 for games it launches on a Steam Deck.
-  ipcMain.handle('app:deck', () => process.env.SteamDeck === '1');
-  ipcMain.handle('app:fullscreen', () => win && win.setFullScreen(!win.isFullScreen()));
-  ipcMain.handle('app:quit', () => app.quit());
+  handleIpc('app:deck', () => process.env.SteamDeck === '1');
+  handleIpc('app:fullscreen', () => win && win.setFullScreen(!win.isFullScreen()));
+  handleIpc('app:quit', () => app.quit());
   // Mirror of the page's saved data (H5): saves and settings survive a changed port or damaged browser storage.
   const mirrorFile = path.join(app.getPath('userData'), 'storage.json');
-  ipcMain.handle('store:read', () => {
+  handleIpc('store:read', () => {
     try {
       const data = JSON.parse(fs.readFileSync(mirrorFile, 'utf8'));
       return data && typeof data === 'object' ? data : null;
@@ -381,7 +409,7 @@ function start() {
       return null;
     }
   });
-  ipcMain.on('store:write', (_e, data) => {
+  onIpc('store:write', (_e, data) => {
     if (!data || typeof data !== 'object') return;
     const clean = {};
     let size = 0;
@@ -405,18 +433,18 @@ function start() {
     }
   });
   // Updates (I2): status, a check the player asked for, automatic downloads on/off, restart to install.
-  ipcMain.handle('updates:status', () => (updater ? updater.status : null));
-  ipcMain.handle('updates:check', () => (updater ? updater.check(true) : null));
-  ipcMain.handle('updates:download', () => (updater ? updater.download() : null));
-  ipcMain.handle('updates:install', () => (updater ? updater.install() : false));
-  ipcMain.handle('updates:set-auto', (_e, on) => {
+  handleIpc('updates:status', () => (updater ? updater.status : null));
+  handleIpc('updates:check', () => (updater ? updater.check(true) : null));
+  handleIpc('updates:download', () => (updater ? updater.download() : null));
+  handleIpc('updates:install', () => (updater ? updater.install() : false));
+  handleIpc('updates:set-auto', (_e, on) => {
     launch.autoUpdate = !!on;
     writeState();
     return updater ? updater.setAuto(!!on) : null;
   });
   // Troubleshooting (H5): the log folder, and what the shell knows for diagnostics.
-  ipcMain.handle('app:open-logs', () => shell.openPath(logDir));
-  ipcMain.handle('app:info', () => ({
+  handleIpc('app:open-logs', () => shell.openPath(logDir));
+  handleIpc('app:info', () => ({
     version: app.getVersion(),
     electron: process.versions.electron,
     chrome: process.versions.chrome,
@@ -439,6 +467,10 @@ function start() {
       if (win.isMinimized()) win.restore();
       win.focus();
     }
+  });
+  // No <webview> may be attached anywhere in the app (security audit): the game never uses one.
+  app.on('web-contents-created', (_e, contents) => {
+    contents.on('will-attach-webview', (e) => e.preventDefault());
   });
   app.whenReady().then(boot).catch((e) => {
     log('start-up failed', e);
