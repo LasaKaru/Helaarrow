@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { fixArmWeights } from '../src/characters/RiggedBody';
 
 type V = [number, number, number];
 /**
@@ -100,60 +101,6 @@ const ramp = (() => {
   return t;
 })();
 
-/**
- * Cape fix: an auto-rigger weights a T-posed cape to the arms it hangs from, so lowering the arms bunches
- * the cape up behind the shoulders. Weight on an arm bone, carried by a point far from that arm, moves to
- * the upper back (Spine2): sleeves and bracers stay on the arms, the cape hangs from the shoulders.
- * Returns how many vertices changed.
- */
-function fixCape(mesh: THREE.SkinnedMesh, height: number): number {
-  const sk = mesh.skeleton;
-  const idx = (n: string): number => sk.bones.findIndex((b) => b.name === B(n));
-  const back = idx('Spine2');
-  if (back < 0) return 0;
-  // Each arm bone's segment in bind space (mesh space), to its child.
-  const seg = new Map<number, [THREE.Vector3, THREE.Vector3]>();
-  const pos = (i: number): THREE.Vector3 => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
-  for (const side of ['Left', 'Right']) {
-    for (const [a, b] of [['Shoulder', 'Arm'], ['Arm', 'ForeArm'], ['ForeArm', 'Hand']]) {
-      const i = idx(side + a), j = idx(side + b);
-      if (i >= 0 && j >= 0) seg.set(i, [pos(i), pos(j)]);
-    }
-    const hand = idx(side + 'Hand');
-    if (hand >= 0) for (let i = 0; i < sk.bones.length; i++) if (sk.bones[i].name.startsWith(B(side + 'Hand'))) seg.set(i, [pos(hand), pos(hand)]);
-  }
-  const reach = height * 0.075;
-  const g = mesh.geometry;
-  const P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
-  const v = new THREE.Vector3(), line = new THREE.Line3(), close = new THREE.Vector3();
-  let changed = 0;
-  for (let k = 0; k < P.count; k++) {
-    v.fromBufferAttribute(P, k).applyMatrix4(mesh.bindMatrix);
-    let moved = 0;
-    for (let c = 0; c < 4; c++) {
-      const j = J.getComponent(k, c), w = W.getComponent(k, c);
-      const s2 = seg.get(j);
-      if (!s2 || w === 0) continue;
-      line.set(s2[0], s2[1]).closestPointToPoint(v, true, close);
-      if (close.distanceTo(v) > reach) {
-        moved += w;
-        W.setComponent(k, c, 0);
-      }
-    }
-    if (moved > 0) {
-      // Onto Spine2: into its slot if it has one, else the emptied slot.
-      let slot = -1;
-      for (let c = 0; c < 4; c++) if (J.getComponent(k, c) === back && W.getComponent(k, c) > 0) slot = c;
-      if (slot < 0) for (let c = 0; c < 4; c++) if (W.getComponent(k, c) === 0) { slot = c; break; }
-      J.setComponent(k, slot, back);
-      W.setComponent(k, slot, W.getComponent(k, slot) + moved);
-      changed++;
-    }
-  }
-  J.needsUpdate = W.needsUpdate = true;
-  return changed;
-}
-
 let model: THREE.Object3D | null = null;
 const bones = new Map<string, THREE.Bone>();
 const bind = new Map<string, THREE.Quaternion>();
@@ -239,7 +186,7 @@ new GLTFLoader().load(params.get('src') ?? 'models/test.glb', (gltf) => {
     if (!mesh.isMesh) return;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    if (wantFix && (mesh as THREE.SkinnedMesh).isSkinnedMesh) capeFixed += fixCape(mesh, size.y);
+    if (wantFix && (mesh as THREE.SkinnedMesh).isSkinnedMesh) capeFixed += fixArmWeights(mesh as THREE.SkinnedMesh, size.y);
     mesh.frustumCulled = false;
     tris += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
     rawMats.set(mesh, mesh.material);

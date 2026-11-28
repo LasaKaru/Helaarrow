@@ -54,6 +54,7 @@ const MIME: Record<string, string> = {
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
   '.wasm': 'application/wasm',
+  '.glb': 'model/gltf-binary',
   '.txt': 'text/plain; charset=utf-8',
   '.map': 'application/json',
 };

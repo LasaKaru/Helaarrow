@@ -8,6 +8,7 @@ import { GUNS, type GunId } from '../../shared/firearms';
 import { characterToon, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
 import { buildWeapon } from './WeaponModels';
+import { RiggedBody } from './RiggedBody';
 import type { WeaponId } from '../../shared/weapons';
 
 const BOW_LENGTH = 1.5;
@@ -228,6 +229,47 @@ export class HeroModel {
     this.faceColours(look);
   }
 
+  /** A rigged model worn in place of the figure built in code (look.model), once it has loaded. */
+  private body: RiggedBody | null = null;
+  /** The figure's meshes hidden while a model is worn. */
+  private readonly hiddenFigure = new Set<THREE.Object3D>();
+
+  /** Put on a model (or take it off, back to the figure built in code). */
+  private wear(id: PlayerLook['model']): void {
+    if (this.body?.id === id) return;
+    this.body?.dispose();
+    this.body = null;
+    for (const o of this.hiddenFigure) o.visible = true;
+    this.hiddenFigure.clear();
+    if (!id) return;
+    const body = new RiggedBody(id, this.rig, () => {
+      // Loaded: fit the skeleton to it and put the figure away. Until then the figure stands in.
+      this.stylize();
+      this.hideFigure();
+    });
+    this.body = body;
+  }
+
+  /** Hide every mesh of the figure except what the hands hold, while a model is worn. */
+  private hideFigure(): void {
+    if (!this.body?.model) return;
+    const r = this.rig, keep = new Set<THREE.Object3D>([r.socketL, r.socketR, this.body.model]);
+    const walk = (o: THREE.Object3D): void => {
+      if (keep.has(o)) return;
+      if ((o as THREE.Mesh).isMesh && o.visible) {
+        o.visible = false;
+        this.hiddenFigure.add(o);
+      }
+      for (const c of o.children) walk(c);
+    };
+    walk(r.root);
+  }
+
+  /** Wearing a rigged model (loaded and shown)? */
+  get wearsModel(): boolean {
+    return this.body?.model != null;
+  }
+
   private makeCape(style: CapeStyle, color: string): Cape {
     const d = CAPE_DIMS[style] ?? CAPE_DIMS.long!;
     const cape = new Cape(d.width, d.length, color, d.cols, d.rows);
@@ -302,7 +344,9 @@ export class HeroModel {
       }
     }
     this.look = { ...look };
+    if (force || prev.model !== look.model) this.wear(look.model);
     this.stylize();
+    this.hideFigure();
   }
 
   private readonly styleBase = new WeakMap<THREE.Object3D, { px: number; py: number; pz: number; sx: number; sy: number; sz: number }>();
@@ -316,6 +360,13 @@ export class HeroModel {
   private stylize(): void {
     const on = characterStyle.chunky;
     const r = this.rig;
+    // A worn model brings its own shape: the skeleton only takes its arm length and shoulders.
+    const fit = this.body?.fit;
+    if (fit) {
+      r.setProportions(1, fit.arm, fit.shoulder);
+      r.setScale(this.look.height);
+      return;
+    }
     // Children and toddlers (townsfolk and villagers): smaller, with shorter limbs and a bigger head.
     const ag = this.look.age === 'toddler' ? AGE.toddler : this.look.age === 'child' ? AGE.child : AGE.adult;
     const leg = (on ? 0.62 : 1) * ag.leg, arm = (on ? 0.86 : 1) * ag.arm, wide = (on ? 1.32 : 1) * ag.wide;
@@ -388,6 +439,8 @@ export class HeroModel {
 
   /** Release GPU resources (remote players leaving). */
   dispose(): void {
+    this.body?.dispose();
+    this.body = null;
     disposeOwnedGeometry(this.rig.root);
     this.cape.mesh.geometry.dispose();
     this.cape.material.dispose();
@@ -468,6 +521,7 @@ export class HeroModel {
    * hiding need the separate meshes.
    */
   freeze(): void {
+    if (this.look.model) return;
     mergeRigParts(this.rig.root, new Set<THREE.Object3D>([this.nocked, this.cape.mesh, ...(this.mouth ? [this.mouth] : []), ...this.brows]));
   }
 
@@ -480,6 +534,7 @@ export class HeroModel {
       this.rig.socketL.visible = this.weapon === 'bow';
       this.rig.foreArmR.visible = true;
     }
+    this.hideFigure();
   }
 
   get isFirstPerson(): boolean {
@@ -786,6 +841,11 @@ export class HeroModel {
 
     // --- Cape ---------------------------------------------------------------------------------
     r.updateBones();
+    if (this.body?.model) {
+      // A worn model follows the skeleton, and brings its own cape.
+      this.body.pose(this.firstPerson, aiming && this.weapon === 'bow');
+      this.cape.mesh.visible = false;
+    }
     this.updateSway(input.dt);
     const cols = this.anchors.length;
     const scarf = this.capeStyle === 'scarf';

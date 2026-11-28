@@ -75,6 +75,14 @@ export const HEROES: HeroDef[] = [
     look: { ...base, height: 1.04, build: 1.08, skin: '#a96f45', hair: '#2a1a12', cape: '#2f6b34', top: '#d8c8a0', skirt: '#5a4a32', legs: '#3a3a2a', bow: '#5a3a2a', hairStyle: 'ponytail', outfit: 'pants', capeStyle: 'scarf', headgear: 'hat' },
     perks: { stamina: 1.35, moveSpeed: 1.05 },
   },
+  {
+    // A full 3D model (public/models/arun.glb) worn over the game's skeleton, not built in code.
+    id: 'arun', name: 'Arun', title: 'The Red Wanderer',
+    bio: 'A swordsman’s son from the southern coast who traded the blade for a longbow after the Yakshas burned his village. He walks the old pilgrim roads in a red cape and a headband his sister tied, and he has not taken either off since.',
+    perkText: '+6% move speed, +8% stamina.',
+    look: { ...base, skin: '#e8b896', hair: '#1b1d2e', cape: '#b81c24', top: '#b81c24', skirt: '#2c4a8a', legs: '#a89a86', bow: '#5a3a22', hairStyle: 'short', outfit: 'tunic', capeStyle: 'long', headgear: 'none', model: 'arun' },
+    perks: { moveSpeed: 1.06, stamina: 1.08 },
+  },
   // The secret cities (README §12.5): heroes met in Act V.
   {
     id: 'edmund', name: 'Edmund', title: 'Ravensmoor Longbowman',

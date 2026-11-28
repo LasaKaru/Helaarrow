@@ -16,12 +16,12 @@ import { demoAllows } from '../../shared/demo';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
-import type { PlayerLook, RoomListing } from '../../shared/protocol';
+import type { BodyModel, PlayerLook, RoomListing } from '../../shared/protocol';
 import { REGIONS, detectRegion, regionName } from '../../shared/regions';
 import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
 import { MenuArt } from './MenuArt';
 import { RULESETS, RULE_HINTS, RULE_NAMES, isRuleset } from '../../shared/ruleset';
-import { sanitizeName, sanitizeRoom, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS, EARS } from '../../shared/protocol';
+import { sanitizeName, sanitizeRoom, BODY_MODELS, BODY_MODEL_NAMES, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS, EARS } from '../../shared/protocol';
 import { HEROES } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
 import { MODE_NAMES, type GameMode } from '../game/Siege';
@@ -630,6 +630,18 @@ export class Menu {
       changed();
     });
     const faceColour = h('label', { class: 'row' }, h('span', { text: 'Face colour' }), faceInp);
+    // The body: the figure built in the game (every style below applies), or a full 3D model with its own clothes.
+    const bodySel = h('select', { class: 'field' },
+      h('option', { value: '', text: 'Built in the game (styles below)', selected: !look.model }),
+      ...BODY_MODELS.map((id) => h('option', { value: id, text: `${BODY_MODEL_NAMES[id]} (3D model)`, selected: look.model === id }))) as HTMLSelectElement;
+    bodySel.addEventListener('change', () => {
+      const v = bodySel.value;
+      if ((BODY_MODELS as readonly string[]).includes(v)) look.model = v as BodyModel;
+      else delete look.model;
+      changed();
+      this.show('wardrobe');
+    });
+    const bodyRow = h('label', { class: 'row' }, h('span', { text: 'Body' }), bodySel);
     const slider = (label: string, key: 'height' | 'build', min: number, max: number): HTMLElement => {
       const inp = h('input', { type: 'range', min, max, step: 0.01, value: String(look[key]) }) as HTMLInputElement;
       inp.addEventListener('input', () => {
@@ -653,6 +665,8 @@ export class Menu {
       card.addEventListener('click', () => {
         this.actions.click();
         this.settings.hero = hero.id;
+        // The optional parts of a look go with the old hero (a worn model, ears, face marks).
+        for (const k of ['model', 'face', 'faceColor', 'ears', 'barefoot', 'eyes', 'charm'] as const) delete look[k];
         Object.assign(look, structuredClone(hero.look));
         this.actions.settingsChanged();
         changed();
@@ -719,6 +733,8 @@ export class Menu {
       h('p', { class: 'lead', text: current.bio }),
       h('div', { class: 'hero-grid' }, ...roster),
       h('h3', { text: 'Style' }),
+      bodyRow,
+      ...(look.model ? [h('p', { class: 'lead small', text: 'A 3D model wears its own hair, clothes and colours: the styles and dyes below apply to the figure built in the game.' })] : []),
       select('Hair', 'hairStyle', HAIR_STYLES, { bob: 'Bob', ponytail: 'Ponytail', long: 'Long', twin: 'Twin tails', short: 'Short crop', bun: 'Bun' }),
       select('Outfit', 'outfit', OUTFITS, { skirt: 'Pleated skirt', pants: 'Trousers & tabard', robe: 'Pilgrim robe', tunic: 'Ranger tunic', wrap: 'Village wrap', rags: 'Ragged tunic', drape: 'Shoulder drape', samurai: 'Lacquered armour' }),
       select('Cape', 'capeStyle', CAPE_STYLES, { long: 'Long cape', short: 'Short cape', scarf: 'Trailing scarf', none: 'None' }),

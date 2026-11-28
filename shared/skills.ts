@@ -140,6 +140,7 @@ export const SKILLS: readonly SkillDef[] = [
   { id: 'sig-aurore', tree: 'hero', hero: 'aurore', name: 'Poacher’s Patience', icon: '🦌', text: '+8% critical chance, +6% draw speed', ranks: 1, level: 10, apply: (e) => { e.crit += 0.08; e.drawSpeed *= 1.06; } },
   { id: 'sig-citlali', tree: 'hero', hero: 'citlali', name: 'Desert Eyes', icon: '🌵', text: '+10% damage at long range, +6% draw speed', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.drawSpeed *= 1.06; } },
   { id: 'sig-mai', tree: 'hero', hero: 'mai', name: 'Sea Legs', icon: '⛵', text: '+8% draw speed, +5% move speed', ranks: 1, level: 10, apply: (e) => { e.drawSpeed *= 1.08; e.moveSpeed *= 1.05; } },
+  { id: 'sig-arun', tree: 'hero', hero: 'arun', name: 'Pilgrim Roads', icon: '🧣', text: 'Sprinting costs 20% less stamina, +5% damage', ranks: 1, level: 10, apply: (e) => { e.sprintCost *= 0.8; e.damage *= 1.05; } },
   { id: 'sig-kiya', tree: 'hero', hero: 'kiya', name: 'Land of the Bow', icon: '🏺', text: '+10% damage, +5% draw speed', ranks: 1, level: 10, apply: (e) => { e.damage *= 1.1; e.drawSpeed *= 1.05; } },
 ];
 

@@ -71,6 +71,15 @@ export type Headgear = (typeof HEADGEAR)[number];
 export type FaceMark = (typeof FACE_MARKS)[number];
 export type Ears = (typeof EARS)[number];
 
+/**
+ * Rigged 3D models a character can wear instead of the figure built in code (public/models/<id>.glb,
+ * src/characters/RiggedBody.ts). Only these names are accepted from a save or another player.
+ */
+export const BODY_MODELS = ['arun'] as const;
+export type BodyModel = (typeof BODY_MODELS)[number];
+/** What the wardrobe calls each model. */
+export const BODY_MODEL_NAMES: Record<BodyModel, string> = { arun: 'Arun' };
+
 export interface PlayerLook {
   hair: string;
   skin: string;
@@ -104,6 +113,8 @@ export interface PlayerLook {
   pet?: PetId;
   /** The pet's outfit; absent = none. */
   petOutfit?: PetOutfit;
+  /** A rigged model worn over the skeleton (its own clothes and colours); absent = the figure built in code. */
+  model?: BodyModel;
 }
 
 /** Compact avatar state sent ~20 Hz. */
@@ -311,6 +322,7 @@ export function sanitizeLook(raw: unknown): PlayerLook {
     ...((CHARMS as readonly unknown[]).includes(src.charm) ? { charm: src.charm as Charm } : {}),
     ...(isPetId(src.pet) && src.pet !== 'none' ? { pet: src.pet } : {}),
     ...(isPetOutfit(src.petOutfit) && src.petOutfit !== 'none' ? { petOutfit: src.petOutfit } : {}),
+    ...((BODY_MODELS as readonly unknown[]).includes(src.model) ? { model: src.model as BodyModel } : {}),
   };
 }
 
