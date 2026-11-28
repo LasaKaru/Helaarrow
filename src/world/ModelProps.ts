@@ -10,6 +10,10 @@ import { toonUnique } from '../render/Materials';
 const PROPS = {
   // The red lacquered torii of Yamato's shrines, villages and the path of gates.
   torii: 'models/torii.glb',
+  // Set about every mission giver (src/game/MissionProps.ts): a haunted door, a smithy and an armoured van.
+  door: 'models/door.glb',
+  house: 'models/house.glb',
+  van: 'models/van.glb',
 } as const;
 export type PropId = keyof typeof PROPS;
 
@@ -51,6 +55,30 @@ function load(id: PropId): Promise<Prop> {
   p.catch(() => cache.delete(id));
   cache.set(id, p);
   return p;
+}
+
+/**
+ * A prop at (x, y, z), turned by `yaw`, scaled evenly to `height`. `onPlaced` gets its footprint (half
+ * width and half depth, metres) once it has loaded, for a collider.
+ */
+export function placePropAt(id: PropId, x: number, y: number, z: number, yaw: number, height: number, onPlaced?: (hx: number, hz: number) => void): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = yaw;
+  g.name = `prop:${id}`;
+  load(id).then((prop) => {
+    if (!g.parent) return;
+    const k = height / prop.size.y;
+    g.scale.setScalar(k);
+    for (const m of prop.meshes) {
+      const mesh = new THREE.Mesh(m.geometry, m.material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      g.add(mesh);
+    }
+    onPlaced?.((prop.size.x * k) / 2, (prop.size.z * k) / 2);
+  }, (err: unknown) => console.warn(`[prop] ${PROPS[id]} did not load`, err));
+  return g;
 }
 
 /** Start loading a prop ahead of need. */

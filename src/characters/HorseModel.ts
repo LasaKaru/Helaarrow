@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { QuadBody } from './QuadBody';
 import { flat, toonUniqueClean } from '../render/Materials';
 
 export interface HorseLook {
@@ -39,6 +40,9 @@ export class HorseModel {
   private phase = Math.random();
   private t = Math.random() * 10;
 
+  /** The black warhorse model (QuadBody), which takes the built horse's place once it has loaded. */
+  private readonly quad: QuadBody;
+
   constructor(look: HorseLook) {
     const coat = this.mat(toonUniqueClean(look.coat));
     const mane = this.mat(toonUniqueClean(look.mane));
@@ -53,6 +57,8 @@ export class HorseModel {
       return o;
     };
     this.root.add(this.body);
+    this.quad = new QuadBody('horse', () => this.wearModel());
+    this.root.add(this.quad.root);
     // Barrel, chest and rump.
     mesh(new THREE.SphereGeometry(0.5, 16, 12), coat, this.body, 0, 1.28, 0).scale.set(0.9, 0.95, 1.75);
     mesh(new THREE.SphereGeometry(0.42, 14, 10), coat, this.body, 0, 1.33, 0.62).scale.set(0.95, 1.05, 1);
@@ -125,8 +131,20 @@ export class HorseModel {
     return speed > 10 ? 'gallop' : speed > 4.2 ? 'trot' : 'walk';
   }
 
+  /** The model has loaded: hide the built horse (its tack too: the warhorse wears its own). */
+  private wearModel(): void {
+    const keep = this.quad.root;
+    const walk = (o: THREE.Object3D): void => {
+      if (o === keep) return;
+      if ((o as THREE.Mesh).isMesh) o.visible = false;
+      for (const c of o.children) walk(c);
+    };
+    walk(this.root);
+  }
+
   /** Walk, trot or gallop at `speed` m/s; idle head bob and tail swish. */
   update(dt: number, speed: number): void {
+    this.quad.update(dt, speed);
     this.t += dt;
     const gait = HorseModel.gait(speed);
     const offs = GAITS[gait];
@@ -156,6 +174,7 @@ export class HorseModel {
   }
 
   dispose(): void {
+    this.quad.dispose();
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) m.geometry.dispose();

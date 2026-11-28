@@ -646,6 +646,17 @@ export class GameAudio {
   pet(id: string, dist = 0): void {
     const k = Math.max(0.2, 1 - dist / 40);
     switch (id) {
+      case 'lion':
+        this.onCue?.('[Lion roars]');
+        this.noise(0.9, 220, 1.2, 0.22 * k, 'lowpass', 90);
+        this.tone(110, 0.9, 0.1 * k, 'sawtooth', 70);
+        this.tone(165, 0.6, 0.05 * k, 'sawtooth', 90, 0.1);
+        break;
+      case 'horse':
+        this.onCue?.('[Horse whinnies]');
+        this.tone(700, 0.5, 0.06 * k, 'sawtooth', 380);
+        for (let i = 0; i < 5; i++) this.tone(520 - i * 40, 0.08, 0.04 * k, 'square', undefined, 0.45 + i * 0.07);
+        break;
       case 'dog':
         this.onCue?.('[Dog barks]');
         for (const d of [0, 0.22]) {

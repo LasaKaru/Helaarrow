@@ -8,7 +8,7 @@ import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
-import { heroById } from '../../shared/heroes';
+import { heroById, isPlayable } from '../../shared/heroes';
 import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
 import { LANGUAGES, detectLanguage, type Lang } from '../i18n';
@@ -242,7 +242,7 @@ export const DEFAULT_SETTINGS: Settings = {
   deckChecked: false,
   gpuName: '',
   bindings: structuredClone(DEFAULT_BINDINGS),
-  pet: 'dog',
+  pet: 'lion',
   petOutfit: 'none',
   touchControls: 'auto',
   touchScale: 1,
@@ -300,7 +300,16 @@ export function loadSettings(): Settings {
     if (s.hero === 'nila' && l.hair === '#4b3fd1' && l.top === '#d9d9de' && l.skirt === '#4a4a52' && l.legs === '#e8752a' && l.bow === '#b5121b' && l.hairStyle === 'bob' && l.outfit === 'skirt' && l.headgear === 'none') {
       s.look = { ...DEFAULT_LOOK, ears: 'pointed', cape: l.cape === '#e0102f' ? DEFAULT_LOOK.cape : l.cape, skin: l.skin, height: l.height, build: l.build, capeStyle: l.capeStyle, inkReactive: l.inkReactive, ...(l.face ? { face: l.face } : {}), ...(l.faceColor ? { faceColor: l.faceColor } : {}), ...(l.pet ? { pet: l.pet } : {}), ...(l.petOutfit ? { petOutfit: l.petOutfit } : {}) };
     }
-    if (!isPetId(s.pet)) s.pet = 'dog';
+    // Only the heroes with a full 3D model can be played: a save on any other wakes as Kumara (keeping its height),
+    // and a playable hero always wears their own model.
+    if (!isPlayable(s.hero)) {
+      s.hero = 'ranger';
+      s.look = { ...heroById('ranger').look, height: s.look.height };
+    } else if (s.look.model !== heroById(s.hero).look.model) {
+      s.look = { ...heroById(s.hero).look, height: s.look.height };
+    }
+    // The old companions are retired: a save that had one wakes with the lion.
+    if (!isPetId(s.pet)) s.pet = 'lion';
     if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';

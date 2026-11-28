@@ -5,7 +5,7 @@
  * co-op partners through the player look.
  */
 
-export type PetId = 'none' | 'dog' | 'cat' | 'mongoose' | 'peacock' | 'calf';
+export type PetId = 'none' | 'lion' | 'horse' | 'dog' | 'cat' | 'mongoose' | 'peacock' | 'calf';
 
 export interface PetDef {
   id: PetId;
@@ -23,6 +23,10 @@ export interface PetDef {
 
 export const PETS: Record<PetId, PetDef> = {
   none: { id: 'none', name: 'No companion', icon: '-', text: 'Travel alone.', unlock: null, follow: 0, speed: 0, sense: 0 },
+  // The companions now (rigged models, src/characters/QuadBody.ts). The lion is also the hunting companion you raise.
+  lion: { id: 'lion', name: 'Rakta the demon lion', icon: '🦁', text: 'A silver demon lion with a mane of red fire. Roars at hidden Yakshas and marks them on your map, and hunts beside you.', unlock: null, follow: 3.0, speed: 11, sense: 35 },
+  horse: { id: 'horse', name: 'Kalu the warhorse', icon: '🐎', text: 'A black warhorse in gilded barding who will not leave your side. Snorts and stamps when Yakshas are near.', unlock: null, follow: 3.6, speed: 13, sense: 22 },
+  // The old companions, retired (no longer offered; a save that had one wakes with the lion).
   dog: { id: 'dog', name: 'Bandit the dog', icon: '🐕', text: 'A loyal street dog. Growls at hidden Yakshas and marks them on your map.', unlock: null, follow: 2.4, speed: 9.5, sense: 30 },
   cat: { id: 'cat', name: 'Saffron the cat', icon: '🐈', text: 'Sits on walls, judges everyone. Quietly spots Yakshas close by.', unlock: null, follow: 2.0, speed: 8.5, sense: 16 },
   mongoose: { id: 'mongoose', name: 'Kiri the mongoose', icon: '🦦', text: 'Fearless and fast. Senses Yakshas from far away.', unlock: { stat: 'saved', goal: 10, text: 'Save 10 townsfolk' }, follow: 1.8, speed: 10, sense: 40 },
@@ -30,7 +34,8 @@ export const PETS: Record<PetId, PetDef> = {
   calf: { id: 'calf', name: 'Pochi the elephant calf', icon: '🐘', text: 'A baby tusker who trumpets at danger. Big ears, bigger heart.', unlock: { stat: 'chapter', goal: 12, text: 'Reach chapter 12 of the story' }, follow: 3.2, speed: 7, sense: 24 },
 };
 
-export const PET_IDS = Object.keys(PETS) as PetId[];
+/** The companions on offer. */
+export const PET_IDS: PetId[] = ['none', 'lion', 'horse'];
 
 export function isPetId(v: unknown): v is PetId {
   return typeof v === 'string' && (PET_IDS as string[]).includes(v);

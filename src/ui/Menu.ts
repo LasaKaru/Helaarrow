@@ -16,13 +16,13 @@ import { demoAllows } from '../../shared/demo';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { PAD_GLYPH_SETTINGS, resolvePadStyle, styleGlyph, type PadGlyphSetting } from '../core/padGlyphs';
-import type { BodyModel, PlayerLook, RoomListing } from '../../shared/protocol';
+import type { PlayerLook, RoomListing } from '../../shared/protocol';
 import { REGIONS, detectRegion, regionName } from '../../shared/regions';
 import { LOOKS, LOOK_NAMES, isLook } from '../../shared/look';
 import { MenuArt } from './MenuArt';
 import { RULESETS, RULE_HINTS, RULE_NAMES, isRuleset } from '../../shared/ruleset';
-import { sanitizeName, sanitizeRoom, BODY_MODELS, BODY_MODEL_NAMES, HAIR_STYLES, OUTFITS, CAPE_STYLES, HEADGEAR, FACE_MARKS, EARS } from '../../shared/protocol';
-import { HEROES } from '../../shared/heroes';
+import { sanitizeName, sanitizeRoom } from '../../shared/protocol';
+import { HEROES, PLAYABLE } from '../../shared/heroes';
 import { ABILITIES, type AbilityId } from '../../shared/abilities';
 import { MODE_NAMES, type GameMode } from '../game/Siege';
 import { ZONES, type ZoneDef } from '../../shared/zones';
@@ -177,10 +177,6 @@ export interface TroubleActions {
 }
 
 type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'events' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'whatsnew' | 'levels' | 'end' | 'none';
-
-const LOOK_FIELDS: [keyof PlayerLook, string][] = [
-  ['hair', 'Hair'], ['skin', 'Skin'], ['cape', 'Cape'], ['top', 'Armour'], ['skirt', 'Skirt'], ['legs', 'Leggings'], ['bow', 'Bow'],
-];
 
 /** Title screen, lobby, wardrobe, settings, controls, pause and end screens. */
 export class Menu {
@@ -605,43 +601,6 @@ export class Menu {
   private wardrobe(): HTMLElement {
     const look = this.settings.look;
     const changed = (): void => this.actions.lookChanged(look);
-    const inputs = new Map<keyof PlayerLook, HTMLInputElement>();
-    const fields = LOOK_FIELDS.map(([key, label]) => {
-      const inp = h('input', { type: 'color', value: String(look[key]) }) as HTMLInputElement;
-      inp.addEventListener('input', () => {
-        (look as unknown as Record<string, string>)[key] = inp.value;
-        changed();
-      });
-      inputs.set(key, inp);
-      return h('label', { class: 'swatch' }, inp, h('span', { text: label }));
-    });
-    const select = <T extends string>(label: string, key: 'hairStyle' | 'outfit' | 'capeStyle' | 'headgear' | 'face' | 'ears', options: readonly T[], names: Record<string, string>): HTMLElement => {
-      const sel = h('select', { class: 'field' }, ...options.map((o) => h('option', { value: o, text: names[o] ?? o, selected: (look[key] ?? options[0]) === o }))) as HTMLSelectElement;
-      sel.addEventListener('change', () => {
-        (look as unknown as Record<string, string>)[key] = sel.value;
-        changed();
-      });
-      return h('label', { class: 'row' }, h('span', { text: label }), sel);
-    };
-    // The face detail's colour (X6).
-    const faceInp = h('input', { type: 'color', value: look.faceColor ?? '#c8281e' }) as HTMLInputElement;
-    faceInp.addEventListener('input', () => {
-      look.faceColor = faceInp.value;
-      changed();
-    });
-    const faceColour = h('label', { class: 'row' }, h('span', { text: 'Face colour' }), faceInp);
-    // The body: the figure built in the game (every style below applies), or a full 3D model with its own clothes.
-    const bodySel = h('select', { class: 'field' },
-      h('option', { value: '', text: 'Built in the game (styles below)', selected: !look.model }),
-      ...BODY_MODELS.map((id) => h('option', { value: id, text: `${BODY_MODEL_NAMES[id]} (3D model)`, selected: look.model === id }))) as HTMLSelectElement;
-    bodySel.addEventListener('change', () => {
-      const v = bodySel.value;
-      if ((BODY_MODELS as readonly string[]).includes(v)) look.model = v as BodyModel;
-      else delete look.model;
-      changed();
-      this.show('wardrobe');
-    });
-    const bodyRow = h('label', { class: 'row' }, h('span', { text: 'Body' }), bodySel);
     const slider = (label: string, key: 'height' | 'build', min: number, max: number): HTMLElement => {
       const inp = h('input', { type: 'range', min, max, step: 0.01, value: String(look[key]) }) as HTMLInputElement;
       inp.addEventListener('input', () => {
@@ -650,13 +609,8 @@ export class Menu {
       });
       return h('label', { class: 'row' }, h('span', { text: label }), inp);
     };
-    const reactive = h('input', { type: 'checkbox' }) as HTMLInputElement;
-    reactive.checked = look.inkReactive;
-    reactive.addEventListener('change', () => {
-      look.inkReactive = reactive.checked;
-      changed();
-    });
-    const roster = HEROES.map((hero) => {
+    // Only the heroes with a full 3D model are offered (the others live on as allies and story characters).
+    const roster = PLAYABLE.map((hero) => {
       const card = h('button', { class: `hero-card${this.settings.hero === hero.id ? ' selected' : ''}`, style: `--hero:${hero.look.cape}` },
         h('span', { class: 'hero-name', text: hero.name }),
         h('span', { class: 'hero-title', text: hero.title }),
@@ -732,18 +686,9 @@ export class Menu {
       h('h2', { text: 'Heroes & Wardrobe' }),
       h('p', { class: 'lead', text: current.bio }),
       h('div', { class: 'hero-grid' }, ...roster),
+      // Every hero on offer is a full 3D model with its own hair, clothes and colours: only the height is yours to set.
       h('h3', { text: 'Style' }),
-      bodyRow,
-      ...(look.model ? [h('p', { class: 'lead small', text: 'A 3D model wears its own hair, clothes and colours: the styles and dyes below apply to the figure built in the game.' })] : []),
-      select('Hair', 'hairStyle', HAIR_STYLES, { bob: 'Bob', ponytail: 'Ponytail', long: 'Long', twin: 'Twin tails', short: 'Short crop', bun: 'Bun' }),
-      select('Outfit', 'outfit', OUTFITS, { skirt: 'Pleated skirt', pants: 'Trousers & tabard', robe: 'Pilgrim robe', tunic: 'Ranger tunic', wrap: 'Village wrap', rags: 'Ragged tunic', drape: 'Shoulder drape', samurai: 'Lacquered armour' }),
-      select('Cape', 'capeStyle', CAPE_STYLES, { long: 'Long cape', short: 'Short cape', scarf: 'Trailing scarf', none: 'None' }),
-      select('Headgear', 'headgear', HEADGEAR, { none: 'None', circlet: 'Gold circlet', hood: 'Hood', mask: 'Raksha mask', hat: 'Straw hat', cap: 'Feathered cap', oni: 'Oni mask' }),
-      select('Ears', 'ears', EARS, { round: 'Round ears', pointed: 'Pointed ears' }),
-      select('Face', 'face', FACE_MARKS, { none: 'None', scar: 'Scar', paint: 'War paint', tattoo: 'Tattoo', freckles: 'Freckles' }),
-      faceColour,
       slider('Height', 'height', 0.9, 1.1),
-      slider('Build', 'build', 0.85, 1.2),
       h('h3', { text: 'Companion' }),
       h('div', { class: 'pet-grid' }, ...pets),
       h('p', { class: 'lead small', text: 'Outfit · [O] tap: send your pet where you look (it sniffs and barks) · hold: stay and keep watch' }),
@@ -751,9 +696,7 @@ export class Menu {
       h('h3', { text: 'Powers' }),
       ...powerPick,
       h('p', { class: 'lead small', text: `Ultimate (G): ${ABILITIES.thunder.icon} ${ABILITIES.thunder.name} · ${ABILITIES.thunder.description}` }),
-      h('h3', { text: 'Dyes' }),
-      h('div', { class: 'swatches' }, ...fields),
-      h('label', { class: 'row check' }, reactive, h('span', { text: 'Ink-reactive cape (recolours with your active ink)' })),
+
       h('div', { class: 'stack row-end' }, this.back(this.returnTo)),
     );
   }

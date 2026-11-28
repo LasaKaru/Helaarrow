@@ -14,6 +14,9 @@ and the bow, arrows and feet land where they always did.
 | Elowen, Elf of the Silver Wood | the hero Elowen | `public/models/elowen.glb` |
 | Black ronin | the **Black Fletchers'** captains and scouts | `public/models/ronin.glb` |
 | Raven | the hero's **crow form**, the colossi's crows and partners' crows (the swarm power's fourteen little crows stay light) | `public/models/raven.glb` |
+| Demon lion | the companion **Rakta** (and the hunting companion you raise) | `public/models/lion.glb` |
+| Warhorse | the companion **Kalu**, and every horse: ridden, tamed, in traffic, under enemy riders | `public/models/horse.glb` |
+| Haunted door, armoured van, smithy (props) | set about **every mission giver** in every land, solid, on open level ground | `public/models/door.glb`, `van.glb`, `house.glb` |
 | Red torii (a prop) | the shrines of Yamato's villages and towns and its wayside shrines (the great lake gate and the path of gates stay built in code) | `public/models/torii.glb` |
 | Goblin raider | every **Grunt** enemy, the rank and file (in cutscenes too) | `public/models/goblin.glb` |
 | Samurai warrior | the **oni-masked samurai**: the Red Quill cult's captains and Yamato's, and the swordsmen of the Red Quill and of every band in Yamato | `public/models/samurai.glb` |
@@ -38,6 +41,20 @@ loaded (it starts loading when the game opens), its wearer shows the old figure.
   most AI rigging tools give these.
 - Under about 25,000 triangles, one material, textures at 1024 × 1024.
 - No animations needed.
+
+## The roster and the companions
+
+Only heroes with a full model can be picked and played (`PLAYABLE` in `shared/heroes.ts`): Kumara,
+Elowen and Arun. The other heroes stay in the world as allies, rivals and story characters; a save on one
+wakes as Kumara. The old companions (dog, cat, mongoose, peacock, calf) are retired; a save with one wakes
+with the lion.
+
+## Animals
+
+Four-legged models (`src/characters/QuadBody.ts`) come from Tripo's animal rigger with loosely named
+bones. The legs are found from the skeleton (chains that end near the ground, not the tail), straightened
+under the body as the standing pose, and swung by a walk, trot or gallop; the head nods, the tail swishes,
+and the lion sits on its haunches when you rest. `back` in `QUADS` is the height at the back in metres.
 
 ## Rigs with mistakes
 

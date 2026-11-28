@@ -98,7 +98,7 @@ export class Pets {
 
   /** The local dog's hunting-dog traits, if it is one (X10). */
   private hound(p: Pet): { name: string; sense: number; speed: number; bite: number } | null {
-    return p === this.local && p.id === 'dog' ? this.host.hound?.() ?? null : null;
+    return p === this.local && p.id === 'lion' ? this.host.hound?.() ?? null : null;
   }
 
   private nameOf(p: Pet): string {

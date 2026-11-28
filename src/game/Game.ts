@@ -1781,9 +1781,10 @@ export class Game implements GameContext {
         const v = self.taming.out, m = self.taming.current;
         if (v && m) self.taming.tune(v, m);
       },
+      // The hunting companion you raise is the lion now.
       useDog: () => {
-        if (self.settings.pet === 'dog') return;
-        self.settings.pet = 'dog';
+        if (self.settings.pet === 'lion') return;
+        self.settings.pet = 'lion';
         saveSettings(self.settings);
         self.applySettings();
       },

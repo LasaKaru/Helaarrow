@@ -62,7 +62,7 @@ describe('co-op city events', () => {
     expect(isGameEvent({ k: 'raid', s: 'boom' })).toBe(false);
     expect(isGameEvent({ k: 'contract', s: 'spawn', e: 41, n: 'Captain Varga' })).toBe(true);
     expect(isGameEvent({ k: 'contract', s: 'spawn', e: -1, n: 'x' })).toBe(false);
-    expect(isGameEvent({ k: 'pet', p: 'cat' })).toBe(true);
+    expect(isGameEvent({ k: 'pet', p: 'horse' })).toBe(true);
     expect(isGameEvent({ k: 'pet', p: 'dragon' })).toBe(false);
   });
 });

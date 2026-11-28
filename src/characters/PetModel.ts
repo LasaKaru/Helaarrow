@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ElephantModel } from './ElephantModel';
+import { QuadBody } from './QuadBody';
 import { flat, toonUniqueClean } from '../render/Materials';
 import { PET_OUTFITS, type PetId, type PetOutfit } from '../../shared/pets';
 
@@ -34,6 +35,8 @@ export class PetModel {
   private tail: THREE.Group | null = null;
   private fan: THREE.Group | null = null;
   private calf: ElephantModel | null = null;
+  /** The lion or the warhorse: a rigged model walked by code. */
+  private quad: QuadBody | null = null;
   private readonly mats: THREE.Material[] = [];
   private phase = 0;
   private t = 0;
@@ -51,6 +54,10 @@ export class PetModel {
     this.q = QUADS[id] ?? null;
     if (this.q) this.buildQuad(this.q);
     else if (id === 'peacock') this.buildPeacock();
+    else if (id === 'lion' || id === 'horse') {
+      this.quad = new QuadBody(id);
+      this.body.add(this.quad.root);
+    }
     else if (id === 'calf') {
       this.calf = new ElephantModel({ size: 1.15, skin: 0x7a706a, tusks: false, caparison: null });
       this.body.add(this.calf.root);
@@ -88,6 +95,8 @@ export class PetModel {
 
   /** Dress the pet: a bandana, bell collar, tartan scarf, garland, bonnet or crown. */
   setOutfit(id: PetOutfit): void {
+    // (The lion and the warhorse come dressed: outfits are for the little companions.)
+    if (this.quad) return;
     if (this.outfitId === id) return;
     this.outfitId = id;
     if (this.outfit) {
@@ -245,6 +254,13 @@ export class PetModel {
   /** Animate: speed in m/s, a pose, and dt. */
   update(dt: number, speed: number, pose: PetPose): void {
     this.t += dt;
+    if (this.quad) {
+      // The lion settles on its haunches when you rest; both lift their heads at danger.
+      const sitting = pose === 'sit' && speed < 0.15 && this.id === 'lion';
+      this.quad.sit += ((sitting ? 1 : 0) - this.quad.sit) * (1 - Math.exp(-5 * dt));
+      this.quad.update(dt, speed, pose === 'alert');
+      return;
+    }
     if (this.calf) {
       this.calf.update(dt, speed);
       return;
@@ -292,5 +308,6 @@ export class PetModel {
     });
     for (const m of this.mats) m.dispose();
     this.calf?.dispose();
+    this.quad?.dispose();
   }
 }

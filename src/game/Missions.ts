@@ -6,6 +6,7 @@ import { ITEMS } from '../../shared/items';
 import { EnemyKind } from '../../shared/rules';
 import { terrainHeight, type ZoneId } from '../../shared/terrain';
 import { HeroModel } from '../characters/HeroModel';
+import { MissionProps } from './MissionProps';
 import { floats } from '../vehicles/VehicleModels';
 import { FESTIVAL_FAIL, FESTIVAL_SEASON, isFestival } from '../../shared/festivals';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
@@ -110,9 +111,17 @@ export class Missions {
     host.ctx.scene.add(this.group);
   }
 
+  /** The props set about every giver (a haunted door, an armoured van, a smithy). */
+  private props: MissionProps | null = null;
+
   load(zone: ZoneId): void {
     this.clear();
     const set = MISSIONS[zone];
+    const w = this.host.ctx.world;
+    this.props = new MissionProps(w.colliders, (x, z) => w.waterAt(x, z) !== null);
+    this.group.add(this.props.group);
+    const givers = set.npcs.map((n) => n.pos as [number, number]);
+    set.npcs.forEach((def, i) => this.props!.place(def.pos[0], def.pos[1], zone * 31 + i * 7, givers.filter((_, j) => j !== i)));
     for (const m of set.missions) this.runs.set(m.id, { def: m, status: 'available', progress: 0, timer: 0, started: false, objects: [], relics: [] });
     for (const def of set.npcs) {
       const model = new HeroModel(def.look);
@@ -953,6 +962,11 @@ export class Missions {
   clear(): void {
     for (const r of this.runs.values()) this.cleanup(r);
     this.runs.clear();
+    if (this.props) {
+      this.props.clear();
+      this.props.group.removeFromParent();
+      this.props = null;
+    }
     for (const n of this.npcs) {
       n.model.removeFrom(this.group);
       n.model.dispose();

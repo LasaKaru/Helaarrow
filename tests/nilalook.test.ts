@@ -31,15 +31,15 @@ describe('Nila, the ranger in the feathered cap', () => {
     expect(DEFAULT_SETTINGS.name).toBe('Kumara');
   });
 
-  it("Nila's old default look becomes the new one, keeping what the player chose", () => {
-    mem['helarrow.settings.v1'] = JSON.stringify({ hero: 'nila', look: { ...OLD_NILA, skin: '#c98e62', height: 1.05, pet: 'cat' } });
-    const look = loadSettings().look;
-    expect(look).toMatchObject({ outfit: 'tunic', headgear: 'cap', ears: 'pointed', cape: DEFAULT_LOOK.cape, skin: '#c98e62', height: 1.05, pet: 'cat' });
+  it('a save on a hero no longer offered (Nila) wakes as Kumara, keeping its height', () => {
+    mem['helarrow.settings.v1'] = JSON.stringify({ hero: 'nila', look: { ...OLD_NILA, skin: '#c98e62', height: 1.05 } });
+    const s = loadSettings();
+    expect(s.hero).toBe('ranger');
+    expect(s.look).toMatchObject({ model: 'ranger', height: 1.05 });
   });
 
-  it('a look the player made their own is left alone', () => {
-    mem['helarrow.settings.v1'] = JSON.stringify({ hero: 'nila', look: { ...OLD_NILA, hairStyle: 'twin' } });
-    expect(loadSettings().look).toMatchObject({ hairStyle: 'twin', outfit: 'skirt', headgear: 'none' });
-    expect(loadSettings().look.ears).toBeUndefined();
+  it('a playable hero always wears their own model', () => {
+    mem['helarrow.settings.v1'] = JSON.stringify({ hero: 'elowen', look: { ...OLD_NILA, hairStyle: 'twin' } });
+    expect(loadSettings().look.model).toBe('elowen');
   });
 });

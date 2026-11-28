@@ -236,6 +236,16 @@ export const HEROES: HeroDef[] = [
   },
 ];
 
+/**
+ * The heroes you can pick and play: the ones with a full 3D model (Kumara, Elowen, Arun). The others stay
+ * in the world as allies, rivals and story characters.
+ */
+export const PLAYABLE: HeroDef[] = HEROES.filter((h) => h.look.model);
+
+export function isPlayable(id: string): boolean {
+  return PLAYABLE.some((h) => h.id === id);
+}
+
 export function heroById(id: string): HeroDef {
   return HEROES.find((h) => h.id === id) ?? HEROES[0];
 }
