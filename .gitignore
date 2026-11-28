@@ -33,3 +33,6 @@ voice/casting/roles/
 
 # Trailer work files (scripts/trailer): frames, voice takes, the Kokoro model
 build/trailer/
+
+# Model sandbox (sandbox/model.html): test models stay out of the repository
+sandbox/models/
