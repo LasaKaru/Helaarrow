@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { BodyModel } from '../../shared/protocol';
+import type { WornModel } from '../../shared/protocol';
 import { characterToon } from '../render/Materials';
 import { solveTwoBone } from '../core/math';
 import type { Humanoid } from './Humanoid';
@@ -233,17 +233,29 @@ export interface ModelSpec {
   held?: HeldRule;
   /** Worn mirrored: the model's left side follows the rig's right (its weapon is in the other hand). */
   mirror?: boolean;
+  /**
+   * The arms reach from the model's own shoulders, the rig's reach scaled to the model's arms, instead of
+   * for the rig's hands: for a body far smaller than the skeleton's (a toddler), whose shoulders sit low.
+   */
+  armsFromShoulders?: boolean;
 }
 
 /** Every model, heroes' (shared/protocol.ts BODY_MODELS) and enemies'. Test a new one in sandbox/model.html first. */
 export const MODELS = {
   arun: { file: 'models/arun.glb', capeFix: true },
+  // Kumara the forest ranger (the default hero): his own bow and quiver ride on his back.
+  ranger: { file: 'models/ranger.glb' },
+  // The village folk: toddlers, and the grown men at work in the fields and at the water.
+  baby: { file: 'models/baby.glb', height: 0.8, armsFromShoulders: true },
+  fisherman: { file: 'models/fisherman.glb' },
+  // The old warrior who leads a warband (the captain).
+  elder: { file: 'models/elder.glb' },
   // The goblin raider (the Grunt's body): an axe welded to his left hand, which swings it where the Yaksha's right swung its club.
   goblin: { file: 'models/goblin.glb', height: 1.5, handFix: true, held: { hand: 'Left', mark: 'LeftHandThumb3', side: 0.02, radius: 0.025 }, mirror: true },
 } as const satisfies Record<string, ModelSpec>;
 export type ModelId = keyof typeof MODELS;
 // Every hero model is a model.
-const _heroModelsAreModels: Record<BodyModel, ModelSpec> = MODELS;
+const _heroModelsAreModels: Record<WornModel, ModelSpec> = MODELS;
 void _heroModelsAreModels;
 
 /** A loaded model, ready to clone: its scene in the bind pose and its measurements, in its own units. */
@@ -346,6 +358,7 @@ function build(scene: THREE.Object3D, spec: ModelSpec): Prepared {
 const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const _r = new THREE.Vector3(), _t = new THREE.Vector3(), _pole = new THREE.Vector3(), _j = new THREE.Vector3(), _d = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _w = new THREE.Quaternion(), _R = new THREE.Quaternion(), _turn = new THREE.Quaternion();
+const _u1 = new THREE.Vector3(), _u2 = new THREE.Vector3();
 const _fx = new THREE.Vector3(), _fy = new THREE.Vector3(), _fz = new THREE.Vector3(), _m = new THREE.Matrix4(), _rootInv = new THREE.Matrix4();
 
 const posOf = (o: THREE.Object3D, out: THREE.Vector3): THREE.Vector3 => out.setFromMatrixPosition(o.matrixWorld);
@@ -523,6 +536,14 @@ export class RiggedBody {
       const l1 = at.distanceTo(posOf(l.b, _b)), l2 = posOf(l.b, _b).distanceTo(posOf(l.c, _c));
       this.rigPos(l.rc, _t);
       this.rigPos(l.rb, _pole);
+      if (!l.leg && this.spec.armsFromShoulders) {
+        // From the model's shoulder: the rig's reach, scaled to the model's arm.
+        const rs = this.rigPos(l.ra, _u1);
+        const reach = rs.distanceTo(this.rigPos(l.rb, _u2)) + _u2.distanceTo(_t);
+        const k = reach > 1e-6 ? (l1 + l2) / reach : 1;
+        _t.sub(rs).multiplyScalar(k).add(at);
+        _pole.sub(rs).multiplyScalar(k).add(at);
+      }
       // A foot: the sole goes where the rig's sole is (the model's ankle may stand higher than the rig's).
       if (l.leg) _t.addScaledVector(this.footFrame(l.rc), lift);
       solveTwoBone(at, _t, _pole, l1, l2, _j);

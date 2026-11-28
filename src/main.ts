@@ -90,6 +90,7 @@ async function boot(): Promise<void> {
   void loadClips();
   // The goblin raiders' model (the common enemy) loads alongside; until it arrives they wear the old figure.
   preloadBody('goblin');
+  preloadBody(settings.look.model ?? 'ranger');
   await Promise.all([loadLanguage(settings.language), fontsFor(settings.language)]);
   setLanguage(settings.language);
   // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.

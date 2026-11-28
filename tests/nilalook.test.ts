@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_LOOK, sanitizeLook } from '../shared/protocol';
-import { HEROES } from '../shared/heroes';
+import { HEROES, heroById } from '../shared/heroes';
 import { DEFAULT_SETTINGS, loadSettings } from '../src/game/Settings';
 
 const mem: Record<string, string> = {};
@@ -13,7 +13,6 @@ describe('Nila, the ranger in the feathered cap', () => {
   it('wears the tunic, the feathered cap and pointed ears', () => {
     const nila = HEROES.find((h) => h.id === 'nila')!;
     expect(nila.look).toMatchObject({ outfit: 'tunic', headgear: 'cap', hairStyle: 'long', ears: 'pointed' });
-    expect(DEFAULT_SETTINGS.look.ears).toBe('pointed');
   });
 
   it('keeps pointed ears over the wire and drops anything else', () => {
@@ -23,9 +22,13 @@ describe('Nila, the ranger in the feathered cap', () => {
     expect(sanitizeLook({ ...DEFAULT_LOOK, outfit: 'tunic', headgear: 'cap' })).toMatchObject({ outfit: 'tunic', headgear: 'cap' });
   });
 
-  it('a new player starts as the new Nila', () => {
+  it('a new player starts as Kumara, the forest ranger (a rigged model)', () => {
     mem['helarrow.settings.v1'] = JSON.stringify({ quality: 'low' });
-    expect(loadSettings().look).toEqual({ ...DEFAULT_LOOK, ears: 'pointed' });
+    const s = loadSettings();
+    expect(s.hero).toBe('ranger');
+    expect(s.look).toEqual(heroById('ranger').look);
+    expect(s.look.model).toBe('ranger');
+    expect(DEFAULT_SETTINGS.name).toBe('Kumara');
   });
 
   it("Nila's old default look becomes the new one, keeping what the player chose", () => {

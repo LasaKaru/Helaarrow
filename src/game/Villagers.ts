@@ -72,7 +72,9 @@ export class Villagers {
         const civ = civilianLook(style, 5000 + vIdx * 97 + i * 13);
         const voice = civ.voice;
         // Village clothes (reference art): the wrap tunic and bare feet, or a child's ragged tunic.
-        const look = villageLook(civ.look, voice === 'child' ? 'child' : 'adult', rng(5000 + vIdx * 97 + i * 13));
+        const dressed = villageLook(civ.look, voice === 'child' ? 'child' : 'adult', rng(5000 + vIdx * 97 + i * 13));
+        // The village men wear the fisherman model.
+        const look = voice === 'man' ? { ...dressed, model: 'fisherman' as const } : dressed;
         const model = new HeroModel(look);
         model.rig.cullable = true;
         model.freeze();

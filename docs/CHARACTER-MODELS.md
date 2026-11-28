@@ -9,10 +9,16 @@ and the bow, arrows and feet land where they always did.
 
 | Model | Wearer | File |
 |---|---|---|
-| Arun | the hero Arun (and anyone who picks him under Wardrobe → Body) | `public/models/arun.glb` |
+| Kumara, the forest ranger | the hero Kumara, **the hero a new player starts as** | `public/models/ranger.glb` |
+| Arun | the hero Arun | `public/models/arun.glb` |
 | Goblin raider | every **Grunt** enemy, the rank and file (in cutscenes too) | `public/models/goblin.glb` |
+| Elderly warrior | the **captain** who leads each human warband (not the masked oni warriors of the cult and Yamato) | `public/models/elder.glb` |
+| Fisherman | the **village men**: at work in the fields and at the water, and in the doorways | `public/models/fisherman.glb` |
+| Baby | the **village toddlers** | `public/models/baby.glb` |
 
-The Brute, Thrower and Warden keep the figure built in code until they get models. Until a model has
+Either hero model can be worn by any hero under Wardrobe → Style → Body. The Brute, Thrower and Warden,
+the village women and children, and the city crowds keep the figure built in code. Far off, villagers
+are drawn by the cheap batch as before; only those near the camera wear their model. Until a model has
 loaded (it starts loading when the game opens), its wearer shows the old figure.
 
 ## What to export
@@ -22,6 +28,11 @@ loaded (it starts loading when the game opens), its wearer shows the old figure.
   most AI rigging tools give these.
 - Under about 25,000 triangles, one material, textures at 1024 × 1024.
 - No animations needed.
+
+## Small bodies
+
+A body much smaller than the skeleton (the baby) gets `height` and `armsFromShoulders`: its legs fit the
+skeleton, and its arms reach from its own low shoulders, the skeleton's reach scaled to them.
 
 ## Enemies
 

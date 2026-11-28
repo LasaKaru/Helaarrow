@@ -34,6 +34,14 @@ const base = {
 /** The playable roster (README §5, §15.1). Every look stays fully customisable. */
 export const HEROES: HeroDef[] = [
   {
+    // A full 3D model (public/models/ranger.glb), worn over the game's skeleton: the default hero.
+    id: 'ranger', name: 'Kumara', title: 'The Forest Ranger',
+    bio: 'Kumara grew up in the forest villages below the Knuckles range, where his grandfather taught him to track a leopard by the bent grass and to loose an arrow between two heartbeats. He wears the hunters’ green, keeps a spare bow on his back, and goes where the lanterns have gone out.',
+    perkText: 'Balanced. +5% draw speed, +5% stealth.',
+    look: { ...DEFAULT_LOOK, skin: '#c98e62', hair: '#1b1712', cape: '#2f5a3a', top: '#2f5a3a', skirt: '#4a3a26', legs: '#5a4a32', bow: '#5a3a22', hairStyle: 'bun', outfit: 'tunic', capeStyle: 'none', headgear: 'none', model: 'ranger' },
+    perks: { drawSpeed: 1.05, stealth: 0.95 },
+  },
+  {
     id: 'nila', name: 'Nila', title: 'The Sigil-Archer',
     bio: 'A scribe’s apprentice who learned to draw on reality with a bowstring. Her red cape is the last banner of Bone Meadows.',
     perkText: 'Balanced. Perfect-draw window is easier to hit.',

@@ -178,8 +178,10 @@ export class VillageLife {
       this.scared.push(false);
       let k = 0;
       const add = (kind: Kind, work: [number, number], face: number, toddler = false): Member => {
-        const base = civilianLook(style, seed * 53 + v * 211 + k++ * 7).look;
-        const look = villageLook(base, toddler ? 'toddler' : kind === 'kid' ? 'child' : 'adult', this.rand);
+        const civ = civilianLook(style, seed * 53 + v * 211 + k++ * 7);
+        const dressed = villageLook(civ.look, toddler ? 'toddler' : kind === 'kid' ? 'child' : 'adult', this.rand);
+        // Up close, toddlers wear the baby model and the men in the fields and at the water the fisherman's.
+        const look: PlayerLook = toddler ? { ...dressed, model: 'baby' } : kind !== 'kid' && civ.voice === 'man' ? { ...dressed, model: 'fisherman' } : dressed;
         const door = doors.length ? doors[Math.floor(this.rand() * doors.length)] : hub;
         const m: Member = {
           kind, village: v, look, scale: toddler ? 0.42 : kind === 'kid' ? 0.58 + this.rand() * 0.1 : look.height, lower: lowerShape(look), work, face, door: [door.x, door.z], toddler,

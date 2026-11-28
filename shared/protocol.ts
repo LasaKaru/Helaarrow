@@ -75,10 +75,13 @@ export type Ears = (typeof EARS)[number];
  * Rigged 3D models a character can wear instead of the figure built in code (public/models/<id>.glb,
  * src/characters/RiggedBody.ts). Only these names are accepted from a save or another player.
  */
-export const BODY_MODELS = ['arun'] as const;
+export const BODY_MODELS = ['arun', 'ranger'] as const;
 export type BodyModel = (typeof BODY_MODELS)[number];
 /** What the wardrobe calls each model. */
-export const BODY_MODEL_NAMES: Record<BodyModel, string> = { arun: 'Arun' };
+export const BODY_MODEL_NAMES: Record<BodyModel, string> = { arun: 'Arun', ranger: 'Kumara' };
+/** Models only the people of the world wear (villagers, warband captains): never taken from a save or a player. */
+export const NPC_MODELS = ['baby', 'fisherman', 'elder'] as const;
+export type WornModel = BodyModel | (typeof NPC_MODELS)[number];
 
 export interface PlayerLook {
   hair: string;
@@ -114,7 +117,7 @@ export interface PlayerLook {
   /** The pet's outfit; absent = none. */
   petOutfit?: PetOutfit;
   /** A rigged model worn over the skeleton (its own clothes and colours); absent = the figure built in code. */
-  model?: BodyModel;
+  model?: WornModel;
 }
 
 /** Compact avatar state sent ~20 Hz. */

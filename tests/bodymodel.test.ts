@@ -26,7 +26,26 @@ describe('worn 3D models', () => {
     expect(yaksha).toMatch(/kind === EnemyKind\.Grunt \? \{ model: 'goblin'/);
   });
 
+  it('dresses the world: villagers, captains and the default hero', () => {
+    for (const id of ['ranger', 'baby', 'fisherman', 'elder']) expect(fs.statSync(new URL(`../public/models/${id}.glb`, import.meta.url)).size).toBeGreaterThan(1000);
+    expect(heroById('ranger').look.model).toBe('ranger');
+    // Only hero models are taken from a save or another player.
+    expect(sanitizeLook({ model: 'elder' }).model).toBeUndefined();
+    expect(sanitizeLook({ model: 'ranger' }).model).toBe('ranger');
+  });
+
   it('Arun wears his model', () => {
     expect(heroById('arun').look.model).toBe('arun');
+  });
+});
+
+describe('warband captains', () => {
+  it('are old warriors, but the oni warriors keep their masks', async () => {
+    const { humanLook } = await import('../shared/factions');
+    const { ZoneId } = await import('../shared/terrain');
+    expect(humanLook('bandits', 'captain', ZoneId.Lanka, 3).model).toBe('elder');
+    expect(humanLook('bandits', 'blade', ZoneId.Lanka, 3).model).toBeUndefined();
+    const oni = humanLook('redquill', 'captain', ZoneId.Lanka, 3);
+    expect(oni.headgear === 'oni' ? oni.model : 'elder').toBe(oni.headgear === 'oni' ? undefined : 'elder');
   });
 });

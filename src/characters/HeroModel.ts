@@ -231,6 +231,7 @@ export class HeroModel {
 
   /** A rigged model worn in place of the figure built in code (look.model), once it has loaded. */
   private body: RiggedBody | null = null;
+  private poseTick = 0;
   /** The figure's meshes hidden while a model is worn. */
   private readonly hiddenFigure = new Set<THREE.Object3D>();
 
@@ -843,7 +844,8 @@ export class HeroModel {
     r.updateBones();
     if (this.body?.model) {
       // A worn model follows the skeleton, and brings its own cape.
-      this.body.pose(this.firstPerson, aiming && this.weapon === 'bow');
+      // Up close every frame; a little way off, every third (a village can hold several).
+      if (r.lodLevel === 0 || this.poseTick++ % 3 === 0) this.body.pose(this.firstPerson, aiming && this.weapon === 'bow');
       this.cape.mesh.visible = false;
     }
     this.updateSway(input.dt);

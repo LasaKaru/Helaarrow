@@ -216,6 +216,12 @@ const ONI_WARRIOR: Partial<PlayerLook> = {
 };
 
 export function humanLook(f: FactionId, role: HumanRole, zone: ZoneId, seed: number): PlayerLook {
+  const look = dressHuman(f, role, zone, seed);
+  // A warband is led by an old warrior (a rigged model), except the masked oni warriors who lead the cult and Yamato's bands.
+  return role === 'captain' && look.headgear !== 'oni' ? { ...look, model: 'elder' } : look;
+}
+
+function dressHuman(f: FactionId, role: HumanRole, zone: ZoneId, seed: number): PlayerLook {
   const r = rng(seed * 2654435761 + FACTION_IDS.indexOf(f) * 977 + HUMAN_ROLES.indexOf(role) * 131);
   const base = civilianLook(CITY_STYLE(zone), Math.floor(seed * 13 + 7)).look;
   const rd = ROLE_DEFS[role];

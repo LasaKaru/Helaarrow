@@ -8,6 +8,7 @@ import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
 import { isPetId, isPetOutfit, type PetId, type PetOutfit } from '../../shared/pets';
 import { PAD_GLYPH_SETTINGS, type PadGlyphSetting } from '../core/padGlyphs';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeName, type PlayerLook } from '../../shared/protocol';
+import { heroById } from '../../shared/heroes';
 import { DEFAULT_BINDINGS, type Bindings, type Action } from '../core/Input';
 import { ABILITIES } from '../../shared/abilities';
 import { LANGUAGES, detectLanguage, type Lang } from '../i18n';
@@ -173,10 +174,11 @@ export type TouchSetting = 'auto' | 'on' | 'off';
 export const TOUCH_SETTINGS: readonly TouchSetting[] = ['auto', 'on', 'off'];
 
 export const DEFAULT_SETTINGS: Settings = {
-  name: 'Nila',
-  hero: 'nila',
+  // Kumara, the forest ranger, is the hero a new player starts as (every hero is in the wardrobe).
+  name: 'Kumara',
+  hero: 'ranger',
   loadout: ['rain', 'swarm', 'wall'],
-  look: { ...DEFAULT_LOOK, ears: 'pointed' },
+  look: { ...heroById('ranger').look },
   mouseSensitivity: 1,
   padSensitivity: 1,
   padGlyphs: 'auto',
