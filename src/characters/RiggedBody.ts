@@ -255,6 +255,8 @@ export const MODELS = {
   monk: { file: 'models/monk.glb' },
   musician: { file: 'models/musician.glb' },
   guard: { file: 'models/guard.glb' },
+  // The oni-masked samurai of the Red Quill and of Yamato. Exported in a bent-kneed stance, so sized by height.
+  samurai: { file: 'models/samurai.glb', height: 1.8 },
   // The old warrior who leads a warband (the captain).
   elder: { file: 'models/elder.glb' },
   // The goblin raider (the Grunt's body): an axe welded to his left hand, which swings it where the Yaksha's right swung its club.

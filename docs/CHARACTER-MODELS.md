@@ -12,14 +12,15 @@ and the bow, arrows and feet land where they always did.
 | Kumara, the forest ranger | the hero Kumara, **the hero a new player starts as** | `public/models/ranger.glb` |
 | Arun | the hero Arun | `public/models/arun.glb` |
 | Goblin raider | every **Grunt** enemy, the rank and file (in cutscenes too) | `public/models/goblin.glb` |
-| Elderly warrior | the **captain** who leads each human warband (not the masked oni warriors of the cult and Yamato) | `public/models/elder.glb` |
+| Samurai warrior | the **oni-masked samurai**: the Red Quill cult's captains and Yamato's, and the swordsmen of the Red Quill and of every band in Yamato | `public/models/samurai.glb` |
+| Elderly warrior | the **captain** who leads every other human warband | `public/models/elder.glb` |
 | Fisherman | the **village men**: at work in the fields and at the water, and in the doorways | `public/models/fisherman.glb` |
 | Baby | the **village toddlers** | `public/models/baby.glb` |
 | Village boy | the **village children** | `public/models/boy.glb` |
 | Village woman | the **village women** | `public/models/woman.glb` |
 | Monk | the saffron-robed monks who give quests (Monk Ananda at Sigiriya, Monk Sopheap at Angkor) | `public/models/monk.glb` |
 | Musician | the festival **drummers** and the **street musician** of each city | `public/models/musician.glb` |
-| Police warrior | the **city watch** who come after you when your notoriety rises | `public/models/guard.glb` |
+| Police warrior | the **city watch** who come after you when your notoriety rises, and the **Sellswords'** swordsmen and spearmen | `public/models/guard.glb` |
 
 Either hero model can be worn by any hero under Wardrobe → Style → Body. The Brute, Thrower and Warden,
 the village elders, the other monks and the city crowds keep the figure built in code. Far off, villagers

@@ -39,14 +39,17 @@ describe('worn 3D models', () => {
   });
 });
 
-describe('warband captains', () => {
-  it('are old warriors, but the oni warriors keep their masks', async () => {
+describe('warband captains and fighters', () => {
+  it('the oni warriors and their swordsmen are samurai; other captains old warriors; sellswords armoured', async () => {
     const { humanLook } = await import('../shared/factions');
     const { ZoneId } = await import('../shared/terrain');
     expect(humanLook('bandits', 'captain', ZoneId.Lanka, 3).model).toBe('elder');
     expect(humanLook('bandits', 'blade', ZoneId.Lanka, 3).model).toBeUndefined();
-    const oni = humanLook('redquill', 'captain', ZoneId.Lanka, 3);
-    expect(oni.headgear === 'oni' ? oni.model : 'elder').toBe(oni.headgear === 'oni' ? undefined : 'elder');
+    expect(humanLook('redquill', 'captain', ZoneId.Lanka, 3).model).toBe('samurai');
+    expect(humanLook('redquill', 'blade', ZoneId.Lanka, 3).model).toBe('samurai');
+    expect(humanLook('bandits', 'blade', ZoneId.Yamato, 3).model).toBe('samurai');
+    expect(humanLook('mercs', 'spear', ZoneId.Lanka, 3).model).toBe('guard');
+    expect(humanLook('mercs', 'shield', ZoneId.Lanka, 3).model).toBeUndefined();
   });
 });
 

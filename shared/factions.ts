@@ -3,7 +3,7 @@ import { CITIES, ROADS, VILLAGES, ZoneId, terrainHeight, type CityStyle } from '
 import { ZONES } from './zones';
 import { campsFor } from './outposts';
 import { civilianLook, rng } from './civilians';
-import type { PlayerLook } from './protocol';
+import type { PlayerLook, WornModel } from './protocol';
 import type { WeaponId } from './weapons';
 
 /**
@@ -217,8 +217,14 @@ const ONI_WARRIOR: Partial<PlayerLook> = {
 
 export function humanLook(f: FactionId, role: HumanRole, zone: ZoneId, seed: number): PlayerLook {
   const look = dressHuman(f, role, zone, seed);
-  // A warband is led by an old warrior (a rigged model), except the masked oni warriors who lead the cult and Yamato's bands.
-  return role === 'captain' && look.headgear !== 'oni' ? { ...look, model: 'elder' } : look;
+  // Rigged models: the oni-masked samurai (the cult's and Yamato's captains, and their swordsmen); the
+  // old warrior who leads every other band; and the Sellswords' armoured swordsmen and spearmen.
+  const model: WornModel | undefined =
+    look.headgear === 'oni' || (role === 'blade' && (f === 'redquill' || zone === ZoneId.Yamato)) ? 'samurai'
+      : role === 'captain' ? 'elder'
+        : f === 'mercs' && (role === 'blade' || role === 'spear') ? 'guard'
+          : undefined;
+  return model ? { ...look, model } : look;
 }
 
 function dressHuman(f: FactionId, role: HumanRole, zone: ZoneId, seed: number): PlayerLook {
