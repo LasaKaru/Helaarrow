@@ -1247,7 +1247,8 @@ try {
   mkpg.setDefaultTimeout(240000);
   const mkerr = [];
   mkpg.on('pageerror', (e) => mkerr.push(e.message));
-  await mkpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false, characterStyle: 'chunky' })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  // Nila, the figure built in code (the default hero, Kumara, wears a model that keeps its own shape).
+  await mkpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false, characterStyle: 'chunky', hero: 'nila', look: {} })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
   await mkpg.goto('http://localhost:5199/?syncload&nointro');
   await mkpg.waitForFunction(() => window.helarrow !== undefined);
   const mkres = await mkpg.evaluate(() => {

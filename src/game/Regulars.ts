@@ -130,7 +130,9 @@ export class Regulars {
     };
     regs.forEach((reg, k) => {
       if (lost.includes(k)) return;
-      const { look } = civilianLook(city.def.style, seed * 3 + 4000 + k * 101);
+      const civ = civilianLook(city.def.style, seed * 3 + 4000 + k * 101);
+      // The street musician wears the musician model.
+      const look = reg.def.role === 'musician' ? { ...civ.look, model: 'musician' as const } : civ.look;
       const model = new HeroModel(look);
       model.rig.cullable = true;
       model.freeze();

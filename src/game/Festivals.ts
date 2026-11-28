@@ -229,7 +229,7 @@ export class Festivals {
     add('elephant', 0, new ElephantModel({ size: 3.2, skin: 0x6a625e, tusks: true, caparison: 0xb5121b }));
     add('elephant', -8, new ElephantModel({ size: 2.8, skin: 0x5e5854, tusks: false, caparison: 0x1e3bd6 }));
     add('elephant', -15, new ElephantModel({ size: 2.7, skin: 0x625a56, tusks: false, caparison: 0x2f6b34 }));
-    for (let i = 0; i < 3; i++) add('drummer', -21 - i * 1.8, new HeroModel(dancer({ top: '#e2a72e', cape: '#e2a72e', headgear: 'hat' })));
+    for (let i = 0; i < 3; i++) add('drummer', -21 - i * 1.8, new HeroModel(dancer({ top: '#e2a72e', cape: '#e2a72e', headgear: 'hat', model: 'musician' })));
     this.host.toast('Escort the Perahera to the Lion Gate. Protect the lead tusker!');
   }
 

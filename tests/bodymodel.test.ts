@@ -27,7 +27,7 @@ describe('worn 3D models', () => {
   });
 
   it('dresses the world: villagers, captains and the default hero', () => {
-    for (const id of ['ranger', 'baby', 'fisherman', 'elder']) expect(fs.statSync(new URL(`../public/models/${id}.glb`, import.meta.url)).size).toBeGreaterThan(1000);
+    for (const id of ['ranger', 'baby', 'fisherman', 'elder', 'boy', 'woman', 'monk', 'musician', 'guard']) expect(fs.statSync(new URL(`../public/models/${id}.glb`, import.meta.url)).size).toBeGreaterThan(1000);
     expect(heroById('ranger').look.model).toBe('ranger');
     // Only hero models are taken from a save or another player.
     expect(sanitizeLook({ model: 'elder' }).model).toBeUndefined();
@@ -47,5 +47,16 @@ describe('warband captains', () => {
     expect(humanLook('bandits', 'blade', ZoneId.Lanka, 3).model).toBeUndefined();
     const oni = humanLook('redquill', 'captain', ZoneId.Lanka, 3);
     expect(oni.headgear === 'oni' ? oni.model : 'elder').toBe(oni.headgear === 'oni' ? undefined : 'elder');
+  });
+});
+
+describe('the people of the world', () => {
+  it('the watch, the saffron monks and the street musician wear their models', async () => {
+    const { GUARD_LOOKS } = await import('../shared/villains');
+    expect(GUARD_LOOKS.watch.look.model).toBe('guard');
+    const missions = fs.readFileSync(new URL('../shared/missions.ts', import.meta.url), 'utf8');
+    expect(missions.match(/model: 'monk'/g)?.length).toBe(2);
+    const regulars = fs.readFileSync(new URL('../src/game/Regulars.ts', import.meta.url), 'utf8');
+    expect(regulars).toMatch(/role === 'musician' \? \{ \.\.\.civ\.look, model: 'musician'/);
   });
 });

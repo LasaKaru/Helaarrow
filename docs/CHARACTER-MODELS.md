@@ -15,9 +15,14 @@ and the bow, arrows and feet land where they always did.
 | Elderly warrior | the **captain** who leads each human warband (not the masked oni warriors of the cult and Yamato) | `public/models/elder.glb` |
 | Fisherman | the **village men**: at work in the fields and at the water, and in the doorways | `public/models/fisherman.glb` |
 | Baby | the **village toddlers** | `public/models/baby.glb` |
+| Village boy | the **village children** | `public/models/boy.glb` |
+| Village woman | the **village women** | `public/models/woman.glb` |
+| Monk | the saffron-robed monks who give quests (Monk Ananda at Sigiriya, Monk Sopheap at Angkor) | `public/models/monk.glb` |
+| Musician | the festival **drummers** and the **street musician** of each city | `public/models/musician.glb` |
+| Police warrior | the **city watch** who come after you when your notoriety rises | `public/models/guard.glb` |
 
 Either hero model can be worn by any hero under Wardrobe → Style → Body. The Brute, Thrower and Warden,
-the village women and children, and the city crowds keep the figure built in code. Far off, villagers
+the village elders, the other monks and the city crowds keep the figure built in code. Far off, villagers
 are drawn by the cheap batch as before; only those near the camera wear their model. Until a model has
 loaded (it starts loading when the game opens), its wearer shows the old figure.
 

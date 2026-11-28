@@ -80,7 +80,7 @@ export type BodyModel = (typeof BODY_MODELS)[number];
 /** What the wardrobe calls each model. */
 export const BODY_MODEL_NAMES: Record<BodyModel, string> = { arun: 'Arun', ranger: 'Kumara' };
 /** Models only the people of the world wear (villagers, warband captains): never taken from a save or a player. */
-export const NPC_MODELS = ['baby', 'fisherman', 'elder'] as const;
+export const NPC_MODELS = ['baby', 'fisherman', 'elder', 'boy', 'woman', 'monk', 'musician', 'guard'] as const;
 export type WornModel = BodyModel | (typeof NPC_MODELS)[number];
 
 export interface PlayerLook {

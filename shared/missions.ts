@@ -114,7 +114,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
   [ZoneId.Lanka]: {
     npcs: [
       { id: 'sunil', name: 'Tea Planter Sunil', role: 'Ella estate manager', pos: [-24, 14], yaw: 1.6, mission: 'l-tea', look: villager({ skin: '#a96f45', hair: '#111111', top: '#f4f2ec', skirt: '#f4f2ec', legs: '#2a2a2a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
-      { id: 'ananda', name: 'Monk Ananda', role: 'Guardian of the Lion Rock', pos: [-36, 30], yaw: 2.4, mission: 'l-relics', look: villager({ skin: '#b9784f', hair: '#2a1a12', top: '#f2a01e', skirt: '#e88a14', legs: '#e88a14', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', cape: '#f2a01e' }) },
+      { id: 'ananda', name: 'Monk Ananda', role: 'Guardian of the Lion Rock', pos: [-36, 30], yaw: 2.4, mission: 'l-relics', look: villager({ skin: '#b9784f', hair: '#2a1a12', top: '#f2a01e', skirt: '#e88a14', legs: '#e88a14', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', cape: '#f2a01e', model: 'monk' }) },
       { id: 'perera', name: 'Station Master Perera', role: 'Nine Arch line', pos: [-46, -10], yaw: 0.2, mission: 'l-race', look: villager({ skin: '#c98e62', hair: '#2a2a2a', top: '#1f4fa0', skirt: '#1a1a2a', legs: '#1a1a2a', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
       { id: 'gunapala', name: 'Gunapala', role: 'Vesak dansal keeper', pos: [-42, 12], yaw: 2.0, mission: 'l-vesak', look: villager({ skin: '#a96f45', hair: '#d8d8d8', top: '#f4f2ec', skirt: '#f4f2ec', legs: '#f4f2ec', hairStyle: 'short', outfit: 'robe', headgear: 'none', height: 0.95 }) },
       { id: 'sirisena', name: 'Basnayake Nilame Sirisena', role: 'Custodian of the Perahera', pos: [-24, -4], yaw: 0.6, mission: 'l-perahera', look: villager({ skin: '#b9784f', hair: '#2a1a12', top: '#f4f2ec', skirt: '#e2a72e', legs: '#f4f2ec', hairStyle: 'short', outfit: 'robe', capeStyle: 'scarf', cape: '#e2a72e', headgear: 'hat' }) },
@@ -395,7 +395,7 @@ export const MISSIONS: Record<ZoneId, { npcs: NpcDef[]; missions: MissionDef[] }
   },
   [ZoneId.Angkor]: {
     npcs: [
-      { id: 'sopheap', name: 'Monk Sopheap', role: 'Sweeps the causeway of the temple-mountain', pos: [14, -176], yaw: 0.3, mission: 'k-rahu', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#e8902a', skirt: '#e8902a', legs: '#b9784f', hairStyle: 'short', outfit: 'robe' }) },
+      { id: 'sopheap', name: 'Monk Sopheap', role: 'Sweeps the causeway of the temple-mountain', pos: [14, -176], yaw: 0.3, mission: 'k-rahu', look: villager({ skin: '#b9784f', hair: '#1b1b1b', top: '#e8902a', skirt: '#e8902a', legs: '#b9784f', hairStyle: 'short', outfit: 'robe', model: 'monk' }) },
       { id: 'dara', name: 'Dara the Mahout', role: 'Rides the old temple elephant', pos: [22, -170], yaw: -0.4, mission: 'k-lotus', look: villager({ skin: '#8d5a3b', hair: '#1b1b1b', top: '#2a8a5a', skirt: '#8a2a5a', legs: '#8d5a3b', hairStyle: 'short', outfit: 'pants', headgear: 'hat' }) },
       { id: 'chenda', name: 'Chenda the Apsara', role: 'Dances the stories carved on the temple walls', pos: [-6, -168], yaw: 0.6, mission: 'k-hornbill', look: heroById('chenda').look },
       { id: 'vibol', name: 'Vibol the Root Cutter', role: 'Holds back the jungle at Ta Prohm', pos: [ANGKOR.taprohm[0] + 34, ANGKOR.taprohm[1] - 20], yaw: -1.2, mission: 'k-heads', look: villager({ skin: '#8d5a3b', hair: '#3a2a1a', top: '#6a5a3a', skirt: '#3a3a2a', legs: '#8d5a3b', hairStyle: 'short', outfit: 'pants' }) },

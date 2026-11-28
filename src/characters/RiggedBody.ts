@@ -248,6 +248,13 @@ export const MODELS = {
   // The village folk: toddlers, and the grown men at work in the fields and at the water.
   baby: { file: 'models/baby.glb', height: 0.8, armsFromShoulders: true },
   fisherman: { file: 'models/fisherman.glb' },
+  // The village children and women.
+  boy: { file: 'models/boy.glb', height: 1.3, armsFromShoulders: true },
+  woman: { file: 'models/woman.glb' },
+  // The saffron-robed monks who give quests, the drummers and street musicians, and the city watch.
+  monk: { file: 'models/monk.glb' },
+  musician: { file: 'models/musician.glb' },
+  guard: { file: 'models/guard.glb' },
   // The old warrior who leads a warband (the captain).
   elder: { file: 'models/elder.glb' },
   // The goblin raider (the Grunt's body): an axe welded to his left hand, which swings it where the Yaksha's right swung its club.
