@@ -7,6 +7,7 @@ import { EnemyKind } from '../../shared/rules';
 import { terrainHeight, type ZoneId } from '../../shared/terrain';
 import { HeroModel } from '../characters/HeroModel';
 import { MissionProps } from './MissionProps';
+import { ZONES } from '../../shared/zones';
 import { floats } from '../vehicles/VehicleModels';
 import { FESTIVAL_FAIL, FESTIVAL_SEASON, isFestival } from '../../shared/festivals';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
@@ -118,7 +119,9 @@ export class Missions {
     this.clear();
     const set = MISSIONS[zone];
     const w = this.host.ctx.world;
-    this.props = new MissionProps(w.colliders, (x, z) => w.waterAt(x, z) !== null);
+    // Never where you arrive in the land.
+    const [sx, sz] = ZONES[zone].spawn;
+    this.props = new MissionProps(w.colliders, (x, z) => w.waterAt(x, z) !== null, [[sx, sz, 30]]);
     this.group.add(this.props.group);
     const givers = set.npcs.map((n) => n.pos as [number, number]);
     set.npcs.forEach((def, i) => this.props!.place(def.pos[0], def.pos[1], zone * 31 + i * 7, givers.filter((_, j) => j !== i)));

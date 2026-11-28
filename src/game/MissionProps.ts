@@ -20,8 +20,11 @@ export class MissionProps {
   private readonly solids: Collider[] = [];
   private readonly taken: [number, number, number][] = [];
 
-  /** `wet`: is there water at this spot (no props in rivers and lakes). */
-  constructor(private readonly colliders: ColliderGrid, private readonly wet: (x: number, z: number) => boolean) {}
+  /**
+   * `wet`: is there water at this spot (no props in rivers and lakes). `keepClear`: places to leave open,
+   * [x, z, radius] (where you arrive in the land: a prop must never stand in your first steps).
+   */
+  constructor(private readonly colliders: ColliderGrid, private readonly wet: (x: number, z: number) => boolean, private readonly keepClear: [number, number, number][] = []) {}
 
   /** Set the props about one giver at (x, z); `others` are the other givers (kept clear). */
   place(x: number, z: number, seed: number, others: [number, number][]): void {
@@ -56,6 +59,7 @@ export class MissionProps {
         // Level enough to stand on, and dry.
         if (Math.max(...hs) - Math.min(...hs) > Math.max(0.6, clear * 0.25)) continue;
         if (this.wet(px, pz)) continue;
+        if (this.keepClear.some(([kx, kz, kr]) => Math.hypot(kx - px, kz - pz) < kr + clear)) continue;
         // Clear of walls and buildings, of the other props and of every giver.
         let open = true;
         for (const [dx, dz] of [[0, 0], [clear, 0], [-clear, 0], [0, clear], [0, -clear]]) {

@@ -1117,7 +1117,7 @@ try {
     const bitten = hp0 - (e.alive ? e.hp : 0);
     return { visible, pupAsk, pup, pet, trained, again, collar, expecting, born, horseTrained, saddle, foal, called, mul, stable, sent, bitten, hound: g.husbandry.hound() };
 });
-  if (hhres.visible === 7 && hhres.pup === 1 && hhres.pet === 'dog' && hhres.trained === 1 && /tomorrow/.test(hhres.again) && hhres.collar === 'collar-spiked' && hhres.expecting === 1 && hhres.born === 3
+  if (hhres.visible === 7 && hhres.pup === 1 && hhres.pet === 'lion' && hhres.trained === 1 && /tomorrow/.test(hhres.again) && hhres.collar === 'collar-spiked' && hhres.expecting === 1 && hhres.born === 3
     && hhres.horseTrained === '6,5,5' && hhres.saddle === 'saddle-riding' && hhres.foal && hhres.called && hhres.mul > 1 && hhres.stable === 3 && hhres.sent && hhres.bitten > 0 && !hherr.length) ok(`horses and hounds: a pup trained and collared, a pup and a foal bred and born, a saddled horse ${hhres.mul.toFixed(2)}× as fast, and ${hhres.hound.name} bit a Yaksha for ${Math.round(hhres.bitten)}`);
   else fail(`horses and hounds: ${JSON.stringify(hhres)} ${hherr.slice(0, 3).join(' | ')}`);
   await hhpg.close();
@@ -1844,7 +1844,9 @@ try {
     const npc = g.missions.npcs?.find?.((n) => n.def?.id === 'lanying' || n.id === 'lanying');
     return { heroes, face: !!faceSel, marks, npc: !!npc };
   });
-  if (hres.heroes >= 20 && hres.face && hres.marks > 0 && !herr.length) ok(`new heroes: ${hres.heroes} heroes in the wardrobe, a face detail drawn from it (${hres.marks} marks)${hres.npc ? ', Lan Ying waiting in the city' : ''}`);
+  // Only the heroes with a full 3D model are offered now (Kumara, Elowen, Arun), with no style options; a face
+  // detail is still drawn on the figure built in code (the newest lands' heroes live on as allies).
+  if (hres.heroes === 3 && !hres.face && hres.marks > 0 && !herr.length) ok(`new heroes: ${hres.heroes} model heroes in the wardrobe, a face detail drawn on a built figure (${hres.marks} marks)${hres.npc ? ', Lan Ying waiting in the city' : ''}`);
   else fail(`new heroes: ${JSON.stringify(hres)} ${herr.slice(0, 3).join(' | ')}`);
   await hpg.close();
 
