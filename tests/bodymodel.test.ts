@@ -23,7 +23,7 @@ describe('worn 3D models', () => {
     expect(src).toMatch(/goblin: \{ file: 'models\/goblin\.glb'/);
     expect(fs.statSync(new URL('../public/models/goblin.glb', import.meta.url)).size).toBeGreaterThan(1000);
     const yaksha = fs.readFileSync(new URL('../src/ai/Yaksha.ts', import.meta.url), 'utf8');
-    expect(yaksha).toMatch(/kind === EnemyKind\.Grunt \? \{ model: 'goblin'/);
+    expect(yaksha).toMatch(/kind !== EnemyKind\.Warden \? \{ model: 'goblin'/);
   });
 
   it('dresses the world: villagers, captains and the default hero', () => {
@@ -71,5 +71,23 @@ describe('the roster', () => {
     const { PLAYABLE, isPlayable } = await import('../shared/heroes');
     expect(PLAYABLE.map((h) => h.id).sort()).toEqual(['arun', 'elowen', 'ranger']);
     expect(isPlayable('nila')).toBe(false);
+  });
+});
+
+describe('everyone wears a model', () => {
+  it('a person given none gets the one that fits their look', async () => {
+    const { dressModel } = await import('../shared/dress');
+    const { DEFAULT_LOOK } = await import('../shared/protocol');
+    const man = { ...DEFAULT_LOOK, hairStyle: 'short' as const, outfit: 'pants' as const, headgear: 'none' as const, build: 1 };
+    expect(dressModel({ ...man, age: 'toddler' })).toBe('baby');
+    expect(dressModel({ ...man, age: 'child' })).toBe('boy');
+    expect(dressModel({ ...man, outfit: 'robe', top: '#f2a01e' })).toBe('monk');
+    expect(dressModel({ ...man, outfit: 'robe', top: '#3a3a3a' })).toBe('elder');
+    expect(dressModel({ ...man, headgear: 'oni' })).toBe('samurai');
+    expect(dressModel({ ...man, hairStyle: 'bun' })).toBe('woman');
+    expect(dressModel({ ...man, headgear: 'hood' })).toBe('ronin');
+    expect(dressModel({ ...man, build: 1.15 })).toBe('guard');
+    expect(dressModel(man)).toBe('fisherman');
+    expect(dressModel({ ...man, model: 'arun' })).toBe('arun');
   });
 });

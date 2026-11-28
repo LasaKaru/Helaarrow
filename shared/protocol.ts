@@ -116,8 +116,10 @@ export interface PlayerLook {
   pet?: PetId;
   /** The pet's outfit; absent = none. */
   petOutfit?: PetOutfit;
-  /** A rigged model worn over the skeleton (its own clothes and colours); absent = the figure built in code. */
+  /** A rigged model worn over the skeleton (its own clothes and colours); absent = the one that fits (shared/dress.ts). */
   model?: WornModel;
+  /** Keep the figure built in code (an ink silhouette, a test); never sent for a player. */
+  ownFigure?: boolean;
 }
 
 /** Compact avatar state sent ~20 Hz. */

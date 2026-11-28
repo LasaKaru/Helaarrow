@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HorseModel } from '../characters/HorseModel';
-import { OxModel } from '../characters/OxModel';
+import { HeroModel } from '../characters/HeroModel';
+import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { toonUniqueClean } from '../render/Materials';
 import { mergeStatic } from '../render/merge';
 import { Figures, lowerShape } from './Figures';
@@ -27,7 +28,7 @@ export interface TrafficHost {
 interface Rig {
   group: THREE.Group;
   horses: HorseModel[];
-  ox: OxModel | null;
+  ox: HorseModel | null;
   wheels: THREE.Object3D[];
   /** Pack horses, each with its own smoothed heading. */
   yaws: number[];
@@ -57,6 +58,8 @@ const _e = new THREE.Euler();
 const _m = new THREE.Matrix4();
 const _s = new THREE.Vector3();
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+/** How many walkers near the camera are drawn as full figures, and how near (m). */
+const TRAFFIC_FOLK = { count: 6, range: 26 } as const;
 
 /**
  * Traffic on the zone's roads (G3): travellers and pilgrims drawn as batched
@@ -211,8 +214,9 @@ export class Traffic {
       }
       // Sacks in the back under the hood.
       for (let k = 0; k < 3; k++) this.box(group, bales[(i + k) % 4], (k - 1) * 0.36, 1.2, -0.55 + (k % 2) * 0.2, 0.32, 0.3, 0.5);
-      const ox = new OxModel([0xd8d0c0, 0x8a6a4a, 0x3a2a22, 0xb8a888][i % 4]);
-      ox.root.position.set(0, 0, 2.55);
+      // The cart is drawn by the warhorse (the built ox stood out beside the modelled world).
+      const ox = new HorseModel({ coat: 0x1a1612, mane: 0x111111, tack: 'harness', tackColor: 0x1a1a1a });
+      ox.root.position.set(0, 0, 2.7);
       group.add(ox.root);
       rig.ox = ox;
       // The cart body and each wheel are a few meshes, not a few dozen (G25).
@@ -237,6 +241,7 @@ export class Traffic {
   }
 
   clear(): void {
+    for (const [i, f] of [...this.folk]) this.dropFolk(i, f.model);
     this.figs?.dispose();
     this.figs = null;
     if (this.pingos) {
@@ -267,10 +272,47 @@ export class Traffic {
     return n;
   }
 
+  /** Travellers on foot drawn up close as full figures (in their models), by mover index. */
+  private readonly folk = new Map<number, { model: HeroModel; anim: AnimInput }>();
+  private folkT = 0;
+
+  /**
+   * The few walkers nearest the camera are drawn as full figures, in the model that fits them (the batched
+   * figure stood out beside the modelled world): chosen a few times a second, one new figure a frame at most.
+   */
+  private pickFolk(dt: number, camera: THREE.Vector3): void {
+    this.folkT -= dt;
+    if (this.folkT > 0) return;
+    this.folkT = 0.3;
+    const want = this.movers
+      .map((m, i) => ({ i, m, d: hypot(m.x - camera.x, m.z - camera.z) }))
+      .filter((c) => !c.m.rig && c.i < this.out && c.d < TRAFFIC_FOLK.range)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, TRAFFIC_FOLK.count)
+      .map((c) => c.i);
+    const keep = new Set(want);
+    for (const [i, f] of this.folk) if (!keep.has(i)) this.dropFolk(i, f.model);
+    const missing = want.find((i) => !this.folk.has(i));
+    if (missing !== undefined) {
+      const model = new HeroModel(this.movers[missing].look);
+      model.rig.socketL.visible = false;
+      model.addTo(this.group);
+      this.folk.set(missing, { model, anim: defaultAnimInput(this.host.groundAt) });
+      this.folkT = 0;
+    }
+  }
+
+  private dropFolk(i: number, model: HeroModel): void {
+    model.removeFrom(this.group);
+    model.dispose();
+    this.folk.delete(i);
+  }
+
   update(dt: number, camera: THREE.Vector3): void {
     const figs = this.figs;
     if (!figs || !this.movers.length) return;
     this.frame++;
+    this.pickFolk(dt, camera);
     const p = this.host.playerPos();
     const clock = this.host.clock();
     // Fewer people on the roads at night; bands and strings stay together because followers come right after their leader.
@@ -367,7 +409,21 @@ export class Traffic {
       if (far) return;
       // Yakshas near: crouch with hands over the head until they pass.
       const cower = m.flee > 0 || (m.lead >= 0 && this.movers[m.lead].flee > 0);
-      figs.pose(i * 2, { x: m.x, y, z: m.z, yaw: m.yaw, scale: m.scale, lower: m.lower, swing: cower ? 0 : swing, bend: cower ? 0.8 : 0, arms: cower ? [-2.6, -2.6] : undefined });
+      const full = this.folk.get(i);
+      if (full) {
+        // Up close: the full figure walks the road in the batched one's place.
+        figs.hide(i * 2);
+        figs.hide(i * 2 + 1);
+        full.model.root.position.set(m.x, y, m.z);
+        full.model.root.rotation.y = m.yaw;
+        const a = full.anim;
+        a.dt = dt;
+        a.speed = cower ? 0 : m.speed;
+        a.moveX = 0;
+        a.moveZ = 1;
+        a.crouch = cower ? 1 : 0;
+        full.model.update(a, _v.set(hx, 0, hz), false);
+      } else figs.pose(i * 2, { x: m.x, y, z: m.z, yaw: m.yaw, scale: m.scale, lower: m.lower, swing: cower ? 0 : swing, bend: cower ? 0.8 : 0, arms: cower ? [-2.6, -2.6] : undefined });
       figs.hide(i * 2 + 1);
       if (this.pingos) {
         if (m.pingo) {

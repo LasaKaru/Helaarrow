@@ -494,7 +494,9 @@ export class Powers {
 
   private spawnDecoy(at: THREE.Vector3, yaw: number, now: number, by: string): void {
     const h = this.host;
-    const model = new HeroModel(DECOY_LOOK);
+    // Your double: your own hero's body (the ink-dark figure only if you wear none).
+    const mine = h.player.model.currentLook.model;
+    const model = new HeroModel(mine ? { ...DECOY_LOOK, model: mine } : DECOY_LOOK);
     model.addTo(h.ctx.scene);
     at.y = terrainHeight(at.x, at.z);
     model.root.position.copy(at);

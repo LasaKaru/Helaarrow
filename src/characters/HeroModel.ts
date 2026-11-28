@@ -9,6 +9,7 @@ import { characterToon, flat } from '../render/Materials';
 import type { PlayerLook, CapeStyle } from '../../shared/protocol';
 import { buildWeapon } from './WeaponModels';
 import { RiggedBody } from './RiggedBody';
+import { dressModel } from '../../shared/dress';
 import type { WeaponId } from '../../shared/weapons';
 
 const BOW_LENGTH = 1.5;
@@ -229,15 +230,23 @@ export class HeroModel {
     this.faceColours(look);
   }
 
+  /**
+   * Everyone wears a rigged model (the style gap): a person given none gets the one that fits their look
+   * (shared/dress.ts). Off, only looks that name a model wear one.
+   */
+  static autoDress = true;
   /** A rigged model worn in place of the figure built in code (look.model), once it has loaded. */
   private body: RiggedBody | null = null;
+  /** The meshes of the figure built in code: only these are hidden under a model (gear added later stays). */
+  private readonly figure = new Set<THREE.Object3D>();
   private poseTick = 0;
   /** The figure's meshes hidden while a model is worn. */
   private readonly hiddenFigure = new Set<THREE.Object3D>();
 
   /** Put on a model (or take it off, back to the figure built in code). */
   private wear(id: PlayerLook['model']): void {
-    if (this.body?.id === id) return;
+    if (this.body?.id === id && id !== undefined) return;
+    if (!this.body && id === undefined) return;
     this.body?.dispose();
     this.body = null;
     for (const o of this.hiddenFigure) o.visible = true;
@@ -254,16 +263,12 @@ export class HeroModel {
   /** Hide every mesh of the figure except what the hands hold, while a model is worn. */
   private hideFigure(): void {
     if (!this.body?.model) return;
-    const r = this.rig, keep = new Set<THREE.Object3D>([r.socketL, r.socketR, this.body.model]);
-    const walk = (o: THREE.Object3D): void => {
-      if (keep.has(o)) return;
-      if ((o as THREE.Mesh).isMesh && o.visible) {
+    for (const o of this.figure) {
+      if (o.visible) {
         o.visible = false;
         this.hiddenFigure.add(o);
       }
-      for (const c of o.children) walk(c);
-    };
-    walk(r.root);
+    }
   }
 
   /** Wearing a rigged model (loaded and shown)? */
@@ -345,7 +350,17 @@ export class HeroModel {
       }
     }
     this.look = { ...look };
-    if (force || prev.model !== look.model) this.wear(look.model);
+    // The figure as built now (a shield or a stuck arrow added later is not part of it).
+    this.figure.clear();
+    const keep = new Set<THREE.Object3D>([this.rig.socketL, this.rig.socketR]);
+    const walk = (o: THREE.Object3D): void => {
+      if (keep.has(o) || o === this.body?.model) return;
+      if ((o as THREE.Mesh).isMesh) this.figure.add(o);
+      for (const c of o.children) walk(c);
+    };
+    walk(this.rig.root);
+    const worn = look.model ?? (HeroModel.autoDress && !look.ownFigure ? dressModel(look) : undefined);
+    if (force || this.body?.id !== worn) this.wear(worn);
     this.stylize();
     this.hideFigure();
   }
@@ -522,7 +537,8 @@ export class HeroModel {
    * hiding need the separate meshes.
    */
   freeze(): void {
-    if (this.look.model) return;
+    // A body that wears a model keeps its figure's pieces apart (they are hidden, and come back if it is taken off).
+    if (this.look.model || (HeroModel.autoDress && !this.look.ownFigure)) return;
     mergeRigParts(this.rig.root, new Set<THREE.Object3D>([this.nocked, this.cape.mesh, ...(this.mouth ? [this.mouth] : []), ...this.brows]));
   }
 

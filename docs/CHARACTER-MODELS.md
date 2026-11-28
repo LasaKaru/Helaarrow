@@ -42,6 +42,17 @@ loaded (it starts loading when the game opens), its wearer shows the old figure.
 - Under about 25,000 triangles, one material, textures at 1024 × 1024.
 - No animations needed.
 
+## Everyone wears a model
+
+Every person drawn as a full figure wears a rigged model. A look that names none gets the one that fits it
+(`shared/dress.ts`): toddlers the baby, children the village boy, saffron robes the monk, other robes the
+old warrior, oni masks and lacquered armour the samurai, skirts and long hair the village woman, hoods and
+masks the ronin, broad or hatted men the police warrior, and everyone else the fisherman. That covers the
+mission givers, allies, rivals, story characters, festival dancers, and the city and road folk nearest the
+camera (14 in a city crowd, 6 on the roads). Far off, the cheap batched figures remain. Carts are drawn by
+the warhorse, and the goblin raider is the Grunt, Brute (bigger) and Thrower; the Warden keeps its own body.
+`HeroModel.autoDress = false` (or `look.ownFigure`) keeps the figure built in code.
+
 ## The roster and the companions
 
 Only heroes with a full model can be picked and played (`PLAYABLE` in `shared/heroes.ts`): Kumara,

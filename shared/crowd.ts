@@ -12,10 +12,11 @@ export const CROWD = {
   /** Most walkers in one city (density 2, ultra, the biggest city). */
   max: 420,
   /** Nearer than this (m) a walker borrows a full character; released past `release`. */
-  promote: 13,
-  release: 17,
+  // (Wider since the full characters wear models: fewer batched figures stand out near you.)
+  promote: 22,
+  release: 27,
   /** Full characters the crowd can borrow at once. */
-  pool: 8,
+  pool: 14,
   /** Limbs swing within this distance (m); beyond it walkers glide and update every third frame. */
   animate: 65,
   /** Walkers are drawn within this distance of the camera. */
