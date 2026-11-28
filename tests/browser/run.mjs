@@ -1698,8 +1698,8 @@ try {
       g.settings.characterStyle = style;
       g.applySettings();
       step(2);
-      // A Brute: the Grunt wears the goblin raider's model now, which keeps its own shape in either style.
-      const e = g.enemies.spawn(1, p.x + 8, p.z + 8, -1, -1);
+      // A Warden: the Grunt, Brute and Thrower wear the goblin raider's model now, which keeps its own shape in either style.
+      const e = g.enemies.spawn(3, p.x + 8, p.z + 8, -1, -1);
       g.enemies.makeSentry(e);
       step(10);
       const r = { chunky: e.model.chunky, hip: +e.model.rig.dims.hipHeight.toFixed(3), head: +e.model.rig.head.scale.x.toFixed(2), headHit: +e.headRadius.toFixed(3) };
