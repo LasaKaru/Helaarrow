@@ -485,6 +485,8 @@ export class Yaksha {
       scale: this.def.scale, body: fam?.[0] ?? look.body, armor: fam?.[1] ?? look.armor,
       weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: this.family || anime ? 0 : look.crown,
       head: this.family?.head ?? (anime ? 'mane' : undefined), tusks: anime,
+      // The rank and file are goblin raiders now (a rigged model with its own axe).
+      ...(kind === EnemyKind.Grunt ? { model: 'goblin' as const } : {}),
     };
   }
 

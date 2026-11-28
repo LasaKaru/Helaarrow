@@ -327,6 +327,11 @@ export class Humanoid {
     this.upperArmR.position.x = -d.shoulderWidth;
   }
 
+  /** The proportions the rig was built with. */
+  get base(): Readonly<RigDims> {
+    return this.baseDims;
+  }
+
   /** Uniformly rescale the character (height slider, giants). */
   setScale(s: number): void {
     this.dims.scale = s;

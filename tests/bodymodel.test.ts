@@ -18,6 +18,14 @@ describe('worn 3D models', () => {
     }
   });
 
+  it('ships the goblin raider, the Grunt\'s body', () => {
+    const src = fs.readFileSync(new URL('../src/characters/RiggedBody.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/goblin: \{ file: 'models\/goblin\.glb'/);
+    expect(fs.statSync(new URL('../public/models/goblin.glb', import.meta.url)).size).toBeGreaterThan(1000);
+    const yaksha = fs.readFileSync(new URL('../src/ai/Yaksha.ts', import.meta.url), 'utf8');
+    expect(yaksha).toMatch(/kind === EnemyKind\.Grunt \? \{ model: 'goblin'/);
+  });
+
   it('Arun wears his model', () => {
     expect(heroById('arun').look.model).toBe('arun');
   });

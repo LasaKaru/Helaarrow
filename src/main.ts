@@ -19,6 +19,7 @@ import { fontsFor } from './ui/fonts';
 import { detectGpu } from './render/detectGpu';
 import { gpuProfile, type GpuInfo } from '../shared/gpuTier';
 import { loadClips } from './characters/Clips';
+import { preloadBody } from './characters/RiggedBody';
 
 function webgl2Available(): boolean {
   try {
@@ -87,6 +88,8 @@ async function boot(): Promise<void> {
   // Only the chosen language's text is downloaded, before the first menu is built.
   // Authored animation clips (P1) load alongside; bodies animate procedurally until they arrive.
   void loadClips();
+  // The goblin raiders' model (the common enemy) loads alongside; until it arrives they wear the old figure.
+  preloadBody('goblin');
   await Promise.all([loadLanguage(settings.language), fontsFor(settings.language)]);
   setLanguage(settings.language);
   // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.

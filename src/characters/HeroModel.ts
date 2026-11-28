@@ -363,7 +363,7 @@ export class HeroModel {
     // A worn model brings its own shape: the skeleton only takes its arm length and shoulders.
     const fit = this.body?.fit;
     if (fit) {
-      r.setProportions(1, fit.arm, fit.shoulder);
+      r.setProportions(fit.leg, fit.arm, fit.shoulder);
       r.setScale(this.look.height);
       return;
     }

@@ -129,7 +129,7 @@ export class CutsceneCast {
       const kind = KIND[def.kind] ?? EnemyKind.Grunt;
       const look = YAKSHA_LOOKS[kind];
       scale *= ENEMIES[kind].scale;
-      yaksha = new YakshaModel({ scale, body: look.body, armor: look.armor, weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: look.crown });
+      yaksha = new YakshaModel({ scale, body: look.body, armor: look.armor, weapon: kind === EnemyKind.Thrower ? 'rock' : 'club', crownSpikes: look.crown, ...(kind === EnemyKind.Grunt ? { model: 'goblin' as const } : {}) });
       name ||= def.id;
     }
     at ??= [h.pos.x + 2, h.pos.z + 2];

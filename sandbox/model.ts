@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { fixArmWeights } from '../src/characters/RiggedBody';
+import { fixArmWeights, fixStrayHandWeights, holdRigid } from '../src/characters/RiggedBody';
 
 type V = [number, number, number];
 /**
@@ -189,6 +189,31 @@ new GLTFLoader().load(params.get('src') ?? 'models/test.glb', (gltf) => {
     if (wantFix && (mesh as THREE.SkinnedMesh).isSkinnedMesh) capeFixed += fixArmWeights(mesh as THREE.SkinnedMesh, size.y);
     mesh.frustumCulled = false;
     tris += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+    // A weapon welded to the hand: ?hold=Left,LeftHandThumb3,0.02,0.03 (hand, marked bone, side, radius); see HeldRule.
+    const hold = params.get('hold')?.split(',');
+    let held = 0;
+    if (hold && (mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+      held = holdRigid(mesh as THREE.SkinnedMesh, { hand: hold[0] as 'Left' | 'Right', mark: hold[1], side: Number(hold[2]), radius: Number(hold[3]) });
+      console.log('held', held);
+    }
+    if (params.get('handfix') === '1' && (mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+      console.log('hand weights moved', fixStrayHandWeights(mesh as THREE.SkinnedMesh, size.y, mesh.geometry.userData.held as Set<number> | undefined));
+    }
+    // Debug: ?paint=LeftHandThumb3 shows how much each vertex follows that bone (red), over grey.
+    const paint = params.get('paint');
+    if (paint && (mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+      const sk = (mesh as THREE.SkinnedMesh).skeleton, bi = sk.bones.findIndex((b) => b.name === B(paint) || b.name === paint);
+      const g = mesh.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight, n = J.count;
+      const col = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) {
+        let w = 0;
+        for (let c = 0; c < 4; c++) if (J.getComponent(k, c) === bi) w += W.getComponent(k, c);
+        const t = paint === 'held' ? ((g.userData.held as Set<number> | undefined)?.has(k) ? 1 : 0) : Math.min(1, w * 3);
+        col.set([0.75 + 0.25 * t, 0.75 * (1 - t), 0.75 * (1 - t)], k * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      mesh.material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    }
     rawMats.set(mesh, mesh.material);
     const src = mesh.material as THREE.MeshStandardMaterial;
     inkMats.set(mesh, new THREE.MeshToonMaterial({ map: src.map, gradientMap: ramp, side: THREE.DoubleSide }));

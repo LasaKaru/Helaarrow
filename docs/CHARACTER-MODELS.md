@@ -5,6 +5,16 @@ on the model: every frame its bones copy the game's own skeleton (`src/character
 walking, running, the bow draw, climbing, rolling, emotes and deaths all work without animation files,
 and the bow, arrows and feet land where they always did.
 
+## Who wears one now
+
+| Model | Wearer | File |
+|---|---|---|
+| Arun | the hero Arun (and anyone who picks him under Wardrobe → Body) | `public/models/arun.glb` |
+| Goblin raider | every **Grunt** enemy, the rank and file (in cutscenes too) | `public/models/goblin.glb` |
+
+The Brute, Thrower and Warden keep the figure built in code until they get models. Until a model has
+loaded (it starts loading when the game opens), its wearer shows the old figure.
+
 ## What to export
 
 - One `.glb` per character, humanoid, **T-pose**, facing forward.
@@ -13,6 +23,24 @@ and the bow, arrows and feet land where they always did.
 - Under about 25,000 triangles, one material, textures at 1024 × 1024.
 - No animations needed.
 
+## Enemies
+
+An enemy model works the same way, on the enemy skeleton. Give it a height in metres in `MODELS`
+(`height`), since enemies come in all sizes; the skeleton then takes the model's leg and arm lengths, so
+its steps, its reach and the head that arrows hit all match the model. Hit flashes and the red attack
+glow show on the model (each enemy gets its own copy of the material).
+
+A weapon in the model's hand is welded to the hand and usually weighted to the head and neck as well,
+so it bends when the arm moves. `held` in `MODELS` makes it one rigid piece in the hand: it finds the
+weapon's head by a bone it is (wrongly) weighted to, follows the haft from there through the fist to the
+pommel, and cuts the faces fusing it to the body. Check the pick in the sandbox with
+`?hold=Left,LeftHandThumb3,0.02,0.025&paint=held` (red is the weapon). The weapon then points where the
+old club pointed: resting on the shoulder, raised in the wind-up, swung in the strike. A weapon in the
+left hand needs `mirror: true` (the enemy skeleton swings its club with the right).
+
+Sandbox switches: `?capefix=0` (no cape fix), `?handfix=1` (move a shoulder pad's stray thumb weight to
+the arm), `?hold=...` and `?paint=<bone>|held`.
+
 ## Adding one
 
 1. Put it at `sandbox/models/test.glb`, run `npm run dev`, and open `/sandbox/model.html`. Check it as
@@ -20,8 +48,9 @@ and the bow, arrows and feet land where they always did.
    auto-rigger put on the arms for cloth that hangs from them are moved to the upper back).
 2. Shrink it: textures to 1024 and JPEG (for example with glTF-Transform's `textureCompress`).
 3. Copy it to `public/models/<id>.glb`.
-4. Add `<id>` to `BODY_MODELS` and `BODY_MODEL_NAMES` in `shared/protocol.ts`, and to `FILES` in
-   `src/characters/RiggedBody.ts`.
+4. Add it to `MODELS` in `src/characters/RiggedBody.ts`. For a hero's body also add `<id>` to
+   `BODY_MODELS` and `BODY_MODEL_NAMES` in `shared/protocol.ts`; for an enemy, set `model` in its body
+   look (`src/ai/Yaksha.ts`, `bodyLook`).
 5. Either give a hero `model: '<id>'` in `shared/heroes.ts` (with a signature skill in
    `shared/skills.ts` and the name and bio in `src/i18n/content/*.json`), or just pick it under
    **Heroes & Wardrobe → Style → Body**.

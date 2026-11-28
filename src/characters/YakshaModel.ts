@@ -5,6 +5,7 @@ import { characterToon, flat, type CharSurface } from '../render/Materials';
 import type { MaskDef } from '../../shared/masks';
 import type { HeadStyle } from '../../shared/families';
 import { characterStyle } from './HeroModel';
+import { RiggedBody, type ModelId } from './RiggedBody';
 
 export interface YakshaLook {
   scale: number;
@@ -16,6 +17,8 @@ export interface YakshaLook {
   head?: HeadStyle;
   /** Tusks jutting up from the jaw (the Anime look's orc-like horde). */
   tusks?: boolean;
+  /** A rigged 3D model worn over the skeleton instead (src/characters/RiggedBody.ts), with its own weapon. */
+  model?: ModelId;
 }
 
 /** The Anime look's horde (set by the game): grey-green hides, leather gear, tusks and wild manes. */
@@ -28,7 +31,7 @@ export const yakshaStyle = { anime: false };
 const TELEGRAPH = new THREE.Color(0xff1a2e);
 
 function lookKey(l: YakshaLook): string {
-  return `${l.scale}|${l.body}|${l.armor}|${l.weapon}|${l.crownSpikes}|${l.head ?? ''}|${l.tusks ? 't' : ''}|${characterStyle.chunky ? 'c' : ''}`;
+  return `${l.scale}|${l.body}|${l.armor}|${l.weapon}|${l.crownSpikes}|${l.head ?? ''}|${l.tusks ? 't' : ''}|${characterStyle.chunky ? 'c' : ''}|${l.model ?? ''}`;
 }
 
 /**
@@ -215,12 +218,38 @@ export class YakshaModel {
     // Fold each bone's decorative pieces into one draw per material (README §26).
     mergeRigParts(r.root, new Set([this.weapon, this.rock].filter((m): m is THREE.Mesh => !!m)));
     this.chunky = characterStyle.chunky;
-    if (look.tusks) this.chunkify(YAKSHA_ORC);
+    // A worn model brings its own shape (the skeleton takes it when the model has loaded).
+    if (look.model) { /* no restyle */ } else if (look.tusks) this.chunkify(YAKSHA_ORC);
     else if (this.chunky) this.chunkify(YAKSHA_CHUNKY);
     this.key = lookKey(look);
     this.baseMaterials = this.materials.length;
     this.baseScale = r.root.scale.clone();
     r.root.traverse((o) => this.own.add(o));
+    if (look.model) this.body = new RiggedBody(look.model, r, () => this.wearBody(), true);
+  }
+
+  /** A rigged model worn in place of the figure built in code, once it has loaded. */
+  private body: RiggedBody | null = null;
+
+  /** Wearing a rigged model (loaded and shown)? */
+  get wearsModel(): boolean {
+    return this.body?.model != null;
+  }
+
+  /** The model has loaded: fit the skeleton to it, put the figure (and its club) away, flash and glow on it. */
+  private wearBody(): void {
+    const body = this.body!, r = this.rig, model = body.model!;
+    const fit = body.fit!;
+    r.setProportions(fit.leg, fit.arm, fit.shoulder);
+    // Only what the body was built with: a mask, a weak point or a stuck arrow stays.
+    for (const o of this.own) if ((o as THREE.Mesh).isMesh) o.visible = false;
+    model.traverse((o) => this.own.add(o));
+    const mat = body.material;
+    if (mat) {
+      this.materials.splice(this.baseMaterials, 0, mat);
+      this.baseEmissive.splice(this.baseMaterials, 0, mat.emissive.clone());
+      this.baseMaterials++;
+    }
   }
 
   /** Drawn in the chunky style (V6). */
@@ -259,7 +288,7 @@ export class YakshaModel {
   static built = 0;
   static reused = 0;
   private readonly key: string;
-  private readonly baseMaterials: number;
+  private baseMaterials: number;
   private readonly baseScale: THREE.Vector3;
   /** Everything the body was built with; anything else hanging off it (a stuck arrow, a mask) goes on reuse. */
   private readonly own = new Set<THREE.Object3D>();
@@ -442,7 +471,13 @@ export class YakshaModel {
     dir.applyQuaternion(this._q);
     const fwd = this._fwd.set(0, 0, 1).applyQuaternion(this._q);
     r.orientSocket(r.socketR, this._h, dir, fwd);
-    if (this.rock) this.rock.visible = input.upper === 'throw' && input.actionStage !== 3;
+    if (this.rock) this.rock.visible = input.upper === 'throw' && input.actionStage !== 3 && !this.wearsModel;
+    if (this.body?.model && r.lodLevel < 2) {
+      // The model follows the skeleton; its own weapon points where the club would.
+      r.updateBones();
+      r.socketR.getWorldQuaternion(this._q);
+      this.body.pose(false, false, this._d.set(0, 1, 0).applyQuaternion(this._q));
+    }
 
     // Hit flash + burning glow.
     this.flash = Math.max(0, this.flash - input.dt * 7);
@@ -455,6 +490,7 @@ export class YakshaModel {
   }
 
   dispose(): void {
+    this.body?.dispose();
     for (const m of this.materials) m.dispose();
     disposeOwnedGeometry(this.rig.root);
   }
