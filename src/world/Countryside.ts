@@ -431,7 +431,7 @@ const BUILDERS: Partial<Record<Feature['kind'], (b: Builder, f: Feature) => void
         burmeseStupa(0.8, 2).forEach((g, i) => B.add(g, i < 2 ? k.mats.white : k.mats.gold, x, top, z));
         break;
       case ZoneId.Yamato:
-        torii(B, b.m.cloth, k.mats.ink, x, y, z + 1.6, f.yaw, 2.4, 3);
+        torii(B, b.m.cloth, k.mats.ink, x, y, z + 1.6, f.yaw, 2.4, 3, true);
         stoneLantern(B, k.mats.stone, k.mats.glow, x, top, z, 0.8);
         break;
       case ZoneId.Joseon:

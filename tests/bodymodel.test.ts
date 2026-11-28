@@ -27,7 +27,7 @@ describe('worn 3D models', () => {
   });
 
   it('dresses the world: villagers, captains and the default hero', () => {
-    for (const id of ['ranger', 'baby', 'fisherman', 'elder', 'boy', 'woman', 'monk', 'musician', 'guard']) expect(fs.statSync(new URL(`../public/models/${id}.glb`, import.meta.url)).size).toBeGreaterThan(1000);
+    for (const id of ['ranger', 'baby', 'fisherman', 'elder', 'boy', 'woman', 'monk', 'musician', 'guard', 'samurai', 'ronin', 'elowen', 'raven', 'torii']) expect(fs.statSync(new URL(`../public/models/${id}.glb`, import.meta.url)).size).toBeGreaterThan(1000);
     expect(heroById('ranger').look.model).toBe('ranger');
     // Only hero models are taken from a save or another player.
     expect(sanitizeLook({ model: 'elder' }).model).toBeUndefined();
@@ -50,6 +50,8 @@ describe('warband captains and fighters', () => {
     expect(humanLook('bandits', 'blade', ZoneId.Yamato, 3).model).toBe('samurai');
     expect(humanLook('mercs', 'spear', ZoneId.Lanka, 3).model).toBe('guard');
     expect(humanLook('mercs', 'shield', ZoneId.Lanka, 3).model).toBeUndefined();
+    expect(humanLook('guild', 'captain', ZoneId.Lanka, 3).model).toBe('ronin');
+    expect(humanLook('guild', 'scout', ZoneId.Lanka, 3).model).toBe('ronin');
   });
 });
 

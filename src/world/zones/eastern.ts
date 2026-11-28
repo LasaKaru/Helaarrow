@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GeoBatch } from '../GeoBatch';
+import { placeProp } from '../ModelProps';
 
 /**
  * East Asian building kit (README §12.7): the curved tile roof shared by
@@ -99,7 +100,12 @@ export function pagoda(B: GeoBatch, m: PagodaMats, x: number, y: number, z: numb
  * A torii gate facing ±Z (yaw rotates it): two posts, the tie beam (nuki)
  * and the upswept black-capped top beam (kasagi) in vermilion lacquer.
  */
-export function torii(B: GeoBatch, lacquer: THREE.Material, black: THREE.Material, x: number, y: number, z: number, yaw: number, span = 4, height = 5): void {
+export function torii(B: GeoBatch, lacquer: THREE.Material, black: THREE.Material, x: number, y: number, z: number, yaw: number, span = 4, height = 5, modelled = false): void {
+  // The red lacquered gate as a model (public/models/torii.glb), as wide as the built one's top beam.
+  if (modelled) {
+    B.addProp(placeProp('torii', x, y, z, yaw, span + 2.6, height + 0.55));
+    return;
+  }
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const at = (lx: number): [number, number] => [x + lx * c, z - lx * s];
   for (const side of [-1, 1]) {

@@ -218,11 +218,13 @@ new GLTFLoader().load(params.get('src') ?? 'models/test.glb', (gltf) => {
     const src = mesh.material as THREE.MeshStandardMaterial;
     inkMats.set(mesh, new THREE.MeshToonMaterial({ map: src.map, gradientMap: ramp, side: THREE.DoubleSide }));
     // Outline: the same skinned mesh drawn black, back faces only, pushed out along its normals.
-    const line = new THREE.SkinnedMesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.BackSide }));
+    // (A static prop, with no skeleton, gets a plain mesh outline.)
+    const skinned = (mesh as THREE.SkinnedMesh).isSkinnedMesh;
+    const line = skinned ? new THREE.SkinnedMesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.BackSide })) : new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.BackSide }));
     (line.material as THREE.MeshBasicMaterial).onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(objectNormal) * 0.006;');
+      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * 0.006;');
     };
-    line.bind(mesh.skeleton, mesh.bindMatrix);
+    if (skinned) (line as THREE.SkinnedMesh).bind(mesh.skeleton, mesh.bindMatrix);
     line.frustumCulled = false;
     line.visible = false;
     mesh.parent!.add(line);

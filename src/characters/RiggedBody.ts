@@ -27,7 +27,7 @@ const B = (n: string): string => `mixamorig${n}`;
  * upper back (Spine2): sleeves and bracers stay on the arms and the cape hangs from the shoulders.
  * `height` is the model's height in its own units. Returns how many vertices changed.
  */
-export function fixArmWeights(mesh: THREE.SkinnedMesh, height: number): number {
+export function fixArmWeights(mesh: THREE.SkinnedMesh, height: number, skipSides: readonly string[] = []): number {
   const sk = mesh.skeleton;
   const idx = (n: string): number => sk.bones.findIndex((b) => b.name === B(n));
   const back = idx('Spine2');
@@ -36,6 +36,8 @@ export function fixArmWeights(mesh: THREE.SkinnedMesh, height: number): number {
   const seg = new Map<number, [THREE.Vector3, THREE.Vector3]>();
   const pos = (i: number): THREE.Vector3 => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
   for (const side of ['Left', 'Right']) {
+    // (An arm already re-weighted by rebindArm is left as it is.)
+    if (skipSides.includes(side)) continue;
     for (const [a, b] of [['Shoulder', 'Arm'], ['Arm', 'ForeArm'], ['ForeArm', 'Hand']]) {
       const i = idx(side + a), j = idx(side + b);
       if (i >= 0 && j >= 0) seg.set(i, [pos(i), pos(j)]);
@@ -43,7 +45,10 @@ export function fixArmWeights(mesh: THREE.SkinnedMesh, height: number): number {
     const hand = idx(side + 'Hand');
     if (hand >= 0) for (let i = 0; i < sk.bones.length; i++) if (sk.bones[i].name.startsWith(B(side + 'Hand'))) seg.set(i, [pos(hand), pos(hand)]);
   }
-  const reach = height * 0.075;
+  // Hand and finger bones reach further (a long-fingered hand is far from its wrist).
+  const reach = height * 0.075, handReach = height * 0.15;
+  const isHand = new Set<number>();
+  for (let i = 0; i < sk.bones.length; i++) if (/Hand/.test(sk.bones[i].name)) isHand.add(i);
   const g = mesh.geometry;
   const P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
   const v = new THREE.Vector3(), line = new THREE.Line3(), close = new THREE.Vector3();
@@ -56,7 +61,7 @@ export function fixArmWeights(mesh: THREE.SkinnedMesh, height: number): number {
       const s2 = seg.get(j);
       if (!s2 || w === 0) continue;
       line.set(s2[0], s2[1]).closestPointToPoint(v, true, close);
-      if (close.distanceTo(v) > reach) {
+      if (close.distanceTo(v) > (isHand.has(j) ? handReach : reach)) {
         moved += w;
         W.setComponent(k, c, 0);
       }
@@ -69,6 +74,92 @@ export function fixArmWeights(mesh: THREE.SkinnedMesh, height: number): number {
       J.setComponent(k, slot, back);
       W.setComponent(k, slot, W.getComponent(k, slot) + moved);
       changed++;
+    }
+  }
+  J.needsUpdate = W.needsUpdate = true;
+  return changed;
+}
+
+/**
+ * Re-weight one arm whose hand bone an auto-rigger put astray (spec.wrist): every bit of weight on that arm's
+ * bones goes to the bone whose real segment (shoulder to elbow, elbow to the true wrist) is nearest, if it is
+ * near enough, the hand going with the forearm; whatever is far from the real arm (hair the rigger tied to
+ * it) goes to the upper back. Returns how many vertices changed.
+ */
+export function rebindArm(mesh: THREE.SkinnedMesh, height: number, side: 'Left' | 'Right', wrist: THREE.Vector3): number {
+  const sk = mesh.skeleton;
+  const idx = (n: string): number => sk.bones.findIndex((b) => b.name === B(n));
+  const back = idx('Spine2'), sh = idx(side + 'Shoulder'), arm = idx(side + 'Arm'), fore = idx(side + 'ForeArm'), hand = idx(side + 'Hand');
+  if (back < 0 || arm < 0 || fore < 0 || hand < 0) return 0;
+  const pos = (i: number): THREE.Vector3 => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+  const segs: [number, THREE.Line3, number][] = [
+    [arm, new THREE.Line3(pos(arm), pos(fore)), height * 0.075],
+    [fore, new THREE.Line3(pos(fore), wrist.clone()), height * 0.09],
+    // The hand itself rides on the forearm: its own bone is astray.
+    [fore, new THREE.Line3(wrist.clone(), wrist.clone()), height * 0.16],
+  ];
+  if (sh >= 0) segs.unshift([sh, new THREE.Line3(pos(sh), pos(arm)), height * 0.075]);
+  const chain = new Set<number>();
+  for (let i = 0; i < sk.bones.length; i++) if (sk.bones[i].name.startsWith(B(side + 'Hand'))) chain.add(i);
+  for (const i of [sh, arm, fore]) if (i >= 0) chain.add(i);
+  const g = mesh.geometry;
+  const P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
+  const v = new THREE.Vector3(), close = new THREE.Vector3();
+  let changed = 0;
+  for (let k = 0; k < P.count; k++) {
+    let moved = 0;
+    for (let c = 0; c < 4; c++) if (chain.has(J.getComponent(k, c))) { moved += W.getComponent(k, c); W.setComponent(k, c, 0); }
+    if (moved === 0) continue;
+    v.fromBufferAttribute(P, k).applyMatrix4(mesh.bindMatrix);
+    let to = back, best = Infinity;
+    for (const [bone, line, reach] of segs) {
+      const d = line.closestPointToPoint(v, true, close).distanceTo(v);
+      if (d <= reach && d < best) { best = d; to = bone; }
+    }
+    let slot = -1;
+    for (let c = 0; c < 4; c++) if (J.getComponent(k, c) === to && W.getComponent(k, c) > 0) slot = c;
+    if (slot < 0) for (let c = 0; c < 4; c++) if (W.getComponent(k, c) === 0) { slot = c; break; }
+    J.setComponent(k, slot, to);
+    W.setComponent(k, slot, W.getComponent(k, slot) + moved);
+    changed++;
+  }
+  // Fingertips the rigger tied to the body: whatever the mesh joins to the hand, close to the wrist, goes with it.
+  const index = g.index;
+  if (index) {
+    const near = height * 0.16, onFore = (k: number): boolean => J.getComponent(k, 0) === fore && W.getComponent(k, 0) > 0.99;
+    const adj = new Map<number, number[]>();
+    const link = (x: number, y: number): void => { let l = adj.get(x); if (!l) adj.set(x, (l = [])); l.push(y); };
+    for (let t = 0; t < index.count; t += 3) {
+      const a = index.getX(t), b = index.getX(t + 1), c2 = index.getX(t + 2);
+      link(a, b); link(b, a); link(b, c2); link(c2, b); link(c2, a); link(a, c2);
+    }
+    // Near the wrist and out at the hand's side of the body (not the chest the hand may touch).
+    const close2 = (k: number): boolean => {
+      v.fromBufferAttribute(P, k).applyMatrix4(mesh.bindMatrix);
+      return v.distanceTo(wrist) <= near && Math.abs(v.x) >= Math.abs(wrist.x) - height * 0.04;
+    };
+    // Vertices at one place are split by seams: weld by position, so a fingertip's other copies come along.
+    const at = new Map<string, number[]>();
+    for (let k = 0; k < P.count; k++) {
+      v.fromBufferAttribute(P, k);
+      const key = `${Math.round(v.x * 1e4)},${Math.round(v.y * 1e4)},${Math.round(v.z * 1e4)}`;
+      let l = at.get(key); if (!l) at.set(key, (l = [])); l.push(k);
+      if (l.length > 1) for (const o of l) if (o !== k) { link(k, o); link(o, k); }
+    }
+    const queue: number[] = [], seen = new Set<number>();
+    for (let k = 0; k < P.count; k++) if (onFore(k) && close2(k)) { queue.push(k); seen.add(k); }
+    while (queue.length) {
+      const k = queue.pop()!;
+      for (const n of adj.get(k) ?? []) {
+        if (seen.has(n) || !close2(n)) continue;
+        seen.add(n);
+        if (!onFore(n)) {
+          J.setXYZW(n, fore, 0, 0, 0);
+          W.setXYZW(n, 1, 0, 0, 0);
+          changed++;
+        }
+        queue.push(n);
+      }
     }
   }
   J.needsUpdate = W.needsUpdate = true;
@@ -238,6 +329,12 @@ export interface ModelSpec {
    * for the rig's hands: for a body far smaller than the skeleton's (a toddler), whose shoulders sit low.
    */
   armsFromShoulders?: boolean;
+  /**
+   * Where a hand really is (model units, bind pose), for a rig whose hand bone the auto-rigger put somewhere
+   * else (Elowen's right hand bone sits in her hair while her raised hand is skinned to the forearm). The
+   * forearm then reaches with that point.
+   */
+  wrist?: Partial<Record<'Left' | 'Right', readonly [number, number, number]>>;
 }
 
 /** Every model, heroes' (shared/protocol.ts BODY_MODELS) and enemies'. Test a new one in sandbox/model.html first. */
@@ -257,6 +354,11 @@ export const MODELS = {
   guard: { file: 'models/guard.glb' },
   // The oni-masked samurai of the Red Quill and of Yamato. Exported in a bent-kneed stance, so sized by height.
   samurai: { file: 'models/samurai.glb', height: 1.8 },
+  // The black-cloaked ronin with two swords on his back: the Black Fletchers' captains and scouts.
+  ronin: { file: 'models/ronin.glb' },
+  // Elowen the elf (a hero): her long hair is weighted to her arms, so the cape fix hangs it from her shoulders.
+  // Her torso is shorter than the skeleton's, so her arms reach from her own shoulders (her bow follows her hand).
+  elowen: { file: 'models/elowen.glb', capeFix: true, armsFromShoulders: true, wrist: { Right: [-0.19, 0.76, 0.19] } },
   // The old warrior who leads a warband (the captain).
   elder: { file: 'models/elder.glb' },
   // The goblin raider (the Grunt's body): an axe welded to his left hand, which swings it where the Yaksha's right swung its club.
@@ -287,6 +389,8 @@ interface Prepared {
   armDown: [THREE.Quaternion, THREE.Quaternion];
   /** A held weapon's direction from its hand, in the model's space. */
   heldAxis: THREE.Vector3 | null;
+  /** Each side's true wrist (spec.wrist) in its forearm bone's own space. */
+  wrist: Partial<Record<'Left' | 'Right', THREE.Vector3>>;
 }
 
 const cache = new Map<ModelId, Promise<Prepared>>();
@@ -334,7 +438,13 @@ function build(scene: THREE.Object3D, spec: ModelSpec): Prepared {
     m.receiveShadow = true;
     // The bones carry it well away from where it was bound (a roll, a fall): never culled by that.
     m.frustumCulled = false;
-    if (spec.capeFix) fixArmWeights(m, height);
+    // An arm with an astray hand bone is re-weighted whole first; the cape fix then sees to the other.
+    const rebound: string[] = [];
+    for (const side of ['Left', 'Right'] as const) {
+      const w = spec.wrist?.[side];
+      if (w && rebindArm(m, height, side, new THREE.Vector3(...w)) >= 0) rebound.push(side);
+    }
+    if (spec.capeFix) fixArmWeights(m, height, rebound);
     if (spec.held && holdRigid(m, spec.held) > 0) heldAxis = (m.geometry.userData.heldAxis as THREE.Vector3 | undefined) ?? null;
     if (spec.handFix) fixStrayHandWeights(m, height, m.geometry.userData.held as Set<number> | undefined);
   }
@@ -352,8 +462,15 @@ function build(scene: THREE.Object3D, spec: ModelSpec): Prepared {
   const rest = new Map<string, THREE.Quaternion>();
   scene.traverse((o) => { if ((o as THREE.Bone).isBone) rest.set(o.name, o.getWorldQuaternion(new THREE.Quaternion())); });
   const down = new THREE.Vector3(0, -1, 0);
-  const along = (side: string): THREE.Vector3 => at(side + 'Hand').sub(at(side + 'Arm')).normalize();
+  const wrist: Prepared['wrist'] = {};
+  for (const side of ['Left', 'Right'] as const) {
+    const w = spec.wrist?.[side];
+    if (w) wrist[side] = new THREE.Vector3(...w).applyMatrix4(bone(side + 'ForeArm').matrixWorld.clone().invert());
+  }
+  // An arm's line to its true wrist where the hand bone is astray.
+  const along = (side: 'Left' | 'Right'): THREE.Vector3 => (spec.wrist?.[side] ? new THREE.Vector3(...spec.wrist[side]!) : at(side + 'Hand')).sub(at(side + 'Arm')).normalize();
   return {
+    wrist,
     scene, height, sole: box.min.y, legMid, hips: at('Hips'),
     ankle: at('LeftFoot').y - box.min.y,
     armLen: at('LeftForeArm').distanceTo(at('LeftArm')) + at('LeftHand').distanceTo(at('LeftForeArm')),
@@ -385,7 +502,12 @@ function setWorld(bone: THREE.Object3D, q: THREE.Quaternion): void {
 
 /** Turn a bone the least way so its child lies along `dir` (world space). */
 function aim(bone: THREE.Object3D, child: THREE.Object3D, dir: THREE.Vector3): void {
-  const cur = posOf(child, _a).sub(posOf(bone, _b));
+  aimTo(bone, posOf(child, _a), dir);
+}
+
+/** Turn a bone the least way so a point it carries (world space now) lies along `dir` from it. */
+function aimTo(bone: THREE.Object3D, point: THREE.Vector3, dir: THREE.Vector3): void {
+  const cur = _a.copy(point).sub(posOf(bone, _b));
   if (cur.lengthSq() < 1e-10 || dir.lengthSq() < 1e-10) return;
   _q.setFromUnitVectors(cur.normalize(), _d.copy(dir).normalize());
   setWorld(bone, _q.multiply(quatOf(bone, _w)));
@@ -399,6 +521,8 @@ interface Limb {
   leg: boolean;
   /** This hand holds the weapon. */
   holds: boolean;
+  /** The true wrist in the forearm's own space, where the hand bone is astray. */
+  tip: THREE.Vector3 | null;
 }
 
 const NONE = new THREE.Quaternion();
@@ -409,6 +533,8 @@ export class RiggedBody {
   model: THREE.Object3D | null = null;
   /** How the rig should be proportioned to fit it (after it loads): Humanoid.setProportions. */
   fit: { leg: number; arm: number; shoulder: number } | null = null;
+  /** How far each of the model's hands is from the rig's (left, right; world space), where the arms reach from the model's own shoulders. */
+  readonly handGap = [new THREE.Vector3(), new THREE.Vector3()] as const;
   /** This wearer's own material (ownMaterial), for a hit flash on it alone. */
   material: THREE.MeshToonMaterial | null = null;
   private readonly spec: ModelSpec;
@@ -479,10 +605,10 @@ export class RiggedBody {
     const mir = !!spec.mirror;
     const held = spec.held?.hand;
     this.limbs = [
-      { a: bone('LeftArm'), b: bone('LeftForeArm'), c: bone('LeftHand'), ra: mir ? r.upperArmR : r.upperArmL, rb: mir ? r.foreArmR : r.foreArmL, rc: mir ? r.handR : r.handL, pre: prep.armDown[0], leg: false, holds: held === 'Left' },
-      { a: bone('RightArm'), b: bone('RightForeArm'), c: bone('RightHand'), ra: mir ? r.upperArmL : r.upperArmR, rb: mir ? r.foreArmL : r.foreArmR, rc: mir ? r.handL : r.handR, pre: prep.armDown[1], leg: false, holds: held === 'Right' },
-      { a: bone('LeftUpLeg'), b: bone('LeftLeg'), c: bone('LeftFoot'), ra: mir ? r.thighR : r.thighL, rb: mir ? r.shinR : r.shinL, rc: mir ? r.footR : r.footL, pre: NONE, leg: true, holds: false },
-      { a: bone('RightUpLeg'), b: bone('RightLeg'), c: bone('RightFoot'), ra: mir ? r.thighL : r.thighR, rb: mir ? r.shinL : r.shinR, rc: mir ? r.footL : r.footR, pre: NONE, leg: true, holds: false },
+      { a: bone('LeftArm'), b: bone('LeftForeArm'), c: bone('LeftHand'), ra: mir ? r.upperArmR : r.upperArmL, rb: mir ? r.foreArmR : r.foreArmL, rc: mir ? r.handR : r.handL, pre: prep.armDown[0], leg: false, holds: held === 'Left', tip: prep.wrist.Left ?? null },
+      { a: bone('RightArm'), b: bone('RightForeArm'), c: bone('RightHand'), ra: mir ? r.upperArmL : r.upperArmR, rb: mir ? r.foreArmL : r.foreArmR, rc: mir ? r.handL : r.handR, pre: prep.armDown[1], leg: false, holds: held === 'Right', tip: prep.wrist.Right ?? null },
+      { a: bone('LeftUpLeg'), b: bone('LeftLeg'), c: bone('LeftFoot'), ra: mir ? r.thighR : r.thighL, rb: mir ? r.shinR : r.shinL, rc: mir ? r.footR : r.footL, pre: NONE, leg: true, holds: false, tip: null },
+      { a: bone('RightUpLeg'), b: bone('RightLeg'), c: bone('RightFoot'), ra: mir ? r.thighL : r.thighR, rb: mir ? r.shinL : r.shinR, rc: mir ? r.footL : r.footR, pre: NONE, leg: true, holds: false, tip: null },
     ];
     this.model = m;
     r.root.add(m);
@@ -542,7 +668,7 @@ export class RiggedBody {
       this.follow(l.a, l.ra, l.pre);
       this.follow(l.b, l.rb, l.pre);
       const at = posOf(l.a, _r);
-      const l1 = at.distanceTo(posOf(l.b, _b)), l2 = posOf(l.b, _b).distanceTo(posOf(l.c, _c));
+      const l1 = at.distanceTo(posOf(l.b, _b)), l2 = posOf(l.b, _b).distanceTo(this.tipOf(l, _c));
       this.rigPos(l.rc, _t);
       this.rigPos(l.rb, _pole);
       if (!l.leg && this.spec.armsFromShoulders) {
@@ -557,16 +683,26 @@ export class RiggedBody {
       if (l.leg) _t.addScaledVector(this.footFrame(l.rc), lift);
       solveTwoBone(at, _t, _pole, l1, l2, _j);
       aim(l.a, l.b, _d.subVectors(_j, at));
-      aim(l.b, l.c, _c.subVectors(_t, posOf(l.b, _b)));
+      if (l.tip) aimTo(l.b, this.tipOf(l, _u2), _c.subVectors(_t, posOf(l.b, _b)));
+      else aim(l.b, l.c, _c.subVectors(_t, posOf(l.b, _b)));
       if (l.leg) {
         // Toes where the rig's foot points, sole level with the body's up. Not the rig foot's own rotation:
         // the authored clips roll it half a turn about the toe line, which would stand the model on its toes.
         this.footFrame(l.rc);
         _q.setFromRotationMatrix(_m.makeBasis(_fx, _fy, _fz)).multiply(this.restWorld.get(l.c)!);
         setWorld(l.c, _q);
-      } else this.follow(l.c, l.rc, l.pre);
+      } else {
+        // (An astray hand bone carries nothing now: it stays as it hangs from the forearm.)
+        if (!l.tip) this.follow(l.c, l.rc, l.pre);
+        if (this.spec.armsFromShoulders) this.tipOf(l, this.handGap[l === this.limbs[0] ? 0 : 1]).sub(posOf(l.rc, _a));
+      }
       if (l.holds && weaponDir && prep.heldAxis) this.pointWeapon(l.c, prep.heldAxis, weaponDir);
     }
+  }
+
+  /** Where a limb ends: its hand or foot bone, or its true wrist where the hand bone is astray. */
+  private tipOf(l: Limb, out: THREE.Vector3): THREE.Vector3 {
+    return l.tip ? out.copy(l.tip).applyMatrix4(l.b.matrixWorld) : posOf(l.c, out);
   }
 
   /** Mirror a world point across the body's middle (in place). */

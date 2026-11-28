@@ -176,7 +176,7 @@ export function buildVillage(k: ZoneKit, def: VillageDef): VillageInfo {
     info.spots.push({ x: wx + 1.6, z: wz, yaw: -Math.PI / 2, kind: 'well' });
   } else if (japanese) {
     // A village shrine: a torii, a small hokora on stone, a stone lantern and a well with a bucket.
-    torii(B, m.lacquer, m.black, cx, y, cz - 3.5, 0, 2.8, 3.4);
+    torii(B, m.lacquer, m.black, cx, y, cz - 3.5, 0, 2.8, 3.4, true);
     for (const s of [-1, 1]) k.colliders.add({ kind: 'cyl', x: cx + s * 1.4, z: cz - 3.5, r: 0.25, y0: y - 1, y1: y + 3.4 });
     B.add(BOX, m.stone, cx, y + 0.4, cz, 0, 0, 0, 2.4, 0.8, 2);
     B.add(BOX, m.wood, cx, y + 1.5, cz, 0, 0, 0, 1.4, 1.4, 1.2);

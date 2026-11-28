@@ -8,6 +8,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  */
 export class GeoBatch {
   private readonly parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  /** Modelled props placed alongside (src/world/ModelProps.ts): they join the built group as they are. */
+  private readonly props: THREE.Object3D[] = [];
+
+  addProp(obj: THREE.Object3D): void {
+    this.props.push(obj);
+  }
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly e = new THREE.Euler();
@@ -53,6 +59,8 @@ export class GeoBatch {
       for (const g of list) g.dispose();
     }
     this.parts.clear();
+    for (const p of this.props) group.add(p);
+    this.props.length = 0;
     return group;
   }
 }

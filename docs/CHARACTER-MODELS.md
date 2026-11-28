@@ -11,6 +11,10 @@ and the bow, arrows and feet land where they always did.
 |---|---|---|
 | Kumara, the forest ranger | the hero Kumara, **the hero a new player starts as** | `public/models/ranger.glb` |
 | Arun | the hero Arun | `public/models/arun.glb` |
+| Elowen, Elf of the Silver Wood | the hero Elowen | `public/models/elowen.glb` |
+| Black ronin | the **Black Fletchers'** captains and scouts | `public/models/ronin.glb` |
+| Raven | the hero's **crow form**, the colossi's crows and partners' crows (the swarm power's fourteen little crows stay light) | `public/models/raven.glb` |
+| Red torii (a prop) | the shrines of Yamato's villages and towns and its wayside shrines (the great lake gate and the path of gates stay built in code) | `public/models/torii.glb` |
 | Goblin raider | every **Grunt** enemy, the rank and file (in cutscenes too) | `public/models/goblin.glb` |
 | Samurai warrior | the **oni-masked samurai**: the Red Quill cult's captains and Yamato's, and the swordsmen of the Red Quill and of every band in Yamato | `public/models/samurai.glb` |
 | Elderly warrior | the **captain** who leads every other human warband | `public/models/elder.glb` |
@@ -34,6 +38,16 @@ loaded (it starts loading when the game opens), its wearer shows the old figure.
   most AI rigging tools give these.
 - Under about 25,000 triangles, one material, textures at 1024 × 1024.
 - No animations needed.
+
+## Rigs with mistakes
+
+- `capeFix`: cloth or hair weighted to the arms hangs from the shoulders instead (hand bones reach 15% of
+  the height, so long fingers stay on the hand).
+- `wrist`: where a hand really is when the rigger put its hand bone elsewhere (Elowen's right hand bone sits
+  in her hair). That arm is re-weighted by distance to its real segments, the hand rides on the forearm,
+  fingertips tied to the body come back to the hand, and hair tied to the arm hangs from the upper back.
+- Props (no skeleton) go through `src/world/ModelProps.ts`; meshes over about 20,000 triangles are
+  simplified first (meshoptimizer), the torii from 89,000 to 10,700.
 
 ## Small bodies
 

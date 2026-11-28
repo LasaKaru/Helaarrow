@@ -847,6 +847,12 @@ export class HeroModel {
       // Up close every frame; a little way off, every third (a village can hold several).
       if (r.lodLevel === 0 || this.poseTick++ % 3 === 0) this.body.pose(this.firstPerson, aiming && this.weapon === 'bow');
       this.cape.mesh.visible = false;
+      // A model whose arms reach from its own shoulders holds the bow and the weapon where its hands are.
+      for (const [socket, gap] of [[r.socketL, this.body.handGap[0]], [r.socketR, this.body.handGap[1]]] as const) {
+        if (gap.lengthSq() < 1e-8) continue;
+        socket.getWorldPosition(this._p).add(gap);
+        socket.position.copy(socket.parent!.worldToLocal(this._p));
+      }
     }
     this.updateSway(input.dt);
     const cols = this.anchors.length;

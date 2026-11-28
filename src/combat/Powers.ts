@@ -522,7 +522,8 @@ export class Powers {
     const h = this.host;
     const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     for (let i = 0; i < 14; i++) {
-      const crow = new CrowModel();
+      // A swarm of fourteen little crows: the light figure built in code, not the raven model.
+      const crow = new CrowModel(false);
       crow.root.scale.setScalar(0.45);
       const from = at.clone().add(new THREE.Vector3(0, 1.5, 0));
       const spread = (Math.random() - 0.5) * 1.3;

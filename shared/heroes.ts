@@ -84,6 +84,14 @@ export const HEROES: HeroDef[] = [
     perks: { stamina: 1.35, moveSpeed: 1.05 },
   },
   {
+    // A full 3D model (public/models/elowen.glb), worn over the game's skeleton.
+    id: 'elowen', name: 'Elowen', title: 'Elf of the Silver Wood',
+    bio: 'Elowen has watched the silver wood for longer than the oldest temple has stood. She left it when the ink began to bleed into the rivers, with a circlet of leaves, a gown that never seems to dirty, and a bow that sings when she draws it.',
+    perkText: '+15% ink regeneration, +10% crow speed.',
+    look: { ...base, skin: '#f1d6c0', hair: '#d8a640', cape: '#f4f0e6', top: '#d8b04a', skirt: '#f4f0e6', legs: '#f1d6c0', bow: '#d8b04a', hairStyle: 'long', outfit: 'robe', capeStyle: 'none', headgear: 'circlet', ears: 'pointed', model: 'elowen' },
+    perks: { inkRegen: 1.15, crowSpeed: 1.1 },
+  },
+  {
     // A full 3D model (public/models/arun.glb) worn over the game's skeleton, not built in code.
     id: 'arun', name: 'Arun', title: 'The Red Wanderer',
     bio: 'A swordsman’s son from the southern coast who traded the blade for a longbow after the Yakshas burned his village. He walks the old pilgrim roads in a red cape and a headband his sister tied, and he has not taken either off since.',

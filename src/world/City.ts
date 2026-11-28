@@ -1055,7 +1055,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     } else if (def.style === 'edo') {
       // A torii before a great stone lantern, the town's shrine on the square.
       stoneLantern(B, m.cityWall, k.mats.glow, cx, y, cz, 1.8);
-      torii(B, m.trim, m.metal, cx, y, cz - 4.5, 0, 4.2, 4.6);
+      torii(B, m.trim, m.metal, cx, y, cz - 4.5, 0, 4.2, 4.6, true);
       for (const sd of [-1, 1]) k.colliders.add({ kind: 'cyl', x: cx + sd * 2.1, z: cz - 4.5, r: 0.3, y0: y - 1, y1: y + 4.6 });
     } else if (def.style === 'hanok') {
       // Bosingak: the bell pavilion that rang the city gates open and shut.

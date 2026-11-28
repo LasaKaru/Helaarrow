@@ -1,5 +1,61 @@
 import * as THREE from 'three';
-import { toonClean } from '../render/Materials';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { toonClean, toonUnique } from '../render/Materials';
+
+/**
+ * The raven (public/models/raven.glb, a rigged model caught mid-flight): it faces along (-1, 0, 1) in
+ * its own space, its wings are the bone_14 and bone_25 chains (with their second joints bone_16 and
+ * bone_27), its tail tripo::Tail_0. The loader drops the ':' from names.
+ */
+const RAVEN = { file: 'models/raven.glb', forward: new THREE.Vector3(-1, 0, 1).normalize(), wings: [['bone_14', 'bone_16', 1], ['bone_25', 'bone_27', -1]] as const, tail: 'tripoTail_0', span: ['bone_17', 'bone_28'] } as const;
+
+interface RavenTemplate {
+  scene: THREE.Object3D;
+  /** Model units to the crow's body units (as wide as the built crow), and its middle. */
+  scale: number;
+  centre: THREE.Vector3;
+  /** Each bone's bind rotation in the model's own space. */
+  rest: Map<string, THREE.Quaternion>;
+}
+
+let ravenP: Promise<RavenTemplate> | null = null;
+
+function loadRaven(): Promise<RavenTemplate> {
+  if (ravenP) return ravenP;
+  ravenP = new GLTFLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${RAVEN.file}`).then((gltf) => {
+    const scene = gltf.scene;
+    scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (!m.isMesh) return;
+      const src = m.material as THREE.MeshStandardMaterial;
+      const mat = toonUnique(0xffffff, { clean: true, side: THREE.DoubleSide });
+      if (src.map) mat.map = src.map;
+      src.dispose();
+      m.material = mat;
+      m.castShadow = true;
+      m.frustumCulled = false;
+    });
+    const at = (n: string): THREE.Vector3 => scene.getObjectByName(n)!.getWorldPosition(new THREE.Vector3());
+    const rest = new Map<string, THREE.Quaternion>();
+    scene.traverse((o) => { if ((o as THREE.Bone).isBone) rest.set(o.name, o.getWorldQuaternion(new THREE.Quaternion())); });
+    const centre = new THREE.Box3().setFromObject(scene).getCenter(new THREE.Vector3());
+    // As wide, wingtip to wingtip, as the crow built in code.
+    return { scene, scale: 2.1 / at(RAVEN.span[0]).distanceTo(at(RAVEN.span[1])), centre, rest };
+  });
+  ravenP.catch(() => { ravenP = null; });
+  return ravenP;
+}
+
+/** Start loading the raven ahead of need. */
+export function preloadRaven(): void {
+  void loadRaven().catch(() => undefined);
+}
+
+/** One raven's moving bone: its bind rotation and the local axis it turns about. */
+interface Flap { bone: THREE.Object3D; bind: THREE.Quaternion; axis: THREE.Vector3; side: number }
+const _fq = new THREE.Quaternion();
 
 /**
  * Ink crow familiar (ref 33–41 s). Body, head, beak, fanned tail and
@@ -7,6 +63,9 @@ import { toonClean } from '../render/Materials';
  */
 export class CrowModel {
   readonly root = new THREE.Group();
+  /** The raven's wings (roots and tips) and tail, once it has loaded. */
+  private raven: { wings: Flap[]; tips: Flap[]; tail: Flap | null } | null = null;
+  private gone = false;
   private readonly body = new THREE.Group();
   private readonly wingL = new THREE.Group();
   private readonly wingR = new THREE.Group();
@@ -15,7 +74,8 @@ export class CrowModel {
   private readonly tail = new THREE.Group();
   private flapPhase = 0;
 
-  constructor() {
+  /** `detailed`: wear the raven model (a swarm of little crows keeps the light figure built in code). */
+  constructor(detailed = true) {
     const black = toonClean(0x16161a);
     const grey = toonClean(0x3a3a44);
     const beakMat = toonClean(0x2a2a2a);
@@ -58,6 +118,44 @@ export class CrowModel {
     wing(this.wingL, this.tipL, 1);
     wing(this.wingR, this.tipR, -1);
     this.root.scale.setScalar(1.6);
+    if (detailed) loadRaven().then((t) => { if (!this.gone) this.wearRaven(t); }, () => undefined);
+  }
+
+  /** The raven has loaded: it takes the built crow's place, facing its way, and flaps its wings. */
+  private wearRaven(t: RavenTemplate): void {
+    const model = cloneSkinned(t.scene);
+    model.position.copy(t.centre).negate();
+    const holder = new THREE.Group();
+    // Its forward, (-1, 0, 1), turned to the crow's (+z).
+    holder.rotation.y = Math.PI / 4;
+    holder.scale.setScalar(t.scale);
+    holder.add(model);
+    for (const o of [...this.body.children]) o.traverse((c) => { if ((c as THREE.Mesh).isMesh) c.visible = false; });
+    this.body.add(holder);
+    const flap = (name: string, side: number, axisModel: THREE.Vector3): Flap | null => {
+      const bone = model.getObjectByName(name);
+      const rest = t.rest.get(name);
+      if (!bone || !rest) return null;
+      // The model-space axis, in the bone's own frame: a turn about it there is a turn about that axis at rest.
+      return { bone, bind: bone.quaternion.clone(), axis: axisModel.clone().applyQuaternion(rest.clone().invert()).normalize(), side };
+    };
+    const lateral = new THREE.Vector3(1, 0, 1).normalize();
+    const wings: Flap[] = [], tips: Flap[] = [];
+    for (const [root, tip, side] of RAVEN.wings) {
+      const a = flap(root, side, RAVEN.forward), b = flap(tip, side, RAVEN.forward);
+      if (a) wings.push(a);
+      if (b) tips.push(b);
+    }
+    this.raven = { wings, tips, tail: flap(RAVEN.tail, 1, lateral) };
+  }
+
+  /** Wearing the raven (loaded)? */
+  get wearsRaven(): boolean {
+    return this.raven !== null;
+  }
+
+  dispose(): void {
+    this.gone = true;
   }
 
   /**
@@ -77,5 +175,13 @@ export class CrowModel {
     this.tail.rotation.x = -pitch * 0.4;
     this.body.rotation.set(-pitch, 0, -bank);
     this.body.position.y = -a * 0.06;
+    const r = this.raven;
+    if (r) {
+      // The model is caught with its wings high: flap about a lower middle. A dive (boost) folds them in.
+      const set = (f: Flap, angle: number): void => { f.bone.quaternion.copy(f.bind).multiply(_fq.setFromAxisAngle(f.axis, angle * f.side)); };
+      for (const w of r.wings) set(w, a * 1.1 - 0.5 - fold);
+      for (const w of r.tips) set(w, tipA * 0.9 - 0.15);
+      if (r.tail) set(r.tail, pitch * 0.4);
+    }
   }
 }

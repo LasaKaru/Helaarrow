@@ -218,10 +218,12 @@ const ONI_WARRIOR: Partial<PlayerLook> = {
 export function humanLook(f: FactionId, role: HumanRole, zone: ZoneId, seed: number): PlayerLook {
   const look = dressHuman(f, role, zone, seed);
   // Rigged models: the oni-masked samurai (the cult's and Yamato's captains, and their swordsmen); the
-  // old warrior who leads every other band; and the Sellswords' armoured swordsmen and spearmen.
+  // black ronin who leads the Black Fletchers and scouts for them; the old warrior who leads every other
+  // band; and the Sellswords' armoured swordsmen and spearmen.
   const model: WornModel | undefined =
     look.headgear === 'oni' || (role === 'blade' && (f === 'redquill' || zone === ZoneId.Yamato)) ? 'samurai'
-      : role === 'captain' ? 'elder'
+      : f === 'guild' && (role === 'captain' || role === 'scout') ? 'ronin'
+        : role === 'captain' ? 'elder'
         : f === 'mercs' && (role === 'blade' || role === 'spear') ? 'guard'
           : undefined;
   return model ? { ...look, model } : look;
