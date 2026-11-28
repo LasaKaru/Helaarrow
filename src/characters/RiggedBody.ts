@@ -87,6 +87,8 @@ interface Prepared {
   sole: number;
   /** The hips bone from the rig's hip joints, in the rig's hips space (metres at scale 1). */
   hipOffset: THREE.Vector3;
+  /** The model's ankle over its soles, in the rig's metres (its boots may stand taller than the rig's ankle). */
+  ankle: number;
   /** Arm length and shoulder width against the rig's (Humanoid.setProportions). */
   arm: number;
   shoulder: number;
@@ -163,6 +165,7 @@ function build(scene: THREE.Object3D): Prepared {
   const along = (side: string): THREE.Vector3 => at(side + 'Hand').sub(at(side + 'Arm')).normalize();
   return {
     scene, scale, sole: box.min.y, hipOffset,
+    ankle: (at('LeftFoot').y - box.min.y) * scale,
     arm: armLen / (HERO_DIMS.upperArm + HERO_DIMS.foreArm),
     shoulder: Math.abs(at('LeftArm').x - at('RightArm').x) * 0.5 * scale / HERO_DIMS.shoulderWidth,
     rest,
@@ -173,6 +176,7 @@ function build(scene: THREE.Object3D): Prepared {
 const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const _r = new THREE.Vector3(), _t = new THREE.Vector3(), _pole = new THREE.Vector3(), _j = new THREE.Vector3(), _d = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _w = new THREE.Quaternion();
+const _fx = new THREE.Vector3(), _fy = new THREE.Vector3(), _fz = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 const posOf = (o: THREE.Object3D, out: THREE.Vector3): THREE.Vector3 => out.setFromMatrixPosition(o.matrixWorld);
 const quatOf = (o: THREE.Object3D, out: THREE.Quaternion): THREE.Quaternion => {
@@ -200,6 +204,7 @@ interface Limb {
   ra: THREE.Object3D; rb: THREE.Object3D; rc: THREE.Object3D;
   /** T-pose to the rig's rest for this limb (an arm hangs; a leg already does). */
   pre: THREE.Quaternion;
+  leg: boolean;
 }
 
 const NONE = new THREE.Quaternion();
@@ -245,10 +250,10 @@ export class RiggedBody {
     this.drawArm = bone('RightForeArm');
     this.copies = [[bone('Hips'), r.hips], [bone('Spine'), r.spine], [bone('Spine1'), r.chest], [bone('Spine2'), r.chest], [bone('Neck'), r.neck], [bone('Head'), r.head]];
     this.limbs = [
-      { a: bone('LeftArm'), b: bone('LeftForeArm'), c: bone('LeftHand'), ra: r.upperArmL, rb: r.foreArmL, rc: r.handL, pre: prep.armDown[0] },
-      { a: bone('RightArm'), b: bone('RightForeArm'), c: bone('RightHand'), ra: r.upperArmR, rb: r.foreArmR, rc: r.handR, pre: prep.armDown[1] },
-      { a: bone('LeftUpLeg'), b: bone('LeftLeg'), c: bone('LeftFoot'), ra: r.thighL, rb: r.shinL, rc: r.footL, pre: NONE },
-      { a: bone('RightUpLeg'), b: bone('RightLeg'), c: bone('RightFoot'), ra: r.thighR, rb: r.shinR, rc: r.footR, pre: NONE },
+      { a: bone('LeftArm'), b: bone('LeftForeArm'), c: bone('LeftHand'), ra: r.upperArmL, rb: r.foreArmL, rc: r.handL, pre: prep.armDown[0], leg: false },
+      { a: bone('RightArm'), b: bone('RightForeArm'), c: bone('RightHand'), ra: r.upperArmR, rb: r.foreArmR, rc: r.handR, pre: prep.armDown[1], leg: false },
+      { a: bone('LeftUpLeg'), b: bone('LeftLeg'), c: bone('LeftFoot'), ra: r.thighL, rb: r.shinL, rc: r.footL, pre: NONE, leg: true },
+      { a: bone('RightUpLeg'), b: bone('RightLeg'), c: bone('RightFoot'), ra: r.thighR, rb: r.shinR, rc: r.footR, pre: NONE, leg: true },
     ];
     this.fit = { arm: prep.arm, shoulder: prep.shoulder };
     this.model = m;
@@ -286,11 +291,35 @@ export class RiggedBody {
       const l1 = root.distanceTo(posOf(l.b, _b)), l2 = posOf(l.b, _b).distanceTo(posOf(l.c, _c));
       posOf(l.rc, _t);
       posOf(l.rb, _pole);
+      // A foot: the sole goes where the rig's sole is (the model's ankle may stand higher than the rig's).
+      if (l.leg) _t.addScaledVector(this.footFrame(l.rc), (prep.ankle - HERO_DIMS.ankle) * this.rig.dims.scale);
       solveTwoBone(root, _t, _pole, l1, l2, _j);
       aim(l.a, l.b, _d.subVectors(_j, root));
       aim(l.b, l.c, _c.subVectors(_t, posOf(l.b, _b)));
-      this.follow(l.c, l.rc, l.pre);
+      if (l.leg) {
+        // Toes where the rig's foot points, sole level with the body's up. Not the rig foot's own rotation:
+        // the authored clips roll it half a turn about the toe line, which would stand the model on its toes.
+        this.footFrame(l.rc);
+        _q.setFromRotationMatrix(_m.makeBasis(_fx, _fy, _fz)).multiply(this.restWorld.get(l.c)!);
+        setWorld(l.c, _q);
+      } else this.follow(l.c, l.rc, l.pre);
     }
+  }
+
+  /**
+   * The frame a foot stands in (into _fx left, _fy up, _fz toward the toes, world space): the toes the way
+   * the rig's foot points (its +Z, whatever its roll), up the body's up. Returns the up.
+   */
+  private footFrame(rigFoot: THREE.Object3D): THREE.Vector3 {
+    quatOf(rigFoot, _q);
+    _fz.set(0, 0, 1).applyQuaternion(_q);
+    quatOf(this.rig.root, _p);
+    _fy.set(0, 1, 0).applyQuaternion(_p);
+    _fx.crossVectors(_fy, _fz);
+    if (_fx.lengthSq() < 1e-8) _fx.set(1, 0, 0).applyQuaternion(_p);
+    _fx.normalize();
+    _fy.crossVectors(_fz, _fx).normalize();
+    return _fy;
   }
 
   dispose(): void {
