@@ -17,6 +17,9 @@ and the bow, arrows and feet land where they always did.
 | Demon lion | the companion **Rakta** (and the hunting companion you raise) | `public/models/lion.glb` |
 | Warhorse | the companion **Kalu**, and every horse: ridden, tamed, in traffic, under enemy riders | `public/models/horse.glb` |
 | Haunted door, armoured van, smithy (props) | set about **every mission giver** in every land, solid, on open level ground | `public/models/door.glb`, `van.glb`, `house.glb` |
+| Elephant (rigged by our build from a static Sketchfab model) | every elephant: wild herds, the Perahera tuskers, the ones you tame and ride, the calf (its caparison and howdah stay) | `public/models/elephant.glb` |
+| Market stalls (props) | every city market, chosen by where each stall stands; the meat stalls only in the southern and eastern markets | `public/models/stall-*.glb` |
+| Elephant statues (a prop) | a pair beside the square of each Sri Lankan, Khmer, Burmese and Siamese city | `public/models/elephant-statue.glb` |
 | Red torii (a prop) | the shrines of Yamato's villages and towns and its wayside shrines (the great lake gate and the path of gates stay built in code) | `public/models/torii.glb` |
 | Goblin raider | every **Grunt** enemy, the rank and file (in cutscenes too) | `public/models/goblin.glb` |
 | Samurai warrior | the **oni-masked samurai**: the Red Quill cult's captains and Yamato's, and the swordsmen of the Red Quill and of every band in Yamato | `public/models/samurai.glb` |
@@ -66,6 +69,14 @@ Four-legged models (`src/characters/QuadBody.ts`) come from Tripo's animal rigge
 bones. The legs are found from the skeleton (chains that end near the ground, not the tail), straightened
 under the body as the standing pose, and swung by a walk, trot or gallop; the head nods, the tail swishes,
 and the lion sits on its haunches when you rest. `back` in `QUADS` is the height at the back in metres.
+
+## Third-party models
+
+Models from Sketchfab carry their own licence (read it from the file: `asset.extras` in the glTF). CC BY
+4.0 needs the author credited, on the Credits screen and in `public/models/CREDITS.md`. A model with no
+skeleton can still walk: the build script that rigged the elephant finds the legs from the shape (low
+vertices in four quadrants, the trunk left out), adds hip, knee and foot bones, a head and a tail, and
+weights the body by position.
 
 ## Rigs with mistakes
 

@@ -611,8 +611,14 @@ export class RiggedBody {
       { a: bone('RightUpLeg'), b: bone('RightLeg'), c: bone('RightFoot'), ra: mir ? r.thighL : r.thighR, rb: mir ? r.shinL : r.shinR, rc: mir ? r.footL : r.footR, pre: NONE, leg: true, holds: false, tip: null },
     ];
     this.model = m;
+    // Hidden until its first pose: a model just loaded would otherwise show its T-pose for a frame.
+    m.visible = false;
+    this.unposed = true;
     r.root.add(m);
   }
+
+  /** Loaded but not yet posed (kept hidden till then). */
+  private unposed = false;
 
   /** A rig bone's world position (mirrored across the body when the model is worn mirrored). */
   private rigPos(o: THREE.Object3D, out: THREE.Vector3): THREE.Vector3 {
@@ -647,7 +653,11 @@ export class RiggedBody {
    */
   pose(firstPerson: boolean, hideDrawArm: boolean, weaponDir?: THREE.Vector3): void {
     const m = this.model, prep = this.prep;
-    if (!m || !prep || !m.visible) return;
+    if (!m || !prep || (!m.visible && !this.unposed)) return;
+    if (this.unposed) {
+      this.unposed = false;
+      m.visible = true;
+    }
     const root = this.rig.root;
     quatOf(root, _R);
     _rootInv.copy(root.matrixWorld).invert();

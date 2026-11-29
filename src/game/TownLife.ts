@@ -238,6 +238,9 @@ export class TownLife {
       for (const s of this.stalls) s.shut = this.open ? 0 : 1;
       this.stalls.forEach((_, i) => this.writeStall(i));
       this.commit(this.covers, this.shutters, this.pots, this.bolts);
+      // The stalls are modelled now, wares and awnings and all: the cover, shutter and hung wares drawn for the
+      // stall built in code would float about them, so they stay hidden (the market still opens and shuts).
+      for (const o of [this.covers, this.shutters, this.pots, this.bolts]) o.visible = false;
     }
 
     // --- Smoke: every village roof and every cottage chimney. ---

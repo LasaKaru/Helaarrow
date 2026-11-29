@@ -14,6 +14,14 @@ const PROPS = {
   door: 'models/door.glb',
   house: 'models/house.glb',
   van: 'models/van.glb',
+  // Market stalls (every city's market) and the elephant statues of the southern and eastern squares.
+  'stall-cloth': 'models/stall-cloth.glb',
+  'stall-a': 'models/stall-a.glb',
+  'stall-b': 'models/stall-b.glb',
+  'stall-c': 'models/stall-c.glb',
+  'stall-meat-a': 'models/stall-meat-a.glb',
+  'stall-meat-b': 'models/stall-meat-b.glb',
+  'elephant-statue': 'models/elephant-statue.glb',
 } as const;
 export type PropId = keyof typeof PROPS;
 

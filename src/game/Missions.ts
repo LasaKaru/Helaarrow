@@ -120,8 +120,10 @@ export class Missions {
     const set = MISSIONS[zone];
     const w = this.host.ctx.world;
     // Never where you arrive in the land.
+    // Never where you arrive in the land, nor on the city's square (its market, fountain and statues).
     const [sx, sz] = ZONES[zone].spawn;
-    this.props = new MissionProps(w.colliders, (x, z) => w.waterAt(x, z) !== null, [[sx, sz, 30]]);
+    const city = w.city?.def;
+    this.props = new MissionProps(w.colliders, (x, z) => w.waterAt(x, z) !== null, [[sx, sz, 30], ...(city ? [[city.x, city.z, 20] as [number, number, number]] : [])]);
     this.group.add(this.props.group);
     const givers = set.npcs.map((n) => n.pos as [number, number]);
     set.npcs.forEach((def, i) => this.props!.place(def.pos[0], def.pos[1], zone * 31 + i * 7, givers.filter((_, j) => j !== i)));

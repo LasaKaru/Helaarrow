@@ -1251,7 +1251,13 @@ export class Menu {
         line('Fonts', 'Bangers, Permanent Marker and Noto Sans'),
         line('Character motion', 'Quaternius (CC0)'),
         line('Recorded sounds', 'Kenney (CC0)'),
-        line('Voices', 'Kokoro-82M')),
+        line('Voices', 'Kokoro-82M'),
+        // 3D models from Sketchfab under CC BY 4.0 (credit required; see public/models/CREDITS.md).
+        line('Market stall', 'Kisielev Mikhail (CC BY 4.0)'),
+        line('Vietnamese meat stall', 'Khoa Nguyen (CC BY 4.0)'),
+        line('Elephant', 'onderonvermez (CC BY 4.0)'),
+        line('Elephant statue', 'Anthony.Ackermans (CC BY 4.0)'),
+        line('Market stall pack', 'assetfactory (Sketchfab)')),
       h('p', { class: 'small', text: 'Thank you for playing. Ayubowan!' }),
       h('p', { class: 'small', text: `© ${new Date().getFullYear()} ${STUDIO}. All rights reserved.` }),
       h('div', { class: 'stack row-end' }, this.back('title')));

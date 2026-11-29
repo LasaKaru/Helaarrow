@@ -6,6 +6,7 @@ import { prang, towerFaces, nagaRail } from './zones/khmer';
 import { burmeseStupa, chinthe, pyatthat } from './zones/burmese';
 import { peacock } from './zones/hela';
 import type { ZoneKit } from './zones/kit';
+import { placePropAt, type PropId } from './ModelProps';
 import { terrainHeight, roadDistance, ROAD_HALF_WIDTH, type CityDef, type CityStyle } from '../../shared/terrain';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -251,6 +252,7 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   const PL = 13; // plaza half size
   const info: CityInfo = { def: def0, y, hay: [], viewpoints: [], nodes: [], edges: [], doors: [], spots: [], stalls: [], lamps: [], windowLit: m.windowLit };
   stallLog = info.stalls;
+  stallStyle = def0.style;
   const footprints: { x: number; z: number; rad: number }[] = [];
   const free = (x: number, z: number, rad: number): boolean => footprints.every((f) => Math.hypot(f.x - x, f.z - z) > f.rad + rad);
   const reserve = (x: number, z: number, rad: number): void => { footprints.push({ x, z, rad }); };
@@ -1108,6 +1110,13 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
     }
     k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: def.style === 'victorian' ? 3.4 : 2.2, y0: y - 2, y1: y + 1.2 });
     reserve(cx, cz, PL - 1);
+    // A pair of stone elephants guards the square of a southern or eastern city.
+    if (SOUTHERN.has(def.style)) {
+      for (const sx of [-4.2, 4.2]) {
+        B.addProp(placePropAt('elephant-statue', cx + sx, y, cz + 3.2, 0, 2.4));
+        k.colliders.add({ kind: 'box', x: cx + sx, z: cz + 3.2, hx: 0.7, hz: 1.3, yaw: 0, y0: y - 1, y1: y + 2.4 });
+      }
+    }
     // Market stalls on the square.
     [[-8, -8], [8, -8], [-8, 8], [8, 8]].forEach(([sx, sz], i) => {
       const yaw = Math.atan2(-sx, -sz);
@@ -1588,20 +1597,29 @@ function house(B: GB, k: ZoneKit, m: Mats, style: CityStyle, bx: number, bz: num
 /** Where the stalls of the city being built are noted down (W2). */
 let stallLog: CityInfo['stalls'] = [];
 
-function stall(B: GB, m: Mats, x: number, z: number, yaw: number, y: number, cloth: THREE.Material): void {
+/**
+ * The market stall models (src/world/ModelProps.ts): their height in metres and the turn that brings their open
+ * side to local +Z (where customers stand). The meat stalls only in the southern and eastern markets.
+ */
+const STALLS: { id: PropId; height: number; turn: number; south?: boolean }[] = [
+  { id: 'stall-cloth', height: 2.7, turn: 0 },
+  { id: 'stall-a', height: 2.6, turn: -Math.PI / 2 },
+  { id: 'stall-b', height: 2.6, turn: -Math.PI / 2 },
+  { id: 'stall-c', height: 2.6, turn: -Math.PI / 2 },
+  { id: 'stall-meat-a', height: 3, turn: 0, south: true },
+  { id: 'stall-meat-b', height: 3, turn: 0, south: true },
+];
+/** Markets that sell meat off the hook, and squares guarded by stone elephants. */
+const SOUTHERN = new Set<CityStyle>(['sinhala', 'kandyan', 'ruhuna', 'hela', 'khmer', 'burmese', 'siamese']);
+let stallStyle: CityStyle = 'tudor';
+
+function stall(B: GB, _m: Mats, x: number, z: number, yaw: number, y: number, _cloth: THREE.Material): void {
   stallLog.push({ x, z, yaw, y });
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const at = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
-  B.add(BOX, m.wood, x, y + 0.5, z, 0, yaw, 0, 3, 1, 1.8);
-  for (const [lx, lz] of [[-1.4, -0.85], [1.4, -0.85], [-1.4, 0.85], [1.4, 0.85]]) {
-    const [px, pz] = at(lx, lz);
-    B.add(BOX, m.wood, px, y + 1.25, pz, 0, yaw, 0, 0.12, 2.5, 0.12);
-  }
-  B.add(BOX, cloth, x, y + 2.55, z, 0.18, yaw, 0, 3.4, 0.08, 2.4);
-  for (let i = 0; i < 4; i++) {
-    const [px, pz] = at(-1 + i * 0.66, 0.2);
-    B.add(new THREE.SphereGeometry(0.22, 8, 6), i % 2 ? m.cloth2 : m.hay, px, y + 1.15, pz);
-  }
+  // A modelled stall, chosen by where it stands (the same one in every game).
+  const pool = STALLS.filter((s) => !s.south || SOUTHERN.has(stallStyle));
+  const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+  const st = pool[Math.floor(h * pool.length) % pool.length];
+  B.addProp(placePropAt(st.id, x, y, z, yaw + st.turn, st.height));
 }
 
 function bench(B: GB, m: Mats, x: number, z: number, yaw: number, y: number): void {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { QuadBody } from './QuadBody';
 import { flat, toonUniqueClean } from '../render/Materials';
 
 export interface ElephantLook {
@@ -28,10 +29,21 @@ export class ElephantModel {
   private phase = Math.random() * 6;
   private t = Math.random() * 10;
 
+  /** The elephant model (QuadBody), which takes the built body's place once loaded; the caparison, lamps and howdah stay. */
+  private readonly quad: QuadBody;
+
   constructor(look: ElephantLook) {
     const s = look.size / 2.6;
     const skin = this.mat(toonUniqueClean(look.skin));
     const ivory = this.mat(toonUniqueClean(0xf0e8d6));
+    const eye = flat(0x111111);
+    this.quad = new QuadBody('elephant', () => {
+      this.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && (m.material === skin || m.material === ivory || m.material === eye)) m.visible = false;
+      });
+    }, s);
+    this.root.add(this.quad.root);
     const body = new THREE.Group();
     body.scale.setScalar(s);
     this.root.add(body);
@@ -125,6 +137,7 @@ export class ElephantModel {
 
   /** Walk (speed m/s) and idle motion: ear flaps, trunk curl, tail swish. */
   update(dt: number, speed: number): void {
+    this.quad.update(dt, speed);
     this.t += dt;
     this.phase += dt * speed * 1.4;
     const swing = Math.min(1, speed / 1.2) * 0.32;
@@ -145,6 +158,7 @@ export class ElephantModel {
   }
 
   dispose(): void {
+    this.quad.dispose();
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) m.geometry.dispose();

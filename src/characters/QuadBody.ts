@@ -15,6 +15,9 @@ const QUADS = {
   horse: { file: 'models/horse.glb', back: 1.45 },
   // The silver demon lion: a companion.
   lion: { file: 'models/lion.glb', back: 0.95 },
+  // The elephant (rigged from a static model by the build, sandbox/README): wild herds, the Perahera tuskers,
+  // the ones you tame and ride. `back` is its spine height at the built elephant's size 2.6.
+  elephant: { file: 'models/elephant.glb', back: 2.05 },
 } as const;
 export type QuadId = keyof typeof QUADS;
 
@@ -140,7 +143,9 @@ export class QuadBody {
   /** 0..1: settled on its haunches (a resting companion). */
   sit = 0;
 
-  constructor(readonly id: QuadId, onReady?: () => void) {
+  /** `scale`: this animal's size against its kind's (a calf, a great tusker). */
+  constructor(readonly id: QuadId, onReady?: () => void, scale = 1) {
+    this.root.scale.setScalar(scale);
     load(id).then((t) => {
       if (this.gone) return;
       this.wear(t);
