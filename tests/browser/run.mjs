@@ -1248,6 +1248,13 @@ try {
   mlpg.setDefaultTimeout(240000);
   const mlerr = [];
   mlpg.on('pageerror', (e) => mlerr.push(e.message));
+  // Served under the game server's real Content Security Policy (server/security.ts), as the desktop build and the
+  // web server serve it: a policy that blocks the loader reading a model's packed textures left every model white.
+  const secSrc = (await import('node:fs')).readFileSync(new URL('../../server/security.ts', import.meta.url), 'utf8');
+  const pageCsp = [...secSrc.slice(secSrc.indexOf('PAGE_CSP'), secSrc.indexOf("].join('; ')")).matchAll(/^\s*"([^"]+)",/gm)].map((m) => m[1]).join('; ');
+  const cspErr = [];
+  mlpg.on('console', (m) => { if (/Content Security Policy/.test(m.text())) cspErr.push(m.text().slice(0, 120)); });
+  await mlpg.route('http://localhost:5199/?*', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, headers: { ...r.headers(), 'content-security-policy': pageCsp } }); });
   await mlpg.addInitScript(() => {
     localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1');
     // Every model file fetched (the loader and the prefetch both fetch).
@@ -1276,10 +1283,12 @@ try {
     // Idle prefetch: give it a while to fetch the rest.
     const t1 = performance.now();
     while (models().size < 30 && performance.now() - t1 < 60000) await new Promise((r) => setTimeout(r, 250));
-    return { labels: [...labels], took, pendingAtOpen, hero: body?.id ?? null, worn: !!body?.model, atOpen, later: models().size };
+    const maps = [];
+    body?.model?.traverse((o) => { if (o.isMesh) maps.push(!!o.material.map?.image); });
+    return { labels: [...labels], took, pendingAtOpen, hero: body?.id ?? null, worn: !!body?.model, textured: maps.length > 0 && maps.every(Boolean), atOpen, later: models().size };
   });
-  if (mlres.labels.includes('Calling the people') && mlres.pendingAtOpen === 0 && mlres.hero === 'ranger' && mlres.worn && mlres.later >= 30 && mlres.later > mlres.atOpen && !mlerr.length) ok(`model loading: the land opened after ${(mlres.took / 1000).toFixed(1)} s with ${mlres.atOpen} models loaded and none pending, Kumara in his model; ${mlres.later} model files fetched once idle`);
-  else fail(`model loading: ${JSON.stringify(mlres)} ${mlerr.slice(0, 3).join(' | ')}`);
+  if (mlres.labels.includes('Calling the people') && mlres.pendingAtOpen === 0 && mlres.hero === 'ranger' && mlres.worn && mlres.textured && !cspErr.length && mlres.later >= 30 && mlres.later > mlres.atOpen && !mlerr.length) ok(`model loading: under the real security policy the land opened after ${(mlres.took / 1000).toFixed(1)} s with ${mlres.atOpen} models loaded and none pending, Kumara in his model with its textures; ${mlres.later} model files fetched once idle`);
+  else fail(`model loading: ${JSON.stringify(mlres)} ${[...cspErr, ...mlerr].slice(0, 3).join(' | ')}`);
   await mlpg.close();
 
   // 22f3. Missions one by one: a mission's progress climbs from 0 to 100% (the HUD bar), the Level Complete card shows

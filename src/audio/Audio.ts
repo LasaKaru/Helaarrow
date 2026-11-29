@@ -72,7 +72,19 @@ export class GameAudio {
     this.muffle.type = 'lowpass';
     this.muffle.frequency.value = 20000;
     this.muffle.Q.value = 0.5;
-    this.master.connect(this.muffle).connect(ctx.destination);
+    // A calm master: the hiss above 7 kHz eased down, and a gentle limiter so a crowd of sounds at once never
+    // clips into a harsh crackle (it only touches the loudest moments).
+    const soften = ctx.createBiquadFilter();
+    soften.type = 'highshelf';
+    soften.frequency.value = 7000;
+    soften.gain.value = -5;
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -16;
+    limit.knee.value = 12;
+    limit.ratio.value = 4;
+    limit.attack.value = 0.006;
+    limit.release.value = 0.25;
+    this.master.connect(soften).connect(limit).connect(this.muffle).connect(ctx.destination);
     this.sfx = ctx.createGain();
     this.sfx.connect(this.master);
     this.music = ctx.createGain();
@@ -97,11 +109,12 @@ export class GameAudio {
     wind.loop = true;
     const wf = ctx.createBiquadFilter();
     wf.type = 'bandpass';
-    wf.frequency.value = 500;
-    wf.Q.value = 0.6;
+    wf.frequency.value = 380;
+    wf.Q.value = 0.8;
     this.windFilter = wf;
     this.windGain = ctx.createGain();
-    this.windGain.gain.value = 0.05;
+    // A soft breath of wind under everything, not a hiss.
+    this.windGain.gain.value = 0.025;
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.13;
     const lfoGain = ctx.createGain();
@@ -956,7 +969,7 @@ export class GameAudio {
     // Each land's wind: the moor and the high passes blow hardest, and brighter (A1).
     const land = landSound(this.zone);
     const shelter = this.env.cave ? 0.15 : this.env.underwater ? 0 : 1 - this.city * 0.5;
-    this.windGain.gain.setTargetAtTime((0.02 + windStrength * 0.035) * (0.5 + land.wind) * shelter, ctx.currentTime, 0.5);
+    this.windGain.gain.setTargetAtTime((0.01 + windStrength * 0.018) * (0.5 + land.wind) * shelter, ctx.currentTime, 0.5);
     this.windFilter.frequency.setTargetAtTime(300 + land.windTone * 600 + this.gust * 200, ctx.currentTime, 1);
     // City murmur: band-passed noise swelling like distant conversation.
     if (!this.crowdGain) {

@@ -141,8 +141,10 @@ export const PAGE_CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' data: blob:",
   "font-src 'self' data:",
-  // Regional co-op servers, the telemetry endpoint and Twitch chat (stream mode) are other origins.
-  "connect-src 'self' https: wss: ws:",
+  // Regional co-op servers, the telemetry endpoint and Twitch chat (stream mode) are other origins. blob: and data:
+  // are the game's own: the model loader reads each texture packed inside a .glb back through a blob: URL (fetch,
+  // so connect-src); without them every model drew white in the desktop build and on the web server.
+  "connect-src 'self' blob: data: https: wss: ws:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

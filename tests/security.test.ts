@@ -61,6 +61,13 @@ describe('security audit: headers, origins and rate limits', () => {
     expect(h['content-security-policy']).toContain("frame-ancestors 'self'");
     expect(securityHeaders(false)['content-security-policy']).toBeUndefined();
   });
+  it("lets the model loader read a model's packed textures (blob: for fetch and images)", () => {
+    const csp = securityHeaders(true)['content-security-policy'];
+    const dir = (name: string): string[] => csp.split(';').map((d) => d.trim().split(/\s+/)).find((d) => d[0] === name)?.slice(1) ?? [];
+    // Without these every model drew white in the desktop build (its textures never loaded).
+    expect(dir('connect-src')).toContain('blob:');
+    expect(dir('img-src')).toContain('blob:');
+  });
   it('limits per key, and forgets the oldest keys first', () => {
     let t = 0;
     const r = new RateLimiter(2, 1000, 3, () => t);

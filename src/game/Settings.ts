@@ -128,6 +128,8 @@ export interface Settings {
   petsV: number;
   /** 2: render scale and sharpening were reset to sharp once. */
   sharpV: number;
+  /** 2: volumes left at the old defaults moved to the calmer ones once. */
+  audioV: number;
   /** The pet's outfit. */
   petOutfit: PetOutfit;
   /** On-screen touch controls (F47): on touch-first devices, always, or never. */
@@ -225,9 +227,9 @@ export const DEFAULT_SETTINGS: Settings = {
   hints: true,
   allies: true,
   showFps: false,
-  masterVolume: 0.8,
+  masterVolume: 0.65,
   musicVolume: 0.5,
-  sfxVolume: 0.9,
+  sfxVolume: 0.75,
   enemyLabel: 'yakshas',
   aimAssist: false,
   dayCycle: true,
@@ -249,6 +251,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pet: 'none',
   petsV: 2,
   sharpV: 2,
+  audioV: 2,
   petOutfit: 'none',
   touchControls: 'auto',
   touchScale: 1,
@@ -318,6 +321,12 @@ export function loadSettings(): Settings {
     // No companion unless the player picks one: older settings had the lion given by default, so they start with none once.
     if (!isPetId(s.pet) || r.petsV !== 2) s.pet = 'none';
     s.petsV = 2;
+    // A calmer mix (v2): volumes still at the old defaults move to the new ones once; a player's own levels stay.
+    if (r.audioV !== 2) {
+      if (s.masterVolume === 0.8) s.masterVolume = 0.65;
+      if (s.sfxVolume === 0.9) s.sfxVolume = 0.75;
+    }
+    s.audioV = 2;
     if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';
