@@ -1249,11 +1249,9 @@ export class Menu {
         line('Developed by', STUDIO),
         line('Published by', STUDIO),
         line('Made in', 'Sri Lanka'),
-        line('Built with', 'Three.js, TypeScript, Vite and Electron'),
         line('Fonts', 'Bangers, Permanent Marker and Noto Sans'),
         line('Character motion', 'Quaternius (CC0)'),
         line('Recorded sounds', 'Kenney (CC0)'),
-        line('Voices', 'Kokoro-82M'),
         // 3D models from Sketchfab under CC BY 4.0 (credit required; see public/models/CREDITS.md).
         line('Market stall', 'Kisielev Mikhail (CC BY 4.0)'),
         line('Vietnamese meat stall', 'Khoa Nguyen (CC BY 4.0)'),

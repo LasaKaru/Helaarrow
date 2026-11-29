@@ -21,6 +21,7 @@ import { gpuProfile, type GpuInfo } from '../shared/gpuTier';
 import { loadClips } from './characters/Clips';
 import { preloadBody } from './characters/RiggedBody';
 import { loadNature } from './world/NatureModels';
+import { settleLoads } from './core/modelLoads';
 
 function webgl2Available(): boolean {
   try {
@@ -62,13 +63,22 @@ async function checkGpu(settings: Settings, deck: boolean): Promise<GpuInfo | nu
   return deck ? null : info;
 }
 
+/** The boot screen's bar (public/boot.js): how far the game has got, 0..1, and what it is doing. */
+function bootProgress(k: number, label?: string): void {
+  (window as unknown as { __bootProgress?: (k: number, label?: string) => void }).__bootProgress?.(k, label);
+}
+
 async function boot(): Promise<void> {
   const app = document.getElementById('app')!;
   const bootEl = document.getElementById('boot');
   if (!webgl2Available()) {
-    if (bootEl) bootEl.querySelector('.boot-sub')!.textContent = 'This browser does not support WebGL2. Try a recent Chrome, Edge, Firefox or Safari.';
+    if (bootEl) {
+      bootEl.querySelector('.boot-sub')!.textContent = 'This browser does not support WebGL2. Try a recent Chrome, Edge, Firefox or Safari.';
+      bootEl.querySelector('.boot-load')?.remove();
+    }
     return;
   }
+  bootProgress(0.05, 'unrolling the paper…');
   // Desktop: a fresh storage gets the saves and settings the shell kept (H5).
   const restored = await restoreMirror();
   // Crash guard first (H2): it decides whether this session starts in Safe Mode.
@@ -78,6 +88,7 @@ async function boot(): Promise<void> {
   // Text fields open Steam's on-screen keyboard on the Deck (Phase 9, Deck Verified).
   watchDeckKeyboard(native());
   const card = await checkGpu(settings, deck);
+  bootProgress(0.15, 'grinding the ink…');
   if (guard.safeMode) holdSettings(guard.applySafeMode(settings));
   // Error capture starts before the game exists; nothing is sent without opt-in.
   const telemetry = new Telemetry();
@@ -96,12 +107,22 @@ async function boot(): Promise<void> {
   loadNature().catch(() => undefined);
   await Promise.all([loadLanguage(settings.language), fontsFor(settings.language)]);
   setLanguage(settings.language);
+  bootProgress(0.35, 'stringing the bow…');
   // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.
   const want = new URLSearchParams(location.search).get('renderer') ?? settings.renderer;
   const gpu = want === 'webgpu' || want === 'webgpu-gl' ? await (await import('./render/gpu')).createGpu(want === 'webgpu-gl') : null;
   const game = new Game(app, settings, telemetry, gpu, guard);
+  // Your hero, the goblin raiders and the lands' trees arrive behind the boot screen (at most a few seconds).
+  bootProgress(0.6, 'calling the heroes…');
+  await settleLoads(8000, (done, total) => bootProgress(0.6 + 0.25 * (total ? done / total : 1), 'calling the heroes…'));
   // Shaders compile behind the boot screen instead of stalling the first frames (G25).
+  bootProgress(0.88, 'sharpening the arrows…');
   await game.warmShaders();
+  bootProgress(1, 'ready');
+  // Let the bar be seen at 100% before the screen fades (no more than a second).
+  const full = (): boolean => !!(window as unknown as { __bootFull?: boolean }).__bootFull;
+  for (let t = 0; t < 1000 && !full(); t += 50) await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 250));
   if (deck) game.toast('Steam Deck detected: graphics are set for the Deck (Settings → Graphics to change)');
   else if (card) game.toast(`Graphics card: ${card.label}. Graphics set to ${t(QUALITY_NAMES[settings.quality])} (Settings → Graphics to change)`);
   guard.bootNotice();

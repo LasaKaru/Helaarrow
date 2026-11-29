@@ -22,10 +22,19 @@
       .boot .studio-presents { display: grid; justify-items: center; gap: 2px; margin-bottom: clamp(10px, 2vh, 22px); }
       .boot .studio-logo { display: block; width: clamp(150px, 20vw, 280px); height: auto; user-select: none; }
       .boot .studio-presents span { font-family: 'Permanent Marker', 'Comic Sans MS', system-ui, sans-serif; font-size: clamp(14px, 1.6vw, 20px); letter-spacing: 0.32em; text-transform: lowercase; opacity: 0.8; }
-      .boot-logo { font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif; font-size: clamp(48px, 10vw, 120px); letter-spacing: 0.06em; line-height: 1.1; }
+      .boot-logo { font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif; font-size: clamp(48px, 10vw, 120px); letter-spacing: 0.06em; line-height: 1.1; color: #16130f; text-shadow: 0.05em 0.05em 0 #e0102f; transform: rotate(-2deg); }
+      /* Loading (black ink and red, like the logo): a spinning ink ring, a brush bar and the count to 100%. */
+      .boot-load { display: flex; align-items: center; justify-content: center; gap: 14px; margin: clamp(14px, 3vh, 28px) auto 8px; width: min(440px, 80vw); }
+      .boot-spin { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 5px solid #16130f; border-top-color: #e0102f; border-right-color: #e0102f; animation: boot-spin 0.9s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite; }
+      .boot-bar { position: relative; flex: 1; height: 20px; border: 3px solid #16130f; background: #fffdf7; transform: skewX(-12deg); box-shadow: 4px 4px 0 #16130f; overflow: hidden; }
+      .boot-bar i { position: absolute; inset: 0 auto 0 0; width: 0%; background: #e0102f; }
+      .boot-bar i::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 8px, transparent 8px 16px); animation: boot-stripes 0.8s linear infinite; }
+      .boot-pct { flex: none; min-width: 2.6em; text-align: right; font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif; font-size: clamp(26px, 3vw, 34px); letter-spacing: 0.04em; color: #16130f; text-shadow: 2px 2px 0 #e0102f; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @keyframes boot-stripes { to { background-position: 22.6px 0; } }
       .boot-sub { font-family: 'Permanent Marker', 'Comic Sans MS', system-ui, sans-serif; opacity: 0.7; animation: boot-breathe 1.6s ease-in-out infinite; }
       @keyframes boot-breathe { 50% { opacity: 0.35; } }
-      @media (prefers-reduced-motion: reduce) { .boot-sub { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { .boot-sub, .boot-spin, .boot-bar i::after { animation: none; } }
     </style>
   </head>
   <body>
@@ -33,8 +42,10 @@
       <div id="boot" class="boot">
         <div class="studio-presents boot-studio"><img class="studio-logo" src="./brand/helao2.webp" alt="HelaO2" width="900" height="278" /><span>presents</span></div>
         <div class="boot-logo">HELARROW</div>
+        <div class="boot-load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="boot-spin"></span><div class="boot-bar"><i></i></div><b class="boot-pct">0%</b></div>
         <div class="boot-sub">sketching the world…</div>
       </div>
+      <script src="./boot.js"></script>
     </div>
     <noscript>HELARROW needs JavaScript and WebGL2 to run.</noscript>
     <script type="module" src="/src/main.ts"></script>
