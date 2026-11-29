@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from '../core/gltf';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { WornModel } from '../../shared/protocol';
@@ -399,14 +399,12 @@ interface Prepared {
 }
 
 const cache = new Map<ModelId, Promise<Prepared>>();
-let loader: GLTFLoader | null = null;
 
 function prepare(id: ModelId): Promise<Prepared> {
   let p = cache.get(id);
   if (p) return p;
-  loader ??= new GLTFLoader();
   const url = `${import.meta.env?.BASE_URL ?? '/'}${MODELS[id].file}`;
-  p = loader.loadAsync(url).then((gltf) => build(gltf.scene, MODELS[id]));
+  p = gltfLoader().loadAsync(url).then((gltf) => build(gltf.scene, MODELS[id]));
   // A failed load is tried again next time someone wears it.
   p.catch(() => cache.delete(id));
   cache.set(id, p);

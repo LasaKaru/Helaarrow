@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from '../core/gltf';
 import { toonUnique } from '../render/Materials';
 
 /**
@@ -36,13 +36,11 @@ interface Prop {
 }
 
 const cache = new Map<PropId, Promise<Prop>>();
-let loader: GLTFLoader | null = null;
 
 function load(id: PropId): Promise<Prop> {
   let p = cache.get(id);
   if (p) return p;
-  loader ??= new GLTFLoader();
-  p = loader.loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${PROPS[id]}`).then((gltf) => {
+  p = gltfLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${PROPS[id]}`).then((gltf) => {
     const scene = gltf.scene;
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(scene);

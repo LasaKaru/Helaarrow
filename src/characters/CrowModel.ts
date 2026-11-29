@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from '../core/gltf';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { toonClean, toonUnique } from '../render/Materials';
 
@@ -23,7 +23,7 @@ let ravenP: Promise<RavenTemplate> | null = null;
 
 function loadRaven(): Promise<RavenTemplate> {
   if (ravenP) return ravenP;
-  ravenP = new GLTFLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${RAVEN.file}`).then((gltf) => {
+  ravenP = gltfLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${RAVEN.file}`).then((gltf) => {
     const scene = gltf.scene;
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {

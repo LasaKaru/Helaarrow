@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from '../core/gltf';
 
 /**
  * The modelled nature of the lands (public/models/nature.glb, built from the CC BY "Low Poly Stylized
@@ -26,7 +26,7 @@ let ready: NatureLib | null = null;
 /** The pieces, loading them on the first call. */
 export function loadNature(): Promise<NatureLib> {
   if (lib) return lib;
-  lib = new GLTFLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${FILE}`).then((gltf) => {
+  lib = gltfLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${FILE}`).then((gltf) => {
     const out: NatureLib = new Map();
     gltf.scene.updateMatrixWorld(true);
     for (const node of gltf.scene.children) {

@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { fixArmWeights, fixStrayHandWeights, holdRigid } from '../src/characters/RiggedBody';
 
 type V = [number, number, number];
@@ -175,7 +176,7 @@ function frame(view: 'front' | 'side' | 'back' | 'three-quarter' = 'three-quarte
   camera.lookAt(0, height * 0.5, 0);
 }
 
-new GLTFLoader().load(params.get('src') ?? 'models/test.glb', (gltf) => {
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(params.get('src') ?? 'models/test.glb', (gltf) => {
   model = gltf.scene;
   // Stand it on the ground at the game hero's height (1.7 m), whatever units it was exported in.
   const box = new THREE.Box3().setFromObject(model);

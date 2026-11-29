@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from '../core/gltf';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { toonUnique } from '../render/Materials';
 
@@ -45,15 +45,13 @@ interface QuadTemplate {
 }
 
 const cache = new Map<QuadId, Promise<QuadTemplate>>();
-let loader: GLTFLoader | null = null;
 
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
 
 function load(id: QuadId): Promise<QuadTemplate> {
   let p = cache.get(id);
   if (p) return p;
-  loader ??= new GLTFLoader();
-  p = loader.loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${QUADS[id].file}`).then((gltf) => build(gltf.scene, QUADS[id].back));
+  p = gltfLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${QUADS[id].file}`).then((gltf) => build(gltf.scene, QUADS[id].back));
   p.catch(() => cache.delete(id));
   cache.set(id, p);
   return p;
