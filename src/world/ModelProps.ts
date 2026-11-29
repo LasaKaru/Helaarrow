@@ -22,6 +22,10 @@ const PROPS = {
   'stall-meat-a': 'models/stall-meat-a.glb',
   'stall-meat-b': 'models/stall-meat-b.glb',
   'elephant-statue': 'models/elephant-statue.glb',
+  // Kyōhana's pagoda, the clock tower of Galle and Kingsbridge, and the old stone houses of the European towns.
+  pagoda: 'models/pagoda.glb',
+  'clock-tower': 'models/clock-tower.glb',
+  'stone-house': 'models/stone-house.glb',
 } as const;
 export type PropId = keyof typeof PROPS;
 

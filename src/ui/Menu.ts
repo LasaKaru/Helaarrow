@@ -1257,6 +1257,7 @@ export class Menu {
         line('Vietnamese meat stall', 'Khoa Nguyen (CC BY 4.0)'),
         line('Elephant', 'onderonvermez (CC BY 4.0)'),
         line('Elephant statue', 'Anthony.Ackermans (CC BY 4.0)'),
+        line('Japanese temple', 'Jainesh Pathak (CC BY 4.0)'),
         line('Market stall pack', 'assetfactory (Sketchfab)')),
       h('p', { class: 'small', text: 'Thank you for playing. Ayubowan!' }),
       h('p', { class: 'small', text: `© ${new Date().getFullYear()} ${STUDIO}. All rights reserved.` }),

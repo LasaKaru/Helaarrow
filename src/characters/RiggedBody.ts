@@ -359,6 +359,8 @@ export const MODELS = {
   // Elowen the elf (a hero): her long hair is weighted to her arms, so the cape fix hangs it from her shoulders.
   // Her torso is shorter than the skeleton's, so her arms reach from her own shoulders (her bow follows her hand).
   elowen: { file: 'models/elowen.glb', capeFix: true, armsFromShoulders: true, wrist: { Right: [-0.19, 0.76, 0.19] } },
+  // Mei, who walked out of the Margin (an Unreal-rigged model).
+  mei: { file: 'models/mei.glb' },
   // The old warrior who leads a warband (the captain).
   elder: { file: 'models/elder.glb' },
   // The goblin raider (the Grunt's body): an axe welded to his left hand, which swings it where the Yaksha's right swung its club.
@@ -408,7 +410,22 @@ function prepare(id: ModelId): Promise<Prepared> {
   return p;
 }
 
+/** Unreal Engine (UE4/UE5 mannequin) bone names, as Mixamo's: a model rigged that way wears the same rig. */
+const UE_BONES: Record<string, string> = {
+  pelvis: 'Hips', spine_01: 'Spine', spine_02: 'Spine1', spine_03: 'Spine2', neck_01: 'Neck', head: 'Head',
+  clavicle_l: 'LeftShoulder', upperarm_l: 'LeftArm', lowerarm_l: 'LeftForeArm', hand_l: 'LeftHand',
+  clavicle_r: 'RightShoulder', upperarm_r: 'RightArm', lowerarm_r: 'RightForeArm', hand_r: 'RightHand',
+  thigh_l: 'LeftUpLeg', calf_l: 'LeftLeg', foot_l: 'LeftFoot', ball_l: 'LeftToeBase',
+  thigh_r: 'RightUpLeg', calf_r: 'RightLeg', foot_r: 'RightFoot', ball_r: 'RightToeBase',
+};
+
 function build(scene: THREE.Object3D, spec: ModelSpec): Prepared {
+  // An Unreal-rigged model: its bones take the Mixamo names the rest of this file reads.
+  scene.traverse((o) => {
+    const ue = UE_BONES[o.name.toLowerCase()];
+    if (ue && (o as THREE.Bone).isBone) o.name = B(ue);
+    else if ((o as THREE.Bone).isBone && /^(index|middle|ring|pinky|thumb)_0\d_[lr]$/i.test(o.name)) o.name = B(`${o.name.endsWith('_l') ? 'Left' : 'Right'}Hand${o.name}`);
+  });
   scene.updateMatrixWorld(true);
   const height = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3()).y;
   // One draw for the whole body where the parts allow it (same material and skeleton, bound in place).

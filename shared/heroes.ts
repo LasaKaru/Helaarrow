@@ -84,6 +84,14 @@ export const HEROES: HeroDef[] = [
     perks: { stamina: 1.35, moveSpeed: 1.05 },
   },
   {
+    // A full 3D model (public/models/mei.glb). Her clothes are from another age: she came out of the Margin.
+    id: 'mei', name: 'Mei', title: 'Girl from the Margin',
+    bio: 'Mei woke up on the blank page at the edge of the world, in clothes nobody in any land has ever seen, with no memory of where she came from. The Inkwell Tower gave her a bow and a question: if the ink can draw her in, can it draw her home? She has decided to find out the hard way.',
+    perkText: '+10% move speed, +8% critical chance.',
+    look: { ...base, skin: '#f1d6c0', hair: '#141218', cape: '#1a1a1a', top: '#1a1a1a', skirt: '#8a1420', legs: '#8a1420', bow: '#1a1a1a', hairStyle: 'long', outfit: 'pants', capeStyle: 'none', headgear: 'none', model: 'mei' },
+    perks: { moveSpeed: 1.1 },
+  },
+  {
     // A full 3D model (public/models/elowen.glb), worn over the game's skeleton.
     id: 'elowen', name: 'Elowen', title: 'Elf of the Silver Wood',
     bio: 'Elowen has watched the silver wood for longer than the oldest temple has stood. She left it when the ink began to bleed into the rivers, with a circlet of leaves, a gown that never seems to dirty, and a bow that sings when she draws it.',

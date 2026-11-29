@@ -6,7 +6,8 @@ import { prang, towerFaces, nagaRail } from './zones/khmer';
 import { burmeseStupa, chinthe, pyatthat } from './zones/burmese';
 import { peacock } from './zones/hela';
 import type { ZoneKit } from './zones/kit';
-import { placePropAt, type PropId } from './ModelProps';
+import { placeProp, placePropAt, type PropId } from './ModelProps';
+import { GeoBatch } from './GeoBatch';
 import { terrainHeight, roadDistance, ROAD_HALF_WIDTH, type CityDef, type CityStyle } from '../../shared/terrain';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -682,7 +683,10 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
       summit('Galle Lighthouse', lx, lz, 3.3, y + 24.6);
     } else if (eastern) {
       // A five-storey wooden pagoda: Kyōhana's lacquered red, Hanyang's painted green (Palsangjeon).
-      const p = pagoda(B, { body: def.style === 'edo' ? m.wall : m.wall2, roof: m.roof, trim: m.trim, finial: k.mats.bronze }, x, y, z, 5, 8.4, yaw, def.style === 'edo' ? 0.5 : 0.9, 4.2);
+      // Kyōhana's is the modelled Japanese pagoda (as tall as the built one, which still gives its storeys' colliders).
+      const edo = def.style === 'edo';
+      const p = pagoda(edo ? new GeoBatch() : B, { body: edo ? m.wall : m.wall2, roof: m.roof, trim: m.trim, finial: k.mats.bronze }, x, y, z, 5, 8.4, yaw, edo ? 0.5 : 0.9, 4.2);
+      if (edo) B.addProp(placePropAt('pagoda', x, y, z, yaw, p.top - y));
       for (const st of p.storeys) k.colliders.add({ kind: 'box', x, z, hx: st.half, hz: st.half, yaw, y0: st.y0 - 0.2, y1: st.y1 });
       k.colliders.add({ kind: 'box', x, z, hx: 5.2, hz: 5.2, yaw, y0: y - 2, y1: y + 0.8 });
       summit(def.style === 'edo' ? 'Kyōhana Pagoda' : tang ? 'The Great Wild Goose Pagoda' : 'Palsang Pagoda', x, z, p.storeys[p.storeys.length - 1].half, p.top);
@@ -1047,13 +1051,14 @@ export function buildCity(k: ZoneKit, def0: CityDef, y: number): CityInfo {
   }
   {
     // Plaza centrepiece.
-    if (def.style === 'tudor') {
+    if (def.style === 'colonial' || def.style === 'victorian') {
+      // A white clock tower: Galle's on the ramparts square, Kingsbridge's in the market (a model).
+      B.addProp(placePropAt('clock-tower', cx, y, cz, 0, 9));
+      k.colliders.add({ kind: 'cyl', x: cx, z: cz, r: 3.4, y0: y - 2, y1: y + 9 });
+    } else if (def.style === 'tudor') {
       B.add(CYL, m.trim, cx, y + 0.6, cz, 0, 0, 0, 4, 1.2, 4);
       box(m.trim, cx, y + 3.5, cz, 0.6, 5, 0.6);
       box(m.trim, cx, y + 5, cz, 2.2, 0.5, 0.5);
-    } else if (def.style === 'colonial') {
-      B.add(CYL, m.wall, cx, y + 0.4, cz, 0, 0, 0, 6, 0.8, 6);
-      B.add(new THREE.ConeGeometry(1.4, 4, 8), m.leaf, cx, y + 3, cz);
     } else if (def.style === 'edo') {
       // A torii before a great stone lantern, the town's shrine on the square.
       stoneLantern(B, m.cityWall, k.mats.glow, cx, y, cz, 1.8);
@@ -1288,10 +1293,16 @@ function outerTown(k: ZoneKit, m: Mats, def: CityDef, info: CityInfo, R: number,
       if (hi - lo > 2.6) continue;
       placed.push({ x, z, rad });
       const yaw = a + (s > 0 ? -Math.PI / 2 : Math.PI / 2);
-      // A stone plinth hides the slope under the floor.
-      B.add(BOX, m.trim, x, (hi + lo) / 2 - 0.6, z, 0, yaw, 0, wd + 0.6, hi - lo + 1.4, dp + 0.6);
+      // In the old towns of Europe, every other house is the modelled stone house, fitted to the plot and solid.
+      const stone = STONE_TOWNS.has(def.style) && r() < 0.5;
+      // A stone plinth hides the slope under the floor (tucked under the modelled house's own stone base).
+      const pk = stone ? 0.7 : 1;
+      B.add(BOX, m.trim, x, (hi + lo) / 2 - 0.6, z, 0, yaw, 0, (wd + 0.6) * pk, hi - lo + 1.4, (dp + 0.6) * pk);
       const floors = def.style === 'victorian' || def.style === 'baronial' ? 2 : 1 + (r() < 0.4 ? 1 : 0);
-      house(B, k, m, def.style, x, z, yaw, wd, dp, floors, false, '', info, r, solid, hi + 0.1);
+      if (stone) {
+        B.addProp(placeProp('stone-house', x, hi + 0.1 - 0.4, z, yaw, wd + 0.4, 7.5));
+        solid(x, z, wd / 2, dp / 2, yaw, hi + 7.5);
+      } else house(B, k, m, def.style, x, z, yaw, wd, dp, floors, false, '', info, r, solid, hi + 0.1);
       k.avoid.push([x, z, rad + 1.5]);
     }
     // A market stall or hay cart by the road every other step.
@@ -1612,6 +1623,8 @@ const STALLS: { id: PropId; height: number; turn: number; south?: boolean }[] = 
 /** Markets that sell meat off the hook, and squares guarded by stone elephants. */
 const SOUTHERN = new Set<CityStyle>(['sinhala', 'kandyan', 'ruhuna', 'hela', 'khmer', 'burmese', 'siamese']);
 let stallStyle: CityStyle = 'tudor';
+/** Towns whose outer houses can be the modelled old stone house. */
+const STONE_TOWNS = new Set<CityStyle>(['tudor', 'baronial', 'victorian', 'colonial', 'rhenish', 'polish', 'parisian']);
 
 function stall(B: GB, _m: Mats, x: number, z: number, yaw: number, y: number, _cloth: THREE.Material): void {
   stallLog.push({ x, z, yaw, y });

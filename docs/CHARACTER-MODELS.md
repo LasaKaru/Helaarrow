@@ -20,6 +20,10 @@ and the bow, arrows and feet land where they always did.
 | Elephant (rigged by our build from a static Sketchfab model) | every elephant: wild herds, the Perahera tuskers, the ones you tame and ride, the calf (its caparison and howdah stay) | `public/models/elephant.glb` |
 | Market stalls (props) | every city market, chosen by where each stall stands; the meat stalls only in the southern and eastern markets | `public/models/stall-*.glb` |
 | Elephant statues (a prop) | a pair beside the square of each Sri Lankan, Khmer, Burmese and Siamese city | `public/models/elephant-statue.glb` |
+| Mei, Girl from the Margin (Unreal-rigged) | the hero Mei | `public/models/mei.glb` |
+| Japanese pagoda (a prop) | Kyōhana's five-storey pagoda | `public/models/pagoda.glb` |
+| Clock tower (a prop) | the square of Galle and of Kingsbridge | `public/models/clock-tower.glb` |
+| Old stone house (a prop) | about half the outer-town houses of the European towns, fitted to each plot | `public/models/stone-house.glb` |
 | Red torii (a prop) | the shrines of Yamato's villages and towns and its wayside shrines (the great lake gate and the path of gates stay built in code) | `public/models/torii.glb` |
 | Goblin raider | every **Grunt** enemy, the rank and file (in cutscenes too) | `public/models/goblin.glb` |
 | Samurai warrior | the **oni-masked samurai**: the Red Quill cult's captains and Yamato's, and the swordsmen of the Red Quill and of every band in Yamato | `public/models/samurai.glb` |
@@ -69,6 +73,11 @@ Four-legged models (`src/characters/QuadBody.ts`) come from Tripo's animal rigge
 bones. The legs are found from the skeleton (chains that end near the ground, not the tail), straightened
 under the body as the standing pose, and swung by a walk, trot or gallop; the head nods, the tail swishes,
 and the lion sits on its haunches when you rest. `back` in `QUADS` is the height at the back in metres.
+
+## Unreal-rigged models
+
+A model with the UE4/UE5 mannequin skeleton (`pelvis`, `spine_01`, `upperarm_l` ...) is read as a Mixamo one:
+`RiggedBody` renames its bones on load (`UE_BONES`).
 
 ## Third-party models
 

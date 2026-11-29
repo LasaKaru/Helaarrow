@@ -1846,7 +1846,7 @@ try {
   });
   // Only the heroes with a full 3D model are offered now (Kumara, Elowen, Arun), with no style options; a face
   // detail is still drawn on the figure built in code (the newest lands' heroes live on as allies).
-  if (hres.heroes === 3 && !hres.face && hres.marks > 0 && !herr.length) ok(`new heroes: ${hres.heroes} model heroes in the wardrobe, a face detail drawn on a built figure (${hres.marks} marks)${hres.npc ? ', Lan Ying waiting in the city' : ''}`);
+  if (hres.heroes === 4 && !hres.face && hres.marks > 0 && !herr.length) ok(`new heroes: ${hres.heroes} model heroes in the wardrobe, a face detail drawn on a built figure (${hres.marks} marks)${hres.npc ? ', Lan Ying waiting in the city' : ''}`);
   else fail(`new heroes: ${JSON.stringify(hres)} ${herr.slice(0, 3).join(' | ')}`);
   await hpg.close();
 
