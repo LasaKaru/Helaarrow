@@ -68,12 +68,23 @@ html, body {
 .ls-dots i.now { background: #e0102f; border-color: #e0102f; animation: ls-pulse 1.4s ease-in-out infinite; }
 .ls-clock { font-family: var(--hand); font-size: 12px; opacity: 0.8; }
 .ls-clock.over { color: #c0102a; }
+.ls-bar { width: 70px; height: 8px; border: 2px solid var(--ink); display: inline-block; position: relative; background: rgba(255, 255, 255, 0.5); }
+.ls-bar i { position: absolute; inset: 0 auto 0 0; background: #e0102f; transition: width 0.6s ease; }
+.ls-pct { font-family: var(--hand); font-size: 13px; min-width: 34px; text-align: right; }
+.tut-bar { height: 6px; border: 2px solid var(--ink); margin: 4px 0 6px; position: relative; background: rgba(255, 255, 255, 0.5); }
+.tut-bar i { position: absolute; inset: 0 auto 0 0; background: #e0102f; transition: width 0.6s ease; }
+.lvl-pct { font-family: var(--hand); font-size: 12px; }
 @keyframes ls-pulse { 50% { transform: scale(1.35); } }
 .level-card { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(239, 237, 230, 0.7); backdrop-filter: blur(2px); }
-.lc-panel { max-width: 560px; display: grid; gap: 8px; justify-items: center; animation: lc-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.lc-panel { max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; display: grid; gap: 6px; justify-items: center; animation: lc-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .lc-kicker { font-family: var(--brush); font-size: 18px; letter-spacing: 0.2em; color: #e0102f; }
 .lc-title { margin: 0; }
-.lc-stars { display: flex; gap: 10px; font-size: 54px; line-height: 1; }
+.lc-stars { display: flex; gap: 10px; font-size: 44px; line-height: 1; }
+.lc-panel .logo.small { font-size: clamp(30px, 6vh, 56px); margin: 0; }
+.lc-panel .stack { gap: 6px; display: flex; flex-wrap: wrap; justify-content: center; }
+.lc-panel .stack .btn.primary { flex-basis: 100%; }
+.lc-panel .lc-teaser { margin: 0; }
+.lc-panel .lc-lines { font-size: 14px; }
 .lc-star { color: rgba(0, 0, 0, 0.15); -webkit-text-stroke: 2px var(--ink); }
 .lc-star.on { color: #f2c22e; }
 .lc-star.new { animation: lc-star 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) both; animation-delay: calc(0.35s + var(--i) * 0.35s); }
@@ -84,6 +95,23 @@ html, body {
 .lc-teaser { opacity: 0.8; }
 .lc-act { font-family: var(--brush); font-size: 18px; margin: 0; }
 @keyframes lc-in { from { opacity: 0; transform: scale(0.9) rotate(-2deg); } }
+.lc-preview { width: 100%; border: 2px solid var(--ink); background: rgba(255, 255, 255, 0.55); padding: 8px 12px; display: grid; gap: 2px; text-align: left; transform: rotate(0.6deg); animation: lc-in 0.6s 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.lc-prev-title { font-family: var(--brush); font-size: 20px; }
+.lc-prev-text, .lc-prev-goal { margin: 0; }
+.lc-prev-goal { font-weight: 600; }
+.lc-auto { display: flex; align-items: center; gap: 10px; }
+.lc-auto.held { opacity: 0.35; }
+.lc-auto.held .lc-ring::before { animation-play-state: paused; }
+.lc-ring { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 3px solid rgba(0, 0, 0, 0.15); }
+.lc-ring::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(#e0102f var(--p, 0%), transparent 0); -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px); mask: radial-gradient(circle, transparent 15px, #000 16px); animation: lc-ring var(--secs, 5s) linear both; }
+.lc-count { font-family: var(--brush); font-size: 18px; position: relative; }
+@property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@keyframes lc-ring { to { --p: 100%; } }
+/* Leaving for the next mission: an ink wipe across the screen. */
+.level-card.lc-leaving::after { content: ''; position: absolute; inset: 0; background: var(--ink); clip-path: circle(0% at 50% 50%); animation: lc-wipe 0.65s cubic-bezier(0.6, 0, 0.4, 1) forwards; }
+.level-card.lc-leaving .lc-panel { animation: lc-out 0.4s ease-in forwards; }
+@keyframes lc-wipe { to { clip-path: circle(75% at 50% 50%); } }
+@keyframes lc-out { to { opacity: 0; transform: scale(1.06) rotate(1deg); } }
 @keyframes lc-star { from { transform: scale(2.6) rotate(-30deg); opacity: 0; } }
 .levels { max-width: 980px; }
 .streak-line { margin: 4px 0 10px; font-family: var(--hand); font-size: 15px; color: #c0102a; }

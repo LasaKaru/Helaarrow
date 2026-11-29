@@ -1282,6 +1282,56 @@ try {
   else fail(`model loading: ${JSON.stringify(mlres)} ${mlerr.slice(0, 3).join(' | ')}`);
   await mlpg.close();
 
+  // 22f3. Missions one by one: a mission's progress climbs from 0 to 100% (the HUD bar), the Level Complete card shows
+  // the next mission and, with no answer, goes on to it by itself after 5 s; no companion unless one is picked, and a
+  // picked lion fights the enemies near you.
+  const mfpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  mfpg.setDefaultTimeout(240000);
+  const mferr = [];
+  mfpg.on('pageerror', (e) => mferr.push(e.message));
+  await mfpg.addInitScript(() => { localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1'); });
+  await mfpg.goto('http://localhost:5199/?syncload&nointro');
+  await mfpg.waitForFunction(() => window.helarrow !== undefined);
+  const mfres = await mfpg.evaluate(async () => {
+    const g = window.helarrow;
+    g.renderer.setAnimationLoop(null);
+    const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
+    const out = { petDefault: g.settings.pet };
+    g.startGame('campaign', 0, false, 0);
+    for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
+    g.story.load({ v: 20, chapter: 0, step: 0, count: 0, seen: true, id: 'prologue' });
+    out.pct0 = g.story.percent();
+    g.story.progress.step = Math.max(1, g.story.chapter.steps.length - 1);
+    out.pct1 = g.story.percent();
+    step(2);
+    out.strip = document.querySelector('.ls-pct')?.textContent ?? null;
+    out.petNow = g.pets.localPet;
+    // The Level Complete card: the next mission's preview, then on by itself.
+    g.levels.done(g.story.chapter, 'test');
+    out.card = g.levelCard.open;
+    out.preview = document.querySelector('.lc-preview .lc-prev-title')?.textContent ?? null;
+    out.count = document.querySelector('.lc-count')?.textContent ?? null;
+    await new Promise((r) => setTimeout(r, 6500));
+    out.after = { open: g.levelCard.open, state: g.state };
+    // A lion picked as companion fights a Yaksha that comes near.
+    g.settings.pet = 'lion';
+    g.applySettings();
+    step(30);
+    for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
+    const p = g.player.pos;
+    const e = g.enemies.spawn(0, p.x + 5, p.z + 5, -1, -1);
+    let strikes = 0;
+    const st = g.pets.host.strike;
+    g.pets.host.strike = (id, dmg) => { strikes++; return st(id, dmg); };
+    g.player.iFrames = 99;
+    for (let i = 0; i < 480 && strikes < 2; i++) step(1);
+    out.lion = { pet: g.pets.localPet, strikes, hurt: !e.alive || e.hp < e.maxHp };
+    return out;
+  });
+  if (mfres.petDefault === 'none' && mfres.petNow === 'none' && mfres.pct0 === 0 && mfres.pct1 > 0 && mfres.pct1 < 100 && mfres.strip === `${mfres.pct1}%` && mfres.card && mfres.preview && mfres.count === '5' && !mfres.after.open && mfres.after.state === 'playing' && mfres.lion.pet === 'lion' && mfres.lion.strikes >= 1 && mfres.lion.hurt && !mferr.length) ok(`missions one by one: progress ${mfres.pct0}% → ${mfres.pct1}% on the HUD; the card showed the next mission (${mfres.preview}) and went on by itself after 5 s; no companion by default, and a picked lion struck a Yaksha ${mfres.lion.strikes}×`);
+  else fail(`missions one by one: ${JSON.stringify(mfres)} ${mferr.slice(0, 3).join(' | ')}`);
+  await mfpg.close();
+
   // 22g. Chunky characters and musketeers (V6): the chunky style gives the hero a big head, short legs and big hands
   // (and back again for classic), and a musketeer backs off to range, shoulders his gun and lands a heavy shot.
   const mkpg = await browser.newPage({ viewport: { width: 960, height: 540 } });

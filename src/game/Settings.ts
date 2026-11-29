@@ -122,8 +122,10 @@ export interface Settings {
   /** The graphics card the profile was last chosen for (K2); a different card picks again. */
   gpuName: string;
   bindings: Bindings;
-  /** Companion pet (README §15.4). */
+  /** Companion pet (README §15.4): none unless the player picks one. */
   pet: PetId;
+  /** 2: the companion is off by default (saves from before, which were given the lion, start with none once). */
+  petsV: number;
   /** The pet's outfit. */
   petOutfit: PetOutfit;
   /** On-screen touch controls (F47): on touch-first devices, always, or never. */
@@ -242,7 +244,8 @@ export const DEFAULT_SETTINGS: Settings = {
   deckChecked: false,
   gpuName: '',
   bindings: structuredClone(DEFAULT_BINDINGS),
-  pet: 'lion',
+  pet: 'none',
+  petsV: 2,
   petOutfit: 'none',
   touchControls: 'auto',
   touchScale: 1,
@@ -309,7 +312,9 @@ export function loadSettings(): Settings {
       s.look = { ...heroById(s.hero).look, height: s.look.height };
     }
     // The old companions are retired: a save that had one wakes with the lion.
-    if (!isPetId(s.pet)) s.pet = 'lion';
+    // No companion unless the player picks one: older settings had the lion given by default, so they start with none once.
+    if (!isPetId(s.pet) || r.petsV !== 2) s.pet = 'none';
+    s.petsV = 2;
     if (!isPetOutfit(s.petOutfit)) s.petOutfit = 'none';
     if (!PAD_GLYPH_SETTINGS.includes(s.padGlyphs)) s.padGlyphs = 'auto';
     if (!TOUCH_SETTINGS.includes(s.touchControls)) s.touchControls = 'auto';

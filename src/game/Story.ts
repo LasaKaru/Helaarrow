@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { t } from '../i18n';
-import { ACTS, CHAPTERS, NEW_STORY, advance, storyComplete, trialTotal, type Chapter, type CountStat, type Cutscene, type StoryGoal, type StoryProgress } from '../../shared/story';
+import { ACTS, CHAPTERS, NEW_STORY, advance, chapterPercent, storyComplete, trialTotal, type Chapter, type CountStat, type Cutscene, type StoryGoal, type StoryProgress } from '../../shared/story';
 import { WEAPONS, type WeaponId } from '../../shared/weapons';
 import type { ZoneId } from '../../shared/terrain';
 import { MISSIONS } from '../../shared/missions';
@@ -256,6 +256,18 @@ export class Story {
       case 'viewpoint': return h.synced(g.name);
       case 'assassinate': return h.contractDone(`${ch.id}:${this.progress.step}`);
     }
+  }
+
+  /** How far through the current chapter (mission), 0..100, counting what is live (levels, missions, banners). */
+  percent(): number {
+    const ch = this.chapter;
+    if (!ch) return 100;
+    const g = this.goal();
+    let part: number | undefined;
+    if (g?.kind === 'level') part = this.host.level() / g.level;
+    else if (g?.kind === 'missions') part = this.host.missionsDone(g.zone) / g.count;
+    else if (g?.kind === 'banners' && this.host.zoneId() === ch.zone) part = this.host.captured() / g.count;
+    return chapterPercent(this.progress, part);
   }
 
   /** HUD objective: text and a world target to point at. */

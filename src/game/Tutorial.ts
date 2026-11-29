@@ -156,8 +156,12 @@ export class Tutorial {
     }
   }
 
+  /** Training can be skipped only once it has been finished before: the first time, the story waits for it. */
+  skippable = false;
+
   start(): void {
     this.active = true;
+    this.skippable = Tutorial.done();
     this.go(0);
   }
 
@@ -202,7 +206,7 @@ export class Tutorial {
   }
 
   skip(): void {
-    if (this.active) this.finish(false);
+    if (this.active && this.skippable) this.finish(false);
   }
 
   /** Stop without marking the tutorial as finished (leaving to the title screen). */

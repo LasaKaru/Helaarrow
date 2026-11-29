@@ -227,8 +227,8 @@ export class Hud {
   }
 
   /** The level strip (H9); null hides it. */
-  setLevelStrip(l: { label: string; done: number; total: number; clock: string; over: boolean } | null): void {
-    const key = l ? `${l.label}|${l.done}|${l.clock}|${l.over}` : '';
+  setLevelStrip(l: { label: string; done: number; total: number; clock: string; over: boolean; pct?: number } | null): void {
+    const key = l ? `${l.label}|${l.done}|${l.clock}|${l.over}|${l.pct}` : '';
     if (key === this.stripKey) return;
     this.stripKey = key;
     this.levelStrip.classList.toggle('hidden', !l);
@@ -236,7 +236,10 @@ export class Hud {
     this.levelStrip.replaceChildren(
       h('b', { text: l.label }),
       h('span', { class: 'ls-dots' }, ...Array.from({ length: l.total }, (_, i) => h('i', { class: i < l.done ? 'on' : i === l.done ? 'now' : '' }))),
-      h('span', { class: `ls-clock${l.over ? ' over' : ''}`, text: l.clock }));
+      h('span', { class: `ls-clock${l.over ? ' over' : ''}`, text: l.clock }),
+      // How far through the mission: the next one unlocks at 100%.
+      h('span', { class: 'ls-bar', title: tr('Mission progress') }, h('i', { style: `width:${l.pct ?? 0}%` })),
+      h('b', { class: 'ls-pct', text: `${l.pct ?? 0}%` }));
   }
 
   setNetInfo(text: string): void {
@@ -535,13 +538,17 @@ export class Hud {
   }
 
   /** Tutorial goal card (left side). */
-  setTutorial(html: string | null, step: number, total: number, skipKey = 'Esc'): void {
+  /** The training panel: its step, how far through (the first level opens at 100%), and how to skip (null: it cannot be skipped). */
+  setTutorial(html: string | null, step: number, total: number, skipKey: string | null = 'Esc'): void {
     if (!this.tutorialEl) {
       this.tutorialEl = h('div', { class: 'tutorial hidden' });
       this.root.append(this.tutorialEl);
     }
     this.tutorialEl.classList.toggle('hidden', !html);
-    if (html) this.tutorialEl.innerHTML = `<div class="tut-step">${tr('Tutorial')} ${step} / ${total} · ${skipKey} → ${tr('Skip tutorial')}</div>${html}`;
+    if (!html) return;
+    const pct = total ? Math.round(((html.includes('tut-ok') ? step : step - 1) / total) * 100) : 0;
+    const skip = skipKey ? ` · ${skipKey} → ${tr('Skip tutorial')}` : ` · ${tr('Finish training to open Level 1')}`;
+    this.tutorialEl.innerHTML = `<div class="tut-step">${tr('Training')} ${step} / ${total} · ${pct}%${skip}</div><div class="tut-bar"><i style="width:${pct}%"></i></div>${html}`;
   }
 
   private hintEl: HTMLDivElement | null = null;

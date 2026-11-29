@@ -71,7 +71,7 @@ import { LevelFlow } from './LevelFlow';
 import { LevelCard } from '../ui/LevelCard';
 import { Seals } from './Seals';
 import { claimDaily, localDay, parseDaily } from '../../shared/daily';
-import { CHAPTERS as STORY_CHAPTERS } from '../../shared/story';
+import { CHAPTERS as STORY_CHAPTERS, chapterPercent } from '../../shared/story';
 import { SYSTEM_NAMES } from '../../shared/crashguard';
 import { Trailer } from './Trailer';
 import { TrialRunner } from './Trial';
@@ -1333,6 +1333,12 @@ export class Game implements GameContext {
         self.damageEnemy(id, dmg, 0, false, e.pos.clone().sub(self.player.pos).setY(0).normalize());
         self.enemies.stun(id, BITE.pin);
       },
+      strike: (id, dmg) => {
+        const e = self.enemies.enemies.get(id);
+        if (!e?.alive || !self.authority) return;
+        self.damageEnemy(id, dmg, 0, false, e.pos.clone().sub(self.pets.localPos ?? self.player.pos).setY(0).normalize());
+        self.enemies.stun(id, 0.25);
+      },
     });
     this.scene.add(this.pets.group);
     this.contracts = new Contracts({
@@ -2546,7 +2552,7 @@ export class Game implements GameContext {
         game.effects.spawnBeam(e.pos, 40, 1.5, 0xe0102f);
       },
       // The skip hint names the button this player has: Esc, the pad's Menu button, or the touch menu.
-      show: (html, step, total) => game.hud.setTutorial(html, step, total, game.input.usingGamepad ? game.keyFor('pause') : game.input.touchMode ? '☰' : 'Esc'),
+      show: (html, step, total) => game.hud.setTutorial(html, step, total, !game.tutorial.skippable ? null : game.input.usingGamepad ? game.keyFor('pause') : game.input.touchMode ? '☰' : 'Esc'),
       toast: (t) => game.hud.toast(t),
       reward: (n) => game.inventory.addShards(n),
       ding: () => game.audio.perfectWindow(),
@@ -3491,7 +3497,7 @@ export class Game implements GameContext {
     if (this.state !== 'playing') return;
     if (this.social.wheelOpen) this.social.closeWheel();
     this.social.closeChat();
-    this.menu.tutorialActive = this.tutorial.active;
+    this.menu.tutorialActive = this.tutorial.active && this.tutorial.skippable;
     this.saveNow();
     this.state = 'paused';
     this.input.enabled = false;
@@ -6955,20 +6961,23 @@ export class Game implements GameContext {
   /** The level map's rows (H9): this game's, or the latest save's from the title screen. */
   private levelMap(): import('../ui/Menu').LevelMapView {
     let flow = this.levels, current = this.story.progress.chapter;
+    let pct = this.story.percent();
     if (this.slot === null) {
       const latest = allSlots().filter((s): s is SaveData => !!s).sort((a, b) => b.updated - a.updated)[0];
       flow = new LevelFlow({ playTime: () => 0, banner: () => undefined, checkpoint: () => undefined, pay: () => undefined, showCard: () => undefined, save: () => undefined });
       flow.load(latest?.levels as Parameters<LevelFlow['load']>[0]);
       current = latest?.story?.chapter ?? 0;
+      pct = latest?.story ? chapterPercent(latest.story) : 0;
     }
-    const rows = flow.map(current);
+    const trained = Tutorial.done();
+    const rows = flow.map(current, trained);
     return {
       seals: rows.filter((r) => r.seal).length,
-      rows: rows.map((r) => ({ n: r.level.n, title: r.level.title, act: r.level.act, zone: ZONES[r.level.zone].name, steps: r.level.steps.length, par: r.level.par, boss: r.level.boss, stars: r.stars, best: r.best, seal: r.seal, state: r.state })),
+      rows: rows.map((r) => ({ n: r.level.n, title: r.level.title, act: r.level.act, zone: ZONES[r.level.zone].name, steps: r.level.steps.length, par: r.level.par, boss: r.level.boss, stars: r.stars, best: r.best, seal: r.seal, state: r.state, pct: r.state === 'done' ? 100 : r.state === 'current' ? pct : 0 })),
       stars: rows.reduce((s, r) => s + r.stars, 0),
       max: STORY_CHAPTERS.length * 3,
       chests: flow.chests,
-      training: Tutorial.done(),
+      training: trained,
     };
   }
 
@@ -8195,7 +8204,7 @@ export class Game implements GameContext {
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted, find your target in the crowd, and watch your back' : 'Wanted, waiting for another archer to join';
     this.hud.setObjective(obj);
     // Level strip (H9): which level and step, the checkpoints and the clock against par.
-    this.hud.setLevelStrip(this.storyOn && this.slot !== null && !this.story.complete && !this.cutscene.active ? this.levels.hud(this.story.chapter, this.story.progress.step) : null);
+    this.hud.setLevelStrip(this.storyOn && this.slot !== null && !this.story.complete && !this.cutscene.active ? this.levels.hud(this.story.chapter, this.story.progress.step, this.story.percent()) : null);
     this.hud.alerts(this.stealth.alerts(), this.cam.camera, this.width, this.height);
     this.hud.setStealth(this.state === 'playing' ? this.stealth.tag ?? (this.notoriety.disguised ? 'DISGUISED' : null) : null);
     this.hud.setWanted(this.state === 'playing' && this.notoriety.inCity() && this.cityFound ? this.notoriety.level : -1, this.notoriety.value / 100);

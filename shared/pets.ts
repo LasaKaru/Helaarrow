@@ -1,8 +1,8 @@
 /**
  * Companion pets (README §15.4). A pet follows its owner, sits when you
  * stop, plays with townsfolk, growls at Yakshas it can smell (marking them
- * on the minimap) and can be patted. Purely cosmetic in combat; synced to
- * co-op partners through the player look.
+ * on the minimap) and can be patted. The lion and the warhorse fight beside
+ * you (PET_FIGHT); synced to co-op partners through the player look.
  */
 
 export type PetId = 'none' | 'lion' | 'horse' | 'dog' | 'cat' | 'mongoose' | 'peacock' | 'calf';
@@ -19,13 +19,15 @@ export interface PetDef {
   speed: number;
   /** Sniffs out Yakshas within this many metres (0 = no). */
   sense: number;
+  /** Fights your enemies: damage per blow and seconds between blows. */
+  attack?: { dmg: number; every: number; verb: string };
 }
 
 export const PETS: Record<PetId, PetDef> = {
   none: { id: 'none', name: 'No companion', icon: '-', text: 'Travel alone.', unlock: null, follow: 0, speed: 0, sense: 0 },
   // The companions now (rigged models, src/characters/QuadBody.ts). The lion is also the hunting companion you raise.
-  lion: { id: 'lion', name: 'Rakta the demon lion', icon: '🦁', text: 'A silver demon lion with a mane of red fire. Roars at hidden Yakshas and marks them on your map, and hunts beside you.', unlock: null, follow: 3.0, speed: 11, sense: 35 },
-  horse: { id: 'horse', name: 'Kalu the warhorse', icon: '🐎', text: 'A black warhorse in gilded barding who will not leave your side. Snorts and stamps when Yakshas are near.', unlock: null, follow: 3.6, speed: 13, sense: 22 },
+  lion: { id: 'lion', name: 'Rakta the demon lion', icon: '🦁', text: 'A silver demon lion with a mane of red fire. Roars at hidden Yakshas and marks them on your map, and mauls the enemies that come near you.', unlock: null, follow: 3.0, speed: 11, sense: 35, attack: { dmg: 24, every: 1.2, verb: 'mauls' } },
+  horse: { id: 'horse', name: 'Kalu the warhorse', icon: '🐎', text: 'A black warhorse in gilded barding who will not leave your side. Snorts when Yakshas are near and kicks the ones that come close.', unlock: null, follow: 3.6, speed: 13, sense: 22, attack: { dmg: 18, every: 1.5, verb: 'kicks' } },
   // The old companions, retired (no longer offered; a save that had one wakes with the lion).
   dog: { id: 'dog', name: 'Bandit the dog', icon: '🐕', text: 'A loyal street dog. Growls at hidden Yakshas and marks them on your map.', unlock: null, follow: 2.4, speed: 9.5, sense: 30 },
   cat: { id: 'cat', name: 'Saffron the cat', icon: '🐈', text: 'Sits on walls, judges everyone. Quietly spots Yakshas close by.', unlock: null, follow: 2.0, speed: 8.5, sense: 16 },
@@ -60,6 +62,12 @@ export function followGoal(ownerX: number, ownerZ: number, ownerYaw: number, pet
 
 /** A pet this far behind teleports to its owner (fast travel, vehicles). */
 export const PET_CATCHUP = 45;
+
+/**
+ * A fighting companion goes for an enemy within `range` m of you (or of a spot it guards), strikes from
+ * `reach` m, and breaks off to come back when you are more than `leash` m away.
+ */
+export const PET_FIGHT = { range: 14, reach: 2.2, leash: 24 } as const;
 
 // --- Commands and outfits (README §15.4) --------------------------------------------------------
 

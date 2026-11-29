@@ -141,7 +141,7 @@ export interface UpdateActions {
 
 /** One row of the level map, and the map's totals (H9). */
 export interface LevelMapView {
-  rows: { n: number; title: string; act: number; zone: string; steps: number; par: number; boss: boolean; stars: number; best: number; seal: boolean; state: 'done' | 'current' | 'locked' }[];
+  rows: { n: number; title: string; act: number; zone: string; steps: number; par: number; boss: boolean; stars: number; best: number; seal: boolean; state: 'done' | 'current' | 'locked'; pct?: number }[];
   stars: number;
   max: number;
   chests: number;
@@ -1151,12 +1151,14 @@ export class Menu {
       h('span', { class: 'lvl-n', text: String(r.n) }),
       h('span', { class: 'lvl-title', text: r.state === 'locked' ? '🔒' : r.title }),
       h('span', { class: 'lvl-stars', text: r.state === 'locked' ? '' : `${stars(r.stars)}${r.seal ? ' ✦' : ''}` }),
-      h('span', { class: 'lvl-best', text: r.state === 'current' ? 'Now playing' : r.best ? clock(r.best) : '' }));
+      h('span', { class: 'lvl-best', text: r.state === 'current' ? 'Now playing' : r.best ? clock(r.best) : '' }),
+      r.state === 'current' ? h('span', { class: 'lvl-pct' }, h('span', { class: 'ls-bar' }, h('i', { style: `width:${r.pct ?? 0}%` })), ` ${r.pct ?? 0}%`) : null);
     return h('div', { class: 'panel wide levels' },
       h('h2', { text: 'Level map' }),
       h('p', { class: 'lead', text: `${v.stars} / ${v.max} ★ · ${v.seals} / ${v.rows.length} ✦ ink seals · ${v.chests} star chests opened · ${15 - (v.stars % 15)} ★ to the next chest` }),
       h('div', { class: 'lvl-act' }, h('h3', { text: 'Training' }), h('div', { class: 'lvl-row' },
-        h('div', { class: `lvl-card ${v.training ? 'done' : 'current'}` }, h('span', { class: 'lvl-n', text: '0' }), h('span', { class: 'lvl-title', text: 'Training' }), h('span', { class: 'lvl-stars', text: v.training ? '✓' : '' })))),
+        h('div', { class: `lvl-card ${v.training ? 'done' : 'current'}` }, h('span', { class: 'lvl-n', text: '0' }), h('span', { class: 'lvl-title', text: 'Training' }), h('span', { class: 'lvl-stars', text: v.training ? '✓ 100%' : '' }),
+          v.training ? null : h('span', { class: 'lvl-best', text: 'Finish training to open Level 1' })))),
       ...acts.map((a) => h('div', { class: 'lvl-act' },
         h('h3', { text: `Act ${a}` }),
         h('div', { class: 'lvl-row' }, ...v.rows.filter((r) => r.act === a).map(card)))),

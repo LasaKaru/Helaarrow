@@ -47,6 +47,8 @@ export interface LevelCardData {
   next: string | null;
   /** A new act starts with the next level. */
   act: string | null;
+  /** The next mission, shown as a preview: its story, its land and its first goal (null when the story is over). */
+  preview: { title: string; land: string; synopsis: string; goal: string } | null;
   totalStars: number;
 }
 
@@ -152,6 +154,7 @@ export class LevelFlow {
       milestone, teaser,
       next: nextCh ? `${t('LEVEL')} ${level.n + 1} · ${t(nextCh.title)}${nextCh.zone !== ch.zone ? ` · ${t(ZONES[nextCh.zone].name)}` : ''}` : null,
       act: nextCh && nextCh.act !== ch.act ? t(ACTS[nextCh.act]) : null,
+      preview: nextCh ? { title: t(nextCh.title), land: t(ZONES[nextCh.zone].name), synopsis: t(nextCh.synopsis), goal: nextCh.steps[0] ? t(nextCh.steps[0].text) : '' } : null,
       totalStars: total,
     });
     this.host.save();
@@ -164,7 +167,7 @@ export class LevelFlow {
   }
 
   /** HUD strip: "LEVEL 7 · STEP 2/3", dots, and the clock against par. */
-  hud(ch: Chapter | null, step: number): { label: string; done: number; total: number; clock: string; over: boolean } | null {
+  hud(ch: Chapter | null, step: number, pct = 0): { label: string; done: number; total: number; clock: string; over: boolean; pct: number } | null {
     const level = ch ? levelForChapter(ch.id) : undefined;
     const run = ch ? this.peek(ch) : null;
     if (!ch || !level || !run) return null;
@@ -174,14 +177,16 @@ export class LevelFlow {
       done: step, total: level.steps.length,
       clock: `${formatClock(secs)} / ${level.par}:00`,
       over: secs > level.par * 60,
+      pct,
     };
   }
 
   /** Level map rows: every level with its record and whether it is open. */
-  map(current: number): { level: LevelDef; stars: number; best: number; seal: boolean; state: 'done' | 'current' | 'locked' }[] {
+  map(current: number, trained = true): { level: LevelDef; stars: number; best: number; seal: boolean; state: 'done' | 'current' | 'locked' }[] {
     return LEVELS.map((level) => {
       const r = this.records[level.chapter];
-      const state = level.n - 1 < current ? 'done' : level.n - 1 === current ? 'current' : 'locked';
+      // Every level is locked until training is finished; then each opens when the one before reaches 100%.
+      const state = !trained ? 'locked' : level.n - 1 < current ? 'done' : level.n - 1 === current ? 'current' : 'locked';
       return { level, stars: r?.stars ?? (state === 'done' ? 1 : 0), best: r?.best ?? 0, seal: r?.seal ?? false, state };
     });
   }

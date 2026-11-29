@@ -1931,6 +1931,19 @@ export const NEW_STORY: StoryProgress = { v: STORY_VERSION, chapter: 0, step: 0,
 /** Chapter order before the four-act campaign (saves without an id use it). */
 const LEGACY = ['prologue', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
 
+/**
+ * How far through its chapter (mission) a save is, 0..100: finished checkpoints, plus the part of the current
+ * one that is counted (`partial`, 0..1: banishes, counters, or what the game knows live). A chapter only
+ * reaches 100 when its last checkpoint is done; the next one unlocks then.
+ */
+export function chapterPercent(p: StoryProgress, partial?: number): number {
+  const ch = CHAPTERS[p.chapter];
+  if (!ch) return 100;
+  const g = ch.steps[p.step]?.goal;
+  const part = partial ?? (g && (g.kind === 'banish' || g.kind === 'count') ? Math.min(1, p.count / Math.max(1, g.count)) : 0);
+  return Math.min(99, Math.floor(((p.step + Math.max(0, Math.min(1, part))) / ch.steps.length) * 100));
+}
+
 export function storyComplete(p: StoryProgress): boolean {
   return p.chapter >= CHAPTERS.length;
 }

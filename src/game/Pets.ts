@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PetModel, type PetPose } from '../characters/PetModel';
-import { PETS, PET_CATCHUP, PET_GO, followGoal, type PetCommand, type PetId, type PetOutfit } from '../../shared/pets';
+import { PETS, PET_CATCHUP, PET_FIGHT, PET_GO, followGoal, type PetCommand, type PetId, type PetOutfit } from '../../shared/pets';
 import { dampAngle } from '../core/math';
 import { BITE } from '../../shared/breeding';
 
@@ -29,6 +29,8 @@ export interface PetHost {
   hound?(): { name: string; sense: number; speed: number; bite: number } | null;
   /** A hunting dog sent at a spot bites the nearest Yaksha there (X10). */
   bite?(id: number, dmg: number): void;
+  /** A fighting companion's blow: damage and a short flinch (not the hunting dog's long pin). */
+  strike?(id: number, dmg: number): void;
 }
 
 class Pet {
@@ -47,6 +49,10 @@ class Pet {
   readonly spot = new THREE.Vector3();
   barked = false;
   linger = 0;
+  /** The enemy it is fighting (PET_FIGHT), and the time to its next blow. */
+  prey: number | null = null;
+  strikeT = 0;
+  lungeT = 0;
 
   constructor(readonly id: PetId, group: THREE.Group, at: THREE.Vector3) {
     this.model = new PetModel(id);
@@ -239,7 +245,22 @@ export class Pets {
       }
     }
     let g = followGoal(o.pos.x, o.pos.z, o.yaw, p.pos.x, p.pos.z, def.follow, p.side);
-    if (p.cmd !== 'follow') {
+    // A fighting companion goes for enemies near you (or near the spot it guards) and strikes them.
+    const fight = mine && base.attack && !o.away && p.cmd !== 'go' ? this.fightTarget(p, o) : null;
+    p.strikeT = Math.max(0, p.strikeT - dt);
+    p.lungeT = Math.max(0, p.lungeT - dt);
+    if (fight && base.attack) {
+      const d = Math.hypot(fight.pos.x - p.pos.x, fight.pos.z - p.pos.z);
+      g = { x: fight.pos.x, z: fight.pos.z, run: true, dist: Math.max(0, d - PET_FIGHT.reach * 0.8) };
+      if (d < PET_FIGHT.reach && p.strikeT <= 0) {
+        p.strikeT = base.attack.every;
+        p.lungeT = 0.35;
+        p.alertT = 0.8;
+        p.look.copy(fight.pos);
+        this.host.strike?.(fight.id, base.attack.dmg);
+        this.host.sound(p.id, p.pos);
+      }
+    } else if (p.cmd !== 'follow') {
       const dist = Math.hypot(p.spot.x - p.pos.x, p.spot.z - p.pos.z);
       g = { x: p.spot.x, z: p.spot.z, run: p.cmd === 'go', dist };
       if (p.cmd === 'go' && dist < 1.2) {
@@ -265,9 +286,41 @@ export class Pets {
     p.pos.y = this.host.groundAt(p.pos.x, p.pos.z, Math.min(o.pos.y, p.pos.y + 0.6) + 0.4);
     p.idle = p.speed < 0.2 ? p.idle + dt : 0;
     p.pose = p.happyT > 0 ? 'happy' : p.alertT > 0 ? 'alert' : p.speed > def.speed * 0.6 ? 'run' : p.speed > 0.2 ? 'walk' : p.idle > 2.5 ? 'sit' : 'stand';
+    if (p.lungeT > 0) p.pose = 'run';
     p.model.root.position.copy(p.pos);
+    // A blow: a short lunge forward and back.
+    if (p.lungeT > 0) {
+      const k = Math.sin((1 - p.lungeT / 0.35) * Math.PI) * 0.45;
+      p.model.root.position.x += Math.sin(p.yaw) * k;
+      p.model.root.position.z += Math.cos(p.yaw) * k;
+    }
     p.model.root.rotation.y = p.yaw;
     p.model.update(dt, p.speed, p.pose);
+  }
+
+  /**
+   * The enemy a fighting companion should be on: the one it is already fighting while it lives and stays near,
+   * else the nearest within PET_FIGHT.range of you (or of the spot it guards); none once you are too far away.
+   */
+  private fightTarget(p: Pet, o: PetOwner): { id: number; pos: THREE.Vector3 } | null {
+    const home = p.cmd === 'stay' ? p.spot : o.pos;
+    if (Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) > PET_FIGHT.leash) {
+      p.prey = null;
+      return null;
+    }
+    let best: { id: number; pos: THREE.Vector3 } | null = null;
+    let bd: number = PET_FIGHT.range;
+    for (const e of this.host.threats()) {
+      if (!e.alive) continue;
+      const d = Math.hypot(e.pos.x - home.x, e.pos.z - home.z);
+      if (e.id === p.prey && d < PET_FIGHT.range * 1.3) return e;
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    p.prey = best?.id ?? null;
+    return best;
   }
 
   /** A sent pet reaches its spot: bark (lure sentries) and mark every Yaksha it can smell. */
