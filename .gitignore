@@ -36,3 +36,4 @@ build/trailer/
 
 # Model sandbox (sandbox/model.html): test models stay out of the repository
 sandbox/models/
+__pycache__/
