@@ -244,8 +244,8 @@ export class YakshaModel {
     // Only what the body was built with: a mask, a weak point or a stuck arrow stays.
     for (const o of this.own) if ((o as THREE.Mesh).isMesh) o.visible = false;
     model.traverse((o) => this.own.add(o));
-    const mat = body.material;
-    if (mat) {
+    // Flash and glow on every part of it (a model may have several materials).
+    for (const mat of body.ownMaterials) {
       this.materials.splice(this.baseMaterials, 0, mat);
       this.baseEmissive.splice(this.baseMaterials, 0, mat.emissive.clone());
       this.baseMaterials++;

@@ -8,6 +8,7 @@ import { VILLAGE_LIFE, findShores, lifeCounts, tagStep, type Kid } from '../../s
 import type { CityStyle } from '../../shared/terrain';
 import type { CrowdQuality } from '../../shared/crowd';
 import type { PlayerLook } from '../../shared/protocol';
+import { elderModel } from '../../shared/dress';
 import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import type { VillageInfo } from '../world/Village';
@@ -182,7 +183,7 @@ export class VillageLife {
         const dressed = villageLook(civ.look, toddler ? 'toddler' : kind === 'kid' ? 'child' : 'adult', this.rand);
         // Up close the village wears its models: toddlers the baby, children the village boy, the men the
         // fisherman and the women the village woman (the old keep the figure built in code).
-        const model = toddler ? 'baby' : kind === 'kid' ? 'boy' : civ.voice === 'man' ? 'fisherman' : civ.voice === 'woman' ? 'woman' : undefined;
+        const model = toddler ? 'baby' : kind === 'kid' ? 'boy' : civ.voice === 'man' ? 'fisherman' : civ.voice === 'woman' ? 'woman' : civ.voice === 'elder' ? elderModel(civ.look) : undefined;
         const look: PlayerLook = model ? { ...dressed, model } : dressed;
         const door = doors.length ? doors[Math.floor(this.rand() * doors.length)] : hub;
         const m: Member = {

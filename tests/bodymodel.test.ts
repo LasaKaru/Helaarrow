@@ -27,7 +27,7 @@ describe('worn 3D models', () => {
   });
 
   it('dresses the world: villagers, captains and the default hero', () => {
-    for (const id of ['ranger', 'baby', 'fisherman', 'elder', 'boy', 'woman', 'monk', 'musician', 'guard', 'samurai', 'ronin', 'elowen', 'raven', 'torii', 'lion', 'horse', 'door', 'van', 'house', 'elephant', 'elephant-statue', 'stall-cloth', 'stall-a', 'stall-b', 'stall-c', 'stall-meat-a', 'stall-meat-b', 'pagoda', 'clock-tower', 'stone-house', 'mei']) expect(fs.statSync(new URL(`../public/models/${id}.glb`, import.meta.url)).size).toBeGreaterThan(1000);
+    for (const id of ['ranger', 'baby', 'fisherman', 'elder', 'boy', 'woman', 'monk', 'musician', 'guard', 'samurai', 'ronin', 'elowen', 'raven', 'torii', 'lion', 'horse', 'door', 'van', 'house', 'elephant', 'elephant-statue', 'stall-cloth', 'stall-a', 'stall-b', 'stall-c', 'stall-meat-a', 'stall-meat-b', 'pagoda', 'clock-tower', 'stone-house', 'mei', 'oldman', 'grandma']) expect(fs.statSync(new URL(`../public/models/${id}.glb`, import.meta.url)).size).toBeGreaterThan(1000);
     expect(heroById('ranger').look.model).toBe('ranger');
     // Only hero models are taken from a save or another player.
     expect(sanitizeLook({ model: 'elder' }).model).toBeUndefined();
@@ -88,6 +88,8 @@ describe('everyone wears a model', () => {
     expect(dressModel({ ...man, headgear: 'hood' })).toBe('ronin');
     expect(dressModel({ ...man, build: 1.15 })).toBe('guard');
     expect(dressModel(man)).toBe('fisherman');
+    expect(dressModel({ ...man, hair: '#d0d0d0' })).toBe('oldman');
+    expect(dressModel({ ...man, hair: '#e8e8e8', hairStyle: 'bun', outfit: 'skirt' })).toBe('grandma');
     expect(dressModel({ ...man, model: 'arun' })).toBe('arun');
   });
 });

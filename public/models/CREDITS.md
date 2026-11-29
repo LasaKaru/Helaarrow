@@ -11,6 +11,8 @@ simplified, textures resized, split into separate pieces, and the elephant was r
 | `elephant.glb` | ELEPHANT | onderonvermez | CC BY 4.0 | https://sketchfab.com/3d-models/elephant-93c389f9be37411c9ae4e97ef08bbeee |
 | `elephant-statue.glb` | Elephant statue | Anthony.Ackermans | CC BY 4.0 | https://sketchfab.com/3d-models/elephant-statue-700fbe02ddd6454889276bf85a673a77 |
 | `pagoda.glb` | Japanese Temple | Jainesh Pathak | CC BY 4.0 | https://sketchfab.com/spectraut2 |
+| `grandma.glb` | Grandma | shreyhaldkar0 | CC BY 4.0 | https://sketchfab.com/shreyhaldkar0 |
+| `oldman.glb` | Turkish old villager men T-pose | emrekama714 | CC BY 4.0 | https://sketchfab.com/emrekama714 |
 | `stall-a.glb`, `stall-b.glb`, `stall-c.glb` | Low poly Market Stall pack | assetfactory | Sketchfab Standard (a store purchase) | https://sketchfab.com/3d-models/low-poly-market-stall-pack-ad06ddea2c6f46e08580543783bdccaa |
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ · Sketchfab Standard: https://sketchfab.com/licenses

@@ -20,6 +20,7 @@ and the bow, arrows and feet land where they always did.
 | Elephant (rigged by our build from a static Sketchfab model) | every elephant: wild herds, the Perahera tuskers, the ones you tame and ride, the calf (its caparison and howdah stay) | `public/models/elephant.glb` |
 | Market stalls (props) | every city market, chosen by where each stall stands; the meat stalls only in the southern and eastern markets | `public/models/stall-*.glb` |
 | Elephant statues (a prop) | a pair beside the square of each Sri Lankan, Khmer, Burmese and Siamese city | `public/models/elephant-statue.glb` |
+| Old villager and Grandma (rigged by our build from static Sketchfab models) | the old men and old women of every village and town (grey or white hair) | `public/models/oldman.glb`, `grandma.glb` |
 | Mei, Girl from the Margin (Unreal-rigged) | the hero Mei | `public/models/mei.glb` |
 | Japanese pagoda (a prop) | Kyōhana's five-storey pagoda | `public/models/pagoda.glb` |
 | Clock tower (a prop) | the square of Galle and of Kingsbridge | `public/models/clock-tower.glb` |
@@ -73,6 +74,14 @@ Four-legged models (`src/characters/QuadBody.ts`) come from Tripo's animal rigge
 bones. The legs are found from the skeleton (chains that end near the ground, not the tail), straightened
 under the body as the standing pose, and swung by a walk, trot or gallop; the head nods, the tail swishes,
 and the lion sits on its haunches when you rest. `back` in `QUADS` is the height at the back in metres.
+
+## Rigging a static person
+
+A T-posed person with no skeleton can be rigged by the same build: it measures the waist (below the arms),
+the arm line and span, how far a sleeve hangs, whether there is a gap between the legs, and puts a Mixamo
+skeleton in it. The head takes what is above the arms or over the shoulders; a sleeve goes with its arm; a
+skirt is shared between both legs and the hips so it sways instead of tearing. A model with several textures
+keeps one material per texture.
 
 ## Unreal-rigged models
 

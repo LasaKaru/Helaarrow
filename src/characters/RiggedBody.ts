@@ -361,6 +361,9 @@ export const MODELS = {
   elowen: { file: 'models/elowen.glb', capeFix: true, armsFromShoulders: true, wrist: { Right: [-0.19, 0.76, 0.19] } },
   // Mei, who walked out of the Margin (an Unreal-rigged model).
   mei: { file: 'models/mei.glb' },
+  // The old of every village and town (rigged from static Sketchfab models by our build: sandbox/README).
+  oldman: { file: 'models/oldman.glb' },
+  grandma: { file: 'models/grandma.glb', height: 1.55 },
   // The old warrior who leads a warband (the captain).
   elder: { file: 'models/elder.glb' },
   // The goblin raider (the Grunt's body): an axe welded to his left hand, which swings it where the Yaksha's right swung its club.
@@ -428,29 +431,40 @@ function build(scene: THREE.Object3D, spec: ModelSpec): Prepared {
   });
   scene.updateMatrixWorld(true);
   const height = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3()).y;
-  // One draw for the whole body where the parts allow it (same material and skeleton, bound in place).
+  // One draw per texture where the parts allow it (same skeleton, bound in place): a model with several
+  // materials (a face, a dress, an apron) keeps each part's own texture.
   const parts: THREE.SkinnedMesh[] = [];
   scene.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) parts.push(o as THREE.SkinnedMesh); });
-  const src = parts[0]?.material as THREE.MeshStandardMaterial | undefined;
-  const mat = characterToon(0xffffff, { surface: 'cloth', side: THREE.DoubleSide });
-  if (src?.map) mat.map = src.map;
+  const sources = new Set<THREE.MeshStandardMaterial>();
   const sameBind = parts.every((m) => m.bindMatrix.equals(parts[0].bindMatrix) && m.skeleton.bones.every((b, i) => b === parts[0].skeleton.bones[i]));
-  let meshes = parts;
-  const merged = sameBind && parts.length > 1 ? mergeGeometries(parts.map((m) => m.geometry)) : null;
-  if (merged) {
-    const one = new THREE.SkinnedMesh(merged, mat);
-    one.name = 'body';
-    parts[0].parent!.add(one);
-    one.bind(parts[0].skeleton, parts[0].bindMatrix);
-    for (const m of parts) {
-      m.removeFromParent();
-      m.geometry.dispose();
-    }
-    meshes = [one];
+  const groups = new Map<THREE.Texture | null, THREE.SkinnedMesh[]>();
+  for (const m of parts) {
+    const src = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
+    sources.add(src);
+    const key = src.map ?? null;
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = []));
+    g.push(m);
+  }
+  const meshes: THREE.SkinnedMesh[] = [];
+  for (const [map, group] of groups) {
+    const mat = characterToon(0xffffff, { surface: 'cloth', side: THREE.DoubleSide });
+    if (map) mat.map = map;
+    const merged = sameBind && group.length > 1 ? mergeGeometries(group.map((m) => m.geometry)) : null;
+    if (merged) {
+      const one = new THREE.SkinnedMesh(merged, mat);
+      one.name = 'body';
+      group[0].parent!.add(one);
+      one.bind(group[0].skeleton, group[0].bindMatrix);
+      for (const m of group) {
+        m.removeFromParent();
+        m.geometry.dispose();
+      }
+      meshes.push(one);
+    } else for (const m of group) { m.material = mat; meshes.push(m); }
   }
   let heldAxis: THREE.Vector3 | null = null;
   for (const m of meshes) {
-    m.material = mat;
     m.castShadow = true;
     m.receiveShadow = true;
     // The bones carry it well away from where it was bound (a roll, a fall): never culled by that.
@@ -465,8 +479,10 @@ function build(scene: THREE.Object3D, spec: ModelSpec): Prepared {
     if (spec.held && holdRigid(m, spec.held) > 0) heldAxis = (m.geometry.userData.heldAxis as THREE.Vector3 | undefined) ?? null;
     if (spec.handFix) fixStrayHandWeights(m, height, m.geometry.userData.held as Set<number> | undefined);
   }
-  for (const m of [src?.normalMap, src?.metalnessMap, src?.roughnessMap]) m?.dispose();
-  src?.dispose();
+  for (const src of sources) {
+    for (const m of [src.normalMap, src.metalnessMap, src.roughnessMap]) m?.dispose();
+    src.dispose();
+  }
 
   const bone = (n: string): THREE.Object3D => {
     const b = scene.getObjectByName(B(n));
@@ -554,6 +570,8 @@ export class RiggedBody {
   readonly handGap = [new THREE.Vector3(), new THREE.Vector3()] as const;
   /** This wearer's own material (ownMaterial), for a hit flash on it alone. */
   material: THREE.MeshToonMaterial | null = null;
+  /** Every part's own material (a model with several textures has several). */
+  readonly ownMaterials: THREE.MeshToonMaterial[] = [];
   private readonly spec: ModelSpec;
   private prep: Prepared | null = null;
   private hipOffset = new THREE.Vector3();
@@ -604,7 +622,8 @@ export class RiggedBody {
         own.onBeforeCompile = src.onBeforeCompile;
         own.customProgramCacheKey = src.customProgramCacheKey;
         mesh.material = own;
-        this.material = own;
+        this.material ??= own;
+        this.ownMaterials.push(own);
       });
     }
     const bone = (n: string): THREE.Object3D => m.getObjectByName(B(n))!;
@@ -775,7 +794,8 @@ export class RiggedBody {
     // Geometry, the shared material and textures are kept for every wearer of the model: only the clone goes.
     this.model?.removeFromParent();
     this.model = null;
-    this.material?.dispose();
+    for (const m of this.ownMaterials) m.dispose();
+    this.ownMaterials.length = 0;
     this.material = null;
   }
 }

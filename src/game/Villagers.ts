@@ -3,6 +3,7 @@ import { HeroModel } from '../characters/HeroModel';
 import { defaultAnimInput, type AnimInput } from '../characters/Humanoid';
 import { civilianLook, rng } from '../../shared/civilians';
 import { villageLook } from './VillageLife';
+import { elderModel } from '../../shared/dress';
 import { POSE } from '../../shared/emotes';
 import type { CityStyle } from '../../shared/terrain';
 import type { BarkKey, VoiceKind } from '../../shared/barks';
@@ -74,7 +75,7 @@ export class Villagers {
         // Village clothes (reference art): the wrap tunic and bare feet, or a child's ragged tunic.
         const dressed = villageLook(civ.look, voice === 'child' ? 'child' : 'adult', rng(5000 + vIdx * 97 + i * 13));
         // The village men wear the fisherman model, the women the village woman, the children the village boy.
-        const worn = voice === 'man' ? 'fisherman' as const : voice === 'woman' ? 'woman' as const : voice === 'child' ? 'boy' as const : undefined;
+        const worn = voice === 'man' ? 'fisherman' as const : voice === 'woman' ? 'woman' as const : voice === 'child' ? 'boy' as const : voice === 'elder' ? elderModel(civ.look) : undefined;
         const look = worn ? { ...dressed, model: worn } : dressed;
         const model = new HeroModel(look);
         model.rig.cullable = true;
