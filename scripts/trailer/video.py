@@ -13,13 +13,15 @@ DRAFT = '--draft' in sys.argv
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(HERE + '/../..')
 W, H = 1920, 1080
-EDL = json.load(open(f'{HERE}/edl.json'))
+# CUT=<cut>: a cut described in cuts/<cut>.json (cutvideo.py); otherwise the first trailer (edl.json, below).
+CUT = os.environ.get('CUT')
+EDL = json.load(open(f'{HERE}/cuts/{CUT}.json' if CUT else f'{HERE}/edl.json'))
 FPS = EDL['fps']
 rng = np.random.default_rng(3)
 
 START, LEN = {}, {}
 _t = 0
-for name, f in EDL['segments']:
+for name, f in [(s['name'], s['frames']) if isinstance(s, dict) else s for s in EDL['segments']]:
     START[name], LEN[name] = _t, f
     _t += f
 TOTAL = _t
@@ -267,6 +269,12 @@ def caption(text):
 def sec(name, frame=0):
     return (START[name] + frame) / FPS
 
+
+if CUT:
+    sys.path.insert(0, HERE)
+    import cutvideo
+    cutvideo.run(globals())
+    sys.exit(0)
 
 # Big lines over the footage: (text, start s, end s, size, y).
 LINES = [

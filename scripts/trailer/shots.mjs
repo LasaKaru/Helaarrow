@@ -7,7 +7,7 @@ const ARENA = `T.start(0); T.clear(); T.hero(-250, 175, 0);`;
 export default [
   // 1. Dawn over the Lion Rock (Sigiriya), a slow push in.
   {
-    name: 'sigiriya', frames: 135, look: 'ink',
+    name: 'sigiriya', frames: 150, look: 'ink',
     setup() {
       T.start(1);
       T.clear();
@@ -387,7 +387,7 @@ export default [
       T.hero(-250, 175, 0);
       const p = g.player, yaw = p.yaw;
       const P = p.pos.clone();
-      const friends = [['kavi', -2.6], ['sanda', 2.6], ['rani', 5.2]].map(([id, s]) => { const q = T.at(P, yaw, 0.3, s, 0); return T.friend(id, q.x, q.z, yaw); });
+      const friends = [['elowen', -2.6], ['mei', 2.6], ['arun', 5.2]].map(([id, s]) => { const q = T.at(P, yaw, 0.3, s, 0); return T.friend(id, q.x, q.z, yaw); });
       for (let j = 0; j < 12; j++) { const q = T.at(P, yaw, 30 + (j % 3) * 5, ((j * 29) % 21) - 8, 0); T.foe(j % 5 === 4 ? 1 : 0, q.x, q.z, { alarm: true, hp: 160 }); }
       g.input.press('Mouse0');
       T.tick(30);
@@ -445,6 +445,162 @@ export default [
       c.y = T.ground(c.x, c.z) + 0.45;
       T.cam(c.x, c.y, c.z, w.x, w.y + 2.1 * S.w.def.scale, w.z, 58);
       return { d: w.distanceTo(S.P) };
+    },
+  },
+  // --- Shots for the 3D cast (v2: the trailer, the intro and the gameplay video) ---
+  // The four heroes in a line below the Lion Rock: a slow dolly past their faces, then all four draw together.
+  {
+    name: 'heroes', frames: 120, look: 'realistic', settings: { damageNumbers: false },
+    setup() {
+      T.start(1);
+      T.clear();
+      const yaw = 0.25;
+      const p = T.hero(-14, 205 - 120, yaw);
+      const P = p.pos.clone();
+      const friends = [['elowen', 1.5], ['mei', 3.0], ['arun', 4.5]].map(([id, s]) => { const q = T.at(P, yaw, 0, s, 0); return T.friend(id, q.x, q.z, yaw); });
+      T.sun(Math.sin(yaw + 2.2) * 0.8, 0.22, Math.cos(yaw + 2.2) * 0.8);
+      T.tick(20);
+      window.S = { P, yaw, friends };
+      return {};
+    },
+    frame(i, n) {
+      const S = window.S;
+      if (i === 72) T.g.input.press('Mouse0');
+      T.tick(2);
+      const draw = i < 72 ? 0 : Math.min(1, (i - 72) / 12);
+      S.friends.forEach((f) => T.pose(f, draw, 2 / 60));
+      const k = T.ease(i / (n - 1));
+      // Along the line from Arun to Kumara, a little in front, at face height.
+      const c = T.at(S.P, S.yaw, T.lerp(3.0, 3.4, k), T.lerp(5.6, -0.9, k), 1.6), t = T.at(S.P, S.yaw, 0, T.lerp(4.0, 0.9, k), 1.42);
+      T.cam(c.x, c.y, c.z, t.x, t.y, t.z, 40);
+    },
+  },
+  // Rakta the demon lion: goblin raiders charge; the lion goes in beside the hero.
+  {
+    name: 'lion', frames: 120, look: 'realistic', settings: { damageNumbers: false, pet: 'lion', petsV: 2 },
+    setup() {
+      const g = T.g;
+      T.start(0);
+      T.clear();
+      T.hero(-250, 175, 0);
+      const p = g.player, yaw = p.yaw, P = p.pos.clone();
+      g.pets.snap(P);
+      T.tick(30);
+      for (let j = 0; j < 4; j++) { const q = T.at(P, yaw, 11 + j * 2.5, (j % 2 ? 2.5 : -2.5) + j * 0.4, 0); T.foe(0, q.x, q.z, { alarm: true, hp: 260 }); }
+      T.sun(Math.sin(yaw + 1.9) * 0.7, 0.2, Math.cos(yaw + 1.9) * 0.7);
+      window.S = { P, yaw };
+      return { pet: g.pets.localPet };
+    },
+    frame(i, n) {
+      const g = T.g, S = window.S;
+      T.tick(2);
+      const L = g.pets.localPos ?? S.P;
+      const k = T.ease(i / (n - 1));
+      // Low and to the side, following the lion into the fight.
+      const c = T.at(L, S.yaw, T.lerp(-3.5, -2.5, k), 5.2, 1.75), t = T.at(L, S.yaw, 4, 0, 0.8);
+      T.cam(c.x, c.y, c.z, t.x, t.y, t.z, 48);
+      return { lx: L.x, lz: L.z };
+    },
+  },
+  // Yamato's warband: oni-masked samurai, the black ronin and armoured sellswords charge under the torii.
+  {
+    name: 'warband', frames: 90, look: 'realistic', settings: { damageNumbers: false },
+    setup() {
+      const g = T.g;
+      T.start(4);
+      T.clear();
+      const P0 = new T.V(150, 0, 60);
+      T.hero(P0.x, P0.z, Math.PI);
+      const p = g.player, yaw = p.yaw, P = p.pos.clone();
+      const roles = [['redquill', 'blade'], ['redquill', 'blade'], ['guild', 'captain'], ['mercs', 'blade'], ['mercs', 'spear'], ['redquill', 'blade'], ['mercs', 'blade']];
+      roles.forEach((r, j) => { const q = T.at(P, yaw, 24 + (j % 3) * 3, ((j * 23) % 15) - 7, 0); T.foe(0, q.x, q.z, { alarm: true, hp: 5000, human: r }); });
+      T.sun(Math.sin(yaw) * 0.5, 0.18, Math.cos(yaw) * 0.5);
+      T.tick(10);
+      window.S = { P, yaw };
+      return { n: T.mine.size };
+    },
+    frame(i, n) {
+      T.tick(2);
+      const S = window.S, k = T.ease(i / (n - 1));
+      // From behind the warband's front line, looking back at the hero they run at... low, as they pass.
+      const c = T.at(S.P, S.yaw, T.lerp(15, 9, k), 3.5, 1.0), t = T.at(S.P, S.yaw, T.lerp(26, 18, k), -1, 1.6);
+      T.cam(c.x, c.y, c.z, t.x, t.y, t.z, 46);
+    },
+  },
+  // Galle Fort at market time: stalls, townsfolk and the clock tower, at walking height.
+  {
+    name: 'market', frames: 105, look: 'realistic', settings: { crowdDensity: 0.9 },
+    setup() {
+      const g = T.g;
+      T.start(1);
+      T.clear();
+      const st = g.townLife.sites().stall;
+      const c = new T.V(st?.x ?? -255, 0, st?.z ?? -250);
+      c.y = T.ground(c.x, c.z);
+      T.hero(c.x + 6, c.z + 6, -2.3);
+      g.townLife.host.dayPhase = () => 0.45;
+      T.tick(120);
+      window.S = { c };
+      return { stall: !!st };
+    },
+    frame(i, n) {
+      T.tick(2);
+      const { c } = window.S, k = T.ease(i / (n - 1));
+      // Toward the town square (the city's middle), over the stall, at a little above head height.
+      const cx = -255, cz = -250, a = Math.atan2(c.x - cx, c.z - cz) + T.lerp(0.3, 0.75, k);
+      T.cam(c.x + Math.sin(a) * 9, c.y + T.lerp(3.2, 2.6, k), c.z + Math.cos(a) * 9, c.x, c.y + 1.3, c.z, 50);
+    },
+  },
+  // Hanyang's hills in autumn: a slow crane up over the maples and pines.
+  {
+    name: 'forest', frames: 90, look: 'realistic', settings: { season: 'autumn' },
+    setup() {
+      T.start(5);
+      T.clear();
+      const c = new T.V(-120, 0, 120);
+      c.y = T.ground(c.x, c.z);
+      T.hero(c.x, c.z, 0.8);
+      T.sun(0.8, 0.16, 0.4);
+      T.tick(20);
+      window.S = { c };
+      return { y: c.y };
+    },
+    frame(i, n) {
+      T.tick(2);
+      const { c } = window.S, k = T.ease(i / (n - 1));
+      T.cam(c.x - 30 + k * 18, c.y + T.lerp(4, 22, k), c.z - 40 + k * 10, c.x + 40, c.y + T.lerp(6, 4, k), c.z + 60, 52);
+    },
+  },
+  // Gameplay with the HUD (the page itself, not only the canvas): Level 1's progress climbing as the hero fights,
+  // then Level Complete with the next mission and its count.
+  {
+    name: 'hud', frames: 150, look: 'realistic', ui: true, settings: { damageNumbers: true },
+    setup() {
+      const g = T.g;
+      g.startGame('campaign', 0, false, 0);
+      for (let k = 0; k < 8; k++) { g.cutscene.abort(); T.step(30); }
+      g.sinceStart = 999;
+      T.clear();
+      g.story.load({ v: 20, chapter: 0, step: 0, count: 0, seen: true, id: 'prologue' });
+      T.hero(-250, 175, 0);
+      const p = g.player, yaw = p.yaw, P = p.pos.clone();
+      for (let j = 0; j < 5; j++) { const q = T.at(P, yaw, 14 + j * 2, ((j * 17) % 9) - 4, 0); T.foe(0, q.x, q.z, { alarm: true, hp: 60 }); }
+      g.input.press('Mouse0');
+      T.tick(10);
+      window.S = { P, yaw };
+      return {};
+    },
+    frame(i, n) {
+      const g = T.g, S = window.S;
+      if (i % 20 === 16) g.input.release('Mouse0');
+      if (i % 20 === 18) g.input.press('Mouse0');
+      if (i === 30) g.story.progress.step = 1;
+      if (i === 60) g.story.progress.step = 2;
+      if (i === 100) { g.input.release('Mouse0'); g.levels.done(g.story.chapter, '+120 ◆'); }
+      if (i < 100) T.tick(2);
+      const k = T.ease(Math.min(1, i / 100));
+      const c = T.at(S.P, S.yaw, -4.2, T.lerp(1.4, 0.9, k), 2.1), t = T.at(S.P, S.yaw, 12, 0, 1.4);
+      T.cam(c.x, c.y, c.z, t.x, t.y, t.z, 55);
     },
   },
   // 16. Dawn over Hạ Long Bay, the hero on the shore (drawn twice: in ink, and in colour, to wipe between).

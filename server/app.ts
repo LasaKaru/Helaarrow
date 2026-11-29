@@ -55,6 +55,9 @@ const MIME: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.wasm': 'application/wasm',
   '.glb': 'model/gltf-binary',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
+  '.vtt': 'text/vtt; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.map': 'application/json',
 };
@@ -180,6 +183,37 @@ export function startServer(opts: ServerOptions): Promise<RunningServer> {
       return;
     }
     const serve = (p: string): void => {
+      const ext0 = path.extname(p);
+      // Videos stream in ranges (the player seeks and starts before the whole file is read; the desktop build
+      // serves them from inside the app the same way).
+      if (ext0 === '.webm' || ext0 === '.mp4') {
+        fs.stat(p, (err, st) => {
+          if (err || !st.isFile()) {
+            res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+            return;
+          }
+          const head = { 'content-type': MIME[ext0], 'accept-ranges': 'bytes', 'cache-control': 'no-cache' };
+          const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+          if (!m || (m[1] === '' && m[2] === '')) {
+            res.writeHead(200, { ...head, 'content-length': String(st.size) });
+            if (req.method === 'HEAD') return void res.end();
+            fs.createReadStream(p).on('error', () => res.destroy()).pipe(res);
+            return;
+          }
+          let start = m[1] === '' ? Math.max(0, st.size - Number(m[2])) : Number(m[1]);
+          let end = m[1] !== '' && m[2] !== '' ? Number(m[2]) : st.size - 1;
+          end = Math.min(end, st.size - 1);
+          if (!(start <= end) || start >= st.size) {
+            res.writeHead(416, { 'content-range': `bytes */${st.size}` }).end();
+            return;
+          }
+          start = Math.max(0, start);
+          res.writeHead(206, { ...head, 'content-range': `bytes ${start}-${end}/${st.size}`, 'content-length': String(end - start + 1) });
+          if (req.method === 'HEAD') return void res.end();
+          fs.createReadStream(p, { start, end }).on('error', () => res.destroy()).pipe(res);
+        });
+        return;
+      }
       fs.readFile(p, (err, data) => {
         if (err) {
           res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');

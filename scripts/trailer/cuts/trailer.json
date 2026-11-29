@@ -1,0 +1,1558 @@
+{
+ "fps": 30,
+ "lines": {
+  "vo1": [
+   "The scribes of Hela drew the world in ink.",
+   0.86
+  ],
+  "vo2": [
+   "And the Yakshas... bled the colour out of it.",
+   0.86
+  ],
+  "vo3": [
+   "Rise, archer of Hela.",
+   0.84
+  ],
+  "vo4": [
+   "Draw the line.",
+   0.84
+  ],
+  "vo5": [
+   "Loose the arrow.",
+   0.84
+  ],
+  "vo6": [
+   "Across a world of wonders...",
+   0.88
+  ],
+  "vo7": [
+   "Alone... or together.",
+   0.86
+  ],
+  "vo8": [
+   "Write the world back in.",
+   0.84
+  ],
+  "vo9": [
+   "One banner at a time.",
+   0.84
+  ],
+  "vo10": [
+   "Helarrow. Wishlist now, on Steam.",
+   0.86
+  ]
+ },
+ "segments": [
+  {
+   "name": "cold",
+   "frames": 60,
+   "shot": "release",
+   "from": 8,
+   "out": "paper",
+   "outLen": 8
+  },
+  {
+   "name": "studio",
+   "frames": 60,
+   "kind": "studio",
+   "out": "next",
+   "outLen": 12
+  },
+  {
+   "name": "sigiriya",
+   "frames": 120,
+   "ink": true
+  },
+  {
+   "name": "inkcity",
+   "frames": 90,
+   "ink": true,
+   "in": "wipe",
+   "inLen": 14
+  },
+  {
+   "name": "horde",
+   "frames": 90,
+   "in": "blot"
+  },
+  {
+   "name": "hero",
+   "frames": 90,
+   "in": "fade"
+  },
+  {
+   "name": "card1",
+   "frames": 30,
+   "kind": "card",
+   "text": "DRAW THE LINE."
+  },
+  {
+   "name": "card2",
+   "frames": 30,
+   "kind": "card",
+   "text": "LOOSE THE ARROW."
+  },
+  {
+   "name": "release",
+   "frames": 75
+  },
+  {
+   "name": "heroes",
+   "frames": 90,
+   "from": 22
+  },
+  {
+   "name": "warband",
+   "frames": 75,
+   "from": 10
+  },
+  {
+   "name": "step",
+   "frames": 45,
+   "from": 8
+  },
+  {
+   "name": "frost",
+   "frames": 50,
+   "from": 5
+  },
+  {
+   "name": "vortex",
+   "frames": 60
+  },
+  {
+   "name": "lion",
+   "frames": 90,
+   "from": 20
+  },
+  {
+   "name": "ride",
+   "frames": 60,
+   "from": 10
+  },
+  {
+   "name": "market",
+   "frames": 75,
+   "from": 15
+  },
+  {
+   "name": "angkor",
+   "frames": 26
+  },
+  {
+   "name": "castle",
+   "frames": 26
+  },
+  {
+   "name": "halong",
+   "frames": 26
+  },
+  {
+   "name": "mont",
+   "frames": 27
+  },
+  {
+   "name": "forest",
+   "frames": 45,
+   "from": 40
+  },
+  {
+   "name": "coop",
+   "frames": 75,
+   "from": 10
+  },
+  {
+   "name": "warden",
+   "frames": 90
+  },
+  {
+   "name": "finale",
+   "frames": 105,
+   "kind": "wash",
+   "ink": "finale-ink",
+   "color": "finale-realistic"
+  },
+  {
+   "name": "title",
+   "frames": 75,
+   "kind": "title",
+   "back": "finale-realistic",
+   "tagline": "Draw the line. Loose the arrow.",
+   "out": "next",
+   "outLen": 12
+  },
+  {
+   "name": "endcard",
+   "frames": 180,
+   "kind": "endcard",
+   "button": "WISHLIST NOW ON STEAM",
+   "sub": "Coming soon to PC"
+  }
+ ],
+ "vo": [],
+ "captions": [
+  [
+   "INK STEP",
+   "step"
+  ],
+  [
+   "WINTER BRUSH",
+   "frost"
+  ],
+  [
+   "INK VORTEX  ·  THUNDER SIGIL",
+   "vortex"
+  ],
+  [
+   "ANGKOR",
+   "angkor"
+  ],
+  [
+   "YAMATO",
+   "castle"
+  ],
+  [
+   "HẠ LONG BAY",
+   "halong"
+  ],
+  [
+   "MONT-SAINT-MICHEL",
+   "mont"
+  ]
+ ],
+ "overlay": [
+  [
+   "THE YAKSHAS HAVE COME",
+   "horde",
+   12,
+   null,
+   104
+  ],
+  [
+   "FOUR HEROES IN FULL 3D",
+   "heroes",
+   6,
+   null,
+   92
+  ],
+  [
+   "RAIDERS. SAMURAI. SELLSWORDS.",
+   "warband",
+   6,
+   null,
+   88
+  ],
+  [
+   "A DEMON LION AT YOUR SIDE",
+   "lion",
+   8,
+   null,
+   92
+  ],
+  [
+   "TAME. TRAIN. RIDE.",
+   "ride",
+   6,
+   null,
+   92
+  ],
+  [
+   "A WORLD THAT LIVES AND BREATHES",
+   "market",
+   8,
+   null,
+   84
+  ],
+  [
+   "PLAY SOLO OR WITH UP TO FOUR FRIENDS",
+   "coop",
+   10,
+   null,
+   80
+  ]
+ ],
+ "shakes": [
+  [
+   "cold",
+   18,
+   10,
+   0.4
+  ],
+  [
+   "release",
+   26,
+   9,
+   0.4
+  ],
+  [
+   "frost",
+   35,
+   7,
+   0.35
+  ],
+  [
+   "vortex",
+   35,
+   8,
+   0.4
+  ],
+  [
+   "vortex",
+   43,
+   14,
+   0.6
+  ],
+  [
+   "warden",
+   65,
+   16,
+   0.7
+  ],
+  [
+   "title",
+   0,
+   18,
+   0.5
+  ]
+ ],
+ "flashes": [
+  [
+   "cold",
+   18,
+   0.25
+  ],
+  [
+   "vortex",
+   43,
+   0.3
+  ],
+  [
+   "warden",
+   65,
+   0.45
+  ],
+  [
+   "release",
+   0,
+   0.35
+  ],
+  [
+   "heroes",
+   0,
+   0.25
+  ],
+  [
+   "lion",
+   0,
+   0.3
+  ],
+  [
+   "market",
+   0,
+   0.2
+  ],
+  [
+   "coop",
+   0,
+   0.3
+  ],
+  [
+   "finale",
+   0,
+   0.9
+  ]
+ ],
+ "drop": [
+  "release",
+  0
+ ],
+ "score": [
+  [
+   "twang",
+   [
+    "cold",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "cold",
+    0
+   ],
+   {
+    "dur": 0.8,
+    "f0": 200,
+    "f1": 2400,
+    "gain": 2
+   }
+  ],
+  [
+   "reverse",
+   [
+    "cold",
+    18
+   ],
+   {
+    "dur": 0.6
+   }
+  ],
+  [
+   "boom",
+   [
+    "cold",
+    18
+   ],
+   {
+    "dur": 2.0,
+    "gain": 0.8
+   }
+  ],
+  [
+   "braam",
+   [
+    "cold",
+    18
+   ],
+   {
+    "dur": 1.6,
+    "gain": 0.8
+   }
+  ],
+  [
+   "impact",
+   [
+    "cold",
+    18
+   ]
+  ],
+  [
+   "splat",
+   [
+    "cold",
+    18
+   ]
+  ],
+  [
+   "boom",
+   [
+    "studio",
+    9
+   ],
+   {
+    "dur": 3.5,
+    "gain": 0.5
+   }
+  ],
+  [
+   "shimmer",
+   [
+    "studio",
+    6
+   ],
+   {
+    "dur": 3.2
+   }
+  ],
+  [
+   "drone",
+   [
+    "studio",
+    0
+   ],
+   {
+    "dur": 13.0
+   }
+  ],
+  [
+   "pads",
+   [
+    "sigiriya",
+    0
+   ],
+   {
+    "chords": [
+     [
+      [
+       "D3",
+       "A3",
+       "F4"
+      ],
+      4.4
+     ],
+     [
+      [
+       "Bb2",
+       "F3",
+       "D4"
+      ],
+      3.6
+     ],
+     [
+      [
+       "F2",
+       "C4",
+       "A4"
+      ],
+      3.2
+     ],
+     [
+      [
+       "C3",
+       "G3",
+       "E4"
+      ],
+      3.6
+     ]
+    ]
+   }
+  ],
+  [
+   "birds",
+   [
+    "sigiriya",
+    0
+   ],
+   {
+    "dur": 4.5
+   }
+  ],
+  [
+   "wind",
+   [
+    "sigiriya",
+    0
+   ],
+   {
+    "dur": 8.0
+   }
+  ],
+  [
+   "heartbeat",
+   [
+    "horde",
+    0
+   ],
+   {
+    "to": [
+     "hero",
+     0
+    ]
+   }
+  ],
+  [
+   "growl",
+   [
+    "horde",
+    9
+   ]
+  ],
+  [
+   "growl",
+   [
+    "horde",
+    30
+   ],
+   {
+    "f": 66
+   }
+  ],
+  [
+   "growl",
+   [
+    "horde",
+    52
+   ],
+   {
+    "f": 50
+   }
+  ],
+  [
+   "creak",
+   [
+    "horde",
+    3
+   ]
+  ],
+  [
+   "flute",
+   [
+    "hero",
+    0
+   ],
+   {
+    "notes": [
+     [
+      "A4",
+      0.2,
+      0.7
+     ],
+     [
+      "C5",
+      0.9,
+      0.45
+     ],
+     [
+      "D5",
+      1.35,
+      1.1
+     ],
+     [
+      "F5",
+      2.5,
+      0.5
+     ]
+    ]
+   }
+  ],
+  [
+   "creak",
+   [
+    "hero",
+    18
+   ],
+   {
+    "dur": 1.2
+   }
+  ],
+  [
+   "riser",
+   [
+    "card1",
+    0
+   ],
+   {
+    "dur": 1.5
+   }
+  ],
+  [
+   "boom",
+   [
+    "card1",
+    0
+   ],
+   {
+    "dur": 2.5
+   }
+  ],
+  [
+   "braam",
+   [
+    "card1",
+    0
+   ],
+   {
+    "dur": 1.6,
+    "gain": 1.3
+   }
+  ],
+  [
+   "whoosh",
+   [
+    "card1",
+    0
+   ],
+   {
+    "dur": 0.5,
+    "f0": 400,
+    "f1": 6000
+   }
+  ],
+  [
+   "boom",
+   [
+    "card2",
+    0
+   ],
+   {
+    "dur": 2.5
+   }
+  ],
+  [
+   "braam",
+   [
+    "card2",
+    0
+   ],
+   {
+    "dur": 1.6,
+    "gain": 1.3
+   }
+  ],
+  [
+   "whoosh",
+   [
+    "card2",
+    0
+   ],
+   {
+    "dur": 0.5,
+    "f0": 400,
+    "f1": 6000
+   }
+  ],
+  [
+   "reverse",
+   [
+    "release",
+    0
+   ],
+   {
+    "dur": 0.7
+   }
+  ],
+  [
+   "groove",
+   [
+    "release",
+    0
+   ],
+   {
+    "to": [
+     "warden",
+     0
+    ]
+   }
+  ],
+  [
+   "braam",
+   [
+    "release",
+    0
+   ]
+  ],
+  [
+   "braam",
+   [
+    "heroes",
+    0
+   ]
+  ],
+  [
+   "braam",
+   [
+    "lion",
+    0
+   ]
+  ],
+  [
+   "braam",
+   [
+    "market",
+    0
+   ]
+  ],
+  [
+   "braam",
+   [
+    "coop",
+    0
+   ]
+  ],
+  [
+   "crash",
+   [
+    "release",
+    0
+   ]
+  ],
+  [
+   "crash",
+   [
+    "heroes",
+    0
+   ]
+  ],
+  [
+   "crash",
+   [
+    "lion",
+    0
+   ]
+  ],
+  [
+   "crash",
+   [
+    "market",
+    0
+   ]
+  ],
+  [
+   "crash",
+   [
+    "coop",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "warband",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "step",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "frost",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "vortex",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "ride",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "angkor",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "castle",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "halong",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "mont",
+    0
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "forest",
+    0
+   ]
+  ],
+  [
+   "twang",
+   [
+    "release",
+    10
+   ]
+  ],
+  [
+   "whoosh",
+   [
+    "release",
+    10
+   ],
+   {
+    "dur": 1.6,
+    "f0": 200,
+    "f1": 1600,
+    "gain": 1.6
+   }
+  ],
+  [
+   "impact",
+   [
+    "release",
+    26
+   ]
+  ],
+  [
+   "splat",
+   [
+    "release",
+    26
+   ]
+  ],
+  [
+   "boom",
+   [
+    "release",
+    26
+   ],
+   {
+    "dur": 1.5,
+    "gain": 0.5
+   }
+  ],
+  [
+   "twang",
+   [
+    "heroes",
+    52
+   ],
+   {
+    "gain": 0.8
+   }
+  ],
+  [
+   "twang",
+   [
+    "heroes",
+    55
+   ],
+   {
+    "gain": 0.6,
+    "pan": -0.4
+   }
+  ],
+  [
+   "twang",
+   [
+    "heroes",
+    58
+   ],
+   {
+    "gain": 0.6,
+    "pan": 0.4
+   }
+  ],
+  [
+   "growl",
+   [
+    "warband",
+    4
+   ],
+   {
+    "f": 70
+   }
+  ],
+  [
+   "gallop",
+   [
+    "warband",
+    0
+   ],
+   {
+    "to": [
+     "step",
+     0
+    ],
+    "gain": 0.6
+   }
+  ],
+  [
+   "whoosh",
+   [
+    "step",
+    6
+   ],
+   {
+    "dur": 0.5,
+    "f0": 800,
+    "f1": 9000,
+    "gain": 2
+   }
+  ],
+  [
+   "splat",
+   [
+    "step",
+    8
+   ]
+  ],
+  [
+   "splat",
+   [
+    "step",
+    11
+   ]
+  ],
+  [
+   "splat",
+   [
+    "step",
+    14
+   ]
+  ],
+  [
+   "ice",
+   [
+    "frost",
+    3
+   ]
+  ],
+  [
+   "shatter",
+   [
+    "frost",
+    35
+   ]
+  ],
+  [
+   "boom",
+   [
+    "vortex",
+    35
+   ],
+   {
+    "dur": 2.0,
+    "gain": 0.9
+   }
+  ],
+  [
+   "splat",
+   [
+    "vortex",
+    35
+   ]
+  ],
+  [
+   "thunder",
+   [
+    "vortex",
+    43
+   ]
+  ],
+  [
+   "roar",
+   [
+    "lion",
+    6
+   ]
+  ],
+  [
+   "splat",
+   [
+    "lion",
+    40
+   ]
+  ],
+  [
+   "splat",
+   [
+    "lion",
+    64
+   ]
+  ],
+  [
+   "growl",
+   [
+    "lion",
+    50
+   ],
+   {
+    "f": 64
+   }
+  ],
+  [
+   "gallop",
+   [
+    "ride",
+    0
+   ],
+   {
+    "to": [
+     "market",
+     0
+    ]
+   }
+  ],
+  [
+   "wind",
+   [
+    "ride",
+    0
+   ],
+   {
+    "dur": 2.5
+   }
+  ],
+  [
+   "murmur",
+   [
+    "market",
+    0
+   ],
+   {
+    "dur": 2.6
+   }
+  ],
+  [
+   "bells",
+   [
+    "market",
+    0
+   ]
+  ],
+  [
+   "wind",
+   [
+    "angkor",
+    0
+   ],
+   {
+    "dur": 3.5
+   }
+  ],
+  [
+   "wind",
+   [
+    "forest",
+    0
+   ],
+   {
+    "dur": 1.6
+   }
+  ],
+  [
+   "twang",
+   [
+    "coop",
+    10
+   ],
+   {
+    "gain": 0.7
+   }
+  ],
+  [
+   "twang",
+   [
+    "coop",
+    34
+   ],
+   {
+    "gain": 0.7
+   }
+  ],
+  [
+   "twang",
+   [
+    "coop",
+    58
+   ],
+   {
+    "gain": 0.7
+   }
+  ],
+  [
+   "braam",
+   [
+    "warden",
+    0
+   ],
+   {
+    "dur": 3.2,
+    "gain": 1.2
+   }
+  ],
+  [
+   "drone",
+   [
+    "warden",
+    0
+   ],
+   {
+    "dur": 3.2,
+    "gain": 1.7
+   }
+  ],
+  [
+   "riser",
+   [
+    "warden",
+    66
+   ],
+   {
+    "dur": 2.2,
+    "f0": 120,
+    "f1": 2500
+   }
+  ],
+  [
+   "growl",
+   [
+    "warden",
+    6
+   ],
+   {
+    "dur": 2.4,
+    "f": 42,
+    "gain": 2
+   }
+  ],
+  [
+   "thunder",
+   [
+    "warden",
+    65
+   ]
+  ],
+  [
+   "impact",
+   [
+    "warden",
+    65
+   ],
+   {
+    "gain": 0.8
+   }
+  ],
+  [
+   "choir",
+   [
+    "finale",
+    -9
+   ],
+   {
+    "notes": [
+     "D3",
+     "A3",
+     "F4"
+    ],
+    "dur": 4.0
+   }
+  ],
+  [
+   "pad",
+   [
+    "finale",
+    0
+   ],
+   {
+    "notes": [
+     "Bb2",
+     "F3",
+     "D4",
+     "A4"
+    ],
+    "dur": 4.2,
+    "a": 0.8,
+    "gain": 0.7
+   }
+  ],
+  [
+   "flute",
+   [
+    "finale",
+    0
+   ],
+   {
+    "notes": [
+     [
+      "D5",
+      0.3,
+      0.6
+     ],
+     [
+      "F5",
+      0.9,
+      0.6
+     ],
+     [
+      "A5",
+      1.5,
+      1.4
+     ],
+     [
+      "G5",
+      2.9,
+      0.5
+     ]
+    ]
+   }
+  ],
+  [
+   "wind",
+   [
+    "finale",
+    0
+   ],
+   {
+    "dur": 3.5,
+    "gain": 0.8
+   }
+  ],
+  [
+   "reverse",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 1.6,
+    "gain": 1.3
+   }
+  ],
+  [
+   "riser",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 1.6,
+    "f0": 300,
+    "f1": 6000
+   }
+  ],
+  [
+   "boom",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 4.0,
+    "gain": 1.15
+   }
+  ],
+  [
+   "braam",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 3.5,
+    "gain": 1.6
+   }
+  ],
+  [
+   "crash",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 3.5,
+    "gain": 1.3
+   }
+  ],
+  [
+   "taiko",
+   [
+    "title",
+    0
+   ]
+  ],
+  [
+   "choir",
+   [
+    "title",
+    0
+   ],
+   {
+    "notes": [
+     "D3",
+     "A3",
+     "D4",
+     "F4"
+    ],
+    "dur": 3.0
+   }
+  ],
+  [
+   "pad",
+   [
+    "endcard",
+    0
+   ],
+   {
+    "notes": [
+     "D3",
+     "A3",
+     "F4",
+     "A4"
+    ],
+    "dur": 6.2,
+    "a": 0.6,
+    "r": 2.4,
+    "bright": 1300,
+    "gain": 0.8
+   }
+  ],
+  [
+   "flute",
+   [
+    "endcard",
+    0
+   ],
+   {
+    "notes": [
+     [
+      "A4",
+      0.4,
+      0.5
+     ],
+     [
+      "C5",
+      0.9,
+      0.5
+     ],
+     [
+      "D5",
+      1.4,
+      0.9
+     ],
+     [
+      "A4",
+      2.4,
+      0.5
+     ],
+     [
+      "F5",
+      2.9,
+      0.6
+     ],
+     [
+      "E5",
+      3.5,
+      0.5
+     ],
+     [
+      "D5",
+      4.0,
+      1.8
+     ]
+    ],
+    "gain": 0.9
+   }
+  ],
+  [
+   "shimmer",
+   [
+    "endcard",
+    0
+   ],
+   {
+    "dur": 5.5,
+    "gain": 0.8
+   }
+  ],
+  [
+   "boom",
+   [
+    "endcard",
+    0
+   ],
+   {
+    "gain": 0.45
+   }
+  ],
+  [
+   "vo",
+   [
+    "sigiriya",
+    10
+   ],
+   {
+    "key": "vo1"
+   }
+  ],
+  [
+   "vo",
+   [
+    "inkcity",
+    12
+   ],
+   {
+    "key": "vo2"
+   }
+  ],
+  [
+   "vo",
+   [
+    "hero",
+    18
+   ],
+   {
+    "key": "vo3"
+   }
+  ],
+  [
+   "vo",
+   [
+    "card1",
+    2
+   ],
+   {
+    "key": "vo4"
+   }
+  ],
+  [
+   "vo",
+   [
+    "card2",
+    1
+   ],
+   {
+    "key": "vo5"
+   }
+  ],
+  [
+   "vo",
+   [
+    "angkor",
+    2
+   ],
+   {
+    "key": "vo6"
+   }
+  ],
+  [
+   "vo",
+   [
+    "coop",
+    20
+   ],
+   {
+    "key": "vo7"
+   }
+  ],
+  [
+   "vo",
+   [
+    "finale",
+    18
+   ],
+   {
+    "key": "vo8"
+   }
+  ],
+  [
+   "vo",
+   [
+    "finale",
+    60
+   ],
+   {
+    "key": "vo9"
+   }
+  ],
+  [
+   "vo",
+   [
+    "endcard",
+    24
+   ],
+   {
+    "key": "vo10"
+   }
+  ]
+ ]
+}

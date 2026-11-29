@@ -1,0 +1,693 @@
+{
+ "fps": 30,
+ "lines": {
+  "i1": [
+   "Long ago, the scribes of Hela drew the world in ink... and the world was whole.",
+   0.86
+  ],
+  "i2": [
+   "Then the Red Quill came. And with it, the Yakshas... who bled the colour from every land.",
+   0.88
+  ],
+  "i3": [
+   "Masks without faces. Raiders without mercy.",
+   0.86
+  ],
+  "i4": [
+   "But in the forest villages below the Knuckles, an archer took up his grandfather’s bow.",
+   0.88
+  ],
+  "i5": [
+   "He would not walk alone.",
+   0.84
+  ],
+  "i6": [
+   "Break the Wardens. Raise the banners. Bring the colour home.",
+   0.86
+  ],
+  "i7": [
+   "Draw the line. Loose the arrow.",
+   0.84
+  ],
+  "i8": [
+   "And write the world back in.",
+   0.84
+  ]
+ },
+ "segments": [
+  {
+   "name": "studio",
+   "frames": 60,
+   "kind": "studio",
+   "out": "next",
+   "outLen": 14
+  },
+  {
+   "name": "sigiriya",
+   "frames": 150,
+   "ink": true
+  },
+  {
+   "name": "inkcity",
+   "frames": 105,
+   "ink": true,
+   "in": "wipe",
+   "inLen": 16
+  },
+  {
+   "name": "horde",
+   "frames": 90,
+   "in": "blot"
+  },
+  {
+   "name": "warband",
+   "frames": 90,
+   "in": "fade"
+  },
+  {
+   "name": "hero",
+   "frames": 105,
+   "in": "fade",
+   "inLen": 14
+  },
+  {
+   "name": "heroes",
+   "frames": 120,
+   "in": "fade"
+  },
+  {
+   "name": "lion",
+   "frames": 90,
+   "from": 20,
+   "in": "flash"
+  },
+  {
+   "name": "warden",
+   "frames": 90
+  },
+  {
+   "name": "finale",
+   "frames": 105,
+   "kind": "wash",
+   "ink": "finale-ink",
+   "color": "finale-realistic"
+  },
+  {
+   "name": "title",
+   "frames": 100,
+   "kind": "title",
+   "back": "finale-realistic",
+   "tagline": "Draw the line. Loose the arrow.",
+   "out": "black",
+   "outLen": 24
+  }
+ ],
+ "vo": [],
+ "lufs": -16,
+ "captions": [],
+ "overlay": [],
+ "shakes": [
+  [
+   "warden",
+   65,
+   14,
+   0.7
+  ],
+  [
+   "title",
+   0,
+   14,
+   0.5
+  ]
+ ],
+ "flashes": [
+  [
+   "warden",
+   65,
+   0.4
+  ],
+  [
+   "finale",
+   0,
+   0.7
+  ]
+ ],
+ "score": [
+  [
+   "boom",
+   [
+    "studio",
+    9
+   ],
+   {
+    "dur": 3.5,
+    "gain": 0.45
+   }
+  ],
+  [
+   "shimmer",
+   [
+    "studio",
+    6
+   ],
+   {
+    "dur": 3.4
+   }
+  ],
+  [
+   "drone",
+   [
+    "studio",
+    0
+   ],
+   {
+    "dur": 16.0
+   }
+  ],
+  [
+   "pads",
+   [
+    "sigiriya",
+    0
+   ],
+   {
+    "chords": [
+     [
+      [
+       "D3",
+       "A3",
+       "F4"
+      ],
+      5.0
+     ],
+     [
+      [
+       "Bb2",
+       "F3",
+       "D4"
+      ],
+      4.0
+     ],
+     [
+      [
+       "F2",
+       "C4",
+       "A4"
+      ],
+      3.5
+     ],
+     [
+      [
+       "C3",
+       "G3",
+       "E4"
+      ],
+      3.5
+     ]
+    ]
+   }
+  ],
+  [
+   "birds",
+   [
+    "sigiriya",
+    0
+   ],
+   {
+    "dur": 5.0
+   }
+  ],
+  [
+   "wind",
+   [
+    "sigiriya",
+    0
+   ],
+   {
+    "dur": 9.0
+   }
+  ],
+  [
+   "heartbeat",
+   [
+    "horde",
+    0
+   ],
+   {
+    "to": [
+     "hero",
+     0
+    ],
+    "gain": 0.9
+   }
+  ],
+  [
+   "growl",
+   [
+    "horde",
+    9
+   ]
+  ],
+  [
+   "growl",
+   [
+    "horde",
+    36
+   ],
+   {
+    "f": 66
+   }
+  ],
+  [
+   "growl",
+   [
+    "warband",
+    10
+   ],
+   {
+    "f": 70
+   }
+  ],
+  [
+   "gallop",
+   [
+    "warband",
+    0
+   ],
+   {
+    "to": [
+     "hero",
+     0
+    ],
+    "gain": 0.5
+   }
+  ],
+  [
+   "pad",
+   [
+    "hero",
+    0
+   ],
+   {
+    "notes": [
+     "D3",
+     "A3",
+     "F4"
+    ],
+    "dur": 3.6,
+    "gain": 0.6
+   }
+  ],
+  [
+   "pad",
+   [
+    "hero",
+    52
+   ],
+   {
+    "notes": [
+     "Bb2",
+     "F3",
+     "D4"
+    ],
+    "dur": 3.5,
+    "gain": 0.6
+   }
+  ],
+  [
+   "flute",
+   [
+    "hero",
+    0
+   ],
+   {
+    "notes": [
+     [
+      "A4",
+      0.2,
+      0.7
+     ],
+     [
+      "C5",
+      0.9,
+      0.45
+     ],
+     [
+      "D5",
+      1.35,
+      1.1
+     ],
+     [
+      "F5",
+      2.5,
+      0.5
+     ],
+     [
+      "E5",
+      3.0,
+      0.5
+     ],
+     [
+      "D5",
+      3.5,
+      1.2
+     ]
+    ]
+   }
+  ],
+  [
+   "creak",
+   [
+    "heroes",
+    50
+   ],
+   {
+    "dur": 1.2
+   }
+  ],
+  [
+   "choir",
+   [
+    "heroes",
+    30
+   ],
+   {
+    "notes": [
+     "F3",
+     "C4",
+     "A4"
+    ],
+    "dur": 4.0,
+    "gain": 0.8
+   }
+  ],
+  [
+   "twang",
+   [
+    "heroes",
+    86
+   ]
+  ],
+  [
+   "twang",
+   [
+    "heroes",
+    89
+   ],
+   {
+    "pan": -0.4
+   }
+  ],
+  [
+   "twang",
+   [
+    "heroes",
+    92
+   ],
+   {
+    "pan": 0.4
+   }
+  ],
+  [
+   "groove",
+   [
+    "lion",
+    0
+   ],
+   {
+    "to": [
+     "finale",
+     0
+    ],
+    "gain": 0.8
+   }
+  ],
+  [
+   "roar",
+   [
+    "lion",
+    4
+   ]
+  ],
+  [
+   "splat",
+   [
+    "lion",
+    44
+   ]
+  ],
+  [
+   "braam",
+   [
+    "warden",
+    0
+   ],
+   {
+    "dur": 3.2,
+    "gain": 1.1
+   }
+  ],
+  [
+   "growl",
+   [
+    "warden",
+    6
+   ],
+   {
+    "dur": 2.4,
+    "f": 42,
+    "gain": 2
+   }
+  ],
+  [
+   "riser",
+   [
+    "warden",
+    65
+   ],
+   {
+    "dur": 2.0,
+    "f0": 120,
+    "f1": 2500
+   }
+  ],
+  [
+   "thunder",
+   [
+    "warden",
+    65
+   ]
+  ],
+  [
+   "choir",
+   [
+    "finale",
+    -9
+   ],
+   {
+    "notes": [
+     "D3",
+     "A3",
+     "F4"
+    ],
+    "dur": 4.4
+   }
+  ],
+  [
+   "pad",
+   [
+    "finale",
+    0
+   ],
+   {
+    "notes": [
+     "Bb2",
+     "F3",
+     "D4",
+     "A4"
+    ],
+    "dur": 4.4,
+    "a": 0.8,
+    "gain": 0.7
+   }
+  ],
+  [
+   "flute",
+   [
+    "finale",
+    0
+   ],
+   {
+    "notes": [
+     [
+      "D5",
+      0.3,
+      0.6
+     ],
+     [
+      "F5",
+      0.9,
+      0.6
+     ],
+     [
+      "A5",
+      1.5,
+      1.4
+     ],
+     [
+      "G5",
+      2.9,
+      0.5
+     ]
+    ]
+   }
+  ],
+  [
+   "reverse",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 1.4
+   }
+  ],
+  [
+   "boom",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 4.0
+   }
+  ],
+  [
+   "braam",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 3.0,
+    "gain": 1.2
+   }
+  ],
+  [
+   "taiko",
+   [
+    "title",
+    0
+   ]
+  ],
+  [
+   "pad",
+   [
+    "title",
+    6
+   ],
+   {
+    "notes": [
+     "D3",
+     "A3",
+     "F4",
+     "A4"
+    ],
+    "dur": 3.4,
+    "a": 0.5,
+    "r": 1.8,
+    "gain": 0.6
+   }
+  ],
+  [
+   "shimmer",
+   [
+    "title",
+    0
+   ],
+   {
+    "dur": 3.5
+   }
+  ],
+  [
+   "vo",
+   [
+    "sigiriya",
+    14
+   ],
+   {
+    "key": "i1"
+   }
+  ],
+  [
+   "vo",
+   [
+    "inkcity",
+    14
+   ],
+   {
+    "key": "i2"
+   }
+  ],
+  [
+   "vo",
+   [
+    "warband",
+    12
+   ],
+   {
+    "key": "i3"
+   }
+  ],
+  [
+   "vo",
+   [
+    "hero",
+    6
+   ],
+   {
+    "key": "i4"
+   }
+  ],
+  [
+   "vo",
+   [
+    "heroes",
+    62
+   ],
+   {
+    "key": "i5"
+   }
+  ],
+  [
+   "vo",
+   [
+    "lion",
+    40
+   ],
+   {
+    "key": "i6"
+   }
+  ],
+  [
+   "vo",
+   [
+    "finale",
+    10
+   ],
+   {
+    "key": "i7"
+   }
+  ],
+  [
+   "vo",
+   [
+    "finale",
+    70
+   ],
+   {
+    "key": "i8"
+   }
+  ]
+ ]
+}

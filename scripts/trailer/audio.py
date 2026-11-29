@@ -11,16 +11,19 @@ S = sys.argv[1]  # the work directory (vo/, mix.wav)
 HERE = __import__('os').path.dirname(__import__('os').path.abspath(__file__))
 REPO = __import__('os').path.abspath(HERE + '/../..')
 SR = 48000
-EDL = json.load(open(f'{HERE}/edl.json'))
+# CUT=<cut>: a cut described in cuts/<cut>.json, scored from its cue list (cutscore.py); otherwise the first trailer.
+CUT = __import__('os').environ.get('CUT')
+EDL = json.load(open(f'{HERE}/cuts/{CUT}.json' if CUT else f'{HERE}/edl.json'))
+SEGS = [(s['name'], s['frames']) if isinstance(s, dict) else tuple(s) for s in EDL['segments']]
 FPS = EDL['fps']
-DUR = sum(f for _, f in EDL['segments']) / FPS
+DUR = sum(f for _, f in SEGS) / FPS
 N = int(DUR * SR) + SR * 2
 rng = np.random.default_rng(7)
 
 # Where each segment starts (s).
 START = {}
 _t = 0
-for name, f in EDL['segments']:
+for name, f in SEGS:
     START[name] = _t / FPS
     _t += f
 
@@ -388,6 +391,11 @@ def shimmer(dur=3.0):
 
 
 # ---------------------------------------------------------------- the score
+if CUT:
+    sys.path.insert(0, HERE)
+    import cutscore
+    cutscore.run(globals())
+    sys.exit(0)
 music = np.zeros((N, 2))
 sfx = np.zeros((N, 2))
 vo = np.zeros((N, 2))
