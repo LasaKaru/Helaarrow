@@ -90,6 +90,8 @@ if (!app.requestSingleInstanceLock()) {
   // Dual-GPU laptops (Windows and macOS) otherwise often render on the slow integrated GPU.
   app.commandLine.appendSwitch('force_high_performance_gpu');
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
+  // The boot screen's sound plays at once, before the first click (a game, not a web page that might shout).
+  app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
   // After a GPU reset Chromium would otherwise refuse WebGL for this page for the rest of the session.
   app.disableDomainBlockingFor3DAPIs();
   if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
