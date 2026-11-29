@@ -1,1 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#efede6"/><circle cx="44" cy="20" r="10" fill="#e0102f"/><path d="M14 54 C 6 34, 14 14, 34 8" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M14 54 L 34 8" stroke="#111" stroke-width="1.5"/><path d="M10 40 L 52 24" stroke="#e0102f" stroke-width="4" stroke-linecap="round"/><path d="M52 24 l-9 -2 m9 2 l-6 7" stroke="#e0102f" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+  <radialGradient id="paper" cx="40%" cy="35%" r="80%"><stop offset="0" stop-color="#f7f3ea"/><stop offset="1" stop-color="#e6dfd0"/></radialGradient>
+  <radialGradient id="sun" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#f0283c"/><stop offset="1" stop-color="#b50f24"/></radialGradient>
+  <filter id="brush" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#paper)"/>
+
+<g filter="url(#brush)">
+  <circle cx="340" cy="184" r="116" fill="#8f0c1d" opacity="0.22"/>
+  <circle cx="332" cy="176" r="112" fill="url(#sun)"/>
+  
+</g>
+<g>
+  
+  <path d="M65.2 219.5 Q308.7 232.3 262.2 471.6 Q245.6 281.5 65.2 219.5 Z" fill="#16130f"/>
+  <path d="M204.9 282.9 L234.4 320.8" stroke="#d4142e" stroke-width="20" stroke-linecap="round"/>
+  <path d="M121.1 378.8 L401.7 159.6" stroke="#16130f" stroke-width="26" stroke-linecap="round"/>
+  <path d="M433.2 135.0 L397.2 218.9 L387.8 170.5 L343.1 149.6 Z" fill="#16130f"/>
+  <path d="M127.0 383.1 L134.9 406.1 L173.4 371.0 L180.6 341.2 Z" fill="#d4142e"/><path d="M118.4 372.1 L97.9 358.9 L141.4 330.0 L172.0 330.2 Z" fill="#d4142e"/>
+</g>
+</svg>
