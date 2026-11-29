@@ -70,6 +70,16 @@ export class InstancedChunks {
     return this.cells.reduce((n, c) => n + c.hi.count, 0);
   }
 
+  /** Draw every cell with another shape (a modelled tree that has loaded in place of the one built in code). */
+  setGeometry(geo: THREE.BufferGeometry): void {
+    for (const c of this.cells) {
+      c.hi.geometry = geo;
+      c.hi.computeBoundingSphere();
+      c.center.copy(c.hi.boundingSphere!.center);
+      c.radius = c.hi.boundingSphere!.radius;
+    }
+  }
+
   /** Pick detail per cell from the viewer position. Cheap: a few dozen cells. */
   update(viewer: THREE.Vector3): void {
     const k = InstancedChunks.detail;

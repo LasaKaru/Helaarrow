@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { climateOf, seasonalCanopy, type Season } from '../../shared/seasons';
 import { InstancedChunks } from './Chunks';
+import { fitGeometry, loadNature, natureLoaded, type NatureLib } from './NatureModels';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { terrainHeight, roadDistance, PLAY_RADIUS, ZoneId, ROAD_HALF_WIDTH, HIGHLANDS, YAMATO, JOSEON, ANURADHA, SILK, ANGKOR, HIMAL, BAGAN, LANKAPURA, KANDY, YALA, yalaCoastX, CHINA, chinaRiverX, RUS, AMAZON, amazonRiverZ, RHINE, rhineRiverX, ANATOLIA, POLAND, FRANCE, MEXICO, AYUTTHAYA, ayutthayaShore, NILE, nileRiverX, CITIES } from '../../shared/terrain';
 
@@ -169,6 +170,43 @@ function species(): Record<Species, SpeciesDef> {
     bamboo: { trunk: merge(bambooStalks), canopy: merge(bambooLeaves), height: 8, trunkRadius: 0.6, sway: 0.3 },
   };
   return speciesCache;
+}
+
+/**
+ * The species drawn with a modelled tree once public/models/nature.glb has loaded (src/world/NatureModels.ts):
+ * the piece, and how much wider or narrower than the model it grows. Each keeps its height, trunk, sway and
+ * colours from the species, so colliders, the wind and the seasons are as before. The banyan (its aerial
+ * roots), the silver oak, bamboo and the bushes stay as they are built in code.
+ */
+const MODEL_TREES: Partial<Record<Species, { piece: string; widen?: number }>> = {
+  broadleaf: { piece: 'tree-round-tall', widen: 1.15 },
+  maple: { piece: 'tree-round' },
+  sakura: { piece: 'tree-round-low', widen: 1.2 },
+  olive: { piece: 'tree-fruit' },
+  pine: { piece: 'tree-fir' },
+  cypress: { piece: 'tree-fir-b', widen: 0.45 },
+  palm: { piece: 'tree-palm' },
+  inkTree: { piece: 'tree-bare' },
+};
+
+/** Fitted model shapes, per species (shared by every land). */
+const modelShapes = new Map<Species, { trunk: THREE.BufferGeometry; canopy: THREE.BufferGeometry }>();
+/** Nothing to draw (a bare tree's canopy): one point-sized face, so bounds still work. */
+const EMPTY = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+
+function modelShape(lib: NatureLib, sp: Species): { trunk: THREE.BufferGeometry; canopy: THREE.BufferGeometry } | null {
+  const hit = modelShapes.get(sp);
+  if (hit) return hit;
+  const m = MODEL_TREES[sp];
+  const piece = m && lib.get(m.piece);
+  if (!m || !piece) return null;
+  const h = species()[sp].height;
+  const shape = {
+    trunk: piece.trunk ? fitGeometry(piece.trunk, piece.size, h, m.widen) : EMPTY,
+    canopy: piece.canopy ? fitGeometry(piece.canopy, piece.size, h, m.widen) : EMPTY,
+  };
+  modelShapes.set(sp, shape);
+  return shape;
 }
 
 /** Toon material with GPU wind sway (amount grows with height²). */
@@ -600,6 +638,11 @@ export class Foliage {
   private readonly canopies: { mat: THREE.Material; species: Species; base: number }[] = [];
   private seasonKey = -1;
   private blendFrom = new THREE.Color();
+  /** Each rule's trunk and canopy, for the modelled shapes when they load. */
+  private readonly parts: { species: Species; trunk: InstancedChunks; canopy: InstancedChunks }[] = [];
+  private gone = false;
+  /** The species drawn with their model now (tests). */
+  readonly modelled = new Set<Species>();
 
   constructor(zone: ZoneId, palette: Palette, colliders: ColliderGrid, avoid: [number, number, number][], extra: FoliageRule[] = []) {
     const lib = species();
@@ -641,12 +684,30 @@ export class Foliage {
       const trunkMat = palette.blend(swayMaterial(rule.trunk ?? 0x4a3a2a, palette.uniforms, def.sway * 0.6, def.height), rule.trunk ?? 0x4a3a2a, 'stone', 0.1);
       this.materials.push(canopyMat, trunkMat);
       this.canopies.push({ mat: canopyMat, species: rule.species, base: rule.canopy });
+      const made: InstancedChunks[] = [];
       for (const [geo, mat] of [[def.trunk, trunkMat], [def.canopy, canopyMat]] as const) {
         // Chunked so each grid cell frustum-culls on its own; far cells drop out entirely.
         const chunks = new InstancedChunks(geo, null, mat, mats, { cell: 80, cullDistance: 460, castShadow: rule.species !== 'bush' });
         this.group.add(chunks.group);
         this.chunks.push(chunks);
+        made.push(chunks);
       }
+      this.parts.push({ species: rule.species, trunk: made[0], canopy: made[1] });
+    }
+    // The modelled trees: at once if they have loaded, else when they do.
+    const nature = natureLoaded();
+    if (nature) this.useModels(nature);
+    else loadNature().then((l) => { if (!this.gone) this.useModels(l); }, () => undefined);
+  }
+
+  /** Draw the species that have a model with it. */
+  private useModels(lib: NatureLib): void {
+    for (const p of this.parts) {
+      const shape = modelShape(lib, p.species);
+      if (!shape) continue;
+      p.trunk.setGeometry(shape.trunk);
+      p.canopy.setGeometry(shape.canopy);
+      this.modelled.add(p.species);
     }
   }
 
@@ -673,6 +734,7 @@ export class Foliage {
   }
 
   dispose(palette: Palette): void {
+    this.gone = true;
     for (const m of this.materials) {
       palette.unbind(m);
       m.dispose();

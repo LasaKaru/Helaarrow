@@ -1259,6 +1259,9 @@ try {
     for (let k = 0; k < 6; k++) { g.cutscene.abort(); step(30); }
     for (const e of [...g.enemies.enemies.values()]) g.enemies.despawn(e.id);
     g.sinceStart = 999;
+    // The figure built in code (every playable hero wears a model, which keeps its own shape).
+    g.settings.look = { ...g.settings.look, model: undefined, ownFigure: true };
+    g.player.model.applyLook(g.settings.look);
     const r = g.player.model.rig;
     const chunky = { head: r.head.scale.x, hip: Math.round(r.dims.hipHeight * 100) / 100, hand: r.handL.scale.x };
     g.settings.characterStyle = 'classic';
@@ -1320,8 +1323,13 @@ try {
     }
     return { placed, wings, fired, reloading, rods: rods.size };
   });
+  // The modelled nature (public/models/nature.glb) has replaced the shapes built in code: Yamato's cherries and
+  // pines, and the logs, mushrooms, boulders and flower patches.
+  await ampg.waitForFunction(() => window.helarrow.world.ambient.modelled.size >= 4 && window.helarrow.world.foliage.modelled.size >= 2, null, { timeout: 60000 }).catch(() => undefined);
+  const amnat = await ampg.evaluate(() => ({ trees: [...window.helarrow.world.foliage.modelled].sort(), props: [...window.helarrow.world.ambient.modelled].sort() }));
+  amres.nature = amnat;
   const amp = amres.placed;
-  if (['log', 'stump', 'mushrooms', 'fern', 'boulders', 'reeds', 'lily'].every((k) => amp[k] > 10) && amres.wings > 0 && amres.fired && amres.reloading > 60 && amres.rods > 4 && !amerr.length) ok(`ambient and reload: ${amp.log} logs, ${amp.fern} ferns, ${amp.reeds} reed clumps and ${amp.lily} lily pads in Yamato, ${amres.wings} butterflies, and a musketeer worked his ramrod through ${amres.rods} positions over ${(amres.reloading / 60).toFixed(1)} s of reload`);
+  if (['log', 'stump', 'mushrooms', 'fern', 'boulders', 'reeds', 'lily', 'flowers'].every((k) => amp[k] > 10) && ['pine', 'sakura'].every((k) => amnat.trees.includes(k)) && ['boulders', 'flowers', 'log', 'mushrooms'].every((k) => amnat.props.includes(k)) && amres.wings > 0 && amres.fired && amres.reloading > 60 && amres.rods > 4 && !amerr.length) ok(`ambient and reload: ${amp.log} logs, ${amp.fern} ferns, ${amp.flowers} flower patches, ${amp.reeds} reed clumps and ${amp.lily} lily pads in Yamato; modelled ${amnat.trees.join(', ')} trees and ${amnat.props.join(', ')}; ${amres.wings} butterflies, and a musketeer worked his ramrod through ${amres.rods} positions over ${(amres.reloading / 60).toFixed(1)} s of reload`);
   else fail(`ambient and reload: ${JSON.stringify(amres)} ${amerr.slice(0, 3).join(' | ')}`);
   await ampg.close();
 

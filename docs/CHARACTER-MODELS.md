@@ -96,6 +96,21 @@ skeleton can still walk: the build script that rigged the elephant finds the leg
 vertices in four quadrants, the trunk left out), adds hip, knee and foot bones, a head and a tail, and
 weights the body by position.
 
+## Trees, rocks and flowers
+
+`public/models/nature.glb` is built from the CC BY "Low poly Stylized Nature Pack" (one 8×8 palette
+texture). The build reads which palette cell each face is painted from: trees are split into a trunk (the
+brown cells) and a canopy (everything else) and lose their texture, so each land paints them in its own
+colours and the seasons still turn the leaves; the small props (a log laid flat along its longest axis,
+mushrooms, boulders, desert rocks and a patch of wild flowers) keep the pack's colours baked into their
+vertices. Everything is flat-shaded, in metres, base at y = 0. `src/world/NatureModels.ts` loads it;
+`Foliage` draws a species with its model (`MODEL_TREES`) once it has loaded, fitted to the species' height
+so colliders, the wind and the seasons are as before, and `Ambient` fits each prop to the footprint of the
+shape it replaces. Until the file arrives the shapes built in code stand in.
+
+Packs with photographic leaf cards (alpha-textured leaves) are left out: they do not sit with the ink and
+toon looks.
+
 ## Rigs with mistakes
 
 - `capeFix`: cloth or hair weighted to the arms hangs from the shoulders instead (hand bones reach 15% of

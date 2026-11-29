@@ -1260,6 +1260,7 @@ export class Menu {
         line('Japanese temple', 'Jainesh Pathak (CC BY 4.0)'),
         line('Grandma', 'shreyhaldkar0 (CC BY 4.0)'),
         line('Old villager', 'emrekama714 (CC BY 4.0)'),
+        line('Trees, rocks and flowers', 'Satendra Saraswat (CC BY 4.0)'),
         line('Market stall pack', 'assetfactory (Sketchfab)')),
       h('p', { class: 'small', text: 'Thank you for playing. Ayubowan!' }),
       h('p', { class: 'small', text: `© ${new Date().getFullYear()} ${STUDIO}. All rights reserved.` }),

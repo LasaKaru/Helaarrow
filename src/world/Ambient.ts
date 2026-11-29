@@ -5,6 +5,7 @@ import { CITIES, PLAY_RADIUS, ROAD_HALF_WIDTH, VILLAGES, ZoneId, roadDistance, t
 import { ZONES } from '../../shared/zones';
 import { rng } from '../core/math';
 import type { Collider } from './Colliders';
+import { loadNature, natureLoaded, type NatureLib } from './NatureModels';
 
 /** Lands of sand and scrub: dry bushes and bleached rocks instead of ferns, logs and mushrooms. */
 const DRY = new Set<ZoneId>([ZoneId.SilkRoad, ZoneId.Nile]);
@@ -133,11 +134,28 @@ function kinds(): Record<string, { geo: THREE.BufferGeometry; double?: boolean; 
     ...Array.from({ length: 6 }, (_, i) => paint(new THREE.ConeGeometry(0.05, 0.16, 4).rotateZ(0.6).rotateY((i / 6) * Math.PI * 2).translate(0.04, 0.07, 0.02), 0xf0a0c0)),
     paint(new THREE.SphereGeometry(0.04, 6, 4).translate(0.0, 0.08, 0.0), 0xf2c22e),
   ])!;
+  // A patch of wild flowers (stands in until the modelled patch has loaded).
+  const blooms: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + r() * 0.6, d = 0.15 + r() * 0.55, h = 0.25 + r() * 0.2, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    blooms.push(paint(new THREE.CylinderGeometry(0.01, 0.012, h, 3).translate(x, h / 2, z), 0x4a7a32));
+    blooms.push(paint(new THREE.IcosahedronGeometry(0.06, 0).translate(x, h, z), [0xf2c22e, 0xe8702a, 0x6ab0e0, 0xc04a9a][i % 4]));
+  }
+  const flowers = mergeGeometries(blooms)!;
   return {
+    flowers: { geo: flowers, radius: 0.9 },
     log: { geo: log, radius: 1.7 }, stump: { geo: stump, radius: 0.6 }, mushrooms: { geo: mushrooms, radius: 0.7 },
     fern: { geo: fern, double: true, radius: 0.9 }, boulders: { geo: boulders, radius: 1.5 }, rocks: { geo: rocks, radius: 1.2 },
     scrub: { geo: scrub, radius: 0.8 }, reeds: { geo: reeds, double: true, radius: 0.5 }, lily: { geo: lily, double: true, radius: 0.9 },
   };
+}
+
+/** Fitted modelled dressing, per kind (shared by every land). */
+const shapedCache = new Map<string, THREE.BufferGeometry>();
+function shaped(name: string, g: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
+  let s = shapedCache.get(name);
+  if (!s) shapedCache.set(name, (s = g.clone().scale(k, k, k)));
+  return s;
 }
 
 /**
@@ -152,6 +170,11 @@ export class Ambient {
   readonly pads = new THREE.Group();
   private readonly mats: THREE.MeshToonMaterial[] = [];
   private readonly counts: Record<string, number> = {};
+  /** The dressing meshes by kind, for the modelled shapes when they load. */
+  private readonly meshes = new Map<string, THREE.InstancedMesh>();
+  private gone = false;
+  /** The kinds drawn with their model now (tests). */
+  readonly modelled = new Set<string>();
 
   // Small life.
   private readonly wingL: THREE.InstancedMesh;
@@ -202,6 +225,25 @@ export class Ambient {
     this.glow.visible = false;
     for (let i = 0; i < n; i++) this.bugs.push({ home: new THREE.Vector3(1e6, 0, 1e6), phase: i * 2.39 });
     this.group.add(this.glow);
+  }
+
+  /**
+   * Draw the dressing that has a model with it (public/models/nature.glb): each fitted to the footprint of
+   * the shape it replaces (and no more than a little taller), so its collider and spacing still hold.
+   */
+  private useModels(lib: NatureLib, K: ReturnType<typeof kinds>): void {
+    for (const [name, mesh] of this.meshes) {
+      const piece = lib.get(name)?.painted ? lib.get(name)! : null;
+      if (!piece) continue;
+      const was = K[name].geo;
+      was.computeBoundingBox();
+      const box = was.boundingBox!.getSize(new THREE.Vector3());
+      const k = Math.min(Math.max(box.x, box.z) / Math.max(piece.size.x, piece.size.z), (box.y * 1.6) / piece.size.y);
+      mesh.geometry = shaped(name, piece.painted!, k);
+      mesh.computeBoundingSphere();
+      was.dispose();
+      this.modelled.add(name);
+    }
   }
 
   /** How many of each prop the land got (tests). */
@@ -256,6 +298,7 @@ export class Ambient {
       this.counts[name] = n;
       mesh.computeBoundingSphere();
       (name === 'lily' ? this.pads : this.group).add(mesh);
+      this.meshes.set(name, mesh);
     };
     const ground = (x: number, z: number): { y: number; tilt: boolean } => ({ y: terrainHeight(x, z) - 0.04, tilt: true });
     const land = (rad: number) => (x: number, z: number): boolean => this.free(x, z, rad);
@@ -268,7 +311,12 @@ export class Ambient {
       place('stump', 70, 4000, land(K.stump.radius), ground);
       place('mushrooms', 90, 4000, land(K.mushrooms.radius), ground);
       place('fern', 240, 6000, land(K.fern.radius), ground);
+      place('flowers', 170, 5000, land(K.flowers.radius), ground);
     }
+    // The modelled dressing: at once if it has loaded, else when it does.
+    const lib = natureLoaded();
+    if (lib) this.useModels(lib, K);
+    else loadNature().then((l) => { if (!this.gone) this.useModels(l, K); }, () => undefined);
     // The shore: reeds where the water meets the land, lily pads on the still shallows.
     const w = ZONES[this.zone].water;
     if (w) {
@@ -396,9 +444,11 @@ export class Ambient {
   }
 
   dispose(): void {
+    this.gone = true;
+    const shared = new Set(shapedCache.values());
     this.group.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh || (o as THREE.Points).isPoints) m.geometry.dispose();
+      if ((m.isMesh || (o as THREE.Points).isPoints) && !shared.has(m.geometry)) m.geometry.dispose();
     });
     for (const m of this.mats) m.dispose();
   }

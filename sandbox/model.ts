@@ -159,6 +159,16 @@ function applyPose(p: Pose): void {
 }
 
 function frame(view: 'front' | 'side' | 'back' | 'three-quarter' = 'three-quarter'): void {
+  // ?overview=1: the whole model (a pack of many pieces laid out on the ground), seen from above at an angle.
+  if (params.get('overview') && model) {
+    const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const r = Math.max(s.x, s.z, s.y) * 0.75;
+    camera.position.set(c.x + r * 0.5, c.y + r * 0.9, c.z + r * 1.1);
+    camera.lookAt(c);
+    camera.far = r * 20;
+    camera.updateProjectionMatrix();
+    return;
+  }
   const a = { front: 0, side: Math.PI / 2, back: Math.PI, 'three-quarter': 0.6 }[view] + spin;
   const d = height * 2.25;
   camera.position.set(Math.sin(a) * d, height * 0.62, Math.cos(a) * d);

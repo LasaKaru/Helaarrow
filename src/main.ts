@@ -20,6 +20,7 @@ import { detectGpu } from './render/detectGpu';
 import { gpuProfile, type GpuInfo } from '../shared/gpuTier';
 import { loadClips } from './characters/Clips';
 import { preloadBody } from './characters/RiggedBody';
+import { loadNature } from './world/NatureModels';
 
 function webgl2Available(): boolean {
   try {
@@ -91,6 +92,8 @@ async function boot(): Promise<void> {
   // The goblin raiders' model (the common enemy) loads alongside; until it arrives they wear the old figure.
   preloadBody('goblin');
   preloadBody(settings.look.model ?? 'ranger');
+  // The modelled trees, rocks and flowers of every land.
+  loadNature().catch(() => undefined);
   await Promise.all([loadLanguage(settings.language), fontsFor(settings.language)]);
   setLanguage(settings.language);
   // The experimental WebGPU renderer (F48), by setting or ?renderer=webgpu; WebGL2 otherwise or if it fails.
