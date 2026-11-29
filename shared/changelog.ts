@@ -14,6 +14,36 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.15.0',
+    date: '2026-11-29',
+    title: 'Real 3D heroes, a living cast, missions one by one',
+    items: [
+      'Play as heroes in full 3D: Kumara the forest ranger (the new starting hero), Arun, Elowen the elf and Mei, each with their own signature skill',
+      'Everyone in the world is a 3D character now: village women, children and babies, fishermen, saffron monks, musicians, the city watch, old villagers and grandmothers',
+      'New enemies in the warbands: goblin raiders with their axes, oni-masked samurai, a black ronin, armoured sellswords and old warrior captains, and ravens in the sky',
+      'Companions: Rakta the demon lion and Kalu the warhorse. You start without one; pick one in the wardrobe and it fights the enemies that come near you',
+      'New sights: market stalls, wild elephants you can ride and elephant statues, red torii gates, Kyōhana’s pagoda, a clock tower, old stone houses, horse-drawn carts, and a haunted door, a smithy and an armoured van at the mission sites',
+      'Every land’s trees, rocks, mushrooms, fallen logs and wild flowers are new, and still change colour with the seasons',
+      'Missions one by one: every mission and the training show your progress to 100%, the next mission opens when you reach it, and Level Complete shows what comes next and goes on by itself after 5 seconds unless you stay to explore',
+      'A sharper picture: characters in full detail, the picture drawn at your screen’s own resolution, and the game never lowers it so far that it blurs',
+      'Faster loading: the models are half the size, a land opens with its people ready, and the rest download while you play',
+      'A new game icon',
+    ],
+  },
+  {
+    version: '0.14.0',
+    date: '2026-11-24',
+    title: 'The scroll coloured in',
+    items: [
+      'Anime: a fourth world look, with bright skies, clean lines and dressed stone',
+      'Angkor coloured in like a painted scroll: its grass, ground, haze and water, the face towers of Bayon sculpted, and a lookout over the ruins',
+      'Nila redrawn as the ranger in the feathered cap, and villagers, children and the masked warrior redrawn with more detail',
+      'An illustrated title screen: the key art of the archer, brought to life',
+      'Fixed: the story no longer stops at Act XVIII, and long banners wrap instead of running off the screen',
+      'Safer online play: a security review fixed fifteen issues',
+    ],
+  },
+  {
     version: '0.13.0',
     date: '2026-11-04',
     title: 'Festivals on the real calendar, a remixed New Game+',

@@ -34,4 +34,8 @@ export const ES_419: Record<string, string> = {
   'Every hit lands harder: each weapon has its own freeze, camera kick and controller rumble, Yakshas die in many ways, and arrows quiver where they strike': 'Cada golpe pega más fuerte: cada arma tiene su propia pausa, sacudida de cámara y vibración del control, los Yakshas mueren de muchas formas y las flechas tiemblan donde se clavan',
   'Player 2: press A on your controller… (cancel)': 'Jugador 2: presiona A en tu control… (cancelar)',
   'Add Player 2 (second controller)': 'Añadir jugador 2 (segundo control)',
+  // What's new 0.15.0
+  'Everyone in the world is a 3D character now: village women, children and babies, fishermen, saffron monks, musicians, the city watch, old villagers and grandmothers': 'Todos en el mundo son ahora personajes 3D: aldeanas, niños y bebés, pescadores, monjes de azafrán, músicos, la guardia de la ciudad, ancianos y abuelitas',
+  'Faster loading: the models are half the size, a land opens with its people ready, and the rest download while you play': 'Carga más rápida: los modelos pesan la mitad, cada tierra abre con su gente lista y el resto se descarga mientras juegas',
+  'A new game icon': 'Un nuevo ícono para el juego',
 };
