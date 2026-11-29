@@ -177,7 +177,11 @@ def run(ns):
     vo_w = vo + convolve(vo, ir_small) * 0.08
     venv = np.abs(vo[:, 0]) + np.abs(vo[:, 1])
     k = int(0.25 * SR)
-    venv = np.convolve(venv, np.ones(k) / k, mode='same')
+    # A moving average by running sums (a direct convolution over the whole mix takes hours).
+    c = np.concatenate([[0.0], np.cumsum(venv)])
+    lo_i = np.clip(np.arange(len(venv)) - k // 2, 0, len(venv))
+    hi_i = np.clip(np.arange(len(venv)) + k - k // 2, 0, len(venv))
+    venv = (c[hi_i] - c[lo_i]) / k
     duck = 1 - 0.5 * np.clip(venv / (venv.max() * 0.15 + 1e-9), 0, 1) if venv.max() > 0 else np.ones(len(venv))
     mix = music_w * 0.55 * duck[:, None] + sfx_w * 0.6 + vo_w * 1.0
     end = int(DUR * SR)
