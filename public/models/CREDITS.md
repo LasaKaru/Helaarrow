@@ -14,8 +14,8 @@ simplified, textures resized, split into separate pieces, and the elephant was r
 | `grandma.glb` | Grandma | shreyhaldkar0 | CC BY 4.0 | https://sketchfab.com/shreyhaldkar0 |
 | `oldman.glb` | Turkish old villager men T-pose | emrekama714 | CC BY 4.0 | https://sketchfab.com/emrekama714 |
 | `nature.glb` (trees, rocks, log, mushrooms, flowers) | Low poly Stylized Nature Pack | Satendra Saraswat | CC BY 4.0 | https://sketchfab.com/3d-models/low-poly-stylized-nature-pack-9c773e846c6e4448b26b2cdecb2b91bf |
-| `stall-a.glb`, `stall-b.glb`, `stall-c.glb` | Low poly Market Stall pack | assetfactory | Sketchfab Standard (a store purchase) | https://sketchfab.com/3d-models/low-poly-market-stall-pack-ad06ddea2c6f46e08580543783bdccaa |
+| `stall-a.glb`, `stall-b.glb`, `stall-c.glb` | Low poly Market Stall pack | assetfactory | Used with the creator’s written permission (by email, 2026-11-29) | https://sketchfab.com/3d-models/low-poly-market-stall-pack-ad06ddea2c6f46e08580543783bdccaa |
 
-CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ · Sketchfab Standard: https://sketchfab.com/licenses
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ · Keep the creator’s permission email with the studio’s licence records.
 
 The other models in this folder were made for HELARROW (Tripo).
