@@ -201,7 +201,8 @@ import { SNOW_COVER } from '../render/Snow';
 import { WINTER, AUTUMN, SPRING, climateOf, driftFor, seasonDef, seasonState, snowCover, type Season } from '../../shared/seasons';
 import { Missions } from './Missions';
 import { Attract } from './Attract';
-import { Intro, introSeen } from './Intro';
+import { Intro, introSeen, markIntroSeen } from './Intro';
+import { VideoPlayer, type VideoId } from '../ui/VideoPlayer';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
 import { LoadingScreen } from '../ui/LoadingScreen';
@@ -435,6 +436,8 @@ export class Game implements GameContext {
     save: () => this.saveNow(true),
   });
   private levelCard!: LevelCard;
+  /** Full-screen videos with sound: the intro, the trailers (Videos on the title screen). */
+  private videoPlayer!: VideoPlayer;
   /** Hidden ink seals, one per opened level (H10). */
   readonly seals: Seals = ((): Seals => { const levelsOf = (): LevelFlow => this.levels; return new Seals({
     zone: () => this.zone.id,
@@ -839,6 +842,7 @@ export class Game implements GameContext {
     this.boons = new BoonPicker(container);
     this.choicePanel = new ChoicePanel(container);
     this.levelCard = new LevelCard(container);
+    this.videoPlayer = new VideoPlayer(container);
     this.scene.add(this.seals.group);
     this.editor = new Editor({
       get camera() { return self2.cam.camera; },
@@ -2638,6 +2642,7 @@ export class Game implements GameContext {
       map: () => this.openMap(),
       photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
+      playVideo: (id) => this.playVideo(id, () => this.menu.show('videos')),
       tutorial: () => this.startGame('campaign', ZoneId.Meadows, true),
       slots: () => allSlots().map((s) => s && {
         slot: s.slot, zone: s.zone, updated: s.updated, playTime: formatPlayTime(s.playTime),
@@ -2788,8 +2793,42 @@ export class Game implements GameContext {
     return LANGUAGES.find((l) => l.id === language())?.tag ?? 'en';
   }
 
-  /** Play the cinematic intro (first visit, or "Watch intro" on the title screen). */
+  /**
+   * Play a video full screen with sound; the game is silent and still meanwhile. `done` hears whether it played
+   * (false: the file could not be played at all).
+   */
+  playVideo(id: VideoId, done: (played: boolean) => void, skipLabel?: string): void {
+    this.menu.show('none');
+    this.hud.show(false);
+    this.audio.hold(true);
+    this.videoPlayer.play(id, {
+      volume: this.settings.masterVolume,
+      skipLabel,
+      done: (played) => {
+        this.audio.hold(false);
+        this.last = performance.now();
+        done(played);
+      },
+    });
+  }
+
+  /**
+   * The intro (first visit, or "Watch intro" on the title screen): the film, with sound; if it cannot be played,
+   * the intro drawn live by the game.
+   */
   playIntro(): void {
+    if (this.state !== 'title' || this.intro || this.videoPlayer.open) return;
+    this.playVideo('intro', (played) => {
+      if (!played) return this.playIntroLive();
+      markIntroSeen();
+      this.titleFade = 1;
+      this.menu.show('title');
+      this.attract.start();
+    }, 'Skip intro');
+  }
+
+  /** The intro drawn live by the game (the fallback when the film cannot be played). */
+  playIntroLive(): void {
     if (this.state !== 'title' || this.intro) return;
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const game = this;
@@ -7087,6 +7126,12 @@ export class Game implements GameContext {
     const realDt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.input.pollGamepad();
+    // A video is playing: the game draws nothing under it; a pad button skips.
+    if (this.videoPlayer.open) {
+      if (this.input.padAny) this.videoPlayer.skip();
+      this.input.endFrame();
+      return;
+    }
     this.applyGyro();
     this.updateRumble(realDt);
     if (this.loading) {

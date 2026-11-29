@@ -356,6 +356,15 @@ export class Intro {
   }
 }
 
+/** The intro has been seen (the video intro marks it too). */
+export function markIntroSeen(): void {
+  try {
+    localStorage.setItem(INTRO_SEEN_KEY, '1');
+  } catch {
+    // Storage unavailable: the intro will simply play again next time.
+  }
+}
+
 export function introSeen(): boolean {
   try {
     return localStorage.getItem(INTRO_SEEN_KEY) === '1';

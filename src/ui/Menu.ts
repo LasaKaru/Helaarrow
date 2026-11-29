@@ -12,6 +12,7 @@ import { CONTROL_LAYOUTS, layoutBindings } from '../core/layouts';
 import { DEMO } from '../platform/edition';
 import { updateLine, type UpdateStatus } from '../platform/Updates';
 import { CHANGELOG, type ChangelogEntry } from '../../shared/changelog';
+import { VIDEOS, type VideoId } from './VideoPlayer';
 import { demoAllows } from '../../shared/demo';
 import { ACTION_LABELS, keyLabel, type Action, type Input, DEFAULT_BINDINGS, PAD_GLYPHS } from '../core/Input';
 import { CUTSCENE_SETTINGS, type CutsceneSetting } from '../../shared/cinema';
@@ -95,6 +96,8 @@ export interface MenuActions {
   map(): void;
   photo(): void;
   intro(): void;
+  /** Play one of the game's videos (with sound); the Videos screen comes back after. */
+  playVideo?(id: VideoId): void;
   tutorial(): void;
   slots(): (SlotSummary | null)[];
   /** Settle a save conflict (G29); resolves false if it could not be applied. */
@@ -176,7 +179,7 @@ export interface TroubleActions {
   openLogs: (() => void) | null;
 }
 
-type Screen = 'title' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'events' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'whatsnew' | 'levels' | 'end' | 'none';
+type Screen = 'title' | 'videos' | 'slots' | 'conflict' | 'zones' | 'inventory' | 'journal' | 'skills' | 'challenges' | 'events' | 'codex' | 'map' | 'coop' | 'wardrobe' | 'settings' | 'controls' | 'pause' | 'credits' | 'whatsnew' | 'levels' | 'end' | 'none';
 
 /** Title screen, lobby, wardrobe, settings, controls, pause and end screens. */
 export class Menu {
@@ -225,6 +228,7 @@ export class Menu {
       credits: () => this.credits(),
       whatsnew: () => this.whatsNewScreen(),
       levels: () => this.levelsScreen(),
+      videos: () => this.videosScreen(),
       end: () => h('div'),
       inventory: () => h('div'),
       journal: () => h('div'),
@@ -348,6 +352,7 @@ export class Menu {
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); })),
       h('div', { class: 'title-links' },
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
+        this.actions.playVideo ? this.button('Videos', () => this.show('videos'), 'ghost') : null,
         this.button("What's new", () => this.showWhatsNew(CHANGELOG, false), 'ghost'),
         this.button('Credits', () => this.show('credits'), 'ghost'),
         this.actions.quitApp ? this.button('Quit to desktop', () => this.actions.quitApp?.(), 'ghost') : null),
@@ -1164,6 +1169,22 @@ export class Menu {
         h('div', { class: 'lvl-row' }, ...v.rows.filter((r) => r.act === a).map(card)))),
       h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best. ✦ Each level also hides an ink seal somewhere in its land, some sit on rock tops.' }),
       h('div', { class: 'stack row-end' }, back));
+  }
+
+  /** The game's videos: the story, the trailer, gameplay and the first trailer, each with sound. */
+  private videosScreen(): HTMLElement {
+    const base = import.meta.env?.BASE_URL ?? '/';
+    const cards = (Object.keys(VIDEOS) as VideoId[]).map((id) => {
+      const v = VIDEOS[id];
+      return h('button', { class: 'video-card', onclick: () => { this.actions.click(); this.actions.playVideo?.(id); } },
+        h('img', { class: 'video-thumb', src: `${base}${v.poster}`, alt: '', loading: 'lazy' }),
+        h('span', { class: 'video-name', text: `▶ ${t(v.title)}` }),
+        h('span', { class: 'video-text', text: t(v.text) }));
+    });
+    return h('div', { class: 'panel wide videos' },
+      h('h2', { text: 'Videos' }),
+      h('div', { class: 'video-grid' }, ...cards),
+      h('div', { class: 'stack row-end' }, this.back('title')));
   }
 
   /** Show What's new: every version, or the ones an update just brought (I2). */

@@ -60,7 +60,7 @@ export class GameAudio {
   /** Must be called from a user gesture (browser autoplay policy). */
   init(): void {
     if (this.ctx) {
-      if (!this.away) void this.ctx.resume();
+      if (!this.away && !this.held) void this.ctx.resume();
       return;
     }
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -240,7 +240,15 @@ export class GameAudio {
   }
 
   resume(): void {
-    if (!this.away) void this.ctx?.resume();
+    if (!this.away && !this.held) void this.ctx?.resume();
+  }
+
+  /** A video is playing (its own sound): the game stays silent, whatever else asks for sound, until it ends. */
+  private held = false;
+  hold(on: boolean): void {
+    this.held = on;
+    if (on) void this.ctx?.suspend();
+    else if (!this.away) void this.ctx?.resume();
   }
 
   /** The window is in the background (release QA): silent until it comes back, whatever else asks for sound meanwhile. */
@@ -248,7 +256,7 @@ export class GameAudio {
   setBackground(away: boolean): void {
     this.away = away;
     if (away) void this.ctx?.suspend();
-    else void this.ctx?.resume();
+    else if (!this.held) void this.ctx?.resume();
   }
 
   get inBackground(): boolean {
