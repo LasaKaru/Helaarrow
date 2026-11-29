@@ -111,6 +111,14 @@ shape it replaces. Until the file arrives the shapes built in code stand in.
 Packs with photographic leaf cards (alpha-textured leaves) are left out: they do not sit with the ink and
 toon looks.
 
+## Loading
+
+Every model in `public/models` is Meshopt-compressed (`node scripts/compress-models.mjs` after adding or
+replacing one; it skips files done already). Positions stay exact floats, so nothing the build measures
+moves; normals, uvs, joints, weights and colours are packed. That took the folder from 35.9 MB to 17 MB.
+Every load goes through `src/core/gltf.ts`, which carries the decoder. The desktop build ships the models
+inside the app, so nothing is downloaded there.
+
 ## Rigs with mistakes
 
 - `capeFix`: cloth or hair weighted to the arms hangs from the shoulders instead (hand bones reach 15% of
