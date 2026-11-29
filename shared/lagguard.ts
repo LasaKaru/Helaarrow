@@ -48,10 +48,13 @@ export function nextLighter(k: GraphicsKnobs): LagStep | null {
 }
 
 /** The lowest render scale the game chooses by itself (the player can still pick less). */
-export const RENDER_SCALE_FLOOR = 0.75;
-/** The lowest dynamic resolution, and the lowest combined internal scale (render scale × dynamic). */
-export const DYN_SCALE_FLOOR = 0.75;
-export const INTERNAL_SCALE_FLOOR = 0.6;
+export const RENDER_SCALE_FLOOR = 0.9;
+/**
+ * The lowest dynamic resolution, and the lowest combined internal scale (render scale × dynamic). Kept high:
+ * players read a soft picture as a blurry game (the characters' faces and the land lose their detail first).
+ */
+export const DYN_SCALE_FLOOR = 0.85;
+export const INTERNAL_SCALE_FLOOR = 0.7;
 
 /** The scale the 3D scene renders at, before the sharpening upscale to the screen. */
 export function internalScale(renderScale: number, dynScale: number): number {

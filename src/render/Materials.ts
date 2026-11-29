@@ -340,6 +340,25 @@ export function toonUniqueClean(color: THREE.ColorRepresentation, opts: ToonOpti
   return toonUnique(color, { ...opts, clean: true });
 }
 
+/** How sharply model textures are filtered: anisotropic filtering, set from the renderer (Game). */
+export const textureSharpness = { anisotropy: 4 };
+
+/**
+ * A model's own texture detail on the game's material: its colour map, filtered to stay sharp when seen at
+ * a slant, and its normal map (the folds, stitching and carving the shape alone does not have).
+ */
+export function modelMaps(mat: THREE.MeshToonMaterial, src: THREE.MeshStandardMaterial): void {
+  if (src.map) {
+    src.map.anisotropy = textureSharpness.anisotropy;
+    mat.map = src.map;
+  }
+  if (src.normalMap) {
+    src.normalMap.anisotropy = textureSharpness.anisotropy;
+    mat.normalMap = src.normalMap;
+    mat.normalScale.copy(src.normalScale).multiplyScalar(0.85);
+  }
+}
+
 /** Non-cached toon material (for materials whose colour changes at runtime). */
 export function toonUnique(color: THREE.ColorRepresentation, opts: ToonOptions = {}): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({

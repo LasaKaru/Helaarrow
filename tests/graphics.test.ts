@@ -116,15 +116,16 @@ describe('starting profile (K2)', () => {
 describe('a sharp picture (K1)', () => {
   it('never lets dynamic resolution and render scale stack into a blur', () => {
     // The laptop that reported the blur: render scale 0.6 from the old lag guard × 0.6 dynamic resolution.
-    expect(internalScale(0.6, 0.6)).toBeCloseTo(INTERNAL_SCALE_FLOOR);
-    expect(internalScale(1, DYN_SCALE_FLOOR)).toBeCloseTo(0.75);
+    expect(internalScale(0.8, 0.8)).toBeCloseTo(INTERNAL_SCALE_FLOOR);
+    expect(internalScale(0.6, 0.6)).toBeCloseTo(0.6);
+    expect(internalScale(1, DYN_SCALE_FLOOR)).toBeCloseTo(0.85);
     expect(internalScale(1, 1)).toBe(1);
     // A player who asks for less, or for supersampling, gets it.
     expect(internalScale(0.5, 1)).toBe(0.5);
     expect(internalScale(1.5, 1)).toBe(1.5);
   });
 
-  it('the lag guard lowers resolution last, and not below 0.75', () => {
+  it('the lag guard lowers resolution last, and not below 0.9', () => {
     let k: GraphicsKnobs = { quality: 'low', renderScale: 1, shadows: true, crowdDensity: 1, weather: true };
     const order: string[] = [];
     for (let step = nextLighter(k); step; step = nextLighter(k)) {
@@ -132,7 +133,7 @@ describe('a sharp picture (K1)', () => {
       k = { ...k, ...step.patch };
     }
     expect(order.slice(0, 3)).toEqual(['City crowds thinned', 'Shadows turned off', 'Weather effects turned off']);
-    expect(k.renderScale).toBe(0.75);
+    expect(k.renderScale).toBe(0.9);
   });
 });
 

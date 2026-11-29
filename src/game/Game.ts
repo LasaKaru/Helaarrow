@@ -176,7 +176,7 @@ import { RULES, ruleOr, type Rules } from '../../shared/ruleset';
 import { updateBridge, whatsNewOnStart, type UpdateStatus } from '../platform/Updates';
 import { dofFocus, lightFx, shaftStrength } from '../../shared/lighting';
 import { GROUND_DETAIL, WEATHERING } from '../../shared/ground';
-import { charLook, loadHdPack, lookUniforms, setRampStyle, weathering } from '../render/Materials';
+import { charLook, loadHdPack, lookUniforms, setRampStyle, textureSharpness, weathering } from '../render/Materials';
 import { LOOK_PARAMS, animeWashFor, groundFor, inkWashFor, isLook } from '../../shared/look';
 import { CloudSaves, type SaveConflict } from '../platform/CloudSaves';
 import { freeSlot } from '../../shared/savesync';
@@ -616,6 +616,8 @@ export class Game implements GameContext {
     this.gpu = !!gpu;
     // Checking each shader for errors makes the driver finish every compile on the spot, one by one (G25): development only.
     if (!gpu) this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
+    // Model textures stay sharp at a slant (the ground, a sleeve seen side-on).
+    if (!gpu) textureSharpness.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     this.renderer.setPixelRatio(this.ratios().out);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -6763,7 +6765,8 @@ export class Game implements GameContext {
     const dpr = window.devicePixelRatio || 1;
     const scene = Math.min(dpr, q.pixelRatioCap) * internalScale(this.settings.renderScale, this.dynScale);
     if (this.gpu) return { out: scene, scene };
-    return { out: Math.min(dpr, Math.max(q.pixelRatioCap, 1.5)), scene };
+    // The final picture at the screen's own resolution (up to 2×): drawn smaller, the browser stretches it soft.
+    return { out: Math.min(dpr, 2), scene };
   }
 
   // --- Frame ----------------------------------------------------------------------------------

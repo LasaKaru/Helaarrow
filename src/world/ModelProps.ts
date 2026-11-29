@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { loadModel } from '../core/gltf';
-import { toonUnique } from '../render/Materials';
+import { modelMaps, toonUnique } from '../render/Materials';
 
 /**
  * Modelled props (static .glb, no skeleton) placed in the world: one copy of the geometry and material
@@ -57,7 +57,7 @@ function load(id: PropId): Promise<Prop> {
       const src = m.material as THREE.MeshStandardMaterial;
       // The game's ink shading, on the model's own colours.
       const mat = toonUnique(0xffffff, { clean: true, side: src.side });
-      if (src.map) mat.map = src.map;
+      modelMaps(mat, src);
       src.dispose();
       const geometry = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(shift, m.matrixWorld));
       m.geometry.dispose();

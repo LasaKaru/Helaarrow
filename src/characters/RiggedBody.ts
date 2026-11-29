@@ -4,7 +4,7 @@ import { wearTurn } from '../core/modelLoads';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { WornModel } from '../../shared/protocol';
-import { characterToon } from '../render/Materials';
+import { characterToon, modelMaps } from '../render/Materials';
 import { solveTwoBone } from '../core/math';
 import type { Humanoid } from './Humanoid';
 
@@ -439,18 +439,21 @@ function build(scene: THREE.Object3D, spec: ModelSpec): Prepared {
   const sources = new Set<THREE.MeshStandardMaterial>();
   const sameBind = parts.every((m) => m.bindMatrix.equals(parts[0].bindMatrix) && m.skeleton.bones.every((b, i) => b === parts[0].skeleton.bones[i]));
   const groups = new Map<THREE.Texture | null, THREE.SkinnedMesh[]>();
+  const firstSrc = new Map<THREE.Texture | null, THREE.MeshStandardMaterial>();
   for (const m of parts) {
     const src = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
     sources.add(src);
     const key = src.map ?? null;
     let g = groups.get(key);
     if (!g) groups.set(key, (g = []));
+    if (!firstSrc.has(key)) firstSrc.set(key, src);
     g.push(m);
   }
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [map, group] of groups) {
     const mat = characterToon(0xffffff, { surface: 'cloth', side: THREE.DoubleSide });
-    if (map) mat.map = map;
+    // The model's colours, sharp at a slant, and its normal map (cloth folds, stitching, armour plates).
+    modelMaps(mat, firstSrc.get(map)!);
     const merged = sameBind && group.length > 1 ? mergeGeometries(group.map((m) => m.geometry)) : null;
     if (merged) {
       const one = new THREE.SkinnedMesh(merged, mat);

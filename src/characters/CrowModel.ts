@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { loadModel } from '../core/gltf';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { toonClean, toonUnique } from '../render/Materials';
+import { modelMaps, toonClean, toonUnique } from '../render/Materials';
 
 /**
  * The raven (public/models/raven.glb, a rigged model caught mid-flight): it faces along (-1, 0, 1) in
@@ -33,7 +33,7 @@ function loadRaven(): Promise<RavenTemplate> {
       if (!m.isMesh) return;
       const src = m.material as THREE.MeshStandardMaterial;
       const mat = toonUnique(0xffffff, { clean: true, side: THREE.DoubleSide });
-      if (src.map) mat.map = src.map;
+      modelMaps(mat, src);
       src.dispose();
       m.material = mat;
       m.castShadow = true;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadModel } from '../core/gltf';
 import { wearTurn } from '../core/modelLoads';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { toonUnique } from '../render/Materials';
+import { modelMaps, toonUnique } from '../render/Materials';
 
 /**
  * A rigged four-legged animal (a .glb from Tripo's animal rigger: a spine, a head, a tail and four leg
@@ -73,7 +73,7 @@ function build(scene: THREE.Object3D, back: number): QuadTemplate {
     if (!m.isMesh) return;
     const src = m.material as THREE.MeshStandardMaterial;
     const mat = toonUnique(0xffffff, { clean: true, side: THREE.DoubleSide });
-    if (src.map) mat.map = src.map;
+    modelMaps(mat, src);
     src.dispose();
     m.material = mat;
     m.castShadow = true;

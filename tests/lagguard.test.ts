@@ -17,7 +17,7 @@ describe('lag guard (H3)', () => {
     // Very low (W5) comes after crowds, shadows and weather, before resolution.
     expect(labels).toContain('Graphics lowered to Very low');
     expect(labels.indexOf('Graphics lowered to Very low')).toBeGreaterThan(labels.indexOf('Weather effects turned off'));
-    expect(k).toEqual({ quality: 'verylow', renderScale: 0.75, shadows: false, crowdDensity: 0.4, weather: false });
+    expect(k).toEqual({ quality: 'verylow', renderScale: 0.9, shadows: false, crowdDensity: 0.4, weather: false });
     // Resolution is the last thing to go (K1).
     expect(labels.at(-1)).toBe('Render scale lowered');
     expect(labels.indexOf('Render scale lowered')).toBeGreaterThan(labels.indexOf('Weather effects turned off'));

@@ -126,6 +126,8 @@ export interface Settings {
   pet: PetId;
   /** 2: the companion is off by default (saves from before, which were given the lion, start with none once). */
   petsV: number;
+  /** 2: render scale and sharpening were reset to sharp once. */
+  sharpV: number;
   /** The pet's outfit. */
   petOutfit: PetOutfit;
   /** On-screen touch controls (F47): on touch-first devices, always, or never. */
@@ -195,7 +197,7 @@ export const DEFAULT_SETTINGS: Settings = {
   firstPerson: false,
   quality: 'high',
   renderScale: 1,
-  sharpness: 0.6,
+  sharpness: 0.75,
   shadows: true,
   outlines: 1,
   grain: 1,
@@ -246,6 +248,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bindings: structuredClone(DEFAULT_BINDINGS),
   pet: 'none',
   petsV: 2,
+  sharpV: 2,
   petOutfit: 'none',
   touchControls: 'auto',
   touchScale: 1,
@@ -332,7 +335,7 @@ export function loadSettings(): Settings {
     s.perfectWindowScale = clampN(s.perfectWindowScale, 1, 3, 1);
     s.crowdDensity = clampN(s.crowdDensity, 0, 2, 1);
     s.subtitleSize = clampN(s.subtitleSize, 0.8, 1.6, 1);
-    s.sharpness = clampN(s.sharpness, 0, 1, 0.6);
+    s.sharpness = clampN(s.sharpness, 0, 1, 0.75);
     if (!GYRO_SETTINGS.includes(s.gyro)) s.gyro = 'auto';
     if (!ARROW_CAMS.includes(s.arrowCam)) s.arrowCam = 'on';
     if (!VOICE_LANGUAGES.includes(s.voiceLanguage)) s.voiceLanguage = 'auto';
@@ -340,6 +343,13 @@ export function loadSettings(): Settings {
     s.gyroSensitivity = clampN(s.gyroSensitivity, 0.25, 3, 1);
     s.rumble = clampN(s.rumble, 0, 1, 0.7);
     s.renderScale = clampN(s.renderScale, 0.5, 1.5, 1);
+    // Sharper by default (v2): settings from before, which the slowdown guard or a first-run profile may have
+    // left at a soft render scale or the old sharpening, start sharp once; the player can lower them again.
+    if (r.sharpV !== 2) {
+      if (s.renderScale < 1) s.renderScale = 1;
+      if (s.sharpness === 0.6) s.sharpness = 0.75;
+    }
+    s.sharpV = 2;
     s.touchScale = Math.min(1.6, Math.max(0.6, Number(s.touchScale) || 1));
     s.touchOpacity = Math.min(1, Math.max(0.2, Number(s.touchOpacity) || 0.75));
     s.touchSensitivity = Math.min(3, Math.max(0.2, Number(s.touchSensitivity) || 1));
@@ -386,8 +396,8 @@ export const QUALITY_NAMES: Record<Quality, string> = { verylow: 'Very low', low
 export const QUALITY_PRESETS: Record<Quality, { grassNear: number; grassFar: number; shadowSize: number; msaa: number; pixelRatioCap: number; shadowBox: number; rigShadow: number; propPerMetre: number; propFloor: number; unitFloor: number; rigDetail: number; rigCull: number }> = {
   // Very low (W5): internet cafés, old laptops and integrated graphics: sparse grass, no character shadows, short draw distances.
   verylow: { grassNear: 5000, grassFar: 0, shadowSize: 512, msaa: 0, pixelRatioCap: 1, shadowBox: 20, rigShadow: 0, propPerMetre: 30, propFloor: 25, unitFloor: 50, rigDetail: 14, rigCull: 45 },
-  low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1, shadowBox: 28, rigShadow: 12, propPerMetre: 50, propFloor: 45, unitFloor: 80, rigDetail: 22, rigCull: 70 },
-  medium: { grassNear: 30000, grassFar: 12000, shadowSize: 2048, msaa: 2, pixelRatioCap: 1.25, shadowBox: 36, rigShadow: 20, propPerMetre: 70, propFloor: 65, unitFloor: 120, rigDetail: 32, rigCull: 110 },
-  high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 1.5, shadowBox: 45, rigShadow: 32, propPerMetre: 100, propFloor: 90, unitFloor: 180, rigDetail: 45, rigCull: 170 },
+  low: { grassNear: 14000, grassFar: 6000, shadowSize: 1024, msaa: 0, pixelRatioCap: 1.25, shadowBox: 28, rigShadow: 12, propPerMetre: 50, propFloor: 45, unitFloor: 80, rigDetail: 22, rigCull: 70 },
+  medium: { grassNear: 30000, grassFar: 12000, shadowSize: 2048, msaa: 2, pixelRatioCap: 1.5, shadowBox: 36, rigShadow: 20, propPerMetre: 70, propFloor: 65, unitFloor: 120, rigDetail: 32, rigCull: 110 },
+  high: { grassNear: 55000, grassFar: 22000, shadowSize: 2048, msaa: 4, pixelRatioCap: 2, shadowBox: 45, rigShadow: 32, propPerMetre: 100, propFloor: 90, unitFloor: 180, rigDetail: 45, rigCull: 170 },
   ultra: { grassNear: 90000, grassFar: 40000, shadowSize: 4096, msaa: 4, pixelRatioCap: 2, shadowBox: 55, rigShadow: 60, propPerMetre: 150, propFloor: 140, unitFloor: 260, rigDetail: 70, rigCull: 260 },
 };
