@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { gltfLoader } from '../core/gltf';
+import { loadModel } from '../core/gltf';
+import { wearTurn } from '../core/modelLoads';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { toonUnique } from '../render/Materials';
 
@@ -20,6 +21,9 @@ const QUADS = {
   elephant: { file: 'models/elephant.glb', back: 2.05 },
 } as const;
 export type QuadId = keyof typeof QUADS;
+
+/** Every animal's file (the idle prefetch). */
+export const QUAD_FILES: string[] = Object.values(QUADS).map((q) => q.file);
 
 interface LegDef {
   /** Bone names root (hip or shoulder) to foot. */
@@ -51,7 +55,7 @@ const _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
 function load(id: QuadId): Promise<QuadTemplate> {
   let p = cache.get(id);
   if (p) return p;
-  p = gltfLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${QUADS[id].file}`).then((gltf) => build(gltf.scene, QUADS[id].back));
+  p = loadModel(QUADS[id].file, (gltf) => build(gltf.scene, QUADS[id].back), (t) => t.scene);
   p.catch(() => cache.delete(id));
   cache.set(id, p);
   return p;
@@ -144,11 +148,12 @@ export class QuadBody {
   /** `scale`: this animal's size against its kind's (a calf, a great tusker). */
   constructor(readonly id: QuadId, onReady?: () => void, scale = 1) {
     this.root.scale.setScalar(scale);
-    load(id).then((t) => {
+    // Animals take turns with the figures putting their model on (src/core/modelLoads.ts).
+    load(id).then((t) => wearTurn().then(() => {
       if (this.gone) return;
       this.wear(t);
       onReady?.();
-    }, (err: unknown) => console.warn(`[animal] ${QUADS[id].file} did not load`, err));
+    }), (err: unknown) => console.warn(`[animal] ${QUADS[id].file} did not load`, err));
   }
 
   get ready(): boolean {

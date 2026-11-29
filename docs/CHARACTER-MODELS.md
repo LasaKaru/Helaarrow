@@ -116,8 +116,20 @@ toon looks.
 Every model in `public/models` is Meshopt-compressed (`node scripts/compress-models.mjs` after adding or
 replacing one; it skips files done already). Positions stay exact floats, so nothing the build measures
 moves; normals, uvs, joints, weights and colours are packed. That took the folder from 35.9 MB to 17 MB.
-Every load goes through `src/core/gltf.ts`, which carries the decoder. The desktop build ships the models
-inside the app, so nothing is downloaded there.
+Every load goes through `loadModel` in `src/core/gltf.ts`, which carries the decoder. The desktop build ships
+the models inside the app, so nothing is downloaded there.
+
+Out of the way of play (`src/core/modelLoads.ts`):
+- **Behind the loading screen.** Every load is tracked. A land's loading screen ("Calling the people") waits
+  for what the land asked for while it was built (props, animals, trees) and for the people every land has
+  (you, your companion, the Yaksha brutes, townsfolk and villagers, the human enemies), at most 15 s; on a
+  slow connection the figures built in code stand in and the models arrive while you play.
+- **Shaders warmed.** A model's shaders are compiled in the background as soon as it is built, so the first
+  frame that draws it does not stall.
+- **Prefetch.** Once a land is open, the models no land has asked for yet are fetched one by one in idle
+  time (web only), and the bytes kept until a model is asked for.
+- **Taking turns.** Figures and animals put their model on two a frame, so a crowd whose model has just
+  arrived does not all change in one frame.
 
 ## Rigs with mistakes
 

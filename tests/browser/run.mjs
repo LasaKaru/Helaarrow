@@ -1241,6 +1241,47 @@ try {
   else fail(`finale: ${JSON.stringify(fnres)} ${fnerr.slice(0, 3).join(' | ')}`);
   await fnpg.close();
 
+  // 22f2. Model loading (docs/CHARACTER-MODELS.md, "Loading"): a land loaded the real way (no ?syncload) waits behind
+  // its loading screen for its models, so it opens with nothing left to load and the hero in their model; then
+  // the models no land has asked for yet are fetched in idle time.
+  const mlpg = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  mlpg.setDefaultTimeout(240000);
+  const mlerr = [];
+  mlpg.on('pageerror', (e) => mlerr.push(e.message));
+  await mlpg.addInitScript(() => {
+    localStorage.setItem('helarrow.settings.v1', JSON.stringify({ quality: 'low', dayCycle: false, weather: false })); localStorage.setItem('helarrow.tutorialDone.v1', '1'); localStorage.setItem('helarrow.introSeen.v1', '1');
+    // Every model file fetched (the loader and the prefetch both fetch).
+    window.glbFetched = new Set();
+    const f = window.fetch.bind(window);
+    window.fetch = (input, init) => { const u = typeof input === 'string' ? input : input.url; if (u.endsWith('.glb')) window.glbFetched.add(u.split('/').pop()); return f(input, init); };
+  });
+  await mlpg.goto('http://localhost:5199/?nointro');
+  await mlpg.waitForFunction(() => window.helarrow !== undefined);
+  const mlres = await mlpg.evaluate(async () => {
+    const g = window.helarrow;
+    const loads = await import('/src/core/modelLoads.ts');
+    const labels = new Set();
+    const prog = g.loadingScreen.progress.bind(g.loadingScreen);
+    g.loadingScreen.progress = (k, label) => { labels.add(label.replace(/ \(.*\)$/, '')); return prog(k, label); };
+    const t0 = performance.now();
+    // A land other than the one behind the menu, so it loads behind its loading screen.
+    g.startGame('campaign', 1);
+    await new Promise((r) => setTimeout(r, 50));
+    while (g.loading || g.state !== 'playing') await new Promise((r) => setTimeout(r, 100));
+    const took = Math.round(performance.now() - t0);
+    const pendingAtOpen = loads.loadsPending();
+    const body = g.player.model.body;
+    const models = () => window.glbFetched;
+    const atOpen = models().size;
+    // Idle prefetch: give it a while to fetch the rest.
+    const t1 = performance.now();
+    while (models().size < 30 && performance.now() - t1 < 60000) await new Promise((r) => setTimeout(r, 250));
+    return { labels: [...labels], took, pendingAtOpen, hero: body?.id ?? null, worn: !!body?.model, atOpen, later: models().size };
+  });
+  if (mlres.labels.includes('Calling the people') && mlres.pendingAtOpen === 0 && mlres.hero === 'ranger' && mlres.worn && mlres.later >= 30 && mlres.later > mlres.atOpen && !mlerr.length) ok(`model loading: the land opened after ${(mlres.took / 1000).toFixed(1)} s with ${mlres.atOpen} models loaded and none pending, Kumara in his model; ${mlres.later} model files fetched once idle`);
+  else fail(`model loading: ${JSON.stringify(mlres)} ${mlerr.slice(0, 3).join(' | ')}`);
+  await mlpg.close();
+
   // 22g. Chunky characters and musketeers (V6): the chunky style gives the hero a big head, short legs and big hands
   // (and back again for classic), and a musketeer backs off to range, shoulders his gun and lands a heavy shot.
   const mkpg = await browser.newPage({ viewport: { width: 960, height: 540 } });

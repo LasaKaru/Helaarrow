@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gltfLoader } from '../core/gltf';
+import { loadModel } from '../core/gltf';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { toonClean, toonUnique } from '../render/Materials';
 
@@ -8,7 +8,9 @@ import { toonClean, toonUnique } from '../render/Materials';
  * its own space, its wings are the bone_14 and bone_25 chains (with their second joints bone_16 and
  * bone_27), its tail tripo::Tail_0. The loader drops the ':' from names.
  */
-const RAVEN = { file: 'models/raven.glb', forward: new THREE.Vector3(-1, 0, 1).normalize(), wings: [['bone_14', 'bone_16', 1], ['bone_25', 'bone_27', -1]] as const, tail: 'tripoTail_0', span: ['bone_17', 'bone_28'] } as const;
+/** The raven's file (the idle prefetch). */
+export const RAVEN_FILE = 'models/raven.glb';
+const RAVEN = { file: RAVEN_FILE, forward: new THREE.Vector3(-1, 0, 1).normalize(), wings: [['bone_14', 'bone_16', 1], ['bone_25', 'bone_27', -1]] as const, tail: 'tripoTail_0', span: ['bone_17', 'bone_28'] } as const;
 
 interface RavenTemplate {
   scene: THREE.Object3D;
@@ -23,7 +25,7 @@ let ravenP: Promise<RavenTemplate> | null = null;
 
 function loadRaven(): Promise<RavenTemplate> {
   if (ravenP) return ravenP;
-  ravenP = gltfLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${RAVEN.file}`).then((gltf) => {
+  ravenP = loadModel(RAVEN.file, (gltf) => {
     const scene = gltf.scene;
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
@@ -43,7 +45,7 @@ function loadRaven(): Promise<RavenTemplate> {
     const centre = new THREE.Box3().setFromObject(scene).getCenter(new THREE.Vector3());
     // As wide, wingtip to wingtip, as the crow built in code.
     return { scene, scale: 2.1 / at(RAVEN.span[0]).distanceTo(at(RAVEN.span[1])), centre, rest };
-  });
+  }, (t) => t.scene);
   ravenP.catch(() => { ravenP = null; });
   return ravenP;
 }

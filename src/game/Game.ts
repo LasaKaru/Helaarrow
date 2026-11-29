@@ -6,6 +6,14 @@ import type { GpuSetup } from '../render/gpu';
 import { Sky } from '../render/Sky';
 import { Grass } from '../render/Grass';
 import { World } from '../world/World';
+import { BODY_FILES, preloadBody } from '../characters/RiggedBody';
+import { QUAD_FILES, preloadQuad } from '../characters/QuadBody';
+import { RAVEN_FILE } from '../characters/CrowModel';
+import { PROP_FILES } from '../world/ModelProps';
+import { NATURE_FILE } from '../world/NatureModels';
+import { modelRequested, modelUrl } from '../core/gltf';
+import { prefetchIdle, setModelWarmer, settleLoads } from '../core/modelLoads';
+import { NPC_MODELS } from '../../shared/protocol';
 import { VehicleManager } from '../vehicles/VehicleManager';
 import { Vehicle, type VehiclePose } from '../vehicles/Vehicle';
 import { isMount } from '../vehicles/VehicleModels';
@@ -277,6 +285,9 @@ function readWeaponGrants(): WeaponId[] {
  * the GameContext services and routes gameplay through the network when
  * playing online (README §14).
  */
+/** The longest a land's loading screen waits for its models (then the figures built in code stand in). */
+const LAND_MODEL_WAIT_MS = 15000;
+
 export class Game implements GameContext {
   readonly scene = new THREE.Scene();
   readonly palette = new Palette();
@@ -615,6 +626,9 @@ export class Game implements GameContext {
     this.cam = new CameraRig(1);
     this.post = gpu ? gpu.post(this.scene, this.cam.camera) : new InkPost(1, 1, q.msaa);
     this.scene.add(this.cam.camera);
+    // A model that arrives after its land is shown has its shaders compiled in the background first, in
+    // parallel where the browser can, so the first frame that draws it does not stall (WebGPU builds its own).
+    if (!gpu) setModelWarmer((o) => { void this.renderer.compileAsync(o, this.cam.camera, this.scene).catch(() => undefined); });
 
     // Lighting: a strong sun and soft ambient, quantised by toon ramps.
     this.ambient = new THREE.AmbientLight(0xffffff, 1.6);
@@ -3120,13 +3134,44 @@ export class Game implements GameContext {
       this.guard.fail(e);
       throw e;
     }
+    await this.awaitLandModels();
     this.loadingScreen.progress(1, 'Unrolling the map');
     await this.warmShaders();
     await nextFrame();
+    this.prefetchModels();
     this.zoneMap();
     this.loading = false;
     this.last = performance.now();
     this.loadingScreen.hide();
+  }
+
+  /**
+   * Behind the land's loading screen, wait for its models (docs/CHARACTER-MODELS.md, "Loading"): whatever
+   * the land asked for while it was built (props, animals, trees), and the people every land has (you, your
+   * companion, the Yaksha brutes, townsfolk and villagers, the human enemies). Loaded once, they stay for
+   * every land after. At most LAND_MODEL_WAIT_MS: on a slow connection the figures built in code stand in
+   * and the models arrive while you play.
+   */
+  private async awaitLandModels(): Promise<void> {
+    preloadBody(this.settings.look.model ?? 'ranger');
+    preloadBody('goblin');
+    for (const id of NPC_MODELS) preloadBody(id);
+    if (this.settings.pet === 'lion' || this.settings.pet === 'horse') preloadQuad(this.settings.pet);
+    preloadQuad('horse');
+    const n = World.STAGE_COUNT + 1;
+    await settleLoads(LAND_MODEL_WAIT_MS, (done, total) => {
+      this.loadingScreen.progress((n - 1 + (total ? done / total : 1)) / n, total ? `Calling the people (${done}/${total})` : 'Calling the people');
+    });
+  }
+
+  /**
+   * Fetch the models no land has asked for yet, one after another in idle time, so the next land's loading
+   * screen has nothing to download (the bytes are kept until a model is asked for). Not on the desktop
+   * build: its models are on disk already.
+   */
+  private prefetchModels(): void {
+    if (native()) return;
+    prefetchIdle([...BODY_FILES, ...QUAD_FILES, ...PROP_FILES, NATURE_FILE, RAVEN_FILE].map(modelUrl), modelRequested);
   }
 
   /**

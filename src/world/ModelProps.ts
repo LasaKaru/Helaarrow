@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gltfLoader } from '../core/gltf';
+import { loadModel } from '../core/gltf';
 import { toonUnique } from '../render/Materials';
 
 /**
@@ -29,6 +29,9 @@ const PROPS = {
 } as const;
 export type PropId = keyof typeof PROPS;
 
+/** Every prop's file (the idle prefetch). */
+export const PROP_FILES: string[] = Object.values(PROPS);
+
 /** A loaded prop: its meshes, and its size (the box it fills, base at y = 0, centred in x and z). */
 interface Prop {
   meshes: { geometry: THREE.BufferGeometry; material: THREE.Material }[];
@@ -40,7 +43,7 @@ const cache = new Map<PropId, Promise<Prop>>();
 function load(id: PropId): Promise<Prop> {
   let p = cache.get(id);
   if (p) return p;
-  p = gltfLoader().loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${PROPS[id]}`).then((gltf) => {
+  p = loadModel(PROPS[id], (gltf) => {
     const scene = gltf.scene;
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(scene);
@@ -61,7 +64,7 @@ function load(id: PropId): Promise<Prop> {
       meshes.push({ geometry, material: mat });
     });
     return { meshes, size: box.getSize(new THREE.Vector3()) };
-  });
+  }, (prop) => new THREE.Group().add(...prop.meshes.map((m) => new THREE.Mesh(m.geometry, m.material))));
   p.catch(() => cache.delete(id));
   cache.set(id, p);
   return p;

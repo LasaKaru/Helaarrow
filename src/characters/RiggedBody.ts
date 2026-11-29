@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { gltfLoader } from '../core/gltf';
+import { loadModel } from '../core/gltf';
+import { wearTurn } from '../core/modelLoads';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { WornModel } from '../../shared/protocol';
@@ -370,6 +371,9 @@ export const MODELS = {
   goblin: { file: 'models/goblin.glb', height: 1.5, handFix: true, held: { hand: 'Left', mark: 'LeftHandThumb3', side: 0.02, radius: 0.025 }, mirror: true },
 } as const satisfies Record<string, ModelSpec>;
 export type ModelId = keyof typeof MODELS;
+
+/** Every rigged person's file (the idle prefetch). */
+export const BODY_FILES: string[] = Object.values(MODELS).map((m) => m.file);
 // Every hero model is a model.
 const _heroModelsAreModels: Record<WornModel, ModelSpec> = MODELS;
 void _heroModelsAreModels;
@@ -403,8 +407,7 @@ const cache = new Map<ModelId, Promise<Prepared>>();
 function prepare(id: ModelId): Promise<Prepared> {
   let p = cache.get(id);
   if (p) return p;
-  const url = `${import.meta.env?.BASE_URL ?? '/'}${MODELS[id].file}`;
-  p = gltfLoader().loadAsync(url).then((gltf) => build(gltf.scene, MODELS[id]));
+  p = loadModel(MODELS[id].file, (gltf) => build(gltf.scene, MODELS[id]), (t) => t.scene);
   // A failed load is tried again next time someone wears it.
   p.catch(() => cache.delete(id));
   cache.set(id, p);
@@ -585,11 +588,13 @@ export class RiggedBody {
 
   constructor(readonly id: ModelId, private readonly rig: Humanoid, onReady: () => void, private readonly ownMaterial = false) {
     this.spec = MODELS[id];
-    prepare(id).then((prep) => {
+    // Figures take turns putting the model on (a couple a frame), so a crowd whose model has just arrived
+    // does not all change in one frame.
+    prepare(id).then((prep) => wearTurn().then(() => {
       if (this.gone) return;
       this.attach(prep);
       onReady();
-    }, (err: unknown) => console.warn(`[model] ${this.spec.file} did not load; keeping the figure built in code`, err));
+    }), (err: unknown) => console.warn(`[model] ${this.spec.file} did not load; keeping the figure built in code`, err));
   }
 
   private attach(prep: Prepared): void {
