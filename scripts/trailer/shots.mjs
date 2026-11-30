@@ -582,6 +582,8 @@ export default [
       g.sinceStart = 999;
       T.clear();
       g.story.load({ v: 20, chapter: 0, step: 0, count: 0, seen: true, id: 'prologue' });
+      // The daily-streak banner from starting a campaign today would sit across the middle of the shot.
+      g.hud.bannerT = 0.001;
       T.hero(-250, 175, 0);
       const p = g.player, yaw = p.yaw, P = p.pos.clone();
       for (let j = 0; j < 5; j++) { const q = T.at(P, yaw, 14 + j * 2, ((j * 17) % 9) - 4, 0); T.foe(0, q.x, q.z, { alarm: true, hp: 60 }); }
