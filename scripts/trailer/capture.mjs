@@ -1,5 +1,5 @@
 // Trailer frame capture: drives the game deterministically and writes each shot's frames as JPEGs.
-//   SHOTS=<file exporting shots> OUT=<dir> LOOKS=<looks.json> [ONLY=name,name] [PREVIEW=1] [PORT=5199] node capture.mjs
+//   SHOTS=<file exporting shots> OUT=<dir> LOOKS=<looks.json> [ONLY=name,name] [PREVIEW=1] [REDO=1] [FROM=frame] [PORT=5199] node capture.mjs
 // Run from the repository root (Vite serves the game from there). See scripts/trailer/README.md.
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -48,7 +48,8 @@ try {
     const keep = process.env.PREVIEW ? new Set([0, Math.floor(shot.frames / 3), Math.floor((shot.frames * 2) / 3), shot.frames - 1]) : null;
     let last = null;
     for (let i = 0; i < shot.frames; i++) {
-      const want = !keep || keep.has(i);
+      // FROM=<frame>: redraw only the frames from there on (the earlier ones are simulated, not drawn, and kept).
+      const want = (!keep || keep.has(i)) && i >= Number(process.env.FROM || 0);
       // A UI shot keeps the page's own HUD and cards (a screenshot of the page, not only the canvas).
       const url = await pg.evaluate(`(() => { const r = (${fn(shot.frame)})(${i}, ${shot.frames}); if (r !== undefined) window.__last = r; (window.__log ??= []).push(r ?? null); if (!${want}) return null; if (${!!shot.ui}) { T.clean(); T.g.render(); return 'ui'; } return T.grab(); })()`);
       const file = path.join(dir, String(i).padStart(5, '0') + '.jpg');

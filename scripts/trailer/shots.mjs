@@ -599,7 +599,13 @@ export default [
       if (i % 20 === 18) g.input.press('Mouse0');
       if (i === 30) g.story.progress.step = 1;
       if (i === 60) g.story.progress.step = 2;
-      if (i === 100) { g.input.release('Mouse0'); g.levels.done(g.story.chapter, '+120 ◆'); }
+      if (i === 100) {
+        g.input.release('Mouse0');
+        g.levels.done(g.story.chapter, '+120 ◆');
+        // The card counts down in real time and a captured frame takes seconds: count in the shot's time instead.
+        g.levelCard.stop();
+      }
+      if (i > 100) { const c = document.querySelector('.lc-count'); if (c) c.textContent = String(5 - Math.floor((i - 100) / 30)); }
       if (i < 100) T.tick(2);
       const k = T.ease(Math.min(1, i / 100));
       const c = T.at(S.P, S.yaw, -4.2, T.lerp(1.4, 0.9, k), 2.1), t = T.at(S.P, S.yaw, 12, 0, 1.4);
