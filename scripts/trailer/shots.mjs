@@ -582,7 +582,8 @@ export default [
       g.sinceStart = 999;
       T.clear();
       g.story.load({ v: 20, chapter: 0, step: 0, count: 0, seen: true, id: 'prologue' });
-      // The daily-streak banner from starting a campaign today would sit across the middle of the shot.
+      // The daily-streak reward (claimed once sinceStart passes 10 s) would put its banner across the middle of the shot.
+      g.dailyPending = false;
       g.hud.bannerT = 0.001;
       T.hero(-250, 175, 0);
       const p = g.player, yaw = p.yaw, P = p.pos.clone();
