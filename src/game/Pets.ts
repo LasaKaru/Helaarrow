@@ -270,7 +270,8 @@ export class Pets {
       }
     }
     let want = 0;
-    if (p.alertT > 0 && !(p.cmd === 'go' && !p.barked)) {
+    // A growl at a Yaksha it smells turns its head; a companion in a fight keeps going (it froze on every growl).
+    if (p.alertT > 0 && !fight && !(p.cmd === 'go' && !p.barked)) {
       p.yaw = dampAngle(p.yaw, Math.atan2(p.look.x - p.pos.x, p.look.z - p.pos.z), 8, dt);
     } else if (g.dist > 0.6 && !(o.away && dOwner < 6)) {
       want = g.run ? def.speed : Math.min(def.speed, Math.max(1.2, o.speed + g.dist * 0.8));

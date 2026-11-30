@@ -219,7 +219,7 @@ export default [
       const g = T.g;
       T.start(0);
       T.clear();
-      T.hero(-252, 120, 0);
+      T.hero(-252, 92, 0);
       const p = g.player, yaw = 0;
       const v = g.vehicles.addTamed(2 ** 40 + 7 * 2 ** 25 + 0x6b4226, p.pos.x + 1.5, p.pos.z, yaw);
       p.enterVehicle(v);
@@ -477,7 +477,7 @@ export default [
   },
   // Rakta the demon lion: goblin raiders charge; the lion goes in beside the hero.
   {
-    name: 'lion', frames: 120, look: 'realistic', settings: { damageNumbers: false, pet: 'lion', petsV: 2 },
+    name: 'lion', frames: 120, look: 'realistic', settings: { damageNumbers: false, pet: 'lion', petsV: 2, season: 'summer' },
     setup() {
       const g = T.g;
       T.start(0);
@@ -574,7 +574,7 @@ export default [
   // Gameplay with the HUD (the page itself, not only the canvas): Level 1's progress climbing as the hero fights,
   // then Level Complete with the next mission and its count.
   {
-    name: 'hud', frames: 150, look: 'realistic', ui: true, settings: { damageNumbers: true },
+    name: 'hud', frames: 150, look: 'realistic', ui: true, settings: { damageNumbers: true, season: 'summer' },
     setup() {
       const g = T.g;
       g.startGame('campaign', 0, false, 0);
