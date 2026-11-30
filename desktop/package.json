@@ -47,7 +47,8 @@
     "asarUnpack": [
       "node_modules/steamworks.js/**",
       "node_modules/koffi/**",
-      "web/voice/**"
+      "web/voice/**",
+      "web/video/**"
     ],
     "directories": {
       "output": "dist"
