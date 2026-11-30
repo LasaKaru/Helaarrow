@@ -1,9 +1,13 @@
 #!/bin/bash
-# Build the HELARROW trailer end to end. See README.md in this folder.
-#   bash scripts/trailer/build.sh            everything (about two hours: the capture is the slow part)
-#   STEP=capture|voice|audio|video|draft ...  one step
-#   ONLY=hero,release PREVIEW=1 STEP=capture  a few shots, a handful of frames each, to check the staging
+# Build the HELARROW videos end to end. See README.md in this folder.
+#   CUT=trailer|intro|demo bash scripts/trailer/build.sh   one cut, everything (the capture is the slow part)
+#   STEP=capture|voice|audio|video|draft|first ...          one step
+#   ONLY=hero,release PREVIEW=1 STEP=capture                a few shots, a handful of frames each, to check the staging
+# CUT defaults to the trailer; CUT=edl is the first trailer's own edit (edl.json), made into the work folder only.
 set -e
+CUT=${CUT:-trailer}
+[ "$CUT" = edl ] && CUT=
+export CUT
 cd "$(dirname "$0")/../.."
 HERE=scripts/trailer
 WORK=${TRAILER_WORK:-build/trailer}
@@ -37,7 +41,7 @@ if step video; then
     bash $HERE/webm.sh "$WORK/master-$CUT.mp4" "public/video/$GAME.webm" "public/video/$GAME.jpg" "$AT"
   else
     python3 $HERE/video.py "$WORK" "$WORK/frames" "$WORK/master.mp4"
-    bash $HERE/encode.sh "$WORK/master.mp4" "${MP4:-desktop/steam/trailer/helarrow-trailer-1080p.mp4}"
+    bash $HERE/encode.sh "$WORK/master.mp4" "${MP4:-$WORK/first-trailer-1080p.mp4}"
   fi
 fi
-if [ "$STEP" = draft ]; then python3 $HERE/video.py "$WORK" "$WORK/${FRAMES:-frames}" "$WORK/draft.mp4" --draft; fi
+if [ "$STEP" = draft ]; then python3 $HERE/video.py "$WORK" "$WORK/${FRAMES:-frames}" "$WORK/draft${CUT:+-$CUT}.mp4" --draft; fi
