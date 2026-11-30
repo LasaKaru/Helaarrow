@@ -21,8 +21,23 @@ if step capture; then
   OUT=${OUT:-$WORK/$([ -n "$PREVIEW" ] && echo preview || echo frames)} LOOKS="$WORK/looks.json" SHOTS=$HERE/shots.mjs node $HERE/capture.mjs
 fi
 if step audio; then python3 $HERE/audio.py "$WORK"; fi
+# The first trailer, in the game too (Videos › The first trailer).
+if [ "$STEP" = first ]; then bash $HERE/webm.sh desktop/steam/trailer/2026-11-12-first/helarrow-trailer-1080p.mp4 public/video/trailer-2026.webm public/video/trailer-2026.jpg 30; fi
 if step video; then
-  python3 $HERE/video.py "$WORK" "$WORK/frames" "$WORK/master.mp4"
-  bash $HERE/encode.sh "$WORK/master.mp4" "${MP4:-desktop/steam/trailer/helarrow-trailer-1080p.mp4}"
+  if [ -n "$CUT" ]; then
+    # A cut: the Steam copy (H.264/AAC) and the game's own (VP9/Opus WebM, public/video) with its poster.
+    case "$CUT" in
+      trailer) NAME=helarrow-trailer-1080p; GAME=trailer; AT=30 ;;
+      intro) NAME=helarrow-intro-1080p; GAME=intro; AT=22 ;;
+      demo) NAME=helarrow-gameplay-1080p; GAME=gameplay; AT=12 ;;
+      *) NAME=helarrow-$CUT-1080p; GAME=$CUT; AT=5 ;;
+    esac
+    python3 $HERE/video.py "$WORK" "$WORK/frames" "$WORK/master-$CUT.mp4"
+    bash $HERE/encode.sh "$WORK/master-$CUT.mp4" "${MP4:-desktop/steam/trailer/$NAME.mp4}"
+    bash $HERE/webm.sh "$WORK/master-$CUT.mp4" "public/video/$GAME.webm" "public/video/$GAME.jpg" "$AT"
+  else
+    python3 $HERE/video.py "$WORK" "$WORK/frames" "$WORK/master.mp4"
+    bash $HERE/encode.sh "$WORK/master.mp4" "${MP4:-desktop/steam/trailer/helarrow-trailer-1080p.mp4}"
+  fi
 fi
 if [ "$STEP" = draft ]; then python3 $HERE/video.py "$WORK" "$WORK/${FRAMES:-frames}" "$WORK/draft.mp4" --draft; fi
