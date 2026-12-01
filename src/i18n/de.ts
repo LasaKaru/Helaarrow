@@ -1493,4 +1493,13 @@ export const DE: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Nur was der Bogenschütze wissen kann: keine Minikarte oder Markierungen, keine Zahlen, ein Fadenkreuz nur bei voller Spannung, keine Zielhilfe, härtere Treffer.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'Darstellung auf Gemalt gestellt',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'Schließe das Training ab, um Level 1 zu öffnen',
+  'Locked: finish Level {0} to open Level {1}': 'Gesperrt: Schließe Level {0} ab, um Level {1} zu öffnen',
+  'Replays are for solo play': 'Wiederholungen gibt es nur im Einzelspiel',
+  'Replaying Level {0}: your story waits where you left it': 'Level {0} wird wiederholt: Deine Geschichte wartet, wo du sie verlassen hast',
+  'Replaying': 'Wird wiederholt',
+  'Replay for stars': 'Für Sterne wiederholen',
+  'Progress': 'Fortschritt',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'Wähle ein Level, um es zu spielen. Jedes Level öffnet sich, wenn das vorherige 100 % erreicht; ein abgeschlossenes Level kannst du jederzeit für Sterne wiederholen, und deine Geschichte wartet, wo du sie verlassen hast.',
 };

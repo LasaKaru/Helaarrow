@@ -63,6 +63,8 @@ export function formatClock(seconds: number): string {
 export class LevelFlow {
   records: LevelProgress = {};
   run: LevelRunState | null = null;
+  /** The level finished last and its time: the HUD holds it at 100% while its card is up. */
+  private lastDone: { chapter: string; seconds: number } | null = null;
   /** Star chests already opened. */
   chests = 0;
 
@@ -117,8 +119,11 @@ export class LevelFlow {
     if (run) run.banished++;
   }
 
-  /** The chapter (and its outro) is done: record the run and show the card. */
-  done(ch: Chapter, reward: string): void {
+  /**
+   * The chapter (and its outro) is done: record the run and show the card. `next` names the mission the card
+   * offers when it is not the following one (after a replay, the story as it stands).
+   */
+  done(ch: Chapter, reward: string, next?: Chapter | null): void {
     const level = levelForChapter(ch.id);
     if (!level) return;
     const run = this.ensure(ch);
@@ -127,6 +132,7 @@ export class LevelFlow {
     const stars = starsFor(level, { seconds, banished: run.banished });
     this.records[ch.id] = recordRun(this.records[ch.id], level, { seconds, banished: run.banished });
     this.run = null;
+    this.lastDone = { chapter: ch.id, seconds };
     // Milestone reward (every fifth level), once.
     const m = MILESTONES.find((x) => x.level === level.n);
     let milestone: string | null = null;
@@ -144,7 +150,7 @@ export class LevelFlow {
       this.host.pay(shards);
       chestNote = `🎁 ${t('Star chest')} ${this.chests} · +${shards} ◆`;
     }
-    const nextCh = CHAPTERS[level.n] as Chapter | undefined;
+    const nextCh = next !== undefined ? next ?? undefined : (CHAPTERS[level.n] as Chapter | undefined);
     const nm = nextMilestone(level.n);
     const toChest = STARS_PER_CHEST - (total % STARS_PER_CHEST);
     const teaser = [nm ? `${t('Next reward')}: ${t('Level')} ${nm.level} · ${t(nm.title)}` : '', `${toChest} ★ ${t('to the next star chest')}`].filter(Boolean).join(' · ');
@@ -152,7 +158,7 @@ export class LevelFlow {
       level, stars, before, seconds, banished: run.banished,
       reward: [reward, chestNote].filter(Boolean).join(' · '),
       milestone, teaser,
-      next: nextCh ? `${t('LEVEL')} ${level.n + 1} · ${t(nextCh.title)}${nextCh.zone !== ch.zone ? ` · ${t(ZONES[nextCh.zone].name)}` : ''}` : null,
+      next: nextCh ? `${t('LEVEL')} ${CHAPTERS.indexOf(nextCh) + 1} · ${t(nextCh.title)}${nextCh.zone !== ch.zone ? ` · ${t(ZONES[nextCh.zone].name)}` : ''}` : null,
       act: nextCh && nextCh.act !== ch.act ? t(ACTS[nextCh.act]) : null,
       preview: nextCh ? { title: t(nextCh.title), land: t(ZONES[nextCh.zone].name), synopsis: t(nextCh.synopsis), goal: nextCh.steps[0] ? t(nextCh.steps[0].text) : '' } : null,
       totalStars: total,
@@ -169,8 +175,14 @@ export class LevelFlow {
   /** HUD strip: "LEVEL 7 · STEP 2/3", dots, and the clock against par. */
   hud(ch: Chapter | null, step: number, pct = 0): { label: string; done: number; total: number; clock: string; over: boolean; pct: number } | null {
     const level = ch ? levelForChapter(ch.id) : undefined;
-    const run = ch ? this.peek(ch) : null;
-    if (!ch || !level || !run) return null;
+    if (!ch || !level) return null;
+    // Finished (its outro and card): every checkpoint, 100% and the time it took, without opening a new run.
+    if (step >= level.steps.length) {
+      const secs = this.run?.chapter === ch.id ? this.host.playTime() - this.run.start : this.lastDone?.chapter === ch.id ? this.lastDone.seconds : 0;
+      return { label: `${t('LEVEL')} ${level.n} · ${t('STEP')} ${level.steps.length}/${level.steps.length}`, done: level.steps.length, total: level.steps.length, clock: `${formatClock(secs)} / ${level.par}:00`, over: secs > level.par * 60, pct: 100 };
+    }
+    const run = this.peek(ch);
+    if (!run) return null;
     const secs = this.host.playTime() - run.start;
     return {
       label: `${t('LEVEL')} ${level.n} · ${t('STEP')} ${Math.min(step + 1, level.steps.length)}/${level.steps.length}`,

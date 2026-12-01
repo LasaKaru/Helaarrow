@@ -1493,4 +1493,13 @@ export const ES: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Solo lo que el arquero podría saber: sin minimapa ni marcadores, sin números, retícula solo con el arco tensado del todo, sin ayuda de puntería, golpes más duros.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'Aspecto cambiado a Pintado',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'Completa el entrenamiento para abrir el Nivel 1',
+  'Locked: finish Level {0} to open Level {1}': 'Bloqueado: completa el Nivel {0} para abrir el Nivel {1}',
+  'Replays are for solo play': 'Las repeticiones son solo para un jugador',
+  'Replaying Level {0}: your story waits where you left it': 'Repitiendo el Nivel {0}: tu historia te espera donde la dejaste',
+  'Replaying': 'Repitiendo',
+  'Replay for stars': 'Repetir por estrellas',
+  'Progress': 'Progreso',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'Elige un nivel para jugarlo. Cada nivel se abre cuando el anterior llega al 100 %; un nivel terminado se puede repetir por estrellas cuando quieras, y tu historia te espera donde la dejaste.',
 };

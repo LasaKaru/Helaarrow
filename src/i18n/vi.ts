@@ -1493,4 +1493,13 @@ export const VI: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Chỉ những gì cung thủ có thể biết: không bản đồ nhỏ hay điểm đánh dấu, không con số, tâm ngắm chỉ khi kéo căng hết, không hỗ trợ ngắm, đòn đánh nặng hơn.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'Đã chuyển giao diện sang Tranh vẽ',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'Hoàn thành huấn luyện để mở Màn 1',
+  'Locked: finish Level {0} to open Level {1}': 'Đã khóa: hoàn thành Màn {0} để mở Màn {1}',
+  'Replays are for solo play': 'Chơi lại chỉ dành cho chơi đơn',
+  'Replaying Level {0}: your story waits where you left it': 'Đang chơi lại Màn {0}: câu chuyện của bạn chờ ở nơi bạn dừng lại',
+  'Replaying': 'Đang chơi lại',
+  'Replay for stars': 'Chơi lại để lấy sao',
+  'Progress': 'Tiến độ',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'Chọn một màn để chơi. Mỗi màn mở khi màn trước đạt 100%; màn đã hoàn thành có thể chơi lại để lấy sao bất cứ lúc nào, và câu chuyện của bạn chờ ở nơi bạn dừng lại.',
 };

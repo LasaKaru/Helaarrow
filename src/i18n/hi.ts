@@ -1493,4 +1493,13 @@ export const HI: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'केवल वही जो तीरंदाज़ जान सकता है: न मिनीमैप, न निशान, न अंक, पूरी खिंचाई पर ही निशाना-चिह्न, कोई निशाना सहायता नहीं, ज़्यादा चोट।',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'रूप चित्रित पर किया गया',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'लेवल 1 खोलने के लिए प्रशिक्षण पूरा करें',
+  'Locked: finish Level {0} to open Level {1}': 'बंद: लेवल {1} खोलने के लिए लेवल {0} पूरा करें',
+  'Replays are for solo play': 'दोबारा खेलना केवल अकेले खेलने में है',
+  'Replaying Level {0}: your story waits where you left it': 'लेवल {0} दोबारा खेला जा रहा है: आपकी कहानी वहीं इंतज़ार कर रही है जहाँ आपने छोड़ी थी',
+  'Replaying': 'दोबारा खेला जा रहा है',
+  'Replay for stars': 'सितारों के लिए दोबारा खेलें',
+  'Progress': 'प्रगति',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'खेलने के लिए एक लेवल चुनें। हर लेवल तब खुलता है जब पिछला 100% पर पहुँचता है; पूरा हुआ लेवल कभी भी सितारों के लिए दोबारा खेला जा सकता है, और आपकी कहानी वहीं इंतज़ार करती है जहाँ आपने छोड़ी थी।',
 };

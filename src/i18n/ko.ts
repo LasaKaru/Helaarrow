@@ -1493,4 +1493,13 @@ export const KO: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '궁수가 알 수 있는 것만: 미니맵과 표시 없음, 숫자 없음, 끝까지 당겼을 때만 조준선, 조준 보조 없음, 더 강한 피해.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': '화풍을 채색화로 변경',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': '훈련을 마치면 레벨 1이 열립니다',
+  'Locked: finish Level {0} to open Level {1}': '잠김: 레벨 {0}을(를) 완료하면 레벨 {1}이(가) 열립니다',
+  'Replays are for solo play': '다시 하기는 싱글 플레이 전용입니다',
+  'Replaying Level {0}: your story waits where you left it': '레벨 {0} 다시 하는 중: 이야기는 멈춘 곳에서 기다립니다',
+  'Replaying': '다시 하는 중',
+  'Replay for stars': '별을 위해 다시 하기',
+  'Progress': '진행도',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': '레벨을 골라 플레이하세요. 각 레벨은 이전 레벨이 100%가 되면 열립니다. 완료한 레벨은 언제든 별을 위해 다시 할 수 있고, 이야기는 멈춘 곳에서 기다립니다.',
 };

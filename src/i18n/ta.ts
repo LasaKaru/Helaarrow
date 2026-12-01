@@ -1493,4 +1493,13 @@ export const TA: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'வில்லாளிக்குத் தெரியக்கூடியது மட்டும்: சிறு வரைபடம், குறிகள், எண்கள் இல்லை, முழுதாக இழுத்தபோது மட்டும் குறிக்கோடு, குறி உதவி இல்லை, கடுமையான அடிகள்.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'தோற்றம் ஓவியமாக மாற்றப்பட்டது',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'நிலை 1-ஐத் திறக்க பயிற்சியை முடியுங்கள்',
+  'Locked: finish Level {0} to open Level {1}': 'பூட்டப்பட்டது: நிலை {1}-ஐத் திறக்க நிலை {0}-ஐ முடியுங்கள்',
+  'Replays are for solo play': 'மீண்டும் விளையாடுதல் தனி விளையாட்டில் மட்டும்',
+  'Replaying Level {0}: your story waits where you left it': 'நிலை {0} மீண்டும் விளையாடப்படுகிறது: உங்கள் கதை நீங்கள் விட்ட இடத்தில் காத்திருக்கிறது',
+  'Replaying': 'மீண்டும் விளையாடப்படுகிறது',
+  'Replay for stars': 'நட்சத்திரங்களுக்காக மீண்டும் விளையாடு',
+  'Progress': 'முன்னேற்றம்',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'விளையாட ஒரு நிலையைத் தேர்ந்தெடுங்கள். முந்தைய நிலை 100% அடைந்ததும் ஒவ்வொரு நிலையும் திறக்கும்; முடித்த நிலையை எப்போது வேண்டுமானாலும் நட்சத்திரங்களுக்காக மீண்டும் விளையாடலாம், உங்கள் கதை நீங்கள் விட்ட இடத்தில் காத்திருக்கும்.',
 };

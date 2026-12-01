@@ -126,6 +126,8 @@ export interface MenuActions {
   trouble?: TroubleActions;
   /** The level map (H9). */
   levelMap?(): LevelMapView;
+  /** Play a level from the map: the open one, or a finished one again (locked ones say what opens them). */
+  playLevel?(n: number): void;
   /** The daily streak line for the title screen (H10). */
   streak?(): string | null;
   /** Desktop auto-updates (I2); absent in the browser. */
@@ -151,6 +153,8 @@ export interface LevelMapView {
   /** Ink seals found (H10). */
   seals: number;
   training: boolean;
+  /** The finished level being replayed for stars, if any. */
+  replaying?: number | null;
 }
 
 /** Fixes the player can reach from Settings › Troubleshooting. */
@@ -1152,14 +1156,38 @@ export class Menu {
     const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
     const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(3 - n);
     const acts = [...new Set(v.rows.map((r) => r.act))];
-    const card = (r: LevelMapView['rows'][number]): HTMLElement => h('div', { class: `lvl-card ${r.state}${r.boss ? ' lvl-boss' : ''}`, title: `${r.zone} · ${r.steps} checkpoints · par ${r.par} min` },
+    const play = this.actions.playLevel;
+    // What a locked level needs (and anything else the map has to say), shown on the map itself.
+    const note = h('p', { class: 'lvl-note', role: 'status' });
+    const card = (r: LevelMapView['rows'][number]): HTMLElement => {
+      const replaying = v.replaying === r.n;
+      const hint = r.state === 'locked'
+        ? t('Locked: finish Level {0} to open Level {1}').replace('{0}', String(r.n - 1)).replace('{1}', String(r.n))
+        : r.state === 'current' ? t('Play') : replaying ? t('Replaying') : t('Replay for stars');
+      return h('button', {
+        class: `lvl-card ${r.state}${r.boss ? ' lvl-boss' : ''}${replaying ? ' lvl-replaying' : ''}`,
+        title: `${t(r.zone)} · ${r.steps} ${t('checkpoints')} · ${t('par')} ${r.par} min · ${hint}`,
+        'aria-disabled': r.state === 'locked' || !play ? 'true' : 'false',
+        onclick: () => {
+          if (!play) return;
+          this.actions.click();
+          if (r.state === 'locked') {
+            note.textContent = `🔒 ${hint}`;
+            note.classList.remove('flash');
+            void note.offsetWidth;
+            note.classList.add('flash');
+          } else play(r.n);
+        },
+      },
       h('span', { class: 'lvl-n', text: String(r.n) }),
       h('span', { class: 'lvl-title', text: r.state === 'locked' ? '🔒' : r.title }),
       h('span', { class: 'lvl-stars', text: r.state === 'locked' ? '' : `${stars(r.stars)}${r.seal ? ' ✦' : ''}` }),
-      h('span', { class: 'lvl-best', text: r.state === 'current' ? 'Now playing' : r.best ? clock(r.best) : '' }),
-      r.state === 'current' ? h('span', { class: 'lvl-pct' }, h('span', { class: 'ls-bar' }, h('i', { style: `width:${r.pct ?? 0}%` })), ` ${r.pct ?? 0}%`) : null);
+      h('span', { class: 'lvl-best', text: r.state === 'current' ? `▶ ${t('Play')}` : r.state === 'done' ? `${r.best ? `${clock(r.best)} · ` : ''}${replaying ? t('Replaying') : `↻ ${t('Replay')}`}` : '' }),
+      r.state === 'current' || r.state === 'done' ? h('span', { class: 'lvl-pct' }, h('span', { class: 'ls-bar' }, h('i', { style: `width:${r.pct ?? 0}%` })), ` ${r.pct ?? 0}%`) : null);
+    };
     return h('div', { class: 'panel wide levels' },
       h('h2', { text: 'Level map' }),
+      note,
       h('p', { class: 'lead', text: `${v.stars} / ${v.max} ★ · ${v.seals} / ${v.rows.length} ✦ ink seals · ${v.chests} star chests opened · ${15 - (v.stars % 15)} ★ to the next chest` }),
       h('div', { class: 'lvl-act' }, h('h3', { text: 'Training' }), h('div', { class: 'lvl-row' },
         h('div', { class: `lvl-card ${v.training ? 'done' : 'current'}` }, h('span', { class: 'lvl-n', text: '0' }), h('span', { class: 'lvl-title', text: 'Training' }), h('span', { class: 'lvl-stars', text: v.training ? '✓ 100%' : '' }),
@@ -1167,6 +1195,7 @@ export class Menu {
       ...acts.map((a) => h('div', { class: 'lvl-act' },
         h('h3', { text: `Act ${a}` }),
         h('div', { class: 'lvl-row' }, ...v.rows.filter((r) => r.act === a).map(card)))),
+      h('p', { class: 'small', text: 'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.' }),
       h('p', { class: 'small', text: 'Stars: finish · beat the par time · never banished. Missed a star? New Game+ replays every level and keeps your best. ✦ Each level also hides an ink seal somewhere in its land, some sit on rock tops.' }),
       h('div', { class: 'stack row-end' }, back));
   }

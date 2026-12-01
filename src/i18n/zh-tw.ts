@@ -1493,4 +1493,13 @@ export const ZH_TW: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '只有弓箭手能知道的：沒有小地圖和標記，沒有數字，拉滿弓才有準星，沒有瞄準輔助，受傷更重。',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': '畫風已改為彩繪',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': '完成訓練即可開啟第 1 關',
+  'Locked: finish Level {0} to open Level {1}': '未解鎖：完成第 {0} 關即可開啟第 {1} 關',
+  'Replays are for solo play': '重玩僅限單人遊戲',
+  'Replaying Level {0}: your story waits where you left it': '正在重玩第 {0} 關：你的故事會在你離開的地方等你',
+  'Replaying': '重玩中',
+  'Replay for stars': '為星星重玩',
+  'Progress': '進度',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': '選擇一個關卡來遊玩。前一關達到 100% 時，下一關就會開啟；已完成的關卡隨時可以為星星重玩，你的故事會在你離開的地方等你。',
 };

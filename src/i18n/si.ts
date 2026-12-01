@@ -1493,4 +1493,13 @@ export const SI: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'දුනුවායාට දැනගත හැකි දේ පමණි: කුඩා සිතියමක් හෝ සලකුණු නැත, අංක නැත, සම්පූර්ණයෙන් ඇදි විට පමණක් ඉලක්ක කුරුසය, ඉලක්ක උදව් නැත, දැඩි පහර.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'පෙනුම සිතුවම් ලෙස සැකසිණි',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': '1 වන මට්ටම විවෘත කිරීමට පුහුණුව අවසන් කරන්න',
+  'Locked: finish Level {0} to open Level {1}': 'අගුළු දමා ඇත: {1} වන මට්ටම විවෘත කිරීමට {0} වන මට්ටම අවසන් කරන්න',
+  'Replays are for solo play': 'නැවත ක්‍රීඩා කිරීම තනි ක්‍රීඩාවට පමණි',
+  'Replaying Level {0}: your story waits where you left it': '{0} වන මට්ටම නැවත ක්‍රීඩා කරයි: ඔබේ කතාව ඔබ නතර කළ තැන රැඳී සිටී',
+  'Replaying': 'නැවත ක්‍රීඩා කරයි',
+  'Replay for stars': 'තරු සඳහා නැවත ක්‍රීඩා කරන්න',
+  'Progress': 'ප්‍රගතිය',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'ක්‍රීඩා කිරීමට මට්ටමක් තෝරන්න. සෑම මට්ටමක්ම පෙර මට්ටම 100% වූ විට විවෘත වේ; අවසන් කළ මට්ටමක් ඕනෑම වේලාවක තරු සඳහා නැවත ක්‍රීඩා කළ හැකි අතර, ඔබේ කතාව ඔබ නතර කළ තැන රැඳී සිටී.',
 };

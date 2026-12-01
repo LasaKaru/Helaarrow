@@ -54,7 +54,7 @@ export class LevelCard {
         h('p', { class: 'lead lc-title', text: t(d.level.title) }),
         h('div', { class: 'lc-stars' }, star(0), star(1), star(2)),
         h('div', { class: 'lc-lines' },
-          line(t('Finished'), '★', true),
+          line(t('Progress'), '100% ★', true),
           line(`${t('Time')} (${t('par')} ${formatClock(par)})`, formatClock(d.seconds), d.seconds <= par),
           line(t('Banished'), String(d.banished), d.banished === 0),
           line(t('Rewards'), d.reward),

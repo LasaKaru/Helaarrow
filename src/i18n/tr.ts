@@ -1493,4 +1493,13 @@ export const TR: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Yalnızca okçunun bilebileceği: mini harita ya da işaret yok, sayı yok, nişangâh yalnızca tam gerildiğinde, nişan yardımı yok, darbeler daha sert.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'Görünüm Boyalı olarak ayarlandı',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'Bölüm 1\'i açmak için eğitimi bitir',
+  'Locked: finish Level {0} to open Level {1}': 'Kilitli: Bölüm {1}\'i açmak için Bölüm {0}\'i bitir',
+  'Replays are for solo play': 'Tekrar oynama yalnızca tek oyunculu',
+  'Replaying Level {0}: your story waits where you left it': 'Bölüm {0} tekrar oynanıyor: hikâyen bıraktığın yerde bekliyor',
+  'Replaying': 'Tekrar oynanıyor',
+  'Replay for stars': 'Yıldızlar için tekrar oyna',
+  'Progress': 'İlerleme',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'Oynamak için bir bölüm seç. Her bölüm, önceki %100\'e ulaşınca açılır; bitirdiğin bir bölümü yıldızlar için istediğin zaman tekrar oynayabilirsin, hikâyen de bıraktığın yerde bekler.',
 };

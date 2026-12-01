@@ -1493,4 +1493,13 @@ export const UK: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'Лише те, що міг би знати лучник: без мінікарти й позначок, без цифр, приціл лише на повному натягу, без допомоги в прицілюванні, удари сильніші.',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'Вигляд перемкнено на «Живопис»',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'Пройдіть навчання, щоб відкрити рівень 1',
+  'Locked: finish Level {0} to open Level {1}': 'Закрито: пройдіть рівень {0}, щоб відкрити рівень {1}',
+  'Replays are for solo play': 'Повтори доступні лише в одиночній грі',
+  'Replaying Level {0}: your story waits where you left it': 'Повтор рівня {0}: ваша історія чекає там, де ви зупинилися',
+  'Replaying': 'Повтор',
+  'Replay for stars': 'Повторити заради зірок',
+  'Progress': 'Прогрес',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'Оберіть рівень, щоб зіграти. Кожен рівень відкривається, коли попередній сягає 100%; пройдений рівень можна будь-коли переграти заради зірок, а ваша історія чекає там, де ви зупинилися.',
 };

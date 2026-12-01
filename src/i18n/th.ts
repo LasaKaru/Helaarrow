@@ -1493,4 +1493,13 @@ export const TH: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': 'เฉพาะสิ่งที่นักธนูรู้ได้: ไม่มีแผนที่ย่อหรือเครื่องหมาย ไม่มีตัวเลข เป้าเล็งเฉพาะเมื่อน้าวสุด ไม่มีช่วยเล็ง โดนแรงขึ้น',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': 'เปลี่ยนรูปแบบเป็นภาพวาด',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': 'ฝึกให้จบเพื่อเปิดด่าน 1',
+  'Locked: finish Level {0} to open Level {1}': 'ล็อกอยู่: ผ่านด่าน {0} เพื่อเปิดด่าน {1}',
+  'Replays are for solo play': 'การเล่นซ้ำมีเฉพาะโหมดเล่นคนเดียว',
+  'Replaying Level {0}: your story waits where you left it': 'กำลังเล่นด่าน {0} ซ้ำ: เรื่องราวของคุณรออยู่ที่เดิม',
+  'Replaying': 'กำลังเล่นซ้ำ',
+  'Replay for stars': 'เล่นซ้ำเพื่อดาว',
+  'Progress': 'ความคืบหน้า',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'เลือกด่านเพื่อเล่น แต่ละด่านจะเปิดเมื่อด่านก่อนหน้าถึง 100% ด่านที่ผ่านแล้วเล่นซ้ำเพื่อดาวได้ทุกเมื่อ และเรื่องราวของคุณจะรออยู่ที่เดิม',
 };

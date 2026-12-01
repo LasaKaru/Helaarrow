@@ -43,7 +43,9 @@ export interface StoryHost {
   /** Level flow (H9): the chapter's intro is over, a step is done, the chapter is done (call `after` when the card closes). */
   levelStart?(ch: Chapter): void;
   stepDone?(ch: Chapter, step: number): void;
-  levelDone?(ch: Chapter, reward: string, after: () => void): void;
+  levelDone?(ch: Chapter, reward: string, after: () => void, next?: Chapter | null): void;
+  /** A replayed level is over (finished or left): the story is back where it stands. */
+  replayEnded?(): void;
   /** A checkpoint was reached (J3): play its scene and call `done` after; false when no scene plays. */
   checkpoint?(ch: Chapter, step: number, done: () => void): boolean;
   /** A cutscene is playing (an outro cut short by a land change never calls back, I4). */
@@ -66,8 +68,59 @@ export class Story {
   /** Announces the checkpoint whose scene is playing (once, J3). */
   private checkpointDone: (() => void) | null = null;
   private announced = -1;
+  /** The chapter just finished: the HUD shows it at 100% until its Level Complete card closes. */
+  private finishedShown: Chapter | null = null;
+  /** While a finished level is replayed for stars, the story as it really stands (what is saved). */
+  private replayFrom: StoryProgress | null = null;
 
   constructor(private readonly host: StoryHost) {}
+
+  /** The story as it really stands, the one to save (a replayed level never moves it). */
+  get saved(): StoryProgress {
+    return this.replayFrom ?? this.progress;
+  }
+
+  /** The chapter index being replayed, or null when the story is played as it stands. */
+  get replaying(): number | null {
+    return this.replayFrom ? this.progress.chapter : null;
+  }
+
+  /**
+   * Replay a finished level (the level map): its chapter from the start, for stars and a better time. The story
+   * waits where it stood: nothing is paid twice, no choice is asked again, and finishing comes back to it.
+   */
+  replay(index: number): boolean {
+    const real = this.saved;
+    const ch = CHAPTERS[index];
+    if (!ch || index >= real.chapter) return false;
+    this.replayFrom = real;
+    this.progress = { chapter: index, step: 0, count: 0, seen: false, id: ch.id, ...(real.choices ? { choices: real.choices } : {}) };
+    this.busy = false;
+    this.checkpointDone = null;
+    this.finishedShown = null;
+    this.announced = -1;
+    return true;
+  }
+
+  /** Leave a replay unfinished: back to the story as it stands. */
+  endReplay(): void {
+    if (!this.replayFrom) return;
+    this.progress = this.replayFrom;
+    this.replayFrom = null;
+    this.busy = false;
+    this.checkpointDone = null;
+    this.finishedShown = null;
+    this.announced = -1;
+    this.host.replayEnded?.();
+  }
+
+  /** The HUD's level strip: the chapter under way, or the one just finished at 100% while its card is up. */
+  hudView(): { ch: Chapter; step: number; pct: number } | null {
+    const done = this.finishedShown;
+    if (done) return { ch: done, step: done.steps.length, pct: 100 };
+    const ch = this.chapter;
+    return ch ? { ch, step: this.progress.step, pct: this.percent() } : null;
+  }
 
   get chapter(): Chapter | null {
     return CHAPTERS[this.progress.chapter] ?? null;
@@ -79,6 +132,8 @@ export class Story {
 
   load(p: StoryProgress): void {
     this.progress = { ...p };
+    this.replayFrom = null;
+    this.finishedShown = null;
     this.busy = false;
     this.announced = -1;
   }
@@ -195,6 +250,7 @@ export class Story {
     }
     // Remember the unpaid chapter before the outro, so it is never lost (I4).
     p.pending = ch.id;
+    this.finishedShown = ch;
     h.save();
     this.finish(ch, true);
   }
@@ -202,10 +258,25 @@ export class Story {
   /** Pay a finished chapter: its outro (when here and wanted), reward, Level Complete card and what comes next. */
   private finish(ch: Chapter, withOutro: boolean): void {
     const h = this.host;
+    this.finishedShown = ch;
     const done = (): void => {
       this.busy = false;
       if (this.progress.pending !== ch.id) return;
       delete this.progress.pending;
+      if (this.replayFrom) {
+        // A replay: stars and a best time on the card, nothing paid again, then back to the story as it stands.
+        const back = CHAPTERS[this.replayFrom.chapter] ?? null;
+        const home = (): void => {
+          this.endReplay();
+          h.save();
+        };
+        if (h.levelDone) h.levelDone(ch, t('Replay'), home, back);
+        else {
+          h.banner(t('{0} COMPLETE').replace('{0}', t(ch.numeral)), t(ch.title));
+          home();
+        }
+        return;
+      }
       h.reward(ch.reward.shards, ch.reward.item, ch.reward.weapon);
       // Paid: saved at once, so a crash while the card is up cannot pay it twice.
       h.save();
@@ -214,6 +285,7 @@ export class Story {
       const reward = `+${ch.reward.shards} ◆${item ? ` · ${item.icon} ${item.name}` : ''}${weapon ? ` · ${weapon.icon} ${weapon.name}` : ''}`;
       const next = this.chapter;
       const after = (): void => {
+        this.finishedShown = null;
         h.choose?.(ch.id);
         h.chapterDone?.(ch.id);
         if (this.complete) window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), h.levelDone ? 600 : 4200);

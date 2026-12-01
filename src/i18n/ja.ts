@@ -1493,4 +1493,13 @@ export const JA: Record<string, string> = {
   'Only what the archer could know: no minimap or markers, no numbers, a reticle only at full draw, no aim help, harder hits.': '射手が知りうることだけ：ミニマップもマーカーも数字もなし、照準は引き切ったときだけ、エイムアシストなし、被ダメージ増。',
   // R5: lag guard gives up Realistic first
   'Look set to Painted': '見た目を「絵画」に変更',
+  // Level map: choose a level, replays, progress at 100%
+  'Finish training to open Level 1': '訓練を終えるとレベル1が開きます',
+  'Locked: finish Level {0} to open Level {1}': 'ロック中：レベル{0}をクリアするとレベル{1}が開きます',
+  'Replays are for solo play': 'リプレイはソロプレイ専用です',
+  'Replaying Level {0}: your story waits where you left it': 'レベル{0}をリプレイ中：物語は中断した場所で待っています',
+  'Replaying': 'リプレイ中',
+  'Replay for stars': '星を目指してリプレイ',
+  'Progress': '進行度',
+  'Choose a level to play it. Each level opens when the one before reaches 100%; a finished level can be replayed for stars at any time, and your story waits where you left it.': 'レベルを選んでプレイしましょう。各レベルは前のレベルが100%になると開きます。クリア済みのレベルはいつでも星を目指してリプレイでき、物語は中断した場所で待っています。',
 };

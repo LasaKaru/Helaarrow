@@ -67,7 +67,7 @@ import type { LifeStat } from '../../shared/achievements';
 import { Telemetry } from '../platform/Telemetry';
 import { CrashGuard } from '../platform/CrashGuard';
 import { mirrorNow } from '../platform/StorageMirror';
-import { LevelFlow } from './LevelFlow';
+import { LevelFlow, type LevelRunState } from './LevelFlow';
 import { LevelCard } from '../ui/LevelCard';
 import { Seals } from './Seals';
 import { claimDaily, localDay, parseDaily } from '../../shared/daily';
@@ -436,6 +436,8 @@ export class Game implements GameContext {
     save: () => this.saveNow(true),
   });
   private levelCard!: LevelCard;
+  /** While a finished level is replayed: the open level's run, put back when the replay is over. */
+  private replayRun: LevelRunState | null | undefined = undefined;
   /** Full-screen videos with sound: the intro, the trailers (Videos on the title screen). */
   private videoPlayer!: VideoPlayer;
   /** Hidden ink seals, one per opened level (H10). */
@@ -444,7 +446,7 @@ export class Game implements GameContext {
     features: () => this.world.countryside?.features ?? [],
     height: (x, z) => this.world.heightAt(x, z),
     playerPos: () => this.player.pos,
-    opened: () => this.story.progress.chapter,
+    opened: () => this.story.saved.chapter,
     get levels() { return levelsOf(); },
     toast: (text) => this.hud.toast(text),
     banner: (a, b) => this.hud.showBanner(a, b, 3.5),
@@ -948,9 +950,14 @@ export class Game implements GameContext {
       checkpoint: (ch, step, done) => self.checkpointScene(ch, step, done),
       levelStart: (ch) => self.levels.started(ch),
       stepDone: (ch, step) => self.levels.stepDone(ch, step),
-      levelDone: (ch, reward, after) => {
+      levelDone: (ch, reward, after, next) => {
         self.afterLevelCard = after;
-        self.levels.done(ch, reward);
+        self.levels.done(ch, reward, next);
+      },
+      replayEnded: () => {
+        // The open level's clock carries on from where it was before the replay.
+        if (self.replayRun !== undefined) self.levels.run = self.replayRun;
+        self.replayRun = undefined;
       },
     });
     this.trial = new TrialRunner({
@@ -2628,6 +2635,7 @@ export class Game implements GameContext {
         setAuto: (on) => void updateBridge()?.setAuto(on),
       } : undefined,
       levelMap: () => this.levelMap(),
+      playLevel: (n) => this.playLevel(n),
       resetTelemetryId: () => this.telemetry.resetId(),
       stream: (channel) => {
         if (channel === null) {
@@ -2960,7 +2968,7 @@ export class Game implements GameContext {
     if (this.player) this.refreshStats();
   }
 
-  private loadSlot(slot: number): void {
+  private loadSlot(slot: number, then?: () => void): void {
     const data = readSlot(slot);
     if (!data) return;
     this.setNgPlus(data.ngPlus ?? 0);
@@ -2992,7 +3000,47 @@ export class Game implements GameContext {
       this.hud.toast(restoredSlots.has(slot)
         ? `Slot ${slot + 1} was damaged, loaded its backup from the save before`
         : `Loaded slot ${slot + 1} · ${formatPlayTime(data.playTime)} played`);
+      then?.();
     });
+  }
+
+  /**
+   * The level map: play a level. The open one carries on the story (travelling to its land); a finished one is
+   * replayed from its start for stars and a better time while the story waits where it stands; a locked one says
+   * which level opens it. From the title screen, the latest save is opened first.
+   */
+  playLevel(n: number): void {
+    const idx = n - 1;
+    const ch = STORY_CHAPTERS[idx];
+    if (!ch) return;
+    if (this.slot === null) {
+      const latest = allSlots().map((d, i) => ({ d, i })).filter((x): x is { d: SaveData; i: number } => !!x.d).sort((a, b) => b.d.updated - a.d.updated)[0];
+      if (!latest) return;
+      this.menu.show('none');
+      this.loadSlot(latest.i, () => this.playLevel(n));
+      return;
+    }
+    const real = this.story.saved.chapter;
+    const say = (text: string): void => {
+      this.hud.toast(text);
+      this.menu.setStatus(text);
+    };
+    if (!Tutorial.done()) return say(t('Finish training to open Level 1'));
+    if (idx > real) return say(t('Locked: finish Level {0} to open Level {1}').replace('{0}', String(real + 1)).replace('{1}', String(n)));
+    if (this.remotes.size > 0 && idx !== real) return say(t('Replays are for solo play'));
+    if (idx === real) this.story.endReplay();
+    else if (this.story.replaying !== idx) {
+      this.story.endReplay();
+      if (this.replayRun === undefined) this.replayRun = this.levels.run;
+      this.story.replay(idx);
+      this.levels.run = null;
+    }
+    this.menu.show('none');
+    if (this.state === 'paused') this.resume();
+    if (ch.zone !== this.zone.id) {
+      this.saveNow(true);
+      this.startGame('campaign', ch.zone, false, this.slot);
+    } else if (idx !== real) this.hud.toast(t('Replaying Level {0}: your story waits where you left it').replace('{0}', String(n)));
   }
 
   /** Re-apply this slot's saved progress to the freshly loaded zone. */
@@ -3021,7 +3069,7 @@ export class Game implements GameContext {
       v: 1, slot: this.slot, created: this.slotCreated || Date.now(), updated: Date.now(), playTime: this.playTime,
       zone: this.zone.id, pos: [p.pos.x, p.yaw, p.pos.z], kills: p.kills, ult: this.ultCharge,
       look: this.settings.look, hero: this.settings.hero, loadout: this.settings.loadout as SaveData['loadout'],
-      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.progress, ngPlus: this.ngPlus, scribe: this.scribe, levels: this.levels.toJSON(),
+      waypoint: this.waypoint, zones: this.slotZones, inventory: this.inventory.toJSON(), story: this.story.saved, ngPlus: this.ngPlus, scribe: this.scribe, levels: this.replayRun !== undefined ? { ...this.levels.toJSON(), run: this.replayRun } : this.levels.toJSON(),
     });
     this.saveT = 60;
     if (ok) {
@@ -4822,7 +4870,7 @@ export class Game implements GameContext {
   /** Is an open-world system open yet (G28)? Outside the campaign, always. */
   unlocked(f: Feature): boolean {
     if (this.siege?.mode !== 'campaign' || !this.story) return true;
-    return unlockedAt(f, { chapter: this.story.progress.chapter, storyDone: storyComplete(this.story.progress), ngPlus: this.ngPlus, minutes: this.playTime / 60 });
+    return unlockedAt(f, { chapter: this.story.saved.chapter, storyDone: storyComplete(this.story.saved), ngPlus: this.ngPlus, minutes: this.playTime / 60 });
   }
 
   /** Field-guide cards for systems that opened during this session (G28), one every few seconds. */
@@ -4831,7 +4879,7 @@ export class Game implements GameContext {
     if (this.featureT > 0) return;
     this.featureT = 2;
     if (this.siege.mode !== 'campaign' || this.state !== 'playing' || this.tutorial.active || this.cutscene.active || this.loading) return;
-    const p = { chapter: this.story.progress.chapter, storyDone: storyComplete(this.story.progress), ngPlus: this.ngPlus, minutes: this.playTime / 60 };
+    const p = { chapter: this.story.saved.chapter, storyDone: storyComplete(this.story.saved), ngPlus: this.ngPlus, minutes: this.playTime / 60 };
     // What was already open when the save loaded is known; only what opens while playing gets a card.
     if (!this.featuresSeen) {
       this.featuresSeen = new Set(toIntroduce(p, new Set()));
@@ -7002,8 +7050,9 @@ export class Game implements GameContext {
 
   /** The level map's rows (H9): this game's, or the latest save's from the title screen. */
   private levelMap(): import('../ui/Menu').LevelMapView {
-    let flow = this.levels, current = this.story.progress.chapter;
-    let pct = this.story.percent();
+    let flow = this.levels, current = this.story.saved.chapter;
+    let pct = this.story.replaying !== null ? chapterPercent(this.story.saved) : this.story.percent();
+    const replaying = this.slot === null ? null : this.story.replaying;
     if (this.slot === null) {
       const latest = allSlots().filter((s): s is SaveData => !!s).sort((a, b) => b.updated - a.updated)[0];
       flow = new LevelFlow({ playTime: () => 0, banner: () => undefined, checkpoint: () => undefined, pay: () => undefined, showCard: () => undefined, save: () => undefined });
@@ -7020,6 +7069,7 @@ export class Game implements GameContext {
       max: STORY_CHAPTERS.length * 3,
       chests: flow.chests,
       training: trained,
+      replaying: replaying === null ? null : replaying + 1,
     };
   }
 
@@ -8252,7 +8302,8 @@ export class Game implements GameContext {
     if (this.wanted) obj = this.wanted.over ? 'The hunt is over' : this.remotes.size ? 'Wanted, find your target in the crowd, and watch your back' : 'Wanted, waiting for another archer to join';
     this.hud.setObjective(obj);
     // Level strip (H9): which level and step, the checkpoints and the clock against par.
-    this.hud.setLevelStrip(this.storyOn && this.slot !== null && !this.story.complete && !this.cutscene.active ? this.levels.hud(this.story.chapter, this.story.progress.step, this.story.percent()) : null);
+    const strip = this.storyOn && this.slot !== null && !this.cutscene.active ? this.story.hudView() : null;
+    this.hud.setLevelStrip(strip ? this.levels.hud(strip.ch, strip.step, strip.pct) : null);
     this.hud.alerts(this.stealth.alerts(), this.cam.camera, this.width, this.height);
     this.hud.setStealth(this.state === 'playing' ? this.stealth.tag ?? (this.notoriety.disguised ? 'DISGUISED' : null) : null);
     this.hud.setWanted(this.state === 'playing' && this.notoriety.inCity() && this.cityFound ? this.notoriety.level : -1, this.notoriety.value / 100);
