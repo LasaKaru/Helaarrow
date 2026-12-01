@@ -214,7 +214,8 @@ try {
     const said = [];
     const take = g.voice.take.bind(g.voice);
     g.voice.take = (speaker, text, lang) => { const s = take(speaker, text, lang); said.push({ speaker, s, t: g.intro?.t ?? 0 }); return s; };
-    g.playIntro();
+    // The live intro (the film's fallback, and what the film was made from): narrated by the Scribe.
+    g.playIntroLive();
     let frames = 0, longest = 0;
     while (g.intro && frames < 60 * 120) {
       g.update(1 / 60);
