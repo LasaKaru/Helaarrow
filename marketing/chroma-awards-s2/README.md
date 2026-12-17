@@ -8,6 +8,7 @@ Everything for the submission form, ready to paste or upload.
 | Description (max 5000) | [`description.txt`](description.txt) | 4,301 characters, plain text with section headings in capitals |
 | Gameplay trailer (about 30 s) | `helarrow-chroma-s2-trailer-30s-1080p.mp4` | 30.0 s, 1920×1080, 30 fps, H.264 High + AAC 320k, −14 LUFS. Cinematic letterbox, narration, game-style labels, end card |
 | Montage version | `helarrow-chroma-s2-montage-clean-30s-1080p.mp4` | Same cut, full-frame 16:9, **no narration and no labels** (music and sound effects only) so it can be cut into montages freely. Ends on the same logo card |
+| **Gallery thumbnail (the one to upload)** | `gallery-thumbnail/helarrow-chroma-s2-gallery-thumbnail-4k.jpg` (and `-1080p.jpg`) | 3840×2160 (16:9) composite key art made only from real in-game renders: Hạ Long Bay split into ink and colour, the Warden in the ink struck by Kumara's arrow, Rakta mauling a Yaksha, Kumara with Arun, Mei and Elowen loosing into the ink, logo and tagline. Rebuild: `tools/keyart/` |
 | Thumbnails (10) | `thumbnails/helarrow-thumb-01…10-*.jpg` | 1920×1080 JPEG (already 16:9, so the gallery crop changes nothing). Logo top-left (top-right on 06), one big line, real gameplay frames |
 | Audio stems | `stems/helarrow-chroma-s2-stem-{voice,music,sfx}.wav` | 48 kHz stereo, aligned to the trailer, for anyone recutting it |
 
