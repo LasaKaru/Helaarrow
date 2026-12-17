@@ -1,0 +1,28 @@
+HELARROW is an ink-and-paper action-archery adventure from HelaO2, a small independent studio in Sri Lanka.
+
+THE STORY
+Long ago, the scribes of Hela drew the world in ink and gave it colour. Then the Red Quill came, and with it the Yakshas: masked raiders who bled the colour out of every land, leaving villages grey and rivers black. In the forest villages below Sri Lanka's Knuckles range, a young archer named Kumara takes up his grandfather's bow. He will not walk alone. Mei, a girl who woke on the blank page at the edge of the world; Elowen, an elf older than the oldest temple; and Arun, a wanderer in a red cape who traded the sword for a longbow, join him to break the Wardens, raise the banners and bring the colour home.
+
+HOW IT PLAYS
+Every land begins in ink. Draw the line, loose the arrow, and plant the Blue Banner, and colour floods back across the hills, the water and the towns in front of you. That single moment, a world turning from ink into colour because of what the player did, is the heart of the game.
+- A bow first, always: hold to draw, release to loose, longer draws hit harder. Then a lion-hilted kastane sword, an ink brush and a musket.
+- Powers drawn in ink: Ink Step (vanish in a splash and reappear), Winter Brush (freeze a pack where it stands), Ink Vortex (pull enemies into a whirl), Thunder Sigil (call down the sky), Crow Swarm, and crow form to fly across a land.
+- Enemies that think: masked Yakshas, towering Wardens whose weak point moves, and human warbands of raiders, samurai and sellswords that break, surrender, raise alarms and search for you.
+- Companions that fight beside you: Rakta, a silver demon lion with a mane of red fire, and Kalu, a black warhorse in gilded barding. Tame, train and ride.
+
+A WORLD OF LEGENDS
+25 lands, starting at home: Sigiriya's Lion Rock, the train on the Nine Arch Bridge and the lantern-lit market of Galle Fort. Then out into the world's stories: Yamato's White Heron Castle and its thousand red torii, the palaces of Joseon, the smiling towers of Angkor, the thousand temples of Bagan, Hạ Long Bay at dawn, Mont-Saint-Michel, the Wawel Dragon of Kraków, the Beast of the Gévaudan, and the weighing of the heart by the Nile. Towns are full of people going about their day, villages keep hens and smoke rises from the roofs, seasons turn, rain falls on the cobbles and lamps come on at night. The world can be seen as the ink scroll, painted, realistic or anime.
+
+100 LEVELS, YOUR WAY
+The story unfolds over 100 levels in 23 acts. Every mission shows its progress from 0 to 100%, ends with a Level Complete card of stars and par times, and opens the next mission by itself. Each level hides an ink seal; 300 stars wait to be won. Players can choose any open level from the level map, or replay a finished one for stars while their story waits where they left it.
+
+ALONE, OR TOGETHER
+Play solo, or in co-op with up to four archers online, on one couch with a second controller, or with Remote Play Together. Three rule sets (Story, Classic, Immersive), controller and gyro aiming, Steam Deck support, and 20 languages, including Sinhala and Tamil, so the island's own players can play it in their own words.
+
+HOW AI SHAPED IT
+HELARROW was built by a tiny team working side by side with AI. An AI coding agent was a daily development partner: it helped build systems, run tests in real browsers, find and fix bugs, translate the game into 20 languages, and even stage and render our trailers frame by frame inside the game. In-game narration and character voices use neural text-to-speech. For this entry, the trailer's narration, its orchestral score and its sound effects were generated with ElevenLabs (voice, music and sound effects), cut to footage rendered entirely in-game. Every shot in the trailer is real gameplay from the game itself; no frame is AI-generated video.
+
+WHY IT MATTERS TO US
+Sri Lanka's stories, its Lion Rock, its forests and its kastane, rarely appear in games. HELARROW starts there, at home, and then travels across the world's legends with the same respect. Our hope is that a player anywhere can raise a banner over Sigiriya, and a player in Sri Lanka can hear their own language and see their own island on screen.
+
+HELARROW is coming soon to PC on Steam. Draw the line. Loose the arrow.
