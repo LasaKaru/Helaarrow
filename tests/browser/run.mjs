@@ -268,7 +268,7 @@ try {
   else fail(`soundscape: ${JSON.stringify(sres)} ${serr.slice(0, 3).join(' | ')}`);
   if (sres.counts.step === 8 && sres.counts.impact === 1 && sres.counts.birds === 1 && sres.played && sres.birdLoop) ok(`recorded sounds: ${Object.entries(sres.counts).filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(', ')} decoded; steps play, birdsong loops by day`);
   else fail(`recorded sounds: ${JSON.stringify(sres)}`);
-  if (sres.el.loaded === 69 && sres.el.played && sres.track === 'zone_14' && sres.bed.includes('amb_coast')) ok(`recorded score and effects: ${sres.el.loaded} effects decoded and playing, the Southern Shore asks for its own track (${sres.track}) and the coast bed`);
+  if (sres.el.loaded === 69 && sres.el.played && /^(zone_14|cue_story)$/.test(sres.track ?? '') && sres.bed.includes('amb_coast')) ok(`recorded score and effects: ${sres.el.loaded} effects decoded and playing, the Southern Shore asks for a recorded track (${sres.track}: its own, or the story's while a cutscene runs) and the coast bed`);
   else fail(`recorded score and effects: ${JSON.stringify({ el: sres.el, track: sres.track, bed: sres.bed })}`);
   await sp.close();
 
