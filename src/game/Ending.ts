@@ -40,6 +40,8 @@ export interface EndingHost {
   ngPlusOpen(): boolean;
   /** The ending the save's choices earned (D4), e.g. "The Gentle Scribe · Ending 2 of 5", or null. */
   earned(): string | null;
+  /** Paint the world in the plain Bone ink for the ending (true), or give the player's ink back (false). */
+  plainInk(on: boolean): void;
   done(): void;
 }
 
@@ -134,8 +136,8 @@ const SHOTS: Shot[] = [
     zone: ZoneId.Nile, dur: 6.5, line: ENDING_NARRATION[5],
     cam: (k) => {
       const [px, pz, , ph] = NILE.pyramids[0];
-      const a = 2.5 + ease(k) * 0.35, r = lerp(105, 80, k);
-      return { pos: g(px + Math.sin(a) * r, pz + Math.cos(a) * r, lerp(30, 18, k)), target: g(px, pz, ph * 0.45), fov: 50 };
+      const base = terrainHeight(px, pz), a = 2.5 + ease(k) * 0.35, r = lerp(88, 64, k);
+      return { pos: V(px + Math.sin(a) * r, base + lerp(20, 12, k), pz + Math.cos(a) * r), target: V(px, base + ph * 0.4, pz), fov: 50 };
     },
   },
   {
@@ -235,6 +237,8 @@ export class Ending {
     h.clearEnemies();
     h.showHero(false);
     h.theme(true);
+    // The title's bot may have the world in Crimson or Azure: the lands come home in their own colours.
+    h.plainInk(true);
     h.prefetch([...ENDING_NARRATION, ENDING_CODA]);
     window.addEventListener('keydown', this.down);
     window.addEventListener('keyup', this.up);
@@ -271,6 +275,7 @@ export class Ending {
     this.finished = true;
     this.cleanup();
     this.host.theme(false);
+    this.host.plainInk(false);
     this.host.overlay.fade(0);
   }
 
@@ -405,6 +410,7 @@ export class Ending {
     this.phase = 'over';
     this.cleanup();
     this.host.theme(false);
+    this.host.plainInk(false);
     if (this.host.zoneId() !== this.home) this.host.loadZone(this.home);
     this.host.clearEnemies();
     this.host.showHero(true);

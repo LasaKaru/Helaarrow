@@ -1089,3 +1089,7 @@ body.touch-ui .hud-bc { bottom: auto; top: calc(100% - 132px); left: 34%; }
 .end-coda-line { font-family: var(--hand); font-size: clamp(20px, 2.8vw, 36px); max-width: 900px; margin: 0 auto; }
 .end-coda-ng { font-size: clamp(14px, 1.5vw, 18px); opacity: 0.8; margin: 0; min-height: 1em; }
 .end-coda-earned { font-family: var(--brush); font-size: clamp(16px, 1.9vw, 24px); letter-spacing: 0.04em; margin: 0; min-height: 1em; }
+/* On the paper of the end credits the skip hint is drawn in ink. */
+.end-credits:not(.hidden) ~ .cine-skip { color: var(--ink); }
+.end-credits:not(.hidden) ~ .cine-skip .cine-skip-bar { background: rgba(17, 17, 17, 0.2); }
+.end-credits:not(.hidden) ~ .cine-skip .cine-skip-fill { background: var(--ink); }

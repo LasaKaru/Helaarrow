@@ -2861,6 +2861,7 @@ export class Game implements GameContext {
     }
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const game = this;
+    let inkBefore = this.palette.ink;
     this.menu.show('none');
     this.hud.show(false);
     this.titleFade = 0;
@@ -2892,6 +2893,9 @@ export class Game implements GameContext {
         if (!c?.['first-page']) return null;
         const e = endingFor(c);
         return `${e.title} · ${t('Ending {0} of {1}').replace('{0}', String(ENDINGS.indexOf(e) + 1)).replace('{1}', String(ENDINGS.length))}`;
+      },
+      plainInk: (on) => {
+        if (on) { inkBefore = game.palette.ink; game.palette.setInk(0, true); } else game.palette.setInk(inkBefore, true);
       },
       ngPlusOpen: () => storyComplete(game.story.saved) || game.ngPlus > 0 || allSlots().some((s) => !!s?.story && storyComplete(s.story)),
       done: () => {
