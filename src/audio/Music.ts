@@ -45,9 +45,14 @@ export class MusicDirector {
   private line: (number | null)[] = [];
   private duckUntil = 0;
 
+  /** Between the score and the output: down while a recorded track covers it. */
+  private readonly level: GainNode;
+
   constructor(private readonly ctx: AudioContext, out: AudioNode, private readonly noiseBuf: AudioBuffer) {
+    this.level = ctx.createGain();
+    this.level.connect(out);
     this.bus = ctx.createGain();
-    this.bus.connect(out);
+    this.bus.connect(this.level);
     this.stingers = ctx.createGain();
     this.stingers.connect(out);
     for (const l of LAYERS) {
@@ -80,6 +85,14 @@ export class MusicDirector {
     }
     this.nextStep = ctx.currentTime + 0.2;
   }
+
+  /** Fade the procedural score (stingers aside) in or out under a recorded track. */
+  setScoreLevel(v: number): void {
+    if (this.lastLevel === v) return;
+    this.lastLevel = v;
+    this.level.gain.setTargetAtTime(v, this.ctx.currentTime, 0.7);
+  }
+  private lastLevel = 1;
 
   /** Retune to a zone's theme (glides over a couple of seconds). */
   setZone(zone: number): void {

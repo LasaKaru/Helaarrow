@@ -1,0 +1,114 @@
+{
+ "about": "Main cast re-voiced with ElevenLabs (eleven_v4). Each speaker: the library voice used, how many lines, and the delivery tag the takes were read with. Lines are batched per speaker, then split at the pauses (see README.md).",
+ "model": "eleven_v4",
+ "cast": {
+  "The Scribe": {
+   "voice_id": "B52raBK48m23qWYbwchQ",
+   "lines": 182
+  },
+  "Archivist Rhea": {
+   "voice_id": "F7xLLijIXWpIFRhdSpgr",
+   "lines": 83
+  },
+  "Morwen, the Grey Lady": {
+   "voice_id": "3Drdg7QWqr45nZmYpXRP",
+   "lines": 6,
+   "direction": "[coldly]"
+  },
+  "Lord Ashgrave": {
+   "voice_id": "1aPDmPEYltTp3yDMQLiT",
+   "lines": 6,
+   "direction": "[menacing]"
+  },
+  "bark:warden": {
+   "voice_id": "KjuWmOt9t4c5YfNrJTvn",
+   "lines": 4,
+   "direction": "[deep voice] [menacing]"
+  },
+  "Minister Gwak": {
+   "voice_id": "LalVVc0qccG5me5z9t8i",
+   "lines": 6,
+   "direction": "[sly]"
+  },
+  "Tomoe": {
+   "voice_id": "RG23A8s6ehr3kui0iBz6",
+   "lines": 15
+  },
+  "Akane": {
+   "voice_id": "30Bl9aRayVzd7rYeBNHc",
+   "lines": 2
+  },
+  "Seo-yeon": {
+   "voice_id": "Zjb2Dbq5IbWDKpVOllIo",
+   "lines": 11
+  },
+  "Isla": {
+   "voice_id": "SB13jgWjPxi4e4JoTT1H",
+   "lines": 11
+  },
+  "Edmund": {
+   "voice_id": "ZvSvMrn8PUoT10rsf371",
+   "lines": 7
+  },
+  "Leela": {
+   "voice_id": "yA5sg1jAeFs7jFtteRx8",
+   "lines": 5
+  },
+  "Ada": {
+   "voice_id": "ITRml9f5K7moz24wRnmV",
+   "lines": 5
+  },
+  "Chenda": {
+   "voice_id": "wNftMm9mfNi0FgrxUWTC",
+   "lines": 2
+  },
+  "Aigerim": {
+   "voice_id": "XhrBZYWm5eJXPpF6Jd9o",
+   "lines": 2
+  },
+  "Karma": {
+   "voice_id": "lPHWMglbJDz6P4NtblyR",
+   "lines": 2
+  },
+  "Lan Ying": {
+   "voice_id": "ROYU5z7ZV4pLveqTU0Do",
+   "lines": 2
+  },
+  "Vasilisa": {
+   "voice_id": "9bbQiDlqUHxjxYDqFkA9",
+   "lines": 2
+  },
+  "Jaci": {
+   "voice_id": "vjVNnbXz7eaZxrKoH3V8",
+   "lines": 2
+  },
+  "Ulrich": {
+   "voice_id": "FFxOzjvwsscARJlhbn9n",
+   "lines": 2
+  },
+  "Kaya": {
+   "voice_id": "UlLCPJMKCGmHi6MNhbUC",
+   "lines": 2
+  },
+  "Janosik": {
+   "voice_id": "PCBgJXO69oslPMwyhYJG",
+   "lines": 2
+  },
+  "Aurore": {
+   "voice_id": "6DxNjjgC78TfjXZkyocP",
+   "lines": 2
+  },
+  "Citlali": {
+   "voice_id": "eN69TiMb3rVFwNZe37yM",
+   "lines": 2
+  },
+  "Mai": {
+   "voice_id": "TvTm8ltQWw7alv5P7kcJ",
+   "lines": 2
+  },
+  "Kiya": {
+   "voice_id": "NwMzeQCEU9Ecy3zXYTkV",
+   "lines": 2
+  }
+ }
+}

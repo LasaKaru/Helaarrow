@@ -1,8 +1,10 @@
 /**
  * Voice casting (V1): which neural voice speaks each character's lines.
- * The clips in public/voice/en are made offline with Kokoro-82M (an open,
- * Apache-2.0 text-to-speech model) by scripts/voice-gen.mjs, so the game
- * itself never runs a voice model. Casting is deterministic: a speaker
+ * The clips in public/voice/en are made offline, so the game itself never
+ * runs a voice model. The main cast (the Scribe, Rhea, the villains, the
+ * Wardens, Akane and every hero) was voiced with ElevenLabs (see
+ * scripts/elevenlabs/voices.json); everyone else with Kokoro-82M (an open,
+ * Apache-2.0 text-to-speech model) by scripts/voice-gen.py, cast below. Casting is deterministic: a speaker
  * keeps the same voice in every scene, and regenerating gives the same cast.
  *
  *  - The Scribe narrates (the title intro, recaps, the story's narration)

@@ -20,6 +20,17 @@ The title intro and every cinematic line are spoken by natural-sounding neural v
 
 ## How the takes are made
 
+### The main cast (ElevenLabs)
+
+The story's core cast was voiced with ElevenLabs (`eleven_v4`): 369 lines from 26 speakers, 146 of which had no take before. The speakers are the Scribe, Archivist Rhea, Lord Ashgrave, Morwen and Minister Gwak, the Warden barks, Akane, and every hero (Tomoe, Seo-yeon, Isla, Edmund, Leela, Ada, Chenda, Aigerim, Karma, Lan Ying, Vasilisa, Jaci, Ulrich, Kaya, Janosik, Aurore, Citlali, Mai and Kiya).
+
+Each voice was matched to the character's land and sex. This also fixed eight heroines who had been given a man's voice. The voices and delivery tags are in `scripts/elevenlabs/voices.json`, and the pipeline is in `scripts/elevenlabs/README.md`.
+
+`voice:jobs` lists only lines without a take, so regenerating with Kokoro never replaces these takes unless you pass `--all`.
+
+### Everyone else (Kokoro)
+
+
 The takes are made offline with **[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)**, an open text-to-speech model under the Apache-2.0 licence, together with its voice pack (also Apache-2.0). The game never runs a voice model; it only plays the Ogg Opus files in `public/voice/en/`.
 
 | Who | Voice |

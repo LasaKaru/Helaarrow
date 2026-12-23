@@ -162,6 +162,8 @@ shared/                 Pure data + logic, shared by client, server and tests
   maps.ts               Map editor props, HLM1 map codes
   twitch.ts             IRC parsing, chat polls and stream effects
   music.ts              Adaptive score rules: zone themes, cues, talas, phrases, stingers
+  elaudio.ts            Recorded score, effects and ambience (ElevenLabs): effect names and variants, each land's bed,
+                        the bed mix (night, rain, towns, water, caves), the track for each cue, land, city and stinger
   telemetry.ts          Opt-in report schema, scrubbing, validation, aggregate
   camerapath.ts         Trailer camera splines, HLC1 path codes, presets
   weapons.ts            Weapon table (Kastane, Vel, Gada, Chakram, Shuriken, Katana, Woldo), combos, heavies, damage, unlocks
@@ -549,7 +551,9 @@ src/
                         crowd murmur and cheering, market calls, laughter, gongs, fireworks (G6–G7),
                         captions, recording tap
     Voice.ts            Spoken barks with speechSynthesis (throttled, distance-faded) + bubbles
-    Music.ts            Adaptive score: cue changes on the bar, layered intensity, stingers
+    Music.ts            Adaptive score: cue changes on the bar, layered intensity, stingers (fades out under a recorded track)
+    MusicTracks.ts      Recorded score: streamed, crossfaded looping tracks (3 decoded at most), preloaded stingers
+    ElBank.ts           Recorded effects (loaded in the background) and ambience beds (loaded when a land asks)
   i18n/
     index.ts            t(), translateTree(), language switching. t() tries an exact key, then the
                         most specific {0} pattern (placeholders are translated in turn, so

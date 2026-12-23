@@ -2453,7 +2453,7 @@ export class Game implements GameContext {
     this.hints = new Hints({
       enabled: () => ruleOr(self.rules.prompts, self.settings.hints) && !self.tutorial.active && !self.customMap,
       key: (a) => self.keyFor(a as Parameters<Game['keyFor']>[0]),
-      show: (title, html) => { self.hud.hint(title, html); self.audio.ui(); },
+      show: (title, html) => { self.hud.hint(title, html); self.audio.uiConfirm(); },
     });
     this.pets.setLocal(this.settings.pet, this.player.pos, this.settings.petOutfit);
     this.voice = new Voice({
@@ -2896,7 +2896,7 @@ export class Game implements GameContext {
     const p = this.player.aimPoint(this.cam);
     this.social.ping(p, this.player.name, true);
     this.effects.spawnBeam(p, 25, 1.4, 0xe0102f);
-    this.audio.ui();
+    this.audio.uiConfirm();
     this.send({ k: 'ping', p: [p.x, p.y, p.z] });
   }
 
@@ -3961,7 +3961,7 @@ export class Game implements GameContext {
         const p = new THREE.Vector3(...e.p);
         this.social.ping(p, this.remotes.get(id)?.name ?? '?', false);
         this.effects.spawnBeam(p, 25, 1.4, 0x1e3bd6);
-        this.audio.ui();
+        this.audio.uiConfirm();
         break;
       }
       case 'colossus':
@@ -4889,7 +4889,7 @@ export class Game implements GameContext {
     if (!next) return;
     this.featuresSeen.add(next);
     this.hud.hint(t(FEATURES[next].title), t(FEATURES[next].text));
-    this.audio.ui();
+    this.audio.uiConfirm();
     this.featureT = 12;
   }
 
@@ -5808,7 +5808,7 @@ export class Game implements GameContext {
     const target = targetId ? this.remotes.get(targetId) : undefined;
     if (fresh && target && !w.over) {
       this.hud.toast(`New contract: ${target.name}`);
-      this.audio.ui();
+      this.audio.uiConfirm();
     }
     const p = this.player.pos;
     let bandName = 'far', bearing: number | null = null;

@@ -1,6 +1,15 @@
 # Sound (A1)
 
-All of the game's sound is synthesised with the Web Audio API, apart from the recorded voice lines (see [VOICES.md](VOICES.md)). The game ships no sound-effect or music files. Because each sound is built as it plays, it is a little different every time, and it can follow what the game is doing.
+The game's music, sound effects and ambience are recordings made for it with ElevenLabs (see [Recorded score, effects and ambience](#recorded-score-effects-and-ambience)). Under them, every sound is also synthesised with the Web Audio API. The synthesis plays until a recording has loaded, fills in wherever there is no recording, and keeps the layers that follow the game moment to moment: wind, footsteps, crowds, birdsong calls and the draw of the bow. Voice lines are recorded takes (see [VOICES.md](VOICES.md)).
+
+## Recorded score, effects and ambience
+
+- **Effects:** 62 sounds in 81 files (`public/sfx/el/`). The bow, arrow hits, the musket, cannon, war drums and horns, every power (Ink Step, Winter Brush, Ink Vortex, Thunder Sigil, the crow swarm, the ink tether, the bloom), Yaksha growls, swings and deaths, the crow's wings and transformation, the pets, the animals, stealth tools, temple gongs and bells, wind chimes, the market calls, the jeep's engine (pitched with the revs), the title slam, the menus, pause, down, reborn and checkpoints. A sound picks a random variant and gets a little pitch variety each time it plays.
+- **Ambience:** 15 seamless beds. Each land has its own bed (`ZONE_BED` in `shared/elaudio.ts`). It crossfades to the night bed after dark (the Margin, the snows and the high passes stay as they are), to snow in winter, and to rain in a storm. Inside a town it fades to a cobbled square or a bazaar. Near water, river or surf fades in. In caves the beds drop to a quarter, and under water they fall silent.
+- **Music:** one track for each of the 25 lands and 25 cities, and one for each cue: the title, night, combat, siege and war, the boss, story, festival and stealth. A new track crossfades in over about 2 s. Eight stingers duck the track under them.
+- **Fallback:** the procedural score below fades out while a track plays and comes back wherever there is none, or before a track has loaded. With *Adaptive soundtrack* off, the drums-only bed plays.
+
+How it was made and how to make it again is in [scripts/elevenlabs/README.md](../scripts/elevenlabs/README.md).
 
 ## Each land's ambience
 

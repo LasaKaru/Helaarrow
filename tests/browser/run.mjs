@@ -244,6 +244,9 @@ try {
     await g.audio.samples.load();
     const counts = g.audio.samples.counts();
     const played = g.audio.samples.play('step', { gain: 0.1 });
+    // The recorded effects (ElevenLabs) decode and play.
+    await g.audio.el.load();
+    const el = { loaded: g.audio.el.loaded, played: ['arrow_hit', 'bow_release', 'thunder_sigil', 'pet_lion'].every((n) => g.audio.el.play(n, { gain: 0.05 })) };
     const step = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.input.endFrame(); } };
     g.startGame('campaign', 14);
     for (let k = 0; k < 4; k++) { g.cutscene.abort(); step(30); }
@@ -259,12 +262,14 @@ try {
     const downed = g.audio.muffleState.downed;
     g.player.downed = false;
     step(2);
-    return { surf: mix?.surf ?? 0, surface, pausedTarget, downed, reborn: !g.audio.muffleState.downed, muffle: muffle(), counts, played, birdLoop: g.audio.birdLoop };
+    return { surf: mix?.surf ?? 0, surface, pausedTarget, downed, reborn: !g.audio.muffleState.downed, muffle: muffle(), counts, played, birdLoop: g.audio.birdLoop, el, track: g.audio.tracks.want, bed: Object.keys(g.audio.el.beds ? Object.fromEntries(g.audio.el.beds) : {}) };
   });
   if (sres.surf > 0 && sres.surface && sres.pausedTarget && sres.downed && sres.reborn && !serr.length) ok(`soundscape: the Southern Shore's surf (${sres.surf.toFixed(2)}), ${sres.surface} underfoot, paused / down / reborn muffling`);
   else fail(`soundscape: ${JSON.stringify(sres)} ${serr.slice(0, 3).join(' | ')}`);
   if (sres.counts.step === 8 && sres.counts.impact === 1 && sres.counts.birds === 1 && sres.played && sres.birdLoop) ok(`recorded sounds: ${Object.entries(sres.counts).filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(', ')} decoded; steps play, birdsong loops by day`);
   else fail(`recorded sounds: ${JSON.stringify(sres)}`);
+  if (sres.el.loaded === 69 && sres.el.played && sres.track === 'zone_14' && sres.bed.includes('amb_coast')) ok(`recorded score and effects: ${sres.el.loaded} effects decoded and playing, the Southern Shore asks for its own track (${sres.track}) and the coast bed`);
+  else fail(`recorded score and effects: ${JSON.stringify({ el: sres.el, track: sres.track, bed: sres.bed })}`);
   await sp.close();
 
   // 8. Squad tactics (D1): a Yaksha warband spreads round the player instead of queueing in front.

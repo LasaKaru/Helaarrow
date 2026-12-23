@@ -19,3 +19,14 @@ Adding more: drop CC0 recordings here and list them in extra.json, e.g.
   { "bow": ["bow-1.ogg", "bow-2.ogg"], "arrowHit": ["thunk-1.ogg"],
     "whoosh": ["swish-1.ogg"], "bodyFall": ["fall-1.ogg"] }
 Slots: step, land, impact, wood, birds, bow, arrowHit, whoosh, bodyFall.
+
+
+-------------------------------------------------------------------------
+ElevenLabs recordings (el/ and ../music/)
+
+el/*.ogg (81 effects, 15 ambience loops) and ../music/*.ogg (66 tracks and
+stingers) were generated for this game with ElevenLabs (text to sound
+effects, Eleven Music) on the developer's paid plan, which grants
+commercial use. The main cast's voice takes in ../voice/en were generated
+with ElevenLabs text to speech the same way. Prompts and processing are in
+scripts/elevenlabs/.

@@ -266,6 +266,7 @@ export class Powers {
       case 'rain': {
         h.ctx.effects.ring(at, 7, 0x1e3bd6, 1.0);
         h.ctx.audio.tether();
+        for (const d of [0.5, 0.9, 1.3]) this.pending.push({ at: now + d, run: () => h.ctx.audio.whoosh(0.3) });
         for (let i = 0; i < 46; i++) {
           this.pending.push({
             at: now + 0.45 + Math.random() * 1.4,
@@ -290,8 +291,10 @@ export class Powers {
             this.bolt(at);
             h.flash(0.8);
             h.ctx.shake(0.9);
-            h.ctx.audio.explosion();
-            h.ctx.audio.slam();
+            if (!h.ctx.audio.power('thunder')) {
+              h.ctx.audio.explosion();
+              h.ctx.audio.slam();
+            }
             h.ctx.effects.ring(at, 12, 0x111111, 0.7);
             h.ctx.effects.inkStar(at.clone().setY(at.y + 1), 5, 0xf2d22e);
             h.ctx.effects.shardBurst(at.clone().setY(at.y + 1), 60, 14, 0x111111);
@@ -322,7 +325,7 @@ export class Powers {
         h.ctx.effects.shardBurst(at.clone().setY(at.y + 1), 18, 5);
         h.ctx.effects.shardBurst(to.clone().setY(to.y + 1), 22, 6);
         h.ctx.effects.ring(to, 2.2, 0x111111, 0.35);
-        h.ctx.audio.transform();
+        if (!h.ctx.audio.power('step')) h.ctx.audio.transform();
         if (auth) {
           for (const e of h.enemies.enemies.values()) {
             if (!e.alive || Math.abs(e.pos.y - at.y) > 4 || !onStepPath(e.pos.x, e.pos.z, at.x, at.z, to.x, to.z, POWER.step.width + 0.3 * e.def.scale)) continue;
@@ -341,8 +344,10 @@ export class Powers {
           const a = yaw + (Math.random() - 0.5) * POWER.frost.half * 2, d = (0.25 + Math.random() * 0.75) * range;
           h.ctx.effects.shardBurst(new THREE.Vector3(at.x + Math.sin(a) * d, at.y + 0.9, at.z + Math.cos(a) * d), 7, 4, 0xd8f0ff);
         }
-        h.ctx.audio.chime(9);
-        h.ctx.audio.chime(12);
+        if (!h.ctx.audio.power('frost')) {
+          h.ctx.audio.chime(9);
+          h.ctx.audio.chime(12);
+        }
         for (const e of h.enemies.enemies.values()) {
           if (!e.alive || e.maskDef?.trait === 'unshakable' || Math.abs(e.pos.y - at.y) > 5 || !inFrostFan(e.pos.x, e.pos.z, at.x, at.z, yaw, range)) continue;
           const secs = POWER.frost.freeze * k * (e.kind === EnemyKind.Warden ? 0.5 : 1);
@@ -382,7 +387,7 @@ export class Powers {
         this.group.add(mesh);
         this.whirls.push({ at: at.clone(), radius, born: now, until: now + POWER.vortex.lasts, by, mesh });
         h.ctx.effects.ring(at, radius, 0x111111, 0.6);
-        h.ctx.audio.tether();
+        if (!h.ctx.audio.power('vortex')) h.ctx.audio.tether();
         break;
       }
       default:
@@ -535,8 +540,10 @@ export class Powers {
       this.group.add(crow.root);
       this.swarm.push({ crow, from, to, t: -i * 0.03, dur: 0.9 + Math.random() * 0.4 });
     }
-    h.ctx.audio.flap();
-    h.ctx.audio.transform();
+    if (!h.ctx.audio.power('swarm')) {
+      h.ctx.audio.flap();
+      h.ctx.audio.transform();
+    }
     if (!auth) return;
     for (const e of h.enemies.enemies.values()) {
       if (!e.alive) continue;

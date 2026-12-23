@@ -1301,6 +1301,8 @@ export class Menu {
         line('Made in', 'Sri Lanka'),
         line('Fonts', 'Bangers, Permanent Marker and Noto Sans'),
         line('Character motion', 'Quaternius (CC0)'),
+        line('Music, sound effects and ambience', 'made with ElevenLabs'),
+        line('Main cast voices', 'made with ElevenLabs'),
         line('Recorded sounds', 'Kenney (CC0)'),
         // 3D models from Sketchfab under CC BY 4.0 (credit required; see public/models/CREDITS.md).
         line('Market stall', 'Kisielev Mikhail (CC BY 4.0)'),
