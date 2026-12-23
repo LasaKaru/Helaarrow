@@ -93,6 +93,20 @@ How a city's fortune shows:
 
 Afterwords follow, saying what became of those you spared and the cities you helped. The ending is voiced and saved.
 
+**The grand ending (END, `src/game/Ending.ts`, `src/ui/EndCredits.ts`).** When the last chapter is paid, the game saves, goes back to the title and plays the ending:
+
+1. **The colours come home.** On the Margin's white page, bursts of every ink colour flood back.
+2. **The tour.** The Scribe tells what became of each land, shown in colour: the sun on the Lion Rock at Sigiriya, the lanterns of Yamato's castle, the stone faces of Angkor, the tide around Mont-Saint-Michel, the pyramids over the Nile, and the fishing boats of Hạ Long Bay.
+3. **The feast.** Fireworks rise over the keep in the Bone Meadows.
+4. **The archer at rest.** A last close shot of your hero, with the bow lowered.
+5. **THE END.** The words are painted in ink on the paper of the scroll: "Here ends the scroll of Hela. But ink never dries."
+6. **The credits roll.** About 90 s: the cast, all 29 heroes, the 25 lands, who made the game (one list, `src/ui/creditsList.ts`, shared with the Credits screen), and a thank-you.
+7. **The last card.** The Scribe's last line, the ending your choices earned (for example "The Gentle Scribe · Ending 2 of 5"), and a note that New Game+ is open.
+
+The Scribe voices every line (`ENDING_NARRATION` and `ENDING_CODA` in `shared/narration.ts`). The ending's own theme, `cue_ending`, is a 170 s piece for flute, harp, strings and choir. It plays once from the first shot to the last card.
+
+Holding any key or button for 1 s skips to the next part. Once a story is finished, **Watch the ending** on the title screen plays it again.
+
 ## D5 · Tales (`shared/tales.ts`, `src/game/Tales.ts`)
 
 There are six hand-written stories, one in each of six secret cities. Each has its own cast and four to six steps (talking, travelling, finding something, fighting off an ambush), with a twist partway through and a two-way choice with its own ending and reward.

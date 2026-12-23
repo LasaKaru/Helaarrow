@@ -25,6 +25,8 @@ export interface StoryHost {
   choose?(chapter: string): void;
   /** A chapter was finished (the demo ends after its last chapter). */
   chapterDone?(chapter: string): void;
+  /** The last chapter is paid: play the ending (END). */
+  ending?(): void;
   save(): void;
   /** Hero level (level-gate steps). */
   level(): number;
@@ -288,7 +290,10 @@ export class Story {
         this.finishedShown = null;
         h.choose?.(ch.id);
         h.chapterDone?.(ch.id);
-        if (this.complete) window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), h.levelDone ? 600 : 4200);
+        if (this.complete) {
+          if (h.ending) window.setTimeout(() => h.ending?.(), h.levelDone ? 400 : 3000);
+          else window.setTimeout(() => h.banner('THE SCROLL IS FINISHED', 'Thank you for playing the story of Helarrow'), h.levelDone ? 600 : 4200);
+        }
         else if (next && next.act !== ch.act) window.setTimeout(() => h.banner(t(ACTS[next.act]).toUpperCase(), t(next.synopsis)), h.levelDone ? 600 : 4200);
         h.save();
       };

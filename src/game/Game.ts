@@ -131,7 +131,7 @@ import { lineSeconds, speakerVoice } from '../../shared/voices';
 import { NARRATOR } from '../../shared/casting';
 import { surfaceAt } from '../../shared/soundscape';
 import { fortune, worldState, type CityFate } from '../../shared/consequences';
-import { endingFor, endingScene } from '../../shared/endings';
+import { ENDINGS, endingFor, endingScene } from '../../shared/endings';
 import { Tales } from './Tales';
 import { TRICKS, LONG_SHOT, PIN_REACH, SPLIT_FAN, STRONG_DRAW, TIER_NAMES, WIND_SHOT, focusMul, tierCrossed, trickById, type Trick } from '../../shared/trickshots';
 import { ARENA_TEXT, WEAK_TEXT, arenaFor, phaseOf, setPieceFor, weakPointFor } from '../../shared/setpiece';
@@ -202,6 +202,9 @@ import { WINTER, AUTUMN, SPRING, climateOf, driftFor, seasonDef, seasonState, sn
 import { Missions } from './Missions';
 import { Attract } from './Attract';
 import { Intro, introSeen, markIntroSeen } from './Intro';
+import { Ending } from './Ending';
+import { ENDING_THEME } from '../../shared/elaudio';
+import { EndCredits } from '../ui/EndCredits';
 import { VideoPlayer, type VideoId } from '../ui/VideoPlayer';
 import { CinematicOverlay } from '../ui/Cinematic';
 import { Social } from '../ui/Social';
@@ -318,6 +321,9 @@ export class Game implements GameContext {
   missions!: Missions;
   readonly attract: Attract;
   intro: Intro | null = null;
+  /** The ending (END), while it plays. */
+  ending: Ending | null = null;
+  private readonly endCredits: EndCredits;
   private readonly overlay: CinematicOverlay;
   private titleFade = 0;
   private readonly social: Social;
@@ -841,6 +847,8 @@ export class Game implements GameContext {
       spawn: (kind, x, z) => game.requestSpawn(kind, x, z),
     });
     this.overlay = new CinematicOverlay(container);
+    this.endCredits = new EndCredits(container);
+    this.overlay.mount(this.endCredits.root);
     this.boons = new BoonPicker(container);
     this.choicePanel = new ChoicePanel(container);
     this.levelCard = new LevelCard(container);
@@ -926,6 +934,7 @@ export class Game implements GameContext {
       banner: (a, b) => self.hud.showBanner(a, b, 4),
       toast: (t) => self.hud.toast(t),
       chapterDone: (id) => { if (DEMO && id === DEMO_LAST_CHAPTER) window.setTimeout(() => self.demoEnd(), 6000); },
+      ending: () => self.playFinale(),
       reward: (shards, item, weapon) => {
         self.reputation?.earn('chapter');
         if (weapon) self.grantWeapon(weapon as WeaponId);
@@ -2650,6 +2659,7 @@ export class Game implements GameContext {
       map: () => this.openMap(),
       photo: () => this.enterPhoto(),
       intro: () => this.playIntro(),
+      ending: () => this.playFinale(),
       playVideo: (id) => this.playVideo(id, () => this.menu.show('videos')),
       tutorial: () => this.startGame('campaign', ZoneId.Meadows, true),
       slots: () => allSlots().map((s) => s && {
@@ -2833,6 +2843,65 @@ export class Game implements GameContext {
       this.menu.show('title');
       this.attract.start();
     }, 'Skip intro');
+  }
+
+  /**
+   * The ending (END): after the last chapter (back to the title, saved), or from the title to watch it again.
+   * A last tour of the lands in colour, THE END, the credits, and the Scribe's last line.
+   */
+  playFinale(): void {
+    if (this.ending || this.intro || this.videoPlayer.open || this.net) return;
+    if (this.state !== 'title') {
+      if (this.cutscene.active || this.levelCard.open) {
+        // Wait for the Level Complete card or a scene to close.
+        window.setTimeout(() => this.playFinale(), 500);
+        return;
+      }
+      this.quitToTitle();
+    }
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const game = this;
+    this.menu.show('none');
+    this.hud.show(false);
+    this.titleFade = 0;
+    this.ending = new Ending({
+      get player() { return game.player; },
+      get attract() { return game.attract; },
+      get overlay() { return game.overlay; },
+      get credits() { return game.endCredits; },
+      zoneId: () => game.zone.id,
+      loadZone: (id) => game.loadZone(id),
+      ground: (x, z) => game.world.heightAt(x, z),
+      clearEnemies: () => game.enemies.clear(),
+      placeHero: (x, z, yaw) => game.player.spawn(x, z, yaw),
+      showHero: (on) => game.player.model.setVisible(on),
+      flash: (a) => { game.flash = Math.max(game.flash, a); },
+      burst: (at, colors, n, power) => game.effects.confettiBurst(at, n, colors, power),
+      boom: (near) => game.audio.firework(near),
+      narrate: (text) => {
+        const secs = game.voice.take(NARRATOR, text, game.voiceTag());
+        if (secs === null) return 0;
+        game.audio.duckMusic(secs);
+        return secs;
+      },
+      prefetch: (lines) => game.voice.prefetch(lines.map((text) => ({ speaker: NARRATOR, text })), game.voiceTag()),
+      hush: () => game.voice.stop(),
+      theme: (on) => game.audio.setTheme(on ? ENDING_THEME : null),
+      earned: () => {
+        const c = game.story.saved.choices ?? allSlots().find((x) => !!x?.story && storyComplete(x.story))?.story?.choices;
+        if (!c?.['first-page']) return null;
+        const e = endingFor(c);
+        return `${e.title} · ${t('Ending {0} of {1}').replace('{0}', String(ENDINGS.indexOf(e) + 1)).replace('{1}', String(ENDINGS.length))}`;
+      },
+      ngPlusOpen: () => storyComplete(game.story.saved) || game.ngPlus > 0 || allSlots().some((s) => !!s?.story && storyComplete(s.story)),
+      done: () => {
+        game.ending = null;
+        game.titleFade = 1;
+        game.menu.show('title');
+        game.attract.start();
+      },
+    }, this.cam.camera);
+    this.ending.start();
   }
 
   /** The intro drawn live by the game (the fallback when the film cannot be played). */
@@ -3084,6 +3153,8 @@ export class Game implements GameContext {
     this.social.clear();
     this.intro?.abort();
     this.intro = null;
+    this.ending?.abort();
+    this.ending = null;
     // An interrupted story cutscene must not leave the story waiting for it to end.
     const story = this.cutscene.active;
     this.cutscene.abort();
@@ -7783,11 +7854,12 @@ export class Game implements GameContext {
         if (this.input.padAny) this.intro.skip();
         this.intro?.update(realDt);
       }
+      else if (this.ending) this.ending.update(realDt);
       else if (this.editor.active) this.editor.update(realDt, this.input);
       else if (this.attract.active) this.attract.direct(realDt, this.cam.camera, this.menu.current === 'wardrobe');
       else this.updateTitleCamera(realDt);
       this.player.model.setFirstPerson(false);
-      if (!this.intro && this.titleFade > 0) {
+      if (!this.intro && !this.ending && this.titleFade > 0) {
         this.titleFade = Math.max(0, this.titleFade - realDt * 1.1);
         this.overlay.fade(this.titleFade);
       }
@@ -8356,7 +8428,7 @@ export class Game implements GameContext {
   }
 
   private updateAudio(dt: number): void {
-    this.audio.setSfxDuck(this.state === 'title' && !this.intro ? 0.35 : 1);
+    this.audio.setSfxDuck(this.state === 'title' && !this.intro && !this.ending ? 0.35 : 1);
     let near = 0, alive = 0, stealth = 0;
     if (this.state !== 'title') {
       for (const e of this.enemies.enemies.values()) {

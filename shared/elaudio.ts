@@ -127,6 +127,9 @@ export function trackFor(cue: MusicCue, zone: number, city: CityStyle | null): s
   }
 }
 
+/** The ending's theme (END). */
+export const ENDING_THEME = 'cue_ending';
+
 export function zoneTrack(zone: number): string {
   const z = Math.max(0, Math.min(24, Math.floor(zone) || 0));
   return `zone_${String(z).padStart(2, '0')}`;
@@ -145,5 +148,7 @@ export function allTracks(cities: readonly CityStyle[]): string[] {
   for (let z = 0; z < 25; z++) set.add(zoneTrack(z));
   for (const c of cities) set.add(`city_${c}`);
   for (const s of stingers) set.add(stingerTrack(s));
+  // The ending's theme (END), played once over the epilogue and the credits.
+  set.add(ENDING_THEME);
   return [...set];
 }

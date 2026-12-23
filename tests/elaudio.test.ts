@@ -31,7 +31,7 @@ describe('recorded effects, ambience and score (ElevenLabs)', () => {
 
   it('has a track for every land, city, cue and stinger, and no stray files', () => {
     const tracks = allTracks(CITIES);
-    expect(tracks.length).toBe(66);
+    expect(tracks.length).toBe(67);
     for (const id of tracks) {
       const p = `public/music/${id}.ogg`;
       expect(existsSync(p), p).toBe(true);

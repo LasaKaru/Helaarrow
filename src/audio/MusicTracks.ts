@@ -91,8 +91,8 @@ export class MusicTracks {
     return p;
   }
 
-  /** Ask for a track (null: let the current one fade out). */
-  set(id: string | null): void {
+  /** Ask for a track (null: let the current one fade out); `loop` false plays it once (the ending's theme). */
+  set(id: string | null, loop = true): void {
     if (id === this.want) return;
     this.want = id;
     if (id === null) {
@@ -107,16 +107,16 @@ export class MusicTracks {
         return;
       }
       if (this.current?.id === id) return;
-      this.start(id, buf);
+      this.start(id, buf, loop);
     });
   }
 
-  private start(id: string, buf: AudioBuffer): void {
+  private start(id: string, buf: AudioBuffer, loop = true): void {
     const ctx = this.ctx, t = ctx.currentTime;
     this.fadeOut();
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.loop = true;
+    src.loop = loop;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.setTargetAtTime(1, t, FADE);

@@ -14,7 +14,7 @@ import { lineSeconds, speakerVoice } from './voices';
 import { MISSIONS } from './missions';
 import { ASHGRAVE_PHASES, GWAK_PHASES, MORWEN_PHASES } from './villains';
 import { NARRATOR } from './casting';
-import { INTRO_NARRATION, TAGLINE } from './narration';
+import { ENDING_CODA, ENDING_NARRATION, INTRO_NARRATION, TAGLINE } from './narration';
 import { AFTERWORDS, ENDINGS } from './endings';
 
 export interface VoiceLine {
@@ -75,6 +75,8 @@ export function voiceScript(): VoiceLine[] {
     out.push({ ...l, id, seconds: Math.round(lineSeconds(l.text) * 10) / 10 });
   };
   INTRO_NARRATION.forEach((text, i) => add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text, context: `title intro · shot ${i + 1}` }));
+  ENDING_NARRATION.forEach((text, i) => add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text, context: `ending · shot ${i + 1}` }));
+  add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text: ENDING_CODA, context: 'ending · after the credits' });
   add({ kind: 'narration', speaker: NARRATOR, voice: speakerVoice(NARRATOR), text: TAGLINE, context: 'title intro · the title slams in' });
   for (const ch of CHAPTERS) {
     for (const [part, scene] of [['intro', ch.intro], ['outro', ch.outro]] as const) {

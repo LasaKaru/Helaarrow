@@ -436,6 +436,8 @@ src/
                         brawl() fights the enemies already placed (the intro's battle shot, J7)
     Intro.ts            Cinematic intro: shot list across zones (Yamato, Angkor and Ravana's Kingdom
                         added in J7), a choreographed fight, translated captions, title slam
+    Ending.ts           The ending (END): colours flood the Margin, a narrated tour of the lands restored,
+                        the feast at the keep, the archer at rest, THE END, credits roll, last card; hold to skip
     Tutorial.ts         First-ten-minutes guided mission
     Story.ts, Cutscene.ts   Campaign director, in-engine cutscenes, chapter replay; a finished chapter is saved as
                             `pending` before its outro and paid once even after a quit, crash or land change (I4).
@@ -592,6 +594,8 @@ src/
     SigilOverlay.ts     Brush Sigil drawing overlay
     Social.ts           Chat log + input, emote/ping wheel, world-space ping markers
     Cinematic.ts        Letterbox, captions, paper and black fades, ink wipe, title cards, hold-to-skip, title slam
+    EndCredits.ts       The ending's THE END card, the credits roll up the scroll's paper, and the last card
+    creditsList.ts      Who made the game: one list for the Credits screen and the end credits
 ```
 
 ## Frame order

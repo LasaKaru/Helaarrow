@@ -1,4 +1,5 @@
 import { GUNS, RANGED, isRanged } from '../../shared/firearms';
+import { CREDIT_LINES } from './creditsList';
 import { allFonts } from './fonts';
 import { DECK_PROFILE, FRAME_CAPS } from '../../shared/deck';
 import { TIER_QUALITY, VENDOR_NAMES, gpuProfile } from '../../shared/gpuTier';
@@ -96,6 +97,8 @@ export interface MenuActions {
   map(): void;
   photo(): void;
   intro(): void;
+  /** Watch the ending again (once a story is finished). */
+  ending?(): void;
   /** Play one of the game's videos (with sound); the Videos screen comes back after. */
   playVideo?(id: VideoId): void;
   tutorial(): void;
@@ -356,6 +359,7 @@ export class Menu {
         this.button('Controls', () => { this.returnTo = 'title'; this.show('controls'); })),
       h('div', { class: 'title-links' },
         this.button('Watch intro', () => this.actions.intro(), 'ghost'),
+        this.actions.ending && this.actions.slots().some((s) => s?.finished) ? this.button('Watch the ending', () => this.actions.ending?.(), 'ghost') : null,
         this.actions.playVideo ? this.button('Videos', () => this.show('videos'), 'ghost') : null,
         this.button("What's new", () => this.showWhatsNew(CHANGELOG, false), 'ghost'),
         this.button('Credits', () => this.show('credits'), 'ghost'),
@@ -1295,25 +1299,7 @@ export class Menu {
       studioLogo('credits-logo'),
       h('p', { class: 'lead', text: 'presents' }),
       h('h1', { class: 'logo small', text: 'HELARROW' }),
-      h('div', { class: 'credit-list' },
-        line('Developed by', STUDIO),
-        line('Published by', STUDIO),
-        line('Made in', 'Sri Lanka'),
-        line('Fonts', 'Bangers, Permanent Marker and Noto Sans'),
-        line('Character motion', 'Quaternius (CC0)'),
-        line('Music, sound effects and ambience', 'made with ElevenLabs'),
-        line('Main cast voices', 'made with ElevenLabs'),
-        line('Recorded sounds', 'Kenney (CC0)'),
-        // 3D models from Sketchfab under CC BY 4.0 (credit required; see public/models/CREDITS.md).
-        line('Market stall', 'Kisielev Mikhail (CC BY 4.0)'),
-        line('Vietnamese meat stall', 'Khoa Nguyen (CC BY 4.0)'),
-        line('Elephant', 'onderonvermez (CC BY 4.0)'),
-        line('Elephant statue', 'Anthony.Ackermans (CC BY 4.0)'),
-        line('Japanese temple', 'Jainesh Pathak (CC BY 4.0)'),
-        line('Grandma', 'shreyhaldkar0 (CC BY 4.0)'),
-        line('Old villager', 'emrekama714 (CC BY 4.0)'),
-        line('Trees, rocks and flowers', 'Satendra Saraswat (CC BY 4.0)'),
-        line('Market stall pack', 'assetfactory (Sketchfab, with permission)')),
+      h('div', { class: 'credit-list' }, ...CREDIT_LINES.map(([role, who]) => line(role, who))),
       h('p', { class: 'small', text: 'Thank you for playing. Ayubowan!' }),
       h('p', { class: 'small', text: `© ${new Date().getFullYear()} ${STUDIO}. All rights reserved.` }),
       h('div', { class: 'stack row-end' }, this.back('title')));

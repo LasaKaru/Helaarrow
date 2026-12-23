@@ -52,6 +52,11 @@ export class CinematicOverlay {
     parent.append(this.root);
   }
 
+  /** Put a layer of the caller's over the paper fade and under the skip hint (the end credits). */
+  mount(el: HTMLElement): void {
+    this.root.insertBefore(el, this.skip);
+  }
+
   show(on: boolean): void {
     this.root.classList.toggle('hidden', !on);
     // Let the bars slide in on the next frame.

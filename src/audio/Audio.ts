@@ -42,6 +42,8 @@ export class GameAudio {
   tracks: MusicTracks | null = null;
   private cityStyle: CityStyle | null = null;
   private cue: MusicCue = 'silence';
+  /** A track that plays whatever the cue (the ending's theme), or null. */
+  private theme: string | null = null;
   private birdBed: GainNode | null = null;
   /** Seconds until the next breeze through a temple's or a bazaar's wind chimes. */
   private chimeIn = 12;
@@ -184,7 +186,14 @@ export class GameAudio {
 
   /** The recorded track for what the game is doing (none with the adaptive soundtrack off: drums only). */
   private syncTracks(): void {
-    this.tracks?.set(this.adaptive ? trackFor(this.cue, this.zone, this.cityStyle) : null);
+    if (this.theme) this.tracks?.set(this.theme, false);
+    else this.tracks?.set(this.adaptive ? trackFor(this.cue, this.zone, this.cityStyle) : null);
+  }
+
+  /** Play one track over everything (the ending's theme); null gives the score back to the game. */
+  setTheme(id: string | null): void {
+    this.theme = id;
+    this.syncTracks();
   }
 
   setVolumes(master: number, music: number, sfx: number): void {
