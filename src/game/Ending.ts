@@ -135,9 +135,11 @@ const SHOTS: Shot[] = [
     // The pyramids over the Nile.
     zone: ZoneId.Nile, dur: 6.5, line: ENDING_NARRATION[5],
     cam: (k) => {
-      const [px, pz, , ph] = NILE.pyramids[0];
-      const base = terrainHeight(px, pz), a = 2.5 + ease(k) * 0.35, r = lerp(88, 64, k);
-      return { pos: V(px + Math.sin(a) * r, base + lerp(20, 12, k), pz + Math.cos(a) * r), target: V(px, base + ph * 0.4, pz), fov: 50 };
+      // The pyramid is part of the ground, so its desert floor is measured beside it, not under it.
+      const [px, pz, hw, ph] = NILE.pyramids[0];
+      const a = 2.5 + ease(k) * 0.35, r = lerp(92, 66, k);
+      const base = terrainHeight(px + Math.sin(a) * (hw + 10), pz + Math.cos(a) * (hw + 10));
+      return { pos: V(px + Math.sin(a) * r, base + lerp(16, 9, k), pz + Math.cos(a) * r), target: V(px, base + ph * 0.42, pz), fov: 50 };
     },
   },
   {
