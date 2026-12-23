@@ -1,0 +1,815 @@
+{
+ "about": "Every sound HELARROW plays that ElevenLabs makes: sound effects and ambience (Sound Effects v3), music (Eleven Music v2.5) and the main cast's voices (Eleven v4). The prompts are kept here so any sound can be generated again. Files land in public/sfx/el/ (effects, ambience), public/music/ (music) and public/voice/en/ (voices). See scripts/elevenlabs/README.md.",
+ "sfx": [
+  [
+   "bow_draw",
+   "Close-up wooden recurve bow being drawn back slowly, creaking string tension, leather grip, no release",
+   1.4
+  ],
+  [
+   "bow_release_1",
+   "Bowstring released, sharp deep twang with a short airy arrow whoosh, close up, punchy",
+   0.9
+  ],
+  [
+   "bow_release_2",
+   "Longbow release, taut string snap and thrum, arrow zips away, crisp game sound effect",
+   0.9
+  ],
+  [
+   "bow_release_3",
+   "Recurve bow shot, quick string thwack and fading arrow whistle, dry, close",
+   0.9
+  ],
+  [
+   "perfect",
+   "Tiny bright magical glint chime, a perfectly timed bow draw, short sparkle",
+   0.8
+  ],
+  [
+   "arrow_hit_1",
+   "Arrow striking a monster's body, meaty thunk with a short crack, punchy game impact",
+   0.6
+  ],
+  [
+   "arrow_hit_2",
+   "Arrow impact into leather armor and flesh, dull thud with a snap, game hit sound",
+   0.6
+  ],
+  [
+   "arrow_hit_3",
+   "Heavy arrow hit on an ogre, solid thwack and crunch, close, short",
+   0.6
+  ],
+  [
+   "arrow_wood",
+   "Arrow thudding into a wooden post, sharp wooden thunk and quiver vibration",
+   0.7
+  ],
+  [
+   "arrow_ricochet",
+   "Arrow glancing off stone, metallic tink and whizzing ricochet",
+   0.7
+  ],
+  [
+   "musket_shot",
+   "Flintlock musket firing, flint click, powder flash and a big booming shot with echo",
+   1.8
+  ],
+  [
+   "musket_reload",
+   "Ramrod sliding down a musket barrel, metal scrape and packing taps",
+   1.4
+  ],
+  [
+   "musket_ready",
+   "Musket hammer cocked back with a firm metallic click",
+   0.6
+  ],
+  [
+   "war_drum",
+   "Two deep booming war drum hits in an open valley, felt in the chest",
+   1.6
+  ],
+  [
+   "cannon",
+   "Old cannon blast, huge boom, rumble and debris, outdoors",
+   2.4
+  ],
+  [
+   "explosion",
+   "Powder keg explosion, big blast with crackling debris falling",
+   2.6
+  ],
+  [
+   "firework",
+   "Festival rocket whistle launch then bright crackling firework burst in the sky",
+   3.0
+  ],
+  [
+   "tether",
+   "Magical ink tether snapping tight, electric zing and wet ink stretch",
+   1.2
+  ],
+  [
+   "bloom",
+   "Colour blooming back into the world, warm magical chime swell with sparkles",
+   1.8
+  ],
+  [
+   "growl_1",
+   "Masked ogre growl behind a wooden mask, low guttural, menacing, short",
+   1.4
+  ],
+  [
+   "growl_2",
+   "Monster snarl and huff, deep throaty growl, game creature vocal",
+   1.4
+  ],
+  [
+   "growl_3",
+   "Goblin war cry, raspy aggressive shout, short",
+   1.2
+  ],
+  [
+   "swing_1",
+   "Heavy wooden club swinging through the air, deep whoosh",
+   0.6
+  ],
+  [
+   "swing_2",
+   "Sword swing, fast metallic whoosh, short",
+   0.5
+  ],
+  [
+   "swing_3",
+   "Axe swing whoosh, heavy and quick",
+   0.6
+  ],
+  [
+   "slam",
+   "Giant smashing the ground, heavy earth-shaking slam with dirt and stones",
+   1.6
+  ],
+  [
+   "hurt_1",
+   "Body taking a heavy blow, dull punchy impact with cloth rustle, no voice",
+   0.5
+  ],
+  [
+   "hurt_2",
+   "Character struck hard, thump and armor rattle, short, no voice",
+   0.5
+  ],
+  [
+   "enemy_death_1",
+   "Ogre dying, deep groan fading out then a heavy body collapsing to the ground",
+   1.8
+  ],
+  [
+   "enemy_death_2",
+   "Goblin death cry and a wooden mask clattering as the body falls",
+   1.6
+  ],
+  [
+   "body_fall",
+   "Heavy body falling onto grass and dirt, thud and armor clatter",
+   1.0
+  ],
+  [
+   "pickup",
+   "Picking up a shining item, quick bright magical sparkle pop",
+   0.7
+  ],
+  [
+   "crow_flap",
+   "Big crow wings flapping hard, two strong beats",
+   0.7
+  ],
+  [
+   "crow_transform",
+   "Shapeshifting into a crow, swirling ink whoosh then a loud crow caw and wing burst",
+   1.8
+  ],
+  [
+   "trick",
+   "Trick shot success, two quick rising bright plucked notes with a whoosh",
+   0.8
+  ],
+  [
+   "whoosh",
+   "Fast airy whoosh pass-by, short",
+   0.6
+  ],
+  [
+   "market_call",
+   "South Asian street vendor calling out in a busy bazaar, energetic shout, no clear words",
+   1.8
+  ],
+  [
+   "child_laugh",
+   "Small child giggling happily outdoors",
+   1.6
+  ],
+  [
+   "gong",
+   "Large temple gong struck once, long shimmering ring",
+   4.0
+  ],
+  [
+   "temple_bell",
+   "Sri Lankan temple bell, single clear strike with a long ring",
+   3.5
+  ],
+  [
+   "wind_chime",
+   "Gentle bamboo and brass wind chimes in a soft breeze",
+   2.5
+  ],
+  [
+   "jump",
+   "Character jumping, quick cloth swish and push-off grunt-free whoosh",
+   0.5
+  ],
+  [
+   "landing",
+   "Character landing on the ground after a jump, firm thud and cloth",
+   0.6
+  ],
+  [
+   "pet_dog",
+   "Friendly dog barking twice",
+   1.0
+  ],
+  [
+   "pet_cat",
+   "Cat meowing once",
+   1.0
+  ],
+  [
+   "pet_mongoose",
+   "Small mongoose chittering quickly",
+   1.0
+  ],
+  [
+   "pet_peacock",
+   "Peacock call, loud high-pitched cry",
+   1.4
+  ],
+  [
+   "pet_calf",
+   "Baby elephant trumpeting, small and cute",
+   1.6
+  ],
+  [
+   "pet_lion",
+   "Mythical demon lion roar mixed with crackling fire, powerful",
+   2.2
+  ],
+  [
+   "pet_horse",
+   "Warhorse snorting and stamping",
+   1.4
+  ],
+  [
+   "whistle",
+   "Person whistling sharply with fingers to distract a guard",
+   1.0
+  ],
+  [
+   "stone_land",
+   "Small stone thrown landing on cobblestones, clack and roll",
+   0.7
+  ],
+  [
+   "rope_cut",
+   "Knife cutting a tight rope, snap and swish",
+   0.6
+  ],
+  [
+   "ink_scatter",
+   "Handful of magical ink powder scattered in the air, puff and shimmer",
+   1.0
+  ],
+  [
+   "eagle",
+   "Eagle screech echoing over mountains",
+   1.8
+  ],
+  [
+   "takedown",
+   "Stealth takedown, quick muffled struggle and a soft body drop",
+   1.0
+  ],
+  [
+   "hay_dive",
+   "Diving into a hay cart, big rustling straw crunch",
+   1.2
+  ],
+  [
+   "spotted",
+   "Tense alert sting, sharp string stab, enemy has spotted you",
+   1.0
+  ],
+  [
+   "war_horn",
+   "Deep war horn blast echoing across a battlefield",
+   2.8
+  ],
+  [
+   "hoof_1",
+   "Single horse hoof step on dirt",
+   0.4
+  ],
+  [
+   "hoof_2",
+   "Horse hoof clop on hard ground",
+   0.4
+  ],
+  [
+   "hen",
+   "Hens clucking in a village yard",
+   1.2
+  ],
+  [
+   "horse_whinny",
+   "Horse whinnying loudly",
+   1.8
+  ],
+  [
+   "elephant",
+   "Adult elephant trumpeting loudly",
+   2.2
+  ],
+  [
+   "title_slam",
+   "Cinematic title impact, huge boom with a metallic shimmer tail",
+   2.6
+  ],
+  [
+   "telegraph",
+   "Rising whistle warning before a heavy attack, tense and short",
+   1.2
+  ],
+  [
+   "ui_click",
+   "Soft paper and ink UI click, subtle, short",
+   0.3
+  ],
+  [
+   "ui_confirm",
+   "Pleasant UI confirm, light wooden tap with a soft chime",
+   0.5
+  ],
+  [
+   "ink_swap",
+   "Calligraphy brush swish on paper, quick",
+   0.6
+  ],
+  [
+   "pause_paper",
+   "Sheet of paper sliding over, soft muffled swish",
+   0.8
+  ],
+  [
+   "downed",
+   "Heavy temple bell toll and a slow muffled heartbeat, defeat",
+   2.4
+  ],
+  [
+   "reborn",
+   "Rising shimmer of magical ink and a bright swell, revival",
+   2.0
+  ],
+  [
+   "checkpoint",
+   "Temple bell two clear notes and a soft ink stamp, checkpoint reached",
+   2.0
+  ],
+  [
+   "thunder",
+   "Close lightning strike, sharp thunder crack and long rumble",
+   3.5
+  ],
+  [
+   "thunder_sigil",
+   "Magical lightning sigil drawn then a huge thunderbolt crashing down",
+   2.6
+  ],
+  [
+   "ink_step",
+   "Teleport dash, sharp ink splash burst and a quick airy zip",
+   0.7
+  ],
+  [
+   "winter_brush",
+   "Freezing frost spell spreading across the ground, crackling ice",
+   1.6
+  ],
+  [
+   "ink_vortex",
+   "Swirling magical ink vortex pulling enemies in, liquid whoosh rising",
+   2.2
+  ],
+  [
+   "crow_swarm",
+   "Swarm of crows bursting into flight, wings and caws, chaotic",
+   2.4
+  ],
+  [
+   "engine_loop",
+   "Old jeep engine idling steadily, seamless loop",
+   4.0,
+   true
+  ]
+ ],
+ "ambience": [
+  [
+   "amb_meadow",
+   "Peaceful grassy meadow ambience, birdsong, gentle breeze through tall grass, distant insects, seamless loop",
+   22
+  ],
+  [
+   "amb_jungle",
+   "Dense tropical jungle ambience, exotic birds, cicadas, distant monkeys, dripping leaves, seamless loop",
+   22
+  ],
+  [
+   "amb_highland",
+   "Sri Lankan tea-hill highland ambience, mountain birds, cool breeze, distant waterfall, seamless loop",
+   22
+  ],
+  [
+   "amb_desert",
+   "Hot desert ambience, dry warm wind, sand hiss, occasional distant bird, seamless loop",
+   22
+  ],
+  [
+   "amb_mountain",
+   "High mountain pass ambience, cold howling wind, prayer flags flapping, seamless loop",
+   22
+  ],
+  [
+   "amb_snow",
+   "Snowy forest ambience, soft cold wind, creaking trees, muffled quiet, seamless loop",
+   22
+  ],
+  [
+   "amb_coast",
+   "Calm sea coast ambience, gentle waves on rocks and sand, seagulls, seamless loop",
+   22
+  ],
+  [
+   "amb_river",
+   "River ambience, flowing water, reeds rustling, frogs and birds, seamless loop",
+   22
+  ],
+  [
+   "amb_forest",
+   "Temperate European forest ambience, songbirds, leaves rustling, woodpecker far away, seamless loop",
+   22
+  ],
+  [
+   "amb_city",
+   "Busy old town square ambience, crowd murmur, footsteps on cobbles, carts, distant bells, seamless loop",
+   22
+  ],
+  [
+   "amb_bazaar",
+   "South Asian bazaar ambience, crowd chatter, vendors, bicycle bells, hens, seamless loop",
+   22
+  ],
+  [
+   "amb_night",
+   "Warm tropical night ambience, crickets, frogs, soft breeze, an owl far away, seamless loop",
+   22
+  ],
+  [
+   "amb_rain",
+   "Steady rain ambience, rain on leaves and roofs, soft distant thunder, seamless loop",
+   22
+  ],
+  [
+   "amb_temple",
+   "Quiet temple courtyard ambience, soft wind chimes, distant chanting murmur, birds, seamless loop",
+   22
+  ],
+  [
+   "amb_ink",
+   "Eerie empty void of blank paper, faint papery wind, distant whispering ink, ethereal drone, seamless loop",
+   22
+  ]
+ ],
+ "music": [
+  [
+   "cue_title",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Main title theme for a storybook archery adventure across Sri Lanka and the world. Bansuri flute melody over strings, soft Geta Bera drums, temple bells, heroic but gentle, 76 bpm.",
+   70
+  ],
+  [
+   "cue_combat",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Battle music, driving Sri Lankan drums and taiko, plucked strings ostinato, urgent bansuri and brass stabs, 112 bpm, tense and heroic.",
+   60
+  ],
+  [
+   "cue_siege",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Siege and war music, massive war drums, low brass, marching percussion, choir-free orchestral battle, 100 bpm, epic and relentless.",
+   60
+  ],
+  [
+   "cue_boss",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Boss battle against a towering ink demon, dark orchestral, pounding drums, distorted low strings, shrieking flute, 120 bpm, menacing climax.",
+   75
+  ],
+  [
+   "cue_night",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Quiet night exploration, soft pad, distant flute, gentle bells and crickets feel, 62 bpm, calm and mysterious.",
+   60
+  ],
+  [
+   "cue_story",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Storytelling underscore, tender strings and harp, soft flute, reflective and warm, like turning the pages of an old illustrated book, 70 bpm.",
+   60
+  ],
+  [
+   "cue_festival",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Joyful village festival, Sri Lankan drums, rabana frame drums, horanewa reed pipe, clapping rhythm, bright and celebratory, 118 bpm.",
+   60
+  ],
+  [
+   "cue_stealth",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Stealth sneaking music, muted plucked strings, soft ticking percussion, low drone, tense and quiet, 90 bpm.",
+   60
+  ],
+  [
+   "zone_00",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Bone Meadows: bare minor pentatonic, open and ghostly, sparse flute and drone.",
+   50
+  ],
+  [
+   "zone_01",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Lanka Highlands: Bhairav raga colour, bansuri and tabla over a tanpura drone, misty tea hills.",
+   50
+  ],
+  [
+   "zone_02",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Atlas of Wonders: bright dorian travelling tune, fiddle and flute, map-explorer wonder.",
+   50
+  ],
+  [
+   "zone_03",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Northern Highlands: mixolydian pipe tune over a drone, bagpipe and bodhran feel.",
+   50
+  ],
+  [
+   "zone_04",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Yamato Province: Japanese yo scale, shakuhachi and koto, serene court gagaku touch.",
+   50
+  ],
+  [
+   "zone_05",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Joseon Valley: Korean pyeongjo mode, gayageum and daegeum, calm court elegance.",
+   50
+  ],
+  [
+   "zone_06",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Kingdom of Anuradhapura: ancient Sri Lankan temple chant colour, drone, soft bells, stupa serenity.",
+   50
+  ],
+  [
+   "zone_07",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Silk Road: maqam hijaz, oud and ney over a camel-bell drone, desert caravan.",
+   50
+  ],
+  [
+   "zone_08",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Angkor Jungle: Khmer pinpeat ensemble, roneat xylophone, gongs and sralai oboe, jungle temples.",
+   50
+  ],
+  [
+   "zone_09",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The High Himalaya: long dungchen horns and singing bowls over a deep drone, vast and cold.",
+   50
+  ],
+  [
+   "zone_10",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Margin: whole-tone scale, unresolved music box and celesta, a sentence left unfinished, eerie blank paper world.",
+   50
+  ],
+  [
+   "zone_11",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Bagan: Burmese pat waing drum circle and saung harp, bright pentatonic over temple bells.",
+   50
+  ],
+  [
+   "zone_12",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Ravana's Kingdom: ravanahatha bowed fiddle over a drone, royal and ancient, raga with flat second.",
+   50
+  ],
+  [
+   "zone_13",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Hill Country: Kandyan geta bera and hevisi drums under a bright rising pentatonic.",
+   50
+  ],
+  [
+   "zone_14",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Southern Shore: fishermen's baila, rabana frame drum and guitar, bright major, sea breeze.",
+   50
+  ],
+  [
+   "zone_15",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Middle Kingdom: Chinese guqin and dizi flute, gong mode pentatonic, river calm.",
+   50
+  ],
+  [
+   "zone_16",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Birch Kingdom: Russian gusli and wooden flute in a slow minor mode, birch forests.",
+   50
+  ],
+  [
+   "zone_17",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Green Sea: Amazon rainforest, rain-sticks, shakers and wooden flute, bright major.",
+   50
+  ],
+  [
+   "zone_18",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Rhineland: zither and horn, gentle major waltz in three, castles on the river.",
+   50
+  ],
+  [
+   "zone_19",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Anatolia: ney flute and baglama, modal scale with raised second, Ottoman hills.",
+   50
+  ],
+  [
+   "zone_20",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Poland: highland Tatra fiddle band, bass and shepherd's pipe, Lydian mode.",
+   50
+  ],
+  [
+   "zone_21",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. France: hurdy-gurdy and shawm over a drone, Auvergne village dance.",
+   50
+  ],
+  [
+   "zone_22",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Valley of Mexico: Aztec conch, clay whistles and huehuetl drum, lake city.",
+   50
+  ],
+  [
+   "zone_23",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. Ayutthaya and Ha Long Bay: Thai ranat xylophone, khong wong gongs and dan bau bending over water.",
+   50
+  ],
+  [
+   "zone_24",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Calm exploration theme. The Nile: Egyptian harp, double pipe and sistrum over a frame drum, golden river.",
+   50
+  ],
+  [
+   "city_tudor",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Ravensmoor: Tudor lute dance in dorian.",
+   40
+  ],
+  [
+   "city_colonial",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Galle Fort: bright harbour baila in major.",
+   40
+  ],
+  [
+   "city_victorian",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Kingsbridge: clockwork music-box waltz in harmonic minor.",
+   40
+  ],
+  [
+   "city_baronial",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Dunmarrow: pipe reel in mixolydian over a drone.",
+   40
+  ],
+  [
+   "city_edo",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Kyohana: koto and shakuhachi in the in scale.",
+   40
+  ],
+  [
+   "city_hanok",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Hanyang: gayageum sanjo pentatonic.",
+   40
+  ],
+  [
+   "city_sinhala",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Vijithapura: royal hewisi drums and horanewa procession.",
+   40
+  ],
+  [
+   "city_sketch",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Marginalia: a music box missing half its pins.",
+   40
+  ],
+  [
+   "city_burmese",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Arimaddana: hsaing waing ensemble, drum circle, gong circle and hne oboe.",
+   40
+  ],
+  [
+   "city_hela",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Alakamandawa: geta bera drums and horanewa royal procession.",
+   40
+  ],
+  [
+   "city_kandyan",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Senkadagala: Kandyan ves dance, drums and thammattama.",
+   40
+  ],
+  [
+   "city_ruhuna",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Mahagama: low-country dance with yak bera drums.",
+   40
+  ],
+  [
+   "city_tang",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Chang'an: Tang court ensemble, pipa and guzheng.",
+   40
+  ],
+  [
+   "city_terem",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Novgorod: church bells and balalaika over the market.",
+   40
+  ],
+  [
+   "city_belle",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Manaus: cafe string band and cavaquinho, choro.",
+   40
+  ],
+  [
+   "city_rhenish",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Cologne: barrel organ and brass band in the cathedral square.",
+   40
+  ],
+  [
+   "city_ottoman",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Istanbul: oud and kanun in a Bosphorus coffeehouse.",
+   40
+  ],
+  [
+   "city_polish",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Krakow: fiddle and cimbalom mazurka in market cellars.",
+   40
+  ],
+  [
+   "city_parisian",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Paris: accordion and guitar in a Left Bank cafe.",
+   40
+  ],
+  [
+   "city_aztec",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Tenochtitlan: clay flutes, rattles and slit drum in the Tlatelolco market.",
+   40
+  ],
+  [
+   "city_siamese",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Ayutthaya: piphat band, pi oboe, gong circle and drums.",
+   40
+  ],
+  [
+   "city_egyptian",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Thebes: temple harps, flutes and clappers at Karnak.",
+   40
+  ],
+  [
+   "city_dzong",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Dzongkhar: dranyen lute dance.",
+   40
+  ],
+  [
+   "city_khmer",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Yasodharapura: mahori court tune for apsara dancers.",
+   40
+  ],
+  [
+   "city_oasis",
+   "Instrumental game soundtrack loop, no vocals, warm hand-painted storybook adventure mood, clean mix, seamless loop that ends where it began. Lively town music inside a walled city, Marakanda: shashmaqam court suite on dutar and doira.",
+   40
+  ],
+  [
+   "st_victory",
+   "Instrumental game music sting, no vocals. Short triumphant victory fanfare, brass and drums with a bright temple bell, resolves fully, 110 bpm.",
+   6
+  ],
+  [
+   "st_defeat",
+   "Instrumental game music sting, no vocals. Short sad defeat sting, falling flute and low strings, soft drum, resolves into silence.",
+   6
+  ],
+  [
+   "st_banner",
+   "Instrumental game music sting, no vocals. Short heroic banner-raised fanfare, three rising brass notes and drum hits, bell.",
+   4
+  ],
+  [
+   "st_wave",
+   "Instrumental game music sting, no vocals. Short urgent new-wave-of-enemies sting, war drum hits and dissonant brass stab.",
+   4
+  ],
+  [
+   "st_levelup",
+   "Instrumental game music sting, no vocals. Short sparkling level-up flourish, rising harp and flute arpeggio with bell.",
+   4
+  ],
+  [
+   "st_achievement",
+   "Instrumental game music sting, no vocals. Short achievement unlocked chime, two bright bell notes with a shimmer.",
+   3
+  ],
+  [
+   "st_discovery",
+   "Instrumental game music sting, no vocals. Short wondrous discovery sting, rising lydian flute and harp, magical.",
+   5
+  ],
+  [
+   "st_phase",
+   "Instrumental game music sting, no vocals. Short ominous boss phase change sting, drum roll and low brass hit, dissonant.",
+   4
+  ]
+ ]
+}
